@@ -5,13 +5,29 @@
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: notes only; the platform, drawn, is the next milestone, its canvas published and its first sprint's contract written",
-  "fixRounds": 0,
+  "fixRounds": 1,
   "minutes": 75,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 254487, "minutes": 10 },
-    { "role": "design-director", "model": "opus", "tokens": 613121, "minutes": 52 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 254487,
+      "minutes": 10
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 613121,
+      "minutes": 52
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 368425,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 1
+  },
   "wentWrong": [
     {
       "what": "The design director's tools for driving a real browser wouldn't start, so the canvas was checked in a stand-in",
@@ -20,9 +36,25 @@
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Forge", "what": "Ga: the five plates on the case studies and in the Case studies rows (first-contract.md)" },
-    { "who": "Probe", "what": "Ga: run the contract mutant before the build, and write G1 to G7 as failing tests" },
-    { "who": "Iris", "what": "Draw or brief the other four plates' calls before Ga's build" },
-    { "who": "Quill", "what": "Gb's contract: measure the key plan at every window the kept checks pin" }
+    {
+      "who": "Forge",
+      "what": "Ga: the five plates on the case studies and in the Case studies rows (first-contract.md)"
+    },
+    {
+      "who": "Probe",
+      "what": "Ga: run the contract mutant before the build, and write G1 to G7 as failing tests"
+    },
+    {
+      "who": "Iris",
+      "what": "Draw or brief the other four plates' calls before Ga's build"
+    },
+    {
+      "who": "Quill",
+      "what": "Gb's contract: measure the key plan at every window the kept checks pin"
+    },
+    {
+      "who": "Pixel",
+      "what": "Gc's spike, moved from sprint 86 to before Gc's contract: does the grow-into-plate transition add script to the home page?"
+    }
   ]
 }
