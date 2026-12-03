@@ -53,7 +53,8 @@ export function Sheet({
 
   return (
     <>
-      <SkipLink />
+      {/* No view transition guard here: / carries no script for the plate's move (G21). */}
+      <SkipLink guard={false} />
       <Bar className={sofiaCondensed.variable} control={<MotionControl />} />
       {/* The sheet (.crew/sprint/22/contract.md): the drawing, then the title block and the revision
         block side by side from 1024 px inside a frame 16 px in, stacked below it with the title

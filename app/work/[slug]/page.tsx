@@ -1,12 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Document } from "@/components/document";
-import { Plate } from "@/components/plate";
+import { Plate, PlateOpens, SHEET_ID } from "@/components/plate";
 import { Schedule } from "@/components/schedule";
 import { profile } from "@/content/profile";
 import { COMPANY, caseStudies } from "@/content/work";
 import { openGraph } from "@/lib/metadata";
 import { findStudy, OWNER_EMAIL, studyPath } from "@/lib/portfolio";
+
+/**
+ * Calm and Off are kept only in the device's storage (components/model.tsx), which no stylesheet
+ * reads, so the page a press lands on skips the move itself: the mode as the model's loader reads
+ * it, short of the reduced motion that never opts in (app/globals.css, "The plate opens"). It skips
+ * a traversal too, Back or Forward onto the page, which no press made (Lens). And it skips every
+ * transition out of the case study, each a cut anyway, so no page is handed one it would abort,
+ * / above all, which carries no guard (components/transition-guard.tsx, whose guard, from the skip
+ * link, cancels these skips' rejections). Inline, since it must listen before the first frame and
+ * a script file would add to /work's fetched script (G7), and here alone, so / ships none for it
+ * (G21).
+ */
+const STILL = `addEventListener("pagereveal",e=>{let m;try{m=localStorage.getItem("theseus:motion")}catch{}if(m=="calm"||m=="off"||m!="full"&&navigator.connection?.saveData||self.navigation?.activation?.navigationType=="traverse")e.viewTransition?.skipTransition()});addEventListener("pageswap",e=>e.viewTransition?.skipTransition())`;
 
 export function generateStaticParams() {
   return caseStudies.map(({ slug }) => ({ slug }));
@@ -48,6 +61,11 @@ export default async function CaseStudyPage({
 
   return (
     <Document at="work">
+      {/* The plate opens (app/globals.css): this end's opt-in; the first frame waits for the plate,
+        so its drawing is in the move's capture, and this handler runs before that frame. */}
+      <PlateOpens />
+      <link rel="expect" href={`#${SHEET_ID}`} blocking="render" />
+      <script>{STILL}</script>
       <article>
         <header className="doc-head">
           <a href="/#case-studies" className="doc-back">

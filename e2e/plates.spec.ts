@@ -511,7 +511,308 @@ const WORK_SCRIPT_OVER_404 = 0;
 const settle = (page: Page, ms: number) =>
   page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
 
-test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scripts off, each figure spanning what it measures at 1440 and 390, / 's Case studies rows carrying them after the blurb within 4,096 B and the height budget, and every plate whole at 16, 24 and 28 px default fonts (G14: the key plan's text too at 320 x 568 and 1440 x 900, 16 and 24 px); G15: no row's .when repeats its plate's figures", async ({
+// Sprint 89, Gc: the plate opens (.crew/sprint/89/contract.md, G17 to G21; G22 is in
+// particulars.spec.ts's P5, G23 is Iris's read). A key plan title is a plain link, so the move is a
+// document navigation, read on the page it lands on: an init script records that document's
+// `pagereveal`, whether it carries a view transition, whether anything skipped it (its
+// skipTransition hooked, its ready rejected), the move's length from its animations' own timing,
+// and what the first frame shows. Written before the build: main has no transition and no name, so
+// G17 is red there, and G18 to G21 hold there as the guards they are.
+
+const KEY_ROW = `${KEY_PLAN} li[data-system]`;
+/** G21: the move's longest animation, delay included, in ms. */
+const MOVE_MS = 600;
+/** G21: inline script a case study may add over main, which reads 0 B beyond the 404's. */
+const CASE_INLINE_OVER_404 = 600;
+/** G18: what /work may name besides the plate, by selector: what Pixel lists in
+ * .crew/sprint/89/decisions.md (nothing yet). The root's own "root" is the browser's default. */
+const WORK_ALSO_NAMED: readonly string[] = [];
+
+type Reveal = {
+  url: string;
+  transition: boolean;
+  skipped: boolean;
+  ready: string;
+  end: number | null;
+  frame: { moving: number; active: boolean | null; h1: boolean } | null;
+};
+
+/** The init script: each document's `pagereveal`, as G17 and G19 read it. */
+function recordReveal() {
+  const win = window as Window & { __reveal?: Reveal[] };
+  win.__reveal = [];
+  const moving = () =>
+    document
+      .getAnimations()
+      .filter((a) =>
+        ((a.effect as KeyframeEffect | null)?.pseudoElement ?? "").startsWith(
+          "::view-transition",
+        ),
+      );
+  addEventListener("pagereveal", (event) => {
+    const vt =
+      (event as Event & { viewTransition?: ViewTransition | null })
+        .viewTransition ?? null;
+    const read: Reveal = {
+      url: location.pathname,
+      transition: Boolean(vt),
+      skipped: false,
+      ready: vt ? "pending" : "none",
+      end: null,
+      frame: null,
+    };
+    win.__reveal?.push(read);
+    requestAnimationFrame(() => {
+      const h1 = document.querySelector("h1");
+      const doc = document as Document & { activeViewTransition?: unknown };
+      read.frame = {
+        moving: moving().length,
+        active:
+          "activeViewTransition" in doc
+            ? Boolean(doc.activeViewTransition)
+            : null,
+        h1: Boolean(
+          h1?.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          }),
+        ),
+      };
+    });
+    if (!vt) return;
+    // The page's own listeners run after this one, so a skip they make is seen here.
+    const skip = vt.skipTransition.bind(vt);
+    vt.skipTransition = () => {
+      read.skipped = true;
+      return skip();
+    };
+    vt.ready.then(
+      () => {
+        read.ready = "resolved";
+        const ends = moving().map((a) =>
+          Number(a.effect?.getComputedTiming().endTime),
+        );
+        read.end = ends.length ? Math.max(...ends) : 0;
+      },
+      (error: Error) => {
+        read.ready = `rejected (${error.name})`;
+      },
+    );
+  });
+}
+
+/** The last `pagereveal` this document recorded, once its ready and first frame are known. */
+async function revealed(page: Page): Promise<Reveal | null> {
+  const known = () => {
+    const last = (window as Window & { __reveal?: Reveal[] }).__reveal?.at(-1);
+    return Boolean(last?.frame && last.ready !== "pending");
+  };
+  await page.waitForFunction(known, null, { timeout: 5000 }).catch(() => null);
+  return page.evaluate(
+    () => (window as Window & { __reveal?: Reveal[] }).__reveal?.at(-1) ?? null,
+  );
+}
+
+/** Until no view transition animates (or 3 s), so a read or a Back doesn't land mid-move. */
+const still = (page: Page) =>
+  page
+    .waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some((a) =>
+            (
+              (a.effect as KeyframeEffect | null)?.pseudoElement ?? ""
+            ).startsWith("::view-transition"),
+          ),
+      null,
+      { timeout: 3000 },
+    )
+    .catch(() => null);
+
+/**
+ * Every element's computed `view-transition-name` other than none (the root's default "root"
+ * left out), with the key plan row it sits in, whether it is the sheet's plate (the figure, inside
+ * it, or around it short of the h1) and whether WORK_ALSO_NAMED lists it; and each key plan row's
+ * silhouette's own name.
+ */
+function readNames(page: Page) {
+  return page.evaluate(
+    ({ PLATE, KEY_ROW, also }) => {
+      const h1 = document.querySelector("h1");
+      const plate = document.querySelector(`main ${PLATE}[data-plate="sheet"]`);
+      const named: {
+        name: string;
+        at: string;
+        system: string | null;
+        plate: boolean;
+        listed: boolean;
+      }[] = [];
+      for (const el of document.querySelectorAll("*")) {
+        const name = getComputedStyle(el).viewTransitionName;
+        if (!name || name === "none") continue;
+        if (el === document.documentElement && name === "root") continue;
+        named.push({
+          name,
+          at: `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} class="${el.getAttribute("class") ?? ""}">`,
+          system: el.closest(KEY_ROW)?.getAttribute("data-system") ?? null,
+          plate: Boolean(
+            plate &&
+              (el === plate ||
+                plate.contains(el) ||
+                (el.contains(plate) && !(h1 && el.contains(h1)))),
+          ),
+          listed: also.some((selector) => el.matches(selector)),
+        });
+      }
+      const rows: Record<string, string> = {};
+      for (const row of document.querySelectorAll(KEY_ROW)) {
+        const svg = row.querySelector(":scope > svg");
+        rows[row.getAttribute("data-system") ?? ""] = svg
+          ? getComputedStyle(svg).viewTransitionName
+          : "(no svg)";
+      }
+      return { named, rows };
+    },
+    { PLATE, KEY_ROW, also: [...WORK_ALSO_NAMED] },
+  );
+}
+
+/** The names two or more elements share, `auto` and `match-element` being unique by definition. */
+const shared = (named: { name: string; at: string }[]) => {
+  const by = new Map<string, string[]>();
+  for (const n of named)
+    if (!/^(auto|match-element)$/.test(n.name))
+      by.set(n.name, [...(by.get(n.name) ?? []), n.at]);
+  return [...by]
+    .filter(([, at]) => at.length > 1)
+    .map(([n, at]) => `${n}: ${at.join(", ")}`);
+};
+
+/** Press a key plan title on / and wait for its case study; whether it landed there. */
+async function press(page: Page, slug: string) {
+  await page
+    .locator(`${KEY_ROW}[data-system="${slug}"] > a`)
+    .click({ timeout: 10_000 })
+    .catch(() => null);
+  return page
+    .waitForURL(`**/work/${slug}`, { timeout: 15_000, waitUntil: "load" })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+/** G20: the pressed title on the / that Back returned to, read before focus can scroll it. */
+function titleBack(page: Page, slug: string) {
+  return page.evaluate(
+    ({ KEY_ROW, slug }) => {
+      const a = document.querySelector<HTMLElement>(
+        `${KEY_ROW}[data-system="${slug}"] > a`,
+      );
+      if (!a) return null;
+      const r = a.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        (r.left + r.right) / 2,
+        (r.top + r.bottom) / 2,
+      );
+      a.focus({ preventScroll: true });
+      return {
+        inView:
+          r.width > 0 &&
+          r.top >= 0 &&
+          r.left >= 0 &&
+          r.bottom <= innerHeight &&
+          r.right <= innerWidth,
+        rect: [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v)),
+        scrollY,
+        hit: hit
+          ? `<${hit.tagName.toLowerCase()} class="${hit.getAttribute("class") ?? ""}">`
+          : null,
+        uncovered: Boolean(hit && a.contains(hit)),
+        focused: document.activeElement === a,
+      };
+    },
+    { KEY_ROW, slug },
+  );
+}
+
+/**
+ * G24: a case study's head and plate as they land (Iris's change 1 in .crew/sprint/89/review-iris.md):
+ * the lead's and the figures' boxes, the back link's width and its words', and the middle of each
+ * of the plate's stages, where the elevation's path runs, in the window.
+ */
+function readHead(page: Page) {
+  return page.evaluate((PLATE) => {
+    const lead = document.querySelector("article > .doc-head > .doc-lead");
+    const results = document.querySelector(
+      "article > .doc-head > .doc-results",
+    );
+    const back = document.querySelector("article > .doc-head > .doc-back");
+    if (!lead || !results || !back) return null;
+    const words = document.createRange();
+    words.selectNodeContents(back);
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    return {
+      lead: box(lead),
+      results: box(results),
+      back: {
+        box: back.getBoundingClientRect().width,
+        words: words.getBoundingClientRect().width,
+      },
+      stages: [
+        ...document.querySelectorAll(
+          `main ${PLATE}[data-plate="sheet"] .plate-elev ol.flow > li`,
+        ),
+      ].map((li) => {
+        const r = li.getBoundingClientRect();
+        return Math.round((r.top + r.bottom) / 2);
+      }),
+      scrollY,
+    };
+  }, PLATE);
+}
+
+/**
+ * G21: the bytes of a page's executable inline scripts, Next's flight data apart, and of those the
+ * view transition guard's (script#transition-guard, fix round 2: on every page but /, the 404 too).
+ */
+async function inlineBytes(browser: Browser, url: string) {
+  const { context, page } = await contextOf(browser, {
+    width: 1440,
+    height: 900,
+  });
+  const status = (await page.goto(url))?.status();
+  const bytes = await page.evaluate(() => {
+    const sum = (scripts: Element[]) =>
+      scripts.reduce(
+        (n, s) => n + new TextEncoder().encode(s.textContent ?? "").length,
+        0,
+      );
+    const inline = [...document.querySelectorAll("script:not([src])")].filter(
+      (s) =>
+        /^(|text\/javascript|application\/javascript|module)$/i.test(
+          (s.getAttribute("type") ?? "").trim(),
+        ),
+    );
+    const flight = inline.filter((s) =>
+      /^\s*\(?self\.__next_f\b/.test(s.textContent ?? ""),
+    );
+    return {
+      code: sum(inline.filter((s) => !flight.includes(s))),
+      flight: sum(flight),
+      guard: sum(inline.filter((s) => s.id === "transition-guard")),
+      guards: inline.filter((s) => s.id === "transition-guard").length,
+    };
+  });
+  await context.close();
+  return { status, ...bytes };
+}
+
+test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scripts off, each figure spanning what it measures at 1440 and 390, / 's Case studies rows carrying them after the blurb within 4,096 B and the height budget, and every plate whole at 16, 24 and 28 px default fonts (G14: the key plan's text too at 320 x 568 and 1440 x 900, 16 and 24 px); G15: no row's .when repeats its plate's figures. G17 to G20, the plate opens: on Full at 1440 x 900 each key plan title's press lands on its case study in a view transition of at most 600 ms (G21), its silhouette and the sheet's plate sharing a name no other element has, nothing else named on /work and no name shared on /; under reduced motion, Calm and Off the same press makes no move; Back returns to / with the title in view, uncovered and focusable at 1440 x 900 and 1024 x 768. G24: each case study as the press lands it has its figures right of its summary and a back link no wider than its words at 1024 x 768 and 1440 x 900, and every stage's middle above the fold at 1440 x 900; G25: at 1440 x 700 nothing on the plate is named", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -788,9 +1089,248 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
     }
     await context.close();
   }
+
+  // G17, G18, G20 and G21's length: on Full (WebGL allowed, since a refused probe means Off), each
+  // title pressed on / and Back to it, at 1440 x 900 and, for G20, at 1024 x 768.
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    const at = `${width} x ${height}`;
+    const full = width === 1440;
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: { width, height },
+      reducedMotion: "no-preference",
+    });
+    await context.addInitScript(recordReveal);
+    const page = await context.newPage();
+    await page.goto("/");
+    const home = await readNames(page);
+    if (full) {
+      testInfo.annotations.push({
+        type: "G17 names on /",
+        description: JSON.stringify(home.rows),
+      });
+      const names = STUDIES.map((s) => home.rows[s.slug] ?? "(no row)");
+      expect
+        .soft(
+          names.filter((n) => /^(none|auto|match-element|\(no)/.test(n)),
+          `G17 / at ${at}: silhouettes with no name of their own (${names.join(", ")})`,
+        )
+        .toEqual([]);
+      expect
+        .soft(new Set(names).size, `G17 / at ${at}: a name per system`)
+        .toBe(STUDIES.length);
+      expect
+        .soft(shared(home.named), `G18 / at ${at}: names two elements share`)
+        .toEqual([]);
+    }
+    for (const study of STUDIES) {
+      const where = `${study.slug} at ${at}`;
+      const landed = await press(page, study.slug);
+      expect
+        .soft(landed, `G17 ${where}: the press lands on /work/${study.slug}`)
+        .toBe(true);
+      if (!landed) {
+        await page.goto("/");
+        continue;
+      }
+      // G24: the head as the press lands it, from 64rem: the figures right of the summary, the back
+      // link as wide as its words, and at 1440 x 900 the elevation's path in the first screen.
+      const head = await readHead(page);
+      testInfo.annotations.push({
+        type: "G24 head",
+        description: `${where} ${JSON.stringify(head)}`,
+      });
+      expect
+        .soft(
+          (head?.results.left ?? Number.NaN) - (head?.lead.right ?? Number.NaN),
+          `G24 ${where}: the figures' left edge right of the summary's right edge, in px`,
+        )
+        .toBeGreaterThanOrEqual(0);
+      expect
+        .soft(
+          (head?.back.box ?? Number.NaN) - (head?.back.words ?? Number.NaN),
+          `G24 ${where}: the back link wider than its words, in px`,
+        )
+        .toBeLessThanOrEqual(1);
+      if (full) {
+        expect
+          .soft(head?.stages.length, `G24 ${where}: the plate's stages read`)
+          .toBe(study.flow.length);
+        expect
+          .soft(
+            head?.stages.filter((y) => !(y <= height)) ?? [null],
+            `G24 ${where}: stages whose middle, where the path runs, is under the ${height} px fold at scroll ${head?.scrollY}`,
+          )
+          .toEqual([]);
+      }
+      if (full) {
+        const reveal = await revealed(page);
+        testInfo.annotations.push({
+          type: "G17 reveal",
+          description: `${where} ${JSON.stringify(reveal)}`,
+        });
+        expect
+          .soft(
+            reveal?.transition,
+            `G17 ${where}: pagereveal carries a view transition`,
+          )
+          .toBe(true);
+        expect
+          .soft(reveal?.ready, `G17 ${where}: the move runs, unskipped`)
+          .toBe("resolved");
+        expect
+          .soft(reveal?.end ?? Number.NaN, `G21 ${where}: the move's ms`)
+          .toBeLessThanOrEqual(MOVE_MS);
+        const name = home.rows[study.slug] ?? "(no row)";
+        expect
+          .soft(
+            home.named.filter((n) => n.name === name).map((n) => n.system),
+            `G17 ${where}: on /, only its key plan row carries ${name}`,
+          )
+          .toEqual([study.slug]);
+        const work = await readNames(page);
+        testInfo.annotations.push({
+          type: "G18 names on /work",
+          description: `${where} ${JSON.stringify(work.named)}`,
+        });
+        expect
+          .soft(
+            work.named.filter((n) => n.name === name).map((n) => n.plate),
+            `G17 ${where}: on /work, one element carries ${name}, the plate`,
+          )
+          .toEqual([true]);
+        expect
+          .soft(
+            work.named
+              .filter((n) => !n.plate && !n.listed)
+              .map((n) => `${n.name} on ${n.at}`),
+            `G18 ${where}: named on /work besides the plate`,
+          )
+          .toEqual([]);
+        expect
+          .soft(shared(work.named), `G18 ${where}: names shared on /work`)
+          .toEqual([]);
+      }
+      await still(page);
+      await page
+        .goBack({ waitUntil: "load", timeout: 30_000 })
+        .catch(() => null);
+      expect
+        .soft(new URL(page.url()).pathname, `G20 ${where}: Back lands on /`)
+        .toBe("/");
+      await still(page);
+      await settle(page, 300);
+      const back = await titleBack(page, study.slug);
+      testInfo.annotations.push({
+        type: "G20 back",
+        description: `${where} ${JSON.stringify(back)}`,
+      });
+      expect
+        .soft(back?.inView, `G20 ${where}: the title in the viewport on Back`)
+        .toBe(true);
+      expect
+        .soft(
+          back?.uncovered,
+          `G20 ${where}: nothing over it (hit ${back?.hit})`,
+        )
+        .toBe(true);
+      expect
+        .soft(back?.focused, `G20 ${where}: the title takes focus`)
+        .toBe(true);
+    }
+    await context.close();
+  }
+
+  // G25: under 768 px tall the press is a plain cut (Iris's change 2 in .crew/sprint/89/review-iris.md):
+  // at 1440 x 700 nothing on the sheet's plate carries a name.
+  {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: { width: 1440, height: 700 },
+      reducedMotion: "no-preference",
+    });
+    const page = await context.newPage();
+    for (const study of STUDIES) {
+      const where = `G25 /work/${study.slug} at 1440 x 700`;
+      expect
+        .soft((await page.goto(`/work/${study.slug}`))?.status(), where)
+        .toBe(200);
+      const { named } = await readNames(page);
+      expect
+        .soft(
+          named.filter((n) => n.plate).map((n) => `${n.name} on ${n.at}`),
+          `${where}: names on the plate`,
+        )
+        .toEqual([]);
+    }
+    await context.close();
+  }
+
+  // G19: the same press under reduced motion, and with Calm and Off kept on the device, lands with
+  // no move: no transition, or one skipped before its first frame, and the text shown in that frame.
+  const [first] = STUDIES;
+  for (const mode of [
+    { label: "reduced motion", reduce: true, stored: null },
+    { label: "Calm", reduce: false, stored: "calm" },
+    { label: "Off", reduce: false, stored: "off" },
+  ] as const) {
+    if (!first) break;
+    const where = `G19 ${mode.label}, ${first.slug} at 1440 x 900`;
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: mode.reduce ? "reduce" : "no-preference",
+    });
+    if (mode.stored)
+      await context.addInitScript((stored) => {
+        try {
+          localStorage.setItem("theseus:motion", stored);
+        } catch {
+          // Storage refused: the read below says so.
+        }
+      }, mode.stored);
+    await context.addInitScript(recordReveal);
+    const page = await context.newPage();
+    await page.goto("/");
+    expect
+      .soft(
+        await page.evaluate(() => ({
+          reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          stored: localStorage.getItem("theseus:motion"),
+        })),
+        `${where}: the mode set`,
+      )
+      .toEqual({ reduce: mode.reduce, stored: mode.stored });
+    const landed = await press(page, first.slug);
+    expect
+      .soft(landed, `${where}: the press lands on /work/${first.slug}`)
+      .toBe(true);
+    const reveal = landed ? await revealed(page) : null;
+    testInfo.annotations.push({
+      type: "G19 reveal",
+      description: `${where} ${JSON.stringify(reveal)}`,
+    });
+    expect.soft(reveal, `${where}: its pagereveal recorded`).not.toBeNull();
+    expect
+      .soft(
+        !reveal?.transition || /^rejected/.test(reveal.ready),
+        `${where}: no transition, or one skipped before its first frame (${JSON.stringify(reveal)})`,
+      )
+      .toBe(true);
+    expect
+      .soft(reveal?.frame?.moving, `${where}: a move in the first frame`)
+      .toBe(0);
+    expect
+      .soft(reveal?.frame?.h1, `${where}: the h1 shown in the first frame`)
+      .toBe(true);
+    await context.close();
+  }
 });
 
-test("G4, G6 and G7 around the plates: nothing above Case studies moves (G13: at 390 x 844 what follows the key plan moves down by one shared Δ), axe-clean in both schemes, parts and lines kept in forced colours, printed, still, LCP text outside the plate, no layout shift, and no script added to /work", async ({
+test("G4, G6 and G7 around the plates: nothing above Case studies moves (G13: at 390 x 844 what follows the key plan moves down by one shared Δ), axe-clean in both schemes, parts and lines kept in forced colours, printed, still, LCP text outside the plate, no layout shift, and no script added to /work; G21: no inline script added to /, at most 600 B to a case study", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -1184,4 +1724,31 @@ test("G4, G6 and G7 around the plates: nothing above Case studies moves (G13: at
       "G7 /work/hybrid-rag's script bytes beyond the 404's, at most main's",
     )
     .toBeLessThanOrEqual(WORK_SCRIPT_OVER_404);
+
+  // G21: inline script, read against the 404's in the same build as G7 reads fetched script, less
+  // the guard the 404 carries since fix round 2: that is main's baseline (243 B of Turbopack's
+  // bootstrap on every page, so 0 B beyond it on / and on every case study). / adds none and
+  // carries no guard; a case study adds at most CASE_INLINE_OVER_404, its guard included. B2.10
+  // holds /'s fetched script, unedited.
+  const bare404 = await inlineBytes(browser, "/work/no-such-study");
+  expect.soft(bare404.status, "G21 the 404's status").toBe(404);
+  const baseline = bare404.code - bare404.guard;
+  for (const path of ["/", ...WORK]) {
+    const read = await inlineBytes(browser, path);
+    testInfo.annotations.push({
+      type: "G21 inline script",
+      description: `${path} ${read.code} B, its guard ${read.guard} B (flight data ${read.flight} B); the 404 ${bare404.code} B, its guard ${bare404.guard} B`,
+    });
+    expect.soft(read.status, `G21 ${path}'s status`).toBe(200);
+    if (path === "/")
+      expect
+        .soft(read.guards, "G21 /'s script#transition-guard elements")
+        .toBe(0);
+    expect
+      .soft(
+        read.code - baseline,
+        `G21 ${path}'s inline script beyond the 404's without its guard, in bytes`,
+      )
+      .toBeLessThanOrEqual(path === "/" ? 0 : CASE_INLINE_OVER_404);
+  }
 });

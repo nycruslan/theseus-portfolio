@@ -11,7 +11,6 @@
 - Judge balance from screenshots, as gaps between the visible text and the object's edges, not box padding; compose for the rest pose most visitors see (sprint 9).
 - Canvases and cards (real renders in mocks, `<sc-for>` in `tbody` or `svg` renders nothing, check a canvas against my bans, judge share cards at 0.3 to 0.46 of 1200 px): `recipes.md`, "Canvases and cards" (sprints 17 to 63).
 - The revision block's facts: Approved is Owner where the owner accepted the PR (sprints 1, 2, 7, 9, 10, 12, 15) and Gate where `merge.mjs` merged it; merge times come from `gh api …/pulls/<n>`; a closed sprint (16, #49) takes no plank.
-- Review on a slow phone profile (4x CPU, 400 kbps). The 0.015 font-swap CLS on today's `/` predates the redesign (sprint 14).
 - A drawing's lettering is HTML at fixed px over a scaling SVG with `vector-effect: non-scaling-stroke`, so lettering never follows the drawing's scale; check it at the smallest size that shows it (at 768 a lift is 10.4 px, so 13 px numbers cross their seams) (sprint 22).
 - A part too small to label takes a leader outside the drawing: plank 5.0 is a 26-unit stern wedge, so any number on it sits on the outline (sprint 22).
 - A table row folded onto a CSS grid never auto-fills its cells: a wrapped cell lands in the number column; fix the column count per width (320 broke, 390 held) (sprint 22).
@@ -28,7 +27,6 @@
 - Judge motion from frames on Playwright's clock, never real time, and a reduce fade by pausing its transitions; SwiftShader's colours are exact, only feel waits for a GPU (sprints 25 and 34; `recipes.md`).
 - A growth riding the ease while the turn is flat near 0° swells the hull past its drawing in the first frames: put growth on e² and measure the hull's length through the move, not only at rest (sprint 26; `hull.md`).
 - The phone's rest pose is the hull its drawing's length (`G_NARROW` 0.25, `SETTLE_NARROW` dy 26, yaw −36, pitch 16); the canvas still rules the hull, not the old body plan (sprint 26; `hull.md`).
-- Diff against production only with the font warm: reload once, since a cold `display: optional` load paints the fallback. The fitted fallback's only source is `local("Arial")`, so sprint 27 added an explicit `@font-face` over Arial's metric twins and Roboto for devices without it (sprints 26 and 27).
 - A scripted-only control whose home differs by width gets a server-rendered slot at its size in each home, one shown by CSS: CLS 0, hidden buttons no Tab stops. A content-sized slot moved Read as page when the buttons arrived (sprints 27 and 44).
 - In forced colours Chromium paints a Canvas backplate behind text, so a button filled with Highlight needs `forced-color-adjust: none`, and then its `outline-color` too, or the ring takes the author's ink (sprint 27).
 - A pale translucent fill over a dark ground composites darker than light ink can read on (`#cfdcdc` at 0.7 gave 2.15:1); choose dark-scheme fills by contrast (vellum `#3f4d52`, 7.2:1), at or under `--card` (sprint 30, 1.4).
@@ -45,7 +43,7 @@
 - HTML lettering paints above the drawing's SVG and the 3D canvas, so a number's chip covers marks under it; put marks toward the plank's bow end, away from the number's anchor (sprint 34, 3.4).
 - A CSS dot drawn as a border needs whole pixels: 7 px with a 3.5 px border rasterises as a ring; use 8 px with 4 px, as `/crew`'s Working dot does (sprint 34).
 - On the settled hull a plank's state needs a mark that holds its size in px (the copper dot, a label), since stern planks under the bilge foreshorten to slivers where a hatch reads as tone (sprint 34; `hull.md`).
-- Before calling an LCP regression, interleave and repeat: the first context in a browser run is cold by 300 to 600 ms, and 16 interleaved runs erased a 370 ms "regression" (sprint 34).
+- Review method (a slow phone profile, fonts warm before a diff, LCP interleaving, a scratch copy with a base-against-head diff, my own scratchpad subfolder, CLS through a resize) and sprint 89's view-transition frames: `recipes.md`, "Review method (moved from MEMORY.md, sprint 89)".
 - axe in forced colours flags `.da-gateway` (Detail A) `color-contrast` on production itself; judge a sprint's forced-colours axe against production's (sprint 34).
 - A status word beside a control must not use the control's verb: "Paused" beside "Pause updates" read as the visitor's own pause, so it became "Between sessions" (sprint 35, 1.7).
 - A control beside text of varying length goes at the row's end, top-aligned, with the text's first line centred by `padding-top: calc((H - 1lh) / 2)`, so a content update never moves it (sprint 35).
@@ -66,12 +64,9 @@
 - A summary set a sentence to a line reads as one schedule entry with 6 px between sentence blocks plus `text-wrap: pretty`; no markers and no list (sprint 41).
 - Measure a row's slack, not only whether it wraps, and re-measure the first window on main's newest head before a verdict, since owner PRs land mid-sprint (sprint 43 review; `sheet-fits.md`).
 - Stop unlabelled lines well short of a lettering column: the half-breadth centreline ending beside the particulars' terms read as their label (sprint 43 review).
-- Review a build in my own scratch copy, driven by its own `@playwright/test`, and prove a scoped sprint left the rest alone with a base-against-head pixel diff, both with no feed (sprint 44 review; `recipes.md`).
-- The headless shell's whole-pixel glyphs look unevenly letterspaced and set runs wider than Chrome (a wrap band ended at 1428 in the shell, 1398 in Chrome 153); judge type in Chrome, fits in CI's shell, the pessimistic one (sprints 44 and 57).
+- The headless shell's whole-pixel glyphs look unevenly letterspaced and set runs wider than Chrome (a wrap band ended at 1428 in the shell, 1398 in Chrome 153); judge type in Chrome, fits in CI's shell, the pessimistic one (sprints 44 and 57); on /work a case-study title wraps a line earlier in the shell, so its plate sits up to 94 px lower: quote both renderers in a fold call (sprint 89).
 - `/`'s count line runs full in every state at some width, so anything added to it moves the contact links somewhere: measure an addition at its worst width and face, and judge a door against the lowest state at that width (sprints 57 and 60; `sheet-fits.md`, "Moved from MEMORY.md (sprint 88)").
-- Keep my scripts in my own subfolder of a shared scratchpad, and never batch-edit files I didn't just write: my `sed` edited Forge's `measure.mjs` (sprint 44).
 - Before moving an element, grep e2e for every clause that names it, not only the one the contract lists: B2.3's "in its row, left of the group" ruled out my first Wb prototype (sprint 44).
-- Chromium marks layout shifts during a viewport resize `hadRecentInput: true`, so CLS reads that skip them (`e2e/helpers.ts`) stay 0 through a resize; a raw sum of entries doesn't (sprint 44).
 - A memory file over 25 KB stops loading at its tail: keep each lesson one line and put numbers in the topic files (Lens's nit on 54b88d3).
 - By spec a grid item's sticky range is its grid area, but Chromium sticks it within the grid container: on `/crew` a one-row drawing stayed stuck along the keel (Probe's read, confirmed by my one-row test). The keel's drawing spans both rows (`grid-area: 1 / 1 / span 2 / 2`) for engines that follow the spec, and K7 can't tell the two apart in Chromium (`.crew/sprint/47/decisions.md`, 6).
 - Binds against guidance is ink against pencil: a bold ink verdict and a solid 1 px ink quote rule bind, while a graphite label and a dashed graphite rule only guide. Never box a number that isn't a sprint, since a boxed number on this site is a plank (`.crew/sprint/47/placement.md`).
@@ -106,3 +101,5 @@
 - Size a block's rows from its own width (a container query), never the window's: the key plan's two columns took 1440's 15 px titles and 88 px silhouettes into 330 px columns and wrapped them (sprint 88).
 - Fix one glyph with a one-glyph @font-face (unicode-range) first in the stack, never a span: a span splits the text node verbatim checks read (plates G1), and a span set larger than its line gets a forced-colours backplate its font's full height that erased the line above (the tilde, sprint 88).
 - `lib/trials-fits.ts` quotes seven `@media` queries verbatim and fails the build if one opens twice or vanishes; their words and W1, W13 and P3's are mine and must stay true of `/` (sprint 88).
+- A move between pages pays off only where it lands: measure the destination at real laptop viewports (1440 × 790, 1536 × 730), not only the contract's window; Gc's plates settled with 3 of 5 spines under a 790 fold, so the move carried the drawing out of the window, worse than a cut (`.crew/sprint/89/review-iris.md`).
+- An inline link made a grid item stretches to its column (the case study's back link went 112 to 899 px), so its target and focus ring grow: give it `justify-self: start` (sprint 89, the compact head).

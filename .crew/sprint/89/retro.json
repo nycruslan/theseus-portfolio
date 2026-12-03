@@ -1,0 +1,66 @@
+{
+  "sprint": 89,
+  "pr": 169,
+  "goal": "Press a system and its drawing opens to full size",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 2,
+  "minutes": 330,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 600000,
+      "minutes": 190
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 181480,
+      "minutes": 23
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 227990,
+      "minutes": 21
+    }
+  ],
+  "lens": {
+    "runs": 4,
+    "tokens": 14611242,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 4
+  },
+  "wentWrong": [
+    {
+      "what": "As first built, three of the five drawings opened to a spot mostly below the fold, and on a laptop the move carried them out of the window",
+      "evidence": "Iris's G23 read on e651e17 (.crew/sprint/89/review-iris.md): 35 to 47% of the plate in view at 1440 x 900 and 0 to 8% at 1440 x 790; fixed by the compact case study header and a 768 px height floor in 098208f"
+    },
+    {
+      "what": "Leaving a page that opts into the drawing's move threw an error on pages that don't, from the Log to the crew page",
+      "evidence": "CI shard 2 on abc9ad7 (B5.24, /log) and shard 1 on d241e0c (B4.38, /crew): 'Transition was aborted because of invalid state'; the whole class fixed in a22eb6d"
+    },
+    {
+      "what": "This sprint's own record, the first newest record to open a chapter, put its heading just under a short phone's fold",
+      "evidence": "CI shard 2 on abc9ad7: T37 at 320 x 568, /log/89's h2 at 568.17; fixed in 4e63396 (now 554.17)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "Lens's nit: give the case study's render-blocking expect link the CSS's own media gate; check the transition guard in Safari"
+    },
+    {
+      "who": "Iris",
+      "what": "Read the move in Safari, on a real GPU and on the preview or production; the compact case study header at 24 and 28 px default fonts at 1920 wide and in print"
+    },
+    {
+      "who": "Forge",
+      "what": "The body plan's station numbers are never shown now, and lines.sections renders an empty path"
+    }
+  ]
+}

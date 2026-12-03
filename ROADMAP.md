@@ -67,10 +67,16 @@ No sprint needs an owner answer to start, touches an owner path or edits `conten
       order;
     - the body plan's station numbers are dead code;
     - the preview, a live feed state and Safari are unread.
-- [ ] Gc (S/M): press a system and its drawing opens to full size. The key plan's system grows into
-  its plate on the case study. Reduced motion, Calm and Off get a plain navigation, and Back
-  returns. Pixel's spike comes first: if the moment costs script on `/`, it ships as a link and
-  the motion is cut, not the budget.
+- [x] Gc (M, sprint 89, #169): press a system and its drawing opens to full size. On `/`'s key plan,
+  a press grows the system's silhouette into its case study's plate in 500 ms, a cross-document view
+  transition in CSS, so `/` adds 0 B of script. Reduced motion never moves; Calm and Off skip it with
+  a 318 B inline handler on the case study, which also skips every exit and every Back or Forward
+  onto itself; every other page but `/` carries a 159 B guard for a skipped transition's abort.
+  The move runs where the plate is drawn across and the window is at least 768 px tall. From 64rem the case study's figures stand
+  beside its summary, so the plate lands in the first screen (Iris's G23 read). Lens's sprint 88
+  forced-colours nit is fixed.
+  - Left open (`retro.json`): Lens's nit on the expect link's media gate, Safari, a real GPU,
+    the preview, and the compact header at 24 and 28 px fonts and in print.
 - [ ] Gd (S): the drawing in the share card and the page view. `/`'s card and Read as page carry
   the key plan. Then Quill's demo on production.
 

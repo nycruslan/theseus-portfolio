@@ -49,3 +49,13 @@ entry when the toolchain changes.
 ## Live state (moved from MEMORY.md, sprint 88)
 
 - Judge a live panel on the real cache and the real feed: production served `/crew`'s build page after a quiet spell and a poll at hydration swapped the panel (CLS 0.12 at 1440), and the real feed moved the now line 23 px, which fixtures never show (sprint 35). A stale ISR copy of `/` can serve the no-feed state mid-run, so check the served state in every prototype measurement (sprint 57), or reset whatever is served to the default block and build each state from it: production went from replay to live within minutes (sprint 60; `recipes.md`).
+
+## Review method (moved from MEMORY.md, sprint 89)
+
+- Review on a slow phone profile (4x CPU, 400 kbps). The 0.015 font-swap CLS on today's `/` predates the redesign (sprint 14).
+- Diff against production only with the font warm: reload once, since a cold `display: optional` load paints the fallback. The fitted fallback's only source is `local("Arial")`, so sprint 27 added an explicit `@font-face` over Arial's metric twins and Roboto for devices without it (sprints 26 and 27).
+- Before calling an LCP regression, interleave and repeat: the first context in a browser run is cold by 300 to 600 ms, and 16 interleaved runs erased a 370 ms "regression" (sprint 34).
+- Review a build in my own scratch copy, driven by its own `@playwright/test`, and prove a scoped sprint left the rest alone with a base-against-head pixel diff, both with no feed (sprint 44 review; `recipes.md`).
+- Keep my scripts in my own subfolder of a shared scratchpad, and never batch-edit files I didn't just write: my `sed` edited Forge's `measure.mjs` (sprint 44).
+- Chromium marks layout shifts during a viewport resize `hadRecentInput: true`, so CLS reads that skip them (`e2e/helpers.ts`) stay 0 through a resize; a raw sum of entries doesn't (sprint 44).
+- A cross-document view transition's frames: pause `document.getAnimations()` at the destination's `pagereveal` `viewTransition.ready`, seek `currentTime` per frame and read the group's box from `getComputedStyle(documentElement, '::view-transition-group(<name>)')`; to try CSS on the destination, serve it into the HTML with `context.route`, but a routed response races Chrome's transition (about half the routed runs revealed with no `viewTransition`, unrouted never did), so retry and never read a routed null as the rule's effect (sprint 89, `iris89/frames.mjs`).
