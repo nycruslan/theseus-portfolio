@@ -55,9 +55,10 @@ export const FITS: readonly Fit[] = [
   {
     n: 2,
     words: "The facts stand beside the drawing",
-    stamp: "The four facts stand beside the drawing.",
+    stamp:
+      "The drawing's plank numbers drop a size to fit its shallower planks.",
     where: "From 1280 px wide, under 712 tall.",
-    said: "Found a fit from sprint 43: the four facts stand beside the drawing.",
+    said: "Found a fit from sprint 43: the drawing's plank numbers drop a size to fit its shallower planks.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     lineAtContract: 1528,
     covers: "1280 and up, under 712 tall (2,091; 1,141)",
@@ -100,9 +101,9 @@ export const FITS: readonly Fit[] = [
   {
     n: 5,
     words: "A tablet's drawing gives way, and the facts stand beside it",
-    stamp: "The drawing gives way, and the four facts stand beside it.",
+    stamp: "The drawing gives way, and his figures stand beside it.",
     where: "From 1024 to 1279 px wide, under 960 tall.",
-    said: "Found a fit from sprint 45: the drawing gives way, and the four facts stand beside it.",
+    said: "Found a fit from sprint 45: the drawing gives way, and his figures stand beside it.",
     query: "screen and (64rem <= width < 80rem) and (height < 60rem)",
     lineAtContract: 1574,
     covers: "1024 to 1279, under 960 tall (1,600; 554)",
