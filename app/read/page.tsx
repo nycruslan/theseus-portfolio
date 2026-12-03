@@ -111,7 +111,6 @@ export default function Read() {
                   <a href={studyPath(study)}>{study.title}</a>
                 </h3>
                 <SystemDrawing silhouette={silhouette} className="read-sil" />
-                <p className="read-text">{study.blurb}</p>
                 {callouts.map((callout) => (
                   <CalloutLine
                     key={callout.index}
@@ -119,6 +118,7 @@ export default function Read() {
                     className="read-callout"
                   />
                 ))}
+                <p className="read-text">{study.blurb}</p>
               </li>
             ))}
           </ul>

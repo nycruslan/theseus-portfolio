@@ -20,6 +20,15 @@ export const CARD_FONTS = [
   "assets/fonts/SofiaSansExtraCondensed-Bold.ttf",
 ] as const;
 
+/**
+ * The figures' tilde (Iris, sprint 90): Sofia draws "~" nearly flat, so on the card, seen 600 wide,
+ * "~55%" read as "-55%". / sets the tilde alone in "Figure Tilde Local", from Arial Bold or its
+ * metric twin Liberation Sans Bold (app/globals.css), and satori has no local faces, so the card
+ * carries Liberation Sans Bold cut to U+007E and renamed, under its own OFL beside it
+ * (assets/fonts/OFL-Liberation.txt). Not a CARD_FONTS face, which are all Sofia Sans.
+ */
+export const CARD_TILDE_FONT = "assets/fonts/FigureTilde-Bold.ttf";
+
 type CardSystem = { slug: string; title: string; callouts: Callout[] };
 
 type CardText = {
