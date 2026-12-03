@@ -3840,6 +3840,96 @@ main:has(> [data-model]) {
   margin-top: 4px;
 }
 
+/* A case study carries its system as /'s key plan draws it (.crew/sprint/90/contract.md, "/read"):
+   the silhouette on the title's line, right-aligned, and its figures under the blurb, each value
+   in the display face and its label in graphite. The lines keep their weight at every size: ink
+   for the path and the system's own parts, graphite for what it connects to and what comes in and
+   goes out, pencil for the hatch, all in the text's colour, which forced colours repaint. */
+.read-system {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.read-system > :not(h3, .read-sil) {
+  grid-column: 1 / -1;
+}
+
+.read-sil {
+  grid-row: 1;
+  grid-column: 2;
+  width: 88px;
+  height: auto;
+  overflow: visible;
+  color: var(--foreground);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+}
+
+.read-sil path {
+  vector-effect: non-scaling-stroke;
+}
+
+.read-sil .sil-path {
+  stroke-width: 1.5px;
+}
+
+.read-sil [data-kind="hatched"],
+.read-sil [data-kind="outlined"] {
+  color: var(--muted);
+  stroke-width: 1px;
+}
+
+.read-sil .sil-hatch {
+  color: var(--pencil);
+  stroke-width: 1px;
+}
+
+.read-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  max-width: 66ch;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* The label wraps beside its figure, and goes under it only where its longest word has no room. */
+.read-callout > :last-child {
+  flex: 1 1 0;
+}
+
+.read-entry .read-callout:first-of-type {
+  margin-top: 6px;
+}
+
+.callout-value {
+  color: var(--foreground);
+  font-family: "Figure Tilde Local", var(--font-sofia-cond), sans-serif;
+  font-size: var(--step-lg);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Chromium leaves an SVG element's own `color` unforced, so every line names the system's. */
+@media (forced-colors: active) {
+  .read-sil,
+  .read-system .read-sil path {
+    color: CanvasText;
+  }
+}
+
+/* On paper every line is ink: graphite and pencil hairlines print too pale to read as a drawing. */
+@media print {
+  .read-system .read-sil path {
+    color: var(--foreground);
+  }
+}
+
 .ship-plan {
   padding: 12px 8px 8px;
   border: 1px solid var(--rule);

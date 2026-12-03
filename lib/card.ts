@@ -1,7 +1,9 @@
 import type { Profile } from "@/content/profile";
 // Relative, not `@/`: the e2e checks load this module in Playwright's runner, which doesn't map
-// tsconfig's paths, so what it loads at run time (these two, and what they import) is relative.
-import { PARTICULARS_COMPANY, particulars } from "./particulars";
+// tsconfig's paths, so what it loads at run time (these, and what they import) is relative.
+import { type CaseStudy, caseStudies } from "../content/work";
+import { type Callout, keyPlan } from "./key-plan";
+import { leads, PARTICULARS_COMPANY } from "./particulars";
 import { sentences } from "./sentences";
 
 /**
@@ -18,23 +20,38 @@ export const CARD_FONTS = [
   "assets/fonts/SofiaSansExtraCondensed-Bold.ttf",
 ] as const;
 
-type CardRow = { term: string; phrase: string };
+type CardSystem = { slug: string; title: string; callouts: Callout[] };
 
-type CardText = { name: string; lead: string; rows: CardRow[] };
+type CardText = {
+  name: string;
+  lead: string;
+  leads: { term: string; phrase: string } | null;
+  systems: CardSystem[];
+};
 
 /**
- * What the card says, all of it the owner's (.crew/sprint/41/contract.md, data rules): his name,
- * the bio's first sentence by the sheet's rule (lib/sentences.ts), and the particulars the sheet
- * quotes from the JPMorgan summary, in their order (lib/particulars.ts), or no rows when the
- * summary no longer holds them. Plain data, so a check can read it outside Next.
+ * What the card says, all of it the owner's (.crew/sprint/90/contract.md, "The card's words"): his
+ * name, the bio's first sentence by the sheet's rule (lib/sentences.ts), the key plan's Leads row
+ * from the JPMorgan summary (lib/particulars.ts), and each system in the studies' order with the
+ * figures the key plan quotes on it (lib/key-plan.ts, the one source), so the card never disagrees
+ * with /. Plain data, so a check can read it outside Next; the studies are an argument so a check
+ * can pass its own.
  */
-export function cardText(profile: Profile): CardText {
+export function cardText(
+  profile: Profile,
+  studies: readonly CaseStudy[] = caseStudies,
+): CardText {
   const summary = profile.experience.find(
     (role) => role.company === PARTICULARS_COMPANY,
   )?.summary;
   return {
     name: profile.name,
     lead: sentences(profile.bio)[0] ?? "",
-    rows: (summary ? particulars(summary) : null) ?? [],
+    leads: summary ? leads(summary) : null,
+    systems: keyPlan(studies).map(({ study, callouts }) => ({
+      slug: study.slug,
+      title: study.title,
+      callouts,
+    })),
   };
 }
