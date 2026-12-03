@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Document } from "@/components/document";
-import { Flow } from "@/components/flow";
+import { Plate } from "@/components/plate";
 import { Schedule } from "@/components/schedule";
 import { profile } from "@/content/profile";
 import { COMPANY, caseStudies } from "@/content/work";
@@ -70,7 +70,7 @@ export default async function CaseStudyPage({
         </header>
 
         <Schedule id="system" title="The system">
-          <Flow stages={study.flow} title={study.title} />
+          <Plate study={study} size="sheet" />
         </Schedule>
 
         {study.sections.map((section) => (

@@ -4672,49 +4672,1190 @@ a[data-replay]:not([data-ready]) {
   line-height: 1.05;
 }
 
-/* A system drawn left to right from 1024 px and top to bottom below it. The parts are real text and
-   the connectors are borders, so it reflows, prints and survives forced colors with no image. */
-.flow {
-  display: grid;
-  grid-column: 1 / -1;
-  gap: 18px;
+/*
+ * The plates (components/plate.tsx; .crew/sprint/87/contract.md; Iris's drawing language in
+ * .crew/sprint/86/direction-iris.md and her calls in .crew/sprint/87/calls-iris.md): a case
+ * study's system as a drawing, its words in HTML and its lines in SVG and borders. Down the page
+ * (the riser) by default; across from 63em of the plate's own width, which is 63rem on a case
+ * study and 49rem in a row on / (the row's plate sets its font-size to 49/63 rem for that alone:
+ * every word in a plate sets its own step). In rem, so a larger default font turns it earlier.
+ *
+ * Lines run behind the boxes, whose film fill knocks them out, so a box of any width meets them.
+ * The path is the list's own line, down the riser or through the parts' row across. A stage of
+ * parts side by side covers it and draws its own split and join (.fork). Across, where the
+ * browser anchors, each stage is its parts' box and the marks between two stages (arrowheads,
+ * the valve, extents and leaders) are placed on the boxes either side of them.
+ */
+.plate {
+  --path: 3px;
+  --own: 2.5px;
+  --valve: 2.25px;
+  --hatch: 7px;
+  --band: 6px;
+  --arrow: 12px;
+  --bubble: 26px;
+  /* The riser: the path's length between two stages, where it runs from the stages' left edge,
+     and a rung's length from a rail to a part, either side. */
+  --gap-v: 36px;
+  --path-x: 20px;
+  --rung: 30px;
+  --join: 14px;
+  --fork-pad: 10px;
+  --stack-gap: 3px;
+  --hatch-pad-y: var(--pad-y);
+  --cap-gap: 12px;
+  --pad-y: 7px;
+  --pad-x: 12px;
+  --part: var(--step-base);
+  --value: var(--step-entry);
+  --letter: var(--step-sm);
+  --valve-w: 26px;
+  --cut-h: 40px;
+  /* Across: the least path either side of a stage's box, and the split's and rejoin's lengths
+     beside a stack of parts. */
+  --side: 36px;
+  --split: 40px;
+  --rejoin: 20px;
+  container: plate / inline-size;
+  isolation: isolate;
+  font-size: 1rem;
+  color: var(--foreground);
+  print-color-adjust: exact;
 }
 
+.plate[data-plate="row"] {
+  --path: 2px;
+  --own: 2px;
+  --valve: 1.75px;
+  --hatch: 6px;
+  --arrow: 9px;
+  --bubble: 20px;
+  --gap-v: 16px;
+  --path-x: 16px;
+  --rung: 24px;
+  --join: 12px;
+  --fork-pad: 8px;
+  --hatch-pad-y: 2px;
+  --cap-gap: 8px;
+  --pad-y: 3px;
+  --stack-gap: 2px;
+  --pad-x: 8px;
+  --part: var(--step-sm);
+  --value: var(--step-lg);
+  --letter: var(--step-xs);
+  --valve-w: 20px;
+  --cut-h: 14px;
+  --side: 26px;
+  --split: 30px;
+  --rejoin: 14px;
+  margin-top: 12px;
+  font-size: calc(1rem * 49 / 63);
+}
+
+/* In a Case studies row it spans both of the entry's columns, from the period's left edge. */
+@media (width >= 64rem) {
+  .entry > .plate {
+    grid-column: 1 / -1;
+  }
+}
+
+.plate[data-plate="sheet"] {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--foreground);
+}
+
+/* Lines in the text's colour, 1 px unless a drawing sets its weight; drawn past their box, since
+   the drawing places marks on the box's edges. */
+.plate svg {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+}
+
+.plate circle,
+.plate .plate-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The elevation, down: the grid letters, the stages, the figures' text, then a gutter per tier
+   of brackets (empty gutters take no width). Four rows a stage: two for figures' text set above
+   it when the plate is too narrow to set it beside, the stage, then its notes; a last row for a
+   note on no stage. */
+.plate-elev {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    calc(var(--bubble) + 10px) minmax(0, 1fr) fit-content(36%)
+    repeat(3, auto);
+  grid-template-rows: repeat(calc(var(--n) * 4), auto);
+  max-width: 34rem;
+  anchor-scope: all;
+}
+
+/* A row's riser keeps its parts on one line where it can: the figures' column gives up a little
+   width, and their text wraps instead, over its run's rows. */
+.plate[data-plate="row"] .plate-elev {
+  grid-template-columns:
+    calc(var(--bubble) + 8px) minmax(0, 1fr) fit-content(30%)
+    repeat(3, auto);
+  max-width: 32rem;
+}
+
+.plate-letters {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / -1;
+  grid-column: 1;
+  counter-reset: stage;
+}
+
+.plate-letters > * {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: var(--bubble);
+  height: var(--bubble);
+  margin-top: calc(var(--gap-v) + 4px);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: var(--background);
+  counter-increment: stage;
+}
+
+.plate-letters > :first-child {
+  margin-top: 4px;
+}
+
+.plate-letters > ::before {
+  content: counter(stage, upper-alpha);
+  font-size: var(--letter);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* The grid lines through each stage, across only. */
+.plate-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  color: var(--pencil);
+  stroke-width: 0.75px;
+  stroke-dasharray: 14 4 2 4;
+}
+
+.plate-grid line {
+  display: none;
+}
+
+.plate .flow {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: 1 / -1;
+  grid-column: 2;
+}
+
+/* The path, down the stages, behind them: under the first stage's box to under the last's. Out
+   of the flow, so it takes no grid cell from them. */
+.plate .flow::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--path-x) - var(--path) / 2);
+  z-index: -1;
+  grid-row: 3 / calc(var(--n) * 4);
+  grid-column: 1 / 2;
+  content: "";
+  border-left: var(--path) solid;
+}
+
+/* Each stage in its row down, and named across, so the marks between two stages can find them. */
+:is(.flow-stage, .plate-letters > *):nth-child(1) {
+  --self: --s1;
+  grid-row: 3;
+  anchor-name: --s1;
+}
+
+:is(.flow-stage, .plate-letters > *):nth-child(2) {
+  --prev: --s1;
+  --self: --s2;
+  grid-row: 7;
+  anchor-name: --s2;
+}
+
+:is(.flow-stage, .plate-letters > *):nth-child(3) {
+  --prev: --s2;
+  --self: --s3;
+  grid-row: 11;
+  anchor-name: --s3;
+}
+
+:is(.flow-stage, .plate-letters > *):nth-child(4) {
+  --prev: --s3;
+  --self: --s4;
+  grid-row: 15;
+  anchor-name: --s4;
+}
+
+:is(.flow-stage, .plate-letters > *):nth-child(5) {
+  --prev: --s4;
+  --self: --s5;
+  grid-row: 19;
+  anchor-name: --s5;
+}
+
+:is(.flow-stage, .plate-letters > *):nth-child(6) {
+  --prev: --s5;
+  --self: --s6;
+  grid-row: 23;
+  anchor-name: --s6;
+}
+
+/* A stage is its parts' box; the path's length into it is the margin above. A box keeps its own
+   height when the figure beside it is taller, the path running on behind it. */
 .flow-stage {
   position: relative;
   display: grid;
-  gap: 6px;
-  align-content: center;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: start;
+  justify-items: start;
+  margin-top: var(--gap-v);
 }
 
-.flow-stage + .flow-stage::before {
-  position: absolute;
-  top: -18px;
-  left: 20px;
-  width: 0;
-  height: 18px;
-  content: "";
-  border-left: 1px solid var(--foreground);
+.flow-stage:first-child {
+  margin-top: 0;
 }
 
-/* The arrowhead, so the drawing's direction doesn't rest on reading order. */
-.flow-stage + .flow-stage::after {
+.flow-stage[data-valve] {
+  margin-top: calc(var(--gap-v) + 14px);
+}
+
+/* The arrowhead on the path into a stage, mid-way down its length. */
+.flow-stage:not(:first-child, [data-fork], [data-valve])::before {
   position: absolute;
-  top: -6px;
-  left: 16px;
+  top: calc(var(--gap-v) / -2 - var(--arrow) / 2);
+  left: calc(var(--path-x) - var(--arrow) * 0.42);
   content: "";
-  border-top: 6px solid var(--foreground);
-  border-right: 4px solid transparent;
-  border-left: 4px solid transparent;
+  border-top: var(--arrow) solid;
+  border-inline: calc(var(--arrow) * 0.42) solid transparent;
 }
 
 .flow-part {
-  padding: 10px 12px;
+  min-width: calc(var(--path-x) * 2);
+  max-width: 100%;
+  padding: var(--pad-y) var(--pad-x);
+  border: var(--own) solid var(--foreground);
+  background: var(--background);
+  font-size: var(--part);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+[data-kind="outlined"] > .flow-part,
+[data-kind="hatched"] > .flow-part {
+  border: 1px solid var(--muted);
+}
+
+/* An outside system: its name on the part's film, inside a hatched band. */
+[data-kind="hatched"] > .flow-part {
+  padding: calc(var(--band) + var(--hatch-pad-y))
+    calc(var(--band) + var(--pad-x));
+  background:
+    linear-gradient(var(--background) 0 0) var(--band) var(--band) /
+    calc(100% - var(--band) * 2) calc(100% - var(--band) * 2) no-repeat,
+    repeating-linear-gradient(
+      45deg,
+      var(--pencil) 0 1px,
+      var(--background) 0 var(--hatch)
+    );
+}
+
+/* Parts side by side, in the riser a ladder: they stack a rung right of the path, as wide as the
+   widest, the join rail just right of them, back to the path under them. */
+.flow-stage[data-fork] {
+  grid-template-columns: calc(var(--path-x) + var(--rung)) minmax(
+      0,
+      max-content
+    ) var(--join);
+  justify-items: stretch;
+  padding-bottom: var(--fork-pad);
+  background: var(--background) content-box;
+}
+
+/* The last stage's path ends at its last rung. */
+.flow-stage[data-fork]:last-child {
+  padding-bottom: 0;
+}
+
+.flow-stage[data-fork] > .flow-part {
+  grid-column: 2;
+  align-self: center;
+  margin-block: var(--stack-gap);
+}
+
+.fork {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% - var(--fork-pad));
+  stroke-width: var(--path);
+}
+
+.fork-in {
+  left: var(--path-x);
+  grid-column: 1 / -3;
+  width: calc(100% - var(--path-x));
+}
+
+.fork-out {
+  grid-column: -2 / -1;
+}
+
+.plate .fork .h {
+  display: none;
+}
+
+.flow-stage[data-fork]:not(:last-child)::after {
+  position: absolute;
+  right: calc(var(--path) / -2);
+  bottom: calc(var(--fork-pad) - var(--path) / 2);
+  left: calc(var(--path-x) - var(--path) / 2);
+  grid-column: 1 / 4;
+  content: "";
+  border-bottom: var(--path) solid;
+}
+
+/* A human checkpoint's valve, on the path into its box in place of the arrowhead. */
+.plate-valve {
+  width: var(--valve-w);
+  height: auto;
+  aspect-ratio: 24 / 30;
+  background: var(--background);
+  stroke-width: var(--valve);
+  vector-effect: non-scaling-stroke;
+}
+
+.plate-valve path {
+  vector-effect: non-scaling-stroke;
+}
+
+.flow-stage > .plate-valve {
+  position: absolute;
+  top: calc((var(--gap-v) + 14px) / -2 - var(--valve-w) * 0.625);
+  left: calc(var(--path-x) - var(--valve-w) / 2);
+  rotate: 90deg;
+}
+
+/* The figures. Down: the value over its label, right of the stages, beside its bracket; the
+   first figure over a run by its first stage, a second by its last. */
+.plate-dim {
+  font-size: var(--step-sm);
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.plate-dim > :first-child {
+  font-family: var(--font-sofia-cond), sans-serif;
+  font-size: var(--value);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--foreground);
+}
+
+/* The first figure's text spans its run's rows, so it opens none of them; where a second figure
+   shares the run, the first takes all but the last row and the second the last. */
+.plate-elev > .plate-dim {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: start;
+  grid-row: calc(var(--x) * 4 + 3) / calc(var(--y) * 4 + 4);
+  grid-column: 3;
+  padding: calc(var(--gap-v) * min(var(--x), 1)) 8px 0 12px;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.plate-elev[data-stacked] > .plate-dim {
+  grid-row:
+    calc(var(--x) * 4 + 3) / max(calc(var(--y) * 4 + 3), calc(var(--x) * 4 + 4));
+}
+
+.plate-elev > .plate-dim[data-tier="1"] {
+  align-self: end;
+  grid-row: calc(var(--y) * 4 + 3);
+  padding-top: 0;
+}
+
+/* A bracket from its first stage's box to its last's: the row's top is the path above the box.
+   Its height is the rows', never its own, so an SVG's default height can't open a row. */
+.plate-ext {
+  align-self: start;
+  grid-row: calc(var(--x) * 4 + 3) / calc(var(--y) * 4 + 4);
+  grid-column: calc(3 + var(--tiers) - var(--t));
+  justify-self: center;
+  width: 1px;
+  height: 0;
+  min-height: calc(100% - var(--gap-v) * min(var(--x), 1));
+  margin: calc(var(--gap-v) * min(var(--x), 1)) 7px 0;
+}
+
+/* Too narrow for a column beside the stages (a phone at a large default font): each figure's
+   text goes over its bracket's top end, the first figure's on top, and its stage moves down. */
+@container plate (width < 17rem) {
+  .plate-elev,
+  .plate[data-plate="row"] .plate-elev {
+    grid-template-columns: calc(var(--bubble) + 8px) minmax(0, 1fr) 0 repeat(
+        3,
+        auto
+      );
+  }
+
+  .plate-elev > .plate-dim,
+  .plate-elev > .plate-dim[data-tier="1"],
+  .plate-elev[data-stacked] > .plate-dim {
+    align-self: end;
+    justify-self: end;
+    grid-row: calc(var(--x) * 4 + 1 + var(--t));
+    grid-column: 2 / 4;
+    padding: 6px 4px 4px 8px;
+    background: var(--background);
+  }
+
+  .plate-ext {
+    grid-row: calc(var(--x) * 4 + 1 + var(--t)) / calc(var(--y) * 4 + 4);
+    min-height: 100%;
+    margin-top: 0;
+  }
+}
+
+/* The notes (the case study's plate): the Key decisions' leads. Down, each stage's sit under its
+   parts, right of the path; a lead noted on no stage is set last. */
+.plate-notes {
+  display: grid;
+  row-gap: 4px;
+  grid-row: calc(var(--x) * 4 + 4);
+  grid-column: 2;
+  justify-self: start;
+  padding: 8px 8px 0 calc(var(--path-x) + 16px);
   font-size: var(--step-sm);
   font-weight: 600;
-  line-height: 1.3;
-  background: var(--card);
+  line-height: 1.35;
+}
+
+.plate-notes > li {
+  background: var(--background);
+}
+
+/* The Detail: its heading, then each figure drawn apart, its value over its drawing, then its
+   label; a share's value centred over the cut. A row's Detail is one line. */
+.plate-detail {
+  margin-top: calc(var(--cap-gap) + 8px);
+}
+
+.plate-tag,
+.plate figcaption {
+  font-size: var(--step-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.plate-detail[data-detail] > .plate-dim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+
+.plate-detail > .plate-dim > :first-child {
+  flex: 1 1 100%;
+  padding-left: var(--kept, 0%);
+  text-align: start;
+}
+
+.plate-detail > .plate-dim[style] > :first-child {
+  text-align: center;
+}
+
+.plate-cut {
+  flex: 1 1 100%;
+  min-width: 5rem;
+  height: var(--cut-h);
+  stroke-width: 1px;
+}
+
+.plate[data-plate="row"] .plate-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.plate[data-plate="row"] .plate-detail > .plate-dim {
+  flex: 1 1 16rem;
+  margin-top: 0;
+}
+
+.plate[data-plate="row"] .plate-detail > .plate-dim > :first-child {
+  flex: none;
+  padding: 0;
+}
+
+.plate[data-plate="row"] .plate-cut {
+  flex: 1 1 6rem;
+}
+
+/* With no Key on /, a share's value marks the cut itself: in a break mid-way along the dashes. */
+.plate[data-plate="row"] .plate-detail > .plate-dim[style] {
+  display: grid;
+  grid-template-columns: minmax(min(8rem, 50%), 1fr) fit-content(50%);
+  align-items: center;
+}
+
+.plate[data-plate="row"] .plate-detail > .plate-dim[style] > :first-child {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  justify-self: center;
+  margin-left: var(--kept);
+  padding: 0 6px;
+  background: var(--background);
+}
+
+.plate[data-plate="row"] .plate-detail > .plate-dim[style] > .plate-cut {
+  grid-area: 1 / 1;
+  width: 0;
+  min-width: 100%;
+}
+
+.plate-cut .plate-whole {
+  stroke-width: var(--path);
+}
+
+.plate-cut .plate-dash {
+  stroke-dasharray: 9 6;
+}
+
+.plate-break {
+  fill: var(--background);
+  stroke-width: 1px;
+}
+
+.plate figcaption {
+  margin-top: var(--cap-gap);
+}
+
+/* The title block (the case study's plate): the title, where it was built, its stack and a Key
+   to the line types it draws. */
+.plate-title {
+  margin-top: 24px;
   border: 1px solid var(--foreground);
+}
+
+.plate-name {
+  padding: 8px 12px;
+  font-family: var(--font-sofia-cond), sans-serif;
+  font-size: var(--step-xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.plate-title dl > div {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) minmax(0, 3fr);
+  border-top: 1px solid var(--foreground);
+}
+
+.plate-title :is(dt, dd) {
+  padding: 6px 12px;
+  font-size: var(--step-sm);
+  line-height: 1.4;
+}
+
+.plate-title dd {
+  border-left: 1px solid var(--foreground);
+}
+
+.plate-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: 6px 16px;
+}
+
+.plate-key li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plate-key li::before {
+  flex: none;
+  width: 26px;
+  content: "";
+}
+
+[data-key="path"]::before {
+  border-top: 3px solid;
+}
+
+[data-key="cut"]::before {
+  border-top: 3px dashed;
+}
+
+[data-key="hatched"]::before,
+[data-key="outlined"]::before {
+  height: 14px;
+  border: 1px solid var(--muted);
+}
+
+[data-key="hatched"]::before {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--pencil) 0 1px,
+    var(--background) 0 5px
+  );
+}
+
+.plate-key [data-key="valve"]::before {
+  display: none;
+}
+
+.plate-key > li > .plate-valve {
+  flex: none;
+  width: 14px;
+  margin-inline: 6px;
+}
+
+/* Across: the grid letters on their lines, then a tier per run of figures (the sheet sets the
+   value over the line and the label under it, or beside the value where two runs stack; a row
+   sets both in the line's break), then the parts' row, the path through it at mid-height, then
+   the notes. Without anchors each stage fills its column, its parts centred in it. */
+@container plate (width >= 63em) {
+  .plate-elev {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-template-rows: none;
+    max-width: none;
+  }
+
+  .plate[data-plate="row"] .plate-elev {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    max-width: none;
+  }
+
+  .plate-letters {
+    grid-template-rows: auto;
+    grid-template-columns: subgrid;
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .plate .plate-letters > * {
+    grid-row: 1;
+    justify-self: center;
+    margin: 0 0 10px;
+  }
+
+  .plate-grid line {
+    display: inline;
+  }
+
+  .plate .flow {
+    grid-template-rows: auto;
+    grid-template-columns: subgrid;
+    grid-row: calc(2 + var(--tiers));
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+
+  .plate[data-plate="row"] .flow {
+    margin-top: 8px;
+  }
+
+  .plate .flow::before {
+    top: calc(50% - var(--path) / 2);
+    right: calc(50% / var(--n));
+    bottom: auto;
+    left: calc(50% / var(--n));
+    grid-row: 1;
+    grid-column: 1 / -1;
+    border-top: var(--path) solid;
+    border-left: 0;
+  }
+
+  /* A box takes its words' width while the path either side keeps its least, then wraps. The
+     valve needs its own length on the path into its box. */
+  .plate .flow-stage {
+    grid-template-columns:
+      minmax(var(--side), 1fr) minmax(auto, max-content)
+      minmax(var(--side), 1fr);
+    grid-row: 1;
+    justify-items: stretch;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  .flow-stage > .flow-part {
+    grid-column: 2;
+  }
+
+  .plate .flow-stage[data-fork] {
+    background: var(--background);
+  }
+
+  .flow-stage[data-valve] {
+    --side: calc(var(--valve-w) + 24px);
+  }
+
+  .flow-stage:not(:first-child, [data-fork], [data-valve])::before {
+    inset: 0;
+    grid-row: auto;
+    grid-column: 1 / -3;
+    width: 0;
+    height: 0;
+    margin: auto;
+    border: calc(var(--arrow) * 0.42) solid transparent;
+    border-right: 0;
+    border-left: var(--arrow) solid;
+  }
+
+  .plate .fork {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .plate .fork .h {
+    display: inline;
+  }
+
+  .plate .fork .v,
+  .flow-stage[data-fork]:not(:last-child)::after {
+    display: none;
+  }
+
+  .flow-stage > .plate-valve {
+    inset: 0;
+    grid-column: 1 / -3;
+    margin: auto;
+    rotate: none;
+  }
+
+  /* A tier is one row: its text, centred over its run, and its line. On the sheet the value sits
+     over the line and the label under it; where two runs stack, each label follows its value on
+     its line and the line runs under both, so no label reads as the next tier's; a row sets both
+     in the line's break. Without anchors the line takes the run's columns, under the text. */
+  .plate-elev > .plate-dim,
+  .plate-elev > .plate-dim[data-tier="1"],
+  .plate-elev[data-stacked] > .plate-dim {
+    display: block;
+    align-self: end;
+    grid-row: calc(2 + var(--t));
+    grid-column: calc(var(--x) + 1) / calc(var(--y) + 2);
+    justify-self: center;
+    padding: 0 8px 14px;
+    text-align: center;
+  }
+
+  .plate-elev > .plate-dim > * {
+    display: block;
+    padding-inline: 6px;
+    background: var(--background);
+  }
+
+  .plate-elev > .plate-dim > :last-child {
+    margin-top: 13px;
+  }
+
+  .plate-ext {
+    position: relative;
+    z-index: -1;
+    grid-row: calc(2 + var(--t));
+    grid-column: calc(var(--x) + 1) / calc(var(--y) + 2);
+    align-self: end;
+    justify-self: stretch;
+    width: auto;
+    height: 1px;
+    min-height: 0;
+    margin: 0 0 6px;
+  }
+
+  .plate-elev[data-stacked] > .plate-dim > *,
+  .plate[data-plate="row"] .plate-elev > .plate-dim > * {
+    display: inline;
+    margin: 0 2px 0 0;
+  }
+
+  .plate[data-plate="row"] .plate-elev > .plate-dim {
+    align-self: center;
+    padding: 2px 8px;
+    background: var(--background);
+  }
+
+  .plate[data-plate="row"] .plate-ext {
+    align-self: center;
+    margin: 0;
+  }
+
+  .plate-notes {
+    grid-row: calc(3 + var(--tiers));
+    grid-column: calc(var(--x) + 1);
+    justify-self: center;
+    margin-top: 16px;
+    padding: 0 8px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .plate-detail {
+    margin-top: 12px;
+  }
+
+  /* The case study's plate across: the Detail left and the title block right, as on a sheet. */
+  .plate-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .plate-foot > .plate-title {
+    grid-column: 2;
+  }
+}
+
+/* A narrow case study's riser sets a figure a step smaller, so a long value ("First-pass
+   compliance review") and a stack of parts fit side by side at 390. */
+@container plate (width < 40rem) {
+  .plate[data-plate="sheet"] .plate-elev {
+    --value: var(--step-xl);
+  }
+}
+
+/* A narrow title block sets each label over its value. */
+@container plate (width < 24rem) {
+  .plate-title dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plate-title dd {
+    padding-top: 0;
+    border-left: 0;
+  }
+}
+
+/*
+ * The riser, where the browser anchors and there's room beside the stages (Iris's second look):
+ * a figure's text is centred on its bracket and opens no row. It may run past its run's ends,
+ * downward only, so never above the plate. Two figures on one run make one block centred on
+ * it, the first on top. The figures' column keeps its width whether or not text is in it.
+ */
+@supports (anchor-name: --s1) {
+  @container plate (width >= 17rem) and (width < 63em) {
+    .plate-elev > [data-dimension="0"] {
+      anchor-name: --d0;
+    }
+
+    .plate-elev > [data-dimension="1"] {
+      anchor-name: --d1;
+    }
+
+    .plate-elev {
+      grid-template-columns:
+        calc(var(--bubble) + 6px) minmax(0, 1fr)
+        calc(min(var(--tiers), 1) * 32%) repeat(3, auto);
+    }
+
+    @container plate (width >= 40rem) {
+      .plate-elev {
+        grid-template-columns:
+          calc(var(--bubble) + 6px) minmax(0, 1fr)
+          calc(min(var(--tiers), 1) * min(20rem, 40%)) repeat(3, auto);
+      }
+    }
+
+    .plate[data-plate="row"] .plate-elev {
+      grid-template-columns:
+        calc(var(--bubble) + 8px) minmax(0, 1fr)
+        calc(min(var(--tiers), 1) * 30%) repeat(3, auto);
+    }
+
+    /* A figure's text starts no higher than the one before it ends. */
+    .plate-elev > [data-dimension="1"] {
+      --prev-text: --d0;
+    }
+
+    .plate-elev > [data-dimension="2"] {
+      --prev-text: --d1;
+    }
+
+    .plate-elev > .plate-dim,
+    .plate-elev > .plate-dim[data-tier="1"],
+    .plate-elev[data-stacked] > .plate-dim {
+      position: absolute;
+      top: max(
+        anchor(var(--a) top),
+        calc(anchor(var(--prev-text, --none) bottom, 0px) + 4px)
+      );
+      right: 0;
+      bottom: anchor(var(--b) bottom);
+      left: 0;
+      grid-row: auto;
+      grid-column: 3 / -4;
+      justify-content: safe center;
+      padding: 0 6px 0 8px;
+    }
+
+    .plate-elev[data-stacked] > .plate-dim {
+      bottom: calc((anchor(var(--a) top) + anchor(var(--b) bottom)) / 2);
+      justify-content: flex-end;
+      padding-bottom: 3px;
+    }
+
+    .plate-elev[data-stacked] > .plate-dim[data-tier="1"] {
+      top: calc((anchor(var(--a) top) + anchor(var(--b) bottom)) / 2);
+      bottom: anchor(var(--b) bottom);
+      justify-content: flex-start;
+      padding-top: 3px;
+      padding-bottom: 0;
+    }
+  }
+}
+
+/*
+ * Across, where the browser anchors (Iris's early look, calls-iris.md): each stage shrinks to its
+ * parts on its grid line, so an extent runs from its first stage's box to its last's, with
+ * extension lines down to them. An arrowhead sits mid-way along the path it marks, from the box
+ * (or the rejoin) before to the box after; a stack's split and rejoin stand just outside it.
+ */
+@supports (anchor-name: --s1) {
+  @container plate (width >= 63em) {
+    .plate .flow-stage {
+      position: static;
+      grid-template-columns: minmax(0, max-content);
+      justify-self: center;
+      align-self: center;
+      max-width: calc(100% - var(--side) * 2);
+    }
+
+    .plate .flow-stage[data-fork] {
+      position: relative;
+    }
+
+    .flow-stage > .flow-part {
+      grid-column: 1;
+    }
+
+    .flow-stage[data-fork] > .flow-part {
+      grid-column: 1;
+      justify-self: stretch;
+    }
+
+    .flow-stage:not(:first-child, [data-fork], [data-valve])::before {
+      inset: 0 anchor(var(--self) left) 0 anchor(var(--prev) right);
+      grid-column: auto;
+    }
+
+    .flow-stage[data-fork] + .flow-stage::before {
+      left: calc(anchor(var(--prev) right) + var(--rejoin));
+    }
+
+    .flow-stage > .plate-valve {
+      inset: 0 anchor(var(--self) left) 0 anchor(var(--prev) right);
+      grid-column: auto;
+    }
+
+    .flow-stage[data-fork] + .flow-stage > .plate-valve {
+      left: calc(anchor(var(--prev) right) + var(--rejoin));
+    }
+
+    .plate .fork {
+      background: var(--background);
+    }
+
+    .plate .fork-in {
+      inset: 0 100% 0 auto;
+      grid-column: auto;
+      width: var(--split);
+    }
+
+    .plate .fork-out {
+      inset: 0 auto 0 100%;
+      grid-column: auto;
+      width: var(--rejoin);
+    }
+
+    /* Each figure's text is named by its index, for its line to find (an anchor name finds the
+       last element that has it, wherever it is). The riser names them the same way, below. */
+    .plate-elev > :is([data-dimension="0"], [data-extent="0"]) {
+      --text-anchor: --d0;
+      --value-anchor: --v0;
+    }
+
+    .plate-elev > :is([data-dimension="1"], [data-extent="1"]) {
+      --text-anchor: --d1;
+      --value-anchor: --v1;
+    }
+
+    .plate-elev > :is([data-dimension="2"], [data-extent="2"]) {
+      --text-anchor: --d2;
+      --value-anchor: --v2;
+    }
+
+    .plate-elev > .plate-dim {
+      anchor-name: var(--text-anchor);
+    }
+
+    .plate-elev > .plate-dim > :first-child {
+      anchor-name: var(--value-anchor);
+    }
+
+    /* Where a tier's line runs: under the value on the sheet, under both its words where two runs
+       stack, through the words' middle in a row. */
+    .plate-elev > :is(.plate-dim, .plate-ext) {
+      --line: calc(anchor(var(--value-anchor) bottom) + 6px);
+    }
+
+    .plate-elev[data-stacked] > :is(.plate-dim, .plate-ext) {
+      --line: calc(anchor(var(--text-anchor) bottom) - 7px);
+    }
+
+    .plate[data-plate="row"] .plate-elev > :is(.plate-dim, .plate-ext) {
+      --line: anchor(var(--text-anchor) center);
+    }
+
+    /* Over one stage a row's words are wider than the line, so they sit just above it. */
+    .plate[data-plate="row"] .plate-elev > [data-one] {
+      --line: calc(anchor(var(--text-anchor) bottom) + 2px);
+    }
+
+    .plate-ext {
+      position: absolute;
+      top: var(--line);
+      right: anchor(var(--b) right);
+      left: anchor(var(--a) left);
+      grid-area: auto;
+      margin: 0;
+    }
+
+    /* Extension lines from the extent's ends down to 6 px above its end stages' top boxes. */
+    .plate[data-plate="sheet"] .plate-elev > .plate-dim::before,
+    .plate[data-plate="sheet"] .plate-elev > .plate-dim::after {
+      position: absolute;
+      z-index: -1;
+      top: var(--line);
+      width: 0;
+      content: "";
+      border-left: 1px solid var(--muted);
+    }
+
+    .plate[data-plate="sheet"] .plate-elev > .plate-dim::before {
+      bottom: calc(anchor(var(--a) top) + 6px);
+      left: anchor(var(--a) left);
+    }
+
+    .plate[data-plate="sheet"] .plate-elev > .plate-dim::after {
+      bottom: calc(anchor(var(--b) top) + 6px);
+      left: calc(anchor(var(--b) right) - 1px);
+    }
+
+    /* A leader from a stage's notes up to its lowest box, its arrowhead at the box. Each stage's
+       notes are named by their stage, as the figures' text is. */
+    .plate-notes {
+      anchor-name: var(--note);
+    }
+
+    .plate-notes::before,
+    .plate-notes::after {
+      position: absolute;
+      top: calc(anchor(var(--a) bottom) + 3px);
+      content: "";
+    }
+
+    .plate-notes::before {
+      bottom: anchor(var(--note) top);
+      left: anchor(var(--a) center);
+      border-left: 1px solid;
+    }
+
+    .plate-notes::after {
+      left: calc(anchor(var(--a) center) - 3.5px);
+      border-bottom: 9px solid;
+      border-inline: 4px solid transparent;
+    }
+  }
+}
+
+/* A case study's riser in a wide figure (1024 to 1279 px at a 16 px font): the elevation keeps
+   its 34rem, so no bracket floats far from its stages, and the Detail and title block go beside
+   it, a sheet in two columns (calls-iris.md, the vertical breakpoint). A row's plate never has
+   this width and is still down. */
+@container plate (width >= 52rem) and (width < 63em) {
+  .plate-elev {
+    float: left;
+    width: 34rem;
+    margin-right: 32px;
+  }
+
+  .plate-foot {
+    display: flow-root;
+  }
+
+  .plate-foot > .plate-detail {
+    margin-top: 0;
+  }
+
+  .plate figcaption {
+    clear: both;
+  }
+}
+
+/* Forced colours keep the hatch and the arrowheads, which are drawn with transparent borders and
+   gradients the browser would otherwise drop or square off. */
+@media (forced-colors: active) {
+  [data-kind="hatched"] > .flow-part {
+    forced-color-adjust: none;
+    color: CanvasText;
+    border-color: CanvasText;
+    background:
+      linear-gradient(Canvas 0 0) var(--band) var(--band) /
+      calc(100% - var(--band) * 2) calc(100% - var(--band) * 2) no-repeat,
+      repeating-linear-gradient(45deg, CanvasText 0 1px, Canvas 0 var(--hatch));
+  }
+
+  .flow-stage::before,
+  .plate-notes::after {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  /* The knock-outs behind the valve and a stack's split and rejoin. */
+  .plate :is(.fork, .plate-valve) {
+    background: Canvas;
+  }
+
+  [data-key="hatched"]::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: repeating-linear-gradient(
+      45deg,
+      CanvasText 0 1px,
+      Canvas 0 5px
+    );
+  }
 }
 
 .point {
@@ -4858,14 +5999,6 @@ a[data-replay]:not([data-ready]) {
   }
 }
 
-/* Forced colors repaint transparent borders too, which would square the arrowheads off. */
-@media (forced-colors: active) {
-  .flow-stage + .flow-stage::after {
-    forced-color-adjust: none;
-    border-top-color: CanvasText;
-  }
-}
-
 @media (width >= 64rem) {
   .doc-head,
   .doc-next {
@@ -4876,37 +6009,6 @@ a[data-replay]:not([data-ready]) {
   .doc-head {
     padding-top: 28px;
     padding-bottom: 44px;
-  }
-
-  .flow {
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 28px;
-  }
-
-  .flow-stage + .flow-stage::before {
-    top: 50%;
-    left: -28px;
-    width: 28px;
-    height: 0;
-    border-top: 1px solid var(--foreground);
-    border-left: 0;
-  }
-
-  .flow-stage + .flow-stage::after {
-    top: calc(50% - 4px);
-    left: -6px;
-    border-top: 4px solid transparent;
-    border-bottom: 4px solid transparent;
-    border-left: 6px solid var(--foreground);
-    border-right: 0;
-  }
-
-  @media (forced-colors: active) {
-    .flow-stage + .flow-stage::after {
-      border-top-color: transparent;
-      border-left-color: CanvasText;
-    }
   }
 }
 
