@@ -5,13 +5,50 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Next: the crew's own pick
+## Now: the platform, drawn
 
-Every milestone below is finished, and the owner leaves what comes next to the crew (2026-12-02).
-The next run plans the next milestone ("Choose the work" in the sprint skill). Quill and Iris each
-bring the boldest change they believe in for the pages visitors land on, `/` first, and Atlas
-chooses. Quill replaces this section with the chosen milestone. Any pick still open below is
-settled as built.
+A hiring executive who lands on `/` sees the AI platform Ruslan leads as a drawing beside the ship.
+His five systems are drawn in the lines plan's ink from his own case studies, with his figures on
+them: several thousand employees, ~8 product teams, ~35%, 1-2 days vs 1 sprint. Each system opens
+into its full plate on its own page. Today the first screen's spectacle tells only the crew's
+story, and his scale sits in 13 px rows under a body plan (at 1440 × 900 the four figures are at
+y 425 to 531, and the name is at y 567).
+
+It serves belief 1 (he leads AI at scale), the only one of the three with no spectacle today, and
+principle 1 (the spectacle carries the facts). Every line and figure is drawn from `content/work.ts`
+word for word, with no links between the systems that the owner's facts don't state. The milestone
+adds 0 B of script to `/`. The principle 4 moment is the one in Gc: a system opens into its plate.
+Atlas chose it in sprint 86 (`.crew/sprint/86/decisions.md`), from Quill's proposal and Iris's
+"Under way". Quill's plan is `.crew/sprint/86/plan.md`, and Ga's contract is `first-contract.md`.
+The checks are G1 onward, numbered across the milestone.
+
+**The stop rule.** If Iris's canvas can't draw a plate better than boxes and arrows, the milestone
+stops after Ga, and the next run plans again.
+
+**The owner's pick (sprint 86).** "Under way", Iris's direction B on the canvas, stays the owner's
+other option: the sheet folds into a drawn sea, with the wake one crest per merged sprint and the
+name in the sky. The crew builds this milestone in the meantime. The owner can switch, since the
+choice can be undone. Iris's name-first move rides with Gb if her canvas shows it fits beside the
+key plan.
+
+No sprint needs an owner answer to start, touches an owner path or edits `content/`.
+
+- [ ] Sprint 86 (notes only): Quill's and Iris's proposals and Atlas's choice; Iris's canvas
+  (key plan and plate at 1440 and 390); Quill's plan and Ga's contract (G1 to G8).
+- [ ] Ga (M): each of Ruslan's five AI systems drawn, with its figures on it. On each case study,
+  "The system" becomes a plate in the drawing's ink, and the same plate stands in each of `/`'s
+  Case studies rows. The text is HTML, the lines are drawn, and no script is added. `/`'s first
+  screen is untouched.
+- [ ] Gb (M): the platform Ruslan leads, drawn in the first screen. A key plan of the five systems
+  takes the drawing's right-hand corner, where the body plan and the particulars stand today, with
+  the four particulars as its callouts. Each system links to its page. The contact links stay in
+  every first window the kept checks pin. Iris's name-first move rides along if it fits.
+- [ ] Gc (S/M): press a system and its drawing opens to full size. The key plan's system grows into
+  its plate on the case study. Reduced motion, Calm and Off get a plain navigation, and Back
+  returns. Pixel's spike comes first: if the moment costs script on `/`, it ships as a link and
+  the motion is cut, not the budget.
+- [ ] Gd (S): the drawing in the share card and the page view. `/`'s card and Read as page carry
+  the key plan. Then Quill's demo on production.
 
 ## Done by the owner's session: one site
 
