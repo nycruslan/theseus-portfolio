@@ -5,7 +5,7 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Now: the platform, drawn
+## Finished: the platform, drawn
 
 A hiring executive who lands on `/` sees the AI platform Ruslan leads as a drawing beside the ship.
 His five systems are drawn in the lines plan's ink from his own case studies, with his figures on
@@ -77,8 +77,21 @@ No sprint needs an owner answer to start, touches an owner path or edits `conten
   forced-colours nit is fixed.
   - Left open (`retro.json`): Lens's nit on the expect link's media gate, Safari, a real GPU,
     the preview, and the compact header at 24 and 28 px fonts and in print.
-- [ ] Gd (S): the drawing in the share card and the page view. `/`'s card and Read as page carry
-  the key plan. Then Quill's demo on production.
+- [x] Gd (M, sprint 90, #170): the drawing in the share card and the page view. A shared link's
+  card shows Ruslan's name and role beside his five systems, each drawn from `lib/key-plan.ts` with
+  its figures verbatim; each tilde is set in a one-glyph face so "~55%" never reads as "-55%".
+  `/read`'s case studies each carry the drawing and figures, on screen and in print. No script added.
+  - Iris's G31: better than main, 7.7. Lens: ship, four nits.
+  - Quill's demo (`.crew/sprint/90/demo.md`): the milestone delivers on desktop and in a shared
+    link, and only half on phones. A system is named beside the ship at 1440 × 900 and 1366 × 625,
+    not before it. At 390 × 664 one system is in view, and at 320 × 568 none. One press reaches each
+    system's facts at every window.
+  - Left open (`retro.json`): Lens's nits (the tilde face unchecked by P15, the card's fit
+    unguarded, the routes that share the root card), and `/`'s key plan to use the shared drawing.
+
+**The milestone is done.** The next run plans the next one. Quill's demo names where to start: the
+first screen shows an index of 88 px glyphs rather than a drawing an executive would remember, and
+on phones the ship still leads.
 
 ## Done by the owner's session: one site
 

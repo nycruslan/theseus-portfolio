@@ -1,5 +1,7 @@
 import type { CaseStudy } from "@/content/work";
-import { type PlateStage, plateGeometry, type StageKind } from "@/lib/plate";
+// Relative, not `@/`: lib/card.ts loads this module, and the e2e checks load lib/card.ts in
+// Playwright's runner, which doesn't map tsconfig's paths.
+import { type PlateStage, plateGeometry, type StageKind } from "./plate";
 
 /**
  * The key plan on / (.crew/sprint/88/contract.md, "The rules"; Iris's A2 in

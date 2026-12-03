@@ -5,11 +5,14 @@ import { SITE_URL } from "../lib/site";
 import {
   composite,
   contrast,
+  horizontalOverflow,
   measureLcp,
   type Rgb,
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
+import { calloutsOf } from "./particulars";
+import { decodePng } from "./pixels";
 import { PLANK_IDS } from "./retros";
 import { refuseWebGl } from "./webgl";
 
@@ -20,6 +23,13 @@ import { refuseWebGl } from "./webgl";
 // file's own lines over content/profile.ts imported. Hooks: the strip is a `<header>` before
 // `main`; `main#main` holds `main > header` (the title block, with `#contact`), then the h2s
 // `work`, `projects`, `stack`, `education` and `ship`.
+//
+// Sprint 90, Gd: /read carries the key plan's drawing (.crew/sprint/90/contract.md, G28 and G29).
+// B2.4 adds G28 and B2.7 adds G29 rather than new tests, so the shards keep their sets. Each Case
+// studies entry is `li.read-entry[data-system]` holding one aria-hidden svg of `[data-stage]`s and
+// its `[data-callout]`s; the oracle is the contract's callouts table (e2e/particulars.ts's
+// calloutsOf over content/work.ts), and each silhouette's stages are read off its own /work/<slug>
+// plate, as G9 reads /'s, never from lib/key-plan.ts.
 
 const READ = "/read";
 const ADDRESS = `${new URL(SITE_URL).host}/read`;
@@ -324,7 +334,139 @@ function assertStructure(found: ReadPage, where: string) {
   expect.soft(found.plans, `[data-plan] drawings (${where})`).toBe(1);
 }
 
-test("B2.4 /read is the plain page: 200, the data rules' structure with scripts on and off, the skip link first and landing on main, each fragment landing in view at 390 and 1440, and one column at 1440", async ({
+/**
+ * G28: each Case studies entry as the browser has it (page.evaluate only, so scripts off too): its
+ * system, links, h3, text, svgs with their stages and boxes, and callouts, with what is shown.
+ */
+function readSystems(page: Page) {
+  return page.evaluate(() => {
+    const squashed = (el: Element | null) =>
+      (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const seen = (el: Element) =>
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      el.getClientRects().length > 0;
+    const section = document.getElementById("case-studies")?.closest("section");
+    return [...(section?.querySelectorAll("li.read-entry") ?? [])].map((li) => {
+      const entry = li.getBoundingClientRect();
+      return {
+        system: li.getAttribute("data-system"),
+        h3: squashed(li.querySelector("h3")),
+        text: squashed(li),
+        links: [...li.querySelectorAll("a")].map((a) => ({
+          href: a.getAttribute("href"),
+          text: squashed(a),
+        })),
+        svgs: [...li.querySelectorAll("svg")].map((svg) => {
+          const r = svg.getBoundingClientRect();
+          return {
+            hidden: Boolean(svg.closest('[aria-hidden="true"]')),
+            shown: seen(svg),
+            stages: [...svg.querySelectorAll("[data-stage]")].map(
+              (s) =>
+                `${s.getAttribute("data-kind")}${s.hasAttribute("data-valve") ? " valve" : ""}`,
+            ),
+            box: { width: r.width, height: r.height },
+            inside:
+              r.left >= entry.left - 0.5 &&
+              r.right <= entry.right + 0.5 &&
+              r.top >= entry.top - 0.5 &&
+              r.bottom <= entry.bottom + 0.5,
+          };
+        }),
+        callouts: [...li.querySelectorAll("[data-callout]")].map((c) => ({
+          index: c.getAttribute("data-callout"),
+          text: squashed(c),
+          shown: seen(c),
+        })),
+      };
+    });
+  });
+}
+
+/** G28's oracle: each study's stages as its /work/<slug> plate draws them, "kind" or "kind valve". */
+async function plateStages(page: Page) {
+  const out: Record<string, string[]> = {};
+  for (const study of caseStudies) {
+    const response = await page.goto(`/work/${study.slug}`);
+    expect
+      .soft(response?.status(), `G28 /work/${study.slug}'s status`)
+      .toBe(200);
+    out[study.slug] = await page.evaluate(() =>
+      [...document.querySelectorAll("main li.flow-stage[data-kind]")].map(
+        (s) =>
+          `${s.getAttribute("data-kind")}${s.hasAttribute("data-valve") ? " valve" : ""}`,
+      ),
+    );
+    expect
+      .soft(out[study.slug]?.length, `G28 /work/${study.slug}'s stages`)
+      .toBeGreaterThan(0);
+  }
+  return out;
+}
+
+/** G28's rules on one read of /read's Case studies, `where` naming it. */
+function assertSystems(
+  entries: Awaited<ReturnType<typeof readSystems>>,
+  stages: Record<string, string[]>,
+  where: string,
+) {
+  expect
+    .soft(
+      entries.map((e) => e.system),
+      `G28 each Case studies entry's data-system, in content order (${where})`,
+    )
+    .toEqual(caseStudies.map((s) => s.slug));
+  for (const study of caseStudies) {
+    const entry = entries.find((e) => e.system === study.slug);
+    const at = `G28 ${study.slug}'s entry (${where})`;
+    if (!entry) continue;
+    expect.soft(entry.h3, `${at}: its h3, the title`).toBe(study.title);
+    expect
+      .soft(entry.links, `${at}: one link, its title to its study`)
+      .toEqual([{ href: `/work/${study.slug}`, text: study.title }]);
+    expect
+      .soft(entry.text.includes(squash(study.blurb)), `${at}: its blurb`)
+      .toBe(true);
+    expect
+      .soft(
+        entry.svgs.map((s) => ({ hidden: s.hidden, stages: s.stages })),
+        `${at}: one aria-hidden svg, its [data-stage]s the plate's`,
+      )
+      .toEqual([
+        { hidden: true, stages: stages[study.slug] ?? ["(no plate read)"] },
+      ]);
+    for (const svg of entry.svgs) {
+      expect
+        .soft(
+          svg.shown && svg.box.width > 0 && svg.box.height > 0 && svg.inside,
+          `${at}: its svg shown, a non-zero box inside its entry: ${JSON.stringify(svg.box)}, inside ${svg.inside}`,
+        )
+        .toBe(true);
+    }
+    const want = calloutsOf(study);
+    expect
+      .soft(
+        entry.callouts.map((c) => c.index),
+        `${at}: its callouts' data-callout, the table's in order`,
+      )
+      .toEqual(want.map((c) => String(c.index)));
+    for (const [i, c] of want.entries()) {
+      const got = entry.callouts[i];
+      expect
+        .soft(
+          Boolean(
+            got?.shown &&
+              got.text.includes(c.value) &&
+              got.text.includes(c.label),
+          ),
+          `${at}: callout ${c.index} shown, with "${c.value}" and "${c.label}" verbatim: "${got?.text}"`,
+        )
+        .toBe(true);
+    }
+  }
+}
+
+test("B2.4 /read is the plain page: 200, the data rules' structure with scripts on and off, the skip link first and landing on main, each fragment landing in view at 390 and 1440, and one column at 1440. G28: at 390 and 1440, scripts on and off, each Case studies entry carries its data-system, its one link and blurb, one aria-hidden svg whose [data-stage]s match its plate's (count, order, kind, valve) with a non-zero box inside the entry, and its callouts verbatim; no horizontal overflow at 320 and 390", async ({
   page,
   browser,
 }) => {
@@ -340,6 +482,24 @@ test("B2.4 /read is the plain page: 200, the data rules' structure with scripts 
   const { strip: _strip, ...onMain } = on;
   const { strip: _offStrip, ...offMain } = off;
   expect.soft(offMain, "main without scripts, vs with").toEqual(onMain);
+
+  // G28: the drawing in each Case studies entry, at 390 and 1440, scripts on and off.
+  const stages = await plateStages(page);
+  for (const width of [390, 1440]) {
+    await open(page, width);
+    const withScripts = await readSystems(page);
+    assertSystems(withScripts, stages, `${width}, scripts on`);
+    const noScripts = await withoutScripts(browser, width);
+    const withoutThem = await readSystems(noScripts.page);
+    await noScripts.context.close();
+    assertSystems(withoutThem, stages, `${width}, scripts off`);
+  }
+  for (const width of [320, 390]) {
+    await open(page, width);
+    expect
+      .soft(await horizontalOverflow(page), `G28 sideways scroll at ${width}`)
+      .toBeLessThanOrEqual(0);
+  }
 
   // The skip link is the first link and lands on main.
   await open(page, 1440);
@@ -690,7 +850,66 @@ function printView(page: Page) {
   }, ADDRESS);
 }
 
-test("B2.7 it prints as a document: on /read and /, light and dark, body text 7:1 on white, every fact and the drawing shown, the strip's link and Print and the bar hidden, the address shown; entries don't break; the PDF page count reported", async ({
+/**
+ * G29: each Case studies entry as print shows it: its svgs, whether the silhouette shows, each
+ * stroked line's colour as [r, g, b, a] through a canvas, and which callouts show.
+ */
+function printedSystems(page: Page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const rgba = (color: string) => {
+      if (!ctx) return [0, 0, 0, 0];
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const seen = (el: Element) =>
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      el.getClientRects().length > 0;
+    const section = document.getElementById("case-studies")?.closest("section");
+    return [...(section?.querySelectorAll("li.read-entry") ?? [])].map((li) => {
+      const svgs = [...li.querySelectorAll("svg")];
+      const svg = svgs[0];
+      const r = svg?.getBoundingClientRect();
+      const shapes = [
+        ...(svg?.querySelectorAll(
+          "path, line, polyline, polygon, rect, circle, ellipse",
+        ) ?? []),
+      ];
+      return {
+        system: li.getAttribute("data-system"),
+        svgs: svgs.length,
+        shown: Boolean(svg && seen(svg) && r && r.width > 0 && r.height > 0),
+        stages: svg?.querySelectorAll("[data-stage]").length ?? 0,
+        strokes: shapes.map((el, i) => {
+          const s = getComputedStyle(el);
+          return {
+            line: `<${el.tagName.toLowerCase()}> ${i}${el.hasAttribute("data-stage") ? ` [data-stage] ${el.getAttribute("data-kind")}` : ` .${el.getAttribute("class") ?? ""}`}`,
+            stage: el.hasAttribute("data-stage"),
+            stroked:
+              s.stroke !== "none" &&
+              Number.parseFloat(s.strokeWidth) > 0 &&
+              s.display !== "none" &&
+              s.visibility !== "hidden",
+            rgba: rgba(s.stroke),
+          };
+        }),
+        callouts: [...li.querySelectorAll("[data-callout]")].map((c) => ({
+          index: c.getAttribute("data-callout"),
+          shown: seen(c),
+        })),
+      };
+    });
+  });
+}
+
+test("B2.7 it prints as a document: on /read and /, light and dark, body text 7:1 on white, every fact and the drawing shown, the strip's link and Print and the bar hidden, the address shown; entries don't break; the PDF page count reported. G29: in print, light, each Case studies entry's silhouette shown, its [data-stage] lines at 7:1 on white and its other lines at 3:1, its pixels holding ink, and every callout shown", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -807,6 +1026,64 @@ test("B2.7 it prints as a document: on /read and /, light and dark, body text 7:
   expect
     .soft(breaking, "entries on /read that may break across pages")
     .toEqual([]);
+
+  // G29: in print, light, every silhouette shown with its strokes in ink, and every callout shown.
+  const printed = await printedSystems(page);
+  expect
+    .soft(
+      printed.map((p) => p.system),
+      "G29 the Case studies entries in print",
+    )
+    .toEqual(caseStudies.map((s) => s.slug));
+  const ink = (c: number[]) =>
+    contrast(
+      composite([c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, c[3] ?? 1], white),
+      white,
+    );
+  for (const study of caseStudies) {
+    const entry = printed.find((p) => p.system === study.slug);
+    const at = `G29 ${study.slug}'s entry in print`;
+    if (!entry) continue;
+    expect.soft(entry.svgs, `${at}: its svgs`).toBe(1);
+    expect.soft(entry.shown, `${at}: its silhouette shown`).toBe(true);
+    expect.soft(entry.stages, `${at}: its [data-stage]s`).toBeGreaterThan(0);
+    expect
+      .soft(
+        entry.strokes
+          .filter((s) => !s.stroked || ink(s.rgba) < (s.stage ? 7 : 3))
+          .map(
+            (s) =>
+              `${s.line}: ${s.stroked ? `${ink(s.rgba).toFixed(2)}:1` : "not stroked"}`,
+          ),
+        `${at}: [data-stage] lines under 7:1 on white, other lines under 3:1`,
+      )
+      .toEqual([]);
+    const want = calloutsOf(study);
+    expect
+      .soft(
+        entry.callouts.filter((c) => c.shown).map((c) => c.index),
+        `${at}: its callouts shown`,
+      )
+      .toEqual(want.map((c) => String(c.index)));
+    // The lines reach the paper: the svg's pixels hold ink.
+    const svg = page.locator(
+      `section:has(#case-studies) li.read-entry[data-system="${study.slug}"] svg`,
+    );
+    if ((await svg.count()) !== 1) continue;
+    const shot = decodePng(await svg.screenshot());
+    let inked = 0;
+    for (let i = 0; i < shot.data.length; i += 4) {
+      const px: Rgb = [
+        shot.data[i] ?? 255,
+        shot.data[i + 1] ?? 255,
+        shot.data[i + 2] ?? 255,
+      ];
+      if (contrast(px, white) >= 7) inked++;
+    }
+    expect
+      .soft(inked, `${at}: its svg's pixels at 7:1 on white or darker`)
+      .toBeGreaterThanOrEqual(20);
+  }
 
   // Reported, not gated: how many pages /read prints to.
   for (const format of ["Letter", "A4"] as const) {

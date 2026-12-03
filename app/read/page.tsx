@@ -4,9 +4,11 @@ import { LinesPlan } from "@/components/lines-plan";
 import { PlankCount, PlankLegend } from "@/components/plank-key";
 import { PrintButton } from "@/components/print-button";
 import { SkipLink } from "@/components/skip-link";
+import { CalloutLine, SystemDrawing } from "@/components/system-drawing";
 import { profile } from "@/content/profile";
 import { caseStudies } from "@/content/work";
 import { PLANKS } from "@/lib/hull-layouts";
+import { keyPlan } from "@/lib/key-plan";
 import { seatPlanks } from "@/lib/lines-plan";
 import { openGraph } from "@/lib/metadata";
 import { studyPath } from "@/lib/portfolio";
@@ -99,11 +101,23 @@ export default function Read() {
         <section aria-labelledby="case-studies">
           <h2 id="case-studies">Case studies</h2>
           <ul>
-            {caseStudies.map((study) => (
-              <li key={study.slug} className="read-entry">
+            {keyPlan(caseStudies).map(({ study, callouts, silhouette }) => (
+              <li
+                key={study.slug}
+                data-system={study.slug}
+                className="read-entry read-system"
+              >
                 <h3>
                   <a href={studyPath(study)}>{study.title}</a>
                 </h3>
+                <SystemDrawing silhouette={silhouette} className="read-sil" />
+                {callouts.map((callout) => (
+                  <CalloutLine
+                    key={callout.index}
+                    callout={callout}
+                    className="read-callout"
+                  />
+                ))}
                 <p className="read-text">{study.blurb}</p>
               </li>
             ))}

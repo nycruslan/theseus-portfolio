@@ -1,0 +1,29 @@
+{
+  "title": "Sprint 90 (Gd): Iris's sketch frames for the share card and /read",
+  "frames": [
+    {
+      "file": "card-iris.webp",
+      "title": "/'s share card: the title block left, the key plan right, Leads beside the last row",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "file": "read-1440-iris.webp",
+      "title": "/read's Case studies at 1440: the silhouette on the title's line, the callouts under it",
+      "width": 760,
+      "height": 960
+    },
+    {
+      "file": "read-390-iris.webp",
+      "title": "/read's Case studies at 390",
+      "width": 358,
+      "height": 1110
+    },
+    {
+      "file": "read-print-iris.webp",
+      "title": "/read's Case studies in print (A4, light)",
+      "width": 794,
+      "height": 909
+    }
+  ]
+}

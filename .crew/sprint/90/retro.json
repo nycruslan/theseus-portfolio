@@ -1,0 +1,35 @@
+{
+  "sprint": 90,
+  "pr": 170,
+  "goal": "The drawing in the share card and the page view",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 150,
+  "agents": [
+    { "role": "engineer", "model": "opus", "tokens": 286240, "minutes": 21 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 160660, "minutes": 11 },
+    { "role": "design-director", "model": "opus", "tokens": 261348, "minutes": 19 },
+    { "role": "product-owner", "model": "opus", "tokens": 125833, "minutes": 8 }
+  ],
+  "lens": { "runs": 1, "tokens": 5153962, "important": 0, "actedOn": 0, "nits": 4 },
+  "wentWrong": [
+    {
+      "what": "The card's font set every figure's tilde as a minus once a preview shrank it, so ~55% read as -55%",
+      "evidence": "Iris's renders at 600 and 360 wide (.crew/sprint/90/direction-iris.md, The tilde); fixed by a one-glyph tilde face, assets/fonts/FigureTilde-Bold.ttf"
+    },
+    {
+      "what": "A crew page's layout check failed once on a shift of 0.0006, on a page this sprint didn't touch",
+      "evidence": "CI shard 2 on 5f61686: K7 in e2e/keel.spec.ts, CLS 0.00061214 at 1440 x 900 on the live fixture; re-run once"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Forge", "what": "Lens's nit: CARD_FONTS's comment says it holds every card font; the tilde face is CARD_TILDE_FONT (lib/card.ts:10)" },
+    { "who": "Probe", "what": "Lens's nits: extend P15 to CARD_TILDE_FONT (vendored, OFL beside it, no Reserved Font Name), and check the card's bottom rows are background so an overflowing title fails the build" },
+    { "who": "Iris", "what": "Lens's nit: /evals and the five case studies also show the root card; read it under their titles and correct the memory line that lists the routes" },
+    { "who": "Forge", "what": "The key plan on / still draws its own silhouette; switch it to components/system-drawing.tsx" },
+    { "who": "Quill", "what": "Plan next from the demo's two gaps: the first screen shows an index of small glyphs, and on phones the systems are below or at the fold (.crew/sprint/90/demo.md)" }
+  ]
+}
