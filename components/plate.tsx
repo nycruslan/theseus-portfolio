@@ -26,8 +26,8 @@ const CAPTION = "Drawn from the case study's own words. Not to scale.";
 
 /** The drawing's dimensions in px, one step lighter on / (calls-iris.md, "Line weights on /"). */
 const DRAW = {
-  sheet: { arrow: 12, dot: 5, tick: 5, rung: 32 },
-  row: { arrow: 9, dot: 4, tick: 4, rung: 28 },
+  sheet: { arrow: 12, dot: 5, tick: 5 },
+  row: { arrow: 9, dot: 4, tick: 4 },
 } as const;
 
 /** Shares in SVG are whole percentages, so the plate stays in its bytes; a grid line's take a
