@@ -117,9 +117,10 @@
    holds the tilde alone, from the bold of the local faces the fallbacks above already take, whose
    tilde is a wave. Every other glyph, and the line's metrics, stay Sofia's; where none of these is
    installed the tilde stays Sofia's. A glyph swap, never the owner's text: the value is one text
-   node, as the checks read it. */
+   node, as the checks read it. "Local" in its name, as the fallbacks', marks a face that loads
+   without a request (the font checks count the others as web faces). */
 @font-face {
-  font-family: "Figure Tilde";
+  font-family: "Figure Tilde Local";
   src:
     local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
     local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
@@ -1849,6 +1850,14 @@ main:has(> [data-model]) {
   stroke-width: 1px;
 }
 
+/* Chromium leaves an SVG element's own `color` unforced, so every line names the system's. */
+@media (forced-colors: active) {
+  .key-rows svg,
+  .key-rows svg path {
+    color: CanvasText;
+  }
+}
+
 /* Balanced where a title or a label wraps, so no word is left alone on its line ("workflow" at
    320, in the strip and at 1280 x 680). */
 .key-callout {
@@ -1863,7 +1872,7 @@ main:has(> [data-model]) {
 
 .key-value {
   color: var(--foreground);
-  font-family: "Figure Tilde", var(--font-sofia-cond), sans-serif;
+  font-family: "Figure Tilde Local", var(--font-sofia-cond), sans-serif;
   font-size: var(--key-value);
   font-weight: 700;
   line-height: 1.1;
@@ -4938,7 +4947,7 @@ a[data-replay]:not([data-ready]) {
 }
 
 .doc-results dd {
-  font-family: "Figure Tilde", var(--font-sofia-cond), sans-serif;
+  font-family: "Figure Tilde Local", var(--font-sofia-cond), sans-serif;
   font-size: var(--step-display);
   font-weight: 700;
   line-height: 1.05;
@@ -5345,7 +5354,7 @@ a[data-replay]:not([data-ready]) {
 }
 
 .plate-dim > :first-child {
-  font-family: "Figure Tilde", var(--font-sofia-cond), sans-serif;
+  font-family: "Figure Tilde Local", var(--font-sofia-cond), sans-serif;
   font-size: var(--value);
   font-weight: 700;
   line-height: 1.1;
