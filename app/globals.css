@@ -1858,16 +1858,22 @@ main:has(> [data-model]) {
   }
 }
 
-/* Balanced where a title or a label wraps, so no word is left alone on its line ("workflow" at
-   320, in the strip and at 1280 x 680). */
+/* The label beside its figure, wrapping there, and under it only where even its longest word has
+   no room beside it (a 28 px default font at 320, where "First-pass compliance review" takes the
+   line). Balanced where a title or a label wraps, so no word is left alone on its line
+   ("workflow" at 320, in the strip and at 1280 x 680). */
 .key-callout {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
-  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   column-gap: 8px;
   color: var(--muted);
   text-wrap: balance;
+}
+
+.key-callout > :last-child {
+  flex: 1 1 0;
 }
 
 .key-value {
