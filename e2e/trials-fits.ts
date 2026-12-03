@@ -131,10 +131,9 @@ export const FITS: readonly Fit[] = [
     n: 7,
     words:
       "A tall tablet keeps the whole sheet, with the facts in a row of four",
-    stamp:
-      "The drawing keeps its full width, and the four facts stand in a row under it.",
+    stamp: "The drawing narrows only as far as his systems need beside it.",
     where: "From 1024 to 1279 px wide, 960 tall or more.",
-    said: "Found a fit from sprint 45: the drawing keeps its full width, and the four facts stand in a row under it.",
+    said: "Found a fit from sprint 45: the drawing narrows only as far as his systems need beside it.",
     query:
       "(64rem <= width < 80rem) and (height >= 60rem), print and (64rem <= width < 80rem)",
     lineAtContract: 1427,
