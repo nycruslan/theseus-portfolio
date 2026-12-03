@@ -5,6 +5,72 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
+## Now: name first, the record in its wake
+
+A hiring executive who lands on `/` reads "Ruslan Shulga" first, at 150 px in the top left at
+1440 × 900, then his role and lead, with his five systems and their figures beside them. Below
+that is the drawing: the lines plan as a strip, with the crew's record drawn astern as a wake, one
+crest a week and one stroke per merged sprint. One line at the foot says how many sprints the AI
+agents he directs have merged, and who drew, checked, tested and approved the newest one. His
+contact links sit beside it. On a phone the name, role, lead and links come before the drawing.
+
+Today the eye meets the ship first, and the name last: y 567, bottom right, at 1440 × 900. On a
+phone the hull lofts above the name.
+
+**What it serves:**
+- **Belief 1:** the reading order becomes the name, then the platform, then the ship.
+- **Belief 2, as a picture:** the wake replaces a 13 px table.
+- **Principle 1:** the wake is drawn from the merge records.
+- **Principle 3:** a week with no merges is lettered "none merged".
+- **Principle 4's moment:** the strokes ink in as the hull lofts.
+
+**Where it came from:** Atlas chose Iris's "Under way, name first" over Quill's "His platform,
+first" (`.crew/sprint/91/decisions.md` 1). The fold into a sea scored 7.8 and is cut. The wake in
+plan scored 8.7 and stays (`decisions.md` 2), so the milestone has no sea.
+
+The plan is `.crew/sprint/91/plan.md`. Ua's contract is `first-contract.md`, and its checks run
+from U1.
+
+**The stop rules:**
+- **After Ua:** if Iris doesn't read it better than production at 390, 1024, 1366 × 625 and 1440,
+  or a contact link leaves a pinned first window, the first screen reverts to main's and the
+  milestone stops.
+- **Ub:** if the caption doesn't let a reader say what a crest and a stroke are, or the wake can't
+  be drawn true from the records, no wake ships, and Ua's count line stands as the record.
+- **Uc:** the inking is cut if it reads as decoration or costs a byte of script on `/`.
+
+**The owner's pick (sprint 91).** The canvas keeps two other options, and the owner can switch to
+either, since the choice can be undone:
+- **B, "His platform, first":** the flagship's plate in the first screen, with his checkpoint
+  decision.
+- **Today's layout,** as production shows it.
+
+The crew builds this milestone in the meantime. "Under way" with its fold is no longer an option,
+since Iris's own rule cut it.
+
+No sprint needs an owner answer to start, touches an owner path or edits `content/`. No sprint adds
+script to `/`.
+
+- [x] Sprint 91 (notes only, #171): the two proposals and Atlas's choice; Iris's canvas
+  (https://claude.ai/artifact/5Ayt8ZqFMoonUScyCaPCFK, with its frames in `.crew/sprint/91/design/`),
+  which cut the fold; Quill's plan and Ua's contract (U1 to U8).
+- [ ] Ua (M): name first. The first screen is recomposed in 2D:
+  - the sky: the name, role and lead, with the key plan beside them;
+  - the band: the lines plan as a strip, with the loft registered on it;
+  - the foot: the count line, the lead revision line and the contact links.
+
+  The revisions table opens the second screen, unchanged. Phones get the order name, role, lead,
+  links, strip, then key plan. At 320 × 568 the contact links get a row of their own. The
+  first-window checks are rewritten with the same assertions, and the trials' sweep is retaken.
+- [ ] Ub (M): the record, drawn in plan. A wake astern of the half-breadth, from the merge records:
+  - one crest per week, with a week with no merges dashed and lettered;
+  - one stroke per merged sprint, at its merge time;
+  - the five newest sprints' numbers linked to their records;
+  - a caption saying what a crest and a stroke are.
+- [ ] Uc (S): the strokes ink in, oldest to newest, while the hull lofts. It's CSS keyed to the
+  model's state, 0 B, and still in Calm, Off and reduced motion. Then Quill's demo at 1440 × 900,
+  1366 × 625, 390 × 664 and 320 × 568.
+
 ## Finished: the platform, drawn
 
 A hiring executive who lands on `/` sees the AI platform Ruslan leads as a drawing beside the ship.
