@@ -1,11 +1,11 @@
 {
   "sprint": 91,
   "pr": 171,
-  "goal": "The crew chose what to build next: Ruslan's name first, the record as a wake",
+  "goal": "The crew chose what to build next: Ruslan's name, read first",
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: notes only; name first is the next milestone, its canvas published and its first sprint's contract written",
-  "fixRounds": 0,
+  "fixRounds": 1,
   "minutes": 80,
   "agents": [
     {
@@ -32,6 +32,10 @@
     {
       "what": "The designer's stop rule was written before the sea split into two states, so it read two ways",
       "evidence": "proposal-iris.md said a failed sea leaves the first sprint alone; decisions.md 2 reads it with the rule before the fold"
+    },
+    {
+      "what": "The sprint's own headline was too long for a small phone, so its record opened with the heading below the fold",
+      "evidence": "T37 in e2e/log-fold.spec.ts failed on /log/91 at 320 x 568 (h2 505 to 581 of 568); a shorter goal passed locally"
     }
   ],
   "proposals": [],
