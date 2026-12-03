@@ -5113,7 +5113,8 @@ a[data-replay]:not([data-ready]) {
 }
 
 /* Too narrow for a column beside the stages (a phone at a large default font): each figure's
-   text goes over its bracket's top end, the first figure's on top, and its stage moves down. */
+   text goes above its first stage, the first figure's on top, and the stage moves down; its
+   bracket still runs from that stage's box to its last's, as beside. */
 @container plate (width < 17rem) {
   .plate-elev,
   .plate[data-plate="row"] .plate-elev {
@@ -5132,12 +5133,6 @@ a[data-replay]:not([data-ready]) {
     grid-column: 2 / 4;
     padding: 6px 4px 4px 8px;
     background: var(--background);
-  }
-
-  .plate-ext {
-    grid-row: calc(var(--x) * 4 + 1 + var(--t)) / calc(var(--y) * 4 + 4);
-    min-height: 100%;
-    margin-top: 0;
   }
 }
 
@@ -5653,6 +5648,12 @@ a[data-replay]:not([data-ready]) {
 
     .plate .flow-stage[data-fork] {
       position: relative;
+    }
+
+    /* The valve is centred on the run into its box, which the usual path either side leaves room
+       for; only the column drawing needs the wider side. */
+    .plate .flow-stage[data-valve] {
+      --side: inherit;
     }
 
     .flow-stage > .flow-part {

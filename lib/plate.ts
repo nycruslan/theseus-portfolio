@@ -129,10 +129,14 @@ function runOf(
   label: string,
   stages: PlateStage[],
 ): { from: number; until: number } | null {
-  const named = label.toLowerCase();
-  const at = stages.findIndex((stage) =>
-    stage.parts.some((part) => named.includes(part.toLowerCase())),
-  );
+  // Whole words only, so a part can't match inside a longer word. Lookarounds rather than \b,
+  // since a part may begin or end with a non-word character ("Sparse retrieval (BM25)").
+  const names = (part: string) =>
+    new RegExp(
+      `(?<!\\w)${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`,
+      "i",
+    ).test(label);
+  const at = stages.findIndex((stage) => stage.parts.some(names));
   if (at !== -1) return { from: at, until: at };
   if (DETAIL.has(label)) return null;
   const own = stages.flatMap((stage, i) => (stage.kind === "own" ? [i] : []));

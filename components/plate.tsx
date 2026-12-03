@@ -317,6 +317,7 @@ function Stage({
       className="flow-stage"
       data-kind={stage.kind}
       data-fork={fork ? "" : undefined}
+      data-valve={stage.valve ? "" : undefined}
     >
       {fork && !first ? <ForkIn stage={stage} size={size} /> : null}
       {stage.valve ? VALVE : null}
