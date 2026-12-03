@@ -5610,7 +5610,9 @@ a[data-replay]:not([data-ready]) {
         anchor(var(--a) top),
         calc(anchor(var(--prev-text, --none) bottom, 0px) + 4px)
       );
+      right: 0;
       bottom: anchor(var(--b) bottom);
+      left: 0;
       grid-row: auto;
       grid-column: 3 / -4;
       justify-content: safe center;
@@ -5838,6 +5840,11 @@ a[data-replay]:not([data-ready]) {
   .plate-notes::after {
     forced-color-adjust: none;
     color: CanvasText;
+  }
+
+  /* The knock-outs behind the valve and a stack's split and rejoin. */
+  .plate :is(.fork, .plate-valve) {
+    background: Canvas;
   }
 
   [data-key="hatched"]::before {
