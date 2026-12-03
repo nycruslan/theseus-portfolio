@@ -33,9 +33,8 @@ import { PLAN } from "./plan";
  * picks it per window with `blockAt` (or FALLBACK in the page); BLOCK names it in messages.
  */
 export const KEY_PLAN = "[data-key-plan]";
-export const PARTICULARS = "dl[data-particulars]";
-export const FALLBACK =
-  "screen and (64rem <= width < 80rem) and (height < 45rem)";
+const PARTICULARS = "dl[data-particulars]";
+const FALLBACK = "screen and (64rem <= width < 80rem) and (height < 45rem)";
 export const BLOCK = `${KEY_PLAN} (${PARTICULARS} at 1024 to 1279 under 720 tall)`;
 
 /** The selector of the block that stands in the corner at the page's window (BLOCK's read). */

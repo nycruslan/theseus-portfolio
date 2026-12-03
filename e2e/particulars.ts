@@ -60,7 +60,7 @@ export const SOURCE_SUMMARY =
 // study holds a metric with that label, and is that metric's index in the study's metrics.
 
 /** The contract's callouts table, word for word: each study's slug and the metric's label. */
-export const KEY_PLAN_CALLOUTS: readonly { slug: string; label: string }[] = [
+const KEY_PLAN_CALLOUTS: readonly { slug: string; label: string }[] = [
   { slug: "multi-agent-platform", label: "Employees using it firm-wide" },
   {
     slug: "multi-agent-platform",
