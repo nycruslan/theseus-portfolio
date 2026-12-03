@@ -27,3 +27,11 @@ before the plate's first frame by `<link rel="expect" href="#plate" blocking="re
 From 1024 to 1279 under 720 tall, Tab still goes from the contact links to the strip under the
 sheet, then up to the revision key, as G12 asked. Reordering it would move the contact links in
 the DOM ahead of the key plan, and every system is reachable and in reading order of the markup.
+
+## 4. Iris's two changes ride with Gc (Atlas)
+
+Iris's G23 read was `changes`: the move reads as the drawing opening, but at 1440 × 900 three of
+five drawings settled mostly below the fold, and at 1440 × 790 the move carried them out of the
+window, worse than a cut. Both her fixes are CSS only and in Gc's scope, since the landing is the
+moment: the case study's figures stack in the header's right third from 64rem (G24), and the plate
+is named only from 768 px tall (G25).

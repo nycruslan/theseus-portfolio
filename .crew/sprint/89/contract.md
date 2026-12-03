@@ -44,3 +44,11 @@ shard budget asks it, per `.crew/sprint/88/decisions.md` 1)
 The strip's Tab order at 1024–1279 under 720 tall stays as G12 asked (Atlas decides here: the
 order follows the DOM and the strip is reachable; reordering it would move the contact links).
 Gd's share card and read view. Any change to `content/`.
+
+## Added on Iris's G23 read (`review-iris.md`, Atlas)
+
+- **G24 The plate lands in the first screen.** From 64rem the case study's figures stand in the
+  header's right third beside the title and summary. At 1440 × 900 in the suite's shell, each of
+  the five plates' elevation path is above the fold, and the back link is no wider than its text.
+- **G25 No move out of the window.** Under 768 px tall the plate carries no name (at 1440 × 700 its
+  `view-transition-name` is `none`), so the press is a plain cut.
