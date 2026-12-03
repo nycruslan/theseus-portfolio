@@ -1724,8 +1724,14 @@ main:has(> [data-model]) {
  * corner holds anyway, its layer is opaque and keeps the page's text rendering before and after
  * the hand-off. Chromium keeps LCD text there only where each glyph's rect lies inside the fill,
  * snapping the fill's edges to the nearest pixel and a glyph's rect outward, so the fill reaches
- * 2 px past the text on the left and the top, where its edges fall between pixels, and the
- * margins give the 2 px back.
+ * 2 px past the text on the left and the top, the margins giving the 2 px back, and the head's
+ * note, the one text set flush right, stands 2 px in from that edge.
+ *
+ * The fill keeps the text LCD, but the silhouettes' strokes and the titles' underlines still
+ * rasterize a level or so apart in that layer and in the page's, about 2,000 px at 1440 x 900, so
+ * from 1024 the block has a layer of its own from the first paint (`will-change: opacity`, which
+ * unlike a transform keeps LCD text on an opaque fill): the hand-off re-rasterizes nothing
+ * (sprint 88's fix round 1, where CI counted 22,498 px).
  */
 .key-plan {
   /* A2's sizes, on a phone and below: Iris's row grammar (15 px titles, 23 px figures at 1440) on
@@ -1896,10 +1902,13 @@ main:has(> [data-model]) {
     min-width: 0;
     margin: 14px 29px 16px calc(1px + var(--key-draw) * 0.66151 + 54px);
     padding: 2px 0 0 2px;
+    will-change: opacity;
   }
 
+  /* 2 px in from the fill's right edge, where a flush glyph would overhang it (above). */
   .key-head {
     display: none;
+    padding-right: 2px;
   }
 }
 
