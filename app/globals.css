@@ -5650,6 +5650,12 @@ a[data-replay]:not([data-ready]) {
       position: relative;
     }
 
+    /* The valve is centred on the run into its box, which the usual path either side leaves room
+       for; only the column drawing needs the wider side. */
+    .plate .flow-stage[data-valve] {
+      --side: inherit;
+    }
+
     .flow-stage > .flow-part {
       grid-column: 1;
     }
