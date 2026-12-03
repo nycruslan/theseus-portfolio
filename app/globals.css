@@ -2977,6 +2977,17 @@ main:has(> [data-model]) {
   text-underline-offset: 6px;
 }
 
+/* A short phone (under 640 px tall): the hand-off takes B2.9's 24 px target, as from 1024, not
+   44. Where the newest record is a chapter step (/log/89, merge count 88), its chapter line, the
+   hand-off and the goal share the first screen, and 44 set the goal 0.17 px under 320 x 568's fold
+   (T37; sprint 89's fix round 1). 24 starts it at 548. Its 20 px are the row's own, so nothing
+   else on the record moves. */
+@media screen and (width < 64rem) and (height < 40rem) {
+  .record-hand-off a {
+    min-height: 24px;
+  }
+}
+
 .step-arrow {
   display: inline-block;
 }
