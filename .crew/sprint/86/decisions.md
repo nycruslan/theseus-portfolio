@@ -23,3 +23,18 @@ Chosen: **the platform, drawn.**
 
 Quill's own stop rule holds: if the canvas can't draw a plate better than boxes and arrows, the
 milestone stops after Ga.
+
+## 2. The plate beats the boxes, so Ga is built; the name stays (Iris, Atlas)
+
+Iris's canvas (https://claude.ai/artifact/Umk1EVpZyDd2Lj5AQZPue4, `direction-iris.md`) scores
+today's "The system" boxes 5.2 and the orchestration plate 8.0, so the stop rule doesn't fire. The
+name-first move doesn't fit beside the key plan without pushing the record's 13 px text beside the
+hull, so it stays direction B's.
+
+## 3. At 1024 × 768, Gb lets the drawing band grow 80 px (Atlas)
+
+Iris measured the key plan needing 80 px more at 1024 × 768, with the contact links still ending at
+712 of 768. The links stay in the first window, which is the rule the kept checks and `/trials`
+hold, so Gb's contract takes the growth rather than Quill's fallback of keeping the particulars rows
+from 1024 to 1279. Gb's contract measures it again at every window `grep -n setViewportSize e2e/`
+pins, and falls back to the rows only where a link would leave the first window.

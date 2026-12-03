@@ -1,0 +1,14 @@
+{
+  "title": "The platform, drawn: the plate, the key plan on /, and Under way for comparison",
+  "frames": [
+    { "file": "a1-plate-1440.webp", "title": "A1 (recommended). The plate: the multi-agent orchestration platform drawn, his figures on it, at 1440", "width": 1440, "height": 900 },
+    { "file": "a1-plate-390.webp", "title": "A1. The same plate at 390: the path runs down the page", "width": 390, "height": 1300 },
+    { "file": "a1-today.webp", "title": "Today: the boxes the plate replaces", "width": 1440, "height": 200 },
+    { "file": "a2-home-1440.webp", "title": "A2. / at 1440 x 900: the key plan takes the drawing's corner, the body plan goes", "width": 1440, "height": 900 },
+    { "file": "a2-home-1280.webp", "title": "A2. / at 1280 x 800: the key plan fits, the contact links unmoved", "width": 1280, "height": 800 },
+    { "file": "a2-home-1024.webp", "title": "A2. / at 1024 x 768: the drawing band grows 80 px, the links still in the first screen", "width": 1024, "height": 768 },
+    { "file": "a2-home-390.webp", "title": "A2. / at 390 x 844: the key plan follows the contact links", "width": 390, "height": 844 },
+    { "file": "b-under-way-1440.webp", "title": "B. Under way at 1440, the owner's other option: the name in the sky, the wake as the record (sketch)", "width": 1440, "height": 900 },
+    { "file": "b-under-way-390.webp", "title": "B. Under way at 390 (sketch)", "width": 390, "height": 844 }
+  ]
+}
