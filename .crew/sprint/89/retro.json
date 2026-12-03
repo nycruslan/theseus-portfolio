@@ -6,7 +6,7 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 2,
-  "minutes": 300,
+  "minutes": 330,
   "agents": [
     {
       "role": "creative-engineer",
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 2,
-    "tokens": 6022695,
-    "important": 0,
-    "actedOn": 0,
-    "nits": 3
+    "runs": 4,
+    "tokens": 14611242,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 4
   },
   "wentWrong": [
     {
