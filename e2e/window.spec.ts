@@ -235,13 +235,13 @@ function w2Boxes(page: Page) {
  * branch's bfeaaa7. Each is [left, top, width, height] in CSS px. They pin the owner's words as
  * they wrap today: a change to content/profile.ts that rewraps the title block moves them, and is a
  * reason to record them again, said in the PR. Sprint 88 (Gb, .crew/sprint/88/contract.md, G13):
- * the dl's entry became the key plan's, which stands in the corner there; it is null until it is
- * recorded on Gb's build, so W2 reads it red until then, and the PR says the record.
+ * the dl's entry became the key plan's (the corner's), recorded by this W2 on Gb's build, forge/88-r2
+ * at 15a2b0c on the sprint branch's a3b9c97: the same on both passes, every other box main's.
  */
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   default: {
     h1: [848.563, 567.313, 546.438, 89.438],
-    "key plan": null,
+    "key plan": [1001.078, 129.406, 393.922, 387.516],
     "link mailto:nycruslan@gmail.com": [1198, 839.969, 39, 26.344],
     "link https://www.linkedin.com/in/nycruslan/": [1259, 839.969, 60, 26.344],
     "link https://github.com/nycruslan": [1341, 839.969, 54, 26.344],
@@ -255,7 +255,7 @@ const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   },
   live: {
     h1: [848.563, 567.313, 546.438, 89.438],
-    "key plan": null,
+    "key plan": [1001.078, 129.406, 393.922, 387.516],
     "link mailto:nycruslan@gmail.com": [1198, 847.828, 39, 26.344],
     "link https://www.linkedin.com/in/nycruslan/": [1259, 847.828, 60, 26.344],
     "link https://github.com/nycruslan": [1341, 847.828, 54, 26.344],
