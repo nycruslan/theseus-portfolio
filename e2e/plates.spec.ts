@@ -17,6 +17,9 @@ const SYSTEM = 'section[aria-labelledby="system"]';
 const CASES = 'section[aria-labelledby="case-studies"]';
 const PLATE = "figure[data-plate]";
 const WORK = STUDIES.map((study) => `/work/${study.slug}`);
+/** A plate's drawn svgs: those with a shape outside <defs>, so a defs-only svg (a hatch pattern) isn't read as a line. */
+const DRAWN =
+  "svg:has(:is(line, path, rect, circle, ellipse, polyline, polygon, use):not(defs *))";
 
 /** The contract's dimensions table: each metric's `data-to`, in content order. */
 const DIMENSIONS: Record<string, string[]> = {
@@ -821,38 +824,41 @@ test("G4, G6 and G7 around the plates: nothing above Case studies moves, axe-cle
     for (const path of pages) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
-      const read = await page.evaluate((PLATE) => {
-        const box = (el: Element) => {
-          const r = el.getBoundingClientRect();
-          return {
-            left: r.left + scrollX,
-            top: r.top + scrollY,
-            width: r.width,
-            height: r.height,
+      const read = await page.evaluate(
+        ({ PLATE, DRAWN }) => {
+          const box = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return {
+              left: r.left + scrollX,
+              top: r.top + scrollY,
+              width: r.width,
+              height: r.height,
+            };
           };
-        };
-        return {
-          background: getComputedStyle(document.body).backgroundColor,
-          plates: [...document.querySelectorAll(`main ${PLATE}`)].map(
-            (plate) => ({
-              box: box(plate),
-              parts: [...plate.querySelectorAll(".flow-part")].map((p) => ({
-                name: (p.textContent ?? "").trim(),
-                box: box(p),
-              })),
-              lines: [...plate.querySelectorAll("[data-extent], svg")]
-                .filter((el) => el.closest('[aria-hidden="true"]'))
-                .map((el) => ({
-                  name:
-                    el.getAttribute("data-extent") !== null
-                      ? `extent ${el.getAttribute("data-extent")}`
-                      : "svg",
-                  box: box(el),
+          return {
+            background: getComputedStyle(document.body).backgroundColor,
+            plates: [...document.querySelectorAll(`main ${PLATE}`)].map(
+              (plate) => ({
+                box: box(plate),
+                parts: [...plate.querySelectorAll(".flow-part")].map((p) => ({
+                  name: (p.textContent ?? "").trim(),
+                  box: box(p),
                 })),
-            }),
-          ),
-        };
-      }, PLATE);
+                lines: [...plate.querySelectorAll(`[data-extent], ${DRAWN}`)]
+                  .filter((el) => el.closest('[aria-hidden="true"]'))
+                  .map((el) => ({
+                    name:
+                      el.getAttribute("data-extent") !== null
+                        ? `extent ${el.getAttribute("data-extent")}`
+                        : "svg",
+                    box: box(el),
+                  })),
+              }),
+            ),
+          };
+        },
+        { PLATE, DRAWN },
+      );
       expect
         .soft(read.plates.length, `G6 forced colours on ${path}: plates`)
         .toBe(path === "/" ? STUDIES.length : 1);
@@ -928,30 +934,35 @@ test("G4, G6 and G7 around the plates: nothing above Case studies moves, axe-cle
     await page.emulateMedia({ media: "print" });
     for (const path of ["/", "/work/ai-gateway"]) {
       await page.goto(path);
-      const read = await page.evaluate((PLATE) => {
-        const shows = (el: Element) => {
-          const r = el.getBoundingClientRect();
-          return (
-            el.checkVisibility({
-              opacityProperty: true,
-              visibilityProperty: true,
-            }) &&
-            r.width > 0 &&
-            r.height > 0
+      const read = await page.evaluate(
+        ({ PLATE, DRAWN }) => {
+          const shows = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return (
+              el.checkVisibility({
+                opacityProperty: true,
+                visibilityProperty: true,
+              }) &&
+              r.width > 0 &&
+              r.height > 0
+            );
+          };
+          return [...document.querySelectorAll(`main ${PLATE}`)].map((plate) =>
+            [
+              plate,
+              ...plate.querySelectorAll(
+                `.flow-part, [data-dimension], ${DRAWN}`,
+              ),
+            ]
+              .filter((el) => !shows(el))
+              .map(
+                (el) =>
+                  `<${el.tagName.toLowerCase()}> ${(el.textContent ?? "").trim().slice(0, 30)}`,
+              ),
           );
-        };
-        return [...document.querySelectorAll(`main ${PLATE}`)].map((plate) =>
-          [
-            plate,
-            ...plate.querySelectorAll(".flow-part, [data-dimension], svg"),
-          ]
-            .filter((el) => !shows(el))
-            .map(
-              (el) =>
-                `<${el.tagName.toLowerCase()}> ${(el.textContent ?? "").trim().slice(0, 30)}`,
-            ),
-        );
-      }, PLATE);
+        },
+        { PLATE, DRAWN },
+      );
       expect
         .soft(read.length, `G6 print on ${path}: plates`)
         .toBe(path === "/" ? STUDIES.length : 1);
