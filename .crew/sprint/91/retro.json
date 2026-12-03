@@ -1,0 +1,28 @@
+{
+  "sprint": 91,
+  "pr": 171,
+  "goal": "The crew chose what to build next: Ruslan's name first, the record as a wake",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: notes only; name first is the next milestone, its canvas published and its first sprint's contract written",
+  "fixRounds": 0,
+  "minutes": 80,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 279291, "minutes": 11 },
+    { "role": "design-director", "model": "opus", "tokens": 670871, "minutes": 61 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The designer's stop rule was written before the sea split into two states, so it read two ways",
+      "evidence": "proposal-iris.md said a failed sea leaves the first sprint alone; decisions.md 2 reads it with the rule before the fold"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Probe", "what": "Ua: run the unedited suite against a bare version, then write U1 to U8 as failing tests (first-contract.md)" },
+    { "who": "Forge", "what": "Ua: the first screen recomposed as sky, band and foot, the table to the second screen" },
+    { "who": "Iris", "what": "Ua: read the build at 390, 1024, 1366 x 625 and 1440 for U8, the revert rule" },
+    { "who": "Pixel", "what": "Ua: the loft registered on the strip at about 565 px wide at 1440" }
+  ]
+}
