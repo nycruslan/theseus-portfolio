@@ -737,6 +737,45 @@ function titleBack(page: Page, slug: string) {
   );
 }
 
+/**
+ * G24: a case study's head and plate as they land (Iris's change 1 in .crew/sprint/89/review-iris.md):
+ * the lead's and the figures' boxes, the back link's width and its words', and the middle of each
+ * of the plate's stages, where the elevation's path runs, in the window.
+ */
+function readHead(page: Page) {
+  return page.evaluate((PLATE) => {
+    const lead = document.querySelector("article > .doc-head > .doc-lead");
+    const results = document.querySelector(
+      "article > .doc-head > .doc-results",
+    );
+    const back = document.querySelector("article > .doc-head > .doc-back");
+    if (!lead || !results || !back) return null;
+    const words = document.createRange();
+    words.selectNodeContents(back);
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    return {
+      lead: box(lead),
+      results: box(results),
+      back: {
+        box: back.getBoundingClientRect().width,
+        words: words.getBoundingClientRect().width,
+      },
+      stages: [
+        ...document.querySelectorAll(
+          `main ${PLATE}[data-plate="sheet"] .plate-elev ol.flow > li`,
+        ),
+      ].map((li) => {
+        const r = li.getBoundingClientRect();
+        return Math.round((r.top + r.bottom) / 2);
+      }),
+      scrollY,
+    };
+  }, PLATE);
+}
+
 /** G21: the bytes of a page's executable inline scripts, Next's flight data apart. */
 async function inlineBytes(browser: Browser, url: string) {
   const { context, page } = await contextOf(browser, {
@@ -768,7 +807,7 @@ async function inlineBytes(browser: Browser, url: string) {
   return { status, ...bytes };
 }
 
-test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scripts off, each figure spanning what it measures at 1440 and 390, / 's Case studies rows carrying them after the blurb within 4,096 B and the height budget, and every plate whole at 16, 24 and 28 px default fonts (G14: the key plan's text too at 320 x 568 and 1440 x 900, 16 and 24 px); G15: no row's .when repeats its plate's figures. G17 to G20, the plate opens: on Full at 1440 x 900 each key plan title's press lands on its case study in a view transition of at most 600 ms (G21), its silhouette and the sheet's plate sharing a name no other element has, nothing else named on /work and no name shared on /; under reduced motion, Calm and Off the same press makes no move; Back returns to / with the title in view, uncovered and focusable at 1440 x 900 and 1024 x 768", async ({
+test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scripts off, each figure spanning what it measures at 1440 and 390, / 's Case studies rows carrying them after the blurb within 4,096 B and the height budget, and every plate whole at 16, 24 and 28 px default fonts (G14: the key plan's text too at 320 x 568 and 1440 x 900, 16 and 24 px); G15: no row's .when repeats its plate's figures. G17 to G20, the plate opens: on Full at 1440 x 900 each key plan title's press lands on its case study in a view transition of at most 600 ms (G21), its silhouette and the sheet's plate sharing a name no other element has, nothing else named on /work and no name shared on /; under reduced motion, Calm and Off the same press makes no move; Back returns to / with the title in view, uncovered and focusable at 1440 x 900 and 1024 x 768. G24: each case study as the press lands it has its figures right of its summary and a back link no wider than its words at 1024 x 768 and 1440 x 900, and every stage's middle above the fold at 1440 x 900; G25: at 1440 x 700 nothing on the plate is named", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -1092,6 +1131,36 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
         await page.goto("/");
         continue;
       }
+      // G24: the head as the press lands it, from 64rem: the figures right of the summary, the back
+      // link as wide as its words, and at 1440 x 900 the elevation's path in the first screen.
+      const head = await readHead(page);
+      testInfo.annotations.push({
+        type: "G24 head",
+        description: `${where} ${JSON.stringify(head)}`,
+      });
+      expect
+        .soft(
+          (head?.results.left ?? Number.NaN) - (head?.lead.right ?? Number.NaN),
+          `G24 ${where}: the figures' left edge right of the summary's right edge, in px`,
+        )
+        .toBeGreaterThanOrEqual(0);
+      expect
+        .soft(
+          (head?.back.box ?? Number.NaN) - (head?.back.words ?? Number.NaN),
+          `G24 ${where}: the back link wider than its words, in px`,
+        )
+        .toBeLessThanOrEqual(1);
+      if (full) {
+        expect
+          .soft(head?.stages.length, `G24 ${where}: the plate's stages read`)
+          .toBe(study.flow.length);
+        expect
+          .soft(
+            head?.stages.filter((y) => !(y <= height)) ?? [null],
+            `G24 ${where}: stages whose middle, where the path runs, is under the ${height} px fold at scroll ${head?.scrollY}`,
+          )
+          .toEqual([]);
+      }
       if (full) {
         const reveal = await revealed(page);
         testInfo.annotations.push({
@@ -1166,6 +1235,31 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
       expect
         .soft(back?.focused, `G20 ${where}: the title takes focus`)
         .toBe(true);
+    }
+    await context.close();
+  }
+
+  // G25: under 768 px tall the press is a plain cut (Iris's change 2 in .crew/sprint/89/review-iris.md):
+  // at 1440 x 700 nothing on the sheet's plate carries a name.
+  {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: { width: 1440, height: 700 },
+      reducedMotion: "no-preference",
+    });
+    const page = await context.newPage();
+    for (const study of STUDIES) {
+      const where = `G25 /work/${study.slug} at 1440 x 700`;
+      expect
+        .soft((await page.goto(`/work/${study.slug}`))?.status(), where)
+        .toBe(200);
+      const { named } = await readNames(page);
+      expect
+        .soft(
+          named.filter((n) => n.plate).map((n) => `${n.name} on ${n.at}`),
+          `${where}: names on the plate`,
+        )
+        .toEqual([]);
     }
     await context.close();
   }
