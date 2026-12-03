@@ -1,0 +1,37 @@
+{
+  "sprint": 89,
+  "pr": 169,
+  "goal": "Press a system and its drawing opens to full size",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 110,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 344532, "minutes": 68 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 181480, "minutes": 23 },
+    { "role": "design-director", "model": "opus", "tokens": 227990, "minutes": 21 }
+  ],
+  "lens": { "runs": 1, "tokens": 2844264, "important": 0, "actedOn": 0, "nits": 2 },
+  "wentWrong": [
+    {
+      "what": "As first built, three of the five drawings opened to a spot mostly below the fold, and on a laptop the move carried them out of the window",
+      "evidence": "Iris's G23 read on e651e17 (.crew/sprint/89/review-iris.md): 35 to 47% of the plate in view at 1440 x 900 and 0 to 8% at 1440 x 790; fixed by the compact case study header and a 768 px height floor in 098208f"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "Lens's nits: skip the move on browser Forward (a traverse in the case study's inline handler), and give the render-blocking expect link the CSS's own media gate"
+    },
+    {
+      "who": "Iris",
+      "what": "Read the move in Safari, on a real GPU and on the preview or production; the compact case study header at 24 and 28 px default fonts at 1920 wide and in print"
+    },
+    {
+      "who": "Forge",
+      "what": "The body plan's station numbers are never shown now, and lines.sections renders an empty path"
+    }
+  ]
+}
