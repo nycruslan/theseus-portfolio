@@ -25,9 +25,9 @@ import { PLAN } from "./plan";
 import { openModel, refuseWebGl } from "./webgl";
 import {
   at,
-  BLOCK,
   FIXTURES,
   type FixtureName,
+  KEY_PLAN,
   LETTERING,
   reachHome,
   registration,
@@ -119,19 +119,39 @@ const aboveFold = (
   b.right <= viewport.width + 0.5 &&
   b.bottom <= viewport.height - margin + 0.5;
 
-/** Items 1 to 3 against the viewport less the margin; item 2 only where `particulars` is set. */
+/**
+ * Items 1 to 3 against the viewport less the margin; item 2 only where `particulars` is set. Sprint
+ * 88 (Gb, .crew/sprint/88/contract.md, G11): item 2 became the key plan's Leads row and its first
+ * system row, with that row's title and both callouts, where the dl stood whole.
+ */
 async function phoneWindow(page: Page, particulars: boolean) {
   const found = await firstScreen(page);
-  const dl = await page.evaluate((block) => {
-    const el = document.querySelector(block);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-  }, BLOCK);
-  const items = [
-    ...found.items,
-    ...(particulars ? [{ what: `${BLOCK}, whole`, box: dl }] : []),
-  ];
+  const rows = await page.evaluate((block) => {
+    const edges = (el: Element | null | undefined) => {
+      if (!el || el.getClientRects().length === 0) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    const plan = document.querySelector(block);
+    const first = plan?.querySelector("li[data-system]");
+    const callouts = [...(first?.querySelectorAll("[data-callout]") ?? [])];
+    return [
+      {
+        what: `${block} [data-leads]`,
+        box: edges(plan?.querySelector("[data-leads]")),
+      },
+      { what: `${block}'s first li[data-system]`, box: edges(first) },
+      { what: "its title link", box: edges(first?.querySelector("a[href]")) },
+      ...(callouts.length === 2
+        ? callouts.map((c) => ({
+            what: `its callout ${c.getAttribute("data-callout")}`,
+            box: edges(c),
+          }))
+        : [{ what: `its two callouts (${callouts.length} found)`, box: null }]),
+    ];
+  }, KEY_PLAN);
+  const items = [...found.items, ...(particulars ? rows : [])];
+  const dl = rows[1]?.box ?? null;
   const sizes = await textSizes(page);
   return {
     outside: items
@@ -206,14 +226,19 @@ function dotAndChip(page: Page) {
 type State = { base: string; where: string };
 
 const W8 =
-  "W8 the phone window holds the facts: at 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the viewport less 8 px, dl[data-particulars] whole too at the first four, and the h1 is the largest text; 320 x 568 reported";
+  "W8 the phone window holds the facts: at 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the viewport less 8 px, the key plan's Leads row and first system row (its title and both callouts) too at the first four and 390 x 844, and the h1 is the largest text; 320 x 568 reported";
 
 /** W8's read on each of `states`, at every phone window, light and dark. */
 async function w8(page: Page, states: State[]) {
   await page.context().addInitScript(refuseWebGl);
   const windows = [
     ...PARTICULARS_HELD.map((w) => ({ w, particulars: true })),
-    ...[...FACTS_HELD, ...UNCHANGED].map((w) => ({ w, particulars: false })),
+    ...FACTS_HELD.map((w) => ({ w, particulars: false })),
+    // G11: 390 x 844 held the particulars too, so it holds the key plan's first rows.
+    ...UNCHANGED.map((w) => ({
+      w,
+      particulars: at(w[0], w[1]) === "390 x 844",
+    })),
   ];
   const lowest = new Map<string, { items: number; dl: number }>();
   for (const { base, where: site } of states) {
@@ -255,7 +280,7 @@ async function w8(page: Page, states: State[]) {
     [...lowest]
       .map(
         ([k, v]) =>
-          `${k}${REPORTED_ONLY.has(k) ? " (reported)" : ""}: item 1 ${v.items.toFixed(1)}, dl ${v.dl.toFixed(1)}`,
+          `${k}${REPORTED_ONLY.has(k) ? " (reported)" : ""}: item 1 ${v.items.toFixed(1)}, first system row ${v.dl.toFixed(1)}`,
       )
       .join("; "),
   );

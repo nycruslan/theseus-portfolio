@@ -54,3 +54,39 @@ export const showsPhrase = (shown: string, phrase: string) =>
 export const SOURCE_SUMMARY =
   profile.experience.find((role) => role.company === SOURCE_COMPANY)?.summary ??
   null;
+
+// Sprint 88, Gb: the key plan (.crew/sprint/88/contract.md, "The rules, word for word"). Its
+// callouts are a fixed list of (study, label) pairs, in this order; a callout shows only while its
+// study holds a metric with that label, and is that metric's index in the study's metrics.
+
+/** The contract's callouts table, word for word: each study's slug and the metric's label. */
+export const KEY_PLAN_CALLOUTS: readonly { slug: string; label: string }[] = [
+  { slug: "multi-agent-platform", label: "Employees using it firm-wide" },
+  {
+    slug: "multi-agent-platform",
+    label: "Manual processing cut on the flagship workflow",
+  },
+  { slug: "hybrid-rag", label: "Retrieval precision improvement" },
+  { slug: "mcp-servers", label: "Typical feature ship time" },
+  { slug: "ai-gateway", label: "Product teams routing through" },
+  { slug: "document-ai", label: "Use case" },
+];
+
+/** A study's callouts by the rule, in the table's order: each metric's index, value and label. */
+export function calloutsOf(study: {
+  slug: string;
+  metrics: readonly { label: string; value: string }[];
+}) {
+  return KEY_PLAN_CALLOUTS.filter(({ slug }) => slug === study.slug).flatMap(
+    ({ label }) => {
+      const index = study.metrics.findIndex((m) => m.label === label);
+      const metric = study.metrics[index];
+      return metric
+        ? [{ index, value: metric.value, label: metric.label }]
+        : [];
+    },
+  );
+}
+
+/** The Leads row's term; its phrase is PARTICULARS' Leads phrase, shown by the same rule (P2). */
+export const LEADS = "Leads";

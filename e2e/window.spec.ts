@@ -41,9 +41,11 @@ import { type ModelRun, openModel, refuseWebGl } from "./webgl";
 import {
   at,
   BLOCK,
+  blockAt,
   drawingReads,
   FIXTURES,
   type FixtureName,
+  KEY_PLAN,
   LETTERING,
   reachHome,
   registration,
@@ -113,8 +115,9 @@ async function openHome(page: Page, width: number, height: number, base = "") {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Items 2 and 3: the dl and the caption, each with its box, and the caption's text. */
-function blockAndCaption(page: Page) {
+/** Items 2 and 3: the block (BLOCK) and the caption, each with its box, and the caption's text. */
+async function blockAndCaption(page: Page) {
+  const block = await blockAt(page);
   return page.evaluate(
     ({ block, caption }) => {
       const edgesOf = (el: Element | null) => {
@@ -129,7 +132,7 @@ function blockAndCaption(page: Page) {
         text: (p?.textContent ?? "").replace(/\s+/g, " ").trim(),
       };
     },
-    { block: BLOCK, caption: CAPTION_P },
+    { block, caption: CAPTION_P },
   );
 }
 
@@ -202,7 +205,7 @@ function w2Boxes(page: Page) {
       const header = document.querySelector("main > header");
       const out: Record<string, [number, number, number, number] | null> = {
         h1: read(header?.querySelector("h1") ?? null),
-        dl: read(document.querySelector(block)),
+        "key plan": read(document.querySelector(block)),
       };
       for (const href of links)
         out[`link ${href}`] = read(
@@ -217,7 +220,7 @@ function w2Boxes(page: Page) {
       return out;
     },
     {
-      block: BLOCK,
+      block: KEY_PLAN,
       links: profile.links.map((link) => link.href),
       revisions: REVISIONS,
       key: KEY,
@@ -231,12 +234,14 @@ function w2Boxes(page: Page) {
  * code at 5643a54 (#98, "One site", which moved the title block's contact row), run from the sprint
  * branch's bfeaaa7. Each is [left, top, width, height] in CSS px. They pin the owner's words as
  * they wrap today: a change to content/profile.ts that rewraps the title block moves them, and is a
- * reason to record them again, said in the PR.
+ * reason to record them again, said in the PR. Sprint 88 (Gb, .crew/sprint/88/contract.md, G13):
+ * the dl's entry became the key plan's, which stands in the corner there; it is null until it is
+ * recorded on Gb's build, so W2 reads it red until then, and the PR says the record.
  */
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   default: {
     h1: [848.563, 567.313, 546.438, 89.438],
-    dl: [947.078, 407.578, 447.922, 123.734],
+    "key plan": null,
     "link mailto:nycruslan@gmail.com": [1198, 839.969, 39, 26.344],
     "link https://www.linkedin.com/in/nycruslan/": [1259, 839.969, 60, 26.344],
     "link https://github.com/nycruslan": [1341, 839.969, 54, 26.344],
@@ -250,7 +255,7 @@ const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   },
   live: {
     h1: [848.563, 567.313, 546.438, 89.438],
-    dl: [947.078, 407.578, 447.922, 123.734],
+    "key plan": null,
     "link mailto:nycruslan@gmail.com": [1198, 847.828, 39, 26.344],
     "link https://www.linkedin.com/in/nycruslan/": [1259, 847.828, 60, 26.344],
     "link https://github.com/nycruslan": [1341, 847.828, 54, 26.344],
@@ -282,7 +287,7 @@ function moved(now: Boxes, main: Boxes) {
 type State = { base: string; where: string };
 
 const W1 =
-  "W1 the first window holds the facts: at every window in the set, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links, the dl and the revisions' caption are wholly inside the viewport, and the h1 is the largest text";
+  "W1 the first window holds the facts: at every window in the set, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links, the key plan and the revisions' caption are wholly inside the viewport, and the h1 is the largest text";
 
 /** W1's read on each of `states`, at every window in the set, light and dark. */
 async function w1(page: Page, states: State[]) {
@@ -352,7 +357,7 @@ test.describe("on the feed's fixtures", () => {
     await w1(page, states);
   });
 
-  test("W2 nothing moves at 1440 x 900: on the default server and the live fixture, WebGL refused, the boxes of the h1, the dl, the three contact links, the five rows, p[data-crew-key] and [data-plan] equal main's within 0.5 px; 1920 x 1080's are reported", async ({
+  test("W2 nothing moves at 1440 x 900: on the default server and the live fixture, WebGL refused, the boxes of the h1, the key plan, the three contact links, the five rows, p[data-crew-key] and [data-plan] equal main's within 0.5 px; 1920 x 1080's are reported", async ({
     page,
     crew,
   }) => {
@@ -373,6 +378,9 @@ test.describe("on the feed's fixtures", () => {
         )
         .toBeGreaterThan(0);
       expect
+        .soft(now["key plan"], `${KEY_PLAN}'s box on ${name}, recorded`)
+        .not.toBeNull();
+      expect
         .soft(
           moved(now, MAIN_1440_900[name]),
           `boxes that moved from main's at 1440 x 900 on ${name === "default" ? "the default server" : "the live fixture"}`,
@@ -390,7 +398,7 @@ test.describe("on the feed's fixtures", () => {
 
 // ---------------------------------------------------------------------------------------------
 
-test("W3 the drawing stays whole and clear: at every window in the set, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport, clipped by no overflow; the dl meets no plank box grown by 24 px and no lettering box; [data-plan]'s box is at least Iris's floor (240 px) tall, each window's height reported", async ({
+test("W3 the drawing stays whole and clear: at every window in the set, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport, clipped by no overflow; the key plan meets no plank box grown by 24 px and no lettering box; [data-plan]'s box is at least Iris's floor (240 px) tall, each window's height reported", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -410,7 +418,7 @@ test("W3 the drawing stays whole and clear: at every window in the set, WebGL re
     expect
       .soft(read.cut, `the drawing's parts cut or outside ${where}`)
       .toEqual([]);
-    expect.soft(read.met, `what the dl's box meets ${where}`).toEqual([]);
+    expect.soft(read.met, `what ${BLOCK}'s box meets ${where}`).toEqual([]);
     expect
       .soft(
         read.hostHeight,
@@ -1009,7 +1017,8 @@ test("W6 still, and the name first: at 1366 x 625 and 1536 x 715, B1.8's CLS rea
 // ---------------------------------------------------------------------------------------------
 
 /** B1.8's print and forced-colours reads: the drawing, its strokes, and every fact shown. */
-function keeps(page: Page) {
+async function keeps(page: Page) {
+  const block = await blockAt(page);
   return page.evaluate(
     ({ plan, block, caption }) => {
       const seen = (el: Element | null) =>
@@ -1058,8 +1067,11 @@ function keeps(page: Page) {
             .filter((el) => !seen(el))
             .map((el) => (el ? label(el) : "(missing dl or caption)")),
           ...[
-            ...(document.querySelector(block)?.querySelectorAll("dt, dd") ??
-              []),
+            ...(document
+              .querySelector(block)
+              ?.querySelectorAll(
+                "dt, dd, [data-leads], li[data-system] a, [data-callout]",
+              ) ?? []),
           ]
             .filter((el) => !seen(el))
             .map(label),
@@ -1072,7 +1084,7 @@ function keeps(page: Page) {
         ],
       };
     },
-    { plan: PLAN, block: BLOCK, caption: CAPTION_P },
+    { plan: PLAN, block, caption: CAPTION_P },
   );
 }
 

@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
+import { caseStudies } from "../content/work";
 import { copperPaint } from "./crew";
 import {
   type Crew,
@@ -238,18 +239,23 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
     const box = await page.locator(LINK).boundingBox();
     const contact = profile.links.map((l) => l.href);
     const lastContact = Math.max(...contact.map((h) => stops.indexOf(h)));
+    // Sprint 88 (Gb, .crew/sprint/88/contract.md, G12): the key plan's five system links follow
+    // the Contact links, so the replay link comes right after the last of them.
+    const systems = caseStudies.map((study) => `/work/${study.slug}`);
+    const lastSystem = lastContact + systems.length;
     const linkAt = stops.indexOf("/crew#replay");
-    const logAt = stops.indexOf("/log", lastContact);
+    const logAt = stops.indexOf("/log", lastSystem);
     // Sprint 48 (K9): the key's "his rules" sits after the table, so between the rest line's link
     // (above the table) and the Log link.
-    const keelAt = stops.indexOf("/crew#keel", lastContact);
+    const keelAt = stops.indexOf("/crew#keel", lastSystem);
     expect
       .soft(
         {
           copper: hovered.map((h) => `${h.where} ${h.property}`),
           target: Boolean(box && box.width >= 24 && box.height >= 24),
           ring,
-          order: [linkAt - lastContact, keelAt - linkAt, logAt - keelAt],
+          systems: stops.slice(lastContact + 1, lastSystem + 1),
+          order: [linkAt - lastSystem, keelAt - linkAt, logAt - keelAt],
         },
         `the link on the replay site, ${scheme}: copper hovered or focused, its box ${JSON.stringify(box)}, its ring, and its Tab place in ${stops.join(" ")}`,
       )
@@ -257,6 +263,7 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
         copper: [],
         target: true,
         ring: `1 solid 2px ${ink} 2px`,
+        systems,
         order: [1, 1, 1],
       });
 

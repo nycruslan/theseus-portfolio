@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
+import { caseStudies } from "../content/work";
 import { expected, textContrast } from "./crew";
 import {
   type Answer,
@@ -1491,7 +1492,7 @@ test("B4.23 server-rendered, no new client code: on the live fixture with script
   }
 });
 
-test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both schemes, axe with the strict tags at 1440 and 390, every text in a token, text contrast, no overflow at 320 or 390, the /crew link at least 24 x 24 and reached by Tab right after the title block's Contact links and before the key's /crew#keel, then the Log link, with one 2 px ink ring 2 px out, and nothing animating at load, 2 s later or after a scroll to the bottom and back", async ({
+test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both schemes, axe with the strict tags at 1440 and 390, every text in a token, text contrast, no overflow at 320 or 390, the /crew link at least 24 x 24 and reached by Tab right after the key plan's last link (after the title block's Contact links) and before the key's /crew#keel, then the Log link, with one 2 px ink ring 2 px out, and nothing animating at load, 2 s later or after a scroll to the bottom and back", async ({
   page,
   crew,
 }) => {
@@ -1626,11 +1627,21 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
       const hrefs = stops.map((s) => s.href);
       const contact = profile.links.map((l) => l.href);
       const lastContact = Math.max(...contact.map((h) => hrefs.indexOf(h)));
+      // Sprint 88 (Gb, .crew/sprint/88/contract.md, G12): the key plan's five system links follow
+      // the Contact links, so the layer's stops come right after its last one.
+      const systems = caseStudies.map((study) => `/work/${study.slug}`);
+      expect
+        .soft(
+          hrefs.slice(lastContact + 1, lastContact + 1 + systems.length),
+          `the key plan's links right after the Contact links on ${shown.where}, ${scheme}`,
+        )
+        .toEqual(systems);
+      const lastSystem = lastContact + systems.length;
       // The revision block's Log link: the first /log after the title block's links (the bar has one).
-      const log = hrefs.indexOf("/log", lastContact);
+      const log = hrefs.indexOf("/log", lastSystem);
       // Sprint 48 (K9): the key's "his rules", after the table and so after the pencil row's /crew
       // link, and right before the Log link; on / it is the one stop to /crew#keel.
-      const keelAt = hrefs.indexOf("/crew#keel", lastContact);
+      const keelAt = hrefs.indexOf("/crew#keel", lastSystem);
       expect
         .soft(
           hrefs.filter((h) => h === "/crew#keel").length,
@@ -1638,10 +1649,10 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
         )
         .toBe(1);
       if (isLive) {
-        const crewAt = hrefs.indexOf("/crew", lastContact);
+        const crewAt = hrefs.indexOf("/crew", lastSystem);
         expect
           .soft(
-            [crewAt - lastContact, keelAt - crewAt, log - keelAt],
+            [crewAt - lastSystem, keelAt - crewAt, log - keelAt],
             `the /crew link's place in the Tab order on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
           )
           .toEqual([1, 1, 1]);
@@ -1655,8 +1666,8 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
       } else {
         expect
           .soft(
-            [keelAt - lastContact, log - keelAt],
-            `the key's link, then the Log link, right after the Contact links on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
+            [keelAt - lastSystem, log - keelAt],
+            `the key's link, then the Log link, right after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
           )
           .toEqual([1, 1]);
       }
