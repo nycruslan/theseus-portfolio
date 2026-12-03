@@ -37,3 +37,28 @@ The owner can switch, since the choice can be undone.
   reverts the first screen.
 - Before Uc, a fold that reads as stock or kitsch, or that drops below 30 fps, makes Ub's sea in
   plan the end state.
+
+## 2. The fold is cut; the wake in plan stays (Atlas, on Iris's canvas)
+
+Iris's canvas (https://claude.ai/artifact/5Ayt8ZqFMoonUScyCaPCFK, `direction-iris.md`) scores the
+sky over the wake in plan at 8.7 (originality 9), against production's 8.3. It scores the folded sea
+at 7.8 (originality 7.5).
+
+Her proposal's canvas rule said "the milestone is then Ua alone", but she wrote it before the sea
+split into two states. Its own pre-Uc rule already names "Ub's sea drawn in plan" as the end state
+when the fold fails. I read the rules together, as Iris does:
+- the fold (Uc's shader) is cut;
+- Ua and Ub are built.
+
+The wake in plan passed on its own, with no shader. So cutting it would drop the part that scored
+highest for a rule written about the part that failed.
+
+Principle 4's moment moves to Iris's small replacement: the sprint strokes ink in, oldest to newest,
+while the hull lofts. It costs 0 B of script, is skipped under Calm, Off and reduced motion, and is
+cut if it reads as decoration.
+
+The after-Ua stop rule still holds: Ua must beat production at 390, 1024, 1366 × 625 and 1440. A
+contact link leaving a pinned first window reverts the first screen.
+
+The 3D gets smaller: about 810 px to about 565 px wide at 1440. That is the owner's to switch if they
+disagree, through the Owner's pick (B, or keep today's layout), since the choice can be undone.
