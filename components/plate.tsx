@@ -7,7 +7,6 @@ import {
   type PlateStage,
   plateGeometry,
 } from "@/lib/plate";
-import { Value } from "./value";
 
 /**
  * A case study's system drawn as a plate (.crew/sprint/87/contract.md; Iris's drawing language in
@@ -227,10 +226,7 @@ function Dimension({
       }
       style={area}
     >
-      <span>
-        <Value value={figure.value} />
-      </span>{" "}
-      {children}
+      <span>{figure.value}</span> {children}
       <span>{figure.label}</span>
     </p>
   );

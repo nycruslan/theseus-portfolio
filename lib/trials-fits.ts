@@ -45,7 +45,8 @@ const ROWS: readonly FitRow[] = [
   },
   {
     n: 2,
-    words: "The four facts stand beside the drawing.",
+    words:
+      "The drawing's plank numbers drop a size to fit its shallower planks.",
     where: "From 1280 px wide, under 712 tall.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     sprint: 43,
@@ -71,7 +72,7 @@ const ROWS: readonly FitRow[] = [
   },
   {
     n: 5,
-    words: "The drawing gives way, and the four facts stand beside it.",
+    words: "The drawing gives way, and his figures stand beside it.",
     where: "From 1024 to 1279 px wide, under 960 tall.",
     query: "screen and (64rem <= width < 80rem) and (height < 60rem)",
     sprint: 45,
@@ -88,8 +89,7 @@ const ROWS: readonly FitRow[] = [
   },
   {
     n: 7,
-    words:
-      "The drawing keeps its full width, and the four facts stand in a row under it.",
+    words: "The drawing narrows only as far as his systems need beside it.",
     where: "From 1024 to 1279 px wide, 960 tall or more.",
     query:
       "(64rem <= width < 80rem) and (height >= 60rem), print and (64rem <= width < 80rem)",

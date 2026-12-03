@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Document } from "@/components/document";
 import { Plate } from "@/components/plate";
 import { Schedule } from "@/components/schedule";
-import { Value } from "@/components/value";
 import { profile } from "@/content/profile";
 import { COMPANY, caseStudies } from "@/content/work";
 import { openGraph } from "@/lib/metadata";
@@ -60,9 +59,7 @@ export default async function CaseStudyPage({
             {study.metrics.map((metric) => (
               <div key={metric.label}>
                 <dt>{metric.label}</dt>
-                <dd>
-                  <Value value={metric.value} />
-                </dd>
+                <dd>{metric.value}</dd>
               </div>
             ))}
             <div>

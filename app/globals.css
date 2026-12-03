@@ -111,6 +111,23 @@
   size-adjust: 96.46%;
 }
 
+/* A figure's "~" (.crew/sprint/87/decisions.md, 1; .crew/sprint/88/decisions.md, 1): Sofia Sans
+   draws it nearly flat, so from 13 to 23 px "~55%" reads as "-55%", and the face has no alternate.
+   The figures' stacks (`.key-value`, `.plate-dim`, `.doc-results`) name this face first, which
+   holds the tilde alone, from the bold of the local faces the fallbacks above already take, whose
+   tilde is a wave. Every other glyph, and the line's metrics, stay Sofia's; where none of these is
+   installed the tilde stays Sofia's. A glyph swap, never the owner's text: the value is one text
+   node, as the checks read it. */
+@font-face {
+  font-family: "Figure Tilde";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 700;
+  unicode-range: U+7E;
+}
+
 /* Night watch: the same sheet under one cool lamp. The address-bar colors in app/layout.tsx repeat
    both backgrounds. A seated plank stays the brightest thing in the drawing but dark enough for its
    ink number to read on it (4.5:1 and more, contract B1.4). */
@@ -1695,7 +1712,8 @@ main:has(> [data-model]) {
  * of the frame under the sheet ("The particulars"). The band grows where the key plan is taller
  * than the drawing. Its grammar by the corner's height: Iris's A2 (a head line, 7 px rows, its
  * "Key plan" on the Profile caption's line) where the drawing leaves it room, else compact (no
- * head line, 4 px rows, 16 px in), with its rows in two columns where the corner is wide enough.
+ * head line, 4 px rows, 16 px in, its titles and figures a step smaller), with its rows in two
+ * columns where the corner is wide enough.
  * Every line's height is set in rem, never by the face, so a cold load's fallback face moves no
  * band (G14).
  *
@@ -1709,9 +1727,10 @@ main:has(> [data-model]) {
  * margins give the 2 px back.
  */
 .key-plan {
-  /* The sizes at 1440 (Iris's row grammar) and on a phone; 1280's and 1024's are below. */
-  --key-title: 0.9375rem;
-  --key-value: 1.25rem;
+  /* A2's sizes, on a phone and below: Iris's row grammar (15 px titles, 23 px figures at 1440) on
+     the type scale, which every text on / keeps to (B4.24). Compact takes a step down each. */
+  --key-title: var(--step-base);
+  --key-value: var(--step-lg);
   --key-sil: 80px;
   --key-pad: 7px;
   position: relative;
@@ -1777,6 +1796,7 @@ main:has(> [data-model]) {
   line-height: 1.35;
   text-decoration: underline 1px;
   text-underline-offset: 3px;
+  text-wrap: balance;
 }
 
 @media (width >= 64rem) {
@@ -1793,7 +1813,9 @@ main:has(> [data-model]) {
 
 /* The silhouette: its lines keep their weight at every size, ink for the path and the system's own
    parts, graphite for what it connects to and what comes in and goes out, pencil for the hatch. It
-   lies across the title's line and takes none of its height. */
+   lies across the title's line and takes none of its height. Stroked in the text's colour, as the
+   plate is, since forced colours repaint `color` but never an SVG's own stroke: there every line
+   is the system's text colour. */
 .key-rows svg {
   grid-row: 1;
   grid-column: 2;
@@ -1801,8 +1823,9 @@ main:has(> [data-model]) {
   height: auto;
   margin-block: -4px;
   overflow: visible;
+  color: var(--foreground);
   fill: none;
-  stroke: var(--foreground);
+  stroke: currentColor;
   stroke-width: 1.25px;
   stroke-linejoin: round;
 }
@@ -1817,15 +1840,17 @@ main:has(> [data-model]) {
 
 .key-rows [data-kind="hatched"],
 .key-rows [data-kind="outlined"] {
-  stroke: var(--muted);
+  color: var(--muted);
   stroke-width: 1px;
 }
 
 .key-rows .key-hatch {
-  stroke: var(--pencil);
+  color: var(--pencil);
   stroke-width: 1px;
 }
 
+/* Balanced where a title or a label wraps, so no word is left alone on its line ("workflow" at
+   320, in the strip and at 1280 x 680). */
 .key-callout {
   display: grid;
   grid-column: 1 / -1;
@@ -1833,11 +1858,12 @@ main:has(> [data-model]) {
   align-items: baseline;
   column-gap: 8px;
   color: var(--muted);
+  text-wrap: balance;
 }
 
 .key-value {
   color: var(--foreground);
-  font-family: var(--font-sofia-cond), sans-serif;
+  font-family: "Figure Tilde", var(--font-sofia-cond), sans-serif;
   font-size: var(--key-value);
   font-weight: 700;
   line-height: 1.1;
@@ -1845,8 +1871,8 @@ main:has(> [data-model]) {
 
 @media (width >= 64rem) {
   .key-plan {
-    --key-title: 0.8125rem;
-    --key-value: 1.0625rem;
+    --key-title: var(--step-sm);
+    --key-value: var(--step-base);
     --key-sil: 64px;
     --key-pad: 4px;
     grid-column: 1 / -1;
@@ -1863,21 +1889,30 @@ main:has(> [data-model]) {
 }
 
 /* --key-draw is the drawing's width, which sets the DWL lettering's place, in main's box: from 1024
-   to 1279, the band's from 960 px tall and in print, as this rule says, or as "The sheet on a
-   tablet window" sets it under 960 tall (in that rule); from 1280, the window's height or the
-   band's width (--plan-fit, "The sheet on a laptop window"). Each query is a fit the trials name
-   by its text (lib/trials-fits.ts), so it opens once in this file. */
+   to 1279 from 960 px tall and in print, as this rule sets it, or as "The sheet on a tablet
+   window" sets it under 960 tall (in that rule); from 1280, the window's height or the band's
+   width (--plan-fit, "The sheet on a laptop window"). Each query is a fit the trials name by its
+   text (lib/trials-fits.ts), so it opens once in this file.
+
+   From 960 tall (a 12.9-inch tablet upright among them) the drawing narrows only as far as the
+   corner needs to keep 23rem, where no title or label wraps (Iris, .crew/sprint/88/
+   review-iris.md, 3); at the band's full width the corner was 251 px at 1024 and six lines
+   wrapped. 82px is the title block's 28 px padding and the key plan's 54 px from the DWL
+   lettering, in the band's inner box, which .plan-wide's percentage reads; 84px is the same in
+   main's box, with the band's two borders. */
 @media (64rem <= width < 80rem) and (height >= 60rem),
   print and (64rem <= width < 80rem) {
+  main > [data-plan] > .plan-wide {
+    width: min(100%, (100% - 82px - 23rem) / 0.66151);
+  }
+
   .key-plan {
-    --key-draw: calc(100% - 2px);
+    --key-draw: min(100% - 2px, (100% - 84px - 23rem) / 0.66151);
   }
 }
 
 @media (width >= 80rem) {
   .key-plan {
-    --key-title: 0.875rem;
-    --key-value: 1.25rem;
     --key-sil: 80px;
     --key-draw: min(100% - 2px, var(--plan-fit));
   }
@@ -1885,19 +1920,38 @@ main:has(> [data-model]) {
 
 @media (width >= 90rem) {
   .key-plan {
-    --key-title: 0.9375rem;
-    --key-value: 1.4375rem;
     --key-sil: 88px;
   }
 }
 
 /* Where the corner is wide enough (short laptop windows, where the drawing gives up its width),
    the rows run in two columns of at least 260 px, down the first, then the second. Never three:
-   the titles wrap and the links leave the window (the contract's sweep). */
+   the titles wrap and the links leave the window (the contract's sweep). A column's sizes come
+   from the corner's width, not the window's (Iris, .crew/sprint/88/review-iris.md, 2): compact's
+   titles and figures, and a 64 px silhouette, or 80 px from 40.5rem, so no title wraps and hangs
+   its silhouette between two lines (1440 x 700, 1920 x 950, 1280 x 680). */
 @media (width >= 64rem) {
+  .key-plan {
+    container: key / inline-size;
+  }
+
   .key-rows {
     columns: 2 260px;
     column-gap: 24px;
+  }
+}
+
+@container key (width >= 34rem) {
+  .key-rows {
+    --key-title: var(--step-sm);
+    --key-value: var(--step-base);
+    --key-sil: 64px;
+  }
+}
+
+@container key (width >= 40.5rem) {
+  .key-rows {
+    --key-sil: 80px;
   }
 }
 
@@ -1905,6 +1959,8 @@ main:has(> [data-model]) {
    line (66 of the drawing's 476 units down, centred there: 0.046877 of its width), and 7 px rows. */
 @media (width >= 80rem) and (height >= 53.125rem) {
   .key-plan {
+    --key-title: var(--step-base);
+    --key-value: var(--step-lg);
     --key-pad: 7px;
     margin-top: calc(var(--key-draw) * 0.046877 - 0.40625rem - 2px);
   }
@@ -1915,7 +1971,9 @@ main:has(> [data-model]) {
 }
 
 /* 1024 to 1279 under 720 px tall: the particulars stand beside the drawing, and the key plan is a
-   strip row of the frame under the sheet, as the particulars were from 960 tall. */
+   strip row of the frame under the sheet, as the particulars were from 960 tall. The frame's ink
+   line above is its head rule, so the Leads row drops its own, and its columns keep the 64 px
+   silhouette their 298 px take. */
 @media screen and (64rem <= width < 80rem) and (height < 45rem) {
   .key-plan {
     grid-row: 3;
@@ -1925,7 +1983,12 @@ main:has(> [data-model]) {
     border-bottom: 1px solid var(--foreground);
   }
 
+  .key-leads {
+    border-top: 0;
+  }
+
   .key-rows {
+    --key-sil: 64px;
     columns: 3 260px;
   }
 }
@@ -4875,18 +4938,10 @@ a[data-replay]:not([data-ready]) {
 }
 
 .doc-results dd {
-  font-family: var(--font-sofia-cond), sans-serif;
+  font-family: "Figure Tilde", var(--font-sofia-cond), sans-serif;
   font-size: var(--step-display);
   font-weight: 700;
   line-height: 1.05;
-}
-
-/* A figure's "~" (components/value.tsx): Sofia Sans draws it nearly flat, so from 13 to 23 px
-   "~55%" reads as "-55%". A size larger in the same face it reads as a wave, on the same baseline;
-   it adds no height to the line. The owner's text is unchanged. */
-.approx {
-  font-size: 1.3em;
-  line-height: 0;
 }
 
 /*
@@ -5290,7 +5345,7 @@ a[data-replay]:not([data-ready]) {
 }
 
 .plate-dim > :first-child {
-  font-family: var(--font-sofia-cond), sans-serif;
+  font-family: "Figure Tilde", var(--font-sofia-cond), sans-serif;
   font-size: var(--value);
   font-weight: 700;
   line-height: 1.1;

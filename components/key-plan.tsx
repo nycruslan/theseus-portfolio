@@ -3,7 +3,6 @@ import { caseStudies } from "@/content/work";
 import { type Callout, keyPlan, SILHOUETTE } from "@/lib/key-plan";
 import { leads, PARTICULARS_COMPANY } from "@/lib/particulars";
 import { studyPath } from "@/lib/portfolio";
-import { Value } from "./value";
 
 /**
  * The key plan (.crew/sprint/88/contract.md; Iris's A2 and "The corner: my calls" in
@@ -22,7 +21,7 @@ export function KeyPlan() {
   return (
     <div data-key-plan="" className="key-plan">
       <p className="key-head">
-        Key plan<span>Each opens its case study</span>
+        Key plan <span>Each opens its case study</span>
       </p>
       {lead ? (
         <p data-leads="" className="key-leads">
@@ -66,9 +65,7 @@ export function KeyPlan() {
 function CalloutLine({ callout }: { callout: Callout }) {
   return (
     <p data-callout={callout.index} className="key-callout">
-      <span className="key-value">
-        <Value value={callout.value} />
-      </span>{" "}
+      <span className="key-value">{callout.value}</span>{" "}
       <span>{callout.label}</span>
     </p>
   );
