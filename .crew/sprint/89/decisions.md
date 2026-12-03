@@ -1,0 +1,29 @@
+# Sprint 89 decisions
+
+## 1. The mechanism: a cross-document view transition in CSS (Pixel's spike)
+
+Every key-plan title is a plain `<a href>`, so a press is a full document navigation, and
+`@view-transition { navigation: auto }` (inside `prefers-reduced-motion: no-preference`) with a
+shared `view-transition-name` moves the drawing with 0 B of script on `/`. Calm and Off, which live
+only in localStorage, are skipped by a 194 B inline `pagereveal` handler on the case study, held
+before the plate's first frame by `<link rel="expect" href="#plate" blocking="render">`
+(`.crew/sprint/89/spike-pixel.md`).
+
+## 2. Pixel's calls on the move (Atlas accepted)
+
+- **The elevation moves, not the figure.** The silhouette is the elevation drawn small, so the
+  name `plate-<slug>` sits on the sheet's `.plate-elev`; the title block arrives with the page.
+  Nothing else on `/work` is named, so Probe's `WORK_ALSO_NAMED` stays empty.
+- **Only where the plate runs across** (`@container plate (width >= 63em)`, windows from about
+  1090 px). At 1024 × 768 and on phones the plate is a riser and lands below the fold, so the press
+  is a plain navigation there.
+- **The page cuts; it doesn't crossfade.** The opt-in is global, so unpaired captures are hidden or
+  shown at once and every other navigation on the site stays the cut it was.
+- **Back is a cut, not the reverse move.** `/` restores its scroll, and from a Case studies row the
+  plate would fly off the window; a press on a Case studies row is a cut too.
+
+## 3. The strip's Tab order stays (Atlas, Lens's sprint 88 nit)
+
+From 1024 to 1279 under 720 tall, Tab still goes from the contact links to the strip under the
+sheet, then up to the revision key, as G12 asked. Reordering it would move the contact links in
+the DOM ahead of the key plan, and every system is reachable and in reading order of the markup.
