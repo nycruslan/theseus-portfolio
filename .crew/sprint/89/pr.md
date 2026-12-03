@@ -23,6 +23,7 @@
 - `pnpm verify` passes. On the integrated tree, plates, particulars and keyboard pass 18 of 18.
   - Pixel ran 190 tests across 22 more specs that navigate by link, all passed, and 78 across the /work and large-font specs, all passed.
 - **Fix round 1** (CI shard 2 on abc9ad7): the view-transition opt-in now renders only on `/` and the case studies, because the global one threw on the Log's pick (B5.24). This sprint's own record, the first newest one to open a chapter, set its heading 0.17 px under the fold at 320 × 568 (T37); the newest chapter record now sits 10 px closer to its chapter line on short phones. Pixel: log-*, large-font and plates specs, 175 of 175 passed. `decisions.md` 5.
+- **Fix round 2** (CI shard 1 on d241e0c, B4.38 on /crew): an opted-in page handed any page it left a transition that was aborted unhandled. Every page but `/` now carries a 159 B guard that prevents only that abort, and the case study skips every transition out of itself and every Back/Forward onto itself (Lens's Forward nit). `/` adds 0 B; a case study 477 B inline. Pixel's whole-suite run: 496 passed. `decisions.md` 6.
 - The suite stays at 496 tests, and no check is retired or weakened. Test titles grew to name what they now assert.
 
 ### Decisions

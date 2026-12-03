@@ -48,3 +48,19 @@ Lens said ship on 1630666, and CI's shard 2 on abc9ad7 failed two Log checks:
   a chapter step, so its 44 px hand-off row pushed its goal 0.17 px under the fold. Not this
   sprint's CSS, but it would return at /log/111. A 24 px row broke H6's 44 px, so instead the
   newest chapter record sits 10 px closer under its chapter line under 640 px tall (goal at 554).
+
+## 6. Fix round 2: the whole class of aborted transitions (Pixel)
+
+CI's shard 1 on d241e0c failed B4.38 on /crew with the same page error. The root cause: when the
+page left has opted in, Chromium 156 hands the landing page a transition; if that page hasn't
+opted in (or reveals before its opt-in resolves), the transition is skipped before `pagereveal`
+and its `ready` rejects unhandled, where the page can't catch it. On d241e0c 24 of 24 mapped exits
+from `/` and a case study raised it, and the case study's own Calm/Off skip did too.
+- Every page but `/` carries a 159 B guard (`components/transition-guard.tsx`, after the skip
+  link) that prevents only rejections whose DOMException reads "Transition was aborted" or
+  "Transition was skipped"; anything else still reports.
+- `/` needs none: the case study skips every transition out of itself in `pageswap`, and skips a
+  traversal onto itself, which also settles Lens's Forward nit.
+- Budget: `/` adds 0 B; a case study adds 477 B inline over main, under G21's 600 B.
+- Proof: a stress run over link, Back and Forward exits to /crew, /log, /trials, /ask and /read in
+  Full and Calm, 0 page errors; the whole suite, 496 passed; `pnpm verify` passes.
