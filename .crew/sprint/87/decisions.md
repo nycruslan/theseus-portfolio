@@ -30,3 +30,13 @@ Her follow-ups, for the sprints that touch the same code:
   valve collides in the riser.
 - **The whole-word match** in rule 1 rides along, since it is cheap.
 - **G8's missing verdict** is this file's section 1.
+
+## 3. Lens's second review: ship, three nits for later (Atlas)
+
+Lens said ship on c5677a9. Its three nits ride along with the next sprint that touches the plates,
+Gb most likely:
+- In the riser, the checkpoint's grid letter sits 14 px high (`app/globals.css:4937`).
+- The Key's `[data-key]` rules aren't scoped to `.plate-key`, and `data-key` is also the plank
+  legend's hook (`app/globals.css:5305`).
+- Two comments still describe an unplaced note's old position (`app/globals.css:4785`,
+  `lib/plate.ts:35`).
