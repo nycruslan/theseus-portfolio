@@ -62,3 +62,11 @@ entry when the toolchain changes.
 - Keep my scripts in my own subfolder of a shared scratchpad, and never batch-edit files I didn't just write: my `sed` edited Forge's `measure.mjs` (sprint 44).
 - Chromium marks layout shifts during a viewport resize `hadRecentInput: true`, so CLS reads that skip them (`e2e/helpers.ts`) stay 0 through a resize; a raw sum of entries doesn't (sprint 44).
 - A cross-document view transition's frames: pause `document.getAnimations()` at the destination's `pagereveal` `viewTransition.ready`, seek `currentTime` per frame and read the group's box from `getComputedStyle(documentElement, '::view-transition-group(<name>)')`; to try CSS on the destination, serve it into the HTML with `context.route`, but a routed response races Chrome's transition (about half the routed runs revealed with no `viewTransition`, unrouted never did), so retry and never read a routed null as the rule's effect (sprint 89, `iris89/frames.mjs`).
+
+## Share cards, continued (moved from MEMORY.md, sprint 91)
+
+- The social card is the title block in small: the name in Sofia Sans Extra Condensed 700 at −0.01em, never the text face's bold; platforms cache the first share, so card type isn't a follow-up (sprint 41; recipe in `recipes.md`).
+- Sofia's "~", at both widths, reads as "-" at a card's preview sizes (600 and 360 wide): set each figure's tilde in Liberation Sans Bold, the site's Figure Tilde face, outside CARD_FONTS since P15 holds that to Sofia (sprint 90).
+- Satori traps (a multi-child div needs display flex, `flex: 1` wraps every word, a fragment breaks a column): `recipes.md`, "Share cards" (sprint 90).
+- The root card is the preview of every route without its own (/read, /log, /ask, /crew re-export it): judge a root card change under each route's og:title (sprint 90 review).
+- A satori prototype on the repo's TTFs is the card's spec: sprint 90's build matched mine byte for byte, so hand Forge the source and review by diff (`recipes.md`, "Share cards").

@@ -43,3 +43,26 @@ points to. Correct or delete an entry when a newer approved call supersedes it.
 ## Moved from MEMORY.md (sprint 88)
 
 - `/`'s count line runs full in every state at some width (room about 0 px at 651, 768, 892, 1203 and 1408), and at rest the block fills its row from about 1380 × 900, so anything added to that line moves the contact links somewhere: measure an addition at its worst width and face, not the window set (sprint 57, `.crew/sprint/57/door-iris.md`; `sheet-fits.md`). With "Original" keyed only when drawn, the door fits: no pin's contact bottom lower than today's lowest state, judged against the lowest state at that width, since the states already differ by up to 14 px (sprint 60, `.crew/sprint/60/fit.md`).
+
+## Moved from MEMORY.md (sprint 91): the sheet before Ua
+
+Ua (sprint 91's direction) recomposes the first screen into sky, band and foot, so reread each against it before relying on it.
+
+- A table row folded onto a CSS grid never auto-fills its cells: a wrapped cell lands in the number column; fix the column count per width (320 broke, 390 held) (sprint 22).
+- B1 shipped as `.crew/sprint/22/contract.md` settled by `decisions.md` (numbers from 768, "replaced" in the count, no pencil row, rows fold on phones, dark plank fills for 4.5:1); later sprints read the sheet as shipped, not the canvas's live frame. The night hull can be bright again only after B1.4 is reworded.
+- Below the framed sheet everything from 1024 aligns on one text edge, 40 px (the wordmark, Revisions, the schedule heads), right edge at 1400, with 24 px of padding inside, not the canvas's 56 px (`.crew/sprint/23/review-iris.md`).
+- A row added to `.rev`'s body must opt out of the fold below 640, where `.rev tbody tr` is a five-column grid and a full-width row lands in the number column; scope such rules to `.rev-log` (sprint 32, section 1).
+- A 66ch cap is for running text, not a ledger of one-line labels: on `/log` at 1440 it wrapped 12 of 29 goals and left a 506 px void; prototype a cap with the real strings first (sprint 32, section 4).
+- A cropped drawing goes edge to edge in its column: centred in a narrower box, its cut edges float inside the page (B4d at 768, sprint 36).
+- `.foot`'s −12 px top margin assumes the drawing above ends in empty margin; a canvas that runs to its box's foot needs margin-top 0 (sprint 36).
+- A depth floor for a check names its measure: Probe reads painted pixels between the lines, 3.0 to 3.4 px under the geometric seam-to-seam depth (B4.36, sprint 36, decision 8).
+- A replay's pace is a fixed step, never a multiple of real time: the real sprint 36 replay was 48 moments over 7 h, so B4e plays 1.5 s a moment and lets each row's UTC time tell the real clock (sprint 37, call 1).
+- A 24 px link inside a 19.5 px line costs 4.5 px of fold slack; `margin-block: -2.25px` keeps the line box, and `row-gap: 6px` keeps the ring off the descenders where it wraps (sprint 37).
+- Putting anything in main's row 1 needs the drawing pinned on both axes: a grid item with a definite row and an auto column moves into new implicit columns (sprint 39).
+- The drawing's lettering is HTML spans, so `[data-plan] text` matches nothing; clearance checks target `.plan-view > span`. Keep a quoted phrase one text node and hold hyphenated words with `text-wrap: balance`, since `{" "}` joins put `<!-- -->` in the SSR HTML (sprint 39).
+- A key under a table reads as the table's only when it sits closer to the rows than to the next group and its claim is in ink (`/`'s key: first sentence in ink at 600, tucked 4 px) (sprint 40, must 1).
+- `/read`'s count line is a `<p>` inside `.ship-key`, so `.ship figcaption p` also matches it: the caption's spacing needs `.ship figcaption > p` (sprint 41, should 1).
+- A summary set a sentence to a line reads as one schedule entry with 6 px between sentence blocks plus `text-wrap: pretty`; no markers and no list (sprint 41).
+- Measure a row's slack, not only whether it wraps, and re-measure the first window on main's newest head before a verdict, since owner PRs land mid-sprint (sprint 43 review; `sheet-fits.md`).
+- Stop unlabelled lines well short of a lettering column: the half-breadth centreline ending beside the particulars' terms read as their label (sprint 43 review).
+- `/`'s count line runs full in every state at some width, so anything added to it moves the contact links somewhere: measure an addition at its worst width and face, and judge a door against the lowest state at that width (sprints 57 and 60; `sheet-fits.md`, "Moved from MEMORY.md (sprint 88)").
