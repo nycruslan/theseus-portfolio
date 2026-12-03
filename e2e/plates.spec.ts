@@ -776,7 +776,10 @@ function readHead(page: Page) {
   }, PLATE);
 }
 
-/** G21: the bytes of a page's executable inline scripts, Next's flight data apart. */
+/**
+ * G21: the bytes of a page's executable inline scripts, Next's flight data apart, and of those the
+ * view transition guard's (script#transition-guard, fix round 2: on every page but /, the 404 too).
+ */
 async function inlineBytes(browser: Browser, url: string) {
   const { context, page } = await contextOf(browser, {
     width: 1440,
@@ -801,6 +804,8 @@ async function inlineBytes(browser: Browser, url: string) {
     return {
       code: sum(inline.filter((s) => !flight.includes(s))),
       flight: sum(flight),
+      guard: sum(inline.filter((s) => s.id === "transition-guard")),
+      guards: inline.filter((s) => s.id === "transition-guard").length,
     };
   });
   await context.close();
@@ -1720,22 +1725,29 @@ test("G4, G6 and G7 around the plates: nothing above Case studies moves (G13: at
     )
     .toBeLessThanOrEqual(WORK_SCRIPT_OVER_404);
 
-  // G21: inline script, read against the 404's in the same build as G7 reads fetched script (main:
-  // 243 B of Turbopack's bootstrap on each, so 0 B beyond it on / and on every case study). / adds
-  // none; a case study at most CASE_INLINE_OVER_404. B2.10 holds /'s fetched script, unedited.
+  // G21: inline script, read against the 404's in the same build as G7 reads fetched script, less
+  // the guard the 404 carries since fix round 2: that is main's baseline (243 B of Turbopack's
+  // bootstrap on every page, so 0 B beyond it on / and on every case study). / adds none and
+  // carries no guard; a case study adds at most CASE_INLINE_OVER_404, its guard included. B2.10
+  // holds /'s fetched script, unedited.
   const bare404 = await inlineBytes(browser, "/work/no-such-study");
   expect.soft(bare404.status, "G21 the 404's status").toBe(404);
+  const baseline = bare404.code - bare404.guard;
   for (const path of ["/", ...WORK]) {
     const read = await inlineBytes(browser, path);
     testInfo.annotations.push({
       type: "G21 inline script",
-      description: `${path} ${read.code} B (flight data ${read.flight} B), the 404 ${bare404.code} B`,
+      description: `${path} ${read.code} B, its guard ${read.guard} B (flight data ${read.flight} B); the 404 ${bare404.code} B, its guard ${bare404.guard} B`,
     });
     expect.soft(read.status, `G21 ${path}'s status`).toBe(200);
+    if (path === "/")
+      expect
+        .soft(read.guards, "G21 /'s script#transition-guard elements")
+        .toBe(0);
     expect
       .soft(
-        read.code - bare404.code,
-        `G21 ${path}'s inline script beyond the 404's, in bytes`,
+        read.code - baseline,
+        `G21 ${path}'s inline script beyond the 404's without its guard, in bytes`,
       )
       .toBeLessThanOrEqual(path === "/" ? 0 : CASE_INLINE_OVER_404);
   }
