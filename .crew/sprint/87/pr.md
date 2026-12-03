@@ -27,7 +27,7 @@ sprint 86, with G3's height budgets that Iris moved before the build.
 |---|---|
 | G1 drawn, scripts off | pass (all five /work pages and `/`'s rows) |
 | G2 extents span their stages | pass (across at 1440, down at 390) |
-| G3 `/`'s rows within budget | 1440: 2,072.5 px, +1,040 of +1,150; 390: 2,901.3 px, +1,647 of +1,750; plates 2,773–3,775 B, each under 4,096 |
+| G3 `/`'s rows within budget | 1440: 2,072.5 px, +1,040 of +1,150; 390: 2,915.3 px, +1,661 of +1,750; plates 2,773–3,775 B, each under 4,096 |
 | G4 nothing above Case studies moves | pass |
 | G5 every font | pass (nine window and font contexts) |
 | G6 axe, forced colours, print, still | pass |
@@ -64,6 +64,15 @@ suite.
 - **Iris's choices are keyed by the owner's words in `lib/plate.ts`:** the hatched systems, the
   Details and the notes. A renamed part falls back to outlined, extent or title-block note; nothing
   breaks.
+- **Iris's G8 fix** (55dfe66): below 17rem of plate width, each bracket starts at its stage, not
+  at its text.
+- **Lens's round 1** (`decisions.md` 2, 0f7d1ad):
+  - The checkpoint now carries `data-valve`, so in the riser the valve sits on the path, clear of
+    the rejoin and the notes.
+  - The wider side stays only for the no-anchor fallback. Across, it wrapped the checkpoint to three
+    lines.
+  - Rule 1 now matches whole words.
+  - Forge's run: 62 of 62 across the plates, one-site, facts, keyboard and sheet specs.
 
 ### Not verified
 
