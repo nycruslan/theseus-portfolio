@@ -8,13 +8,13 @@
 - At 1440 × 900, pressing a system on `/`'s key plan grows its small silhouette into the full plate on the case study.
 - It's one 500 ms move. The rest of the page cuts, so the text is readable at once.
 - `/` adds 0 B of script. It's a cross-document view transition set in CSS: `@view-transition`, with each system's silhouette and its plate's elevation sharing `plate-<slug>`.
-- Under reduced motion the move never starts. In Calm and Off, a 194 B inline `pagereveal` handler on the case study skips it.
+- Under reduced motion the move never starts. In Calm and Off, a 318 B inline handler on the case study skips it (and skips every exit, and every Back or Forward onto it). Every page but `/` carries a 159 B guard for a skipped transition's abort.
 - Back is a plain cut and lands on `/` with the title in view.
 - From 64rem wide, a case study's figures stand in the header's right third, so the plate lands in the first screen.
 - The move runs only where the plate is drawn across (about 1090 px and wider) and the window is at least 768 px tall. Elsewhere the press is a plain navigation.
 
 ### Contract results
-- **G17 to G21:** each of the 5 presses moves in at most 600 ms. Names are unique on both pages. Reduced motion, Calm and Off make no move. Back returns at 1440 × 900 and 1024 × 768. B2.10 is unedited, and the case study adds 194 B of inline script.
+- **G17 to G21:** each of the 5 presses moves in at most 600 ms. Names are unique on both pages. Reduced motion, Calm and Off make no move. Back returns at 1440 × 900 and 1024 × 768. B2.10 is unedited, and a case study adds 477 B of inline script over main (handler and guard).
   - In `e2e/plates.spec.ts`'s G1 and G4 tests.
   - Red on main for G17 and G21's length. G18 to G20 are guards, each shown to catch a broken stand-in.
 - **G22:** Lens's sprint 88 nits. In forced colours, every silhouette line is stroked in CanvasText (P5, red on main at 1440 and 390). The stale tablet comment in `app/globals.css` is corrected.
