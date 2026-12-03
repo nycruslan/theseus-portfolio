@@ -17,8 +17,9 @@ before the plate's first frame by `<link rel="expect" href="#plate" blocking="re
 - **Only where the plate runs across** (`@container plate (width >= 63em)`, windows from about
   1090 px). At 1024 × 768 and on phones the plate is a riser and lands below the fold, so the press
   is a plain navigation there.
-- **The page cuts; it doesn't crossfade.** The opt-in is global, so unpaired captures are hidden or
-  shown at once and every other navigation on the site stays the cut it was.
+- **The page cuts; it doesn't crossfade.** Unpaired captures are hidden or shown at once. The
+  opt-in was global as first built; fix round 1 scoped it to `/` and the case studies (`PlateOpens`,
+  section 5), so every other navigation isn't a transition at all.
 - **Back is a cut, not the reverse move.** `/` restores its scroll, and from a Case studies row the
   plate would fly off the window; a press on a Case studies row is a cut too.
 
