@@ -27,3 +27,16 @@ plan next:
 
 Iris's G16 is in `review-iris.md`: better at all four windows, averaging 8.3 against production's
 8.1. Her formal read on the preview stays open, because the cloud's proxy refuses Vercel previews.
+
+## 3. Fix round 1: B3.1 in CI (Forge)
+
+CI's shard 3 on 1d54d07 failed B3.1: 22,498 pixels outside the profile changed at the model's
+hand-off, at 1440 × 900 and DPR 1. The cause is in `.crew/STATE.md`: CI's Chromium composites text
+over the model's layer without LCD anti-aliasing. Forge reproduced it to the pixel with fontconfig's
+`rgba` set to `rgb`, and fixed it in 9404079:
+- the head's note stands 2 px in from its fill's edge;
+- from 1024 the key plan gets `will-change: opacity`, its own layer from the first paint, so
+  nothing re-rasterizes at the hand-off and the text stays LCD.
+
+`will-change: transform` turned the text grayscale, as sprint 39 found. W2's recorded box is
+unchanged.

@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 0,
+  "fixRounds": 1,
   "minutes": 330,
   "agents": [
     {
@@ -50,8 +50,8 @@
       "evidence": "The whole suite on cfb166c: plates G5 failed with 22 px of sideways scroll at 320 x 568 and a 28 px font; fixed in 1f5df13"
     },
     {
-      "what": "The builder couldn't record a measured box in the checks, so the tester had to come back",
-      "evidence": "The e2e hook refused Forge's edit to e2e/window.spec.ts; Probe recorded W2's box in b9f0bff"
+      "what": "The figures in the corner lost their sharp text the moment the 3D model took over, only in CI's browser",
+      "evidence": "CI shard 3 on 1d54d07: B3.1 counted 22,498 changed pixels outside the profile at 1440 x 900; reproduced with LCD text and fixed in 9404079"
     }
   ],
   "proposals": [],
