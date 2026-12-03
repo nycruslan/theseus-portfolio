@@ -92,6 +92,9 @@ makes stale.
   a chapter line at 320 and put two goals past the fold (`.crew/sprint/77/decisions.md` 3).
 - **Goals are a visitor's words** (from sprint 38, P11 in `e2e/plain-words.spec.ts`): no milestone
   code ("B4e", "Pa"), no URL path ("/crew"), at most 78 characters. `/`'s rows print them.
+  Sprint 91 (#171): a 76-character goal passed P11 but pushed `/log/91`'s h2 13 px below a
+  320 × 568 window (T37 in `e2e/log-fold.spec.ts`, shard 2). Keep a goal to about 62 characters, the
+  longest that has passed T37.
 - **The fixtures' unmerged sprint 999 pencils the next seat, which walks the hull one seat per
   merge.** A check that assumes its seat goes red when a retro moves it (sprint 41: 5.0, the
   led-out seat, at 40 retros); pin seat-specific checks through a merged sprint's own seat, and

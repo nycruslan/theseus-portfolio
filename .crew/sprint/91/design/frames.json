@@ -1,0 +1,18 @@
+{
+  "title": "Under way, name first: the name and the key plan above, the crew's wake drawn in plan below; the fold and Quill's direction for comparison",
+  "frames": [
+    { "file": "a-1440-plan.webp", "title": "A (recommended) at 1440 x 900: Ruslan's name first at 150 px, his five systems beside it, and the crew's record drawn as a wake in plan", "width": 1440, "height": 900 },
+    { "file": "production-1440.webp", "title": "Production today at 1440 x 900, for comparison", "width": 1440, "height": 900 },
+    { "file": "a-1440-sea.webp", "title": "A folded into a sea at 1440 x 900: the fold's landing, which the stop rule cuts (7.8)", "width": 1440, "height": 900 },
+    { "file": "b-1440.webp", "title": "B, Quill's His platform, first, at 1440 x 900: the flagship drawn as its plate in the corner", "width": 1440, "height": 900 },
+    { "file": "a-1366-plan.webp", "title": "A (recommended) at 1366 x 625: the name at 104 px, the key plan in two columns, the wake in a 238 px band", "width": 1366, "height": 625 },
+    { "file": "production-1366.webp", "title": "Production today at 1366 x 625", "width": 1366, "height": 625 },
+    { "file": "a-1366-sea.webp", "title": "A folded at 1366 x 625 (cut)", "width": 1366, "height": 625 },
+    { "file": "a-390-plan.webp", "title": "A (recommended) at 390 x 664: name, role, lead and links first, the drawing as a strip, then two systems", "width": 390, "height": 664 },
+    { "file": "production-390.webp", "title": "Production today at 390 x 664", "width": 390, "height": 664 },
+    { "file": "a-390-sea.webp", "title": "A folded at 390 x 664: the still at sea (cut)", "width": 390, "height": 664 },
+    { "file": "b-390.webp", "title": "B at 390 x 664: the plate leads, and the name drops below the window", "width": 390, "height": 664 },
+    { "file": "a-320-plan.webp", "title": "A (recommended) at 320 x 568: Email, LinkedIn and GitHub on a row of their own, in the window", "width": 320, "height": 568 },
+    { "file": "production-320.webp", "title": "Production today at 320 x 568", "width": 320, "height": 568 }
+  ]
+}

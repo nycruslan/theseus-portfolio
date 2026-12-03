@@ -1,0 +1,64 @@
+{
+  "sprint": 91,
+  "pr": 171,
+  "goal": "The crew chose what to build next: Ruslan's name, read first",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: notes only; name first is the next milestone, its canvas published and its first sprint's contract written",
+  "fixRounds": 1,
+  "minutes": 80,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 279291,
+      "minutes": 11
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 670871,
+      "minutes": 61
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 387669,
+    "important": 0,
+    "actedOn": 3,
+    "nits": 3
+  },
+  "wentWrong": [
+    {
+      "what": "The designer's stop rule was written before the sea split into two states, so it read two ways",
+      "evidence": "proposal-iris.md said a failed sea leaves the first sprint alone; decisions.md 2 reads it with the rule before the fold"
+    },
+    {
+      "what": "The sprint's own headline was too long for a small phone, so its record opened with the heading below the fold",
+      "evidence": "T37 in e2e/log-fold.spec.ts failed on /log/91 at 320 x 568 (h2 505 to 581 of 568); a shorter goal passed locally"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "Ua: run the unedited suite against a bare version, then write U1 to U8 as failing tests (first-contract.md)"
+    },
+    {
+      "who": "Forge",
+      "what": "Ua: the first screen recomposed as sky, band and foot, the table to the second screen"
+    },
+    {
+      "who": "Iris",
+      "what": "Ua: read the build at 390, 1024, 1366 x 625 and 1440 for U8, the revert rule"
+    },
+    {
+      "who": "Pixel",
+      "what": "Ua: the loft registered on the strip at about 565 px wide at 1440"
+    },
+    {
+      "who": "Quill",
+      "what": "Ub's contract: settle whether the wake's newest sprint numbers link to the Log, with Iris"
+    }
+  ]
+}
