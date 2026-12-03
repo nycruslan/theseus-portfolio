@@ -274,3 +274,29 @@ The other five changes I sent Forge:
 3. Stacked tiers set each label beside its value.
 4. One junction dot per bus.
 5. The Detail: "~55%" centred over the cut, end ticks on the whole bar, and "Detail" as its heading.
+
+## Second look (forge/87 at e1e9a55)
+
+**Call 3 changes.** The figcaption is now:
+
+> Drawn from the case study's own words. Not to scale.
+
+- The old caption took two lines at 390 on each of `/`'s five plates. The new one fits one line,
+  saving about 100 px against G3.
+- "Elevation" is jargon to a hiring executive, while where the drawing comes from matters to them.
+- No digits. The same words on `/work`.
+
+**Status.**
+- `/work` across at 1440 and 1280 is right.
+- `/` at 1440 is broken in the headless shell: the compact plate's columns collapse to one
+  character. It measures +1,848 against G3's +1,150.
+- `/` at 390 measures +1,904 against main in this shell, about 150 over +1,750.
+
+**Sent to Forge.**
+1. Fix the compact plate's columns at 1440.
+2. In the riser, no row grows for dimension text. Each `li` shrinks to its parts on both axes, and
+   the dimension text centres on its bracket, which may overhang the run's ends.
+3. Stacked tiers both go above, the first metric on top.
+4. Riser value and label boxes overlap by 1 to 2 px, which G5 catches at 1024.
+5. On the four-stage plates, the grid lines run about 7 px off their bubbles.
+6. Hybrid-rag's eval-harness lead becomes a "Note" row in the title block.
