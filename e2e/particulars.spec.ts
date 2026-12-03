@@ -1173,6 +1173,26 @@ function forcedInk(page: Page) {
       })),
       background:
         rgba?.(getComputedStyle(document.body).backgroundColor) ?? null,
+      canvasText: (() => {
+        const probe = document.createElement("div");
+        probe.style.color = "CanvasText";
+        document.body.append(probe);
+        const text = getComputedStyle(probe).color;
+        probe.remove();
+        return text;
+      })(),
+      strokes: [
+        ...(document
+          .querySelector(block)
+          ?.querySelectorAll("li[data-system] svg path") ?? []),
+      ].map((path) => ({
+        system: path.closest("li")?.getAttribute("data-system") ?? "",
+        line:
+          path.getAttribute("data-kind") ??
+          path.getAttribute("class") ??
+          "path",
+        stroke: getComputedStyle(path).stroke,
+      })),
       silhouettes: [
         ...(document
           .querySelector(block)
@@ -1269,7 +1289,7 @@ function watchStill(block: string) {
   });
 }
 
-test("P5 readable in every mode, still: the key plan shows with scripts off, whole in print, and in forced colours (each link's colour unlike its background's, each silhouette's lines unlike the page's); on Full with no reduced motion and under reduced motion, no animation in its subtree at load or 2 s later, and its box doesn't move between 100 ms and 3 s after load. G14: CLS 0 over load plus 2 s at 1440 x 900, 1024 x 768 and 390 x 664, and [data-plan]'s height the same within 0.5 px with the web fonts refused at 1024 x 768, 1180 x 740 and 1280 x 720", async ({
+test("P5 readable in every mode, still: the key plan shows with scripts off, whole in print, and in forced colours (each link's colour unlike its background's, each silhouette's lines unlike the page's, and G22: every line stroked in CanvasText); on Full with no reduced motion and under reduced motion, no animation in its subtree at load or 2 s later, and its box doesn't move between 100 ms and 3 s after load. G14: CLS 0 over load plus 2 s at 1440 x 900, 1024 x 768 and 390 x 664, and [data-plan]'s height the same within 0.5 px with the web fonts refused at 1024 x 768, 1180 x 740 and 1280 x 720", async ({
   page,
   browser,
 }) => {
@@ -1344,6 +1364,19 @@ test("P5 readable in every mode, still: the key plan shows with scripts off, who
           .filter((s) => !inkIn(shot, forced.background ?? [], s))
           .map((s) => `${s.system}'s ${JSON.stringify(s)}`),
         `silhouettes with no line unlike the page's background ${forced.background} ${where}`,
+      )
+      .toEqual([]);
+    // G22 (sprint 89, Lens's nit from sprint 88): every line, the hatched and outlined parts and the
+    // hatch too, in the system's text colour, the forced rule outranking the kind rules.
+    expect
+      .soft(forced.strokes.length, `G22 the silhouettes' lines read ${where}`)
+      .toBeGreaterThan(caseStudies.length);
+    expect
+      .soft(
+        forced.strokes
+          .filter((s) => s.stroke !== forced.canvasText)
+          .map((s) => `${s.system}'s ${s.line}: ${s.stroke}`),
+        `G22 silhouette lines not stroked in CanvasText (${forced.canvasText}) ${where}`,
       )
       .toEqual([]);
   }
