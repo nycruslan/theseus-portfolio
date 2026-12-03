@@ -424,8 +424,12 @@ function readDetail(page: Page, company: string, labels: string[]) {
       const li =
         entries.find((e) => squashed(e.querySelector("h3")) === company) ??
         null;
+      // Not Detail A's: the plan's figure, and the Case studies rows' plates (sprint 87, Ga), which
+      // plates.spec.ts G3 counts.
       const figures = [...document.querySelectorAll("main figure")].filter(
-        (f) => !f.closest("[data-plan]"),
+        (f) =>
+          !f.closest("[data-plan]") &&
+          !f.closest('section[aria-labelledby="case-studies"]'),
       );
       const figure = li?.querySelector("figure") ?? null;
       const caption = figure?.querySelector("figcaption") ?? null;

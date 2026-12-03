@@ -1,0 +1,74 @@
+{
+  "sprint": 87,
+  "pr": 167,
+  "goal": "Each of Ruslan's five AI systems drawn, with his figures on it",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 1,
+  "minutes": 125,
+  "agents": [
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 347853,
+      "minutes": 24
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 232833,
+      "minutes": 61
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 737668,
+      "minutes": 107
+    }
+  ],
+  "lens": {
+    "runs": 2,
+    "tokens": 8503781,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 5
+  },
+  "wentWrong": [
+    {
+      "what": "A valve on one drawing never got the attribute its styles waited for, so on phones it sat on a line",
+      "evidence": "Lens's first review on f40cffc: components/plate.tsx:316 set no data-valve, so five rules in app/globals.css never matched; fixed in 0f7d1ad"
+    },
+    {
+      "what": "The first height budgets for the drawings were set from a stand-in, and no drawing could have met them",
+      "evidence": "G3 allowed +900 px at 390, but today's boxes alone cost +1,735; Iris moved it to +1,750 before the build (.crew/sprint/87/calls-iris.md)"
+    },
+    {
+      "what": "Editing the pull request's description cancelled the code review of the new head",
+      "evidence": "On c5677a9, the edit's lens run skipped and cancelled the push's run; removing and re-adding the review label started it again"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "Gb's contract: the key plan in the first screen, and each row's .when no longer repeating the plate's first figure"
+    },
+    {
+      "who": "Forge",
+      "what": "The tilde reads as a minus at 13 to 21 px in Sofia Sans: a presentation-only fix"
+    },
+    {
+      "who": "Iris",
+      "what": "Four-stage plates across at 1024, and the empty quadrant on plates without a Detail"
+    },
+    {
+      "who": "Probe",
+      "what": "Read the plates in Safari and Firefox, and the no-anchor fallback"
+    },
+    {
+      "who": "Forge",
+      "what": "Lens's nits on the plates: the riser's checkpoint letter sits 14 px high, the Key's data-key rules need scoping to the plate's Key, and two comments are stale"
+    }
+  ]
+}

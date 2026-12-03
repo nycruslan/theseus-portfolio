@@ -44,8 +44,13 @@ for (const study of caseStudies) {
     const response = await page.goto(`/work/${study.slug}`);
     expect(response?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText(study.title);
+    // Read in the header's results: since sprint 87 the plate sets each value in an element of its
+    // own too (.crew/sprint/87/calls-iris.md, call 4), and plates.spec.ts G1 reads it there.
+    const results = page.locator("header dl.doc-results");
     for (const metric of study.metrics) {
-      await expect(page.getByText(metric.value, { exact: true })).toBeVisible();
+      await expect(
+        results.getByText(metric.value, { exact: true }),
+      ).toBeVisible();
     }
     for (const part of study.flow.flat()) {
       await expect(page.locator(".flow").getByText(part)).toBeVisible();

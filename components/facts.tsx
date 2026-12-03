@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { DetailA } from "@/components/detail-a";
+import { Plate } from "@/components/plate";
 import { ProjectRow } from "@/components/project-row";
 import { Schedule } from "@/components/schedule";
 import { profile } from "@/content/profile";
@@ -77,6 +78,8 @@ export function Facts({ className = "" }: { className?: string }) {
               ) : (
                 <p className="when">{COMPANY}</p>
               )}
+              {/* After the blurb in the DOM, so it reads after the words it draws. */}
+              <Plate study={study} size="row" />
             </li>
           ))}
         </ul>

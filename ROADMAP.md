@@ -40,10 +40,19 @@ No sprint needs an owner answer to start, touches an owner path or edits `conten
   plates are undrawn (their calls are in `direction-iris.md`); the key plan's fit at 1366 × 625,
   1536 × 715 and 390 × 664 is Gb's to measure; at 1024 × 768 the band grows 80 px
   (`decisions.md` 3).
-- [ ] Ga (M): each of Ruslan's five AI systems drawn, with its figures on it. On each case study,
-  "The system" becomes a plate in the drawing's ink, and the same plate stands in each of `/`'s
-  Case studies rows. The text is HTML, the lines are drawn, and no script is added. `/`'s first
-  screen is untouched.
+- [x] Ga (M, sprint 87, #167): each of Ruslan's five AI systems drawn, with its figures on it. On
+  each case study, "The system" became a plate in the drawing's ink, and the same plate stands in
+  each of `/`'s Case studies rows. The text is HTML, the lines are drawn, and no script is added.
+  `/`'s first screen is untouched.
+  - Iris's G8: better than production at 390, 1024 and 1440, 8.1 against the boxes' 5.2, so the
+    stop rule doesn't fire.
+  - `lib/plate.ts` is the one geometry source for Gb and Gc.
+  - Left open (`.crew/sprint/87/decisions.md` 1):
+    - each row's `.when` repeats the plate's first figure (Gb's);
+    - the tilde reads as a minus at 13–21 px;
+    - four-stage plates could run across at 1024;
+    - a plate without a Detail leaves a quadrant empty at 1440;
+    - Safari, Firefox and the no-anchor fallback are unread.
 - [ ] Gb (M): the platform Ruslan leads, drawn in the first screen. A key plan of the five systems
   takes the drawing's right-hand corner, where the body plan and the particulars stand today, with
   the four particulars as its callouts. Each system links to its page. The contact links stay in
