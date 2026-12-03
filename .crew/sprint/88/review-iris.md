@@ -149,3 +149,12 @@ The "said" lines lower-case the first word as today.
 Production's `/` scored 8.1 at sprint 86. G16's four windows average 8.3. 1024 × 1000's craft is
 under the 6 floor until change 3 lands. Forced colours (change 1) costs function wherever a "~"
 figure stands under a title.
+
+## Re-check on 949239d (Iris, relayed by Atlas)
+
+Every change above is resolved, so the early look reads ship; the formal review comes on the PR.
+Built 949239d with `next start`, WebGL refused. Change 1 is replaced by a better fix, a one-glyph
+"Figure Tilde" `@font-face` instead of the span: forced colours are clean at 1440 and 390, and
+plates G1 keeps its text node. Changes 2 to 5 landed; no title wraps at the eight windows re-shot,
+and 1024 × 1000 has a 368 px corner. axe is clean in light and dark at five windows. Accepted:
+Forge's type-step sizes (B4.24 wins) and the declined Leads-baseline nit.
