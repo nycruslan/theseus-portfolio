@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { plateName } from "@/components/plate";
+import { PlateOpens, plateName } from "@/components/plate";
 import { profile } from "@/content/profile";
 import { caseStudies } from "@/content/work";
 import { type Callout, keyPlan, SILHOUETTE } from "@/lib/key-plan";
@@ -22,6 +22,7 @@ export function KeyPlan() {
   const lead = summary ? leads(summary) : null;
   return (
     <div data-key-plan="" className="key-plan">
+      <PlateOpens />
       <p className="key-head">
         Key plan <span>Each opens its case study</span>
       </p>

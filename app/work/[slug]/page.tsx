@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Document } from "@/components/document";
-import { Plate, SHEET_ID } from "@/components/plate";
+import { Plate, PlateOpens, SHEET_ID } from "@/components/plate";
 import { Schedule } from "@/components/schedule";
 import { profile } from "@/content/profile";
 import { COMPANY, caseStudies } from "@/content/work";
@@ -57,8 +57,9 @@ export default async function CaseStudyPage({
 
   return (
     <Document at="work">
-      {/* The plate opens (app/globals.css): the first frame waits for the plate, so its drawing is
-        in the move's capture, and this handler runs before that frame. */}
+      {/* The plate opens (app/globals.css): this end's opt-in; the first frame waits for the plate,
+        so its drawing is in the move's capture, and this handler runs before that frame. */}
+      <PlateOpens />
       <link rel="expect" href={`#${SHEET_ID}`} blocking="render" />
       <script>{STILL}</script>
       <article>

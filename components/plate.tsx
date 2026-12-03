@@ -28,6 +28,22 @@ export const SHEET_ID = "plate";
  * "The plate opens"), one per system. */
 export const plateName = (study: CaseStudy) => `plate-${study.slug}`;
 
+/**
+ * The opt-in to the plate's move (app/globals.css, "The plate opens"), rendered by the two pages
+ * it joins alone, / (components/key-plan.tsx) and a case study: a cross-document transition needs
+ * both pages to opt in, so no other navigation becomes one. React hoists it into the head by its
+ * href and precedence, so it is there before the body's first frame; CSS, so / ships no script.
+ */
+export function PlateOpens() {
+  return (
+    <style href="plate-opens" precedence="default">
+      {
+        "@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}"
+      }
+    </style>
+  );
+}
+
 /** Iris's call 3, as she revised it on Ga's PR: the same words on every plate, the figure's
  * accessible name, one line on a phone. */
 const CAPTION = "Drawn from the case study's own words. Not to scale.";

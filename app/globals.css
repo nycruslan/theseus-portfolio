@@ -2045,17 +2045,21 @@ main:has(> [data-model]) {
  * The plate opens (.crew/sprint/89/contract.md, G17 to G21; .crew/sprint/89/spike-pixel.md): a
  * press on a key plan title is a document navigation, and the pressed system's silhouette grows
  * into its case study's plate, the same drawing opened to size, with no script on /: a
- * cross-document view transition, opted into only where motion is welcome. The silhouette and the
- * plate's elevation share a name per system (--plate, set on each from the slug), so on / every
- * name is unique and on a case study only its plate carries one. The plate takes its name only
- * where its elevation runs across, as the silhouette does: a riser (below about 1090 px) has no
- * pair, and the press is a plain navigation; and where the window is at least 48rem tall, so the
- * drawing's path lands in view (.crew/sprint/89/review-iris.md, change 2).
+ * cross-document view transition, opted into only where motion is welcome and only by the two
+ * pages it joins (PlateOpens, components/plate.tsx). Opted in here, every page would be, and every
+ * navigation a transition: on the Log a record whose page reveals before it's parsed was skipped
+ * with an uncaught InvalidStateError, "ViewTransition opt-in disabled" (sprint 89's fix round 1).
+ * The silhouette and the plate's elevation share a name per system (--plate, set on each from the
+ * slug), so on / every name is unique and on a case study only its plate carries one. The plate
+ * takes its name only where its elevation runs across, as the silhouette does: a riser (below
+ * about 1090 px) has no pair, and the press is a plain navigation; and where the window is at
+ * least 48rem tall, so the drawing's path lands in view (.crew/sprint/89/review-iris.md, change 2).
  *
- * Everything else cuts, as every navigation did before: the page itself, a drawing whose pair isn't
- * on the other page, and Back to /, whose reverse would fly to the silhouette wherever / restores
- * its scroll, off the window after a press lower down. Calm and Off are kept on the device alone,
- * so the case study skips the move itself (app/work/[slug]/page.tsx); reduced motion never opts in.
+ * Between those pages everything else cuts, as a navigation did before: the page itself, a drawing
+ * whose pair isn't on the other page, and Back to /, whose reverse would fly to the silhouette
+ * wherever / restores its scroll, off the window after a press lower down. Calm and Off are kept on
+ * the device alone, so the case study skips the move itself (app/work/[slug]/page.tsx); reduced
+ * motion never opts in.
  *
  * The move is 500 ms, slow to lift and long to settle. The silhouette's capture is its own 88 px
  * and blurs as it grows, so it hands over to the plate's, which only ever shrinks, in the first
@@ -2063,12 +2067,6 @@ main:has(> [data-model]) {
  * (the browser's default), which lays the two paths within a few px of each other there; fitting
  * the aspect would centre them, and a plate's path runs at 0.49 to 0.72 of its height.
  */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-
 .key-rows svg {
   view-transition-name: var(--plate);
   view-transition-class: plate;
