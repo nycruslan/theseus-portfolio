@@ -64,3 +64,11 @@ from `/` and a case study raised it, and the case study's own Calm/Off skip did 
 - Budget: `/` adds 0 B; a case study adds 477 B inline over main, under G21's 600 B.
 - Proof: a stress run over link, Back and Forward exits to /crew, /log, /trials, /ask and /read in
   Full and Calm, 0 page errors; the whole suite, 496 passed; `pnpm verify` passes.
+
+## 7. Lens's Important on 0fa73d5: G21's baseline (Probe)
+
+G21 compared every page against the 404, which now carries the 159 B guard itself, so it couldn't
+catch the guard landing on `/` and under-counted a case study. Probe's fcbeb53 subtracts the
+404's guard (main's 243 B baseline), requires no guard on `/`, and counts a case study's guard in
+its 600 B. On the head `/` adds 0 B and a case study 477 B; the mutant that puts the guard on `/`
+turns both clauses red.
