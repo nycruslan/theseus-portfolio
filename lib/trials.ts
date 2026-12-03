@@ -99,7 +99,7 @@ const CHECKS: readonly TrialCheck[] = [
     title: "W1 the first window holds the facts",
     sprint: 43,
     sentence:
-      "On each laptop window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, four facts and contact links fit the first screen.",
+      "On each laptop window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, systems and contact links fit the first screen.",
     windows: [
       [1280, 680],
       [1280, 800],
@@ -144,7 +144,7 @@ const CHECKS: readonly TrialCheck[] = [
     title: "W13 the tablet window holds the facts",
     sprint: 45,
     sentence:
-      "On each tablet window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, four facts and contact links fit the first screen.",
+      "On each tablet window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, figures and contact links fit the first screen.",
     windows: [
       [1024, 640],
       [1024, 768],
@@ -170,7 +170,7 @@ const CHECKS: readonly TrialCheck[] = [
     title: "P3 on the first screen in every state",
     sprint: 39,
     sentence:
-      "Whatever the crew is doing, in light and dark, the four facts fit the first screen whole with his name, role, summary and contact links, none of them as large as his name.",
+      "Whatever the crew is doing, in light and dark, his systems fit the first screen with his name, role, summary and contact links, every one on a laptop and the first on a phone, none as large as his name.",
     windows: [
       [1440, 900],
       [390, 844],

@@ -17,6 +17,9 @@ const SYSTEM = 'section[aria-labelledby="system"]';
 const CASES = 'section[aria-labelledby="case-studies"]';
 const PLATE = "figure[data-plate]";
 const WORK = STUDIES.map((study) => `/work/${study.slug}`);
+/** Sprint 88's key plan (.crew/sprint/88/contract.md), whose text G5's font read takes in (G14). */
+const KEY_PLAN = "[data-key-plan]";
+const KEY_PLAN_FONT_WINDOWS = ["320 x 568", "1440 x 900"];
 /** A plate's drawn svgs: those with a shape outside <defs>, so a defs-only svg (a hatch pattern) isn't read as a line. */
 const DRAWN =
   "svg:has(:is(line, path, rect, circle, ellipse, polyline, polygon, use):not(defs *))";
@@ -405,11 +408,16 @@ function expectSpans(g: Geometry, study: Facts, where: string) {
 
 // G4's pins: main's boxes at commit 3445739 (page coordinates, the Revisions table's text set to
 // one word and its digits to 0 first, so a merge that rewraps a goal or counts one more revision
-// doesn't move them; owner copy that rewraps does, a re-record said in the PR).
+// doesn't move them; owner copy that rewraps does, a re-record said in the PR). Sprint 88 (Gb,
+// .crew/sprint/88/contract.md, G13): the particulars' entries went with the dl's place. At 390 x 844
+// the key plan stands after the contact links, so the boxes below it (BELOW_THE_BLOCK) move down by
+// one shared Δ, read off the first of them, and keep their left, width and height; the rest hold.
+const BELOW_THE_BLOCK: Record<string, readonly string[]> = {
+  "390 x 844": ["revisions", "work", "case studies h2's words"],
+};
 const STILL: Record<string, Record<string, number[]>> = {
   "1440 x 900": {
     h1: [848.56, 567.31, 546.44, 89.44],
-    particulars: [947.08, 407.58, 447.92, 123.73],
     revisions: [16, 547.31, 804.56, 336],
     work: [16, 923.31, 1408, 1144.34],
     "case studies h2's words": [40, 2085.66, 271, 87],
@@ -422,7 +430,6 @@ const STILL: Record<string, Record<string, number[]>> = {
   },
   "390 x 844": {
     h1: [16, 317, 358, 54],
-    particulars: [0, 576.25, 390, 158.83],
     revisions: [0, 759.08, 390, 581.86],
     work: [0, 1340.94, 390, 1500.27],
     "case studies h2's words": [16, 2854.2, 201, 63],
@@ -465,7 +472,6 @@ function readStill(page: Page) {
     };
     const out: Record<string, number[]> = {
       h1: box(document.querySelector("h1")),
-      particulars: box(document.querySelector("[data-particulars]")),
       revisions: box(revisions),
       work: box(document.querySelector('section[aria-labelledby="work"]')),
       "case studies h2's words": words(document.querySelector("#case-studies")),
@@ -505,7 +511,7 @@ const WORK_SCRIPT_OVER_404 = 0;
 const settle = (page: Page, ms: number) =>
   page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
 
-test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scripts off, each figure spanning what it measures at 1440 and 390, / 's Case studies rows carrying them after the blurb within 4,096 B and the height budget, and every plate whole at 16, 24 and 28 px default fonts", async ({
+test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scripts off, each figure spanning what it measures at 1440 and 390, / 's Case studies rows carrying them after the blurb within 4,096 B and the height budget, and every plate whole at 16, 24 and 28 px default fonts (G14: the key plan's text too at 320 x 568 and 1440 x 900, 16 and 24 px); G15: no row's .when repeats its plate's figures", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -553,6 +559,34 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
         "G3 plates in Case studies",
       )
       .toBe(all.length);
+    // G15 (sprint 88, .crew/sprint/88/contract.md): the rows stop repeating the plate. Each row's
+    // `.when` holds none of its study's metric values and names the company.
+    const whens = await page.evaluate((CASES) => {
+      const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+      return [...document.querySelectorAll(`${CASES} li.entry`)].map((row) => ({
+        href: row.querySelector("h3 a")?.getAttribute("href") ?? "",
+        when: [...row.querySelectorAll(".when")].map((p) =>
+          squash(p.textContent ?? ""),
+        ),
+      }));
+    }, CASES);
+    expect.soft(whens.length, "G15 Case studies rows on /").toBe(all.length);
+    for (const facts of all) {
+      const row = whens.find((w) => w.href === `/work/${facts.slug}`);
+      const where = `G15 / 's ${facts.slug} row`;
+      expect.soft(row?.when, `${where}: its .when, one line`).toHaveLength(1);
+      expect
+        .soft(
+          facts.metrics
+            .map((m) => m.value)
+            .filter((value) => row?.when.some((w) => w.includes(value))),
+          `${where}: metric values in its .when ${JSON.stringify(row?.when)}`,
+        )
+        .toEqual([]);
+      expect
+        .soft(row?.when[0], `${where}: its .when names the company`)
+        .toBe(COMPANY);
+    }
     for (const facts of all) {
       const read = await readPlate(page, facts, true);
       expectRules(read, facts, `G3 / 's ${facts.slug} row`);
@@ -630,83 +664,106 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
         .soft((await page.goto(path))?.status(), `${where}: status`)
         .toBe(200);
       await page.evaluate(() => document.fonts.ready);
-      const read = await page.evaluate((PLATE) => {
-        const plates = [...document.querySelectorAll(`main ${PLATE}`)];
-        const range = document.createRange();
-        const outside: string[] = [];
-        const cut: string[] = [];
-        const overlapping: string[] = [];
-        const width = document.documentElement.clientWidth;
-        for (const plate of plates) {
-          // Each shown text node's line boxes, cut to its em box: line-height 1 sets lines em to
-          // em, so the content area's overhang isn't read as words on words.
-          const texts: { words: string; boxes: DOMRect[] }[] = [];
-          const walker = document.createTreeWalker(plate, NodeFilter.SHOW_TEXT);
-          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            const words = (n.textContent ?? "").trim();
-            const el = n.parentElement;
-            if (!words || !el?.checkVisibility({ visibilityProperty: true }))
-              continue;
-            const own = el.getBoundingClientRect();
-            if (own.width <= 1 && own.height <= 1) continue; // sr-only
-            range.selectNodeContents(n);
-            const rects = [...range.getClientRects()].filter(
-              (r) => r.width > 0,
+      // G14 (sprint 88): at 320 x 568 and 1440 x 900, with 16 and 24 px default fonts, the key
+      // plan's text is read with the plates' on /: no sideways scroll, and no box on another.
+      const keyPlan =
+        path === "/" &&
+        font !== 28 &&
+        KEY_PLAN_FONT_WINDOWS.includes(`${width} x ${height}`)
+          ? KEY_PLAN
+          : null;
+      const read = await page.evaluate(
+        ({ PLATE, keyPlan }) => {
+          const plates = [...document.querySelectorAll(`main ${PLATE}`)];
+          const keyPlans = keyPlan
+            ? [...document.querySelectorAll(keyPlan)]
+            : [];
+          const range = document.createRange();
+          const outside: string[] = [];
+          const cut: string[] = [];
+          const overlapping: string[] = [];
+          const width = document.documentElement.clientWidth;
+          for (const plate of [...plates, ...keyPlans]) {
+            // Each shown text node's line boxes, cut to its em box: line-height 1 sets lines em to
+            // em, so the content area's overhang isn't read as words on words.
+            const texts: { words: string; boxes: DOMRect[] }[] = [];
+            const walker = document.createTreeWalker(
+              plate,
+              NodeFilter.SHOW_TEXT,
             );
-            const em = Number.parseFloat(getComputedStyle(el).fontSize);
-            texts.push({
-              words,
-              boxes: rects.map((r) => {
-                const mid = (r.top + r.bottom) / 2;
-                return new DOMRect(r.left, mid - em / 2, r.width, em);
-              }),
-            });
-            for (const r of rects) {
-              if (r.left < -0.5 || r.right > width + 0.5)
-                outside.push(
-                  `"${words}" ${r.left.toFixed(1)} to ${r.right.toFixed(1)}`,
-                );
-              for (
-                let a: HTMLElement | null = el;
-                a && a !== document.documentElement;
-                a = a.parentElement
-              ) {
-                const s = getComputedStyle(a);
-                const box = a.getBoundingClientRect();
-                const x =
-                  s.overflowX !== "visible" &&
-                  (r.left < box.left - 1 || r.right > box.right + 1);
-                const y =
-                  s.overflowY !== "visible" &&
-                  (r.top < box.top - 1 || r.bottom > box.bottom + 1);
-                if (x || y)
-                  cut.push(
-                    `"${words}" by <${a.tagName.toLowerCase()} class="${a.getAttribute("class") ?? ""}"> (overflow ${s.overflowX} ${s.overflowY})`,
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              const words = (n.textContent ?? "").trim();
+              const el = n.parentElement;
+              if (!words || !el?.checkVisibility({ visibilityProperty: true }))
+                continue;
+              const own = el.getBoundingClientRect();
+              if (own.width <= 1 && own.height <= 1) continue; // sr-only
+              range.selectNodeContents(n);
+              const rects = [...range.getClientRects()].filter(
+                (r) => r.width > 0,
+              );
+              const em = Number.parseFloat(getComputedStyle(el).fontSize);
+              texts.push({
+                words,
+                boxes: rects.map((r) => {
+                  const mid = (r.top + r.bottom) / 2;
+                  return new DOMRect(r.left, mid - em / 2, r.width, em);
+                }),
+              });
+              for (const r of rects) {
+                if (r.left < -0.5 || r.right > width + 0.5)
+                  outside.push(
+                    `"${words}" ${r.left.toFixed(1)} to ${r.right.toFixed(1)}`,
                   );
+                for (
+                  let a: HTMLElement | null = el;
+                  a && a !== document.documentElement;
+                  a = a.parentElement
+                ) {
+                  const s = getComputedStyle(a);
+                  const box = a.getBoundingClientRect();
+                  const x =
+                    s.overflowX !== "visible" &&
+                    (r.left < box.left - 1 || r.right > box.right + 1);
+                  const y =
+                    s.overflowY !== "visible" &&
+                    (r.top < box.top - 1 || r.bottom > box.bottom + 1);
+                  if (x || y)
+                    cut.push(
+                      `"${words}" by <${a.tagName.toLowerCase()} class="${a.getAttribute("class") ?? ""}"> (overflow ${s.overflowX} ${s.overflowY})`,
+                    );
+                }
               }
             }
+            for (let i = 0; i < texts.length; i++)
+              for (let j = i + 1; j < texts.length; j++)
+                for (const a of texts[i]?.boxes ?? [])
+                  for (const b of texts[j]?.boxes ?? [])
+                    if (
+                      Math.min(a.right, b.right) - Math.max(a.left, b.left) >
+                        1 &&
+                      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+                    )
+                      overlapping.push(
+                        `"${texts[i]?.words}" on "${texts[j]?.words}"`,
+                      );
           }
-          for (let i = 0; i < texts.length; i++)
-            for (let j = i + 1; j < texts.length; j++)
-              for (const a of texts[i]?.boxes ?? [])
-                for (const b of texts[j]?.boxes ?? [])
-                  if (
-                    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
-                    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
-                  )
-                    overlapping.push(
-                      `"${texts[i]?.words}" on "${texts[j]?.words}"`,
-                    );
-        }
-        return {
-          root: getComputedStyle(document.documentElement).fontSize,
-          plates: plates.length,
-          sideways: document.documentElement.scrollWidth - width,
-          outside,
-          cut: [...new Set(cut)],
-          overlapping: [...new Set(overlapping)],
-        };
-      }, PLATE);
+          return {
+            root: getComputedStyle(document.documentElement).fontSize,
+            plates: plates.length,
+            keyPlans: keyPlans.length,
+            sideways: document.documentElement.scrollWidth - width,
+            outside,
+            cut: [...new Set(cut)],
+            overlapping: [...new Set(overlapping)],
+          };
+        },
+        { PLATE, keyPlan },
+      );
+      if (keyPlan)
+        expect
+          .soft(read.keyPlans, `${where}: ${keyPlan} read too (G14)`)
+          .toBe(1);
       expect
         .soft(read.root, `${where}: the default font took`)
         .toBe(`${font}px`);
@@ -733,7 +790,7 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
   }
 });
 
-test("G4, G6 and G7 around the plates: nothing above Case studies moves, axe-clean in both schemes, parts and lines kept in forced colours, printed, still, LCP text outside the plate, no layout shift, and no script added to /work", async ({
+test("G4, G6 and G7 around the plates: nothing above Case studies moves (G13: at 390 x 844 what follows the key plan moves down by one shared Δ), axe-clean in both schemes, parts and lines kept in forced colours, printed, still, LCP text outside the plate, no layout shift, and no script added to /work", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -757,12 +814,24 @@ test("G4, G6 and G7 around the plates: nothing above Case studies moves, axe-cle
     expect
       .soft(Object.keys(boxes).sort(), `G4 ${key}: the boxes read`)
       .toEqual(Object.keys(pinned).sort());
+    const below = BELOW_THE_BLOCK[key] ?? [];
+    // G13's Δ: how far the first box below the block moved; 0 where nothing is below it.
+    const [first] = below;
+    const delta = first
+      ? (boxes[first]?.[1] ?? Number.NaN) - (pinned[first]?.[1] ?? Number.NaN)
+      : 0;
+    testInfo.annotations.push({
+      type: "G13 delta",
+      description: `${key}: ${delta.toFixed(2)} px`,
+    });
     for (const [name, box] of Object.entries(pinned)) {
       const now = boxes[name] ?? [];
+      const shift = below.includes(name) ? delta : 0;
+      const want = box.map((v, i) => (i === 1 ? v + shift : v));
       expect
         .soft(
-          box.every((v, i) => Math.abs((now[i] ?? Number.NaN) - v) <= 0.5),
-          `G4 ${key}: ${name} at [${now.join(", ")}], main's [${box.join(", ")}] within 0.5 px`,
+          want.every((v, i) => Math.abs((now[i] ?? Number.NaN) - v) <= 0.5),
+          `G4 ${key}: ${name} at [${now.join(", ")}], main's [${box.join(", ")}]${below.includes(name) ? ` moved down by the shared Δ ${delta.toFixed(2)}` : ""} within 0.5 px`,
         )
         .toBe(true);
     }

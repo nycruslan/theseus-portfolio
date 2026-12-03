@@ -146,12 +146,12 @@ function headWords(win: Win, kind: Kind, freeboard: number) {
 const SENTENCE: Record<string, string> = {
   "B1.1":
     "The first screen says who and what: his name, role, summary and contact links are all in view, and his name is the largest text on the page.",
-  W1: "On each laptop window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, four facts and contact links fit the first screen.",
+  W1: "On each laptop window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, systems and contact links fit the first screen.",
   W5: "Shrink a 1440-wide window to 700 tall and back: at 700 his name, role, summary, facts and contact links still fit the first screen; at 900 all return to place.",
   W8: "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare.",
-  W13: "On each tablet window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, four facts and contact links fit the first screen.",
+  W13: "On each tablet window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, figures and contact links fit the first screen.",
   W14: "The key that says every name is an AI agent he directs shows whole from 1024 to 1439 wide, and at three windows the crew names it fits the first screen with his name, facts and contact links.",
-  P3: "Whatever the crew is doing, in light and dark, the four facts fit the first screen whole with his name, role, summary and contact links, none of them as large as his name.",
+  P3: "Whatever the crew is doing, in light and dark, his systems fit the first screen with his name, role, summary and contact links, every one on a laptop and the first on a phone, none as large as his name.",
   P8: "The key that says every name is an AI agent he directs fits the first screen with the five newest revisions and his name, role and contact links, whatever the crew is doing.",
   "B4.22":
     "While the crew works, waits or rests, the first screen keeps his name, role, summary and contact links, and at 1440 × 900 the line for what the crew is doing now.",

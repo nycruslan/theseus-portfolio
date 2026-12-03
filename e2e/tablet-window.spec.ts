@@ -8,6 +8,7 @@ import { openModel, refuseWebGl } from "./webgl";
 import {
   at,
   BLOCK,
+  blockAt,
   DEFAULT_SERVER,
   drawingReads,
   FIXTURES,
@@ -94,14 +95,14 @@ function boxOf(page: Page, selector: string) {
 }
 
 /**
- * The contract's list against the first window: item 1 (B1.1's reads), item 2 (the dl, whole), item
+ * The contract's list against the first window: item 1 (B1.1's reads), item 2 (BLOCK, whole), item
  * 3 (the key, whole) where `withKey`, and item 4 (the h1 the largest text).
  */
 async function tabletWindow(page: Page, withKey: boolean) {
   const found = await firstScreen(page);
   const items = [
     ...found.items,
-    { what: `${BLOCK}, whole`, box: await boxOf(page, BLOCK) },
+    { what: `${BLOCK}, whole`, box: await boxOf(page, await blockAt(page)) },
     ...(withKey
       ? [{ what: `${KEY}, whole`, box: await boxOf(page, KEY) }]
       : []),
@@ -281,7 +282,7 @@ function expectKeyShows(
 // included; only the fixtures' passes need this checkout's build (W15).
 
 const W13 =
-  "W13 the tablet window holds the facts: at 1024 x 640, 1024 x 768 and 1180 x 740, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links and dl[data-particulars] are wholly inside the viewport (W1's margin, none), and the h1 is the largest text";
+  "W13 the tablet window holds the facts: at 1024 x 640, 1024 x 768 and 1180 x 740, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links and the block in the corner's place ([data-key-plan], or dl[data-particulars] at 1024 x 640) are wholly inside the viewport (W1's margin, none), and the h1 is the largest text";
 
 async function w13(page: Page, states: State[]) {
   await page.context().addInitScript(refuseWebGl);
@@ -319,7 +320,7 @@ async function w13(page: Page, states: State[]) {
 }
 
 const W14 =
-  "W14 the key shows: at 1024, 1180, 1280, 1366 and 1439 wide (640, 900 and 1000 tall, and every 8 px from 1024 to 1439 resized), p[data-crew-key] is rendered, its text on one or two lines, clipped by no overflow, and meeting no other text box; at 1280 x 680, 1366 x 625 and 1024 x 768, on the default server and the live, open and resting fixtures, WebGL refused, it is wholly inside the viewport with the h1, the headline, the bio's lead, the three contact links and dl[data-particulars]";
+  "W14 the key shows: at 1024, 1180, 1280, 1366 and 1439 wide (640, 900 and 1000 tall, and every 8 px from 1024 to 1439 resized), p[data-crew-key] is rendered, its text on one or two lines, clipped by no overflow, and meeting no other text box; at 1280 x 680, 1366 x 625 and 1024 x 768, on the default server and the live, open and resting fixtures, WebGL refused, it is wholly inside the viewport with the h1, the headline, the bio's lead, the three contact links and [data-key-plan]";
 
 /** W14's first-window clause, and the render clause, at its windows on each of `states`. */
 async function w14Windows(page: Page, states: State[]) {
@@ -429,7 +430,7 @@ test.describe("on the feed's fixtures", () => {
 
 // ---------------------------------------------------------------------------------------------
 
-test(`W16 the drawing stays whole, and the model lands: at 1024 x 640, 1024 x 768 and 1180 x 740, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport, clipped by no overflow; the dl meets no plank box grown by 24 px and no lettering box; [data-plan]'s box is at least Iris's floor (${DRAWING_FLOOR_PX} px) tall, each window's height reported; on Full at 1024 x 640, DPR 1 and 2, frame 1 registers on the shown drawing within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 at DPR 2)`, async ({
+test(`W16 the drawing stays whole, and the model lands: at 1024 x 640, 1024 x 768 and 1180 x 740, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport, clipped by no overflow; the key plan meets no plank box grown by 24 px and no lettering box; [data-plan]'s box is at least Iris's floor (${DRAWING_FLOOR_PX} px) tall, each window's height reported; on Full at 1024 x 640, DPR 1 and 2, frame 1 registers on the shown drawing within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 at DPR 2)`, async ({
   page,
   browser,
 }) => {
@@ -450,7 +451,7 @@ test(`W16 the drawing stays whole, and the model lands: at 1024 x 640, 1024 x 76
     expect
       .soft(read.cut, `the drawing's parts cut or outside ${where}`)
       .toEqual([]);
-    expect.soft(read.met, `what the dl's box meets ${where}`).toEqual([]);
+    expect.soft(read.met, `what ${BLOCK}'s box meets ${where}`).toEqual([]);
     expect
       .soft(
         read.hostHeight,

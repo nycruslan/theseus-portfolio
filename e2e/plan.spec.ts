@@ -37,6 +37,15 @@ const AXE_TAGS = [
   "best-practice",
 ];
 const VIEWS = ["Profile", "Half-breadth plan", "Body plan"];
+/**
+ * Sprint 88 (Gb, .crew/sprint/88/contract.md): from 1024 px the key plan stands in the drawing's
+ * right-hand corner, where the body plan was, so the drawing keeps two views there and the body
+ * plan isn't shown; at 768 it keeps all three.
+ */
+const WIDE_VIEWS = ["Profile", "Half-breadth plan"];
+const GONE_FROM_1024 = "Body plan";
+/** The key plan stands in the drawing's band by design; its links aren't the drawing's (C9). */
+const KEY_PLAN = "[data-key-plan]";
 const SIZES = [
   [390, 844],
   [1024, 768],
@@ -211,8 +220,15 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
     if (width >= 768) {
       const words = plan.texts.map((t) => t.text);
       expect
-        .soft(words, `the three views' captions at ${where}`)
-        .toEqual(expect.arrayContaining(VIEWS));
+        .soft(
+          words,
+          `the ${width >= 1024 ? "two" : "three"} views' captions at ${where}`,
+        )
+        .toEqual(expect.arrayContaining(width >= 1024 ? WIDE_VIEWS : VIEWS));
+      if (width >= 1024)
+        expect
+          .soft(words, `"${GONE_FROM_1024}" not shown at ${where}`)
+          .not.toContain(GONE_FROM_1024);
       const unnumbered = plan.planks
         .filter((p) => p.sprint !== null)
         .filter(
@@ -745,7 +761,7 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
       .locator(PLAN)
       .evaluate((el) => el.scrollIntoView({ block: "center" }));
     const hits = await page.evaluate(
-      ({ plan, interactive }) => {
+      ({ plan, interactive, keyPlan }) => {
         const box = document.querySelector(plan);
         if (!box) return null;
         const r = box.getBoundingClientRect();
@@ -772,7 +788,7 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
                 .filter((el) => box === el || box.contains(el))
                 .map((el) => el.tagName.toLowerCase()),
               interactive: stack
-                .filter((el) => el.matches(interactive))
+                .filter((el) => el.matches(interactive) && !el.closest(keyPlan))
                 .map((el) => el.tagName.toLowerCase()),
             });
           }
@@ -783,6 +799,7 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
         plan: PLAN,
         interactive:
           'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        keyPlan: KEY_PLAN,
       },
     );
     expect(hits, `the drawing is there at ${width}`).not.toBeNull();

@@ -53,10 +53,20 @@ No sprint needs an owner answer to start, touches an owner path or edits `conten
     - four-stage plates could run across at 1024;
     - a plate without a Detail leaves a quadrant empty at 1440;
     - Safari, Firefox and the no-anchor fallback are unread.
-- [ ] Gb (M): the platform Ruslan leads, drawn in the first screen. A key plan of the five systems
-  takes the drawing's right-hand corner, where the body plan and the particulars stand today, with
-  the four particulars as its callouts. Each system links to its page. The contact links stay in
-  every first window the kept checks pin. The name stays where it is (`decisions.md` 2).
+- [x] Gb (M, sprint 88, #168): the platform Ruslan leads, drawn in the first screen. The key plan
+  of his five systems takes the drawing's corner from 1024 wide, in place of the body plan. Each row
+  has its title linking to its case study, its silhouette drawn from `lib/plate.ts`, and his figures
+  verbatim. Below 1024 it follows the contact links. From 1024 to 1279 under 720 tall the
+  particulars stay beside the drawing and the key plan is a strip under the sheet. The contact links
+  hold at every pinned window, the sweep loses none, and `/` adds no script. The Case studies rows
+  name the company instead of repeating the plate's figure.
+  - Iris's G16: better at 390, 1024 × 768, 1366 × 625 and 1440 × 900, averaging 8.3 against
+    production's 8.1.
+  - Left open (`.crew/sprint/88/decisions.md` 2, `retro.json`):
+    - Lens's two nits for Gc: forced colours on the hatched silhouette lines, and the strip's Tab
+      order;
+    - the body plan's station numbers are dead code;
+    - the preview, a live feed state and Safari are unread.
 - [ ] Gc (S/M): press a system and its drawing opens to full size. The key plan's system grows into
   its plate on the case study. Reduced motion, Calm and Off get a plain navigation, and Back
   returns. Pixel's spike comes first: if the moment costs script on `/`, it ships as a link and

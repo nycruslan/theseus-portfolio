@@ -26,7 +26,25 @@ import { PLAN } from "./plan";
 // shownOn, which hold an expect( each, so moving them would read as fewer assertions in those
 // specs (.crew/scope.mjs).
 
-export const BLOCK = "dl[data-particulars]";
+/**
+ * The block that stands in the drawing's corner, or in its place (.crew/sprint/88/contract.md,
+ * "Where it stands"): the key plan, or the particulars' dl where the corner falls back, 1024 to
+ * 1279 wide under 720 tall on a screen. Both are in the HTML at every window, one shown, so a read
+ * picks it per window with `blockAt` (or FALLBACK in the page); BLOCK names it in messages.
+ */
+export const KEY_PLAN = "[data-key-plan]";
+const PARTICULARS = "dl[data-particulars]";
+const FALLBACK = "screen and (64rem <= width < 80rem) and (height < 45rem)";
+export const BLOCK = `${KEY_PLAN} (${PARTICULARS} at 1024 to 1279 under 720 tall)`;
+
+/** The selector of the block that stands in the corner at the page's window (BLOCK's read). */
+export function blockAt(page: Page) {
+  return page.evaluate(
+    ({ keyPlan, particulars, fallback }) =>
+      matchMedia(fallback).matches ? particulars : keyPlan,
+    { keyPlan: KEY_PLAN, particulars: PARTICULARS, fallback: FALLBACK },
+  );
+}
 /** The drawing's lettering, HTML spans over its SVG (.crew/sprint/39/decisions.md, 5). */
 export const LETTERING = "[data-plan] .plan-view > span";
 
@@ -105,7 +123,8 @@ export async function shownOn(crew: Crew, fixture: FixtureName, spec: string) {
 // ---------------------------------------------------------------------------------------------
 
 /** W3's reads: the drawing's planks and lettering against its box, the viewport and any clip. */
-export function drawingReads(page: Page, shown: string) {
+export async function drawingReads(page: Page, shown: string) {
+  const block = await blockAt(page);
   return page.evaluate(
     ({ plan, lettering, block, shown }) => {
       const visible = (el: Element) => {
@@ -188,7 +207,7 @@ export function drawingReads(page: Page, shown: string) {
         hostHeight: box.bottom - box.top,
       };
     },
-    { plan: PLAN, lettering: LETTERING, block: BLOCK, shown },
+    { plan: PLAN, lettering: LETTERING, block, shown },
   );
 }
 

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
+import { caseStudies } from "../content/work";
 import { expected } from "./crew";
 import {
   type Crew,
@@ -18,10 +19,13 @@ import {
   measureLcp,
   motionReady,
   SCHEMES,
+  watchLayoutShift,
 } from "./helpers";
 import { layerFor, ROWS_SHOWN } from "./live-layer";
 import { FIRST, pause, REST, whole } from "./model";
 import {
+  calloutsOf,
+  LEADS,
   otherCase,
   PARTICULARS,
   particularsOf,
@@ -41,8 +45,62 @@ import { openModel, refuseWebGl } from "./webgl";
 // (e2e/first-screen.ts), the settle from B3's wait (e2e/model.ts) and LCP from B1.9's measurement
 // (e2e/helpers.ts). The 2D reads refuse WebGL (sprint 25: the model's data-state restyles the
 // drawing from 1024 px); P4's second half, P5's motion and P6 run the model.
+//
+// Sprint 88, Gb: the key plan of Ruslan's five systems (.crew/sprint/88/contract.md, G9 to G15). The
+// suite holds at 496 tests, so each G lives in the P test it rewrites: P1 keeps the dl's verbatim
+// rows (it stays in the HTML, shown only from 1024 to 1279 under 720 tall) and adds G9; P3 to P7
+// move onto the key plan, P3's default pass adds G10 and G11, P5 and P7 G14, and P7 G12. The dl's
+// "inert" clause stays in P7. The key plan's oracle is the contract's callouts table in
+// e2e/particulars.ts over content/work.ts, and each silhouette's stages are read off its own
+// /work/<slug> plate.
 
 const BLOCK = "dl[data-particulars]";
+/** The key plan (G9's markup) and its parts. */
+const KEY_PLAN = "[data-key-plan]";
+const SYSTEM_ROW = `${KEY_PLAN} li[data-system]`;
+/** The sticky bar, as T41b reads it (e2e/bar-landing.spec.ts). */
+const BAR = 'header:has(nav[aria-label="Main"])';
+/** The contract's margin above the fold at the phone windows (W8's, G11). */
+const FOLD_MARGIN = 8;
+/** G10: the corner's windows, the laptops then the tablets and tall windows. */
+const CORNER = [
+  [1440, 900],
+  [1280, 680],
+  [1280, 720],
+  [1280, 800],
+  [1366, 625],
+  [1440, 700],
+  [1440, 790],
+  [1470, 840],
+  [1512, 865],
+  [1536, 715],
+  [1920, 950],
+  [1024, 768],
+  [1100, 900],
+  [1180, 740],
+  [1024, 1000],
+] as const;
+/** G11: the windows where it follows the contact links. */
+const AFTER_LINKS = [
+  [320, 568],
+  [390, 844],
+  [768, 900],
+  [1024, 640],
+  [1056, 630],
+] as const;
+/** G11: the windows that held the particulars, which hold the Leads row and the first row. */
+const FIRST_ROWS = [
+  [390, 664],
+  [393, 659],
+  [412, 780],
+  [430, 746],
+  [390, 844],
+] as const;
+/**
+ * G11: main's dl at 1024 x 640, where it still stands beside the drawing: [left, top, right,
+ * bottom], read on the sprint branch's d3dca7e (main's product) with WebGL refused.
+ */
+const DL_1024_640 = [689.125, 119.641, 979, 296.016];
 const REVISIONS = 'section[aria-labelledby="revisions"]';
 /** The drawing's lettering, HTML spans over its SVG (.crew/sprint/39/decisions.md, 5). */
 const LETTERING = "[data-plan] .plan-view > span";
@@ -167,14 +225,14 @@ function readBlock(page: Page) {
   );
 }
 
-/** The block's box, from the viewport's top left; null without one. */
+/** The key plan's box, from the viewport's top left; null without one. */
 function blockBox(page: Page) {
   return page.evaluate((block) => {
     const el = document.querySelector(block);
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-  }, BLOCK);
+  }, KEY_PLAN);
 }
 
 /** Asserts the markup rule and the rows on one read, `where` naming it. */
@@ -223,12 +281,231 @@ function expectBlock(
     .toBeLessThanOrEqual(2_048);
 }
 
-test("P1 server-rendered, verbatim: with scripts on and off at 1440 and 390, / has one dl[data-particulars] in main after the h1 and before the revision block, outside [data-plan], aria-hidden and any section, each row a dt then its dd, nothing focusable; its rows the rule's four for the real profile, terms exact and phrases verbatim; the phrases inside it in GET /'s HTML; its outerHTML at most 2,048 B", async ({
+/**
+ * G9's read of the key plan, from the DOM alone (no boxes), so it reads the page with scripts on
+ * or off and GET /'s HTML parsed (`html`) the same way: where it sits, what it holds, each system
+ * row's links, silhouette stages and callouts, its exposed text and its outerHTML's bytes.
+ */
+function readKeyPlan(page: Page, html: string | null = null) {
+  return page.evaluate(
+    ({ html, keyPlan, revisions }) => {
+      const doc = html
+        ? new DOMParser().parseFromString(html, "text/html")
+        : document;
+      const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+      const all = [...doc.querySelectorAll(keyPlan)];
+      const plan = all[0] ?? null;
+      const header = doc.querySelector("main > header");
+      const rev = doc.querySelector(revisions);
+      const follows = (a: Element | null, b: Element | null) =>
+        Boolean(
+          a &&
+            b &&
+            !a.contains(b) &&
+            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      const leads = [...(plan?.querySelectorAll("[data-leads]") ?? [])];
+      const ols = [...(plan?.querySelectorAll("ol") ?? [])];
+      const ol = ols[0] ?? null;
+      // Text a reader is given: not in an aria-hidden or hidden subtree.
+      let exposed = "";
+      if (plan) {
+        const walker = doc.createTreeWalker(plan, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (
+            n.parentElement?.closest(
+              '[aria-hidden="true"], [hidden], template, script, style',
+            )
+          )
+            continue;
+          exposed += n.textContent ?? "";
+        }
+      }
+      return {
+        count: all.length,
+        inMain: all.filter((el) => el.closest("main")).length,
+        afterHeader: follows(header, plan),
+        beforeRevisions: follows(plan, rev),
+        inPlan: Boolean(plan?.closest("[data-plan]")),
+        forbidden: [
+          ...(plan?.querySelectorAll(
+            'section, figure, nav, h1, h2, h3, h4, h5, h6, [role="heading"]',
+          ) ?? []),
+        ].map((el) => el.tagName.toLowerCase()),
+        leads: leads.map((el) => squash(el.textContent ?? "")),
+        leadsFirst: Boolean(leads[0] && follows(leads[0], ol)),
+        ols: ols.length,
+        items: [...(ol?.children ?? [])].map(
+          (li) =>
+            `<${li.tagName.toLowerCase()}${li.hasAttribute("data-system") ? ` data-system="${li.getAttribute("data-system")}"` : ""}>`,
+        ),
+        rows: [...(ol?.querySelectorAll(":scope > li[data-system]") ?? [])].map(
+          (li) => ({
+            slug: li.getAttribute("data-system") ?? "",
+            links: [...li.querySelectorAll("a")].map((a) => ({
+              href: a.getAttribute("href"),
+              text: squash(a.textContent ?? ""),
+            })),
+            silhouettes: [...li.querySelectorAll("svg")]
+              .filter((svg) => svg.closest('[aria-hidden="true"]'))
+              .map((svg) =>
+                [...svg.querySelectorAll("[data-stage]")].map(
+                  (s) =>
+                    `${s.getAttribute("data-kind")}${s.hasAttribute("data-valve") ? " valve" : ""}`,
+                ),
+              ),
+            exposedSvgs: [...li.querySelectorAll("svg")].filter(
+              (svg) => !svg.closest('[aria-hidden="true"]'),
+            ).length,
+            callouts: [...li.querySelectorAll("[data-callout]")].map((c) => ({
+              index: c.getAttribute("data-callout"),
+              text: squash(c.textContent ?? ""),
+            })),
+          }),
+        ),
+        exposed: squash(exposed),
+        bytes: plan ? new TextEncoder().encode(plan.outerHTML).length : 0,
+      };
+    },
+    { html, keyPlan: KEY_PLAN, revisions: REVISIONS },
+  );
+}
+
+/** G9's oracle: each study's stages on its own /work/<slug> plate, "kind" or "kind valve". */
+type Stages = Record<string, string[]>;
+
+/** Asserts G9's rules on one read of the key plan, `where` naming it. */
+function expectKeyPlan(
+  read: Awaited<ReturnType<typeof readKeyPlan>>,
+  stages: Stages,
+  where: string,
+) {
+  const g9 = `G9 ${where}:`;
+  // Soft, so P1's dl reads still run where the key plan is missing.
+  expect.soft(read.count, `${g9} ${KEY_PLAN} on /`).toBe(1);
+  if (read.count !== 1) return;
+  expect.soft(read.inMain, `${g9} inside main`).toBe(1);
+  expect
+    .soft(read.afterHeader, `${g9} after main > header in DOM order`)
+    .toBe(true);
+  expect
+    .soft(read.beforeRevisions, `${g9} before ${REVISIONS} in DOM order`)
+    .toBe(true);
+  expect.soft(read.inPlan, `${g9} inside [data-plan]`).toBe(false);
+  expect
+    .soft(read.forbidden, `${g9} a section, figure, nav or heading inside`)
+    .toEqual([]);
+  const leads = WANT?.find((row) => row.term === LEADS) ?? null;
+  expect.soft(read.leads.length, `${g9} [data-leads] rows`).toBe(leads ? 1 : 0);
+  if (leads) {
+    const [text = ""] = read.leads;
+    const rest = text.startsWith(LEADS) ? text.slice(LEADS.length) : null;
+    const phrase = [leads.phrase, otherCase(leads.phrase)].find((p) =>
+      rest?.endsWith(p),
+    );
+    expect
+      .soft(
+        Boolean(
+          rest !== null &&
+            phrase &&
+            /^\W*$/.test(rest.slice(0, rest.length - phrase.length)),
+        ),
+        `${g9} the Leads row reads "${LEADS}", then "${leads.phrase}": "${text}"`,
+      )
+      .toBe(true);
+    expect
+      .soft(read.leadsFirst, `${g9} the Leads row before the ol`)
+      .toBe(true);
+  }
+  expect.soft(read.ols, `${g9} ol in it`).toBe(1);
+  expect
+    .soft(read.items, `${g9} the ol's children, one li[data-system] a study`)
+    .toEqual(caseStudies.map((s) => `<li data-system="${s.slug}">`));
+  const residue = [leads?.phrase ?? "", leads ? otherCase(leads.phrase) : ""];
+  for (const study of caseStudies) {
+    const row = read.rows.find((r) => r.slug === study.slug);
+    const at = `${g9} ${study.slug}'s row`;
+    expect.soft(row, `${at} on the page`).toBeDefined();
+    if (!row) continue;
+    expect
+      .soft(
+        row.links,
+        `${at}: exactly one link, to its study, its title verbatim`,
+      )
+      .toEqual([{ href: `/work/${study.slug}`, text: study.title }]);
+    expect
+      .soft(
+        row.silhouettes,
+        `${at}: one aria-hidden svg, its [data-stage]s the plate's`,
+      )
+      .toEqual([stages[study.slug] ?? ["(no plate read)"]]);
+    expect.soft(row.exposedSvgs, `${at}: svgs not aria-hidden`).toBe(0);
+    const want = calloutsOf(study);
+    expect
+      .soft(
+        row.callouts.map((c) => c.index),
+        `${at}: its callouts' data-callout, the table's in order`,
+      )
+      .toEqual(want.map((c) => String(c.index)));
+    for (const [i, c] of want.entries()) {
+      const got = row.callouts[i]?.text ?? "";
+      expect
+        .soft(
+          got.includes(c.value) && got.includes(c.label),
+          `${at}: callout ${c.index} shows "${c.value}" and "${c.label}" verbatim: "${got}"`,
+        )
+        .toBe(true);
+      residue.push(c.value, c.label);
+    }
+    residue.push(study.title);
+  }
+  // The crew's words carry no digit: take away the owner's, and none is left.
+  let left = read.exposed;
+  for (const words of residue
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length))
+    left = left.split(words).join(" ");
+  expect
+    .soft(
+      left.match(/\d/g) ?? [],
+      `${g9} digits in the exposed text less the titles, callouts and Leads phrase: "${left.replace(/\s+/g, " ").trim()}"`,
+    )
+    .toEqual([]);
+  expect
+    .soft(read.bytes, `${g9} the block's outerHTML in bytes`)
+    .toBeLessThanOrEqual(8_192);
+}
+
+/** Each study's stages as its /work/<slug> plate draws them, read with scripts off. */
+async function plateStages(browser: Browser): Promise<Stages> {
+  const off = await bare(browser, 1440, 900);
+  const out: Stages = {};
+  for (const study of caseStudies) {
+    const response = await off.page.goto(`/work/${study.slug}`);
+    expect
+      .soft(response?.status(), `G9 /work/${study.slug}'s status`)
+      .toBe(200);
+    out[study.slug] = await off.page.evaluate(() =>
+      [...document.querySelectorAll("main li.flow-stage[data-kind]")].map(
+        (s) =>
+          `${s.getAttribute("data-kind")}${s.hasAttribute("data-valve") ? " valve" : ""}`,
+      ),
+    );
+    expect
+      .soft(out[study.slug]?.length, `G9 /work/${study.slug}'s stages`)
+      .toBeGreaterThan(0);
+  }
+  await off.context.close();
+  return out;
+}
+
+test("P1 server-rendered, verbatim: with scripts on and off at 1440 and 390, / has one dl[data-particulars] in main after the h1 and before the revision block, outside [data-plan], aria-hidden and any section, each row a dt then its dd, nothing focusable; its rows the rule's four for the real profile, terms exact and phrases verbatim; the phrases inside it in GET /'s HTML; its outerHTML at most 2,048 B. G9: with scripts on and off and in GET /'s HTML, one [data-key-plan] after main > header and before the revisions, with no section, figure, nav or heading; the Leads row by the rule, then one ol of li[data-system] in content order, each with one link to /work/<slug> reading its title, one aria-hidden svg whose [data-stage]s match its plate's stages in number, order, kind and valve, and the contract's callouts verbatim; no digit left in its exposed text but the owner's; its outerHTML at most 8,192 B", async ({
   page,
   browser,
   request,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
+  const stages = await plateStages(browser);
   expect(
     SOURCE_SUMMARY,
     `the summary of the role at ${SOURCE_COMPANY}`,
@@ -237,13 +514,17 @@ test("P1 server-rendered, verbatim: with scripts on and off at 1440 and 390, / h
   for (const [width, height] of SIZES) {
     await openHome(page, width, height);
     const on = await readBlock(page);
+    const keyOn = await readKeyPlan(page);
     const off = await bare(browser, width, height);
     const response = await off.page.goto("/");
     expect(response?.status(), `status of / with scripts off at ${width}`).toBe(
       200,
     );
     const read = await readBlock(off.page);
+    const keyOff = await readKeyPlan(off.page);
     await off.context.close();
+    expectKeyPlan(keyOn, stages, `with scripts on at ${width} x ${height}`);
+    expectKeyPlan(keyOff, stages, `with scripts off at ${width} x ${height}`);
     if (WANT === null) {
       // The summary holds fewer than two phrases: no block at all.
       expect.soft(on.count, `${BLOCK} with fewer than two phrases`).toBe(0);
@@ -256,6 +537,7 @@ test("P1 server-rendered, verbatim: with scripts on and off at 1440 and 390, / h
     expectBlock(read, `with scripts off at ${width} x ${height}`);
   }
   const html = await (await request.get("/")).text();
+  expectKeyPlan(await readKeyPlan(page, html), stages, "in GET /'s HTML");
   const open = html.match(/<dl\b[^>]*\sdata-particulars(?:=|\s|\/?>)[^>]*>/);
   const start = open?.index ?? -1;
   const blockHtml =
@@ -406,13 +688,96 @@ function blockSizes(page: Page) {
           size: Number.parseFloat(getComputedStyle(el).fontSize),
         })),
     };
-  }, BLOCK);
+  }, KEY_PLAN);
 }
+
+type Box = { left: number; top: number; right: number; bottom: number };
+type Item = { what: string; box: Box | null };
+
+/**
+ * The key plan's boxes at the page's window: the whole block, its Leads row and its first system
+ * row with that row's title link and callouts, [data-plan], the title block's contact links, the
+ * dl, and whether the drawing shows "Body plan".
+ */
+function keyPlanBoxes(page: Page) {
+  return page.evaluate(
+    ({ keyPlan, links, lettering }) => {
+      const edges = (el: Element | null | undefined) => {
+        if (!el || el.getClientRects().length === 0) return null;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      };
+      const plan = document.querySelector(keyPlan);
+      const first = plan?.querySelector("li[data-system]");
+      const callouts = [...(first?.querySelectorAll("[data-callout]") ?? [])];
+      const header = document.querySelector("main > header");
+      return {
+        viewport: {
+          width: document.documentElement.clientWidth,
+          height: innerHeight,
+        },
+        block: edges(plan),
+        drawing: edges(document.querySelector("[data-plan]")),
+        firstRows: [
+          {
+            what: "the Leads row",
+            box: edges(plan?.querySelector("[data-leads]")),
+          },
+          { what: "the first system row", box: edges(first) },
+          {
+            what: "its title link",
+            box: edges(first?.querySelector("a[href]")),
+          },
+          ...callouts.map((c) => ({
+            what: `its callout ${c.getAttribute("data-callout")}`,
+            box: edges(c),
+          })),
+        ],
+        callouts: callouts.length,
+        contact: links.map((href) => ({
+          what: `the title block's link to ${href}`,
+          box: edges(header?.querySelector(`a[href="${href}"]`)),
+        })),
+        dl: edges(document.querySelector("dl[data-particulars]")),
+        bodyPlan: [...document.querySelectorAll(lettering)].some(
+          (el) =>
+            (el.textContent ?? "").trim() === "Body plan" &&
+            el.getClientRects().length > 0 &&
+            el.checkVisibility({
+              opacityProperty: true,
+              visibilityProperty: true,
+            }),
+        ),
+      };
+    },
+    {
+      keyPlan: KEY_PLAN,
+      links: profile.links.map((link) => link.href),
+      lettering: LETTERING,
+    },
+  );
+}
+
+/** The items not wholly inside the viewport less `margin` px at its foot. */
+const notInside = (
+  items: Item[],
+  viewport: { width: number; height: number },
+  margin = 0,
+) =>
+  items
+    .filter(
+      ({ box }) =>
+        !insideViewport(box, {
+          width: viewport.width,
+          height: viewport.height - margin,
+        }),
+    )
+    .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`);
 
 type State = { base: string; where: string };
 
 const P3 =
-  "P3 on the first screen in every state: at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the dl wholly inside the viewport, every item B1.1 lists (and at 1440 its five rows) inside it too, and no text in the dl as large as the h1";
+  "P3 on the first screen in every state: at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 and its Leads row and first system row at 390, every item B1.1 lists (and at 1440 its five rows) inside it too, and no text in the key plan as large as the h1";
 
 /** P3's read on each of `states`, at 1440 x 900 and 390 x 844, light and dark. */
 async function p3(page: Page, states: State[]) {
@@ -423,15 +788,20 @@ async function p3(page: Page, states: State[]) {
       for (const [width, height] of SIZES) {
         await openHome(page, width, height, base);
         const where = `on ${site} at ${width} x ${height}, ${scheme}`;
-        const dl = await blockBox(page);
+        const plan = await keyPlanBoxes(page);
         const found = await firstScreen(page);
-        expect.soft(dl, `${BLOCK} ${where}`).not.toBeNull();
+        expect.soft(plan.block, `${KEY_PLAN} ${where}`).not.toBeNull();
+        // At 1440 the whole block; at 390, where it follows the contact links, its first rows.
+        const held: Item[] =
+          width === 1440
+            ? [{ what: KEY_PLAN, box: plan.block }]
+            : plan.firstRows.slice(0, 2);
         expect
           .soft(
-            insideViewport(dl, found.viewport),
-            `the dl wholly inside the first viewport ${where}: ${JSON.stringify(dl)}`,
+            notInside(held, found.viewport),
+            `the key plan's parts not wholly inside the first viewport ${where}`,
           )
-          .toBe(true);
+          .toEqual([]);
         const withRows = width === 1440;
         if (withRows)
           expect
@@ -450,7 +820,7 @@ async function p3(page: Page, states: State[]) {
         expect
           .soft(
             sizes.texts.filter(({ size }) => size >= sizes.h1),
-            `text in the dl as large as the h1 (${sizes.h1} px) ${where}`,
+            `text in the key plan as large as the h1 (${sizes.h1} px) ${where}`,
           )
           .toEqual([]);
       }
@@ -460,9 +830,99 @@ async function p3(page: Page, states: State[]) {
 
 // The default server's pass runs wherever the suite does, a deployment under PLAYWRIGHT_BASE_URL
 // included; only the fixtures' pass needs this checkout's build (.crew/sprint/45/contract.md, W15).
-test(`${P3} (the default server's pass)`, async ({ page }) => {
-  test.setTimeout(60_000);
+const at = (width: number, height: number) => `${width} x ${height}`;
+
+/**
+ * G10 and G11 on the default server, light, WebGL refused: where the corner holds the key plan,
+ * and where it follows the contact links.
+ */
+async function cornerAndAfter(page: Page) {
+  // G10: in the corner, whole, clear of the drawing, the links kept, no body plan.
+  for (const [width, height] of CORNER) {
+    await openHome(page, width, height);
+    const where = `G10 at ${at(width, height)}, WebGL refused`;
+    const plan = await keyPlanBoxes(page);
+    const clear = await clearance(page, 24);
+    expect.soft(plan.block, `${where}: ${KEY_PLAN}`).not.toBeNull();
+    expect
+      .soft(
+        notInside(
+          [{ what: KEY_PLAN, box: plan.block }, ...plan.contact],
+          plan.viewport,
+        ),
+        `${where}: the key plan and the three contact links not wholly inside the viewport`,
+      )
+      .toEqual([]);
+    const b = plan.block;
+    const d = plan.drawing;
+    expect
+      .soft(
+        Boolean(
+          b &&
+            d &&
+            b.left >= d.left - 0.5 &&
+            b.top >= d.top - 0.5 &&
+            b.right <= d.right + 0.5 &&
+            b.bottom <= d.bottom + 0.5,
+        ),
+        `${where}: the key plan ${JSON.stringify(b)} inside [data-plan]'s box ${JSON.stringify(d)}`,
+      )
+      .toBe(true);
+    // Without planks or lettering on the page, "meets none" would be true of anything.
+    expect.soft(clear.planks, `${where}: shown planks`).toBeGreaterThan(0);
+    expect.soft(clear.texts, `${where}: shown lettering`).toBeGreaterThan(0);
+    expect
+      .soft(clear.met, `${where}: what the key plan's box meets`)
+      .toEqual([]);
+    expect.soft(plan.bodyPlan, `${where}: "Body plan" shown`).toBe(false);
+  }
+
+  // G11: after the links, where the corner can't hold it.
+  for (const [width, height] of AFTER_LINKS) {
+    await openHome(page, width, height);
+    const where = `G11 at ${at(width, height)}`;
+    const plan = await keyPlanBoxes(page);
+    const foot = Math.max(
+      ...plan.contact.map(({ box }) => box?.bottom ?? Infinity),
+    );
+    expect
+      .soft(
+        plan.block?.top ?? Number.NaN,
+        `${where}: the key plan's top below the contact links' foot (${foot.toFixed(1)})`,
+      )
+      .toBeGreaterThanOrEqual(foot);
+    if (width === 1024 && height === 640) {
+      const dl = plan.dl
+        ? [plan.dl.left, plan.dl.top, plan.dl.right, plan.dl.bottom]
+        : [];
+      expect
+        .soft(
+          DL_1024_640.every(
+            (v, i) => Math.abs((dl[i] ?? Number.NaN) - v) <= 0.5,
+          ),
+          `${where}: the dl at ${JSON.stringify(dl)}, main's ${JSON.stringify(DL_1024_640)} within 0.5 px`,
+        )
+        .toBe(true);
+    }
+  }
+  for (const [width, height] of FIRST_ROWS) {
+    await openHome(page, width, height);
+    const where = `G11 at ${at(width, height)}`;
+    const plan = await keyPlanBoxes(page);
+    expect.soft(plan.callouts, `${where}: the first row's callouts`).toBe(2);
+    expect
+      .soft(
+        notInside(plan.firstRows, plan.viewport, FOLD_MARGIN),
+        `${where}: the Leads row and the first system row (title, callouts) not wholly inside the viewport less ${FOLD_MARGIN} px`,
+      )
+      .toEqual([]);
+  }
+}
+
+test(`${P3} (the default server's pass; G10 and G11)`, async ({ page }) => {
+  test.setTimeout(240_000);
   await p3(page, [{ base: "", where: "the default server" }]);
+  await cornerAndAfter(page);
 });
 
 test.describe("on the feed's fixtures", () => {
@@ -499,7 +959,7 @@ test.describe("on the feed's fixtures", () => {
  * The shown drawing's planks, grown by `grow` px, and its lettering's boxes (HTML spans over the SVG,
  * `LETTERING`), against the block's box.
  */
-function clearance(page: Page, grow: number) {
+function clearance(page: Page, grow: number, block = KEY_PLAN) {
   return page.evaluate(
     ({ block, grow, lettering }) => {
       const shown = (el: Element) => {
@@ -548,11 +1008,11 @@ function clearance(page: Page, grow: number) {
         ],
       };
     },
-    { block: BLOCK, grow, lettering: LETTERING },
+    { block, grow, lettering: LETTERING },
   );
 }
 
-test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900 the dl's box meets no [data-plan] [data-plank] box grown by 24 px and no box of the drawing's lettering ([data-plan] .plan-view > span), which matches at every width; on Full at 1440 x 900 at rest, with the dl hidden, its box's pixels with and without [data-model] canvas match (99.5% within 8 a channel)", async ({
+test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900 the key plan's box meets no [data-plan] [data-plank] box grown by 24 px and no box of the drawing's lettering ([data-plan] .plan-view > span), which matches at every width; on Full at 1440 x 900 at rest, with the key plan hidden, its box's pixels with and without [data-model] canvas match (99.5% within 8 a channel)", async ({
   page,
   browser,
 }) => {
@@ -562,7 +1022,7 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
     await openHome(page, width, 900);
     const where = `at ${width} x 900, WebGL refused`;
     const read = await clearance(page, 24);
-    expect.soft(read.dl, `${BLOCK} ${where}`).not.toBeNull();
+    expect.soft(read.dl, `${KEY_PLAN} ${where}`).not.toBeNull();
     // Without planks on the page, "meets none" would be true of any block.
     expect
       .soft(read.planks, `shown planks in the drawing ${where}`)
@@ -572,7 +1032,7 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
     expect
       .soft(read.texts, `shown ${LETTERING} in the drawing ${where}`)
       .toBeGreaterThan(0);
-    expect.soft(read.met, `what the dl's box meets ${where}`).toEqual([]);
+    expect.soft(read.met, `what the key plan's box meets ${where}`).toEqual([]);
   }
 
   const run = await openModel(browser, { width: 1440, height: 900 });
@@ -583,7 +1043,7 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
     const dl = await blockBox(run.page);
     expect(
       dl,
-      `${BLOCK} on Full at 1440 x 900, the model ${state}`,
+      `${KEY_PLAN} on Full at 1440 x 900, the model ${state}`,
     ).not.toBeNull();
     if (!dl) return;
     const clip = whole({
@@ -593,7 +1053,7 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
       height: dl.bottom - dl.top,
     });
     await run.page.addStyleTag({
-      content: `${BLOCK} { visibility: hidden !important; }`,
+      content: `${KEY_PLAN} { visibility: hidden !important; }`,
     });
     const withHull = decodePng(await run.page.screenshot({ clip }));
     await run.page.addStyleTag({
@@ -614,12 +1074,12 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
     const share = pixels > 0 ? same / pixels : 0;
     test.info().annotations.push({
       type: "hull",
-      description: `${(share * 100).toFixed(2)}% of ${pixels} px in the dl's box ${JSON.stringify(clip)} match with and without the canvas, the model ${state}`,
+      description: `${(share * 100).toFixed(2)}% of ${pixels} px in the key plan's box ${JSON.stringify(clip)} match with and without the canvas, the model ${state}`,
     });
     expect
       .soft(
         share,
-        `share of the dl's box unchanged by the canvas at 1440 x 900, ${state}`,
+        `share of the key plan's box unchanged by the canvas at 1440 x 900, ${state}`,
       )
       .toBeGreaterThanOrEqual(0.995);
   } finally {
@@ -627,28 +1087,64 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
   }
 });
 
-/** Whether the block and each dt and dd show: rendered, visible and opaque, with a box. */
+/** The key plan's parts a reader sees: the Leads row, each system row, its link, its silhouette, its callouts. */
+const PARTS =
+  "[data-leads], li[data-system], li[data-system] a, li[data-system] svg, [data-callout]";
+
+/**
+ * Whether the key plan and each of its parts show: rendered, visible and opaque, with a box; and
+ * the parts that lie outside the block's box or the page's width (whole, as print must keep it).
+ */
 function blockShows(page: Page) {
-  return page.evaluate((block) => {
-    const dl = document.querySelector(block);
-    const seen = (el: Element) =>
-      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-      el.getBoundingClientRect().width > 0 &&
-      el.getBoundingClientRect().height > 0;
-    return {
-      dl: dl ? seen(dl) : null,
-      hidden: [...(dl?.querySelectorAll("dt, dd") ?? [])]
-        .filter((el) => !seen(el))
-        .map(
-          (el) =>
-            `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 30)}"`,
-        ),
-      cells: dl?.querySelectorAll("dt, dd").length ?? 0,
-    };
-  }, BLOCK);
+  return page.evaluate(
+    ({ block, parts }) => {
+      const dl = document.querySelector(block);
+      const seen = (el: Element) =>
+        el.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        }) &&
+        el.getBoundingClientRect().width > 0 &&
+        el.getBoundingClientRect().height > 0;
+      const label = (el: Element) =>
+        `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 30)}"`;
+      const all = [...(dl?.querySelectorAll(parts) ?? [])];
+      const outer = dl?.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      return {
+        dl: dl ? seen(dl) : null,
+        hidden: all.filter((el) => !seen(el)).map(label),
+        cells: all.length,
+        cut: outer
+          ? [
+              ...(outer.left < -0.5 || outer.right > width + 0.5
+                ? [
+                    `the block ${outer.left.toFixed(1)} to ${outer.right.toFixed(1)} of ${width}`,
+                  ]
+                : []),
+              ...all
+                .filter((el) => {
+                  const r = el.getBoundingClientRect();
+                  return (
+                    r.left < outer.left - 0.5 ||
+                    r.right > outer.right + 0.5 ||
+                    r.top < outer.top - 0.5 ||
+                    r.bottom > outer.bottom + 0.5
+                  );
+                })
+                .map(label),
+            ]
+          : [],
+      };
+    },
+    { block: KEY_PLAN, parts: PARTS },
+  );
 }
 
-/** Each dt's and dd's colour against its own background's (the first painted one up the tree). */
+/**
+ * Each link's colour in the key plan against its own background's (the first painted one up the
+ * tree), and each silhouette's box in page coordinates and the page's background, for its pixels.
+ */
 function forcedInk(page: Page) {
   return page.evaluate((block) => {
     const rgba = (
@@ -669,14 +1165,56 @@ function forcedInk(page: Page) {
     return {
       active: matchMedia("(forced-colors: active)").matches,
       cells: [
-        ...(document.querySelector(block)?.querySelectorAll("dt, dd") ?? []),
+        ...(document.querySelector(block)?.querySelectorAll("a[href]") ?? []),
       ].map((el) => ({
         el: `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 30)}"`,
         ink: rgba?.(getComputedStyle(el).color)?.slice(0, 3) ?? null,
         ground: groundOf(el)?.slice(0, 3) ?? null,
       })),
+      background:
+        rgba?.(getComputedStyle(document.body).backgroundColor) ?? null,
+      silhouettes: [
+        ...(document
+          .querySelector(block)
+          ?.querySelectorAll("li[data-system] svg") ?? []),
+      ].map((svg) => {
+        const r = svg.getBoundingClientRect();
+        return {
+          system: svg.closest("li")?.getAttribute("data-system") ?? "",
+          left: r.left + scrollX,
+          top: r.top + scrollY,
+          right: r.right + scrollX,
+          bottom: r.bottom + scrollY,
+        };
+      }),
     };
-  }, BLOCK);
+  }, KEY_PLAN);
+}
+
+/** Whether any pixel in a box of a full-page shot differs from `ground` (G6's ink read). */
+function inkIn(
+  shot: ReturnType<typeof decodePng>,
+  ground: number[],
+  box: { left: number; top: number; right: number; bottom: number },
+) {
+  for (
+    let y = Math.max(0, Math.floor(box.top));
+    y <= Math.min(shot.height - 1, Math.ceil(box.bottom));
+    y++
+  )
+    for (
+      let x = Math.max(0, Math.floor(box.left));
+      x <= Math.min(shot.width - 1, Math.ceil(box.right));
+      x++
+    ) {
+      const at = (y * shot.width + x) * 4;
+      const d =
+        Math.abs((shot.data[at] ?? 0) - (ground[0] ?? 0)) +
+        Math.abs((shot.data[at + 1] ?? 0) - (ground[1] ?? 0)) +
+        Math.abs((shot.data[at + 2] ?? 0) - (ground[2] ?? 0));
+      if (d > 96) return true;
+    }
+  return false;
 }
 
 type Still = {
@@ -731,24 +1269,24 @@ function watchStill(block: string) {
   });
 }
 
-test("P5 readable in every mode, still: it shows with scripts off, in print and in forced colours (each dt's and dd's colour unlike its background's); on Full with no reduced motion and under reduced motion, no animation in its subtree at load or 2 s later, and its box doesn't move between 100 ms and 3 s after load", async ({
+test("P5 readable in every mode, still: the key plan shows with scripts off, whole in print, and in forced colours (each link's colour unlike its background's, each silhouette's lines unlike the page's); on Full with no reduced motion and under reduced motion, no animation in its subtree at load or 2 s later, and its box doesn't move between 100 ms and 3 s after load. G14: CLS 0 over load plus 2 s at 1440 x 900, 1024 x 768 and 390 x 664, and [data-plan]'s height the same within 0.5 px with the web fonts refused at 1024 x 768, 1180 x 740 and 1280 x 720", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   for (const [width, height] of SIZES) {
     const off = await bare(browser, width, height);
     await off.page.goto("/");
     const shows = await blockShows(off.page);
     await off.context.close();
     expect
-      .soft(shows.dl, `the dl shows with scripts off at ${width}`)
+      .soft(shows.dl, `the key plan shows with scripts off at ${width}`)
       .toBe(true);
     expect
-      .soft(shows.cells, `dt and dd with scripts off at ${width}`)
+      .soft(shows.cells, `its parts with scripts off at ${width}`)
       .toBeGreaterThan(0);
     expect
-      .soft(shows.hidden, `dt or dd hidden with scripts off at ${width}`)
+      .soft(shows.hidden, `its parts hidden with scripts off at ${width}`)
       .toEqual([]);
   }
 
@@ -758,12 +1296,17 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
     await page.emulateMedia({ media: "print" });
     const printed = await blockShows(page);
     await page.emulateMedia({ media: "screen" });
-    expect.soft(printed.dl, `the dl shows in print at ${width}`).toBe(true);
     expect
-      .soft(printed.cells, `dt and dd in print at ${width}`)
+      .soft(printed.dl, `the key plan shows in print at ${width}`)
+      .toBe(true);
+    expect
+      .soft(printed.cells, `its parts in print at ${width}`)
       .toBeGreaterThan(0);
     expect
-      .soft(printed.hidden, `dt or dd hidden in print at ${width}`)
+      .soft(printed.hidden, `its parts hidden in print at ${width}`)
+      .toEqual([]);
+    expect
+      .soft(printed.cut, `the key plan not whole in print at ${width}`)
       .toEqual([]);
   }
 
@@ -774,8 +1317,10 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
     const forced = await forcedInk(page);
     const where = `in forced colours at ${width}`;
     expect(forced.active, "forced colours are on").toBe(true);
-    expect.soft(shows.dl, `the dl shows ${where}`).toBe(true);
-    expect.soft(forced.cells.length, `dt and dd ${where}`).toBeGreaterThan(0);
+    expect.soft(shows.dl, `the key plan shows ${where}`).toBe(true);
+    expect
+      .soft(forced.cells.length, `the key plan's links ${where}`)
+      .toBe(caseStudies.length);
     expect
       .soft(
         forced.cells
@@ -784,7 +1329,21 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
               !c.ink || !c.ground || c.ink.every((v, i) => v === c.ground?.[i]),
           )
           .map((c) => `${c.el}: ink ${c.ink} on ${c.ground}`),
-        `dt or dd painted in its background's colour ${where}`,
+        `a link painted in its background's colour ${where}`,
+      )
+      .toEqual([]);
+    // The silhouettes' lines, read from the pixels: in forced colours Chromium can paint a stroke
+    // the page's Canvas.
+    expect
+      .soft(forced.silhouettes.length, `the silhouettes ${where}`)
+      .toBe(caseStudies.length);
+    const shot = decodePng(await page.screenshot({ fullPage: true }));
+    expect
+      .soft(
+        forced.silhouettes
+          .filter((s) => !inkIn(shot, forced.background ?? [], s))
+          .map((s) => `${s.system}'s ${JSON.stringify(s)}`),
+        `silhouettes with no line unlike the page's background ${forced.background} ${where}`,
       )
       .toEqual([]);
   }
@@ -794,7 +1353,7 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
     for (const [width, height] of SIZES) {
       const run = await openModel(browser, { width, height, reducedMotion });
       try {
-        await run.context.addInitScript(watchStill, BLOCK);
+        await run.context.addInitScript(watchStill, KEY_PLAN);
         await run.goto();
         const where = `at ${width} x ${height}, reduced motion ${reducedMotion}`;
         await motionReady(run.page);
@@ -832,13 +1391,16 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
         ).toBe(true);
         expect(
           first,
-          `${BLOCK}'s box from 100 ms after load ${where}`,
+          `${KEY_PLAN}'s box from 100 ms after load ${where}`,
         ).toBeDefined();
         expect
-          .soft(still?.atLoad, `animations in the dl at load ${where}`)
+          .soft(still?.atLoad, `animations in the key plan at load ${where}`)
           .toEqual([]);
         expect
-          .soft(still?.atTwo, `animations in the dl 2 s after load ${where}`)
+          .soft(
+            still?.atTwo,
+            `animations in the key plan 2 s after load ${where}`,
+          )
           .toEqual([]);
         const moved = samples.filter((s) =>
           (["x", "y", "w", "h"] as const).some(
@@ -850,7 +1412,7 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
             moved
               .slice(0, 3)
               .map((s) => `at ${s.t.toFixed(0)} ms: ${JSON.stringify(s)}`),
-            `frames where the dl's box differs from ${JSON.stringify(first)} between 100 ms and 3 s after load ${where}`,
+            `frames where the key plan's box differs from ${JSON.stringify(first)} between 100 ms and 3 s after load ${where}`,
           )
           .toEqual([]);
       } finally {
@@ -858,9 +1420,78 @@ test("P5 readable in every mode, still: it shows with scripts off, in print and 
       }
     }
   }
+
+  // G14: no layout shift over load plus 2 s, WebGL refused (B1.8's read, as G7's).
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [390, 664],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await context.addInitScript(refuseWebGl);
+    const fresh = await context.newPage();
+    await watchLayoutShift(fresh);
+    await fresh.goto("/", { waitUntil: "load" });
+    await pause(2000);
+    const read = await fresh.evaluate(
+      (block) => ({
+        cls: (window as Window & { __cls?: number }).__cls ?? Number.NaN,
+        block: document.querySelectorAll(block).length,
+      }),
+      KEY_PLAN,
+    );
+    await context.close();
+    expect.soft(read.block, `G14 ${KEY_PLAN} at ${width} x ${height}`).toBe(1);
+    expect
+      .soft(read.cls, `G14 CLS over load and 2 s at ${width} x ${height}`)
+      .toBe(0);
+  }
+
+  // G14: a cold load's fallback face moves no band: [data-plan]'s height with the web fonts in,
+  // and with every .woff2 refused (counted, so the refusal is known to have bitten).
+  for (const [width, height] of [
+    [1024, 768],
+    [1180, 740],
+    [1280, 720],
+  ] as const) {
+    const heights: number[] = [];
+    let refused = 0;
+    for (const blocked of [false, true]) {
+      const context = await browser.newContext({ viewport: { width, height } });
+      await context.addInitScript(refuseWebGl);
+      if (blocked)
+        await context.route(/\.woff2(\?|$)/, (route) => {
+          refused += 1;
+          return route.abort();
+        });
+      const fresh = await context.newPage();
+      await fresh.goto("/");
+      await fresh.evaluate(() => document.fonts.ready);
+      heights.push(
+        await fresh.evaluate(
+          ({ block }) =>
+            document.querySelectorAll(block).length === 1
+              ? (document.querySelector("[data-plan]")?.getBoundingClientRect()
+                  .height ?? Number.NaN)
+              : Number.NaN,
+          { block: KEY_PLAN },
+        ),
+      );
+      await context.close();
+    }
+    const where = `G14 at ${width} x ${height}`;
+    expect.soft(refused, `${where}: web fonts refused`).toBeGreaterThan(0);
+    const [loaded = Number.NaN, fallback = Number.NaN] = heights;
+    expect
+      .soft(
+        Math.abs(loaded - fallback),
+        `${where}: [data-plan]'s height with the web fonts ${loaded.toFixed(2)} and refused ${fallback.toFixed(2)} (the key plan on the page)`,
+      )
+      .toBeLessThanOrEqual(0.5);
+  }
 });
 
-test("P6 LCP stays the name: by B1.9's measurement at 4x CPU, with the dl on the page, the LCP element is the h1 at 1440 x 900, and the h1 or the bio's paragraph at 390 x 844", async ({
+test("P6 LCP stays the name: by B1.9's measurement at 4x CPU, with the key plan on the page, the LCP element is the h1 at 1440 x 900, and the h1 or the bio's paragraph at 390 x 844", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -871,8 +1502,8 @@ test("P6 LCP stays the name: by B1.9's measurement at 4x CPU, with the dl on the
     const where = `at ${width} x ${height}`;
     // Without the block, "LCP stays the name" would be true of today's page.
     await expect(
-      fresh.locator(BLOCK),
-      `${BLOCK} on the page ${where}`,
+      fresh.locator(KEY_PLAN),
+      `${KEY_PLAN} on the page ${where}`,
     ).toHaveCount(1);
     expect(lcp, `an LCP candidate ${where}`).not.toBeNull();
     await fresh.close();
@@ -934,16 +1565,16 @@ function blockContrast(page: Page) {
       return ground;
     };
     const dl = document.querySelector(block);
-    const cells = [...(dl?.querySelectorAll("dt, dd") ?? [])];
-    return [
-      ...new Set(
-        cells.flatMap((cell) => [cell, ...cell.querySelectorAll("*")]),
-      ),
-    ]
+    // Every element in the block with text of its own.
+    return [...(dl ? [dl, ...dl.querySelectorAll("*")] : [])]
       .filter(
         (el) =>
           el.getClientRects().length > 0 &&
-          (el.textContent ?? "").trim() !== "",
+          [...el.childNodes].some(
+            (n) =>
+              n.nodeType === Node.TEXT_NODE &&
+              (n.textContent ?? "").trim() !== "",
+          ),
       )
       .map((el) => {
         const ground = groundOf(el);
@@ -957,7 +1588,7 @@ function blockContrast(page: Page) {
           ratio: ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05),
         };
       });
-  }, BLOCK);
+  }, KEY_PLAN);
 }
 
 /** The block's elements past the viewport's left or right edge, or cut by their own overflow. */
@@ -977,20 +1608,70 @@ function blockOverflow(page: Page) {
         (el) =>
           `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 30)}"`,
       );
-  }, BLOCK);
+  }, KEY_PLAN);
 }
 
-test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; at 1440 and 390 in both schemes axe with the strict tags is clean on / with the block present and every dt and dd has 4.5:1 text contrast; nothing overflows at 320", async ({
+/**
+ * G12's ring: from the title block's last contact link, Tab once per system and read what has
+ * focus: its href, its outline, and its ring's top (the box less offset and width) against the
+ * bar's bottom.
+ */
+async function systemRings(page: Page) {
+  const last = profile.links.at(-1)?.href ?? "";
+  await page.locator(`main > header a[href="${last}"]`).focus();
+  const out: {
+    href: string | null;
+    style: string;
+    width: number;
+    ringTop: number;
+    bar: number;
+  }[] = [];
+  for (const _ of caseStudies) {
+    await page.keyboard.press("Tab");
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    out.push(
+      await page.evaluate((bar) => {
+        const el = document.activeElement;
+        const s = el ? getComputedStyle(el) : null;
+        const r = el?.getBoundingClientRect();
+        const width = s ? Number.parseFloat(s.outlineWidth) : 0;
+        const offset = s ? Number.parseFloat(s.outlineOffset) : 0;
+        return {
+          href: el?.getAttribute("href") ?? null,
+          style: s?.outlineStyle ?? "none",
+          width,
+          ringTop: (r?.top ?? Number.NaN) - Math.max(0, offset) - width,
+          bar: document.querySelector(bar)?.getBoundingClientRect().bottom ?? 0,
+        };
+      }, BAR),
+    );
+  }
+  return out;
+}
+
+test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at 1440 x 900, 1024 x 768 and 390 x 844 in both schemes axe with the strict tags is clean on / with the key plan present and every text in it has 4.5:1 contrast; nothing overflows at 320. G12: each key plan link answers 200 at /work/<slug>, whose h1 is its title; at 390 each is at least 24 x 24; and at 1440 x 900, 1024 x 768 and 390 x 844 Tab from the last contact link reaches the five in order, each with a ring that clears the bar", async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.context().addInitScript(refuseWebGl);
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const [width, height] of SIZES) {
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      [390, 844],
+    ] as const) {
       await openHome(page, width, height);
-      const where = `at ${width}, ${scheme}`;
+      const where = `at ${width} x ${height}, ${scheme}`;
       await expect(page.locator(BLOCK), `${BLOCK} ${where}`).toHaveCount(1);
+      expect
+        .soft(await page.locator(KEY_PLAN).count(), `${KEY_PLAN} ${where}`)
+        .toBe(1);
       expect
         .soft(
           await page
@@ -1013,23 +1694,102 @@ test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; at 1440
         .toEqual([]);
       const contrast = await blockContrast(page);
       expect
-        .soft(contrast.length, `dt and dd text ${where}`)
+        .soft(contrast.length, `the key plan's text ${where}`)
         .toBeGreaterThan(0);
       expect
         .soft(
           contrast
             .filter((t) => t.ratio < 4.5 - 0.005)
             .map((t) => `${t.text}: ${t.ratio.toFixed(2)}:1`),
-          `dt or dd under 4.5:1 ${where}`,
+          `the key plan's text under 4.5:1 ${where}`,
         )
         .toEqual([]);
+      if (scheme !== "light") continue;
+      // G12: the ring, one Tab a system from the contact links.
+      const rings = await systemRings(page);
+      expect
+        .soft(
+          rings.map((r) => r.href),
+          `G12 ${where}: Tab from the last contact link`,
+        )
+        .toEqual(caseStudies.map((s) => `/work/${s.slug}`));
+      expect
+        .soft(
+          rings
+            .filter(
+              (r) =>
+                ["none", "hidden"].includes(r.style) ||
+                !(r.width > 0) ||
+                r.ringTop < r.bar - 0.5,
+            )
+            .map(
+              (r) =>
+                `${r.href}: ${r.style} ${r.width} px, ring top ${r.ringTop.toFixed(1)} against the bar's ${r.bar.toFixed(1)}`,
+            ),
+          `G12 ${where}: links without a ring clear of the bar`,
+        )
+        .toEqual([]);
+      if (width === 390) {
+        const small = await page.evaluate(
+          (row) =>
+            [...document.querySelectorAll(`${row} a[href]`)]
+              .map((a) => {
+                const r = a.getBoundingClientRect();
+                return {
+                  href: a.getAttribute("href"),
+                  w: r.width,
+                  h: r.height,
+                };
+              })
+              .filter((a) => a.w < 24 - 0.01 || a.h < 24 - 0.01),
+          SYSTEM_ROW,
+        );
+        expect
+          .soft(
+            await page.locator(`${SYSTEM_ROW} a[href]`).count(),
+            `G12 ${where}: the key plan's links`,
+          )
+          .toBe(caseStudies.length);
+        expect.soft(small, `G12 ${where}: links under 24 x 24`).toEqual([]);
+      }
     }
     await openHome(page, 320, 844);
     expect
       .soft(await horizontalOverflow(page), `page overflow at 320, ${scheme}`)
       .toBe(0);
     expect
-      .soft(await blockOverflow(page), `the dl's overflow at 320, ${scheme}`)
+      .soft(
+        await blockOverflow(page),
+        `the key plan's overflow at 320, ${scheme}`,
+      )
       .toEqual([]);
+  }
+
+  // G12: one press to each system: its page answers, under its title.
+  const hrefs = await page.evaluate(
+    (row) =>
+      [...document.querySelectorAll(`${row} a[href]`)].map((a) =>
+        a.getAttribute("href"),
+      ),
+    SYSTEM_ROW,
+  );
+  expect
+    .soft(hrefs, "G12 the key plan's links")
+    .toEqual(caseStudies.map((s) => `/work/${s.slug}`));
+  for (const study of caseStudies) {
+    const response = await page.goto(`/work/${study.slug}`);
+    expect
+      .soft(response?.status(), `G12 /work/${study.slug}'s status`)
+      .toBe(200);
+    expect
+      .soft(
+        await page.evaluate(() =>
+          (document.querySelector("h1")?.textContent ?? "")
+            .replace(/\s+/g, " ")
+            .trim(),
+        ),
+        `G12 /work/${study.slug}'s h1`,
+      )
+      .toBe(study.title);
   }
 });

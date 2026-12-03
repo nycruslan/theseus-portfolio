@@ -4,8 +4,8 @@ import type { CaseStudy } from "@/content/work";
  * A case study's system as a drawing (.crew/sprint/87/contract.md, "The rules"; Iris's calls in
  * .crew/sprint/87/calls-iris.md): its stages lettered on a grid, each stage's kind by the hatch
  * rule, and each figure placed as an extent over a run of stages or on the plate's Detail. This
- * is the one flow-to-geometry function: the plate draws it (components/plate.tsx), and the key
- * plan's silhouette (Gb) and the grow-into-plate (Gc) are to read the same model.
+ * is the one flow-to-geometry function: the plate draws it (components/plate.tsx), the key plan's
+ * silhouette on / reads it (lib/key-plan.ts), and the grow-into-plate (Gc) is to read it too.
  */
 
 /**
@@ -33,7 +33,8 @@ const DETAIL = new Set([
 
 /**
  * Iris's notes map (calls-iris.md, "Notes"): which stage each Key decision's lead is noted on,
- * by a part of that stage. A lead the map doesn't place is set last, with no leader.
+ * by a part of that stage. A lead the map doesn't place goes in the title block's Note
+ * (components/plate.tsx).
  */
 const NOTED_ON: Record<string, string> = {
   "Replay-from-step.": "LangGraph orchestrator",

@@ -31,7 +31,9 @@ import { STEPS } from "./retros";
 // forced-colours ring holds on /crew too. One site: Case studies, Ask AI and the five case studies
 // come first, so it was the 23rd stop and the bound 23. Live Studio makes them 24. Sprint 60 (Hb,
 // .crew/sprint/60/contract.md, H11): the door, "Rebuild it yourself", follows the revision block's
-// Log link, so Contact's first link is the 26th stop and `tabUntil`'s bound is 26.
+// Log link, so Contact's first link is the 26th stop and `tabUntil`'s bound is 26. Sprint 88 (Gb,
+// .crew/sprint/88/contract.md, G12): the key plan's five system links follow the title block's
+// contact links, so it is the 31st stop and the bound is 31.
 
 const SKIP = 'a[href="#main"]';
 const CONTACT = 'section[aria-labelledby="contact"]';
@@ -61,10 +63,10 @@ async function settled(page: Page) {
 
 /**
  * Presses Tab until the focused element matches `selector`, at most `max` times: B2.3's count of
- * stops up to Contact's first link (26 since sprint 60's door), so every stop on / before it is
- * in reach.
+ * stops up to Contact's first link (31 since sprint 88's key plan), so every stop on / before it
+ * is in reach.
  */
-async function tabUntil(page: Page, selector: string, max = 26) {
+async function tabUntil(page: Page, selector: string, max = 31) {
   for (let presses = 0; presses < max; presses++) {
     await page.keyboard.press("Tab");
     const found = await page.evaluate(
@@ -495,7 +497,7 @@ test("forced colors keep exactly one ring", async ({ page }) => {
   expect(contact.width, "Contact link outline width").toBeGreaterThanOrEqual(2);
 });
 
-test("B2.3 on /, Contact's first link is the 26th Tab stop: skip, the 5 bar links, Full, Calm, Off, Case studies, Ask AI, Live Studio, the 3 title-block links, the key's his rules (/crew#keel), the Log link, the door (Rebuild it yourself), the 5 case studies, the project links, then it", async ({
+test("B2.3 on /, Contact's first link is the 31st Tab stop: skip, the 5 bar links, Full, Calm, Off, Case studies, Ask AI, Live Studio, the 3 title-block links, the key plan's 5 systems, the key's his rules (/crew#keel), the Log link, the door (Rebuild it yourself), the 5 case studies, the project links, then it", async ({
   page,
 }) => {
   await page.goto("/");
@@ -512,6 +514,8 @@ test("B2.3 on /, Contact's first link is the 26th Tab stop: skip, the 5 bar link
     "/ask",
     STUDIO_URL,
     ...profile.links.map((link) => link.href),
+    // Sprint 88 (G12): the key plan's five systems, right after the contact links.
+    ...caseStudies.map((study) => `/work/${study.slug}`),
     // Sprint 48 (K9): the revision key's "his rules", after the table and before the Log link.
     "/crew#keel",
     "/log",
@@ -522,7 +526,7 @@ test("B2.3 on /, Contact's first link is the 26th Tab stop: skip, the 5 bar link
     profile.links[0]?.href ?? "",
   ];
   // tabUntil's bound: a further stop before Contact raises it, which is a harness change.
-  expect(expected, "the stops up to Contact's first link").toHaveLength(26);
+  expect(expected, "the stops up to Contact's first link").toHaveLength(31);
   const stops: string[] = [];
   for (let press = 0; press < expected.length; press++) {
     await page.keyboard.press("Tab");
@@ -536,13 +540,13 @@ test("B2.3 on /, Contact's first link is the 26th Tab stop: skip, the 5 bar link
       }, MOTION),
     );
   }
-  expect(stops, "the first 26 Tab stops on /").toEqual(expected);
+  expect(stops, "the first 31 Tab stops on /").toEqual(expected);
   expect(
     await page.evaluate(
       (sel) => document.activeElement?.matches(sel) ?? false,
       `${CONTACT} li:first-child a`,
     ),
-    "the 26th stop is Contact's first link",
+    "the 31st stop is Contact's first link",
   ).toBe(true);
 });
 
