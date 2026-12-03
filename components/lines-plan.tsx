@@ -301,6 +301,7 @@ function Drawing({
         )}
         <path className="ln-leader" d={lines.leaders} />
         <path className="ln-outline" d={lines.outline} />
+        <BodyPlan lines={plan.body} />
         {/* /crew's ticks hang from the plank's lower edge, outside the hull's clip, under the pen.
           Each slot's path is in data-slots, so the poll can show the next without geometry of
           its own (components/crew-live.tsx); a slot not yet shown is absent. */}
@@ -346,6 +347,23 @@ function Drawing({
 }
 
 /**
+ * The body plan, a group of its own: from 1024 px the key plan takes its corner (app/globals.css,
+ * "The key plan"). It lies clear of the hull, so it paints in any order.
+ */
+function BodyPlan({ lines }: { lines: Plan["body"] }) {
+  if (!lines) return null;
+  return (
+    <g className="plan-body">
+      <path className="ln-waterline" d={lines.waterlines} />
+      <path className="ln-base" d={lines.base} />
+      <path className="ln-centreline" d={lines.centrelines} />
+      <path className="ln-section" d={lines.sections} />
+      <path className="ln-outline" d={lines.outline} />
+    </g>
+  );
+}
+
+/**
  * /crew's Replay stamp (.crew/sprint/37/contract.md, "The stamp"; Iris): the drawing's own label
  * while a replay has its plank in pencil, so a pencil with no copper is never read as open. It lies
  * on the drawing's box from outside `[data-plan]`, so showing it wakes nothing that reads the
@@ -365,9 +383,9 @@ export function ReplayStamp() {
  * attributes, which mark the one plank.
  */
 const letterClass = (
-  { kind, align, wideOnly, plank }: Lettering,
+  { kind, align, wideOnly, body, plank }: Lettering,
   current?: string,
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${wideOnly ? " plan-wide-only" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${wideOnly ? " plan-wide-only" : ""}${body ? " plan-body" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;

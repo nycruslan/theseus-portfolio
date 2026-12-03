@@ -207,6 +207,8 @@ export type Lettering = {
   kind: "caption" | "figure" | "plank";
   /** Shown only where the drawing is wide enough to keep it clear of its neighbours. */
   wideOnly?: boolean;
+  /** The body plan's: shown only where it is drawn, below 1024 px (app/globals.css). */
+  body?: boolean;
   /** A plank number's seat, "k.j". */
   plank?: string;
 };
@@ -217,8 +219,19 @@ type Letter = (
   at: Point,
   align: Lettering["align"],
   kind: Lettering["kind"],
-  extra?: Pick<Lettering, "wideOnly" | "plank">,
+  extra?: Pick<Lettering, "wideOnly" | "body" | "plank">,
 ) => void;
+
+const noLines = (): Lines => ({
+  construction: "",
+  waterlines: "",
+  base: "",
+  centrelines: "",
+  sections: "",
+  deck: "",
+  leaders: "",
+  outline: "",
+});
 
 type PlankShape = { id: string; d: string; sprint?: number };
 
@@ -228,6 +241,12 @@ export type LinesPlan = {
   hull: string;
   planks: PlankShape[];
   lines: Lines;
+  /**
+   * The body plan's lines, apart from the profile's and the half-breadth plan's, so the stylesheet
+   * can take the view away where the key plan takes its corner (.crew/sprint/88/contract.md);
+   * null where the layout draws none.
+   */
+  body: Lines | null;
   lettering: Lettering[];
   /** The plank in pencil's copper tip, drawn only while the crew is live; null without one. */
   tip: Tip | null;
@@ -362,20 +381,12 @@ function draw(
       align,
       kind,
       ...(extra?.wideOnly ? { wideOnly: true } : {}),
+      ...(extra?.body ? { body: true } : {}),
       ...(extra?.plank ? { plank: extra.plank } : {}),
     });
   };
 
-  const lines: Lines = {
-    construction: "",
-    waterlines: "",
-    base: "",
-    centrelines: "",
-    sections: "",
-    deck: "",
-    leaders: "",
-    outline: "",
-  };
+  const lines = noLines();
 
   // The profile's construction. Stations 0 to 10 run down through the half-breadth plan too, or,
   // on /crew's detail, which has none, to just past the base line.
@@ -417,9 +428,15 @@ function draw(
     };
   });
 
+  let bodyLines: Lines | null = null;
   if (!alone && !crew) {
     drawHalfBreadth(layout, lines, letter);
-    if (body) drawBody(body, lines, letter);
+    if (body) {
+      bodyLines = noLines();
+      drawBody(body, bodyLines, (text, at, align, kind, extra) =>
+        letter(text, at, align, kind, { ...extra, body: true }),
+      );
+    }
   }
 
   const inPencil = PLANKS.find((plank) => plank.id === pencil);
@@ -428,6 +445,7 @@ function draw(
     hull,
     planks,
     lines,
+    body: bodyLines,
     lettering,
     tip: pencil ? tipOf(inPencil, P, s) : null,
     marks: inPencil && tally ? marksOf(inPencil, tally, P) : null,

@@ -68,16 +68,10 @@ export function Facts({ className = "" }: { className?: string }) {
                 </a>
               </h3>
               <p className="entry-text entry-desc">{study.blurb}</p>
-              {/* Only a figure earns the eye here; the words-only results stay on the study. */}
-              {/\d/.test(study.metrics[0]?.value ?? "") ? (
-                <p className="when">
-                  {study.metrics[0]?.value}
-                  <br />
-                  {study.metrics[0]?.label}
-                </p>
-              ) : (
-                <p className="when">{COMPANY}</p>
-              )}
+              {/* Where it was built: the figures are drawn on the plate below, and the first screen's
+                key plan quotes them, so this column no longer repeats one (.crew/sprint/88/
+                contract.md, G15). */}
+              <p className="when">{COMPANY}</p>
               {/* After the blurb in the DOM, so it reads after the words it draws. */}
               <Plate study={study} size="row" />
             </li>

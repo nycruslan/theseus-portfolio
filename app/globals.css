@@ -585,6 +585,14 @@ nav > [data-motion] {
   }
 }
 
+/* From 1024 the key plan takes the body plan's corner (.crew/sprint/88/contract.md): the drawing
+   keeps its profile and half-breadth plan, and the body plan stays from 768 to 1023. */
+@media (width >= 64rem) {
+  .plan-body {
+    display: none;
+  }
+}
+
 /* /read's one drawing (LinesPlan view="page"): its column holds a lift 14 to 15 px deep from 768 px,
    room for an 11 px number, and too shallow below that, where the numbers and the one leader go
    as on / (.crew/sprint/23/notes-iris.md, section 6). After the rules above, so it wins. */
@@ -1456,20 +1464,27 @@ main:has(> [data-model]) {
 
 /*
  * The particulars (components/particulars.tsx; .crew/sprint/39/placement.md): the owner's scope
- * and scale in four ruled rows, lettered like the drawing and the revision table. Below 1024 px a
- * table of its own after the title block, inset like it; 1024 to 1279 beside the drawing at the
- * band's foot under 960 px tall ("The sheet on a tablet window" below), and from 960 tall a strip
- * row of the frame under the title block and the revisions; from 1280 the band's empty corner
- * under the body plan, or beside it under 712 tall. Positioned so it paints above the model's
- * layer where it lies on the drawing's box; it has no ink fill and no box, so it never reads as a
- * plank. Nothing in it moves (P5).
+ * and scale in four ruled rows, lettered like the drawing and the revision table. Since the key
+ * plan (.crew/sprint/88/decisions.md, 1) they are shown only from 1024 to 1279 under 720 px tall on
+ * a screen, beside the drawing at the band's foot ("The sheet on a tablet window" below), where the
+ * key plan can't stand in the corner with the contact links in the window; everywhere else, print
+ * included, the key plan holds his figures. Positioned so it paints above the model's layer where
+ * it lies on the drawing's box; it has no ink fill and no box, so it never reads as a plank.
+ * Nothing in it moves (P5).
  */
 .particulars {
   position: relative;
+  display: none;
   margin: 0 0 24px;
   padding: 0 16px;
   font-size: var(--step-sm);
   line-height: 1.35;
+}
+
+@media screen and (64rem <= width < 80rem) and (height < 45rem) {
+  .particulars {
+    display: block;
+  }
 }
 
 .particulars > div {
@@ -1494,53 +1509,6 @@ main:has(> [data-model]) {
 .particulars dd {
   margin: 0;
   text-wrap: balance;
-}
-
-/* 1024 to 1279 from 960 px tall, and in print: the corner is too shallow for the four rows, so
-   they become a row of the frame, four across, each term above its phrase; row 2's bottom borders
-   are its top. Under 960 tall on a screen they stand beside the drawing instead ("The sheet on a
-   tablet window" below), as rows. */
-@media (64rem <= width < 80rem) and (height >= 60rem),
-  print and (64rem <= width < 80rem) {
-  .particulars {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 24px;
-    margin: 0;
-    padding: 12px 24px 14px;
-    border-inline: 1px solid var(--foreground);
-    border-bottom: 1px solid var(--foreground);
-  }
-
-  .particulars > div,
-  .particulars > div:first-child {
-    display: block;
-    padding: 0;
-    border: 0;
-  }
-}
-
-/* From 1280: in the drawing's row, at its foot, 16 px above the frame's line (the frame's bottom
-   padding). Its left edge is on the DWL and Base lettering, 931.4 of the drawing's 1408 units
-   across the 1 px frame: the band's width less the frame (100% - 2px), or the narrower width the
-   drawing takes on a short window (--plan-fit, "The sheet on a laptop window" below). Its right
-   edge is on the title block's text, 28 px in from the frame's 1 px border. Here it lies on the
-   model's layer, so the canvas's arrival gives it a layer of its own, and Chromium paints text in
-   a transparent layer without LCD anti-aliasing: every glyph pixel would change as the model lands
-   (B3.1, sprint 39's fix round 1). Filled with the film, which the corner holds anyway (0 px of
-   drawing or model under it), its layer is opaque and keeps the page's text rendering before and
-   after the hand-off. */
-@media (width >= 80rem) {
-  .particulars {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: end;
-    margin: 0 29px 16px calc(1px + min(100% - 2px, var(--plan-fit)) * 0.66151);
-    padding: 0;
-    background: var(--background);
-  }
 }
 
 /*
@@ -1596,11 +1564,7 @@ main:has(> [data-model]) {
    is 400 px and 712 - 400 is 0.655 of the drawing's 476, and up to 0.71 from 1366, where the table
    beside it still has 365 px or more. Its lettering takes the rules it has from 768 to 1023: 11 px
    plank numbers for the shallower lifts, and no station numbers on the body plan, which would
-   touch. The corner under the body plan is then too shallow for four rows clear of "Base", so the
-   particulars stand beside the drawing at the band's foot: their left edge on the title block's
-   text (column 2 at 4/7 of the band, then its 28 px padding), or 24 px clear of the body plan's
-   centreline, the drawing's rightmost line (1289.2 of its 1408 units), whichever is further
-   right. */
+   touch. */
 @media (width >= 80rem) and (height < 44.5rem) {
   main > [data-plan] > .plan-wide > .plan-plank {
     font-size: var(--step-xs);
@@ -1609,26 +1573,19 @@ main:has(> [data-model]) {
   main > [data-plan] > .plan-wide > .plan-wide-only {
     display: none;
   }
-
-  .particulars {
-    margin-left: max(
-      calc(100% * 4 / 7 + 28px),
-      calc(1px + var(--plan-fit) * 0.91567 + 24px)
-    );
-  }
 }
 
 /*
  * The sheet on a tablet window (.crew/sprint/45/placement.md, Iris's call 1): from 1024 to 1279 px
  * under 960 px tall, Wa's short regime reaches down, so the name, the role, the bio's lead, the
  * contact links and the particulars are in the first window, 1024 x 640 among them. The drawing
- * gives way from the frame's left and the particulars stand beside it at the band's foot, as they
- * do from 1280 under 712 tall. The drawing is the height the window leaves above the title block,
- * or the width that leaves the particulars an 18rem column beside its rightmost line, whichever is
- * less, and never under Wa's 240 px floor; at 1024 the two meet the floor by construction. The
- * contact row follows the bio. From 960 tall today's sheet holds everything, so it stays: the
- * drawing the band's width, the particulars a strip row under it (above). A tablet holds its svh,
- * so only a resize crosses the switch. Screen only: print keeps the strip.
+ * gives way from the frame's left and, under 720 tall, the particulars stand beside it at the
+ * band's foot; from 720 the key plan takes the corner instead ("The key plan"). The drawing is the
+ * height the window leaves above the title block, or the width that leaves the particulars an
+ * 18rem column beside its rightmost line, whichever is less, and never under Wa's 240 px floor; at
+ * 1024 the two meet the floor by construction. The contact row follows the bio. From 960 tall
+ * today's sheet holds everything, so it stays: the drawing the band's width. A tablet holds its
+ * svh, so only a resize crosses the switch. Screen only: print keeps the band's width.
  *
  * --sheet-foot is the bar (72), the title block down to its contact links (320 px at 1024 to 331
  * at 1247, a four-line bio and two link rows), and 8 px of film: 25rem at 1024, rising to 412.75
@@ -1681,8 +1638,8 @@ main:has(> [data-model]) {
 
   /* Right edge on the title block's text; left edge on its text edge (column 1 is 4/7 of the
      frame, or what the title block's 27.5rem leaves), or 24 px clear of the drawing's rightmost
-     line, whichever is further right. Filled with the film, as from 1280, since it lies on the
-     model's layer (the particulars' rule above). The fill reaches 2 px left of the rows, the
+     line, whichever is further right. Filled with the film, as the key plan is in the corner, since
+     it lies on the model's layer ("The key plan" says why). The fill reaches 2 px left of the rows, the
      margin giving them back: Chromium keeps LCD text in that layer only where each glyph's rect
      lies inside the fill, and it snaps a fill's edge to the nearest pixel but a glyph's rect
      outward, so wherever the left edge fell half a pixel or more past a whole one (699.98 at
@@ -1711,6 +1668,260 @@ main:has(> [data-model]) {
     );
     padding: 0 0 0 2px;
     background: var(--background);
+  }
+}
+
+/*
+ * The key plan (components/key-plan.tsx; .crew/sprint/88/contract.md; Iris's A2 and "The corner: my
+ * calls" in .crew/sprint/86/direction-iris.md): the Leads row, then a row per system, its title
+ * the link, its silhouette right-aligned on the title's line, and its figures under it, each value
+ * in the display face and its label in graphite. Ruled as the particulars and the revision table
+ * are, its head rule in ink, with no card fill and no boxed numbers, so a silhouette is never read
+ * as a plank. Nothing in it moves.
+ *
+ * Where it stands: below 1024 px after the contact links, where the particulars stood; from 1024
+ * in the drawing's right-hand corner, from the DWL lettering + 56 px to the title block's text, and
+ * from 1024 to 1279 under 720 px tall, where the particulars stand beside the drawing, a strip row
+ * of the frame under the sheet ("The particulars"). The band grows where the key plan is taller
+ * than the drawing. Its grammar by the corner's height: Iris's A2 (a head line, 7 px rows, its
+ * "Key plan" on the Profile caption's line) where the drawing leaves it room, else compact (no
+ * head line, 4 px rows, 16 px in), with its rows in two columns where the corner is wide enough.
+ * Every line's height is set in rem, never by the face, so a cold load's fallback face moves no
+ * band (G14).
+ *
+ * In the corner it lies on the model's layer, so the canvas's arrival gives it a layer of its own,
+ * and Chromium paints text in a transparent layer without LCD anti-aliasing: every glyph pixel
+ * would change as the model lands (B3.1, sprint 39's fix round 1). Filled with the film, which the
+ * corner holds anyway, its layer is opaque and keeps the page's text rendering before and after
+ * the hand-off. Chromium keeps LCD text there only where each glyph's rect lies inside the fill,
+ * snapping the fill's edges to the nearest pixel and a glyph's rect outward, so the fill reaches
+ * 2 px past the text on the left and the top, where its edges fall between pixels, and the
+ * margins give the 2 px back.
+ */
+.key-plan {
+  /* The sizes at 1440 (Iris's row grammar) and on a phone; 1280's and 1024's are below. */
+  --key-title: 0.9375rem;
+  --key-value: 1.25rem;
+  --key-sil: 80px;
+  --key-pad: 7px;
+  position: relative;
+  margin: 0 0 24px;
+  padding: 0 16px;
+  background: var(--background);
+  font-size: var(--step-sm);
+  line-height: 1.35;
+}
+
+.key-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 16px;
+  padding-bottom: 8px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.key-head > span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* The ink head rule, as the particulars' and the revision table's. */
+.key-leads {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  padding: var(--key-pad) 0;
+  border-top: 1px solid var(--foreground);
+}
+
+.key-leads > :first-child {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.key-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: var(--key-pad) 0;
+  border-top: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+.key-rows {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The title is the link, ink and underlined as every link off the bar: a 24 px target below 1024,
+   a line of text from 1024, as the title block's links are. */
+.key-rows a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 24px;
+  font-size: var(--key-title);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+
+@media (width >= 64rem) {
+  .key-rows a {
+    min-height: 0;
+  }
+}
+
+@media (hover: hover) {
+  .key-rows a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* The silhouette: its lines keep their weight at every size, ink for the path and the system's own
+   parts, graphite for what it connects to and what comes in and goes out, pencil for the hatch. It
+   lies across the title's line and takes none of its height. */
+.key-rows svg {
+  grid-row: 1;
+  grid-column: 2;
+  width: var(--key-sil);
+  height: auto;
+  margin-block: -4px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+}
+
+.key-rows path {
+  vector-effect: non-scaling-stroke;
+}
+
+.key-rows .key-path {
+  stroke-width: 1.5px;
+}
+
+.key-rows [data-kind="hatched"],
+.key-rows [data-kind="outlined"] {
+  stroke: var(--muted);
+  stroke-width: 1px;
+}
+
+.key-rows .key-hatch {
+  stroke: var(--pencil);
+  stroke-width: 1px;
+}
+
+.key-callout {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  color: var(--muted);
+}
+
+.key-value {
+  color: var(--foreground);
+  font-family: var(--font-sofia-cond), sans-serif;
+  font-size: var(--key-value);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+@media (width >= 64rem) {
+  .key-plan {
+    --key-title: 0.8125rem;
+    --key-value: 1.0625rem;
+    --key-sil: 64px;
+    --key-pad: 4px;
+    /* The drawing's width, which sets the DWL lettering's place: the band's from 1024 to 1279
+       from 960 px tall and in print (the drawing's width rules below are the screen's). */
+    --key-draw: calc(100% - 2px);
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: start;
+    min-width: 0;
+    margin: 14px 29px 16px calc(1px + var(--key-draw) * 0.66151 + 54px);
+    padding: 2px 0 0 2px;
+  }
+
+  .key-head {
+    display: none;
+  }
+}
+
+/* From 1280 the drawing takes the window's height, or the band's width (--plan-fit, "The sheet on a
+   laptop window"). */
+@media (width >= 80rem) {
+  .key-plan {
+    --key-title: 0.875rem;
+    --key-value: 1.25rem;
+    --key-sil: 80px;
+    --key-draw: min(100% - 2px, var(--plan-fit));
+  }
+}
+
+@media (width >= 90rem) {
+  .key-plan {
+    --key-title: 0.9375rem;
+    --key-value: 1.4375rem;
+    --key-sil: 88px;
+  }
+}
+
+/* 1024 to 1279 under 960 px tall: the drawing as "The sheet on a tablet window" sets it, in main's
+   box. */
+@media screen and (64rem <= width < 80rem) and (height < 60rem) {
+  .key-plan {
+    --key-draw: min(
+      calc(100% - 2px),
+      var(--plan-fit),
+      max(var(--plan-floor-w), (100% - 54px - 18rem) / 0.91567)
+    );
+  }
+}
+
+/* Where the corner is wide enough (short laptop windows, where the drawing gives up its width),
+   the rows run in two columns of at least 260 px, down the first, then the second. Never three:
+   the titles wrap and the links leave the window (the contract's sweep). */
+@media (width >= 64rem) {
+  .key-rows {
+    columns: 2 260px;
+    column-gap: 24px;
+  }
+}
+
+/* A2, where the drawing leaves room for it: the head line, its "Key plan" on the Profile caption's
+   line (66 of the drawing's 476 units down, centred there: 0.046877 of its width), and 7 px rows. */
+@media (width >= 80rem) and (height >= 53.125rem) {
+  .key-plan {
+    --key-pad: 7px;
+    margin-top: calc(var(--key-draw) * 0.046877 - 0.40625rem - 2px);
+  }
+
+  .key-head {
+    display: flex;
+  }
+}
+
+/* 1024 to 1279 under 720 px tall: the particulars stand beside the drawing, and the key plan is a
+   strip row of the frame under the sheet, as the particulars were from 960 tall. */
+@media screen and (64rem <= width < 80rem) and (height < 45rem) {
+  .key-plan {
+    grid-row: 3;
+    margin: 0;
+    padding: 12px 24px 14px;
+    border-inline: 1px solid var(--foreground);
+    border-bottom: 1px solid var(--foreground);
+  }
+
+  .key-rows {
+    columns: 3 260px;
   }
 }
 
@@ -1907,16 +2118,9 @@ main:has(> [data-model]) {
     column-gap: clamp(12px, calc((100% - 280px) / 4), 18px);
   }
 
-  /* The particulars' term column fits its longest term ("Gateway", 48.7 px) rather than 60 px, so
-     the Leads phrase fits one line from 385 px wide (from 402 with whole-pixel glyphs). */
-  .particulars {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-  }
-
-  .particulars > div {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
+  /* 10 px after "Leads", as the particulars had it on a phone, so its phrase keeps one line from
+     about 385 px wide. */
+  .key-leads {
     column-gap: 10px;
   }
 }
@@ -4670,6 +4874,14 @@ a[data-replay]:not([data-ready]) {
   font-size: var(--step-display);
   font-weight: 700;
   line-height: 1.05;
+}
+
+/* A figure's "~" (components/value.tsx): Sofia Sans draws it nearly flat, so from 13 to 23 px
+   "~55%" reads as "-55%". A size larger in the same face it reads as a wave, on the same baseline;
+   it adds no height to the line. The owner's text is unchanged. */
+.approx {
+  font-size: 1.3em;
+  line-height: 0;
 }
 
 /*
