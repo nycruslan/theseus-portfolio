@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { plateName } from "@/components/plate";
 import { profile } from "@/content/profile";
 import { caseStudies } from "@/content/work";
 import { type Callout, keyPlan, SILHOUETTE } from "@/lib/key-plan";
@@ -36,6 +38,9 @@ export function KeyPlan() {
               viewBox={`0 ${-SILHOUETTE.height / 2} ${SILHOUETTE.width} ${SILHOUETTE.height}`}
               aria-hidden="true"
               focusable="false"
+              // The name it shares with its plate, for the move to it (app/globals.css, "The plate
+              // opens").
+              style={{ "--plate": plateName(study) } as CSSProperties}
             >
               <path className="key-path" d={silhouette.path} />
               {silhouette.hatch ? (

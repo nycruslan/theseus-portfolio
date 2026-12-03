@@ -1596,14 +1596,15 @@ main:has(> [data-model]) {
 /*
  * The sheet on a tablet window (.crew/sprint/45/placement.md, Iris's call 1): from 1024 to 1279 px
  * under 960 px tall, Wa's short regime reaches down, so the name, the role, the bio's lead, the
- * contact links and the particulars are in the first window, 1024 x 640 among them. The drawing
+ * contact links and his figures are in the first window, 1024 x 640 among them. The drawing
  * gives way from the frame's left and, under 720 tall, the particulars stand beside it at the
  * band's foot; from 720 the key plan takes the corner instead ("The key plan"). The drawing is the
  * height the window leaves above the title block, or the width that leaves the particulars an
  * 18rem column beside its rightmost line, whichever is less, and never under Wa's 240 px floor; at
  * 1024 the two meet the floor by construction. The contact row follows the bio. From 960 tall
- * today's sheet holds everything, so it stays: the drawing the band's width. A tablet holds its
- * svh, so only a resize crosses the switch. Screen only: print keeps the band's width.
+ * the sheet holds everything, and the drawing narrows only as far as the key plan's corner needs
+ * ("The key plan", which sets that width for print too). A tablet holds its svh, so only a resize
+ * crosses the switch. Screen only.
  *
  * --sheet-foot is the bar (72), the title block down to its contact links (320 px at 1024 to 331
  * at 1247, a four-line bio and two link rows), and 8 px of film: 25rem at 1024, rising to 412.75
@@ -1856,10 +1857,12 @@ main:has(> [data-model]) {
   stroke-width: 1px;
 }
 
-/* Chromium leaves an SVG element's own `color` unforced, so every line names the system's. */
+/* Chromium leaves an SVG element's own `color` unforced, so every line names the system's: the
+   path's selector outranks the kinds' and the hatch's above (0,2,2 against 0,2,0), or those lines
+   keep graphite and pencil (Lens, sprint 88). */
 @media (forced-colors: active) {
   .key-rows svg,
-  .key-rows svg path {
+  .key-plan .key-rows svg path {
     color: CanvasText;
   }
 }
@@ -2036,6 +2039,80 @@ main:has(> [data-model]) {
   .rev-key > .crew-key-who {
     display: block;
   }
+}
+
+/*
+ * The plate opens (.crew/sprint/89/contract.md, G17 to G21; .crew/sprint/89/spike-pixel.md): a
+ * press on a key plan title is a document navigation, and the pressed system's silhouette grows
+ * into its case study's plate, the same drawing opened to size, with no script on /: a
+ * cross-document view transition, opted into only where motion is welcome. The silhouette and the
+ * plate's elevation share a name per system (--plate, set on each from the slug), so on / every
+ * name is unique and on a case study only its plate carries one. The plate takes its name only
+ * where its elevation runs across, as the silhouette does: a riser (below about 1090 px) has no
+ * pair, and the press is a plain navigation.
+ *
+ * Everything else cuts, as every navigation did before: the page itself, a drawing whose pair isn't
+ * on the other page, and Back to /, whose reverse would fly to the silhouette wherever / restores
+ * its scroll, off the window after a press lower down. Calm and Off are kept on the device alone,
+ * so the case study skips the move itself (app/work/[slug]/page.tsx); reduced motion never opts in.
+ *
+ * The move is 500 ms, slow to lift and long to settle. The silhouette's capture is its own 88 px
+ * and blurs as it grows, so it hands over to the plate's, which only ever shrinks, in the first
+ * 80 ms, while the drawing is under twice its size. Both keep the group's width and their tops
+ * (the browser's default), which lays the two paths within a few px of each other there; fitting
+ * the aspect would centre them, and a plate's path runs at 0.49 to 0.72 of its height.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+.key-rows svg {
+  view-transition-name: var(--plate);
+  view-transition-class: plate;
+}
+
+/* A press on a Case studies row, far below the key plan, is a plain navigation: the silhouette
+   would fly in from off the window. The row's link is hovered by the pointer that pressed it, or
+   focused by the key that did. :where() keeps the selector at the name's own weight, and its
+   place after it decides. */
+:where(:root:has(.entry-link:is(:hover, :focus))) .key-rows svg {
+  view-transition-name: none;
+}
+
+@container plate (width >= 63em) {
+  .plate[data-plate="sheet"] .plate-elev {
+    view-transition-name: var(--plate);
+    view-transition-class: plate;
+  }
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-new(.plate):only-child,
+:root:has([data-key-plan])::view-transition-group(.plate),
+:root:has([data-key-plan])::view-transition-new(.plate) {
+  animation: none;
+}
+
+::view-transition-old(.plate):only-child,
+:root:has([data-key-plan])::view-transition-old(.plate) {
+  display: none;
+}
+
+::view-transition-group(.plate) {
+  animation-duration: 500ms;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+}
+
+/* On the film, as a sheet passes over the page: bare lines would tangle with the text they cross. */
+::view-transition-old(.plate),
+::view-transition-new(.plate) {
+  background: var(--background);
+  animation-duration: 80ms;
+  animation-timing-function: linear;
 }
 
 /*

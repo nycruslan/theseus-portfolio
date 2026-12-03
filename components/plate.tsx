@@ -20,6 +20,14 @@ import {
  */
 type Size = "sheet" | "row";
 
+/** The sheet's id: its case study's first frame waits for it to be parsed, so the move's capture
+ * has the drawing (app/work/[slug]/page.tsx). */
+export const SHEET_ID = "plate";
+
+/** The view transition name the sheet's elevation shares with its silhouette on / (app/globals.css,
+ * "The plate opens"), one per system. */
+export const plateName = (study: CaseStudy) => `plate-${study.slug}`;
+
 /** Iris's call 3, as she revised it on Ga's PR: the same words on every plate, the figure's
  * accessible name, one line on a phone. */
 const CAPTION = "Drawn from the case study's own words. Not to scale.";
@@ -390,11 +398,22 @@ export function Plate({ study, size }: { study: CaseStudy; size: Size }) {
   const detail = <Detail figures={details} size={size} />;
 
   return (
-    <figure className="plate" data-plate={size}>
+    <figure
+      className="plate"
+      data-plate={size}
+      id={size === "sheet" ? SHEET_ID : undefined}
+    >
       <div
         className="plate-elev"
         data-stacked={tiers > 1 ? "" : undefined}
-        style={{ "--n": count, "--tiers": tiers } as CSSProperties}
+        style={
+          {
+            "--n": count,
+            "--tiers": tiers,
+            // Named on the sheet alone: / names its silhouettes (components/key-plan.tsx).
+            "--plate": size === "sheet" ? plateName(study) : undefined,
+          } as CSSProperties
+        }
       >
         <div className="plate-letters" aria-hidden="true">
           {/* The letters are the stylesheet's counter, so no word sits in aria-hidden. */}
