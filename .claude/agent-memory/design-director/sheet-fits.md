@@ -39,3 +39,7 @@ points to. Correct or delete an entry when a newer approved call supersedes it.
 - Phones (Wb, my call, reviewed ship 7.8, not yet owner-reviewed): Read as page and the control stay one row hanging from the bar's rule at the band's head; the narrow drawing gives way below from `svh` to a 224 × 149 px floor and meets its title block directly (sprint 44; `sheet-fits.md`).
 - A phone fit reserves the tallest combination of near-wraps across engines, never one engine's wrap: the bio and Leads wrap at different widths in Chromium 153 and 156 (sprint 44; `sheet-fits.md`).
 - Measure fits in the renderer CI pins, launched through `@playwright/test`: my Wb numbers came from Chromium 153 twice and missed CI by 10 px at 393 × 659 (sprint 44; `recipes.md`).
+
+## Moved from MEMORY.md (sprint 88)
+
+- `/`'s count line runs full in every state at some width (room about 0 px at 651, 768, 892, 1203 and 1408), and at rest the block fills its row from about 1380 × 900, so anything added to that line moves the contact links somewhere: measure an addition at its worst width and face, not the window set (sprint 57, `.crew/sprint/57/door-iris.md`; `sheet-fits.md`). With "Original" keyed only when drawn, the door fits: no pin's contact bottom lower than today's lowest state, judged against the lowest state at that width, since the states already differ by up to 14 px (sprint 60, `.crew/sprint/60/fit.md`).

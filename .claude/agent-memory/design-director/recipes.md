@@ -38,3 +38,14 @@ entry when the toolchain changes.
 - A share card is seen at 0.3 to 0.46 of its 1200 px (phone feeds about 360 px wide, X and LinkedIn 506 to 552), so judge and size it there: 22 px text lands under 7 px on a phone, and the page's 0.9 to 1.6 px lines go grey beside a bold headline, so card lines run about 1.5x the page's (sprint 54 review).
 - Satori honours `textWrap: "balance"` (a binary search that keeps the line count): give every multi-line card headline it; on the 52 step cards it cleared all 9 widows and added no line (sprint 54 review).
 - Prototype a route's card with no build: load its `opengraph-image.tsx` through jiti (`node_modules/.pnpm/jiti@*/node_modules/jiti/lib/jiti.mjs`, alias `@/` to the copy, jsx automatic, cwd the copy) and call the default export with `{ params: Promise.resolve({ n }) }`; it matched the PR's PNGs byte for byte. (sprint 54 review).
+
+## Canvases and cards (moved from MEMORY.md, sprint 88)
+
+- Canvas mocks use real renders of `lib/half-model.ts`, axe-checked in a stub before publishing (sprint 17; recipe in `recipes.md`).
+- Share cards: judge them at 0.3 to 0.46 of 1200 px, lines about 1.5x the page's, `textWrap: "balance"` on every multi-line headline; the prototype recipe is in `recipes.md`, "Share cards" (sprint 54).
+- A canvas artboard's `<sc-for>` inside `<tbody>` or `<svg>` is moved out by the HTML parser and renders nothing: use div grids with ARIA roles and HTML labels over the SVG; my stub of the canvas runtime catches it before publishing (sprint 62; recipe in `recipes.md`).
+- Check a canvas against my own bans before placement: sprint 62's canvas boxed the window sizes, which on this site reads as a plank; Ta's windows are plain ink links, the shown one bold (sprint 63).
+
+## Live state (moved from MEMORY.md, sprint 88)
+
+- Judge a live panel on the real cache and the real feed: production served `/crew`'s build page after a quiet spell and a poll at hydration swapped the panel (CLS 0.12 at 1440), and the real feed moved the now line 23 px, which fixtures never show (sprint 35). A stale ISR copy of `/` can serve the no-feed state mid-run, so check the served state in every prototype measurement (sprint 57), or reset whatever is served to the default block and build each state from it: production went from replay to live within minutes (sprint 60; `recipes.md`).
