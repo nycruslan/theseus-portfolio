@@ -2977,17 +2977,6 @@ main:has(> [data-model]) {
   text-underline-offset: 6px;
 }
 
-/* A short phone (under 640 px tall): the hand-off takes B2.9's 24 px target, as from 1024, not
-   44. Where the newest record is a chapter step (/log/89, merge count 88), its chapter line, the
-   hand-off and the goal share the first screen, and 44 set the goal 0.17 px under 320 x 568's fold
-   (T37; sprint 89's fix round 1). 24 starts it at 548. Its 20 px are the row's own, so nothing
-   else on the record moves. */
-@media screen and (width < 64rem) and (height < 40rem) {
-  .record-hand-off a {
-    min-height: 24px;
-  }
-}
-
 .step-arrow {
   display: inline-block;
 }
@@ -3134,6 +3123,20 @@ main:has(> [data-model]) {
 
   .log-open:has(.log-head :is(.log-question, .log-chapter)) .record {
     margin-top: 16px;
+  }
+}
+
+/* The newest record on a short phone, where it is a chapter step (or the question's): the chapter
+   line, the record's number, the 44 px hand-off (H6's height) and the goal share the first screen,
+   and at 320 x 568 the goal began 0.17 px under the fold (/log/89, merge count 88; T37, sprint 89's
+   fix round 1). The record stands 6 px under the chapter line, not 16, and its number 12 px inside
+   its top rule, not 16, so the goal starts at 554 and /log/111 lands the same. Under 640 px tall
+   only; 360 x 640 and every taller window keep the record as it is. */
+@media screen and (20rem <= width < 48rem) and (height < 40rem) {
+  .log-open:has(.log-head :is(.log-question, .log-chapter))
+    .record:has(> .record-hand-off) {
+    margin-top: 6px;
+    padding-top: 12px;
   }
 }
 
