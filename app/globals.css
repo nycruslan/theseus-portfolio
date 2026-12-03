@@ -2049,7 +2049,8 @@ main:has(> [data-model]) {
  * plate's elevation share a name per system (--plate, set on each from the slug), so on / every
  * name is unique and on a case study only its plate carries one. The plate takes its name only
  * where its elevation runs across, as the silhouette does: a riser (below about 1090 px) has no
- * pair, and the press is a plain navigation.
+ * pair, and the press is a plain navigation; and where the window is at least 48rem tall, so the
+ * drawing's path lands in view (.crew/sprint/89/review-iris.md, change 2).
  *
  * Everything else cuts, as every navigation did before: the page itself, a drawing whose pair isn't
  * on the other page, and Back to /, whose reverse would fly to the silhouette wherever / restores
@@ -2081,10 +2082,12 @@ main:has(> [data-model]) {
   view-transition-name: none;
 }
 
-@container plate (width >= 63em) {
-  .plate[data-plate="sheet"] .plate-elev {
-    view-transition-name: var(--plate);
-    view-transition-class: plate;
+@media (height >= 48rem) {
+  @container plate (width >= 63em) {
+    .plate[data-plate="sheet"] .plate-elev {
+      view-transition-name: var(--plate);
+      view-transition-class: plate;
+    }
   }
 }
 
@@ -6390,6 +6393,41 @@ a[data-replay]:not([data-ready]) {
   .doc-head {
     padding-top: 28px;
     padding-bottom: 44px;
+  }
+}
+
+/*
+ * The case study's head from 1024 (.crew/sprint/89/review-iris.md, the fold): its figures stand
+ * in the head's right third, beside the title and the lead, where the row's third figure stood,
+ * so the plate rises by the figures' row and the drawing a key-plan press opens lands with its
+ * path in the first screen from 768 px tall. The rows are the back link, the title and the lead;
+ * the figures span the last two, and the lead's 1fr row takes any height they add, so the title
+ * and the lead keep their spacing. The DOM order is unchanged, so Tab and reading order are.
+ * Screen only: print keeps the row. /evals's head is main's child and keeps its row.
+ */
+@media screen and (width >= 64rem) {
+  article > .doc-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc((100% - 48px) / 3);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 24px;
+  }
+
+  article > .doc-head > * {
+    grid-column: 1;
+  }
+
+  /* A grid item stretches: the link would take the column's width as its target and ring. */
+  article > .doc-head > .doc-back {
+    justify-self: start;
+  }
+
+  article > .doc-head > .doc-results {
+    grid-template-columns: 1fr;
+    grid-row: 2 / 4;
+    grid-column: 2;
+    align-self: start;
+    margin-top: 0;
   }
 }
 
