@@ -44,6 +44,8 @@ makes stale.
 - **When `lens` or `gate` doesn't start, the sprint holds unmerged** (sprint 72): on 2026-11-16
   every `pull_request_target` run ended in `startup_failure` for five hours while CI passed. Put it
   on Owner chores; the next run removes and re-adds `review` once, which started them again.
+  Editing the PR's body right after a push does the same: the edit's `lens` run skips and cancels
+  the push's (sprint 87, c5677a9). Edit the body before pushing, or re-add `review` after.
 - **A sweep that finds nothing still ships, notes only** (sprint 84): its decisions name what
   was read so the next sweep doesn't repeat it, and the PR carries the pre-flight's merge record.
   Read so far: layout at every font, links, merge times (82), the live feed (83), the agent
