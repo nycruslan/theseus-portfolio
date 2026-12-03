@@ -47,7 +47,7 @@ at 7.8 (originality 7.5).
 Her proposal's canvas rule said "the milestone is then Ua alone", but she wrote it before the sea
 split into two states. Its own pre-Uc rule already names "Ub's sea drawn in plan" as the end state
 when the fold fails. I read the rules together, as Iris does:
-- the fold (Uc's shader) is cut;
+- the fold (the proposal's Uc, its shader) is cut;
 - Ua and Ub are built.
 
 The wake in plan passed on its own, with no shader. So cutting it would drop the part that scored
@@ -60,5 +60,15 @@ cut if it reads as decoration.
 The after-Ua stop rule still holds: Ua must beat production at 390, 1024, 1366 × 625 and 1440. A
 contact link leaving a pinned first window reverts the first screen.
 
-The 3D gets smaller: about 810 px to about 565 px wide at 1440. That is the owner's to switch if they
+The ship gets smaller at 1440: the profile from about 810 px to about 565 px wide, and the 3D hull
+that settles over it from about 695 px to about 485 px (`direction-iris.md`, Risks). That is the owner's to switch if they
 disagree, through the Owner's pick (B, or keep today's layout), since the choice can be undone.
+
+## 3. The letters, after the cut (Atlas, on Lens's nit)
+
+The proposal and `direction-iris.md` letter the fold Uc and the inking Ud. With the fold cut, the
+plan and the roadmap letter the inking and the demo Uc. Where an earlier note says "Uc is cut", it
+means the fold, and the inking stays planned as `plan.md`'s Uc.
+
+Whether the wake's five newest sprint numbers link to `/log/<n>` (`plan.md`) or the strokes carry no
+links (`direction-iris.md`) is Ub's contract to settle, with Iris.

@@ -49,6 +49,8 @@ Each sprint is one PR, and the site stays whole after each.
     lettered with its dates and "none merged".
   - One stroke per merged sprint, at its merge time.
   - The five newest sprints' numbers are lettered and link to `/log/<n>`, with 24 px targets (B2.9).
+    `direction-iris.md` draws the strokes without links; Ub's contract settles it with Iris
+    (`decisions.md` 3).
   - A caption says what a crest and a stroke are.
   - On phones it's the strip's version: no dates, one caption.
 - **Sources:** the merge records `/log`'s dates figure reads, plus the live layer's newest merge

@@ -8,10 +8,26 @@
   "fixRounds": 0,
   "minutes": 80,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 279291, "minutes": 11 },
-    { "role": "design-director", "model": "opus", "tokens": 670871, "minutes": 61 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 279291,
+      "minutes": 11
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 670871,
+      "minutes": 61
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 387669,
+    "important": 0,
+    "actedOn": 3,
+    "nits": 3
+  },
   "wentWrong": [
     {
       "what": "The designer's stop rule was written before the sea split into two states, so it read two ways",
@@ -20,9 +36,25 @@
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Probe", "what": "Ua: run the unedited suite against a bare version, then write U1 to U8 as failing tests (first-contract.md)" },
-    { "who": "Forge", "what": "Ua: the first screen recomposed as sky, band and foot, the table to the second screen" },
-    { "who": "Iris", "what": "Ua: read the build at 390, 1024, 1366 x 625 and 1440 for U8, the revert rule" },
-    { "who": "Pixel", "what": "Ua: the loft registered on the strip at about 565 px wide at 1440" }
+    {
+      "who": "Probe",
+      "what": "Ua: run the unedited suite against a bare version, then write U1 to U8 as failing tests (first-contract.md)"
+    },
+    {
+      "who": "Forge",
+      "what": "Ua: the first screen recomposed as sky, band and foot, the table to the second screen"
+    },
+    {
+      "who": "Iris",
+      "what": "Ua: read the build at 390, 1024, 1366 x 625 and 1440 for U8, the revert rule"
+    },
+    {
+      "who": "Pixel",
+      "what": "Ua: the loft registered on the strip at about 565 px wide at 1440"
+    },
+    {
+      "who": "Quill",
+      "what": "Ub's contract: settle whether the wake's newest sprint numbers link to the Log, with Iris"
+    }
   ]
 }

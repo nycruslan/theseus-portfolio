@@ -47,7 +47,8 @@ No product code, owner path or `content/` change.
   new one.
 - The windows the specs pin that the canvas didn't draw (1024 × 768, 1536 × 715 and others) are
   for Ua's sweep to measure.
-- The 3D gets smaller: about 810 px to about 565 px wide at 1440. If you'd rather keep the ship
+- The ship gets smaller at 1440: the profile from about 810 to 565 px wide, and the 3D hull from
+  about 695 to 485 px. If you'd rather keep the ship
   large, pick B or today's layout above.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
