@@ -32,7 +32,7 @@ sprint 86, with G3's height budgets that Iris moved before the build.
 | G5 every font | pass (nine window and font contexts) |
 | G6 axe, forced colours, print, still | pass |
 | G7 budgets | pass: LCP is text (372 ms at 1440, 260 ms at 390, 4x CPU), CLS 0, `/work/hybrid-rag` script = the 404's |
-| G8 better than the boxes | Iris's verdict on the preview (below) |
+| G8 better than the boxes | better at 390, 1024 and 1440; Iris's ship, 8.1 against the boxes' 5.2 (`decisions.md` 1) |
 
 Forge's runs: plates, one-site and facts specs on the final build, 35 passed; the kept checks on
 the previous build, 118 passed. `pnpm verify` passes on the integrated head. CI runs the whole
@@ -50,6 +50,9 @@ suite.
 
 ### Decisions
 
+- **G8 (Iris): ship, 8.1.** Better than production at every window, and every hard gate
+  passes, so the stop rule doesn't fire. She judged a local build of the same commit, since the
+  proxy refused the preview (`decisions.md` 1).
 - **Iris moved G3's budgets before the build,** from +600 and +900 to +1,150 and +1,750. Today's
   boxes alone cost +634 and +1,735 in those rows (`calls-iris.md`).
 - **Iris's calls and four early looks** are in `calls-iris.md`:
