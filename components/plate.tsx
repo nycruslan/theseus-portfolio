@@ -403,7 +403,10 @@ export function Plate({ study, size }: { study: CaseStudy; size: Size }) {
         <div className="plate-letters" aria-hidden="true">
           {/* The letters are the stylesheet's counter, so no word sits in aria-hidden. */}
           {stages.map((stage) => (
-            <span key={stage.letter} />
+            <span
+              key={stage.letter}
+              className={stage.valve ? "plate-letter-valve" : undefined}
+            />
           ))}
         </div>
         <svg className="plate-grid" aria-hidden="true">

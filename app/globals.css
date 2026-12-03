@@ -1636,10 +1636,20 @@ main:has(> [data-model]) {
     margin-top: 0;
   }
 
+  /* The drawing's width as above, in main's box, for the key plan's place ("The key plan"). */
+  .key-plan {
+    --key-draw: min(
+      calc(100% - 2px),
+      var(--plan-fit),
+      max(var(--plan-floor-w), (100% - 54px - 18rem) / 0.91567)
+    );
+  }
+
   /* Right edge on the title block's text; left edge on its text edge (column 1 is 4/7 of the
      frame, or what the title block's 27.5rem leaves), or 24 px clear of the drawing's rightmost
-     line, whichever is further right. Filled with the film, as the key plan is in the corner, since
-     it lies on the model's layer ("The key plan" says why). The fill reaches 2 px left of the rows, the
+     line, whichever is further right. Filled with the film, as the key plan is in the corner,
+     since it lies on the model's layer ("The key plan" says why). The fill reaches 2 px left of
+     the rows, the
      margin giving them back: Chromium keeps LCD text in that layer only where each glyph's rect
      lies inside the fill, and it snaps a fill's edge to the nearest pixel but a glyph's rect
      outward, so wherever the left edge fell half a pixel or more past a whole one (699.98 at
@@ -1839,9 +1849,6 @@ main:has(> [data-model]) {
     --key-value: 1.0625rem;
     --key-sil: 64px;
     --key-pad: 4px;
-    /* The drawing's width, which sets the DWL lettering's place: the band's from 1024 to 1279
-       from 960 px tall and in print (the drawing's width rules below are the screen's). */
-    --key-draw: calc(100% - 2px);
     grid-column: 1 / -1;
     grid-row: 1;
     align-self: start;
@@ -1855,8 +1862,18 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1280 the drawing takes the window's height, or the band's width (--plan-fit, "The sheet on a
-   laptop window"). */
+/* --key-draw is the drawing's width, which sets the DWL lettering's place, in main's box: from 1024
+   to 1279, the band's from 960 px tall and in print, as this rule says, or as "The sheet on a
+   tablet window" sets it under 960 tall (in that rule); from 1280, the window's height or the
+   band's width (--plan-fit, "The sheet on a laptop window"). Each query is a fit the trials name
+   by its text (lib/trials-fits.ts), so it opens once in this file. */
+@media (64rem <= width < 80rem) and (height >= 60rem),
+  print and (64rem <= width < 80rem) {
+  .key-plan {
+    --key-draw: calc(100% - 2px);
+  }
+}
+
 @media (width >= 80rem) {
   .key-plan {
     --key-title: 0.875rem;
@@ -1871,18 +1888,6 @@ main:has(> [data-model]) {
     --key-title: 0.9375rem;
     --key-value: 1.4375rem;
     --key-sil: 88px;
-  }
-}
-
-/* 1024 to 1279 under 960 px tall: the drawing as "The sheet on a tablet window" sets it, in main's
-   box. */
-@media screen and (64rem <= width < 80rem) and (height < 60rem) {
-  .key-plan {
-    --key-draw: min(
-      calc(100% - 2px),
-      var(--plan-fit),
-      max(var(--plan-floor-w), (100% - 54px - 18rem) / 0.91567)
-    );
   }
 }
 
@@ -4994,8 +4999,8 @@ a[data-replay]:not([data-ready]) {
 
 /* The elevation, down: the grid letters, the stages, the figures' text, then a gutter per tier
    of brackets (empty gutters take no width). Four rows a stage: two for figures' text set above
-   it when the plate is too narrow to set it beside, the stage, then its notes; a last row for a
-   note on no stage. */
+   it when the plate is too narrow to set it beside, the stage, then its notes. A note on no stage
+   goes in the title block's Note, not here. */
 .plate-elev {
   position: relative;
   display: grid;
@@ -5039,6 +5044,12 @@ a[data-replay]:not([data-ready]) {
 
 .plate-letters > :first-child {
   margin-top: 4px;
+}
+
+/* A checkpoint's stage stands 14 px lower for its valve (`.flow-stage[data-valve]`), so its letter
+   does too. Across, the letters' own row sets every margin. */
+.plate-letters > .plate-letter-valve {
+  margin-top: calc(var(--gap-v) + 18px);
 }
 
 .plate-letters > ::before {
@@ -5349,7 +5360,7 @@ a[data-replay]:not([data-ready]) {
 }
 
 /* The notes (the case study's plate): the Key decisions' leads. Down, each stage's sit under its
-   parts, right of the path; a lead noted on no stage is set last. */
+   parts, right of the path; a lead noted on no stage goes in the title block's Note. */
 .plate-notes {
   display: grid;
   row-gap: 4px;
@@ -5514,21 +5525,22 @@ a[data-replay]:not([data-ready]) {
   content: "";
 }
 
-[data-key="path"]::before {
+/* Scoped to the plate's Key: `data-key` is also the plank legend's hook (components/plank-key.tsx). */
+.plate-key [data-key="path"]::before {
   border-top: 3px solid;
 }
 
-[data-key="cut"]::before {
+.plate-key [data-key="cut"]::before {
   border-top: 3px dashed;
 }
 
-[data-key="hatched"]::before,
-[data-key="outlined"]::before {
+.plate-key [data-key="hatched"]::before,
+.plate-key [data-key="outlined"]::before {
   height: 14px;
   border: 1px solid var(--muted);
 }
 
-[data-key="hatched"]::before {
+.plate-key [data-key="hatched"]::before {
   background: repeating-linear-gradient(
     45deg,
     var(--pencil) 0 1px,
@@ -6060,7 +6072,7 @@ a[data-replay]:not([data-ready]) {
     background: Canvas;
   }
 
-  [data-key="hatched"]::before {
+  .plate-key [data-key="hatched"]::before {
     forced-color-adjust: none;
     border-color: CanvasText;
     background: repeating-linear-gradient(
