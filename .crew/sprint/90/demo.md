@@ -103,5 +103,50 @@ tilde in every screenshot).
 
 ## The card and `/read` (on Gd's build)
 
-To run on Gd's build: the share card (P15's), read as a link pasted into a message, and `/read` at
-the same four windows, with the same three questions.
+Read on fe2547d (`sprint/90-drawing-shared`) from the build's renders in the scratchpad
+(`/tmp/claude-0/-home-user-theseus-portfolio/2e8cef21-626c-521d-8ad7-3c47691e4fa7/scratchpad/`):
+`card-final.png` (1200 × 630), `card-final-600.png`, `read-final-screen-{320,390,1440}.png`,
+`read-final-print-794.png` and the A4 `read-final-print.pdf` (4 pages, which I rendered to
+`quill-pdf/p-1.png` to `p-4.png`). These are the crew's renders in Playwright's Chromium, not a
+real messenger's preview or a printer.
+
+- **The card, pasted in a message.** It's all platform, with no ship. "Ruslan Shulga" is set large
+  on the left, then "VP Engineering at JPMorgan Chase." and "Leads a team of 7 across AI research,
+  backend and platform". The five systems are on the right, each with its silhouette and figures as
+  `/` sets them. At 600 px wide, a common preview size, the names and figures still read, but the
+  labels drop to about 10 px. The card's own words never say "AI Platform": the role line is the
+  bio's first sentence. The preview's title under it does ("Ruslan Shulga — VP Engineering, AI
+  Platform", `lib/metadata.ts`). This is the milestone's strongest frame: in one glance it says who
+  he is, what he built and at what scale.
+- **`/read`, on screen and on paper.** Case studies now gives each system its name, its figures in
+  the figure face, and its silhouette on the right, above the unchanged prose. Nothing wraps badly
+  at 320. The prose's figures are also on page 1, in the JPMorgan role's summary, so paper names
+  the systems with their figures before Case studies does. In the A4 PDF, Case studies starts on
+  page 2 and breaks after the gateway. Multimodal document pipelines carries over alone to the top
+  of page 3, leaving about a fifth of page 2 blank. The silhouettes print at about 21 mm wide, small
+  but crisp.
+
+| The three questions | The card | `/read` |
+|---|---|---|
+| A system named before the ship? | **Yes.** There's no ship, and the five systems take the right half beside the name. | **Yes.** No ship. On paper, the Work summary names them with figures on page 1. |
+| Figures readable without a table? | **Yes** at 1200 and 600 for values, with labels at about 10 px at 600. | **Yes**, on screen at all three widths and in print. |
+| A system to its facts in one press? | **No, by design.** The card is one link to `/`, so it's two presses. | **Yes on screen**, since each title links to its case study. **No on paper**, which prints no addresses but the page's own. |
+
+## The milestone's verdict
+
+**"The platform, drawn" delivers its outcome for the hiring executive on a desktop and in a shared
+link, and only half of it on a phone.** The ROADMAP's outcome holds in substance: his five systems
+and his figures, quoted word for word, sit in `/`'s first screen beside the ship at 1440 × 900 and
+1366 × 625, each opens its case study in one press, and the card carries all of it. Before the
+milestone, those figures were 13 px rows read last. Two parts of the promise fall short, and I'd
+say so plainly rather than tick them:
+
+- **"Sees the platform as a drawing".** In the first screen it's an index with 88 px glyphs. The
+  drawings that earn the word are the plates, one press or two screens away. The ship is still the
+  only thing on `/` an executive would remember as drawn.
+- **Phones.** At 390 × 664 one system is in view, and at 320 × 568 none. The phone first screen
+  still leads with the crew's ship and its 2 s loft.
+
+Neither is a defect, and nothing published is false, so the milestone closes with sprint 90. The
+next plan should start from these two gaps rather than polish them away: the phone's first screen
+for his facts, and a key plan an executive reads as a drawing.
