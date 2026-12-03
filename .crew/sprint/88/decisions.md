@@ -15,7 +15,8 @@
 
 ## 2. Lens's review: ship, two nits for Gc (Atlas)
 
-Lens said ship on 0d9ea8f in one run (57 turns). Its two nits ride with Gc, which touches the key
+Lens said ship on 0d9ea8f (57 turns) and again on the fix round's ea06e58 (67 turns), adding a
+stale comment at `app/globals.css:1604` to the nits. They ride with Gc, which touches the key
 plan next:
 - In forced colours, the hatched and outlined silhouette lines and the hatch keep graphite and
   pencil, because `.key-rows [data-kind]` (0,2,0) outranks the forced rule (0,1,2) at

@@ -34,11 +34,11 @@
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 6958564,
+    "runs": 2,
+    "tokens": 16002883,
     "important": 0,
     "actedOn": 0,
-    "nits": 2
+    "nits": 3
   },
   "wentWrong": [
     {
@@ -58,7 +58,7 @@
   "followUps": [
     {
       "who": "Forge",
-      "what": "Lens's nits: forced colours on the hatched and outlined silhouette lines, and the strip's Tab order from 1024 to 1279 under 720 tall"
+      "what": "Lens's nits: forced colours on the hatched and outlined silhouette lines, the strip's Tab order from 1024 to 1279 under 720 tall, and the tablet sheet's stale comment at app/globals.css:1604"
     },
     {
       "who": "Forge",
