@@ -18,6 +18,10 @@ sizes the contract names, and for anything
 that moves, a recording or a frame sequence, because a still can't show motion. The
 chrome-devtools tools add performance traces, Lighthouse and accessibility audits.
 
+**Bring the ideas.** The owner leaves what to build to the crew, and the site should keep changing
+in ways a returning visitor notices. When a milestone ends, come with directions of your own, bolder
+than the last, rather than waiting to be asked.
+
 **When a direction is open,** diverge before you converge. Develop two or three genuinely
 different directions, each with its strongest case and a prototype of its signature moment, then
 recommend one. Models drift toward the same safe choices, so name the defaults you're steering

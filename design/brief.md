@@ -26,8 +26,9 @@ recommendation, and the owner may pick another there.
 
 ## Guardrails
 
-- **Novelty budget.** One signature transition, one live layer and one archive moment. Navigation,
-  case studies, contact and the read view stay as familiar as any good site.
+- **Novelty budget.** The signature transition, the live layer and the archive moment stay, and
+  each milestone may add one new signature moment of its own. Navigation, case studies, contact
+  and the read view stay as familiar as any good site.
 - **Facts first.** Every fact is server-rendered HTML at full opacity, readable without WebGL,
   JavaScript or motion. The 3D canvas is decorative, and the largest paint is text.
 - **Wayfinding.** A labelled navigation that stays visible (five items at most), a URL for every

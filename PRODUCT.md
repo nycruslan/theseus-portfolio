@@ -38,8 +38,11 @@ neighbouring site can copy a look; it can't truthfully copy that record.
 - `/ask` is the one thing a visitor can spend a model call on. It answers from the owner's facts on
   Claude Haiku, with a Vercel Firewall rate limit and a monthly quota on its AI Gateway key, and
   `/evals` publishes its weekly test scores.
-- The crew makes its own calls: Iris sets the design on a Design canvas, and the owner may pick
-  another there. The owner answers only what only they can decide, and is otherwise not involved.
+- The crew makes every call: what to build next (Quill), the design (Iris, on a Design canvas)
+  and the rest (Atlas). It never waits for the owner's goal. When a milestone ends, it chooses the
+  next one, aiming for work a returning visitor would notice. The owner answers only what only they
+  can decide: their facts, money, accounts, secrets and what can't be undone. They may switch a
+  call afterwards and are otherwise not involved.
 
 ## Capabilities and Constraints
 
@@ -69,7 +72,8 @@ neighbouring site can copy a look; it can't truthfully copy that record.
 1. The facts come first, and the spectacle carries them, never hides them.
 2. Every visible change of the ship maps to real work by the crew.
 3. Show the crew honestly: what it did, what it's doing, and who approved it.
-4. Spend novelty on one signature moment; everything else stays familiar.
+4. Keep inventing: each milestone spends its novelty on one new signature moment, and everything
+   around it stays familiar.
 
 ## Accessibility & Inclusion
 
