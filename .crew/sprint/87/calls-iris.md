@@ -255,3 +255,22 @@ it in Gb: the `.when` shows the company, as document-ai's row already does.
    - Across, a stage's notes stack under it, as on A1.
    - In the riser, they sit right of the path beside their stage, with no leader.
    - Forge's fallback, a notes row in content order, is acceptable only where notes would collide.
+
+## Early look (forge/87 at 8ab6e8c, `/work` across at 1440 and 1280): refinement 3 reversed
+
+Seen built, extents that span whole columns put their ticks in empty air, mid-gap: about 70 px beyond
+the parts on hybrid-rag, and ~8 runs to the plate's edge on ai-gateway.
+
+The replacement rule:
+- Each `li.flow-stage` shrinks to its parts, centred on its grid line.
+- An extent runs from stage X's li left edge to stage Y's li right edge, with 1 px graphite extension
+  lines down to the end stages' boxes.
+- G2 still holds by construction.
+
+The other five changes I sent Forge:
+1. Main-path arrowheads sit mid-segment.
+2. Rejoin junctions sit about 20 px after the parallel stack, and the valve is centred with air on
+   both sides.
+3. Stacked tiers set each label beside its value.
+4. One junction dot per bus.
+5. The Detail: "~55%" centred over the cut, end ticks on the whole bar, and "Detail" as its heading.
