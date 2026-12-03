@@ -223,3 +223,35 @@ column on the right, a two-column sheet; otherwise they go under. I review this 
 The row's `.when` still sets the first figure ("~55%", "~35%", "~8"), and the plate now dimensions
 the same figure about 300 px lower in the same row. The contract puts `.when` out of scope. I'd take
 it in Gb: the `.when` shows the company, as document-ai's row already does.
+
+## Forge's riser questions, answered mid-build
+
+1. **Parallel parts in the riser form a ladder** (Forge's call, accepted).
+   - The path comes down into a split rail. A rung with its arrowhead runs into each part, and rungs
+     run out to a join rail, which rejoins the path under the stage.
+   - Rails and rungs are at the path's weight, with junction dots where they leave and rejoin.
+   - Each rung is at least 24 px on `/` and 30 px on `/work`.
+   - The join rail runs just right of the stage's widest part, never out at the plate's edge.
+   - Only MCP's four parts change: two rows become four, about +60 px on `/`. That leaves about 66 px
+     of the +1,750 budget at 390, so keep the riser's stage gap at about 18 px on `/`.
+2. **The riser's dimension text.**
+   - At normal fonts, a column beside the brackets, capped at 40% of the plate.
+   - Under about 17rem (a phone with a 24-28 px default font), it is **not** vertical writing.
+     Instead, the text sits horizontally above its bracket's top end, right-aligned to the plate's
+     edge, and that stage moves down to make room.
+   - Two figures over one run stack their texts above it, the first on top on the outer bracket.
+   - Readers with large fonts are the ones rotated text fails, and the figures are the words that
+     matter most.
+3. **Notes, the Key decisions' leads verbatim, a leader to each one's stage.**
+
+   | Study | Notes |
+   |---|---|
+   | multi-agent-platform | as on A1: B, two on C, D |
+   | hybrid-rag | B "Per-domain index, not one big lake."; C "Re-ranker is small and aggressive."; "The eval harness is the artifact." last, with no leader, since nothing drawn is the harness |
+   | mcp-servers | B "Servers are libraries, not services." and "Schema is enforced at the boundary."; C "Observability is mandatory, not optional." |
+   | ai-gateway | all three on C, in its parts' order, with one leader to the stage |
+   | document-ai | C "Structured extraction, not summarization."; D "Multi-model pass on disagreement."; E "The human reviews the report, not the doc." |
+
+   - Across, a stage's notes stack under it, as on A1.
+   - In the riser, they sit right of the path beside their stage, with no leader.
+   - Forge's fallback, a notes row in content order, is acceptable only where notes would collide.
