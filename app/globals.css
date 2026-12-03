@@ -4697,9 +4697,9 @@ a[data-replay]:not([data-ready]) {
   /* The riser: the path's length between two stages, where it runs from the stages' left edge,
      and a rung's length from a rail to a part, either side. */
   --gap-v: 36px;
-  --path-x: 26px;
-  --rung: 40px;
-  --join: 20px;
+  --path-x: 20px;
+  --rung: 30px;
+  --join: 14px;
   --fork-pad: 10px;
   --hatch-pad-y: var(--pad-y);
   --cap-gap: 12px;
@@ -4788,7 +4788,7 @@ a[data-replay]:not([data-ready]) {
   grid-template-columns:
     calc(var(--bubble) + 10px) minmax(0, 1fr) fit-content(36%)
     repeat(3, auto);
-  grid-template-rows: repeat(calc(var(--n) * 4 + 1), auto);
+  grid-template-rows: repeat(calc(var(--n) * 4), auto);
   max-width: 34rem;
   anchor-scope: all;
 }
@@ -5068,7 +5068,7 @@ a[data-replay]:not([data-ready]) {
   font-family: var(--font-sofia-cond), sans-serif;
   font-size: var(--value);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
   color: var(--foreground);
 }
 
@@ -5122,7 +5122,8 @@ a[data-replay]:not([data-ready]) {
   }
 
   .plate-elev > .plate-dim,
-  .plate-elev > .plate-dim[data-tier="1"] {
+  .plate-elev > .plate-dim[data-tier="1"],
+  .plate-elev[data-stacked] > .plate-dim {
     align-self: end;
     justify-self: end;
     grid-row: calc(var(--x) * 4 + 1 + var(--t));
@@ -5144,7 +5145,7 @@ a[data-replay]:not([data-ready]) {
   display: grid;
   row-gap: 4px;
   grid-row: calc(var(--x) * 4 + 4);
-  grid-column: 2 / 4;
+  grid-column: 2;
   justify-self: start;
   padding: 8px 8px 0 calc(var(--path-x) + 16px);
   font-size: var(--step-sm);
@@ -5154,11 +5155,6 @@ a[data-replay]:not([data-ready]) {
 
 .plate-notes > li {
   background: var(--background);
-}
-
-.plate-notes[data-apart] {
-  grid-row: -2 / -1;
-  padding: 16px 0 0;
 }
 
 /* The Detail: its heading, then each figure drawn apart, its value over its drawing, then its
@@ -5270,7 +5266,7 @@ a[data-replay]:not([data-ready]) {
 
 .plate-key {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
   gap: 6px 16px;
 }
 
@@ -5330,6 +5326,7 @@ a[data-replay]:not([data-ready]) {
   }
 
   .plate[data-plate="row"] .plate-elev {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     max-width: none;
   }
 
@@ -5497,15 +5494,6 @@ a[data-replay]:not([data-ready]) {
     text-wrap: balance;
   }
 
-  .plate-notes[data-apart] {
-    grid-row: calc(4 + var(--tiers));
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 12px;
-    padding: 0;
-    text-align: start;
-  }
-
   .plate-detail {
     margin-top: 12px;
   }
@@ -5520,6 +5508,94 @@ a[data-replay]:not([data-ready]) {
 
   .plate-foot > .plate-title {
     grid-column: 2;
+  }
+}
+
+/* A narrow case study's riser sets a figure a step smaller, so a long value ("First-pass
+   compliance review") and a stack of parts fit side by side at 390. */
+@container plate (width < 40rem) {
+  .plate[data-plate="sheet"] .plate-elev {
+    --value: var(--step-xl);
+  }
+}
+
+/* A narrow title block sets each label over its value. */
+@container plate (width < 24rem) {
+  .plate-title dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plate-title dd {
+    padding-top: 0;
+    border-left: 0;
+  }
+}
+
+/*
+ * The riser, where the browser anchors and there's room beside the stages (Iris's second look):
+ * a figure's text is centred on its bracket and opens no row. It may run past its run's ends,
+ * downward only, so never above the plate. Two figures on one run make one block centred on
+ * it, the first on top. The figures' column keeps its width whether or not text is in it.
+ */
+@supports (anchor-name: --s1) {
+  @container plate (width >= 17rem) and (width < 63em) {
+    .plate-elev > [data-dimension="0"] {
+      anchor-name: --d0;
+    }
+
+    .plate-elev > [data-dimension="1"] {
+      anchor-name: --d1;
+    }
+
+    .plate-elev {
+      grid-template-columns:
+        calc(var(--bubble) + 6px) minmax(0, 1fr)
+        calc(min(var(--tiers), 1) * 32%) repeat(3, auto);
+    }
+
+    .plate[data-plate="row"] .plate-elev {
+      grid-template-columns:
+        calc(var(--bubble) + 8px) minmax(0, 1fr)
+        calc(min(var(--tiers), 1) * 30%) repeat(3, auto);
+    }
+
+    /* A figure's text starts no higher than the one before it ends. */
+    .plate-elev > [data-dimension="1"] {
+      --prev-text: --d0;
+    }
+
+    .plate-elev > [data-dimension="2"] {
+      --prev-text: --d1;
+    }
+
+    .plate-elev > .plate-dim,
+    .plate-elev > .plate-dim[data-tier="1"],
+    .plate-elev[data-stacked] > .plate-dim {
+      position: absolute;
+      top: max(
+        anchor(var(--a) top),
+        calc(anchor(var(--prev-text, --none) bottom, 0px) + 4px)
+      );
+      bottom: anchor(var(--b) bottom);
+      grid-row: auto;
+      grid-column: 3 / -4;
+      justify-content: safe center;
+      padding: 0 6px 0 8px;
+    }
+
+    .plate-elev[data-stacked] > .plate-dim {
+      bottom: calc((anchor(var(--a) top) + anchor(var(--b) bottom)) / 2);
+      justify-content: flex-end;
+      padding-bottom: 3px;
+    }
+
+    .plate-elev[data-stacked] > .plate-dim[data-tier="1"] {
+      top: calc((anchor(var(--a) top) + anchor(var(--b) bottom)) / 2);
+      bottom: anchor(var(--b) bottom);
+      justify-content: flex-start;
+      padding-top: 3px;
+      padding-bottom: 0;
+    }
   }
 }
 
@@ -5587,7 +5663,7 @@ a[data-replay]:not([data-ready]) {
     }
 
     /* Each figure's text is named by its index, for its line to find (an anchor name finds the
-       last element that has it, wherever it is). */
+       last element that has it, wherever it is). The riser names them the same way, below. */
     .plate-elev > :is([data-dimension="0"], [data-extent="0"]) {
       --text-anchor: --d0;
       --value-anchor: --v0;
@@ -5662,24 +5738,24 @@ a[data-replay]:not([data-ready]) {
 
     /* A leader from a stage's notes up to its lowest box, its arrowhead at the box. Each stage's
        notes are named by their stage, as the figures' text is. */
-    .plate-notes:not([data-apart]) {
+    .plate-notes {
       anchor-name: var(--note);
     }
 
-    .plate-notes:not([data-apart])::before,
-    .plate-notes:not([data-apart])::after {
+    .plate-notes::before,
+    .plate-notes::after {
       position: absolute;
       top: calc(anchor(var(--a) bottom) + 3px);
       content: "";
     }
 
-    .plate-notes:not([data-apart])::before {
+    .plate-notes::before {
       bottom: anchor(var(--note) top);
       left: anchor(var(--a) center);
       border-left: 1px solid;
     }
 
-    .plate-notes:not([data-apart])::after {
+    .plate-notes::after {
       left: calc(anchor(var(--a) center) - 3.5px);
       border-bottom: 9px solid;
       border-inline: 4px solid transparent;

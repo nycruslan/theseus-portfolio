@@ -20,9 +20,9 @@ import {
  */
 type Size = "sheet" | "row";
 
-/** Iris's call 3: the same words on every plate, the figure's accessible name. */
-const CAPTION =
-  "Elevation, drawn from the case study's own words and figures. Not to scale.";
+/** Iris's call 3, as she revised it on Ga's PR: the same words on every plate, the figure's
+ * accessible name, one line on a phone. */
+const CAPTION = "Drawn from the case study's own words. Not to scale.";
 
 /** The drawing's dimensions in px, one step lighter on / (calls-iris.md, "Line weights on /"). */
 const DRAW = {
@@ -30,8 +30,10 @@ const DRAW = {
   row: { arrow: 9, dot: 4, tick: 4, rung: 28 },
 } as const;
 
-/** Shares in SVG are whole percentages, so the plate stays in its bytes. */
-const pct = (share: number) => `${Math.round(share * 100)}%`;
+/** Shares in SVG are whole percentages, so the plate stays in its bytes; a grid line's take a
+ * tenth more, as a whole percent puts a quarter's line 7 px off its box at 1440. */
+const pct = (share: number, tenths = false) =>
+  `${tenths ? Math.round(share * 1000) / 10 : Math.round(share * 100)}%`;
 
 /**
  * A filled arrowhead pointing along +x (-x for a negative size), centred on the point it's drawn
@@ -67,7 +69,7 @@ function Arrow({
  */
 function ForkIn({ stage, size }: { stage: PlateStage; size: Size }) {
   const { arrow, dot } = DRAW[size];
-  const ys = stage.centres.map(pct);
+  const ys = stage.centres.map((share) => pct(share));
   const first = ys[0] ?? "50%";
   const last = ys.at(-1) ?? "50%";
   return (
@@ -88,7 +90,7 @@ function ForkIn({ stage, size }: { stage: PlateStage; size: Size }) {
 
 function ForkOut({ stage, size }: { stage: PlateStage; size: Size }) {
   const { dot } = DRAW[size];
-  const ys = stage.centres.map(pct);
+  const ys = stage.centres.map((share) => pct(share));
   const first = ys[0] ?? "50%";
   const last = ys.at(-1) ?? "50%";
   return (
@@ -248,10 +250,12 @@ function TitleBlock({
   study,
   stages,
   cut,
+  apart,
 }: {
   study: CaseStudy;
   stages: PlateStage[];
   cut: boolean;
+  apart: string[];
 }) {
   const kinds = new Set(stages.map((stage) => stage.kind));
   return (
@@ -284,6 +288,12 @@ function TitleBlock({
             </ul>
           </dd>
         </div>
+        {apart.length > 0 ? (
+          <div>
+            <dt>Note</dt>
+            <dd>{apart.join(" ")}</dd>
+          </div>
+        ) : null}
       </dl>
     </div>
   );
@@ -320,17 +330,17 @@ function Stage({
   );
 }
 
-/** The notes: each stage's Key decisions leads under it, then any noted on no stage. */
+/** The notes: each stage's Key decisions leads under it (one noted on no stage goes in the title
+ * block). */
 function Notes({ notes, count }: { notes: PlateNote[]; count: number }) {
-  return [...Array.from({ length: count }, (_, i) => i), null].map((at) => {
+  return Array.from({ length: count }, (_, at) => at).map((at) => {
     const leads = notes.filter((note) => note.at === at);
     if (leads.length === 0) return null;
-    const stage = (at ?? 0) + 1;
+    const stage = at + 1;
     return (
       <ul
-        key={at ?? "apart"}
+        key={at}
         className="plate-notes"
-        data-apart={at === null ? "" : undefined}
         style={
           {
             "--x": stage - 1,
@@ -395,8 +405,8 @@ export function Plate({ study, size }: { study: CaseStudy; size: Size }) {
           {stages.map((stage, i) => (
             <line
               key={stage.letter}
-              x1={pct((i + 0.5) / count)}
-              x2={pct((i + 0.5) / count)}
+              x1={pct((i + 0.5) / count, true)}
+              x2={pct((i + 0.5) / count, true)}
               y2="100%"
             />
           ))}
@@ -442,6 +452,7 @@ export function Plate({ study, size }: { study: CaseStudy; size: Size }) {
             cut={details.some(
               (f) => f.on === "detail" && f.drawing.kind === "share",
             )}
+            apart={notes.filter((n) => n.at === null).map((n) => n.lead)}
           />
         </div>
       ) : (
