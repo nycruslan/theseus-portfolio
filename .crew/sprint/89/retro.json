@@ -5,18 +5,47 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 0,
-  "minutes": 110,
+  "fixRounds": 1,
+  "minutes": 200,
   "agents": [
-    { "role": "creative-engineer", "model": "opus", "tokens": 344532, "minutes": 68 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 181480, "minutes": 23 },
-    { "role": "design-director", "model": "opus", "tokens": 227990, "minutes": 21 }
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 769471,
+      "minutes": 109
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 181480,
+      "minutes": 23
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 227990,
+      "minutes": 21
+    }
   ],
-  "lens": { "runs": 1, "tokens": 2844264, "important": 0, "actedOn": 0, "nits": 2 },
+  "lens": {
+    "runs": 1,
+    "tokens": 2844264,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 2
+  },
   "wentWrong": [
     {
       "what": "As first built, three of the five drawings opened to a spot mostly below the fold, and on a laptop the move carried them out of the window",
       "evidence": "Iris's G23 read on e651e17 (.crew/sprint/89/review-iris.md): 35 to 47% of the plate in view at 1440 x 900 and 0 to 8% at 1440 x 790; fixed by the compact case study header and a 768 px height floor in 098208f"
+    },
+    {
+      "what": "Opting every page into the drawing's move made picking a sprint on the Log throw an error",
+      "evidence": "CI shard 2 on abc9ad7: B5.24 at 1440 x 900, pageerror 'Transition was aborted because of invalid state'; the opt-in scoped to the home page and case studies in 73a36c2"
+    },
+    {
+      "what": "This sprint's own record, the first newest record to open a chapter, put its heading just under a short phone's fold",
+      "evidence": "CI shard 2 on abc9ad7: T37 at 320 x 568, /log/89's h2 at 568.17; fixed in 4e63396 (now 554.17)"
     }
   ],
   "proposals": [],

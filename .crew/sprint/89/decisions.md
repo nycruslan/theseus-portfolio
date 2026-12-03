@@ -35,3 +35,15 @@ five drawings settled mostly below the fold, and at 1440 × 790 the move carried
 window, worse than a cut. Both her fixes are CSS only and in Gc's scope, since the landing is the
 moment: the case study's figures stack in the header's right third from 64rem (G24), and the plate
 is named only from 768 px tall (G25).
+
+## 5. Fix round 1: two Log checks in CI (Pixel)
+
+Lens said ship on 1630666, and CI's shard 2 on abc9ad7 failed two Log checks:
+- **B5.24, a page error on the Log's pick** ("ViewTransition opt-in disabled"). The global
+  `@view-transition` turned every navigation into a transition, and when /log/13 revealed while
+  still parsing it was skipped with an uncaught rejection. The opt-in now renders only on `/` and
+  the case studies (`PlateOpens` in `components/plate.tsx`); every other page loads plainly again.
+- **T37 at 320 × 568, /log/89.** This sprint's own record is the first that is both the newest and
+  a chapter step, so its 44 px hand-off row pushed its goal 0.17 px under the fold. Not this
+  sprint's CSS, but it would return at /log/111. A 24 px row broke H6's 44 px, so instead the
+  newest chapter record sits 10 px closer under its chapter line under 640 px tall (goal at 554).
