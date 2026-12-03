@@ -13,12 +13,37 @@ with its figures on it" (62).
 - **The stages.** `study.flow` in order. The plate keeps today's hooks: `ol.flow`, then one
   `li.flow-stage` per stage, then one `.flow-part` per part. Each part's text is the source's,
   verbatim, as an element of its own.
-- **The dimensions.** Every metric of the study, in content order, as one `[data-dimension]`
-  element inside the plate's figure and outside `ol.flow`. Its text holds the metric's value and
-  label verbatim. A dimension's `data-to` is a part's text when the metric's label contains that
-  part's text word for word, ignoring case (first match in stage order). Otherwise it is `system`.
-  Today that gives one attachment, ai-gateway's "Product teams routing through" → "Product teams",
-  and every other dimension is `system`.
+- **The dimensions.** Every metric of the study, in content order, is one `[data-dimension="<i>"]`
+  (i = its index in `metrics`) inside the plate's figure and outside `ol.flow`, with the metric's
+  value and label verbatim in its text. Stages are lettered A, B, C… in flow order, as on Iris's
+  grid. Each figure is drawn the way `direction-iris.md`'s figure rule says: as an extent over
+  the stages it describes, or, for a share of one quantity, on the plate's Detail. Its `data-to`
+  names which of three kinds it is, decided in this order:
+  1. **`stages:X-X`, the named part.** The metric's label contains a part's text word for word,
+     ignoring case. The first match in stage order wins, and the extent covers that part's stage.
+  2. **`detail`, drawn apart.** The figure is drawn on the plate's `[data-detail]`, not on the
+     elevation.
+  3. **`stages:X-Y`, the platform's own stages.** Every other figure covers the run of stages
+     that are neither hatched (every part an outside system) nor outlined (an input or output),
+     by Iris's hatch rule.
+
+  The drawn line of each extent is an SVG element `[data-extent="<i>"]`, which is aria-hidden.
+  Today's table is Probe's oracle and Forge's data, briefed word for word:
+
+  | Study | Figure | `data-to` |
+  |---|---|---|
+  | multi-agent-platform | ~55% | `detail` (the flagship workflow's cut, drawn to proportion) |
+  | multi-agent-platform | Several thousand | `stages:B-D` |
+  | hybrid-rag | ~35% | `stages:B-C` |
+  | hybrid-rag | Nightly | `stages:B-C` |
+  | mcp-servers | 1-2 days vs 1 sprint | `detail` (two dimension lines, not to scale) |
+  | ai-gateway | ~8 | `stages:A-A` (rule 1: "Product teams") |
+  | ai-gateway | 3 primary, 4+ models | `stages:B-C` |
+  | document-ai | First-pass compliance review | `stages:B-D` |
+  | document-ai | Human analysts | `stages:B-D` |
+
+  Iris settles the hatch calls, and so the rule 3 runs and any move between `detail` and an
+  extent, on Ga's PR. When she does, the table changes here and in the oracle in the same commit.
 - **No lines between systems**, and no part, stage or metric that isn't in the study.
 - **The crew's words.** The figcaption and any lettering are Iris's words, and carry no digit.
   Plates are lettered or named, never numbered.
@@ -30,8 +55,8 @@ with its figures on it" (62).
 
 ## Iris's calls, on the canvas, before the build
 
-1. **The plate's drawing:** line weights, leader and dimension lines, the title's lettering, and
-   how `system` dimensions read as measuring the whole system.
+1. **The plate's drawing,** settled in `direction-iris.md` (A1): the line weights, the hatch rule,
+   the extents, the Detail and the title block. Her hatch calls set the dimensions table above.
 2. **The compact plate on `/`** and on a phone, within G3's budget.
 3. **The figcaption's words.**
 4. **The number set apart.** Whether a dimension's value gets its own element. If it does,
@@ -50,12 +75,25 @@ At most 2 new tests, in `e2e/plates.spec.ts`. It sorts after `log-record-labels.
 - **G1 Every case study is drawn, scripts off.** On each `/work/<slug>`, in the HTML response and
   with scripts off: the plate follows the rules above. Every part is in its stage, in order, with
   its text verbatim. Every metric is one `[data-dimension]` with its value and label, and `data-to`
-  is set by the rule. The figure's exposed text, minus the parts, the values, the labels and the
-  study's title, has no digit. Nothing exposed sits inside `[aria-hidden]`, and no svg or img is
+  is the table's. Take the figure's exposed text and remove:
+  - the parts, the values and the labels;
+  - the study's title;
+  - the Key decisions' leads;
+  - the study's stack entries;
+  - `COMPANY`.
+
+  What's left has no digit. Nothing exposed sits inside `[aria-hidden]`, and no svg or img is
   exposed. The plate holds no link, button or `[tabindex]`.
-- **G2 A figure sits where it measures.** At 1440 × 900 and 390 × 844, a dimension with a part in
-  `data-to` has its text box within 32 px of that part's box. At 1440 × 900, a `system` dimension's
-  box spans at least 80% of `ol.flow`'s width.
+- **G2 Each figure spans what it measures.** Read on `/work/<slug>` at 1440 × 900 (the elevation
+  runs across) and 390 × 844 (it runs down; the extent is a bracket at the right edge). The axis is
+  the one along which the stages' boxes advance. A stage's box is its `li.flow-stage`'s box.
+  - **`stages:X-Y`.** The `[data-extent="<i>"]` element exists and runs from within 16 px of stage
+    X's start to within 16 px of stage Y's end along that axis. Its dimension's text box is within
+    32 px of it.
+  - **`detail`.** The dimension sits inside `[data-detail]`, whose box doesn't overlap `ol.flow`'s.
+
+  A boxes-only build fails G2, since it draws no extents and no detail. So does a figure set in a
+  row above the drawing, the way the header's results are.
 - **G3 `/`'s rows carry the plates, within budget.** Each Case studies row holds the plate G1
   describes for its study, after the blurb. Each plate's `outerHTML` is at most 4,096 B, Detail
   A's budget. The section's height is the measured stand-in's reference:

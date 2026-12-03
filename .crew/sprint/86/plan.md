@@ -73,11 +73,16 @@ read from the code at `df57e66`:
    is the same drawing made small. Ga touches no first-screen check, and about 30 of 74 spec files
    open `/`'s first window (Iris's count), so it ships a visible change at low risk. Gb then spends
    its sprint on the fit, the hardest part.
-2. **A figure is drawn on the whole system unless its label names a stage.** A dimension measures
-   the system as the study states it. A metric's label is attached to a stage only when it contains
-   that stage's text word for word, ignoring case; today the only one is the gateway's "Product
-   teams routing through" → "Product teams". Any other attachment would be the crew's claim, not
-   the owner's.
+2. **A figure spans the stages it describes** (Iris's figure rule in `direction-iris.md`, which
+   sprint 86's decision 4 adopted). There are three cases:
+   - A metric whose label contains a part's text word for word, ignoring case, spans that part's
+     stage. Today the only one is the gateway's "Product teams routing through" → "Product teams".
+   - A share of one quantity goes on the plate's Detail, drawn to proportion.
+   - Every other figure spans the platform's own stages, the ones Iris's hatch rule neither
+     hatches nor outlines.
+
+   The stage classes are hers. No figure is attached anywhere else, since that would be the crew's
+   claim, not the owner's. Ga's contract tabulates every figure.
 3. **No lines between systems, on any plate or the key plan.** The facts state none. A single
    architecture diagram would make up architecture.
 4. **Text is HTML; the drawing draws lines only.** Every word on a plate is HTML text in the page's
@@ -109,7 +114,8 @@ characters, each different in its first 30):
 
 Iris's canvas: one plate at 1440 and 390 on `/work/*` and in a `/` row, and the key plan in the
 corner at 1440, 1280 and 390 with her composition call (body plan, particulars, name-first).
-Pixel's spike for Gc. This plan and Ga's contract.
+This plan and Ga's contract. Pixel's spike for Gc moved to before Gc's contract (retro's
+follow-ups): it answers whether the transition adds script to `/`, and Gc needs it, Ga and Gb don't.
 
 ### Ga (M): the plates
 
