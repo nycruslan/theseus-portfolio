@@ -1,0 +1,76 @@
+{
+  "sprint": 88,
+  "pr": 168,
+  "goal": "The platform Ruslan leads, drawn in the first screen",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 330,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 233402,
+      "minutes": 18
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 338450,
+      "minutes": 81
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 594174,
+      "minutes": 171
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 239602,
+      "minutes": 20
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 6958564,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 2
+  },
+  "wentWrong": [
+    {
+      "what": "An enlarged tilde, set to stop it reading as a minus, painted over the line above it in forced colours",
+      "evidence": "Iris's early look on 38b2ef4 (.crew/sprint/88/review-iris.md, change 1); replaced by a one-glyph font face in 949239d"
+    },
+    {
+      "what": "The figures' labels made a phone scroll sideways at the largest default font",
+      "evidence": "The whole suite on cfb166c: plates G5 failed with 22 px of sideways scroll at 320 x 568 and a 28 px font; fixed in 1f5df13"
+    },
+    {
+      "what": "The builder couldn't record a measured box in the checks, so the tester had to come back",
+      "evidence": "The e2e hook refused Forge's edit to e2e/window.spec.ts; Probe recorded W2's box in b9f0bff"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Forge",
+      "what": "Lens's nits: forced colours on the hatched and outlined silhouette lines, and the strip's Tab order from 1024 to 1279 under 720 tall"
+    },
+    {
+      "who": "Forge",
+      "what": "The body plan's station numbers are never shown now, and lines.sections renders an empty path"
+    },
+    {
+      "who": "Iris",
+      "what": "Read the key plan on the preview or production, in a live feed state, and in Safari"
+    },
+    {
+      "who": "Pixel",
+      "what": "Gc's spike: does the system-to-plate transition add script to the home page"
+    }
+  ]
+}

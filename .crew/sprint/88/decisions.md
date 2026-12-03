@@ -12,3 +12,18 @@
   CSS, never the owner's text): the key plan sets "~" at 17 to 23 px, where it reads as a minus.
 - **"Each opens its drawing" is Iris's to reword** on the build: in Gb a press opens the case study,
   not the plate, and Gc is the sprint that makes it true.
+
+## 2. Lens's review: ship, two nits for Gc (Atlas)
+
+Lens said ship on 0d9ea8f in one run (57 turns). Its two nits ride with Gc, which touches the key
+plan next:
+- In forced colours, the hatched and outlined silhouette lines and the hatch keep graphite and
+  pencil, because `.key-rows [data-kind]` (0,2,0) outranks the forced rule (0,1,2) at
+  `app/globals.css:1854`. They stay visible. The fix is to raise the forced selector above the kind
+  rules.
+- From 1024 to 1279 under 720 tall, Tab goes from the contact links down to the strip under the
+  sheet, then back up to the revision key. The contract asked for this order (G12). Quill and Iris
+  decide in Gc whether the strip reads where it tabs.
+
+Iris's G16 is in `review-iris.md`: better at all four windows, averaging 8.3 against production's
+8.1. Her formal read on the preview stays open, because the cloud's proxy refuses Vercel previews.
