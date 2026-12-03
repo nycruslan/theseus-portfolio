@@ -317,3 +317,13 @@ The other five changes I sent Forge:
    part boxes' block padding from 4 to 3 px and the gap between a stage's parts from 6 to 4.
 4. The `/work` riser's figure column is capped at 40% below 40rem of plate width, and at 20rem from
    40rem: at 1024, "First-pass compliance review" wraps to three lines beside 200 px of empty space.
+
+## Fourth look (forge/87 at 5d695f5): the build looks are done
+
+- Both tiers sit above, dimension 0 on top, on `/work` and `/`.
+- On `/`, "~55%" sits in the dashed run's break.
+- G3 measures +1,040 at 1440 and +1,647 at 390 in Playwright's shell.
+- `/`'s plates run 2,773 to 3,775 B.
+- An optional nit is left: in the `/work` riser at 1024, a stacked pair's texts should share one
+  right edge.
+- Next is G8 on the preview.
