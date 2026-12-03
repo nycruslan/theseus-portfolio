@@ -100,8 +100,11 @@ At most 2 new tests, in `e2e/plates.spec.ts`. It sorts after `log-record-labels.
 - **G3 `/`'s rows carry the plates, within budget.** Each Case studies row holds the plate G1
   describes for its study, after the blurb. Each plate's `outerHTML` is at most 4,096 B, Detail
   A's budget. The section's height is the measured stand-in's reference:
-  - 1032 px today at 1440 × 900; it grows by at most 600 px;
-  - 1279 px today at 390 × 844; it grows by at most 900 px.
+  - 1032 px today at 1440 × 900; it grows by at most 1,150 px;
+  - 1279 px today at 390 × 844; it grows by at most 1,750 px.
+
+  (Iris moved both budgets before the build, from 600 and 900, with her measurements in
+  `calls-iris.md`: the boxes alone already cost +634 and +1,735 in those rows.)
 
   Deltas are reported against main. The first 26 Tab stops are B2.3's, unedited.
 - **G4 Nothing above Case studies moves.** At 1440 × 900 and 390 × 844, with WebGL refused, the
