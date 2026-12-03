@@ -10,7 +10,7 @@ route through, retrieval up ~35%, MCP servers that ship in 1-2 days instead of a
 those figures are a 13 px table.
 
 Atlas chose this over Iris's "Under way" (`decisions.md` 1). "Under way" stays the owner's other
-option on the canvas, and Iris's name-first move may ride with Gb.
+option on the canvas, and Iris's name-first move stays with it (`decisions.md` 2).
 
 ## Why this serves `PRODUCT.md`
 
@@ -137,7 +137,7 @@ checks pin, and Probe runs the unedited suite on a contract mutant. The known co
 - B2.3's 26 Tab stops and `tabUntil`;
 - the trials sweep, whose staleness check fails the day `/` moves, so it is re-run.
 
-Iris's name-first move rides along only if it fits.
+The name stays where it is: Iris's name-first move doesn't fit beside the key plan (`decisions.md` 2).
 
 ### Gc (S/M): the plate opens
 

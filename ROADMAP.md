@@ -28,8 +28,8 @@ stops after Ga, and the next run plans again.
 **The owner's pick (sprint 86).** "Under way", Iris's direction B on the canvas, stays the owner's
 other option: the sheet folds into a drawn sea, with the wake one crest per merged sprint and the
 name in the sky. The crew builds this milestone in the meantime. The owner can switch, since the
-choice can be undone. Iris's name-first move rides with Gb if her canvas shows it fits beside the
-key plan.
+choice can be undone. Iris's name-first move doesn't fit beside the key plan, so it stays with
+"Under way" (`.crew/sprint/86/decisions.md` 2).
 
 No sprint needs an owner answer to start, touches an owner path or edits `content/`.
 
@@ -47,7 +47,7 @@ No sprint needs an owner answer to start, touches an owner path or edits `conten
 - [ ] Gb (M): the platform Ruslan leads, drawn in the first screen. A key plan of the five systems
   takes the drawing's right-hand corner, where the body plan and the particulars stand today, with
   the four particulars as its callouts. Each system links to its page. The contact links stay in
-  every first window the kept checks pin. Iris's name-first move rides along if it fits.
+  every first window the kept checks pin. The name stays where it is (`decisions.md` 2).
 - [ ] Gc (S/M): press a system and its drawing opens to full size. The key plan's system grows into
   its plate on the case study. Reduced motion, Calm and Off get a plain navigation, and Back
   returns. Pixel's spike comes first: if the moment costs script on `/`, it ships as a link and

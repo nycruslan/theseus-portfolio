@@ -17,7 +17,7 @@ Chosen: **the platform, drawn.**
   shader fold, and shows a hiring executive eleven days of flat water in the first screen.
 - Iris's strongest point carries over: the name is read last at 1440 (y 567, bottom right). Gb,
   which recomposes the first screen's corner, takes her name-first move if her canvas shows it fits
-  beside the key plan; that is her call on the canvas.
+  beside the key plan; that is her call on the canvas. (Section 2 settles it: it doesn't fit.)
 - "Under way" stays on the canvas as direction B and as the Owner's pick's other option, so the
   owner can switch. It can be undone, so it doesn't wait.
 
