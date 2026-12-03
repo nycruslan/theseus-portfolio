@@ -300,3 +300,20 @@ The other five changes I sent Forge:
 4. Riser value and label boxes overlap by 1 to 2 px, which G5 catches at 1024.
 5. On the four-stage plates, the grid lines run about 7 px off their bubbles.
 6. Hybrid-rag's eval-harness lead becomes a "Note" row in the title block.
+
+## Third look (forge/87 at ec9ade5)
+
+**Right now.**
+- `/` at 1440 reads as a sheet of five drawings, at +1,086 against +1,150.
+- On `/work` at 390, G2's extents match the stage boxes exactly.
+- The caption, the Note row and the grid lines are fixed.
+- Forge's `--step-xl` for the riser's figures under 40rem is accepted.
+
+**Sent to Forge.**
+1. Dimension 0 still sits below the parts on hybrid-rag and document-ai, on `/work` and on `/`. Both
+   tiers go above, dimension 0 on top.
+2. On `/`, "~55%" goes in a break in the dashed run, since `/` has no Key to say what dashed means.
+3. G3 at 390 is +1,742 of +1,750, too thin for CI's engine. Find at least 40 px: on `/`'s riser,
+   part boxes' block padding from 4 to 3 px and the gap between a stage's parts from 6 to 4.
+4. The `/work` riser's figure column is capped at 40% below 40rem of plate width, and at 20rem from
+   40rem: at 1024, "First-pass compliance review" wraps to three lines beside 200 px of empty space.
