@@ -3,7 +3,14 @@ import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import { type Profile, profile } from "../content/profile";
-import { particularsOf, SOURCE_COMPANY } from "./particulars";
+import { type CaseStudy, caseStudies } from "../content/work";
+import {
+  calloutsOf,
+  LEADS,
+  otherCase,
+  PARTICULARS,
+  SOURCE_COMPANY,
+} from "./particulars";
 
 // Sprint 41, Pc: the facts scannable and shared (.crew/sprint/41/contract.md, P14 to P17), written
 // before the build. The oracle restates the contract's data rules here, over content/profile.ts.
@@ -181,26 +188,137 @@ test("P14 Work reads sentence by sentence on /: in every Work entry each sentenc
 // ---------------------------------------------------------------------------------------------
 // P15: the card. Its words come from lib/card.ts, loaded at run time so a missing module fails
 // this test and not the file.
+//
+// Sprint 90, Gd: the drawing in the share card (.crew/sprint/90/contract.md, G26 and G27). The card
+// now carries the Leads row and Ruslan's five systems with their callouts, as /'s key plan draws
+// them. The oracle is the contract's rules over content/ (the Leads rule from e2e/particulars.ts,
+// the callouts by sprint 88's table in calloutsOf), never lib/key-plan.ts, and the owner's card is
+// also pinned word for word to sprint 88's table. Retired: P15's "the JPMorgan particulars" rows,
+// since every figure they quoted is now a callout; G26 asserts the card has no `rows` at all. The
+// 200, PNG, 1200 x 630, fonts, OFL and import assertions stay.
 
 const CARD_MODULE = "../lib/card";
+
+type Callout = { index: number; value: string; label: string };
+
+type CardSystem = { slug: string; title: string; callouts: Callout[] };
 
 type CardText = {
   name: string;
   lead: string;
-  rows: { term: string; phrase: string }[];
+  leads: { term: string; phrase: string } | null;
+  systems: CardSystem[];
 };
 
-/** The contract's card for a profile: the name, the bio's first sentence, the particulars or none. */
-function cardOracle(p: Profile): CardText {
+/** The Leads row's phrase, the one particular the key plan keeps (sprint 88, "Leads"). */
+const LEADS_PHRASE =
+  PARTICULARS.find((row) => row.term === LEADS)?.phrase ?? "(no Leads row)";
+
+/** The contract's card for a profile and studies: name, lead, the Leads row or null, the systems. */
+function cardOracle(p: Profile, studies: readonly CaseStudy[]): CardText {
   const summary =
     p.experience.find((role) => role.company === SOURCE_COMPANY)?.summary ?? "";
+  const holds =
+    summary.includes(LEADS_PHRASE) || summary.includes(otherCase(LEADS_PHRASE));
   return {
     name: p.name,
     lead: sentencesOf(p.bio)[0] ?? "",
-    rows: (particularsOf(summary) ?? []).map(({ term, phrase }) => ({
-      term,
-      phrase,
+    leads: holds ? { term: LEADS, phrase: LEADS_PHRASE } : null,
+    systems: studies.map((study) => ({
+      slug: study.slug,
+      title: study.title,
+      callouts: calloutsOf(study),
     })),
+  };
+}
+
+/** The owner's card, word for word: sprint 88's callouts table over content/work.ts today. */
+const OWNER_SYSTEMS: CardSystem[] = [
+  {
+    slug: "multi-agent-platform",
+    title: "Multi-agent orchestration platform",
+    callouts: [
+      {
+        index: 1,
+        value: "Several thousand",
+        label: "Employees using it firm-wide",
+      },
+      {
+        index: 0,
+        value: "~55%",
+        label: "Manual processing cut on the flagship workflow",
+      },
+    ],
+  },
+  {
+    slug: "hybrid-rag",
+    title: "Hybrid retrieval pipeline",
+    callouts: [
+      { index: 0, value: "~35%", label: "Retrieval precision improvement" },
+    ],
+  },
+  {
+    slug: "mcp-servers",
+    title: "Internal MCP servers",
+    callouts: [
+      {
+        index: 0,
+        value: "1-2 days vs 1 sprint",
+        label: "Typical feature ship time",
+      },
+    ],
+  },
+  {
+    slug: "ai-gateway",
+    title: "Model-agnostic AI gateway",
+    callouts: [
+      { index: 0, value: "~8", label: "Product teams routing through" },
+    ],
+  },
+  {
+    slug: "document-ai",
+    title: "Multimodal document pipelines",
+    callouts: [
+      { index: 0, value: "First-pass compliance review", label: "Use case" },
+    ],
+  },
+];
+
+/** The studies with one study's metric of that label taken out. */
+function without(slug: string, label: string): CaseStudy[] {
+  return caseStudies.map((study) =>
+    study.slug === slug
+      ? { ...study, metrics: study.metrics.filter((m) => m.label !== label) }
+      : study,
+  );
+}
+
+/** cardText's output reduced to the contract's fields, so extra keys (the drawing's) don't count. */
+function cardShape(
+  out: unknown,
+): CardText & { hasLeads: boolean; hasRows: boolean } {
+  const card = (out ?? {}) as Partial<CardText> & Record<string, unknown>;
+  return {
+    name: card.name ?? "",
+    lead: card.lead ?? "",
+    leads: card.leads
+      ? { term: card.leads.term, phrase: card.leads.phrase }
+      : null,
+    hasLeads: "leads" in card,
+    systems: Array.isArray(card.systems)
+      ? card.systems.map((s) => ({
+          slug: s.slug,
+          title: s.title,
+          callouts: Array.isArray(s.callouts)
+            ? s.callouts.map(({ index, value, label }) => ({
+                index,
+                value,
+                label,
+              }))
+            : [],
+        }))
+      : [],
+    hasRows: "rows" in card,
   };
 }
 
@@ -271,19 +389,22 @@ function fontFamilies(bytes: Buffer): string[] {
 
 const SOFIA = /^Sofia Sans( (Semi |Extra |Ultra )?Condensed)?$/;
 
-test("P15 the card carries the proof, in Sofia Sans: /'s og:image answers 200, image/png, 1200 x 630, its alt the name and the lead; lib/card.ts's cardText gives the name, the bio's first sentence and the JPMorgan particulars (none when the rule gives null), on the real profile and on fixtures; its CARD_FONTS are vendored TTF, OTF or WOFF files whose name table reads Sofia Sans, with the OFL beside them; and the card imports the module", async ({
+test("P15 the card draws the platform, in Sofia Sans. G27: /'s og:image answers 200, image/png, 1200 x 630, its alt starting with the name and holding the lead, then each study's title in order, and /read's card is the same image. G26: lib/card.ts's cardText gives the name, the bio's first sentence, the Leads row (null when the summary loses its phrase) and the five systems with sprint 88's callouts verbatim and in order, and no rows, on the real profile and on fixtures, where a study that loses a listed metric loses only that callout; its CARD_FONTS are vendored TTF, OTF or WOFF files whose name table reads Sofia Sans, with the OFL beside them; and the card imports lib/card and lib/key-plan", async ({
   page,
   request,
 }) => {
   // The image the tags name, as a link preview fetches it.
-  await page.goto("/");
-  const meta = await page.evaluate(() => {
-    const content = (property: string) =>
-      document
-        .querySelector(`meta[property="${property}"]`)
-        ?.getAttribute("content") ?? "";
-    return { image: content("og:image"), alt: content("og:image:alt") };
-  });
+  const tagsOf = async (route: string) => {
+    await page.goto(route);
+    return page.evaluate(() => {
+      const content = (property: string) =>
+        document
+          .querySelector(`meta[property="${property}"]`)
+          ?.getAttribute("content") ?? "";
+      return { image: content("og:image"), alt: content("og:image:alt") };
+    });
+  };
+  const meta = await tagsOf("/");
   expect(meta.image, "og:image").not.toBe("");
   const url = new URL(meta.image);
   const image = await request.get(url.pathname + url.search);
@@ -302,17 +423,51 @@ test("P15 the card carries the proof, in Sofia Sans: /'s og:image answers 200, i
     )
     .toEqual([1200, 630]);
 
-  const real = cardOracle(profile);
+  // G27: /read's card is the same image, byte for byte.
+  const readMeta = await tagsOf("/read");
+  expect.soft(readMeta.image, "/read's og:image").not.toBe("");
+  if (readMeta.image) {
+    const readUrl = new URL(readMeta.image);
+    const readPng = await (
+      await request.get(readUrl.pathname + readUrl.search)
+    ).body();
+    expect
+      .soft(
+        Buffer.compare(readPng, png) === 0,
+        `G27 /read's card (${readPng.length} B) is /'s (${png.length} B)`,
+      )
+      .toBe(true);
+  }
+
+  const real = cardOracle(profile, caseStudies);
   expect(real.lead, "the oracle's lead").toBe(
     "VP Engineering at JPMorgan Chase.",
+  );
+  expect(real.systems, "the oracle's systems, sprint 88's table").toEqual(
+    OWNER_SYSTEMS,
   );
   expect
     .soft(
       meta.alt.startsWith(real.name),
-      `og:image:alt "${meta.alt}" starts with the name`,
+      `G27 og:image:alt "${meta.alt}" starts with the name`,
     )
     .toBe(true);
-  expect.soft(meta.alt, "og:image:alt holds the lead").toContain(real.lead);
+  // The lead after the name, then each title after the one before it.
+  let at = meta.alt.indexOf(real.lead, real.name.length);
+  expect
+    .soft(at, `G27 og:image:alt holds the lead after the name: "${meta.alt}"`)
+    .toBeGreaterThanOrEqual(0);
+  at = Math.max(at, 0) + real.lead.length;
+  for (const system of real.systems) {
+    const found = meta.alt.indexOf(system.title, at);
+    expect
+      .soft(
+        found,
+        `G27 og:image:alt names "${system.title}" after the lead and the titles before it: "${meta.alt}"`,
+      )
+      .toBeGreaterThanOrEqual(0);
+    if (found >= 0) at = found + system.title.length;
+  }
 
   // The module the card draws from.
   let loaded: { cardText?: unknown; CARD_FONTS?: unknown } = {};
@@ -325,33 +480,77 @@ test("P15 the card carries the proof, in Sofia Sans: /'s og:image answers 200, i
     .soft(typeof loaded.cardText, "lib/card.ts exports cardText")
     .toBe("function");
   if (typeof loaded.cardText === "function") {
-    const cardText = loaded.cardText as (p: Profile) => CardText;
-    const fixtures: [string, Profile][] = [
-      ["the owner's profile", profile],
-      ["a one-sentence bio", variant({ bio: "Builds AI platforms." })],
+    // The studies are the second argument, so a fixture can take a metric away.
+    const cardText = loaded.cardText as (
+      p: Profile,
+      studies?: readonly CaseStudy[],
+    ) => unknown;
+    const owner = cardShape(cardText(profile));
+    expect.soft(owner.leads, "G26 the owner's Leads row").toEqual({
+      term: "Leads",
+      phrase: "a team of 7 across AI research, backend and platform",
+    });
+    expect
+      .soft(owner.systems, "G26 the owner's systems, sprint 88's table")
+      .toEqual(OWNER_SYSTEMS);
+    const fixtures: [string, Profile, readonly CaseStudy[]][] = [
+      ["the owner's profile and studies", profile, caseStudies],
       [
-        "a summary without the particulars' phrases",
-        variant({ summary: "Built things. Led people." }),
+        "a one-sentence bio",
+        variant({ bio: "Builds AI platforms." }),
+        caseStudies,
       ],
       [
-        "a summary with two phrases, one capitalised",
+        "a summary without the Leads phrase",
         variant({
           summary:
-            "Cut manual processing on the flagship workflow by about 55%. Lead a team of 7 across AI research, backend and platform.",
+            "Cut manual processing on the flagship workflow by about 55%. Built things.",
         }),
+        caseStudies,
+      ],
+      [
+        "a summary with the Leads phrase capitalised",
+        variant({
+          summary:
+            "A team of 7 across AI research, backend and platform reports to him.",
+        }),
+        caseStudies,
+      ],
+      [
+        "multi-agent-platform without its manual processing figure",
+        profile,
+        without(
+          "multi-agent-platform",
+          "Manual processing cut on the flagship workflow",
+        ),
+      ],
+      [
+        "document-ai without its use case",
+        profile,
+        without("document-ai", "Use case"),
+      ],
+      [
+        "hybrid-rag without its unlisted eval cadence",
+        profile,
+        without("hybrid-rag", "Eval cadence"),
       ],
     ];
-    for (const [label, fixture] of fixtures) {
-      const out = cardText(fixture);
-      const want = cardOracle(fixture);
-      expect.soft(out?.name, `${label}: the name`).toBe(want.name);
-      expect.soft(out?.lead, `${label}: the lead`).toBe(want.lead);
+    for (const [label, fixture, studies] of fixtures) {
+      const out = cardShape(cardText(fixture, studies));
+      const want = cardOracle(fixture, studies);
+      expect.soft(out.name, `G26 ${label}: the name`).toBe(want.name);
+      expect.soft(out.lead, `G26 ${label}: the lead`).toBe(want.lead);
+      expect.soft(out.hasLeads, `G26 ${label}: a leads key`).toBe(true);
+      expect
+        .soft(out.leads, `G26 ${label}: the Leads row, or null`)
+        .toEqual(want.leads);
       expect
         .soft(
-          (out?.rows ?? []).map(({ term, phrase }) => ({ term, phrase })),
-          `${label}: the rows, term then phrase, in order`,
+          out.systems,
+          `G26 ${label}: the systems in content order, each its callouts in the table's order`,
         )
-        .toEqual(want.rows);
+        .toEqual(want.systems);
+      expect.soft(out.hasRows, `G26 ${label}: a rows key`).toBe(false);
     }
   }
 
@@ -402,6 +601,13 @@ test("P15 the card carries the proof, in Sofia Sans: /'s og:image answers 200, i
     .soft(
       /from\s+["']@\/lib\/card["']/.test(card),
       "app/opengraph-image.tsx imports from @/lib/card",
+    )
+    .toBe(true);
+  // G27: the drawing comes from the key plan's one source.
+  expect
+    .soft(
+      /from\s+["']@\/lib\/key-plan["']/.test(card),
+      "G27 app/opengraph-image.tsx imports from @/lib/key-plan",
     )
     .toBe(true);
 });
