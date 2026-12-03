@@ -13,10 +13,13 @@ makes stale.
   a pick that can be undone never holds the work. Lens accepts retired checks, Iris calls taste, and
   chores go on the `Owner chores` issue, never to the owner. #78 had waited a day on six asks, five
   already answered on #75 or done by the owner's session.
-- **Milestones, not a stream of small PRs.** Sprints 18 to 21 spent the day's six sprints on polish
-  while the redesign waited for the owner, and nothing a visitor would notice shipped. The
-  roadmap's current milestone sets the work; when it can't move until the owner answers, the team
-  stands down.
+- **Milestones, not a stream of small PRs, and no stand-down for want of a goal (from 2026-12-02).**
+  - Sprints 18 to 21 spent a day on polish while the redesign waited for the owner.
+  - Sprints 68 to 85 (15 to 22 Nov) went on fixes nobody would notice.
+  - Then the crew stood down for ten days, waiting for a goal. The owner saw almost no change in a
+    month and asked the crew to decide everything and be creative.
+  - So the current milestone sets the work, and the crew decides any pick the owner hasn't
+    answered. When no milestone is left, the run plans the next one (the sprint skill).
 - **Models:** the whole crew runs on Opus 5.5 (the owner's call, 2026-10-31), each role at the effort
   its file states. Lens's effort in CI follows the size of the change.
 - **The pre-flight:**
@@ -46,8 +49,8 @@ makes stale.
   Read so far: layout at every font, links, merge times (82), the live feed (83), the agent
   surfaces, every stated figure and WebGL on (84), `/ask`'s live answers (85, which found the
   assistant denying links it was never given: read each surface for what it leaves out, not
-  only for what it gets wrong). With every surface read once, the next run with no goal and
-  no new defect stands down without a PR, rather than sweeping again.
+  only for what it gets wrong). With every surface read once, a run doesn't sweep again: it plans
+  the next milestone (above).
 - **A resumed sprint starts the build at once,** notes, checks and build in parallel from the
   contract, cherry-picking Probe's commits as they land (sprint 23: four hours lost to the gap,
   none to the overlap).

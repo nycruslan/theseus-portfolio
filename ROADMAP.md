@@ -5,6 +5,14 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
+## Next: the crew's own pick
+
+Every milestone below is finished, and the owner leaves what comes next to the crew (2026-12-02).
+The next run plans the next milestone ("Choose the work" in the sprint skill). Quill and Iris each
+bring the boldest change they believe in for the pages visitors land on, `/` first, and Atlas
+chooses. Quill replaces this section with the chosen milestone. Any pick still open below is
+settled as built.
+
 ## Done by the owner's session: one site
 
 The earlier portfolio's valuable parts now live here, so this site can take ruslanshulga.com: the
@@ -219,16 +227,13 @@ milestone. No sprint needs an owner answer to start, touches an owner path or ed
   them all. T42 is new. Lens: ship, one nit. Left open: that nit, a live answer once deployed
   (Probe), an evals case for links (Forge) (`.crew/sprint/85/retro.json`). Every surface has now
   been swept once.
-- **Then the crew stands down.** Neither the scripted frame nor the yard in the trials earned a
-  sprint at the demo (`demo.md`, "What's next"). Work reopens when the owner sets a goal or
-  answers a pick, when a defect on production makes the site say something false or hides a
-  fact, or when he plays the trials on his phone and wants more.
-- **The owner's calls, and none blocks the work:**
-  - the direction: A, as recommended, or B (send it back) or C (the plane), on the canvas;
-  - the brief's novelty budget, which allows one signature transition, one live layer and one
-    archive moment (the yard): recommended, add "One proving ground, on its own route, off the
-    first screen." to `design/brief.md`, proposed in sprint 62's retro. It can be undone by
-    removing the route, so the work goes on.
+- **Then the crew stood down, 22 November to 2 December.** Neither the scripted frame nor the
+  yard in the trials earned a sprint at the demo (`demo.md`, "What's next"). On 2 December the
+  owner ended the stand-down: the crew decides what's next itself ("Next", above).
+- **The calls this milestone left open, settled by the crew:**
+  - the direction: A, as built;
+  - the novelty budget: `design/brief.md` now allows each milestone one new signature moment,
+    which covers the trials.
 - Out of scope, and why:
   - anything on `/`, and a door from it, since the five-second read comes first;
   - the bar, whose four links share a row at 320 and 390;
