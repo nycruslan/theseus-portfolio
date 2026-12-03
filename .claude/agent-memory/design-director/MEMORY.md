@@ -102,3 +102,5 @@
 - Sofia's "~", at both widths, reads as "-" at a card's preview sizes (600 and 360 wide): set each figure's tilde in Liberation Sans Bold, the site's Figure Tilde face, outside CARD_FONTS since P15 holds that to Sofia (sprint 90).
 - /read stays a résumé by lending its own slots: a drawing takes the date's place on the title's line, figures take the meta line under the title (sprint 90).
 - Satori traps (a multi-child div needs display flex, `flex: 1` wraps every word, a fragment breaks a column): `recipes.md`, "Share cards" (sprint 90).
+- The root card is the preview of every route without its own (/read, /log, /ask, /crew re-export it): judge a root card change under each route's og:title (sprint 90 review).
+- A satori prototype on the repo's TTFs is the card's spec: sprint 90's build matched mine byte for byte, so hand Forge the source and review by diff (`recipes.md`, "Share cards").
