@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type CaseStudy, COMPANY } from "@/content/work";
 import {
   type DetailDrawing,
   type PlateFigure,
+  type PlateNote,
   type PlateStage,
   plateGeometry,
 } from "@/lib/plate";
@@ -29,8 +30,8 @@ const DRAW = {
   row: { arrow: 9, dot: 4, tick: 4, rung: 28 },
 } as const;
 
-/** Shares in SVG are percentages, kept short so the plate stays in its bytes. */
-const pct = (share: number) => `${Math.round(share * 1e4) / 100}%`;
+/** Shares in SVG are whole percentages, so the plate stays in its bytes. */
+const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
  * A filled arrowhead pointing along +x (-x for a negative size), centred on the point it's drawn
@@ -62,6 +63,7 @@ function Arrow({
  * out of them to the stage after. Each SVG fills the gap beside the parts (app/globals.css places
  * it), so the branches run from its edge to theirs. `.h` marks what only the across drawing has,
  * `.v` what only the riser has: there the path comes down into a rail and goes back to it below.
+ * One junction dot a rail, where the path meets it (Iris's early look, 5).
  */
 function ForkIn({ stage, size }: { stage: PlateStage; size: Size }) {
   const { arrow, dot } = DRAW[size];
@@ -72,16 +74,14 @@ function ForkIn({ stage, size }: { stage: PlateStage; size: Size }) {
     <svg className="fork fork-in" aria-hidden="true">
       <line className="v" y2={first} />
       <line y1={first} y2={last} />
-      {ys.map((y, j) => (
+      {ys.map((y) => (
         <g key={y}>
           <line y1={y} x2="100%" y2={y} />
           <Arrow x="50%" y={y} size={arrow} />
-          {j < ys.length - 1 ? (
-            <circle className={j === 0 ? "v" : undefined} cy={y} r={dot} />
-          ) : null}
         </g>
       ))}
       <circle className="h" cy="50%" r={dot} />
+      <circle className="v" cy={first} r={dot} />
     </svg>
   );
 }
@@ -95,20 +95,11 @@ function ForkOut({ stage, size }: { stage: PlateStage; size: Size }) {
     <svg className="fork fork-out" aria-hidden="true">
       <line x1="100%" y1={first} x2="100%" y2={last} />
       <line className="v" x1="100%" y1={last} x2="100%" y2="100%" />
-      {ys.map((y, j) => (
-        <g key={y}>
-          <line y1={y} x2="100%" y2={y} />
-          {j > 0 ? (
-            <circle
-              className={j === ys.length - 1 ? "v" : undefined}
-              cx="100%"
-              cy={y}
-              r={dot}
-            />
-          ) : null}
-        </g>
+      {ys.map((y) => (
+        <line key={y} y1={y} x2="100%" y2={y} />
       ))}
       <circle className="h" cx="100%" cy="50%" r={dot} />
+      <circle className="v" cx="100%" cy={last} r={dot} />
     </svg>
   );
 }
@@ -137,6 +128,9 @@ function Extent({
     <svg
       className="plate-ext"
       data-extent={figure.index}
+      data-one={
+        figure.on === "stages" && figure.from === figure.until ? "" : undefined
+      }
       aria-hidden="true"
       style={area}
     >
@@ -163,6 +157,8 @@ function DetailLines({
     const kept = pct(1 - drawing.share);
     return (
       <svg className="plate-cut" aria-hidden="true">
+        <line y1="55%" y2="95%" />
+        <line x1="100%" y1="55%" x2="100%" y2="95%" />
         <line className="plate-whole" y1="75%" x2={kept} y2="75%" />
         <line
           className="plate-whole plate-dash"
@@ -215,7 +211,7 @@ function Dimension({
 }: {
   figure: PlateFigure;
   area?: CSSProperties;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <p
@@ -223,6 +219,9 @@ function Dimension({
       data-dimension={figure.index}
       data-to={figure.to}
       data-tier={figure.on === "stages" ? figure.tier : undefined}
+      data-one={
+        figure.on === "stages" && figure.from === figure.until ? "" : undefined
+      }
       style={area}
     >
       <span>{figure.value}</span> {children}
@@ -240,6 +239,8 @@ const placeOf = (figure: PlateFigure & { on: "stages" }) =>
     "--x": figure.from,
     "--y": figure.until,
     "--t": figure.tier,
+    "--a": `--s${figure.from + 1}`,
+    "--b": `--s${figure.until + 1}`,
   }) as CSSProperties;
 
 /** The title block (the sheet only): the title, where it was built, its stack and a Key. */
@@ -288,36 +289,100 @@ function TitleBlock({
   );
 }
 
+/** A stage: its parts in a box each, with the path's split and join where they sit side by side. */
+function Stage({
+  stage,
+  first,
+  last,
+  size,
+}: {
+  stage: PlateStage;
+  first: boolean;
+  last: boolean;
+  size: Size;
+}) {
+  const fork = stage.parts.length > 1;
+  return (
+    <li
+      className="flow-stage"
+      data-kind={stage.kind}
+      data-fork={fork ? "" : undefined}
+    >
+      {fork && !first ? <ForkIn stage={stage} size={size} /> : null}
+      {stage.valve ? VALVE : null}
+      {stage.parts.map((part) => (
+        <div key={part} className="flow-part">
+          {part}
+        </div>
+      ))}
+      {fork && !last ? <ForkOut stage={stage} size={size} /> : null}
+    </li>
+  );
+}
+
+/** The notes: each stage's Key decisions leads under it, then any noted on no stage. */
+function Notes({ notes, count }: { notes: PlateNote[]; count: number }) {
+  return [...Array.from({ length: count }, (_, i) => i), null].map((at) => {
+    const leads = notes.filter((note) => note.at === at);
+    if (leads.length === 0) return null;
+    const stage = (at ?? 0) + 1;
+    return (
+      <ul
+        key={at ?? "apart"}
+        className="plate-notes"
+        data-apart={at === null ? "" : undefined}
+        style={
+          {
+            "--x": stage - 1,
+            "--a": `--s${stage}`,
+            "--note": `--n${stage}`,
+          } as CSSProperties
+        }
+      >
+        {leads.map(({ lead }) => (
+          <li key={lead}>{lead}</li>
+        ))}
+      </ul>
+    );
+  });
+}
+
+/** The Detail: the figures drawn apart from the elevation, each with its own drawing. */
+function Detail({ figures, size }: { figures: PlateFigure[]; size: Size }) {
+  if (figures.length === 0) return null;
+  return (
+    <div className="plate-detail" data-detail="">
+      <p className="plate-tag">Detail</p>
+      {figures.map((figure) =>
+        figure.on === "detail" ? (
+          <Dimension
+            key={figure.index}
+            figure={figure}
+            area={
+              figure.drawing.kind === "share"
+                ? ({ "--kept": pct(1 - figure.drawing.share) } as CSSProperties)
+                : undefined
+            }
+          >
+            <DetailLines drawing={figure.drawing} size={size} />
+          </Dimension>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
 export function Plate({ study, size }: { study: CaseStudy; size: Size }) {
-  const { stages, figures, tiers } = plateGeometry(study);
+  const { stages, figures, tiers, notes } = plateGeometry(study);
   const count = stages.length;
   const details = figures.filter((f) => f.on === "detail");
-  const extents = figures.filter((f) => f.on === "stages");
-  const detail =
-    details.length > 0 ? (
-      <div className="plate-detail" data-detail="">
-        <p className="plate-tag">Detail</p>
-        {details.map((figure) =>
-          figure.on === "detail" ? (
-            <Dimension key={figure.index} figure={figure}>
-              <DetailLines drawing={figure.drawing} size={size} />
-            </Dimension>
-          ) : null,
-        )}
-      </div>
-    ) : null;
-  const titleBlock = (
-    <TitleBlock
-      study={study}
-      stages={stages}
-      cut={details.some((f) => f.on === "detail" && f.drawing.kind === "share")}
-    />
-  );
+  const detail = <Detail figures={details} size={size} />;
 
   return (
     <figure className="plate" data-plate={size}>
       <div
         className="plate-elev"
+        data-stacked={tiers > 1 ? "" : undefined}
         style={{ "--n": count, "--tiers": tiers } as CSSProperties}
       >
         <div className="plate-letters" aria-hidden="true">
@@ -340,50 +405,44 @@ export function Plate({ study, size }: { study: CaseStudy; size: Size }) {
           className="flow"
           aria-label={`How ${study.title} fits together, in order`}
         >
-          {stages.map((stage, i) => {
-            const fork = stage.parts.length > 1;
-            return (
-              <li
-                key={stage.letter}
-                className="flow-stage"
-                data-kind={stage.kind}
-                data-fork={fork ? "" : undefined}
-                data-after-fork={
-                  (stages[i - 1]?.parts.length ?? 0) > 1 ? "" : undefined
-                }
-              >
-                {fork && i > 0 ? <ForkIn stage={stage} size={size} /> : null}
-                {stage.valve ? VALVE : null}
-                {stage.parts.map((part) => (
-                  <div key={part} className="flow-part">
-                    {part}
-                  </div>
-                ))}
-                {fork && i < count - 1 ? (
-                  <ForkOut stage={stage} size={size} />
-                ) : null}
-              </li>
-            );
-          })}
+          {stages.map((stage, i) => (
+            <Stage
+              key={stage.letter}
+              stage={stage}
+              first={i === 0}
+              last={i === count - 1}
+              size={size}
+            />
+          ))}
         </ol>
-        {extents.map((figure) => {
+        {figures.map((figure) => {
           if (figure.on !== "stages") return null;
           const place = placeOf(figure);
           return [
+            // The text first: its line is placed from it (app/globals.css, "The plates").
+            <Dimension key={`d${figure.index}`} figure={figure} area={place} />,
             <Extent
               key={`e${figure.index}`}
               figure={figure}
               size={size}
               area={place}
             />,
-            <Dimension key={`d${figure.index}`} figure={figure} area={place} />,
           ];
         })}
+        {/* The notes are the case study's plate's; a row on / leaves them to the study (Iris's
+            call 2). */}
+        {size === "sheet" ? <Notes notes={notes} count={count} /> : null}
       </div>
       {size === "sheet" ? (
         <div className="plate-foot">
           {detail}
-          {titleBlock}
+          <TitleBlock
+            study={study}
+            stages={stages}
+            cut={details.some(
+              (f) => f.on === "detail" && f.drawing.kind === "share",
+            )}
+          />
         </div>
       ) : (
         detail

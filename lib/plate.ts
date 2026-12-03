@@ -31,6 +31,29 @@ const DETAIL = new Set([
   "Typical feature ship time",
 ]);
 
+/**
+ * Iris's notes map (calls-iris.md, "Notes"): which stage each Key decision's lead is noted on,
+ * by a part of that stage. A lead the map doesn't place is set last, with no leader.
+ */
+const NOTED_ON: Record<string, string> = {
+  "Replay-from-step.": "LangGraph orchestrator",
+  "Typed messages between agents.": "Claude agents",
+  "Per-agent memory, not shared.": "Claude agents",
+  "Human checkpoint on irreversible writes, never on reads.":
+    "Human checkpoint on writes",
+  "Per-domain index, not one big lake.": "Dense retrieval",
+  "Re-ranker is small and aggressive.": "Cross-encoder re-rank",
+  "Servers are libraries, not services.": "MCP servers, in-process",
+  "Schema is enforced at the boundary.": "MCP servers, in-process",
+  "Observability is mandatory, not optional.": "Auth",
+  "Route on use case, not team preference.": "Routing by use case",
+  "Failover is automatic and silent.": "Routing by use case",
+  "Cost dashboards are public.": "Routing by use case",
+  "Structured extraction, not summarization.": "Claude Vision",
+  "Multi-model pass on disagreement.": "Gemini on disagreement",
+  "The human reviews the report, not the doc.": "JSON report for the analyst",
+};
+
 /** A human checkpoint is drawn as a valve on the path into its box (calls-iris.md, A1 refined 2). */
 const CHECKPOINT = /\bcheckpoint\b/i;
 
@@ -77,7 +100,11 @@ export type PlateGeometry = {
   figures: PlateFigure[];
   /** How many tiers the extents take. */
   tiers: number;
+  notes: PlateNote[];
 };
+
+/** A Key decision's lead, with the stage it is noted on, or null when set apart. */
+export type PlateNote = { lead: string; at: number | null };
 
 const letterOf = (index: number) => String.fromCharCode(65 + index);
 
@@ -155,9 +182,17 @@ export function plateGeometry(study: CaseStudy): PlateGeometry {
     };
   });
 
+  const leads = study.sections.find((s) => s.id === "decisions")?.points ?? [];
+  const notes = leads.map(({ lead }) => {
+    const part = NOTED_ON[lead];
+    const at = stages.findIndex((stage) => stage.parts.some((p) => p === part));
+    return { lead, at: at === -1 ? null : at };
+  });
+
   return {
     stages,
     figures,
     tiers: taken.reduce((most, t) => Math.max(most, t.tier + 1), 0),
+    notes,
   };
 }
