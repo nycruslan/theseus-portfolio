@@ -33,8 +33,13 @@ key plan.
 
 No sprint needs an owner answer to start, touches an owner path or edits `content/`.
 
-- [ ] Sprint 86 (notes only): Quill's and Iris's proposals and Atlas's choice; Iris's canvas
-  (key plan and plate at 1440 and 390); Quill's plan and Ga's contract (G1 to G8).
+- [x] Sprint 86 (notes only, #166): Quill's and Iris's proposals and Atlas's choice; Iris's canvas
+  (https://claude.ai/artifact/Umk1EVpZyDd2Lj5AQZPue4: the orchestration plate, the key plan at
+  1440, 1280, 1024 and 390, and "Under way"); Quill's plan and Ga's contract (G1 to G8). The plate
+  scored 8.0 against the boxes' 5.2, so the stop rule doesn't fire. Left open: the other four
+  plates are undrawn (their calls are in `direction-iris.md`); the key plan's fit at 1366 × 625,
+  1536 × 715 and 390 × 664 is Gb's to measure; at 1024 × 768 the band grows 80 px
+  (`decisions.md` 3).
 - [ ] Ga (M): each of Ruslan's five AI systems drawn, with its figures on it. On each case study,
   "The system" becomes a plate in the drawing's ink, and the same plate stands in each of `/`'s
   Case studies rows. The text is HTML, the lines are drawn, and no script is added. `/`'s first
