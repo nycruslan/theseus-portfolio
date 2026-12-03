@@ -104,3 +104,5 @@
 - Satori traps (a multi-child div needs display flex, `flex: 1` wraps every word, a fragment breaks a column): `recipes.md`, "Share cards" (sprint 90).
 - The root card is the preview of every route without its own (/read, /log, /ask, /crew re-export it): judge a root card change under each route's og:title (sprint 90 review).
 - A satori prototype on the repo's TTFs is the card's spec: sprint 90's build matched mine byte for byte, so hand Forge the source and review by diff (`recipes.md`, "Share cards").
+- One mark per sprint reads as a hatch past a few dozen (89 wake crests at 1440 and 1366 in my sketch): draw a growing record as a scale, weeks as crests and sprints as short strokes (`.crew/sprint/91/proposal-iris.md`).
+- Name-first fits beside the key plan once the hull leaves the corner: with a sea band under a horizon at y 548 (1440 × 900), a 150 px name and today's key plan both sit above it and the links end at 870; sprint 86's "the name stays" held only for the corner layout (`.crew/sprint/91/proposal-iris.md`).
