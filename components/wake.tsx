@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Feed } from "@/lib/crew-run";
 import type { SprintEntry } from "@/lib/sprint-log";
 import { type Drawing, wakeOf } from "@/lib/wake";
@@ -52,10 +53,13 @@ export function Wake({
             One crest a week, one stroke per merged sprint at its merge time.
           </span>
         </div>
-        {/* The room astern of the far crest, as wide as the window leaves it: the fold's words
-          read beside that crest's count where it holds them, above it where it doesn't. */}
+        {/* The room astern of the far crest, and over it under the caption, as the window leaves
+          them: the fold's words read beside that crest's count, above it or after it, by which
+          holds them (app/globals.css, "The wake"). */}
         <div className="wake-fit">
-          <div className="wake-r">{drawings(true)}</div>
+          <div className="wake-deep">
+            <div className="wake-r">{drawings(true)}</div>
+          </div>
         </div>
       </div>
       <div className="wake-phone">
@@ -94,16 +98,20 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
   const { F } = floor;
   // The apex is the right edge of the room's box (.wake-r, R wide), so the drawing, scaled by R / F,
   // is placed in fractions of R: its left and its top (a margin, whose percentage reads the width).
+  // --run is the fold's run-on across, in the room's cqw, which the fold's words are placed by.
   return (
     <div
       data-wake-r={F}
       data-earlier={drawing.runOn ? undefined : 0}
       className="wake-draw"
-      style={{
-        left: pct(1 + x0 / F),
-        marginTop: pct(y0 / F),
-        width: pct(w / F),
-      }}
+      style={
+        {
+          left: pct(1 + x0 / F),
+          marginTop: pct(y0 / F),
+          width: pct(w / F),
+          "--run": `${drawing.runAcross}cqw`,
+        } as CSSProperties
+      }
     >
       <svg
         viewBox={`${x0} ${y0} ${w} ${h}`}
@@ -144,10 +152,8 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
           key={`${letter.kind}-${letter.week ?? letter.text}`}
           data-wake-date={letter.kind === "date" ? letter.week : undefined}
           data-wake-count={letter.kind === "count" ? letter.week : undefined}
-          data-wake-far={
-            letter.kind === "far" || letter.kind === "fold" ? "" : undefined
-          }
-          className={`wake-${letter.kind}${letter.text === "none merged" ? " wake-blank" : ""}`}
+          data-wake-far={letter.kind === "far" ? "" : undefined}
+          className={`wake-${letter.kind}${letter.text === "none merged" ? " wake-blank" : ""}${letter.text ? "" : " wake-slot"}`}
           style={{
             left: pct((letter.x - x0) / w),
             top: pct((letter.y - y0) / h),
@@ -162,6 +168,13 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
           ) : (
             letter.text
           )}
+          {/* The fold's words ride on the oldest drawn count, placed from its box. */}
+          {letter.fold ? (
+            <span data-wake-far="" className="wake-fold">
+              <span className="wake-far-count">{letter.fold.text}</span>
+              {letter.fold.tail}
+            </span>
+          ) : null}
         </span>
       ))}
     </div>

@@ -92,8 +92,63 @@ end, puts the fold's text at 356.5: 1.7 px, not her 5. On the count's line it st
 under the caption, and the run-on leads from the words to the crest and its count. The room it
 needs grows by the run-on's width (up to 35 px), so the threshold is 184 px, not 160.
 
-**Follow-up, with Uc, before 1440's 520 floor folds** (about two weeks at today's pace): at
-1440 x 900 neither placement fits once that floor folds, since the far crest is 78 px from the text
-edge and on the 74 px line under a two-line caption. A third would: on the oldest count's line,
-starting 6 px after it, which needs no room astern or above (the next count stands a line lower, by
-D's 48). Atlas held it for Uc, since no window folds there today and it would ship untested.
+**Follow-up, with Uc, before 1440's 520 floor folds:** at 1440 x 900 neither placement fits once
+that floor folds, since the far crest is 78 px from the text edge and on the 74 px line under a
+two-line caption. A third would: on the oldest count's line, starting 6 px after it, which needs no
+room astern or above (the next count stands a line lower, by D's 48). Atlas held it for Uc, since
+no window folds there today and it would ship untested. Lens's review overturned both halves (fix
+round 1, R3 and R5, below): it comes into this PR.
+
+## Fix round 1 (Lens on 50c6a39)
+
+Atlas's rulings, binding for the page and the oracle, word for word:
+
+- **R1.** The newest, partial week leaves the fold test. Its crest stands at r = max(r(its Monday),
+  n × d), where n is its stroke count, so it always holds its strokes at pitch d. Its strokes are
+  placed by rule 4 between the apex (no pitch from it) and that crest (d from it). The fold test
+  (rule 3) checks every other week's pitch as before, and the crest spacing c between that crest
+  and the next older one as before. "Untimed" strokes still count in the newest week. (Lens: a
+  merge just after Monday 00:00 UTC folded nearly the whole record, e.g. sprint 58 at Mon 9 Nov
+  00:55.)
+- **R2.** The sum wins over D. A drawing fits (rule 3) only if, after D, every week with merges but
+  the newest is lettered, so D never drops a count. Then a drawing that would need D to drop one
+  folds further instead. U12 asserts the sum at every drawing, with no annotation fallback. (Lens's
+  nit; Iris's must.)
+- **R3.** The third fold-label placement comes into this PR. Where neither "beside" (room astern of
+  the far crest >= 184 px) nor "above" fits, the fold's words sit on the oldest count's line,
+  starting 6 px after the count's end. You choose which of "above" and "after" applies by container
+  query on measured room, with no script, and record the thresholds in decisions.md. (Lens: at
+  1440 x 900 the 520 drawing has 1.4 floor units of margin. Once the feed's clock passes about
+  5 Dec 17:16 UTC it folds, into a label that overlaps the caption.)
+- **R4.** A check for the folded 1440 (Probe's). U12 reads a folded 1440 x 900 and 1440 x 700: a
+  told fixture whose asOf is past the 520 drawing's fold point, or a records folder whose newest
+  merge is. Also read a fixture whose stern is a Monday at 01:00 UTC with one or two merges that
+  week. That one is R1's case: it must not fold beyond what the older weeks need.
+- **R5.** Correct the "about two weeks" estimate: the page checks pitch in floor units, so 1440
+  folds as soon as the 19 Oct week's 22 strokes lose their pitch.
+
+**R5's correction.** The estimate above was wrong. The 520 drawing folds as soon as the 19 Oct
+week's 22 strokes need more than a week's length at the floor ((22 + 1) × 3 = 69 units), which they
+lose as the stern moves on: about 5 Dec 17:16 UTC by Lens's count, a day after the record's newest
+merge, not two weeks.
+
+**R2 and the phone (Forge's reading).** D letters counts, and the 96 floor letters none, so R2's
+test applies to the lettered floors (520, 360, 200) only.
+
+**R3's thresholds, as built (Forge).** The fold's words ride inside the oldest drawn count's letter,
+so each place is measured from its box, and two containers at the room's origin pick:
+- **beside**, where `.wake-fit` (the text edge to the far crest's arm end, `ax - 25px - 0.942809 R`)
+  is 184 px or more: on the count's line, ending 4 px short of the run-on's end;
+- **above**, otherwise where `.wake-deep` is 7 px or more: from the run-on's end, a line over the
+  count and 4 px clear of it. `.wake-deep` is the far end's depth under the band's top
+  (`ay + 1px - R / 3`) less the 34 px from the words' top to the arm (the count's 13, 4, the words'
+  13, 4) and the caption's foot: 43.875 px for two lines (19.5 px to the first line's middle, then
+  16.25 a line), and 16.25 more where the caption's width (`ax - 49px`) is under 400 px, where its
+  sentence (about 382 px) can wrap to a third line. 7 px keeps the words' text 5 px under the
+  caption's (Iris), since a 13 px line's text box overhangs its 13 px box by 1.5 px each way;
+- **after**, otherwise: on the count's line, starting 6 px after the count's end.
+
+Where the oldest drawn crest is the newest week's, which carries no count, an empty slot a line tall
+stands at its arm end and the words ride on it. Measured on Forge's build with a temporary record
+merged at 5 Dec 20:00 (the 520 drawing folded by one week): after at 1440 x 900, 1440 x 700 and
+1056 x 630, each starting 6.0 px after its count; beside at 1366 x 625; above at 1024 x 768.

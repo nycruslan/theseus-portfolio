@@ -71,7 +71,8 @@ type Crest = {
 
 /** A word on the drawing, anchored at a point in floor units. */
 type Letter = {
-  kind: "date" | "count" | "far" | "fold";
+  kind: "date" | "count" | "far";
+  /** Empty only for the oldest crest's slot when the newest week, uncounted, is all that's drawn. */
   text: string;
   /** The far end's start date, after its count: ", from 13 Oct". */
   tail?: string;
@@ -79,6 +80,11 @@ type Letter = {
   week?: string;
   x: number;
   y: number;
+  /**
+   * The fold's words, "N earlier" and ", from 13 Oct", on the oldest drawn crest's count, which
+   * the stylesheet places them from (app/globals.css, "The wake").
+   */
+  fold?: { text: string; tail: string };
 };
 
 export type Drawing = {
@@ -90,6 +96,8 @@ export type Drawing = {
   arm: string;
   /** The fold's dash-dot; null when nothing folds. */
   runOn: string | null;
+  /** The run-on's width across as a share of F, in hundredths: cqw of the room, which is R wide. */
+  runAcross: number;
   crests: Crest[];
   strokes: Stroke[];
   letters: Letter[];
@@ -202,33 +210,73 @@ type Span = {
   farCrest: boolean;
 };
 
-function spansOf(
+/**
+ * Each drawn week's crest radius, oldest first, null for the first partial week, which has none:
+ * its Monday's, except the newest week's, which stands at least n d out, n its strokes, so it
+ * always holds them at pitch d between the apex and itself (fix round 1, R1). Placed at its Monday
+ * alone, a merge just after Monday 00:00 had no room and folded nearly the whole record.
+ */
+function crestRadii(
   weeks: readonly Week[],
   r: (t: number) => number,
-  F: number,
-): Span[] {
+  d: number,
+): (number | null)[] {
   return weeks.map((week, i) => {
-    const next = weeks[i + 1];
-    return {
-      week,
-      near: next ? r(next.start) : 0,
-      far: week.crest === null ? F : r(week.crest),
-      nearCrest: next !== undefined,
-      farCrest: week.crest !== null,
-    };
+    if (week.crest === null) return null;
+    const at = r(week.crest);
+    return i === weeks.length - 1 ? Math.max(at, week.marks.length * d) : at;
   });
 }
 
-/** Whether every drawn week holds its strokes at pitch d, and crests stand c apart. */
-function fits(spans: readonly Span[], k: number, { d, c }: Floor): boolean {
-  const crests = spans.filter((span) => span.farCrest).length;
-  if (crests >= 2 && k * WEEK < c) return false;
-  return spans.every(({ week, near, far, nearCrest, farCrest }) => {
-    const count = week.marks.length;
-    if (count === 0) return true;
-    const need = (count - 1) * d + (nearCrest ? d : 0) + (farCrest ? d : 0);
-    return need <= far - near + 1e-9;
-  });
+function spansOf(
+  weeks: readonly Week[],
+  radii: readonly (number | null)[],
+  F: number,
+): Span[] {
+  return weeks.map((week, i) => ({
+    week,
+    near: radii[i + 1] ?? 0,
+    far: radii[i] ?? F,
+    nearCrest: i < weeks.length - 1,
+    farCrest: week.crest !== null,
+  }));
+}
+
+/**
+ * Whether a drawing fits (Atlas's rule 3, with fix round 1's R1 and R2): crests stand c apart, the
+ * newest's own place included; every week but the newest holds its strokes at pitch d (the newest
+ * does by its crest's place); and where the drawing is lettered, D's 48 units drop no count, so
+ * the counts always add up to the foot's number. A drawing that would drop one folds further.
+ */
+function fits(
+  spans: readonly Span[],
+  radii: readonly (number | null)[],
+  { d, c, lettered }: Floor,
+): boolean {
+  const crests = radii.filter((r): r is number => r !== null);
+  for (const [i, r] of crests.entries()) {
+    const newer = crests[i + 1];
+    if (newer !== undefined && r - newer < c - 1e-9) return false;
+  }
+  const held = spans
+    .slice(0, -1)
+    .every(({ week, near, far, nearCrest, farCrest }) => {
+      const count = week.marks.length;
+      if (count === 0) return true;
+      const need = (count - 1) * d + (nearCrest ? d : 0) + (farCrest ? d : 0);
+      return need <= far - near + 1e-9;
+    });
+  if (!held || !lettered) return held;
+  let last: number | null = null;
+  for (let i = spans.length - 2; i >= 0; i--) {
+    const r = radii[i];
+    if (r === null || r === undefined || spans[i]?.week.marks.length === 0) {
+      continue;
+    }
+    if (last !== null && r - last < COUNT_GAP) return false;
+    last = r;
+  }
+  return true;
 }
 
 /**
@@ -296,13 +344,14 @@ function drawingOf(
   const tryOf = ({ far, weeks }: (typeof candidates)[number]) => {
     const k = F / Math.max(to - far, 1);
     const r = (t: number) => k * (to - t);
-    return { far, weeks, k, r, spans: spansOf(weeks, r, F) };
+    const radii = crestRadii(weeks, r, d);
+    return { far, weeks, r, radii, spans: spansOf(weeks, radii, F) };
   };
   const tries = candidates.map(tryOf);
   const chosen =
-    tries.find(({ spans, k }) => fits(spans, k, floor)) ?? tries.at(-1);
+    tries.find(({ spans, radii }) => fits(spans, radii, floor)) ?? tries.at(-1);
   if (!chosen) throw new Error("the wake has no week to draw");
-  const { far, weeks, r, spans } = chosen;
+  const { far, weeks, r, radii, spans } = chosen;
   const folded = far !== from.t;
   const earlier = marks.filter((mark) => mark.t < far).length;
 
@@ -325,9 +374,9 @@ function drawingOf(
     },
   );
 
-  const crests: Crest[] = weeks.flatMap((week) => {
-    if (week.crest === null) return [];
-    const rc = r(week.crest);
+  const crests: Crest[] = weeks.flatMap((week, i) => {
+    const rc = radii[i];
+    if (week.crest === null || rc === null || rc === undefined) return [];
     const none = week.marks.length === 0 && week.crest + WEEK <= to;
     return [
       {
@@ -343,7 +392,7 @@ function drawingOf(
   // The first week, the one with no crest of its own, when nothing folds.
   const first = folded ? 0 : (weeks[0]?.marks.length ?? 0);
   const letters: Letter[] = lettered
-    ? letter(crests, { F, runOn, folded, earlier, first, from, year })
+    ? letter(crests, { F, folded, earlier, first, from, year })
     : [];
   const end = folded ? F + runOn : F;
   const left = Math.max(F, end * COS) + 4;
@@ -356,6 +405,7 @@ function drawingOf(
     runOn: folded
       ? `M${n(-F * COS)} ${n(-F * SIN)}L${n(-end * COS)} ${n(-end * SIN)}`
       : null,
+    runAcross: Math.round(((runOn * COS) / F) * 1e6) / 1e4,
     crests,
     strokes,
     letters,
@@ -370,7 +420,6 @@ function letter(
   crests: readonly Crest[],
   {
     F,
-    runOn,
     folded,
     earlier,
     first,
@@ -378,7 +427,6 @@ function letter(
     year,
   }: {
     F: number;
-    runOn: number;
     folded: boolean;
     earlier: number;
     /** The first week's merges, when nothing folds. */
@@ -443,22 +491,38 @@ function letter(
     }));
 
   // The far end: the first week's count with the start date when nothing folds, lettered as a
-  // count; when weeks fold, the records folded, in addition to the oldest drawn week's count,
-  // anchored at the run-on's end across and the oldest crest's arm end down, the line its count
-  // stands on (app/globals.css, "The wake", places it from there).
+  // count; when weeks fold, the records folded, in addition to the oldest drawn week's count and
+  // placed from it (fix round 1, R3), so they ride on that count's letter. Its crest is at r = F;
+  // when it is the newest week's, which carries no count, an empty slot stands in for it there.
   const [fx, fy] = onArm(F);
   const fromWords = dayWords(from.at as string, year);
   const tail = `, from ${fromWords}`;
-  const far: Letter = folded
-    ? {
-        kind: "fold",
-        text: `${earlier} earlier`,
-        tail,
-        x: onArm(F + runOn)[0],
-        y: fy,
-      }
-    : { kind: "far", text: `${first} merged`, tail, x: fx, y: fy };
-  return [...dates, ...counts, far];
+  if (!folded) {
+    const far: Letter = {
+      kind: "far",
+      text: `${first} merged`,
+      tail,
+      x: fx,
+      y: fy,
+    };
+    return [...dates, ...counts, far];
+  }
+  const fold = { text: `${earlier} earlier`, tail };
+  const oldest = newestFirst.at(-1);
+  const holder = counts.find((count) => count.week === oldest?.week);
+  if (holder) {
+    holder.fold = fold;
+    return [...dates, ...counts];
+  }
+  const slot: Letter = {
+    kind: "count",
+    text: "",
+    week: oldest?.week,
+    x: fx,
+    y: fy,
+    fold,
+  };
+  return [...dates, ...counts, slot];
 }
 
 /**

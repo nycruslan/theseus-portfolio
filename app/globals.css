@@ -2288,20 +2288,43 @@ main:has(> [data-model]) {
 }
 
 /* The fold's words, in addition to the oldest drawn week's count (.crew/sprint/93/review-iris.md,
-   1; Atlas's ruling C'), anchored at the run-on's end across and on the count's line down. Where
-   the room astern of that crest holds them, they stand on that line ending 4 px short of the
-   run-on's end, which leads from them to the crest and its count; where it doesn't, they start at
-   the run-on's end a line over the count, 4 px clear of it. Which, a container query on that room
-   picks (.wake-fit, below): 184 px holds the longest words (about 140), the run-on (up to 35) and
-   4 px each side. */
+   1; Atlas's rulings C' and R3, fix round 1), placed from that count's box, which they ride in. In
+   the first that fits, by container queries on measured room (.wake-fit and .wake-deep, below):
+   - beside: where the room astern of the far crest is 184 px or more (the longest words, about
+     140, the run-on, up to 35 across, and 4 px each side), on the count's line, ending 4 px short of
+     the run-on's end, which leads from them to the crest;
+   - above: where the far end sits deep enough under the caption, from the run-on's end, a line over
+     the count and 4 px clear of it;
+   - after: otherwise, on the count's line, 6 px after its end, where nothing else can stand: the
+     next count is at least 48 floor units on (D), a line lower.
+   --run is the run-on across (set on each drawing, in the room's cqw). The slot is the oldest
+   crest's count where the newest week, uncounted, is all that's drawn: a line tall, empty. */
 .wake-fold {
-  translate: 2px calc(-100% - 21px);
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  color: var(--muted);
+}
+
+@container wake-deep (width >= 7px) {
+  .wake-fold {
+    top: auto;
+    bottom: calc(100% + 4px);
+    left: calc(-1 * var(--run));
+  }
 }
 
 @container wake-fit (width >= 184px) {
   .wake-fold {
-    translate: calc(-100% - 4px) calc(-100% - 4px);
+    top: 0;
+    bottom: auto;
+    right: calc(100% + var(--run) + 6px);
+    left: auto;
   }
+}
+
+.wake-slot {
+  height: 1em;
 }
 
 /* A Monday under its crest's foot, centred on the line the strip's "Half-breadth plan" takes: 16 of
@@ -2379,14 +2402,41 @@ main:has(> [data-model]) {
     max-width: calc(var(--wake-ax) - 49px);
   }
 
-  /* As wide as the room from the text edge to the far crest's arm end (0.942809 of R astern of
-     the apex), for the fold's words (above). It holds the room's box, at the same origin. */
-  .wake-fit {
+  /* The fold's words' two measures (above), each a box at the room's origin holding the next:
+     - .wake-fit, as wide as the room from the text edge to the far crest's arm end (0.942809 of
+       R astern of the apex);
+     - .wake-deep, as wide as the room "above" leaves between the caption and the words, a line
+       over the far crest's count: the far end's depth under the band's top (the apex's, less R / 3),
+       less the 34 px from the words' top to the arm (the count, 4 px, the words, 4 px) and the
+       caption's foot. That is 43.875 px for its two lines (19.5 px to the first line's middle, then
+       16.25 a line), and a third line's 16.25 where its width, the room astern less 24, is under 400
+       px, where the sentence (about 382 px) can wrap. 7 px of it keeps the words' text 5 px
+       under the caption's (Iris), since a 13 px line's text box is 1.5 px taller than its box each
+       way. */
+  .wake-fit,
+  .wake-deep {
     position: absolute;
     top: 0;
     left: 0;
+  }
+
+  .wake-fit {
     width: max(0px, var(--wake-ax) - 25px - 0.942809 * var(--wake-r));
     container: wake-fit / inline-size;
+  }
+
+  .wake-deep {
+    width: max(
+      0px,
+      var(--wake-ay) +
+      1px -
+      var(--wake-r) /
+      3 -
+      34px -
+      43.875px -
+      clamp(0px, (449px - var(--wake-ax)) * 1000, 16.25px)
+    );
+    container: wake-deep / inline-size;
   }
 
   @container wake-r (width >= 520px) {
