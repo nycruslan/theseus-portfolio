@@ -1,9 +1,10 @@
-import { Fragment } from "react";
+import { type CSSProperties, Fragment } from "react";
 import { signatures } from "@/components/revisions";
 import {
   addressOf,
   GRID,
   keyOf,
+  NAMED,
   PIN_WINDOWS,
   RUN_WINDOWS,
   type Win,
@@ -248,48 +249,36 @@ function Pin({ wins }: { wins: readonly Win[] }) {
   );
 }
 
-type Side = "above" | "right" | "below";
-
 /**
- * The four named windows, the chart's close calls (placement.md, 4), each seated where no crew pin
- * lies under its pad at any width or font (.crew/sprint/79/seat.md, 2): above its dot, 1366 × 595's
- * to the right, its target starting 4 px left of the point, so the four 44 px targets clear each
- * other at 320, and 1160 × 635's below, the one seat 1180 × 740, 1280 × 680 and 1024 × 640 never
- * reach.
- */
-const SOUNDINGS: readonly { win: Win; side: Side }[] = [
-  { win: [456, 465], side: "above" },
-  { win: [792, 575], side: "above" },
-  { win: [1160, 635], side: "below" },
-  { win: [1366, 595], side: "right" },
-];
-
-/**
- * Each seat's number from its point, in px, at its pad's middle at a 16 px default font. They stay
- * attributes, since a text's x and y aren't CSS and a px translate on a text at a fractional px
+ * The number from its point, in px, at its pad's middle at a 16 px default font. It stays an
+ * attribute, since a text's x and y aren't CSS and a px translate on a text at a fractional px
  * once dropped a row of its 1 px underline at 1x (.crew/sprint/78/); CSS adds only the whole-px
  * lift a large font's taller pad needs.
  */
-const NUMBER_AT: Record<Side, { x: number; y: number }> = {
-  above: { x: 0, y: -10.5 },
-  right: { x: 6, y: -6.5 },
-  below: { x: 0, y: 10.5 },
-};
+const NUMBER_AT = { x: 0, y: -10.5 };
 
 /** A window as it is heard: `1366 by 595` (Tb's rule). */
 const heard = ([w, h]: Win) => `${w} by ${h}`;
 
-function Sounding({ win, side }: (typeof SOUNDINGS)[number]) {
+/**
+ * A named window, one of the chart's three close calls (placement.md, 4; lib/trials.ts, NAMED),
+ * its number above its dot. The three share one stripe of the plot, 505 to 530 tall, where the
+ * axis labels below and each other leave no other seat, and lie far enough apart that their
+ * numbers, pads and focus rings clear each other and no crew pin lies under a pad at any width or
+ * font the chart checks (.crew/sprint/92/; the seats' history, .crew/sprint/79/seat.md, 2).
+ */
+function Sounding({ win }: { win: Win }) {
   const signed = signedOf(sweptTrial(win));
   const at = percentOf(win);
-  // The target, pad and focus ring are sized in CSS by side and width; the dot is the point.
+  // The target, pad and focus ring are sized in CSS by width, the pad by the number's characters
+  // (--chars); the dot is the point.
   return (
     <a
       href={addressOf(win)}
       data-sounding={keyOf(win)}
-      data-side={side}
       aria-label={`${signed} pixels at ${heard(win)}`}
       className="trials-sounding"
+      style={{ "--chars": signed.length } as CSSProperties}
     >
       {/* At the point; the link's name is its label, so its marks are hidden from the tree. */}
       <svg x={at.x} y={at.y} overflow="visible" aria-hidden="true">
@@ -298,8 +287,8 @@ function Sounding({ win, side }: (typeof SOUNDINGS)[number]) {
         <rect className="trials-sounding-ring" />
         <circle r="1.5" className="trials-sounding-dot" />
         <text
-          x={NUMBER_AT[side].x}
-          y={NUMBER_AT[side].y}
+          x={NUMBER_AT.x}
+          y={NUMBER_AT.y}
           className="trials-sounding-number"
         >
           {signed}
@@ -521,8 +510,8 @@ export function TrialsChart({ win }: { win: Win }) {
             </svg>
           ))}
         </svg>
-        {SOUNDINGS.map((sounding) => (
-          <Sounding key={keyOf(sounding.win)} {...sounding} />
+        {NAMED.map((named) => (
+          <Sounding key={keyOf(named)} win={named} />
         ))}
         {/* Last, so nothing covers the frame's window. */}
         <Ring win={win} />

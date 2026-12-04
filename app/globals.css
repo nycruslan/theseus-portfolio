@@ -7734,17 +7734,17 @@ circle[data-pin],
   fill: currentColor;
 }
 
-/* A sounding: its number on a film pad beside its dot, underlined as a link, in one of three seats
-   (components/trials-chart.tsx, SOUNDINGS): above, to the right (1366 × 595), or below (1160 × 635).
-   Its target, 44 px below 1024 and 32 × 24 from it, runs from just past its point away from it
-   (placement.md, 4). Its focus ring is the site's, around the pad, not the target. */
-/* The number's box is 24 × 13 at a 16 px default font (step-xs, 600, tabular), and its pad 2 px
-   wider each side, 1 px taller: the site's film pad, 1 px by 2 px. From about 20 px the pad grows
-   with the digits in em (.crew/sprint/79/seat.md, 2), and the number keeps to
-   its middle by a lift rounded to the whole px, 0 at 16 px: at 1x its underline draws the same
-   rows as the offset in its y attribute would (.crew/sprint/79/). */
+/* A sounding: its number on a film pad above its dot, underlined as a link (components/
+   trials-chart.tsx, Sounding). Its target, 44 px below 1024 and 32 × 24 from it, runs up from just
+   past its point (placement.md, 4). Its focus ring is the site's, around the pad, not the target. */
+/* A four-character number's box is 24 × 13 at a 16 px default font (step-xs, 600, tabular), and its
+   pad 2 px wider each side, 1 px taller: the site's film pad, 1 px by 2 px. The pad grows with the
+   number's characters (--chars, set from the markup: 0.53125em each) and, from about 20 px, with
+   the digits in em (.crew/sprint/79/seat.md, 2), and the number keeps to its middle by a lift
+   rounded to the whole px, 0 at 16 px: at 1x its underline draws the same rows as the offset in
+   its y attribute would (.crew/sprint/79/). */
 .trials-sounding {
-  --sw: max(28px, 2.125em + 4px);
+  --sw: max(28px, var(--chars, 4) * 0.53125em + 4px);
   --sh: max(15px, 1.2em);
   --lift: round(nearest, calc(7.5px - var(--sh) / 2), 1px);
 }
@@ -7758,14 +7758,6 @@ circle[data-pin],
   fill: transparent;
 }
 
-.trials-sounding[data-side="right"] .trials-sounding-hit {
-  x: -4px;
-}
-
-.trials-sounding[data-side="below"] .trials-sounding-hit {
-  y: -6.25px;
-}
-
 .trials-sounding-pad {
   x: calc(var(--sw) / -2);
   y: calc(-3px - var(--sh));
@@ -7774,14 +7766,6 @@ circle[data-pin],
 }
 
 /* 4 px right of the point, its foot 1 px under it, so the 1366 × 625 dot clears it. */
-.trials-sounding[data-side="right"] .trials-sounding-pad {
-  x: 4px;
-  y: calc(1px - var(--sh));
-}
-
-.trials-sounding[data-side="below"] .trials-sounding-pad {
-  y: 3px;
-}
 
 .trials-sounding-ring {
   x: calc(var(--sw) / -2 - 3px);
@@ -7792,15 +7776,6 @@ circle[data-pin],
   stroke: var(--foreground);
   stroke-width: 2px;
   visibility: hidden;
-}
-
-.trials-sounding[data-side="right"] .trials-sounding-ring {
-  x: 1px;
-  y: calc(-2px - var(--sh));
-}
-
-.trials-sounding[data-side="below"] .trials-sounding-ring {
-  y: 0;
 }
 
 .trials-sounding:focus-visible {
@@ -7825,14 +7800,6 @@ circle[data-pin],
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
   translate: 0 var(--lift);
-}
-
-.trials-sounding[data-side="right"] .trials-sounding-number {
-  text-anchor: start;
-}
-
-.trials-sounding[data-side="below"] .trials-sounding-number {
-  translate: 0 calc(-1 * var(--lift));
 }
 
 @media (hover: hover) {
@@ -7879,10 +7846,6 @@ circle[data-pin],
     y: -22.25px;
     width: 32px;
     height: 24.5px;
-  }
-
-  .trials-sounding[data-side="below"] .trials-sounding-hit {
-    y: -2.25px;
   }
 }
 

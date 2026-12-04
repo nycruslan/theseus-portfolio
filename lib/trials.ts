@@ -16,8 +16,23 @@ type Axis = (typeof GRID)[keyof typeof GRID];
 /** The window /trials shows. */
 export const HOME: Win = [1440, 900];
 
-/** Iris's near misses off the grid. */
-const NAMED: readonly Win[] = [
+/**
+ * The chart's close calls off the grid: since the name came first (sprint 92) they lie where the
+ * band's floor meets a short window, 505 to 530 tall from 1024 wide. Picked from a scan of the
+ * stripe by the sweep's rule, the smallest freeboards three can take with their labels whole at
+ * every window and font the chart checks, one floating and two sinking.
+ */
+export const NAMED: readonly Win[] = [
+  [1203, 526],
+  [1544, 510],
+  [1900, 509],
+];
+
+/**
+ * The close calls before the name came first, whose pages were public until sprint 92: no longer
+ * swept, each answers 308 to the window the page draws for it (proxy.ts), never a 404.
+ */
+export const RETIRED: readonly Win[] = [
   [456, 465],
   [792, 575],
   [1160, 635],
