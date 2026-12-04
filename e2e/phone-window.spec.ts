@@ -1372,7 +1372,6 @@ async function wakeTrue(page: Page, state: WakeState) {
     .sort((a, b) => {
       const [ta, tb] = [a.at ?? stern, b.at ?? stern];
       if (ta !== tb) return tb - ta;
-      if ((a.at === null) !== (b.at === null)) return a.at === null ? -1 : 1;
       return b.sprint - a.sprint;
     })
     .map((s) => s.sprint);

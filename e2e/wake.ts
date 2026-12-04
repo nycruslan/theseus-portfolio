@@ -129,12 +129,11 @@ export function dayWords(t: number, year: number) {
 /** Each stroke's time for ordering and weeks: an untimed stroke stands at the stern. */
 const timeOf = (s: Stroke, to: number) => s.at ?? to;
 
-/** Strokes newest first: by time, then (ties, and the untimed) by sprint number, higher newer. */
+/** Strokes newest first: by time (the untimed at the stern), then by sprint number, higher newer (ruling A). */
 function newestFirst(strokes: readonly Stroke[], to: number) {
   return [...strokes].sort((a, b) => {
     const [ta, tb] = [timeOf(a, to), timeOf(b, to)];
     if (ta !== tb) return tb - ta;
-    if ((a.at === null) !== (b.at === null)) return a.at === null ? -1 : 1;
     return b.sprint - a.sprint;
   });
 }

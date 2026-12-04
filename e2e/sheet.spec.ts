@@ -786,18 +786,24 @@ type ToldWake = {
 
 /**
  * R4's two told sites, started together: the live fixture told an hour past the 520 drawing's fold
- * point (foldPoint on the checkout's records), and R1's case, the live fixture told at 01:00 UTC on
- * the Monday after the newest record, on a copy of the records without the newest two merge.json,
- * its `last` naming the newest at 00:30 (filled) and the second untimed, so two merges that week.
+ * point (foldPoint on the checkout's records) or past now, whichever is later, and R1's case, the
+ * live fixture told at 01:00 UTC on the first Monday after the newest record or now, whichever is
+ * later, on a copy of the records without the newest two merge.json, its `last` naming the newest
+ * at 00:30 (filled) and the second untimed, so two merges that week. Both instants lie ahead of the
+ * site's own clock, which judges an asOf more than 10 minutes old as down (lib/crew-feed.ts; Lens
+ * on ca15345), so the sites stay told on every later run.
  */
 function wakeSites(crew: Crew): Promise<ToldWake>[] {
   const strokes = strokesOf();
   const hour = 3_600_000;
-  const folded = new Date(foldPoint(strokes, 520) + hour).toISOString();
+  const now = Date.now();
+  const folded = new Date(
+    Math.max(foldPoint(strokes, 520), now) + hour,
+  ).toISOString();
   const dated = MERGED.filter((retro) => retro.merge);
   const [newest, second] = [...dated].reverse();
   const dropped = [newest?.sprint ?? -1, second?.sprint ?? -1];
-  const monday = mondayOf(newestTime(strokes)) + 7 * 24 * hour;
+  const monday = mondayOf(Math.max(newestTime(strokes), now)) + 7 * 24 * hour;
   const filledAt = new Date(monday + hour / 2).toISOString();
   const site = (
     name: string,
