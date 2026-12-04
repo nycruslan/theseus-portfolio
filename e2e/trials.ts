@@ -46,7 +46,7 @@ export function gridWindows(): Win[] {
  * grid windows; 792 x 575 and 1366 x 595 are pinned windows again (W8, sprint 92's fix round 1).
  */
 export const NAMED: readonly Win[] = [
-  [1203, 526],
+  [1088, 524],
   [1544, 510],
   [1900, 509],
 ];

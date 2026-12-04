@@ -1223,7 +1223,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
           ring: true,
         });
     }
-    const other: Win = [1203, 526];
+    const other: Win = [1088, 524];
     // A Ctrl-click opens it as a link, in a new tab, and this page stays as it was.
     {
       const link = page.locator(`main a[data-sounding="${key(other)}"]`);
@@ -1259,8 +1259,8 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
       await popup?.close();
     }
 
-    // The ring through a corner drag, 341 px of width in small moves, read at every painted frame.
-    const toward: Win = [1203, 526];
+    // The ring through a corner drag, 456 px of width in small moves, read at every painted frame.
+    const toward: Win = [1088, 524];
     await recordRing(page);
     const drag = await dragTo(page, toward, TIGHT, undefined, 12);
     expect
@@ -1360,7 +1360,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
           ring: true,
         });
     }
-    const sounding: Win = [1203, 526];
+    const sounding: Win = [1088, 524];
     const sp = await soundingPoint(page, key(sounding));
     expect
       .soft(sp, `T18: the ${at(sounding)} sounding shown at 390 x 844`)
@@ -1425,7 +1425,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
     // A Meta-click opens it as a link: the page leaves it to the browser, which on Linux follows
     // it in this tab and on a Mac opens a new one; either way the link's own address loads.
     {
-      const other: Win = [1203, 526];
+      const other: Win = [1088, 524];
       const opened = ctx
         .waitForEvent("page", { timeout: 3000 })
         .catch(() => null);
