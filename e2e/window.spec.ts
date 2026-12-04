@@ -255,10 +255,36 @@ function w2Boxes(page: Page) {
  * their new places and the rows and the key to the second screen, so every box is re-read from Ua's
  * build (forge/92) at the same 0.5 px. W5 compares against the default record too.
  */
-// AWAITING forge/92: Ua's boxes, read by this W2 on Forge's build. Empty, every read is red.
+// Ua's boxes, read by this W2 on forge/92 at 0b414b6 (provisional until Forge's final commit).
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
-  default: {},
-  live: {},
+  default: {
+    h1: [41, 98, 614.016, 128.797],
+    "key plan": [879, 98, 520, 385.516],
+    "link mailto:nycruslan@gmail.com": [1202, 841.859, 39, 26.344],
+    "link https://www.linkedin.com/in/nycruslan/": [1263, 841.859, 60, 26.344],
+    "link https://github.com/nycruslan": [1345, 841.859, 54, 26.344],
+    "row 1": [41, 983.891, 1358, 31.891],
+    "row 2": [41, 1015.781, 1358, 31.891],
+    "row 3": [41, 1047.672, 1358, 31.891],
+    "row 4": [41, 1079.563, 1358, 31.891],
+    "row 5": [41, 1111.453, 1358, 31.891],
+    key: [41, 1149.844, 1358, 19.5],
+    plan: [16, 511.516, 1408, 314.547],
+  },
+  live: {
+    h1: [41, 98, 614.016, 128.797],
+    "key plan": [879, 98, 520, 385.516],
+    "link mailto:nycruslan@gmail.com": [1202, 841.859, 39, 26.344],
+    "link https://www.linkedin.com/in/nycruslan/": [1263, 841.859, 60, 26.344],
+    "link https://github.com/nycruslan": [1345, 841.859, 54, 26.344],
+    "row 1": [41, 983.891, 1358, 31.906],
+    "row 2": [41, 1015.797, 1358, 31.891],
+    "row 3": [41, 1047.688, 1358, 31.891],
+    "row 4": [41, 1079.578, 1358, 31.891],
+    "row 5": [41, 1111.469, 1358, 31.891],
+    key: [41, 1149.859, 1358, 19.5],
+    plan: [16, 511.516, 1408, 314.547],
+  },
 };
 
 /** The keys whose boxes differ from main's by more than 0.5 px, with both. */
