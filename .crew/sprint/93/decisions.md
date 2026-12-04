@@ -116,7 +116,8 @@ Atlas's rulings, binding for the page and the oracle, word for word:
   nit; Iris's must.)
 - **R3.** The third fold-label placement comes into this PR. Where neither "beside" (room astern of
   the far crest >= 184 px) nor "above" fits, the fold's words sit on the oldest count's line,
-  starting 6 px after the count's end. You choose which of "above" and "after" applies by container
+  starting 13 px after the count's end (6 px as first ruled; amended to 13 on Iris's read of
+  c207f4b, below). You choose which of "above" and "after" applies by container
   query on measured room, with no script, and record the thresholds in decisions.md. (Lens: at
   1440 x 900 the 520 drawing has 1.4 floor units of margin. Once the feed's clock passes about
   5 Dec 17:16 UTC it folds, into a label that overlaps the caption.)
@@ -146,9 +147,51 @@ so each place is measured from its box, and two containers at the room's origin 
   16.25 a line), and 16.25 more where the caption's width (`ax - 49px`) is under 400 px, where its
   sentence (about 382 px) can wrap to a third line. 7 px keeps the words' text 5 px under the
   caption's (Iris), since a 13 px line's text box overhangs its 13 px box by 1.5 px each way;
-- **after**, otherwise: on the count's line, starting 6 px after the count's end.
+- **after**, otherwise: on the count's line, starting 13 px after the count's end.
 
 Where the oldest drawn crest is the newest week's, which carries no count, an empty slot a line tall
 stands at its arm end and the words ride on it. Measured on Forge's build with a temporary record
 merged at 5 Dec 20:00 (the 520 drawing folded by one week): after at 1440 x 900, 1440 x 700 and
-1056 x 630, each starting 6.0 px after its count; beside at 1366 x 625; above at 1024 x 768.
+1056 x 630, each starting 6.0 px after its count (before the amendment below); beside at
+1366 x 625; above at 1024 x 768.
+
+**Iris's read of c207f4b (Atlas).** She shipped it at 8.7, all three places true and U16 passing
+folded and unfolded, with one should taken before the merge, since a folded 1440 is the default
+from 5 Dec 17:16 UTC: the fold's words are all graphite in every place, "N earlier" included (ink
+means a drawn week's count), and "after" starts 13 px past the count, not 6, so "22 merged" and
+"9 earlier" stop reading as one phrase. R3 above is amended to 13 px.
+
+## Fix round 2 (Lens on ca15345)
+
+- **The Feed type's comment** (lib/crew-run.ts) said the browser never gets the feed. /crew hands
+  its whole crew to CrewLive (app/crew/page.tsx), so the first read's is in that page's flight
+  data: a clock and a merge time the feed already tells. The comment now says so; /crew stays out
+  of scope (Atlas).
+- **Iris's should** on c207f4b, above: the fold's words all graphite, "after" at 13 px.
+
+**U15's weight under steadier weeks (Forge's view of Lens's nit, a follow-up).** Lens is right, and
+it is nearer than it looks. Weighed with react-dom/server on lib/wake.ts and components/wake.tsx
+(26,292 B for today's record, against 26,327 B read as outerHTML in the browser), with records of
+k merges a week, evenly spaced, for 30 weeks:
+
+| Record | `[data-wake]` | Strokes drawn (520 + 360 + 200 + 96) | Brotli |
+|---|---|---|---|
+| Today's (91 merges since 13 Oct) | 26,292 B | 210 | 2,975 B |
+| 8 a week | 27,360 B | 208 | 3,008 B |
+| 10 a week | 30,994 B | 248 | 3,263 B |
+| 12 a week | 35,428 B | 296 | 3,557 B |
+| 16 a week, the worst of 8 to 30 | 41,336 B | 364 | 3,738 B |
+
+A stroke is 91.5 B, 31 of them its `data-at`, and the rest of the wake about 7.1 KB. The fold
+bounds the weight whatever the pace (each drawing holds about F / d strokes, about 407 in all,
+about 44 KB), but under it, evenness is what grows it: the busiest week in a drawing sets how far
+back that drawing reaches, and today's record holds 22 merges in its first week. Carried on from
+today's stern at 12 a week, the wake is 32,052 B to 15 Jan and 33,133 B by 29 Jan, so W11 fails
+about the end of January if the record's pace (12.5 a week) holds and evens out; at 10 a week it
+levels at 31,266 B.
+
+Ways out, for whoever takes it: weigh U15 compressed (every case above is under 4 KB in brotli, as
+the page is served; a contract change, Quill's); or carry `data-at` once rather than in four
+drawings (about 7 KB at 300 strokes; the hook is the oracle's, Probe's); or draw three floors, not
+four (Iris's, since the floors set how the drawing fills its room). I'd take the first: the
+budget is there for the page's weight, and the wake costs the visitor its compressed bytes.

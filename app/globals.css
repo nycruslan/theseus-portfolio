@@ -2295,14 +2295,16 @@ main:has(> [data-model]) {
      the run-on's end, which leads from them to the crest;
    - above: where the far end sits deep enough under the caption, from the run-on's end, a line over
      the count and 4 px clear of it;
-   - after: otherwise, on the count's line, 6 px after its end, where nothing else can stand: the
-     next count is at least 48 floor units on (D), a line lower.
-   --run is the run-on across (set on each drawing, in the room's cqw). The slot is the oldest
-   crest's count where the newest week, uncounted, is all that's drawn: a line tall, empty. */
+   - after: otherwise, on the count's line, 13 px after its end, so the two don't read as one
+     phrase (Iris), where nothing else can stand: the next count is at least 48 floor units on (D),
+     a line lower.
+   All graphite: ink is a drawn week's count. --run is the run-on across (set on each drawing, in
+   the room's cqw). The slot is the oldest crest's count where the newest week, uncounted, is all
+   that's drawn: a line tall, empty. */
 .wake-fold {
   position: absolute;
   top: 0;
-  left: calc(100% + 6px);
+  left: calc(100% + 13px);
   color: var(--muted);
 }
 

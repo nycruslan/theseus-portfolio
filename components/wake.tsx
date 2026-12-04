@@ -168,11 +168,11 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
           ) : (
             letter.text
           )}
-          {/* The fold's words ride on the oldest drawn count, placed from its box. */}
+          {/* The fold's words ride on the oldest drawn count, placed from its box, all in graphite:
+            ink is a drawn week's count, and these count no drawn week (Iris). */}
           {letter.fold ? (
             <span data-wake-far="" className="wake-fold">
-              <span className="wake-far-count">{letter.fold.text}</span>
-              {letter.fold.tail}
+              {`${letter.fold.text}${letter.fold.tail}`}
             </span>
           ) : null}
         </span>
