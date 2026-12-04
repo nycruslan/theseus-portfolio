@@ -13,7 +13,14 @@ import {
   untilHome,
   untilState,
 } from "./crew-feed";
-import { firstScreen, insideViewport, textSizes } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  insideViewport,
+  textSizes,
+} from "./first-screen";
 import {
   horizontalOverflow,
   installRgba,
@@ -1340,11 +1347,109 @@ test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 
   }
 });
 
-test("B4.22 the first screen in every state: B1.1's assertions on the live, open and resting fixtures at 1440 x 900 (with the five rows) and 390 x 844, both schemes; the resting fixture's contact links inside at 1024 x 768; at 1440 x 900 the pencil row in live and open and the rest line in resting wholly inside the viewport", async ({
+/**
+ * U4's lead revision line in a state: the pencil row's cells in live and open, the newest merged
+ * row's when down, each without the empty mark, and the rest line while resting.
+ */
+const leadParts = (layer: Layer) =>
+  layer.home === "resting"
+    ? [layer.rest ?? "(no rest line)"]
+    : (layer.rows[0] ?? ["(no row)"]).filter((cell) => cell !== "—");
+
+/** Everything in the foot's record painted in `accent` (copperOnHome's properties), as text. */
+function footCopper(page: Page, accent: number[]) {
+  return page.evaluate(
+    ({ selector, target }) => {
+      const rgba = (
+        window as Window & { __rgba?: (c: string) => number[] | null }
+      ).__rgba;
+      if (!rgba) return ["no __rgba"];
+      const same = (value: string) =>
+        Boolean(
+          rgba(value)?.every(
+            (v, i) => Math.abs(v - (target[i] ?? -9)) <= (i < 3 ? 1 : 0.02),
+          ),
+        );
+      const record = document.querySelector(selector);
+      const hits: string[] = [];
+      for (const el of record
+        ? [record, ...record.querySelectorAll("*")]
+        : []) {
+        if (el.getClientRects().length === 0) continue;
+        for (const pseudo of [null, "::before", "::after"] as const) {
+          const s = getComputedStyle(el, pseudo);
+          if (pseudo && ["none", "normal"].includes(s.content)) continue;
+          const painted: [string, string, boolean][] = [
+            ["color", s.color, true],
+            ["background-color", s.backgroundColor, true],
+            ...(["Top", "Right", "Bottom", "Left"] as const).map(
+              (side) =>
+                [
+                  `border-${side.toLowerCase()}-color`,
+                  s[`border${side}Color`],
+                  s[`border${side}Style`] !== "none" &&
+                    Number.parseFloat(s[`border${side}Width`]) > 0,
+                ] as [string, string, boolean],
+            ),
+            [
+              "text-decoration-color",
+              s.textDecorationColor,
+              s.textDecorationLine !== "none",
+            ],
+            ["fill", s.fill, el instanceof SVGElement && s.fill !== "none"],
+            [
+              "stroke",
+              s.stroke,
+              el instanceof SVGElement && s.stroke !== "none",
+            ],
+          ];
+          for (const [property, value, on] of painted)
+            if (on && same(value))
+              hits.push(
+                `<${el.tagName.toLowerCase()}>${pseudo ?? ""} "${(el.textContent ?? "").trim().slice(0, 24)}" ${property}`,
+              );
+        }
+      }
+      return hits;
+    },
+    { selector: FOOT_RECORD, target: accent },
+  );
+}
+
+/** The foot's record's text with scripts off, from a fresh context at 1440 x 900. */
+async function footWithoutScripts(browser: Browser, shown: Shown) {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${shown.base}/`);
+  const read = await page.evaluate((selector) => {
+    const found = document.querySelectorAll(selector);
+    return {
+      records: found.length,
+      text: (found[0]?.textContent ?? "").replace(/\s+/g, " ").trim(),
+    };
+  }, FOOT_RECORD);
+  await context.close();
+  return read;
+}
+
+/** U4's windows, where the foot's record is wholly in the first window in every state. */
+const FOOT_WINDOWS = [
+  [1440, 900],
+  [1366, 625],
+  [1280, 680],
+  [1024, 768],
+] as const;
+
+test("B4.22 the first screen in every state (U4, the crew's record one line at the foot): B1.1's assertions on the live, open and resting fixtures at 1440 x 900 (with the foot's record) and 390 x 844, both schemes; the resting fixture's contact links inside at 1024 x 768; at 1440 x 900 the foot's lead line in that state (the pencil row in live and open, the rest line in resting) wholly inside the viewport; on the default server and the three fixtures at 1440 x 900, 1366 x 625, 1280 x 680 and 1024 x 768, one [data-foot-record] wholly inside, holding N sprints merged by AI agents Ruslan directs. (N the Log's count), one link to /log and the lead revision line (the newest merged row when down) with its number, goal, names and Approved in order, copper in it only while live, and the same text with scripts off", async ({
   page,
   crew,
+  browser,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   for (const shown of [
     await homeOn(crew, "home-live"),
     await homeOn(crew, "home-open"),
@@ -1366,20 +1471,23 @@ test("B4.22 the first screen in every state: B1.1's assertions on the live, open
           )
           .toEqual([]);
       }
-      for (const [width, height, withRows] of [
+      for (const [width, height, withFoot] of [
         [1440, 900, true],
         [390, 844, false],
       ] as const) {
         await openHome(page, shown, width, height);
         const where = `${shown.where} at ${width} x ${height}, ${scheme}`;
         const found = await firstScreen(page);
-        const checked = withRows
-          ? [...found.items, ...found.rows]
+        const foot = await footRecord(
+          page,
+          countLine(MERGED.length),
+          leadParts(shown.layer),
+        );
+        const checked = withFoot
+          ? [...found.items, { what: FOOT_RECORD, box: foot.box }]
           : found.items;
-        if (withRows)
-          expect
-            .soft(found.rows, `revision rows on ${where}`)
-            .toHaveLength(ROWS_SHOWN);
+        if (withFoot)
+          expect.soft(foot.records, `${FOOT_RECORD}s on ${where}`).toBe(1);
         expect
           .soft(
             checked
@@ -1396,21 +1504,74 @@ test("B4.22 the first screen in every state: B1.1's assertions on the live, open
             `text as large as the h1 (${sizes.h1} px) on ${where}`,
           )
           .toEqual([]);
-        if (withRows) {
-          const block = await revisionBlock(page);
-          const layerBox =
-            shown.layer.home === "resting"
-              ? block.restBox
-              : (block.rows.find((r) => r.pencil)?.box ?? null);
+        if (withFoot) {
+          const layerBox = foot.lead?.box ?? null;
           expect
             .soft(
               insideViewport(layerBox, found.viewport),
-              `${shown.layer.home === "resting" ? "the rest line" : "the pencil row"} wholly inside the first viewport on ${where}: ${JSON.stringify(layerBox)}`,
+              `the foot's lead line (${shown.layer.home === "resting" ? "the rest line" : "the pencil row"}) wholly inside the first viewport on ${where}: ${JSON.stringify(layerBox)}`,
             )
             .toBe(true);
         }
       }
     }
+  }
+
+  // U4 on the default server (down) and the three fixtures, light, at its four windows.
+  await page.emulateMedia({ colorScheme: "light" });
+  for (const shown of [
+    DEFAULT,
+    await homeOn(crew, "home-live"),
+    await homeOn(crew, "home-open"),
+    await homeOn(crew, "home-resting"),
+  ]) {
+    const parts = leadParts(shown.layer);
+    let on = "";
+    for (const [width, height] of FOOT_WINDOWS) {
+      await openHome(page, shown, width, height);
+      const where = `${shown.where} at ${width} x ${height}`;
+      const foot = await footRecord(page, countLine(MERGED.length), parts);
+      on = foot.text;
+      expect.soft(foot.records, `${FOOT_RECORD}s on ${where}`).toBe(1);
+      expect
+        .soft(
+          [
+            { what: FOOT_RECORD, box: foot.box },
+            {
+              what: `its count line, "${countLine(MERGED.length)}"`,
+              box: foot.count?.box ?? null,
+            },
+            {
+              what: `its lead line, ${JSON.stringify(parts)}`,
+              box: foot.lead?.box ?? null,
+            },
+          ]
+            .filter(({ box }) => !insideViewport(box, foot.viewport))
+            .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
+          `the foot's parts not wholly inside the first window on ${where} (its text: "${foot.text}")`,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          foot.logLinks.length,
+          `links to /log in ${FOOT_RECORD} on ${where}`,
+        )
+        .toBe(1);
+      const copper = await footCopper(page, await accentOf(page));
+      if (shown.layer.home === "live")
+        expect
+          .soft(copper.length, `copper in the foot's lead line on ${where}`)
+          .toBeGreaterThan(0);
+      else
+        expect.soft(copper, `copper in ${FOOT_RECORD} on ${where}`).toEqual([]);
+    }
+    const off = await footWithoutScripts(browser, shown);
+    expect
+      .soft(
+        off,
+        `${FOOT_RECORD} with scripts off on ${shown.where}, against on`,
+      )
+      .toEqual({ records: 1, text: on });
   }
 });
 
@@ -1492,7 +1653,7 @@ test("B4.23 server-rendered, no new client code: on the live fixture with script
   }
 });
 
-test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both schemes, axe with the strict tags at 1440 and 390, every text in a token, text contrast, no overflow at 320 or 390, the /crew link at least 24 x 24 and reached by Tab right after the key plan's last link (after the title block's Contact links) and before the key's /crew#keel, then the Log link, with one 2 px ink ring 2 px out, and nothing animating at load, 2 s later or after a scroll to the bottom and back", async ({
+test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both schemes, axe with the strict tags at 1440 and 390, every text in a token, text contrast, no overflow at 320 or 390, the /crew link at least 24 x 24 and reached by Tab right after the key plan's last link (after the title block's Contact links) and the foot's link to /log, and before the key's /crew#keel, then the Log link, with one 2 px ink ring 2 px out, and nothing animating at load, 2 s later or after a scroll to the bottom and back", async ({
   page,
   crew,
 }) => {
@@ -1637,8 +1798,17 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
         )
         .toEqual(systems);
       const lastSystem = lastContact + systems.length;
-      // The revision block's Log link: the first /log after the title block's links (the bar has one).
-      const log = hrefs.indexOf("/log", lastSystem);
+      // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the foot's record's one link, to the Log, comes
+      // right after the systems, before the revision block.
+      const footAt = lastSystem + 1;
+      expect
+        .soft(
+          hrefs[footAt],
+          `the foot's link to /log right after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
+        )
+        .toBe("/log");
+      // The revision block's Log link: the first /log after the foot's (the bar has one too).
+      const log = hrefs.indexOf("/log", footAt + 1);
       // Sprint 48 (K9): the key's "his rules", after the table and so after the pencil row's /crew
       // link, and right before the Log link; on / it is the one stop to /crew#keel.
       const keelAt = hrefs.indexOf("/crew#keel", lastSystem);
@@ -1655,7 +1825,7 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
             [crewAt - lastSystem, keelAt - crewAt, log - keelAt],
             `the /crew link's place in the Tab order on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
           )
-          .toEqual([1, 1, 1]);
+          .toEqual([2, 1, 1]);
         const stop = stops[crewAt];
         expect
           .soft(
@@ -1667,9 +1837,9 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
         expect
           .soft(
             [keelAt - lastSystem, log - keelAt],
-            `the key's link, then the Log link, right after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
+            `the key's link, then the Log link, right after the foot's link after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
           )
-          .toEqual([1, 1]);
+          .toEqual([2, 1]);
       }
 
       // Nothing animates: at load, 2 s later, and after a scroll to the bottom and back.

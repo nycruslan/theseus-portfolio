@@ -1,6 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 import { crewOf, crewTest as test } from "./crew-feed";
-import { firstScreen, insideViewport, textSizes } from "./first-screen";
+import {
+  FOOT_RECORD,
+  firstScreen,
+  insideViewport,
+  textSizes,
+} from "./first-screen";
 import { installRgba, measureLcp, SCHEMES, watchLayoutShift } from "./helpers";
 import { drawingAt, FIRST, note, pause, SHOWN } from "./model";
 import { PLAN } from "./plan";
@@ -98,13 +103,15 @@ function boxOf(page: Page, selector: string) {
  * The contract's list against the first window: item 1 (B1.1's reads), item 2 (BLOCK, whole), item
  * 3 (the key, whole) where `withKey`, and item 4 (the h1 the largest text).
  */
-async function tabletWindow(page: Page, withKey: boolean) {
+async function tabletWindow(page: Page, withFoot: boolean) {
   const found = await firstScreen(page);
+  // Sprint 92 (Ua, .crew/sprint/91/first-contract.md): the key left the first window with the table
+  // it explains, so W14's first-window item is the foot's record; its render clause stays on the key.
   const items = [
     ...found.items,
     { what: `${BLOCK}, whole`, box: await boxOf(page, await blockAt(page)) },
-    ...(withKey
-      ? [{ what: `${KEY}, whole`, box: await boxOf(page, KEY) }]
+    ...(withFoot
+      ? [{ what: `${FOOT_RECORD}, whole`, box: await boxOf(page, FOOT_RECORD) }]
       : []),
   ];
   const sizes = await textSizes(page);
@@ -320,7 +327,7 @@ async function w13(page: Page, states: State[]) {
 }
 
 const W14 =
-  "W14 the key shows: at 1024, 1180, 1280, 1366 and 1439 wide (640, 900 and 1000 tall, and every 8 px from 1024 to 1439 resized), p[data-crew-key] is rendered, its text on one or two lines, clipped by no overflow, and meeting no other text box; at 1280 x 680, 1366 x 625 and 1024 x 768, on the default server and the live, open and resting fixtures, WebGL refused, it is wholly inside the viewport with the h1, the headline, the bio's lead, the three contact links and [data-key-plan]";
+  "W14 the key shows: at 1024, 1180, 1280, 1366 and 1439 wide (640, 900 and 1000 tall, and every 8 px from 1024 to 1439 resized), p[data-crew-key] is rendered, its text on one or two lines, clipped by no overflow, and meeting no other text box; at 1280 x 680, 1366 x 625 and 1024 x 768, on the default server and the live, open and resting fixtures, WebGL refused, the foot's record ([data-foot-record]) is wholly inside the viewport with the h1, the headline, the bio's lead, the three contact links and [data-key-plan]";
 
 /** W14's first-window clause, and the render clause, at its windows on each of `states`. */
 async function w14Windows(page: Page, states: State[]) {

@@ -412,33 +412,37 @@ function expectSpans(g: Geometry, study: Facts, where: string) {
 // .crew/sprint/88/contract.md, G13): the particulars' entries went with the dl's place. At 390 x 844
 // the key plan stands after the contact links, so the boxes below it (BELOW_THE_BLOCK) move down by
 // one shared Δ, read off the first of them, and keep their left, width and height; the rest hold.
+// Sprint 92 (Ua): the foot's record prints the count and the newest revision's goal, so each of its
+// lines is set to one word first too, for the same reason as the table's cells.
 const BELOW_THE_BLOCK: Record<string, readonly string[]> = {
   "390 x 844": ["revisions", "work", "case studies h2's words"],
 };
+// Ua's boxes, read by this G4 ("G4 boxes") on forge/92 at 0b414b6 and again, the same, at 27a4401
+// (Forge's final), at the same 0.5 px and shared Δ (.crew/sprint/91/first-contract.md, G13).
 const STILL: Record<string, Record<string, number[]>> = {
   "1440 x 900": {
-    h1: [848.56, 567.31, 546.44, 89.44],
-    revisions: [16, 547.31, 804.56, 336],
-    work: [16, 923.31, 1408, 1144.34],
-    "case studies h2's words": [40, 2085.66, 271, 87],
-    "header link Case studies": [848.56, 839.97, 92, 26.34],
-    "header link Ask AI": [962.56, 839.97, 46, 26.34],
-    "header link Live Studio": [1030.56, 839.97, 79, 26.34],
-    "header link Email": [1198, 839.97, 39, 26.34],
-    "header link LinkedIn": [1259, 839.97, 60, 26.34],
-    "header link GitHub": [1341, 839.97, 54, 26.34],
+    h1: [41, 98, 614.02, 128.8],
+    revisions: [16, 900, 1408, 320.34],
+    work: [16, 1260.34, 1408, 1144.34],
+    "case studies h2's words": [40, 2422.69, 271, 87],
+    "header link Case studies": [919, 841.86, 92, 26.34],
+    "header link Ask AI": [1033, 841.86, 46, 26.34],
+    "header link Live Studio": [1101, 841.86, 79, 26.34],
+    "header link Email": [1202, 841.86, 39, 26.34],
+    "header link LinkedIn": [1263, 841.86, 60, 26.34],
+    "header link GitHub": [1345, 841.86, 54, 26.34],
   },
   "390 x 844": {
-    h1: [16, 317, 358, 54],
-    revisions: [0, 759.08, 390, 581.86],
-    work: [0, 1340.94, 390, 1500.27],
-    "case studies h2's words": [16, 2854.2, 201, 63],
-    "header link Case studies": [16, 520.25, 84, 44],
-    "header link Ask AI": [118, 520.25, 39, 44],
+    h1: [16, 64, 358, 54],
+    revisions: [0, 1049.08, 390, 581.86],
+    work: [0, 1630.94, 390, 1500.27],
+    "case studies h2's words": [16, 3144.2, 201, 63],
+    "header link Case studies": [16, 267.25, 84, 44],
+    "header link Ask AI": [118, 267.25, 39, 44],
     "header link Live Studio": [0, 0, 0, 0],
-    "header link Email": [175, 520.25, 36, 44],
-    "header link LinkedIn": [229, 520.25, 54, 44],
-    "header link GitHub": [301, 520.25, 47, 44],
+    "header link Email": [175, 267.25, 36, 44],
+    "header link LinkedIn": [229, 267.25, 54, 44],
+    "header link GitHub": [301, 267.25, 47, 44],
   },
 };
 
@@ -450,6 +454,9 @@ function readStill(page: Page) {
     );
     for (const cell of revisions?.querySelectorAll("tbody th, tbody td") ?? [])
       cell.textContent = "x";
+    for (const line of document.querySelector("[data-foot-record]")?.children ??
+      [])
+      line.textContent = "x";
     const walker = revisions
       ? document.createTreeWalker(revisions, NodeFilter.SHOW_TEXT)
       : null;

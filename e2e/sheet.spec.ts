@@ -3,7 +3,15 @@ import { join } from "node:path";
 import { expect, type Page, type Response, test } from "@playwright/test";
 import { profile } from "../content/profile";
 import { DARK, LIGHT } from "../lib/site";
-import { firstScreen, textSizes } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  nameFirst,
+  PINNED,
+  textSizes,
+} from "./first-screen";
 import {
   hexToRgb,
   horizontalOverflow,
@@ -16,6 +24,7 @@ import {
   SCHEMES,
 } from "./helpers";
 import { bioParts, MERGED, ROWS, STEPS } from "./retros";
+import { refuseWebGl } from "./webgl";
 
 // Sprint 22, B1: the sheet in 2D (.crew/sprint/22/contract.md). The page's checks B1.1 to B1.3,
 // B1.5 to B1.7, B1.10 and B1.11, one test per number, written before the build. The drawing's own
@@ -131,10 +140,12 @@ const sameColor = (a: Rgba, b: Rgba) =>
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.1 the first screen says who and what: the name, role, bio, contact and revisions are in the first viewport, and the name is the largest text", async ({
+test("B1.1 the first screen says who and what (U1, the name comes first): the name, role, bio, contact links and at 1440 x 900 the foot's record are in the first viewport, and the name is the largest text; at every pinned window the h1's top is above [data-key-plan]'s and [data-plan]'s, and from 1024 wide it is the first text read in main (the aria-hidden drawing aside), nothing above it or left of it on its lines, at min(150px, 10.4vw, 16.7vh), 60 px below 768 and the largest text from 768 to 1023", async ({
   page,
 }) => {
-  for (const [width, height, withRows] of [
+  // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U1): the five revision rows left the first
+  // screen with the table (decisions.md 1), so at 1440 x 900 the foot's record holds their place.
+  for (const [width, height, withFoot] of [
     [1440, 900, true],
     [390, 844, false],
   ] as const) {
@@ -147,9 +158,12 @@ test("B1.1 the first screen says who and what: the name, role, bio, contact and 
       b.top >= -0.5 &&
       b.right <= found.viewport.width + 0.5 &&
       b.bottom <= found.viewport.height + 0.5;
-    const checked = withRows ? [...found.items, ...found.rows] : found.items;
-    if (withRows) {
-      expect.soft(found.rows, `revision rows at ${where}`).toHaveLength(5);
+    const foot = await footRecord(page, countLine(N));
+    const checked = withFoot
+      ? [...found.items, { what: FOOT_RECORD, box: foot.box }]
+      : found.items;
+    if (withFoot) {
+      expect.soft(foot.records, `${FOOT_RECORD}s at ${where}`).toBe(1);
     }
     expect
       .soft(
@@ -169,6 +183,88 @@ test("B1.1 the first screen says who and what: the name, role, bio, contact and 
       )
       .toEqual([]);
   }
+
+  // U1 at every pinned window, WebGL refused (the 2D sheet, as the first paint has it).
+  await page.context().addInitScript(refuseWebGl);
+  const tops: string[] = [];
+  for (const [width, height] of PINNED) {
+    await open(page, width, height);
+    const where = `${width} x ${height}`;
+    const read = await nameFirst(page);
+    const h1 = read.h1;
+    expect.soft(h1, `the h1's box at ${where}`).not.toBeNull();
+    if (!h1) continue;
+    tops.push(`${where}: ${h1.top.toFixed(1)}`);
+    for (const [what, other] of [
+      ["[data-key-plan]", read.keyPlan],
+      ["[data-plan]", read.plan],
+    ] as const) {
+      expect
+        .soft(
+          (other?.top ?? Number.NEGATIVE_INFINITY) >= h1.top - 0.5,
+          `the h1's top (${h1.top.toFixed(1)}) above ${what}'s (${other?.top.toFixed(1)}) at ${where}`,
+        )
+        .toBe(true);
+    }
+    // 60 px on phones; from 768 to 1023 the facts' heads pass 60 px from 811 wide, so the name keeps
+    // today's size there and must stay the largest text (Forge's finding, sent to Atlas).
+    if (width < 768) {
+      expect
+        .soft(read.size, `the h1's font size below 768, at ${where}`)
+        .toBeCloseTo(60, 0);
+      continue;
+    }
+    if (width < 1024) {
+      const sizes = await textSizes(page);
+      expect
+        .soft(
+          sizes.others.filter(({ size }) => size >= sizes.h1),
+          `text as large as the h1 (${sizes.h1} px) at ${where}`,
+        )
+        .toEqual([]);
+      continue;
+    }
+    const want = Math.min(
+      150,
+      0.104 * read.viewport.width,
+      0.167 * read.viewport.height,
+    );
+    expect
+      .soft(
+        Math.abs(read.size - want),
+        `the h1's font size (${read.size} px) against min(150px, 10.4vw, 16.7vh) = ${want.toFixed(2)} px at ${where}`,
+      )
+      .toBeLessThanOrEqual(0.5);
+    expect
+      .soft(
+        read.texts.filter((t) => t.beforeH1).map((t) => t.what),
+        `shown text read aloud in main before the h1 at ${where} (the aria-hidden drawing aside)`,
+      )
+      .toEqual([]);
+    // In the first window: no text above the h1's top, and none left of it on its lines.
+    const shownFirst = read.texts.filter(
+      (t) => t.box && t.box.top < read.viewport.height,
+    );
+    expect
+      .soft(
+        shownFirst
+          .filter(
+            ({ box }) =>
+              box &&
+              (box.top < h1.top - 0.5 ||
+                (box.top < h1.bottom &&
+                  box.bottom > h1.top &&
+                  box.left < h1.left - 0.5)),
+          )
+          .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
+        `text above the h1 or left of it on its lines at ${where}, the h1 at ${JSON.stringify(h1)}`,
+      )
+      .toEqual([]);
+  }
+  test.info().annotations.push({
+    type: "h1 tops (Iris: 98 at 1440 x 900, 86 at 1366 x 625)",
+    description: tops.join("; "),
+  });
 });
 
 test("B1.2 the title block is the owner's words, verbatim, and the bio's last part is the revisions' caption", async ({
@@ -1612,14 +1708,16 @@ test("B1.11 the tokens carry the new palette: the five keep their names, three n
     }
   }
 
-  // The name's step: about 60 px at 390, 104 px at 1440, growing between.
+  // The name's step: about 60 px at 390, 104 px at 1440, growing between. Sprint 92 (Ua, U1;
+  // .crew/sprint/92/decisions.md): the name has its own token, --step-name, 60 px at 390 and
+  // min(150px, 10.4vw, 16.7svh) from 1024, 149.76 px at 1440 x 900.
   await page.emulateMedia({ colorScheme: "light" });
   const sizes: Record<number, { step: number; h1: number; raw: string }> = {};
   for (const width of [390, 768, 1440]) {
     await open(page, width);
     sizes[width] = await page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.fontSize = "var(--step-3xl)";
+      probe.style.fontSize = "var(--step-name)";
       document.body.append(probe);
       const step = Number.parseFloat(getComputedStyle(probe).fontSize);
       probe.remove();
@@ -1628,32 +1726,32 @@ test("B1.11 the tokens carry the new palette: the five keep their names, three n
         step,
         h1: h1 ? Number.parseFloat(getComputedStyle(h1).fontSize) : 0,
         raw: getComputedStyle(document.documentElement)
-          .getPropertyValue("--step-3xl")
+          .getPropertyValue("--step-name")
           .trim(),
       };
     });
   }
-  expect.soft(sizes[1440]?.raw, "--step-3xl is set on :root").not.toBe("");
+  expect.soft(sizes[1440]?.raw, "--step-name is set on :root").not.toBe("");
   for (const [width, about] of [
     [390, 60],
-    [1440, 104],
+    [1440, 149.76],
   ] as const) {
     const size = sizes[width];
     expect
-      .soft(size?.h1, `the h1 is set in --step-3xl at ${width}`)
+      .soft(size?.h1, `the h1 is set in --step-name at ${width}`)
       .toBeCloseTo(size?.step ?? -1, 1);
     expect
       .soft(
         Math.abs((size?.step ?? 0) - about) / about,
-        `--step-3xl at ${width}: ${size?.step} px, about ${about}`,
+        `--step-name at ${width}: ${size?.step} px, about ${about}`,
       )
       .toBeLessThanOrEqual(0.06);
   }
   expect
-    .soft(sizes[768]?.step ?? 0, "--step-3xl at 768 grows past 390's")
+    .soft(sizes[768]?.step ?? 0, "--step-name at 768 grows past 390's")
     .toBeGreaterThan(sizes[390]?.step ?? 0);
   expect
-    .soft(sizes[768]?.step ?? 0, "--step-3xl at 768 is below 1440's")
+    .soft(sizes[768]?.step ?? 0, "--step-name at 768 is below 1440's")
     .toBeLessThan(sizes[1440]?.step ?? 0);
 });
 
