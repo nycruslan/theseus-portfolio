@@ -18,7 +18,8 @@
 - **The trials** (`lib/trials*.ts`, `components/trials*.tsx`, `proxy.ts`):
   - The sweep is retaken by running `.crew/sprint/63/trials-sweep.mjs`. 320 × 568 is now held (+184.4 px), and 614 of 13,029 grid windows sink, against 2,249 on main.
   - The 320 gap and its label are retired.
-  - The named soundings are re-picked as Ua's real close calls: 1203 × 526 (−0.1), 1544 × 510 (+0.5) and 1900 × 509 (−0.3). There are three, not four, because four can't read whole at 320 × 568 with a 28 px font. The four retired addresses answer 308 to their grid windows.
+  - The named soundings are re-picked as Ua's real close calls: 1088 × 524 (−0.1), 1544 × 510 (+0.5) and 1900 × 509 (−0.3). There are three, not four, because four can't read whole at 320 × 568 with a 28 px font. 1366 × 595 and 792 × 575 stay as pinned, held pages, since W8 now asserts them. The other two retired addresses, 456 × 465 and 1160 × 635, answer 308 to their grid windows.
+  - Every window a kept check holds the links in is listed: W8 gains 1920 × 1080, 1366 × 595, 792 × 575 and 768 × 1024. G10 joins with 1280 × 720, 1100 × 900 and 1024 × 1000, which have been missing since sprint 88.
 
 ### Contract results
 - **U1 to U7:** the rewritten checks hold. The full suite on the build with Probe's specs passed 495 of 496.
@@ -51,6 +52,14 @@ Narrowed or retired:
 - **W9 is narrowed at 320 × 568 only:** the strip follows the links there by design (U3), and it can't end above the fold without breaking W9's own 149 px floor. Its "inside the viewport" clause is read with the strip scrolled into view.
 - **The trials:** the gap's checks (GAP, the "gap" kind, T39a's `GAP_TEXT`) are retired with the gap, since 320 × 568 now holds. T38a and T39b read the soundings' numbers. The soundings' checks are re-pointed to the three new names.
 - **T4 is corrected:** "the sweep is in the server bundle only" has been untrue since sprint 64. Its sample straddled a line break and never matched. It now asserts that the sweep reaches the client only in `/trials`' controller chunk, and in no chunk another route loads.
+
+### Fix round 1 (Lens: changes on b645960)
+- **Fit 5's words:** reworded to be true at 1024 to 1279 under 720 tall too, where his figures, not his systems, stand beside the name.
+- **W8 and G10's windows:** added to `/trials`, above. The sweep is retaken.
+- **B3.1, red in CI's shard 3** (120 px in the contact links changed at the hand-off, 1440 × 900): the canvas runs past the band, so the links lost LCD anti-aliasing when the model's layer arrived. Forge reproduced it under an `rgb` font config: 120 px, the same as CI. An opaque `var(--background)` fill reaching 2 px past the links brings it to 0 at 1440, 1366, 1024, 1920 and 1280.
+- **Nits:** the dead `title-first-contact` class is removed, and T16's title now says three named windows.
+- **Left for Iris in Ub:** from 1024, the Tab order goes from the foot's contact links up to the key plan and back down to the record's Log link.
+- **The intermittent 0.0077 CLS on `/trials` at 390** (T8, T21) is on main too: production shifts 0.0142 under 6x throttling. It comes from the parser painting mid-figure while CSS order draws the figure above the answer. It's not from Ua, and it's a follow-up: render-block until the figcaption is parsed.
 
 ### Decisions
 All are in `.crew/sprint/92/decisions.md`. Iris accepted Forge's four calls:
