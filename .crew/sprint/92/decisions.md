@@ -18,3 +18,8 @@ and passed to Probe word for word:
    particulars stay beside the name, and the key plan follows the sheet. U2's "the key plan wholly
    in the first window from 1024" holds at 1024 × 768 and up. This is the same split Gb made for
    that range (`.crew/sprint/88/`).
+6. **B4.24** (`e2e/live-layer.spec.ts:1495`), same cause as B2.3 and B4.49: the foot adds exactly
+   one Tab stop, `/log`, right after the five systems, since its lead line carries no link. The
+   offsets go from [1, 1, 1] to [2, 1, 1], with the same assertions. W10 and B3.16 hold unedited:
+   below 768, Read as page and the motion control stay in the DOM before the header while they show
+   after the links, the one place where the Tab order and the eye differ, within W10's clause.
