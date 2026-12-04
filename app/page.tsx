@@ -17,6 +17,10 @@ export default async function Home() {
   // and regenerates in the background as the read expires (lib/crew-feed.ts), with no script.
   const entries = readSprintLog();
   const merged = entries.map((entry) => entry.sprint).reverse();
-  const layer = layerOf(await readCrew(), merged);
-  return <Sheet entries={entries} layer={layer} />;
+  const crew = await readCrew();
+  const layer = layerOf(crew, merged);
+  // The wake reads the feed only while the layer is told; while it is down, the records alone.
+  const feed =
+    layer.state !== "down" && crew.state !== "down" ? crew.feed : null;
+  return <Sheet entries={entries} layer={layer} feed={feed} />;
 }

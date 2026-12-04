@@ -1,0 +1,154 @@
+import type { Feed } from "@/lib/crew-run";
+import type { SprintEntry } from "@/lib/sprint-log";
+import { type Drawing, wakeOf } from "@/lib/wake";
+
+const pct = (value: number) => `${Math.round(value * 10000) / 100}%`;
+
+/**
+ * The crew's record as a wake in plan, astern of the strip's half-breadth plan (.crew/sprint/93/
+ * contract.md, U9 to U15; Iris's rulings, .crew/sprint/93/ruling-iris.md): one crest a week and one
+ * stroke per merged sprint at its merge time, drawn from the merge records (lib/wake.ts). Server SVG
+ * and HTML with no script, no link and nothing focusable, hidden from assistive tech as the strip
+ * is: the foot's count line and the Log say the same in words.
+ *
+ * Two versions, one shown per window (app/globals.css, "The wake"): from 1024 the full one, its
+ * caption at the band's top left, dates, counts and the far end's words, in the drawing for the
+ * largest floor its room holds; on a phone window that has the room, the 96 floor with its own
+ * caption and no words. Each drawing is computed at its floor and scaled to the room by the
+ * stylesheet. `feed` is what the crew feed says while the layer is told, null while it is down.
+ */
+export function Wake({
+  entries,
+  feed,
+}: {
+  entries: readonly SprintEntry[];
+  feed: Feed | null;
+}) {
+  const wake = wakeOf(entries, feed);
+  if (!wake) return null;
+  const drawings = (lettered: boolean) =>
+    wake.drawings
+      .filter((drawing) => drawing.floor.lettered === lettered)
+      .map((drawing) => (
+        <WakeDrawing key={drawing.floor.F} drawing={drawing} />
+      ));
+  return (
+    <div
+      data-wake=""
+      data-from={wake.from}
+      data-to={wake.to}
+      aria-hidden="true"
+      className="wake"
+    >
+      <div className="wake-full">
+        <Centreline />
+        <p data-wake-caption="" className="wake-caption">
+          <span className="wake-title">Wake, in plan</span>{" "}
+          <span>
+            One crest a week, one stroke per merged sprint at its merge time.
+          </span>
+        </p>
+        <div className="wake-r">{drawings(true)}</div>
+      </div>
+      <div className="wake-phone">
+        <Centreline />
+        <p data-wake-caption="" className="wake-caption">
+          A crest a week, <br />a stroke a merge.
+        </p>
+        <div className="wake-r">{drawings(false)}</div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The half-breadth plan's centreline, run on astern to the text edge in its own dash-dot. Its own
+ * svg, stretched to whatever room the window leaves, since the drawings scale and the run doesn't;
+ * drawn from the strip's end, so its dashes carry on from there.
+ */
+function Centreline() {
+  return (
+    <svg
+      className="wake-line"
+      viewBox="0 0 100 2"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M100 1H0" />
+    </svg>
+  );
+}
+
+function WakeDrawing({ drawing }: { drawing: Drawing }) {
+  const { floor, box, crests, strokes, letters } = drawing;
+  const [x0, y0, w, h] = box;
+  const { F } = floor;
+  // The apex is the right edge of the room's box (.wake-r, R wide), so the drawing, scaled by R / F,
+  // is placed in fractions of R: its left and its top (a margin, whose percentage reads the width).
+  return (
+    <div
+      data-wake-r={F}
+      data-earlier={drawing.runOn ? undefined : 0}
+      className="wake-draw"
+      style={{
+        left: pct(1 + x0 / F),
+        marginTop: pct(y0 / F),
+        width: pct(w / F),
+      }}
+    >
+      <svg
+        viewBox={`${x0} ${y0} ${w} ${h}`}
+        aria-hidden="true"
+        focusable="false"
+      >
+        {drawing.angle ? (
+          <path className="wake-angle-arc" d={drawing.angle} />
+        ) : null}
+        <path data-arm="" className="wake-arm" d={drawing.arm} />
+        {drawing.runOn ? (
+          <path
+            data-earlier={drawing.earlier}
+            className="wake-run"
+            d={drawing.runOn}
+          />
+        ) : null}
+        {crests.map((crest) => (
+          <path
+            key={crest.week}
+            data-week={crest.week}
+            data-merged={crest.merged}
+            className={crest.none ? "wake-crest wake-none" : "wake-crest"}
+            d={crest.d}
+          />
+        ))}
+        {strokes.map((stroke) => (
+          <path
+            key={stroke.sprint}
+            data-sprint={stroke.sprint}
+            data-at={stroke.at ?? undefined}
+            data-untimed={stroke.at === null ? "" : undefined}
+            className="wake-stroke"
+            d={stroke.d}
+          />
+        ))}
+      </svg>
+      {letters.map((letter) => (
+        <span
+          key={`${letter.kind}-${letter.week ?? letter.text}`}
+          data-wake-date={letter.kind === "date" ? letter.week : undefined}
+          data-wake-count={letter.kind === "count" ? letter.week : undefined}
+          data-wake-far={letter.kind === "far" ? "" : undefined}
+          data-wake-angle={letter.kind === "angle" ? "" : undefined}
+          className={`wake-${letter.kind}${letter.text === "none merged" ? " wake-blank" : ""}`}
+          style={{
+            left: pct((letter.x - x0) / w),
+            top: pct((letter.y - y0) / h),
+          }}
+        >
+          {letter.text}
+        </span>
+      ))}
+    </div>
+  );
+}

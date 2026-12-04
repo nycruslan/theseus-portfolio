@@ -214,6 +214,11 @@ export type Lettering = {
   body?: boolean;
   /** A plank number's seat, "k.j". */
   plank?: string;
+  /**
+   * The profile's caption, which leaves the phone's strip where the wake draws: right-aligned
+   * there, it would sit under Read as page (.crew/sprint/93/ruling-iris.md, 3.2.2).
+   */
+  profile?: boolean;
 };
 
 /** Sets one piece of lettering at a point of the drawing, in its viewBox's units. */
@@ -222,7 +227,7 @@ type Letter = (
   at: Point,
   align: Lettering["align"],
   kind: Lettering["kind"],
-  extra?: Pick<Lettering, "minor" | "body" | "plank">,
+  extra?: Pick<Lettering, "minor" | "body" | "plank" | "profile">,
 ) => void;
 
 const noLines = (): Lines => ({
@@ -386,6 +391,7 @@ function draw(
       ...(extra?.minor ? { minor: true } : {}),
       ...(extra?.body ? { body: true } : {}),
       ...(extra?.plank ? { plank: extra.plank } : {}),
+      ...(extra?.profile ? { profile: true } : {}),
     });
   };
 
@@ -486,7 +492,7 @@ function drawProfile(
   lines.centrelines += `M${pt(P(-30, DWL))}H${X(LENGTH + 30)}`;
   letter("DWL", P(LENGTH + 34, DWL), "start", "figure");
   letter("Base", P(LENGTH + 34, BASE), "start", "figure", { minor: true });
-  letter("Profile", [ox, oy - 30], "start", "caption");
+  letter("Profile", [ox, oy - 30], "start", "caption", { profile: true });
 }
 
 /** The half-breadth plan: each seam's breadth along the hull, the deck line and the transom. */
