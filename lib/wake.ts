@@ -73,6 +73,8 @@ type Crest = {
 type Letter = {
   kind: "date" | "count" | "far" | "fold";
   text: string;
+  /** The far end's start date, after its count: ", from 13 Oct". */
+  tail?: string;
   /** The Monday it dates or counts, for its hook. */
   week?: string;
   x: number;
@@ -438,14 +440,16 @@ function letter(
   // stands on (app/globals.css, "The wake", places it from there).
   const [fx, fy] = onArm(F);
   const fromWords = dayWords(from.at as string, year);
+  const tail = `, from ${fromWords}`;
   const far: Letter = folded
     ? {
         kind: "fold",
-        text: `${earlier} earlier, from ${fromWords}`,
+        text: `${earlier} earlier`,
+        tail,
         x: onArm(F + runOn)[0],
         y: fy,
       }
-    : { kind: "far", text: `${first} merged, from ${fromWords}`, x: fx, y: fy };
+    : { kind: "far", text: `${first} merged`, tail, x: fx, y: fy };
   return [...dates, ...counts, far];
 }
 

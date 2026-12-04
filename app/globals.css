@@ -2282,7 +2282,7 @@ main:has(> [data-model]) {
 }
 
 .wake-count:not(.wake-blank),
-.wake-far {
+.wake-far-count {
   color: var(--foreground);
 }
 

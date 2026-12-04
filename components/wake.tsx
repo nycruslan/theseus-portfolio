@@ -150,7 +150,15 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
             top: pct((letter.y - y0) / h),
           }}
         >
-          {letter.text}
+          {/* The far end's number in ink, as the counts are, its start date in graphite. */}
+          {letter.tail ? (
+            <>
+              <span className="wake-far-count">{letter.text}</span>
+              {letter.tail}
+            </>
+          ) : (
+            letter.text
+          )}
         </span>
       ))}
     </div>
