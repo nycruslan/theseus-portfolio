@@ -256,11 +256,21 @@ function place(targets: readonly number[], lo: number, hi: number, d: number) {
     .map((y, j) => y + j * d);
 }
 
-/** A stroke's path: a short line through its centre on the arm, at 55° to it. */
+/** One decimal: a stroke's start, at most 0.1 px off at the largest scale (R / F under 1.45). */
+const n1 = (value: number) => Math.round(value * 10) / 10;
+
+/** Every stroke's run, the same for all: twice the half-length, at 55° to the arm. */
+const RUN = `l${n(2 * HALF * Math.cos(STROKE))} ${n(-2 * HALF * Math.sin(STROKE))}`;
+
+/**
+ * A stroke's path: a short line through its centre on the arm, at 55° to it, written short (a start
+ * and the shared run), since every merge adds one to each drawing and `[data-wake]` has 32 KB
+ * (U15's weight budget).
+ */
 function strokePath(x: number) {
   const [cx, cy] = onArm(x);
   const [dx, dy] = [HALF * Math.cos(STROKE), -HALF * Math.sin(STROKE)];
-  return `M${n(cx - dx)} ${n(cy - dy)}L${n(cx + dx)} ${n(cy + dy)}`;
+  return `M${n1(cx - dx)} ${n1(cy - dy)}${RUN}`;
 }
 
 /** An arc centred on the apex, from the centreline up to the arm. */

@@ -116,12 +116,14 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
             d={drawing.runOn}
           />
         ) : null}
+        {/* Crests and strokes are styled by their hooks, with no class: each merge adds a stroke
+          to every drawing, and the wake keeps under 32 KB (U15). */}
         {crests.map((crest) => (
           <path
             key={crest.week}
             data-week={crest.week}
             data-merged={crest.merged}
-            className={crest.none ? "wake-crest wake-none" : "wake-crest"}
+            className={crest.none ? "wake-none" : undefined}
             d={crest.d}
           />
         ))}
@@ -131,7 +133,6 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
             data-sprint={stroke.sprint}
             data-at={stroke.at ?? undefined}
             data-untimed={stroke.at === null ? "" : undefined}
-            className="wake-stroke"
             d={stroke.d}
           />
         ))}

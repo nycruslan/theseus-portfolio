@@ -2238,19 +2238,20 @@ main:has(> [data-model]) {
   stroke-dashoffset: 14;
 }
 
+/* Strokes and crests by their hooks, which they carry anyway (components/wake.tsx). */
 .wake-arm,
-.wake-stroke {
+.wake-draw [data-sprint] {
   stroke: var(--foreground);
   stroke-width: 1px;
 }
 
-.wake-crest {
+.wake-draw [data-week] {
   stroke: var(--foreground);
   stroke-width: 1.25px;
 }
 
 /* A week that ended with no merge: a pencil arc, dashed, so it never depends on colour. */
-.wake-none {
+.wake-draw .wake-none {
   stroke: var(--pencil);
   stroke-width: 1px;
   stroke-dasharray: 5 4;
@@ -2408,17 +2409,18 @@ main:has(> [data-model]) {
 }
 
 /* In forced colours ink is the system's text and pencil its grey, the dashes kept (U15). Chromium
-   leaves an SVG's strokes unforced, so each names its system colour. */
+   leaves an SVG's strokes unforced, so each names its system colour. The centreline runs on the
+   strip's own, which forced colours paint in the text colour, so it keeps that. */
 @media (forced-colors: active) {
   .wake-arm,
-  .wake-stroke,
-  .wake-crest {
+  .wake-draw [data-sprint],
+  .wake-draw [data-week],
+  .wake-line path {
     stroke: CanvasText;
   }
 
-  .wake-line path,
   .wake-run,
-  .wake-none {
+  .wake-draw .wake-none {
     stroke: GrayText;
   }
 }
