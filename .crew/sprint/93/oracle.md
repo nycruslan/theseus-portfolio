@@ -78,3 +78,23 @@ Where the contract leaves a choice, `e2e/wake.ts` reads it this way. Atlas accep
   no count (all of today's). Where D drops one, the check notes it as a gap for Atlas instead.
   Dates' 66/70 spacing stays in floor units (rule 5). The far end's two placements are Iris's eye;
   U12 holds them by its overlap and band rules only.
+
+## Fix round 1 (Atlas's rulings on Lens's review of 50c6a39; built in word for word)
+
+- **R1.** The newest, partial week leaves the fold test. Its crest stands at r = max(r(its Monday),
+  n × d), where n is its stroke count, so it always holds its strokes at pitch d. Its strokes are
+  placed by rule 4 between the apex (no pitch from it) and that crest (d from it). The fold test
+  (rule 3) checks every other week's pitch as before, and the crest spacing c between that crest
+  and the next older one as before. "Untimed" strokes still count in the newest week.
+- **R2.** The sum wins over D. A drawing fits (rule 3) only if, after D, every week with merges but
+  the newest is lettered, so D never drops a count. Then a drawing that would need D to drop one
+  folds further instead. U12 asserts the sum at every drawing, with no annotation fallback.
+- **R3.** (Forge's) Where neither "beside" (room astern of the far crest >= 184 px) nor "above"
+  fits, the fold's words sit on the oldest count's line, starting 6 px after the count's end. U12's
+  overlap rules hold it.
+- **R4.** U12 reads, at 1440 × 900 and 1440 × 700, the live fixture told an hour past the 520
+  drawing's fold point (`foldPoint` in e2e/wake.ts: 2026-12-05 17:16 UTC on 4 Dec's records), and
+  the live fixture told at 01:00 UTC on the Monday after the newest record, on a records copy
+  without the newest two merge.json, `last` naming the newest at 00:30 and the second untimed (two
+  merges that week). Each drawing's `data-earlier` must be the oracle's fold. Both run inside B2.3,
+  so the count stays 496.

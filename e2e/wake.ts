@@ -221,14 +221,22 @@ export function wakePlan(
     const r = (t: number) => b * (to - t);
     const drawn = mondays.filter((m) => m >= far);
     const sternWeek = mondayOf(to);
-    const crests: Crest[] = drawn.map((monday) => {
-      const merged = strokes.filter((s) => {
+    const mergedIn = (monday: number) =>
+      strokes.filter((s) => {
         const t = timeOf(s, to);
         return t >= monday && t < monday + WEEK;
       }).length;
+    // Ruling R1: the newest, partial week's crest stands at max(r(its Monday), n x d), so it always
+    // holds its n strokes at pitch d; every other crest at its Monday's time position.
+    const crestR = (monday: number) =>
+      monday === sternWeek
+        ? Math.max(r(monday), mergedIn(monday) * d)
+        : r(monday);
+    const crests: Crest[] = drawn.map((monday) => {
+      const merged = mergedIn(monday);
       return {
         monday,
-        r: r(monday),
+        r: crestR(monday),
         merged,
         none: merged === 0 && monday + WEEK <= to,
         newest: monday === sternWeek,
@@ -236,10 +244,17 @@ export function wakePlan(
     });
     let fits = true;
     const why: string[] = [];
-    if (drawn.length > 1 && b * WEEK < c - 1e-9) {
-      fits = false;
-      why.push(`crests ${(b * WEEK).toFixed(1)} apart, under ${c}`);
-    }
+    // Crest spacing c between every two neighbours, the newest crest where R1 sets it included.
+    const radii = crests.map((k) => k.r).sort((x, y) => x - y);
+    radii.forEach((k, i) => {
+      const next = radii[i + 1];
+      if (next !== undefined && next - k < c - 1e-9) {
+        fits = false;
+        why.push(
+          `crests at ${k.toFixed(1)} and ${next.toFixed(1)}, under ${c} apart`,
+        );
+      }
+    });
     const placed: Placed[] = [];
     // The weeks newest first: [near, far) bounds in floor units, each a crest or not.
     const weeks: {
@@ -253,8 +268,9 @@ export function wakePlan(
     let near = 0;
     let nearCrest = false;
     for (const monday of newestFirstCrests) {
-      weeks.push({ monday, near, nearCrest, farR: r(monday), farCrest: true });
-      near = r(monday);
+      const at = crestR(monday);
+      weeks.push({ monday, near, nearCrest, farR: at, farCrest: true });
+      near = at;
       nearCrest = true;
     }
     if (!folded) {
@@ -277,7 +293,8 @@ export function wakePlan(
       if (n === 0) continue;
       const lo = week.near + (week.nearCrest ? d : 0);
       const hi = week.farR - (week.farCrest ? d : 0);
-      if ((n - 1) * d > hi - lo + 1e-9) {
+      // R1: the newest week leaves the fold test; its crest is set to hold it.
+      if ((n - 1) * d > hi - lo + 1e-9 && week.monday !== sternWeek) {
         fits = false;
         why.push(
           `week ${week.monday === null ? "first" : new Date(week.monday).toISOString().slice(0, 10)} holds ${n} in ${(week.farR - week.near).toFixed(1)}`,
@@ -322,8 +339,7 @@ export function wakePlan(
       }
     }
     // Counts (reading 1, amendments C' and D): newest first, each drawn week with merges but the
-    // newest, lettered only at COUNT_GAP or more from the last count lettered; the ones D drops
-    // are kept apart, since the sum check (U12) holds only where it drops none.
+    // newest, lettered only at COUNT_GAP or more from the last count lettered.
     const counts: { monday: number; words: string }[] = [];
     const dropped: Crest[] = [];
     let lastCount: number | null = null;
@@ -340,6 +356,13 @@ export function wakePlan(
       }
       counts.push({ monday: k.monday, words: `${k.merged} merged` });
       lastCount = k.r;
+    }
+    // Ruling R2: the sum wins over D. A drawing whose counts D would drop doesn't fit; it folds on.
+    if (dropped.length > 0) {
+      tried.push(
+        `far ${new Date(far).toISOString().slice(0, 10)}: D drops the counts of ${dropped.map((k) => new Date(k.monday).toISOString().slice(0, 10)).join(", ")}`,
+      );
+      continue;
     }
     return {
       floor,
@@ -369,6 +392,28 @@ export function wakePlan(
     dropped: [],
     tried,
   };
+}
+
+/**
+ * The first stern, to the minute, at which `floor`'s drawing folds on these strokes (R4: Lens put
+ * 520's at about 5 Dec 17:16 UTC on 4 Dec's records), searched from the newest record over 60 days.
+ */
+export function foldPoint(strokes: readonly Stroke[], floor: number) {
+  const start = newestTime(strokes);
+  const end = start + 60 * DAY;
+  const folds = (to: number) => wakePlan(strokes, to, floor).folded;
+  if (folds(start)) return start;
+  let t = start;
+  const hour = 3_600_000;
+  while (t < end && !folds(t)) t += hour;
+  let lo = t - hour;
+  let hi = t;
+  while (hi - lo > 60_000) {
+    const mid = (lo + hi) / 2;
+    if (folds(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 /**
