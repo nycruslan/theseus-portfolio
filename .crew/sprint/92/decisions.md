@@ -98,3 +98,15 @@ one stripe the labels can't stack. At 320 × 568 with a 28 px font, four leave t
 their neighbours' numbers. Three read clear at every window and font the checks use: 1203 × 526
 (−0.1, sinks), 1544 × 510 (+0.5, a near miss) and 1900 × 509 (−0.3, sinks). Atlas kept three rather
 than drop the rings' clearance from T38a and T39b.
+
+The four retired addresses answer 308 to their snapped grid windows, since they were public.
+
+## 8. T4's "server bundle only" was never true (Atlas, on Forge's read)
+
+T4 (`e2e/trials.spec.ts`) asserts that the sweep is only in the server bundle. But the trials'
+client controller has imported it since sprint 64 (`trialAt`, then `sweptAt`), and T10 and T11's
+in-place tries need that. T4's 48-character sample straddled a line break and never matched. Ua's
+sweep puts the sample inside one string, so the old truth shows. T4 is rewritten to what holds and
+is worth guarding: the sweep reaches the client only in `/trials`' controller chunk, never in a
+chunk that `/` or any other route loads. Moving the controller off the sweep would cost T10 and
+T11's tries.
