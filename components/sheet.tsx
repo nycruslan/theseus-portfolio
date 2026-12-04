@@ -104,8 +104,8 @@ export function Sheet({
           particulars stand beside the name only from 1024 to 1279 under 720 px tall, where his
           systems can't with the drawing and the links in the window; everywhere else the key plan
           does, and there it follows the sheet (app/globals.css, "The key plan"). In Tab's order its
-          links follow the contact links from 768, and Read as page and the motion control below
-          it (U14); the record's Log link follows them. */}
+          links follow the contact links from 768 px, and Read as page and the motion control below
+          768 (U14); the record's Log link follows them. */}
         <Particulars />
         <KeyPlan />
         <FootRecord entries={entries} layer={layer} />
