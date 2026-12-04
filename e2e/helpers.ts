@@ -73,6 +73,9 @@ export const STEP_TOKENS = [
   // Sprint 23 (.crew/sprint/23/notes-iris.md): the entries' company and school, and the facts' heads.
   "--step-entry",
   "--step-display",
+  // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the name's own size, 60 px on phones and
+  // min(150px, 10.4vw, 16.7svh) from 1024, the one size the type scale gains (U1).
+  "--step-name",
 ] as const;
 export const SCHEMES = ["light", "dark"] as const;
 

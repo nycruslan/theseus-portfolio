@@ -417,8 +417,8 @@ function expectSpans(g: Geometry, study: Facts, where: string) {
 const BELOW_THE_BLOCK: Record<string, readonly string[]> = {
   "390 x 844": ["revisions", "work", "case studies h2's words"],
 };
-// Ua's boxes, read by this G4 ("G4 boxes") on forge/92 at 0b414b6 (provisional until Forge's
-// final commit), at the same 0.5 px and shared Δ (.crew/sprint/91/first-contract.md, G13).
+// Ua's boxes, read by this G4 ("G4 boxes") on forge/92 at 0b414b6 and again, the same, at 27a4401
+// (Forge's final), at the same 0.5 px and shared Δ (.crew/sprint/91/first-contract.md, G13).
 const STILL: Record<string, Record<string, number[]>> = {
   "1440 x 900": {
     h1: [41, 98, 614.02, 128.8],

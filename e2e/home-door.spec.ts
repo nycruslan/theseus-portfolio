@@ -646,8 +646,8 @@ test(`H9 The door: on / at 320, 390, 768, 1024, 1280 and 1440 wide, default, liv
 type Runs = number[];
 type Fonts = "webfont" | "blocked";
 type Sweepable = "default" | "live" | "open" | "resting" | "replay";
-// Ua's runs, re-recorded by this H10's "contact bottoms" annotation on forge/92 at 0b414b6
-// (provisional until Forge's final commit; Atlas, .crew/sprint/92/decisions.md): from 1024 the
+// Ua's runs, re-recorded by this H10's "contact bottoms" annotation on forge/92 at 0b414b6 and
+// again, the same, at 27a4401 (Forge's final; Atlas, .crew/sprint/92/decisions.md): from 1024 the
 // links stand at the foot's right, the same in every state and font.
 const BASELINE: Record<Sweepable, Record<Fonts, Runs>> = {
   default: {

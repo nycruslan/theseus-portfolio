@@ -735,10 +735,11 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
  * (Ua): the phones' first screen is recomposed (the name, role, lead and links before the strip),
  * so both phone readings are re-read from Ua's build.
  */
-// AWAITING forge/92: 320 x 568's and 390 x 664's readings on Ua's build (T3's "direct measure").
+// 320 x 568's and 390 x 664's readings by T3's "direct measure" on forge/92 at 27a4401 (Forge's
+// final); production's were -6.2 and 201.8.
 const T3: readonly [Win, number][] = [
-  [[320, 568], Number.NaN],
-  [[390, 664], Number.NaN],
+  [[320, 568], 184.4],
+  [[390, 664], 366.2],
   [[1024, 640], 11.7],
   [[1056, 630], 0.2],
   [[1366, 595], 0.7],

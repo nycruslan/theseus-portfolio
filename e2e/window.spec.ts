@@ -255,7 +255,7 @@ function w2Boxes(page: Page) {
  * their new places and the rows and the key to the second screen, so every box is re-read from Ua's
  * build (forge/92) at the same 0.5 px. W5 compares against the default record too.
  */
-// Ua's boxes, read by this W2 on forge/92 at 0b414b6 (provisional until Forge's final commit).
+// Ua's boxes, read by this W2 on forge/92 at 0b414b6 and again, the same, at 27a4401 (Forge's final).
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   default: {
     h1: [41, 98, 614.016, 128.797],

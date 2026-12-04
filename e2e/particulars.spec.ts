@@ -106,7 +106,9 @@ const FIRST_ROWS = [
  * G11: main's dl at 1024 x 640, where it still stands beside the drawing: [left, top, right,
  * bottom], read on the sprint branch's d3dca7e (main's product) with WebGL refused.
  */
-const DL_1024_640 = [689.125, 119.641, 979, 296.016];
+// Sprint 92 (Ua): the dl stays beside the name at 1024 x 640 (.crew/sprint/92/decisions.md), its
+// box re-read by G11 on forge/92 at 27a4401; main's was [689.125, 119.641, 979, 296.016].
+const DL_1024_640 = [665, 84.766, 983, 297.75];
 const REVISIONS = 'section[aria-labelledby="revisions"]';
 /** The drawing's lettering, HTML spans over its SVG (.crew/sprint/39/decisions.md, 5). */
 const LETTERING = "[data-plan] .plan-view > span";
