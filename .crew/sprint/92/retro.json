@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 2,
-    "tokens": 19275797,
+    "runs": 3,
+    "tokens": 28966760,
     "important": 2,
     "actedOn": 2,
-    "nits": 8
+    "nits": 9
   },
   "wentWrong": [
     {
@@ -65,7 +65,7 @@
     },
     {
       "who": "Forge",
-      "what": "Lens's nits: the phone row comment (app/globals.css:2366), the retired gap label's comments (7441, 7780), and the frame's min-height as calc(100svh - 4.5rem - 16px) (2006)"
+      "what": "Lens's nits: the phone row comment (app/globals.css:2366), the retired gap label's comments (7441, 7780), and the frame's min-height as calc(100svh - 4.5rem - 16px) (2006); and the foot's \"drawing now\" sits about 3 px further from Approved than the table's from 1024 (app/globals.css:1428, scope it to .rev-pencil > .rev-drawing)"
     },
     {
       "who": "Forge",
