@@ -42,7 +42,8 @@ export function gridWindows(): Win[] {
 /**
  * Iris's near misses off the grid. Sprint 92 (Ua; Atlas, .crew/sprint/92/decisions.md): re-picked
  * as Ua's close calls, three, since four can't read whole at 320 x 568 with a 28 px font; they were
- * 456 x 465, 792 x 575, 1160 x 635 and 1366 x 595, whose pages now redirect to their grid windows.
+ * 456 x 465, 792 x 575, 1160 x 635 and 1366 x 595. The first and third pages now redirect to their
+ * grid windows; 792 x 575 and 1366 x 595 are pinned windows again (W8, sprint 92's fix round 1).
  */
 export const NAMED: readonly Win[] = [
   [1203, 526],
@@ -50,12 +51,10 @@ export const NAMED: readonly Win[] = [
   [1900, 509],
 ];
 
-/** The names retired in sprint 92: each address still lands on a trials page (T1). */
+/** The names retired in sprint 92 and pinned by no check: each address still lands (T1). */
 export const RETIRED_NAMED: readonly Win[] = [
   [456, 465],
-  [792, 575],
   [1160, 635],
-  [1366, 595],
 ];
 
 /** The grid's four corners. */
@@ -123,7 +122,12 @@ export function seeded(
 // - W3, W4, W6, W7 read the drawing, the model, CLS and LCP, axe: no contact-links clause.
 // - W5: "at 700 the first window holds items 1 to 4", resized from 1440 × 900 to 1440 × 700.
 // - W8 (phone-window.spec.ts): PARTICULARS_HELD and FACTS_HELD's six and 390 × 844, inside less
-//   8 px, and 320 × 568 (reported only from sprint 44 to 91, asserted from sprint 92).
+//   8 px, and 320 × 568 (reported only from sprint 44 to 91, asserted from sprint 92); since
+//   sprint 92 its U3 sweep holds the contact links at 1920 × 1080, 1366 × 595, 792 × 575 and
+//   768 × 1024 too (the PINNED windows no other check claims).
+// - G10 (particulars.spec.ts, in P3's default pass): its CORNER windows, the key plan and the
+//   contact links wholly inside; 1280 × 720, 1100 × 900 and 1024 × 1000 are the ones no other
+//   check claims (sprint 92's fix round 1).
 // - W9 to W12 read the narrow drawing, the control, CLS and the copper dot: none.
 // - W13 (tablet-window.spec.ts): 1024 × 640, 1024 × 768, 1180 × 740.
 // - W14: KEY_WINDOWS' 1280 × 680, 1366 × 625, 1024 × 768 (its widths sweep reads only the key).
@@ -197,6 +201,10 @@ export const CHECKS: readonly Check[] = [
       [360, 560],
       [390, 844],
       [320, 568],
+      [1920, 1080],
+      [1366, 595],
+      [792, 575],
+      [768, 1024],
     ],
   },
   {
@@ -229,6 +237,18 @@ export const CHECKS: readonly Check[] = [
     windows: [
       [1440, 900],
       [390, 844],
+    ],
+  },
+  {
+    code: "G10",
+    spec: "particulars.spec.ts",
+    // The unique text on the line of P3's default pass, where G10 runs.
+    title: "(the default server's pass; G10 and G11)",
+    sprint: 88,
+    windows: [
+      [1280, 720],
+      [1100, 900],
+      [1024, 1000],
     ],
   },
   {
