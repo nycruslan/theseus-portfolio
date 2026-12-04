@@ -172,6 +172,8 @@ export type WakePlan = {
   dates: number[];
   /** The counts lettered, newest first: "22 merged" or "none merged", by their week's Monday. */
   counts: { monday: number; words: string }[];
+  /** The weeks with merges whose count D's spacing drops. */
+  dropped: Crest[];
   /** Why each earlier candidate failed, for messages. */
   tried: string[];
 };
@@ -319,20 +321,23 @@ export function wakePlan(
         last = k.r;
       }
     }
-    // Counts (reading 1, amendments C and D): newest first, each drawn week with merges but the
-    // newest, and the oldest drawn week when weeks fold, whose place the far end's words take;
-    // lettered only at COUNT_GAP or more from the last count lettered.
+    // Counts (reading 1, amendments C' and D): newest first, each drawn week with merges but the
+    // newest, lettered only at COUNT_GAP or more from the last count lettered; the ones D drops
+    // are kept apart, since the sum check (U12) holds only where it drops none.
     const counts: { monday: number; words: string }[] = [];
+    const dropped: Crest[] = [];
     let lastCount: number | null = null;
     for (const k of [...crests].reverse()) {
       if (k.newest) continue;
-      if (folded && k.monday === far) continue;
       if (k.merged === 0) {
         // "none merged" is a no-merge week's, always (reading 1).
         if (k.none) counts.push({ monday: k.monday, words: "none merged" });
         continue;
       }
-      if (lastCount !== null && Math.abs(k.r - lastCount) < COUNT_GAP) continue;
+      if (lastCount !== null && Math.abs(k.r - lastCount) < COUNT_GAP) {
+        dropped.push(k);
+        continue;
+      }
       counts.push({ monday: k.monday, words: `${k.merged} merged` });
       lastCount = k.r;
     }
@@ -346,6 +351,7 @@ export function wakePlan(
       strokes: placed,
       dates,
       counts,
+      dropped,
       tried,
     };
   }
@@ -360,16 +366,26 @@ export function wakePlan(
     strokes: [],
     dates: [],
     counts: [],
+    dropped: [],
     tried,
   };
 }
 
-/** The far end's words: "13 Oct", or "N earlier, from 13 Oct" when weeks fold. */
+/**
+ * The far end's words (amendment C'): "N earlier, from 13 Oct" when weeks fold, else the oldest
+ * week's count with the start date, "9 merged, from 13 Oct".
+ */
 export function farWords(plan: WakePlan, strokes: readonly Stroke[]) {
   const year = new Date(newestTime(strokes)).getUTCFullYear();
   const first = dayWords(firstTime(strokes), year);
-  return plan.folded ? `${plan.earlier} earlier, from ${first}` : first;
+  return plan.folded
+    ? `${plan.earlier} earlier, from ${first}`
+    : `${oldestWeek(plan)} merged, from ${first}`;
 }
+
+/** The strokes of the partial first week, the one with no crest of its own (nothing folds). */
+export const oldestWeek = (plan: WakePlan) =>
+  plan.strokes.filter((s) => s.week === null).length;
 
 /** The year the dates are written against: the newest record's. */
 export const yearOf = (strokes: readonly Stroke[]) =>

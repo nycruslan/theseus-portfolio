@@ -359,7 +359,7 @@ test("B1.2 the title block is the owner's words, verbatim, and the bio's last pa
     .toBe(true);
 });
 
-test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. U12, the wake's lettering is the strip's: WebGL refused, at 1440 x 900 in light and dark and at every pinned window from 1024 in light, the caption at the band's top left, wrapped to the room astern, Wake, in plan in 600 ink over One crest a week, one stroke per merged sprint at its merge time. in graphite; N merged at each counted week's arm end and none merged at each no-merge week's, whose crest is a dashed pencil arc (5 4), by the oracle's counts; the far end's words; the Mondays' dates by the oracle's drop rule, each centred under its crest's foot below the centreline; every letter in --step-sm, ink or graphite at 4.5:1; no wake letter meets another, the strip's lettering, a plank's box or the key plan, and every wake box lies inside the band's", async ({
+test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. U12, the wake's lettering is the strip's: WebGL refused, at 1440 x 900 in light and dark and at every pinned window from 1024 in light, the caption at the band's top left, wrapped to the room astern, Wake, in plan, at 19°28′ in 600 ink over One crest a week, one stroke per merged sprint at its merge time. in graphite, and 19°28′ lettered nowhere else; N merged at each counted week's arm end and none merged at each no-merge week's, whose crest is a dashed pencil arc (5 4), by the oracle's counts; the far end's words (N earlier, from 13 Oct when weeks fold, else the oldest week's N merged, from 13 Oct); where D's spacing drops no count, the counts lettered, the far end's number and the newest week's strokes sum to the foot's N; the Mondays' dates by the oracle's drop rule, each centred under its crest's foot below the centreline; every letter in --step-sm, ink or graphite at 4.5:1; no wake letter meets another, the strip's lettering, a plank's box or the key plan, and every wake box lies inside the band's", async ({
   page,
   browser,
 }) => {
@@ -818,6 +818,47 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
         expect
           .soft(find(far).length, `"${far}" at the far end ${where}`)
           .toBe(1);
+        // Amendment F': the angle is the caption head's alone, never lettered in the drawing.
+        expect
+          .soft(
+            letters.filter((l) => l.text.includes("19°28′")).map((l) => l.text),
+            `"19°28′" lettered ${where}`,
+          )
+          .toEqual([WAKE_CAPTION[0]]);
+        // Iris's sum: the counts lettered, the far end's number and the newest week's strokes
+        // make the foot's N, wherever D's spacing drops no count (Atlas's correction).
+        const footN = await wide.evaluate(() =>
+          Number(
+            (
+              document.querySelector("main [data-foot-count]")?.textContent ??
+              ""
+            ).match(/\d+/)?.[0] ?? Number.NaN,
+          ),
+        );
+        const shownHooks = hooks.drawings.find((d) => d.r === g.drawing?.r);
+        const stern = parseTime(hooks.to);
+        const newestMonday = Math.max(
+          ...(shownHooks?.crests ?? []).map((k) => Date.parse(k.week ?? "")),
+        );
+        const newestWeek = (shownHooks?.strokes ?? []).filter(
+          (s) => (s.at === null ? stern : parseTime(s.at)) >= newestMonday,
+        ).length;
+        const lettered = letters.reduce((sum, l) => {
+          const m = l.text.match(/^(\d+) (merged|earlier)\b/);
+          return sum + (m ? Number(m[1]) : 0);
+        }, 0);
+        if (plan.dropped.length === 0)
+          expect
+            .soft(
+              lettered + newestWeek,
+              `the counts and the far end's number (${lettered}) plus the newest week's strokes (${newestWeek}), the foot's N ${where}`,
+            )
+            .toBe(footN);
+        else
+          test.info().annotations.push({
+            type: "gap",
+            description: `${where}: D's spacing drops the counts of ${plan.dropped.map((k) => `${dayWords(k.monday, year)} (${k.merged})`).join(", ")}, so the sum isn't checked; flagged to Atlas`,
+          });
         const dates = letters.filter(
           (l) =>
             l.text !== far && /^\d{1,2} [A-Z][a-z]{2}( \d{4})?$/.test(l.text),
@@ -912,7 +953,7 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
 
 /** U12's caption, word for word (.crew/sprint/93/contract.md). */
 const WAKE_CAPTION = [
-  "Wake, in plan",
+  "Wake, in plan, at 19°28′",
   "One crest a week, one stroke per merged sprint at its merge time.",
 ] as const;
 

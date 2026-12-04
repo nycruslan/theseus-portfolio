@@ -61,3 +61,20 @@ Where the contract leaves a choice, `e2e/wake.ts` reads it this way. Atlas accep
   end's marks), and on the 96 floor the fold's run-on is 12 floor units, not 24.
 - **F.** "19°28′" is lettered above the arm by the apex only when it meets no count, at floor
   scale; it is not checked (beyond U12's type, colour and overlap rules, which hold every letter).
+
+## Iris's early read (Atlas, replacing C and F; built in word for word)
+
+- **C'.** Every drawn week with merges except the newest is lettered "N merged" (subject to D's
+  48-unit spacing). When weeks fold, "N earlier, from 13 Oct" is lettered in addition, never in a
+  count's place: where the band's height limits the wake, right-aligned ending 6 px left of the
+  oldest count on its line; where the width limits it, one line above the oldest count. Choose
+  between them with a container query on the wake box's proportions, no script. When nothing
+  folds, the far end reads "N merged, from 13 Oct" (the oldest week's count with the start date),
+  not a bare "13 Oct".
+- **F'.** No construction arc and no "19°28′" label in the drawing. The caption head reads "Wake, in
+  plan, at 19°28′".
+- **The sum (U12).** The lettered counts plus "N earlier" (or the far end's "N merged") plus the
+  newest week's strokes equal the foot's count, asserted for every drawing where D's spacing drops
+  no count (all of today's). Where D drops one, the check notes it as a gap for Atlas instead.
+  Dates' 66/70 spacing stays in floor units (rule 5). The far end's two placements are Iris's eye;
+  U12 holds them by its overlap and band rules only.
