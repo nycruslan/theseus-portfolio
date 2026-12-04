@@ -13,17 +13,35 @@ import {
   textSizes,
 } from "./first-screen";
 import {
+  composite,
+  contrast,
   hexToRgb,
   horizontalOverflow,
   installRgba,
   MODES,
   MOTION,
   motionReady,
+  parseColor,
   resolveColors,
   rootTokens,
   SCHEMES,
 } from "./helpers";
 import { bioParts, MERGED, ROWS, STEPS } from "./retros";
+import {
+  crestRead,
+  dayWords,
+  farWords,
+  neighbours,
+  overlaps,
+  parseTime,
+  pointGap,
+  strokesOf,
+  WIDE_WINDOWS,
+  wakeGeometry,
+  wakeHooks,
+  wakePlan,
+  yearOf,
+} from "./wake";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 22, B1: the sheet in 2D (.crew/sprint/22/contract.md). The page's checks B1.1 to B1.3,
@@ -45,6 +63,9 @@ import { refuseWebGl } from "./webgl";
 // one is in the bar's nav after the four links from 768 px, its group right of Read as page at
 // 1440, and in main between `[data-model]` and the title block below 768. Its buttons are 44 px
 // targets below 1024, and the second test hit-tests their centres too.
+// Sprint 93 (Ub, .crew/sprint/93/contract.md): below 768 the slot moves to between the title
+// block and the particulars (U14), and the first B2.3 test carries U12, the wake's lettering, so
+// the suite keeps its count.
 //
 // Sprint 30 (.crew/sprint/29/b5-first-contract.md, B5a): /log replaces /sprints, so B2.3's Log lands
 // on /log's h1 "Log", B1.5 counts /log's rows, B1.6 runs on /log and a record, and B1.10's
@@ -338,9 +359,11 @@ test("B1.2 the title block is the owner's words, verbatim, and the bio's last pa
     .toBe(true);
 });
 
-test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the drawing and the title block, Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target", async ({
+test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. U12, the wake's lettering is the strip's: WebGL refused, at 1440 x 900 in light and dark and at every pinned window from 1024 in light, the caption at the band's top left, wrapped to the room astern, Wake, in plan, at 19°28′ in 600 ink over One crest a week, one stroke per merged sprint at its merge time. in graphite, and 19°28′ lettered nowhere else; N merged at each counted week's arm end and none merged at each no-merge week's, whose crest is a dashed pencil arc (5 4), by the oracle's counts; the far end's words (N earlier, from 13 Oct when weeks fold, else the oldest week's N merged, from 13 Oct); where D's spacing drops no count, the counts lettered, the far end's number and the newest week's strokes sum to the foot's N; the Mondays' dates by the oracle's drop rule, each centred under its crest's foot below the centreline; every letter in --step-sm, ink or graphite at 4.5:1; no wake letter meets another, the strip's lettering, a plank's box or the key plan, and every wake box lies inside the band's", async ({
   page,
+  browser,
 }) => {
+  test.setTimeout(180_000);
   const readBar = () =>
     page.evaluate((slot) => {
       const squashed = (el: Element | null) =>
@@ -373,8 +396,8 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
       const shown = [...document.querySelectorAll(slot)].find(
         (el) => el.getClientRects().length > 0,
       );
-      const model = document.querySelector("main [data-model]");
       const title = document.querySelector("main > header");
+      const particulars = document.querySelector("main > dl[data-particulars]");
       const follows = (a: Element | null | undefined, b: Element | null) =>
         Boolean(
           a &&
@@ -412,8 +435,8 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
           ).length,
           inNav: Boolean(shown && nav?.contains(shown)),
           inMain: Boolean(shown?.closest("main")),
-          afterModel: follows(model, shown ?? null),
-          beforeTitle: follows(shown, title),
+          afterTitle: follows(title, shown ?? null),
+          beforeParticulars: follows(shown, particulars),
         },
         // The shown links only, as `controls` reads them: the bar's hidden Read as page has no box.
         targets: [
@@ -526,7 +549,8 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
     await open(page, width);
     await motionReady(page);
     const at = await readBar();
-    // From 768 px the group is the bar's; below it, main's, between the drawing and the title block.
+    // From 768 px the group is the bar's; below it, main's, between the title block and the
+    // particulars (sprint 93, U14).
     const inBar = width >= 768;
     expect
       .soft(at.controls, `the bar's links and buttons, in order, at ${width}`)
@@ -561,9 +585,9 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
         shown: 1,
         inNav: inBar,
         inMain: !inBar,
-        // The bar comes before main, so either slot precedes the title block.
-        afterModel: !inBar,
-        beforeTitle: true,
+        // The bar comes before main, so either slot precedes the particulars.
+        afterTitle: !inBar,
+        beforeParticulars: true,
       });
     expect
       .soft(
@@ -675,7 +699,277 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
       `after Read as page at ${width}`,
     ).toHaveText(profile.name);
   }
+
+  // U12: the lettering is the strip's, WebGL refused, at 1440 x 900 in both schemes and at every
+  // pinned window from 1024 in light.
+  const strokes = strokesOf();
+  const year = yearOf(strokes);
+  for (const scheme of SCHEMES) {
+    const context = await browser.newContext({ colorScheme: scheme });
+    try {
+      await context.addInitScript(refuseWebGl);
+      const wide = await context.newPage();
+      await open(wide, 1440, 900);
+      const windows =
+        scheme === "light"
+          ? [[1440, 900] as const, ...WIDE_WINDOWS]
+          : [[1440, 900] as const];
+      for (const [width, height] of windows) {
+        await wide.setViewportSize({ width, height });
+        const where = `at ${width} x ${height}, ${scheme}`;
+        const g = await wakeGeometry(wide);
+        const hooks = await wakeHooks(wide);
+        const near = await neighbours(wide);
+        expect.soft(g.drawing, `a shown [data-wake-r] ${where}`).not.toBeNull();
+        const apex = g.apex;
+        if (!g.drawing || !apex || !g.band || g.textEdge === null) continue;
+        const F = Number(g.drawing.r);
+        const plan = wakePlan(strokes, parseTime(hooks.to), F);
+        const letters = g.letters;
+        const find = (text: string) => letters.filter((l) => l.text === text);
+        // The caption, at the band's top left, wrapped to the room astern.
+        const [title] = find(WAKE_CAPTION[0]);
+        const [line] = find(WAKE_CAPTION[1]);
+        expect
+          .soft(
+            {
+              title: title
+                ? {
+                    weight: title.fontWeight,
+                    ink: title.color === near.tokens.ink,
+                  }
+                : null,
+              line: line
+                ? { graphite: line.color === near.tokens.muted }
+                : null,
+            },
+            `the caption's two parts ${where}`,
+          )
+          .toEqual({
+            title: { weight: "600", ink: true },
+            line: { graphite: true },
+          });
+        if (title && line) {
+          const left = Math.min(title.box.left, line.box.left);
+          expect
+            .soft(
+              {
+                left: Math.abs(left - g.textEdge) <= 1,
+                top: Math.min(title.box.top, line.box.top) >= g.band.top - 0.5,
+                aboveLine: title.box.bottom <= line.box.top + 0.5,
+                astern:
+                  Math.max(title.box.right, line.box.right) <= apex.x + 0.5,
+              },
+              `the caption at the band's top left (left ${left.toFixed(1)}, text edge ${g.textEdge.toFixed(1)}), wrapped to the room astern (apex x ${apex.x.toFixed(1)}) ${where}`,
+            )
+            .toEqual({ left: true, top: true, aboveLine: true, astern: true });
+        }
+        // Counts at their crests' arm ends, and "none merged" on a dashed pencil arc.
+        const crests = g.marks
+          .filter((m) => m.kind === "crest")
+          .map((m) => ({
+            mark: m,
+            read: crestRead(apex, m),
+            day: (m.key ?? "").slice(0, 10),
+          }));
+        const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+        // The far end's words may be set in two parts, its number in ink and ", from 13 Oct" in
+        // graphite (Iris, via Forge): read them whole, or as that pair side by side on one line.
+        const far = farWords(plan, strokes);
+        const [farCount = "", farFrom = ""] = far.split(/(?=, from )/);
+        const fromPart = find(farFrom)[0];
+        const countPart = fromPart
+          ? find(farCount).find(
+              (l) =>
+                Math.abs(l.box.top - fromPart.box.top) <= 2 &&
+                Math.abs(l.box.right - fromPart.box.left) <= 2,
+            )
+          : undefined;
+        expect
+          .soft(
+            find(far).length + (countPart ? 1 : 0),
+            `"${far}" at the far end, whole or as "${farCount}" then "${farFrom}" ${where}`,
+          )
+          .toBe(1);
+        const counted = letters
+          .filter((l) => l !== countPart && /^(\d+|none) merged$/.test(l.text))
+          .map((l) => {
+            const nearest = crests.reduce<(typeof crests)[number] | null>(
+              (best, k) =>
+                !best ||
+                pointGap(k.read.armEnd, l.box) <
+                  pointGap(best.read.armEnd, l.box)
+                  ? k
+                  : best,
+              null,
+            );
+            return `${nearest?.day ?? "no crest"}: ${l.text}`;
+          })
+          .sort();
+        expect
+          .soft(
+            counted,
+            `the counts, each by its nearest crest's arm end, ${where}`,
+          )
+          .toEqual(
+            plan.counts.map((c) => `${day(c.monday)}: ${c.words}`).sort(),
+          );
+        expect
+          .soft(
+            plan.crests
+              .filter((c) => c.none)
+              .flatMap((c) => {
+                const k = crests.find((x) => x.day === day(c.monday));
+                if (!k) return [`${day(c.monday)}: no crest`];
+                return JSON.stringify(k.mark.dash) === "[5,4]" &&
+                  k.mark.stroke === near.tokens.pencil
+                  ? []
+                  : [
+                      `${day(c.monday)}: dashes ${k.mark.dash.join(" ")}, stroke ${k.mark.stroke}`,
+                    ];
+              }),
+            `no-merge crests not dashed pencil arcs (5 4) ${where}`,
+          )
+          .toEqual([]);
+        // The far end's words, and the Mondays' dates centred under their crests' feet.
+        // Amendment F': the angle is the caption head's alone, never lettered in the drawing.
+        expect
+          .soft(
+            letters.filter((l) => l.text.includes("19°28′")).map((l) => l.text),
+            `"19°28′" lettered ${where}`,
+          )
+          .toEqual([WAKE_CAPTION[0]]);
+        // Iris's sum: the counts lettered, the far end's number and the newest week's strokes
+        // make the foot's N, wherever D's spacing drops no count (Atlas's correction).
+        const footN = await wide.evaluate(() =>
+          Number(
+            (
+              document.querySelector("main [data-foot-count]")?.textContent ??
+              ""
+            ).match(/\d+/)?.[0] ?? Number.NaN,
+          ),
+        );
+        const shownHooks = hooks.drawings.find((d) => d.r === g.drawing?.r);
+        const stern = parseTime(hooks.to);
+        const newestMonday = Math.max(
+          ...(shownHooks?.crests ?? []).map((k) => Date.parse(k.week ?? "")),
+        );
+        const newestWeek = (shownHooks?.strokes ?? []).filter(
+          (s) => (s.at === null ? stern : parseTime(s.at)) >= newestMonday,
+        ).length;
+        const lettered = letters.reduce((sum, l) => {
+          const m = l.text.match(/^(\d+) (merged|earlier)\b/);
+          return sum + (m ? Number(m[1]) : 0);
+        }, 0);
+        if (plan.dropped.length === 0)
+          expect
+            .soft(
+              lettered + newestWeek,
+              `the counts and the far end's number (${lettered}) plus the newest week's strokes (${newestWeek}), the foot's N ${where}`,
+            )
+            .toBe(footN);
+        else
+          test.info().annotations.push({
+            type: "gap",
+            description: `${where}: D's spacing drops the counts of ${plan.dropped.map((k) => `${dayWords(k.monday, year)} (${k.merged})`).join(", ")}, so the sum isn't checked; flagged to Atlas`,
+          });
+        const dates = letters.filter(
+          (l) =>
+            l.text !== far && /^\d{1,2} [A-Z][a-z]{2}( \d{4})?$/.test(l.text),
+        );
+        expect
+          .soft(dates.map((l) => l.text).sort(), `the dates lettered ${where}`)
+          .toEqual(plan.dates.map((m) => dayWords(m, year)).sort());
+        expect
+          .soft(
+            dates.flatMap((l) => {
+              const k = crests.find(
+                (x) =>
+                  dayWords(Date.parse(`${x.day}T00:00:00Z`), year) === l.text,
+              );
+              if (!k) return [`"${l.text}": no crest`];
+              const centre = (l.box.left + l.box.right) / 2;
+              return Math.abs(centre - k.read.foot[0]) <= 1.5 &&
+                l.box.top >= apex.y - 0.5
+                ? []
+                : [
+                    `"${l.text}" centred at ${centre.toFixed(1)}, top ${l.box.top.toFixed(1)}; its foot at ${k.read.foot[0].toFixed(1)}, the centreline at ${apex.y.toFixed(1)}`,
+                  ];
+            }),
+            `dates not centred under their crest's foot ${where}`,
+          )
+          .toEqual([]);
+        // Type and colour: --step-sm, ink or graphite, at 4.5:1.
+        const bg = parseColor(near.tokens.background);
+        expect
+          .soft(
+            letters.flatMap((l) => {
+              const c = parseColor(l.color);
+              const ratio =
+                c && bg
+                  ? contrast(
+                      composite(c, [bg[0] ?? 0, bg[1] ?? 0, bg[2] ?? 0]),
+                      [bg[0] ?? 0, bg[1] ?? 0, bg[2] ?? 0],
+                    )
+                  : 0;
+              const bad: string[] = [];
+              if (Math.abs(l.fontSize - g.stepSm) > 0.05)
+                bad.push(`${l.fontSize} px`);
+              if (l.color !== near.tokens.ink && l.color !== near.tokens.muted)
+                bad.push(l.color);
+              if (ratio < 4.5) bad.push(`${ratio.toFixed(2)}:1`);
+              return bad.length ? [`"${l.text}": ${bad.join(", ")}`] : [];
+            }),
+            `wake lettering off --step-sm (${g.stepSm} px), ink or graphite at 4.5:1 ${where}`,
+          )
+          .toEqual([]);
+        // No overlaps, and everything inside the band.
+        const clash: string[] = [];
+        letters.forEach((a, i) => {
+          for (const b of letters.slice(i + 1))
+            if (overlaps(a.box, b.box))
+              clash.push(`"${a.text}" meets "${b.text}"`);
+          for (const n of [...near.lettering, ...near.planks, ...near.corner])
+            if (overlaps(a.box, n.box))
+              clash.push(`"${a.text}" meets ${n.what}`);
+        });
+        expect.soft(clash, `wake boxes meeting ${where}`).toEqual([]);
+        const inside = (b: {
+          left: number;
+          top: number;
+          right: number;
+          bottom: number;
+        }) =>
+          g.band !== null &&
+          b.left >= g.band.left - 0.5 &&
+          b.top >= g.band.top - 0.5 &&
+          b.right <= g.band.right + 0.5 &&
+          b.bottom <= g.band.bottom + 0.5;
+        expect
+          .soft(
+            [
+              ...letters
+                .filter((l) => !inside(l.box))
+                .map((l) => `"${l.text}"`),
+              ...g.marks
+                .filter((m) => !inside(m.box))
+                .map((m) => `${m.kind} ${m.key ?? ""}`),
+            ],
+            `wake boxes outside the band's box ${where}`,
+          )
+          .toEqual([]);
+      }
+    } finally {
+      await context.close();
+    }
+  }
 });
+
+/** U12's caption, word for word (.crew/sprint/93/contract.md). */
+const WAKE_CAPTION = [
+  "Wake, in plan, at 19°28′",
+  "One crest a week, one stroke per merged sprint at its merge time.",
+] as const;
 
 test("B2.3 the bar stays above the facts (B1.3, sprints 27 and 31): at 1024, with each fact section or Detail A under the bar and hovered, the element at every bar link's and motion button's centre is in the bar, and each link lands", async ({
   page,

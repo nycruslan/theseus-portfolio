@@ -1,7 +1,14 @@
 import { expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
 import { PENCIL } from "../lib/hull-layouts";
-import { type Crew, crewOf, STATE_WAIT, crewTest as test } from "./crew-feed";
+import {
+  type Answer,
+  type Crew,
+  crewOf,
+  STATE_WAIT,
+  crewTest as test,
+  untilHome,
+} from "./crew-feed";
 import {
   type Box,
   firstScreen,
@@ -13,6 +20,7 @@ import {
   installRgba,
   MODES,
   MOTION,
+  motionReady,
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
@@ -29,6 +37,32 @@ import {
 } from "./model";
 import { decodePng, deltaE, type Image, pixel } from "./pixels";
 import { PLAN } from "./plan";
+import { MERGED, REPO } from "./retros";
+import {
+  boxGap,
+  CREST_PITCH,
+  crestRead,
+  firstTime,
+  type Last,
+  mondayOf,
+  mondaysIn,
+  newestTime,
+  PHONE_FLOOR,
+  PITCH,
+  parseTime,
+  pitchBreaks,
+  pointGap,
+  recordsWithout,
+  retrosWithout,
+  type Stroke,
+  strokeCentre,
+  strokesOf,
+  WAKE,
+  WAKE_BYTES,
+  WIDE_WINDOWS,
+  wakeGeometry,
+  wakeHooks,
+} from "./wake";
 import { openModel, refuseWebGl } from "./webgl";
 import {
   at,
@@ -75,6 +109,65 @@ const UNCHANGED = [
   [320, 568],
 ] as const;
 const REPORTED_ONLY = new Set<string>();
+/**
+ * U13 with Atlas's amendment E (.crew/sprint/93/oracle.md): the phone wake draws only where
+ * 360 <= W < 768, H < calc(220px + 29rem) and W >= calc(140px + 13.69rem), at the default 16 px
+ * rem. So at 390 x 664 (the stop rule's window, which must draw), 393 x 659, 375 x 548 and 360 x
+ * 560, and nothing at 320 x 568, 390 x 844, 412 x 780 or 430 x 746.
+ */
+const phoneWakeAt = (w: number, h: number) =>
+  w >= 360 && w < 768 && h < 220 + 29 * 16 && w >= 140 + 13.69 * 16;
+/** U13: the phone's one caption, by its lines. */
+const PHONE_CAPTION = ["A crest a week,", "a stroke a merge."];
+
+/**
+ * U13's reads of the strip and its row: the shown narrow drawing's right edge (its planks' and
+ * lettering's boxes), its stations' top (the construction lines' box), the controls row's bottom
+ * and its shown targets' boxes, Read as page's text box and the Profile caption's, when shown.
+ */
+function stripRead(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const rect = (r: DOMRect) => ({
+      left: r.left,
+      top: r.top,
+      right: r.right,
+      bottom: r.bottom,
+    });
+    const view = [
+      ...document.querySelectorAll("main > [data-plan] .plan-view"),
+    ].find(shown);
+    const parts = [
+      ...(view?.querySelectorAll("[data-plank]") ?? []),
+      ...(view?.querySelectorAll(":scope > span") ?? []),
+    ].filter(shown);
+    const row = document.querySelector("main > .foot");
+    const read = row?.querySelector('a[href="/read"]');
+    const text = (el: Element | null | undefined) => {
+      if (!el) return null;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return rect(range.getBoundingClientRect());
+    };
+    const profile = [...(view?.querySelectorAll(":scope > span") ?? [])].find(
+      (s) => shown(s) && (s.textContent ?? "").trim() === "Profile",
+    );
+    return {
+      cw: document.documentElement.clientWidth,
+      right: Math.max(...parts.map((p) => p.getBoundingClientRect().right)),
+      stations:
+        view?.querySelector(".ln-construction")?.getBoundingClientRect().top ??
+        Number.NaN,
+      row: row?.getBoundingClientRect().bottom ?? Number.NaN,
+      controls: [...(row?.querySelectorAll("a, button") ?? [])]
+        .filter(shown)
+        .map((el) => rect(el.getBoundingClientRect())),
+      read: text(read),
+      profile: text(profile),
+    };
+  });
+}
+
 /** W9's one window where the strip is read scrolled into view (sprint 92, U3). */
 const STRIP_SCROLLED = "320 x 568";
 /** U3's window where the three contact links share one row. */
@@ -94,15 +187,15 @@ const NARROW_FLOOR_PX = 149;
 
 /**
  * Where the shown motion slot sits below 768 px, in document order: after `after`, before `before`
- * (B3.16's place clause: in main between [data-model] and the title block). Iris's call keeps it
- * (.crew/sprint/44/placement.md: `[data-model]`, then `.foot`, Read as page then the slot, then
- * `main > header`); on screen the row moves to the drawing area's top right, so B3.16's clause
- * (e2e/motion.spec.ts:431) needs no rewrite.
+ * (B3.16's place clause). Sprint 93 (Ub, U14; ruling-iris.md 2.2): `<Foot>` moves in the DOM from
+ * between [data-model] and the title block to between the title block and the particulars, so Tab
+ * matches the eye, and is drawn where it was; sprint 92's W10 exception (.crew/sprint/92/
+ * decisions.md 1.6) closes.
  */
 const CONTROL_PLACE = {
-  after: "main [data-model]",
-  before: "main > header",
-  words: "in main between [data-model] and the title block",
+  after: "main > header",
+  before: "main > dl[data-particulars]",
+  words: "in main between the title block and the particulars",
 } as const;
 
 const NAMED = ':is(fieldset, [role="group"])[aria-label="Motion"]';
@@ -644,13 +737,14 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). U13, the wake's phone version: it draws only where 360 <= W < 768, H < 220 px + 29rem and W >= 140 px + 13.69rem (Atlas's amendment E), so at 390 x 664, 393 x 659, 375 x 548 and 360 x 560 and not at 320 x 568, 390 x 844, 412 x 780 or 430 x 746 (no shown [data-wake-r] or wake lettering there); where it draws, the shown drawing is the 96 floor with no dates or counts, one caption reading A crest a week, / a stroke a merge. in two lines, 4 px clear of every mark and of the controls row's targets, strokes 2 px apart and from each crest, crests 16 px apart, the strip's right edge on the 16 px text edge (2 px in at most), its stations 6 px (± 1) under the controls row, and no Profile caption", async ({
   page,
   browser,
 }) => {
   test.setTimeout(240_000);
   await page.context().addInitScript(refuseWebGl);
   const heights: string[] = [];
+  const wakes: string[] = [];
   for (const [width, height] of PHONES) {
     await openHome(page, width, height);
     const where = `at ${at(width, height)}, WebGL refused`;
@@ -681,8 +775,95 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
     heights.push(
       `${at(width, height)}: ${shown} ${read.height.toFixed(1)} (${PLAN} ${read.hostHeight.toFixed(1)})`,
     );
+
+    // U13: the phone version, read at scroll 0 (or with the strip in view at 320 x 568).
+    const k = at(width, height);
+    const g = await wakeGeometry(page);
+    const strip = await stripRead(page);
+    const drawn = g.drawing !== null;
+    wakes.push(`${k}: ${drawn ? `[data-wake-r="${g.drawing?.r}"]` : "none"}`);
+    const draws = phoneWakeAt(width, height);
+    expect.soft(drawn, `a shown [data-wake-r] ${where}`).toBe(draws);
+    if (!draws)
+      expect
+        .soft(
+          g.letters.map((l) => l.text),
+          `the wake's shown lettering ${where}`,
+        )
+        .toEqual([]);
+    if (!drawn || !g.apex) continue;
+    const apex = g.apex;
+    expect
+      .soft(g.drawing?.r, `the shown drawing's floor ${where}`)
+      .toBe(String(PHONE_FLOOR));
+    expect
+      .soft(
+        g.letters.flatMap((l) => l.lines),
+        `the wake's lettering ${where}: the one caption, in two lines`,
+      )
+      .toEqual(PHONE_CAPTION);
+    const points = g.marks.flatMap((m) => m.points);
+    expect
+      .soft(points.length, `the wake's mark points ${where}`)
+      .toBeGreaterThan(0);
+    expect
+      .soft(
+        g.letters.flatMap((l) => {
+          const mark = Math.min(...points.map((p) => pointGap(p, l.box)));
+          const control = Math.min(
+            ...strip.controls.map((c) => boxGap(c, l.box)),
+          );
+          return mark < 4 || control < 4
+            ? [
+                `"${l.text}": ${mark.toFixed(1)} px from a mark, ${control.toFixed(1)} from a control`,
+              ]
+            : [];
+        }),
+        `the caption within 4 px of a mark or the controls ${where}`,
+      )
+      .toEqual([]);
+    const strokes = g.marks
+      .filter((m) => m.kind === "stroke")
+      .map((m) => strokeCentre(apex, m).r)
+      .sort((a, b) => a - b);
+    const crests = g.marks
+      .filter((m) => m.kind === "crest")
+      .map((m) => crestRead(apex, m).r)
+      .sort((a, b) => a - b);
+    expect
+      .soft(
+        pitchBreaks(strokes, crests, PITCH.phone, CREST_PITCH.phone),
+        `the phone's pitch (${PITCH.phone} px between strokes and from crests, ${CREST_PITCH.phone} between crests) ${where}`,
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        strip.right - (strip.cw - 16),
+        `the strip's right edge (${strip.right.toFixed(1)}) on the text edge (${strip.cw - 16}) ${where}`,
+      )
+      .toBeGreaterThanOrEqual(-2);
+    expect
+      .soft(
+        strip.right - (strip.cw - 16),
+        `the strip's right edge (${strip.right.toFixed(1)}) on the text edge (${strip.cw - 16}) ${where}`,
+      )
+      .toBeLessThanOrEqual(0.5);
+    expect
+      .soft(
+        Math.abs(strip.stations - strip.row - 6),
+        `the stations' top (${strip.stations.toFixed(1)}) 6 px under the controls row (${strip.row.toFixed(1)}) ${where}`,
+      )
+      .toBeLessThanOrEqual(1);
+    // Amendment E: where the wake draws, the Profile caption goes.
+    expect
+      .soft(
+        strip.profile,
+        `the Profile caption shown where the wake draws ${where}`,
+      )
+      .toBeNull();
   }
   note(test.info(), "drawing height", heights.join("; "));
+  note(test.info(), "wake", wakes.join("; "));
 
   for (const dpr of [1, 3]) {
     const where = `390 x 664 at DPR ${dpr}`;
@@ -727,10 +908,14 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it, holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. U9, the wake drawn true: on the default server (down), the live, open and resting fixtures, sprint 999 and the fill's three sites, one [data-wake], aria-hidden, no figure, outside [data-plan], after .foot and before the revisions, [data-model] still after [data-plan]; data-from the first merge, data-to the stern by the data rules; in every [data-wake-r] the strokes drawn plus data-earlier equal the Log's count and the foot's N, the drawn strokes are the newest on record, each data-at its record's (a fixture's last never moves one), the fill's last.mergedAt where a record is missing and last names it, data-untimed otherwise, the crests every Monday from the oldest drawn to the stern's with data-merged its week's records; at every pinned window from 1024 the shown drawing's strokes keep merge order and sit inside their week's crests", async ({
   page,
+  browser,
+  crew,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(420_000);
+  // U9's sites start first, together, so their waits overlap the phone reads.
+  const sites = process.env.PLAYWRIGHT_BASE_URL ? null : wakeSites(crew);
   await page.context().addInitScript(refuseWebGl);
   for (const [width, height] of PHONES) {
     const where = `at ${at(width, height)}`;
@@ -871,7 +1056,448 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
       `${where}: buttons' page top ${placed.targets.map((t) => t.top).join(", ")}`,
     );
   }
+
+  // U14: Tab matches the eye below 768; nothing changes from 768. With WebGL allowed: refused,
+  // Full and Calm are disabled and only Off is a stop (components/model.tsx; Forge, sprint 93).
+  const tabs = await browser.newContext();
+  const walker = await tabs.newPage();
+  for (const [width, height] of TAB_WINDOWS) {
+    const where = `at ${at(width, height)}, WebGL allowed`;
+    await openHome(walker, width, height);
+    await motionReady(walker);
+    const walk = await tabWalk(walker);
+    expect
+      .soft(
+        walk.seen,
+        `Tab from the first contact link to the Log link ${where}`,
+      )
+      .toEqual([
+        ...walk.contact,
+        ...(width < 768 ? ["Read as page", ...MODES] : []),
+        ...walk.block,
+        "All in the Log",
+      ]);
+  }
+  await tabs.close();
+
+  // U9: the wake drawn true, in every state.
+  const states: WakeState[] = [
+    {
+      base: "",
+      where: "the default server (down)",
+      strokes: strokesOf(),
+      told: false,
+    },
+  ];
+  if (sites) {
+    for (const reached of await Promise.all(sites)) {
+      test.info().annotations.push({
+        type: "wake-site",
+        description: `${reached.where}: / ${reached.seen} after ${reached.ms} ms`,
+      });
+      expect
+        .soft(reached.seen, `${reached.where} shows its state on /`)
+        .toBe(reached.want);
+      states.push(reached);
+    }
+  } else {
+    note(
+      test.info(),
+      "U9",
+      "PLAYWRIGHT_BASE_URL is set: the fixture and fill states need this checkout's build (B4.22's harness); the default server's pass ran",
+    );
+  }
+  for (const state of states) await wakeTrue(page, state);
 });
+
+/** U14's windows: two phones, then three from 768. */
+const TAB_WINDOWS = [
+  [390, 664],
+  [320, 568],
+  [768, 1024],
+  [1024, 768],
+  [1440, 900],
+] as const;
+
+/**
+ * Tab from the first contact link until the record's Log link (or 40 presses), each stop named by
+ * its aria-label or squashed text; with the shown contact links and the shown links of the block
+ * between the title block and the record (the key plan, or the particulars where they stand).
+ */
+async function tabWalk(page: Page) {
+  const read = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return {
+        name: (el?.getAttribute("aria-label") ?? el?.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim(),
+        log: Boolean(el?.matches('main > [data-foot-record] a[href="/log"]')),
+      };
+    });
+  const lists = await page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const name = (el: Element) =>
+      (el.getAttribute("aria-label") ?? el.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
+    const contact = [
+      ...document.querySelectorAll("main > header .title-contact a[href]"),
+    ].filter(shown);
+    (contact[0] as HTMLElement | undefined)?.focus();
+    const block = [
+      ...document.querySelectorAll(
+        "main > :is([data-key-plan], dl[data-particulars]) :is(a[href], button)",
+      ),
+    ].filter(shown);
+    return { contact: contact.map(name), block: block.map(name) };
+  });
+  const seen = [(await read()).name];
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const now = await read();
+    seen.push(now.name);
+    if (now.log) break;
+  }
+  return { ...lists, seen };
+}
+
+type WakeState = {
+  base: string;
+  where: string;
+  /** The oracle's strokes for this state's records and feed. */
+  strokes: Stroke[];
+  /** The feed tells a state (pencil or resting): the stern is its asOf or later. */
+  told: boolean;
+};
+
+/** B4.15's sprint 999 site, the same name and answer as crew-hull.spec.ts's, so a worker reuses it. */
+const LIVE_999: Partial<Answer> = {
+  fixture: "live",
+  patch: { current: { sprint: 999 } },
+};
+
+type Reached = WakeState & { want: string; seen: string; ms: number };
+
+/**
+ * U9's sites, started together: the three fixtures' (W8's), sprint 999, and the fill's three on a
+ * scratch copy of the records with the newest two merge.json left out (oracle.md, reading 8): live
+ * and resting with `last` naming the newest at an hour before its record, and down. Each resolves
+ * once / shows its state; the fill's down site once / shows an untimed stroke, since the build's
+ * own page is down too.
+ */
+function wakeSites(crew: Crew): Promise<Reached>[] {
+  const dated = MERGED.filter((retro) => retro.merge);
+  const [newest, second] = [...dated].reverse();
+  const dropped = [newest?.sprint ?? -1, second?.sprint ?? -1];
+  const at = new Date(
+    Date.parse(newest?.merge?.mergedAt ?? "") - 3_600_000,
+  ).toISOString();
+  const last = {
+    sprint: newest?.sprint,
+    pr: { number: newest?.pr, url: `${REPO}/pull/${newest?.pr}` },
+    mergedAt: at,
+  };
+  const filledRetros = retrosWithout(dropped);
+  const fill: Last = { sprint: newest?.sprint ?? -1, mergedAt: at };
+  const lastOf = (name: string): Last => {
+    const l = crew.feed.body(name).last as Record<string, unknown> | null;
+    return l && typeof l.sprint === "number" && typeof l.mergedAt === "string"
+      ? { sprint: l.sprint, mergedAt: l.mergedAt }
+      : null;
+  };
+  const fixture = (name: FixtureName) =>
+    crew.once(`${SPEC} wake ${name}`, async (): Promise<Reached> => {
+      const reached = await reachHome(crew, name, SPEC);
+      return {
+        base: reached.base,
+        where: `the ${name} fixture`,
+        strokes: strokesOf(MERGED, lastOf(`home-${name}`)),
+        told: true,
+        want: reached.want,
+        seen: reached.home.seen,
+        ms: reached.home.ms,
+      };
+    });
+  const records = crew.once(`${SPEC} wake records`, async () =>
+    recordsWithout(dropped),
+  );
+  const variant = (
+    name: string,
+    answer: Partial<Answer>,
+    want: string,
+    filled: boolean,
+  ) =>
+    crew.once(`${SPEC} wake ${name}`, async (): Promise<Reached> => {
+      const dir = filled ? (await records).dir : undefined;
+      const site = await crew.site(name, answer, true, dir);
+      const down = want === "down";
+      const strokes = filled
+        ? strokesOf(filledRetros, down ? null : fill)
+        : strokesOf(MERGED, lastOf(name));
+      const where = filled
+        ? `the fill's ${want} site (${dropped.join(" and ")} without merge.json${down ? "" : `, last naming ${fill?.sprint} at ${at}`})`
+        : `the ${name} site`;
+      if (!down) {
+        const home = await untilHome(site.baseURL, want, STATE_WAIT);
+        return {
+          base: site.baseURL,
+          where,
+          strokes,
+          told: true,
+          want,
+          seen: home.seen,
+          ms: home.ms,
+        };
+      }
+      const started = Date.now();
+      let seen = "no [data-untimed] on /";
+      while (Date.now() - started < STATE_WAIT) {
+        const html = await fetch(`${site.baseURL}/`)
+          .then((r) => r.text())
+          .catch(() => "");
+        if (/\sdata-untimed[=\s>]/.test(html)) {
+          seen = "down";
+          break;
+        }
+        await pause(1000);
+      }
+      return {
+        base: site.baseURL,
+        where,
+        strokes,
+        told: false,
+        want,
+        seen,
+        ms: Date.now() - started,
+      };
+    });
+  return [
+    ...FIXTURES.map(fixture),
+    variant("home-999", LIVE_999, "live", false),
+    variant(
+      "wake-fill-live",
+      { fixture: "live", patch: { last } },
+      "live",
+      true,
+    ),
+    variant(
+      "wake-fill-resting",
+      { fixture: "resting", patch: { last } },
+      "resting",
+      true,
+    ),
+    variant("wake-fill-down", { status: 500 }, "down", true),
+  ];
+}
+
+/** The UTC day of an attribute's instant, or the attribute itself when it doesn't parse. */
+const utcDay = (value: string | null) =>
+  value !== null && !Number.isNaN(Date.parse(value))
+    ? new Date(Date.parse(value)).toISOString().slice(0, 10)
+    : String(value);
+
+const DAY_MS = 86_400_000;
+
+/** U9 on one state: the hooks against the records, then the shown drawing at every window. */
+async function wakeTrue(page: Page, state: WakeState) {
+  const { strokes, where } = state;
+  await openHome(page, 1440, 900, state.base);
+  const loaded = Date.now();
+  const hooks = await wakeHooks(page);
+  const on = `on ${where}`;
+  expect.soft(hooks.count, `[data-wake] elements ${on}`).toBe(1);
+  expect
+    .soft(
+      {
+        ariaHidden: hooks.ariaHidden,
+        figure: hooks.tag === "figure" || hooks.inFigure,
+        inPlan: hooks.inPlan,
+        inMain: hooks.inMain,
+        afterFoot: hooks.afterFoot,
+        beforeRevisions: hooks.beforeRevisions,
+        modelAfterPlan: hooks.modelAfterPlan,
+      },
+      `${WAKE}'s place ${on}`,
+    )
+    .toEqual({
+      ariaHidden: "true",
+      figure: false,
+      inPlan: false,
+      inMain: true,
+      afterFoot: true,
+      beforeRevisions: true,
+      modelAfterPlan: true,
+    });
+  expect
+    .soft(
+      parseTime(hooks.from),
+      `data-from (${hooks.from}), the first merge, ${on}`,
+    )
+    .toBe(firstTime(strokes));
+  const to = parseTime(hooks.to);
+  const newest = newestTime(strokes);
+  if (state.told) {
+    expect
+      .soft(
+        to >= newest && to <= loaded + 60_000 && to >= loaded - 15 * 60_000,
+        `data-to (${hooks.to}) the later of the feed's asOf and the newest stroke (${new Date(newest).toISOString()}), so within 15 minutes of the load, ${on}`,
+      )
+      .toBe(true);
+  } else {
+    expect
+      .soft(to, `data-to (${hooks.to}), the newest time on record, ${on}`)
+      .toBe(newest);
+  }
+  const footN = await page.evaluate(() =>
+    Number(
+      (
+        document.querySelector("main [data-foot-count]")?.textContent ?? ""
+      ).match(/\d+/)?.[0] ?? Number.NaN,
+    ),
+  );
+  expect
+    .soft(footN, `the foot's N, the Log's count (${MERGED.length}), ${on}`)
+    .toBe(MERGED.length);
+  expect
+    .soft(
+      hooks.drawings.map((d) => d.r),
+      `the drawings' floors ${on}`,
+    )
+    .toEqual(expect.arrayContaining(["520", "360", "200", "96"]));
+  const record = new Map(strokes.map((s) => [s.sprint, s]));
+  const stern = Number.isNaN(to) ? newest : to;
+  // Merge order, newest first: time (the untimed at the stern), then sprint number.
+  const order = [...strokes]
+    .sort((a, b) => {
+      const [ta, tb] = [a.at ?? stern, b.at ?? stern];
+      if (ta !== tb) return tb - ta;
+      if ((a.at === null) !== (b.at === null)) return a.at === null ? -1 : 1;
+      return b.sprint - a.sprint;
+    })
+    .map((s) => s.sprint);
+  const mondays = mondaysIn(firstTime(strokes), stern).map((m) =>
+    new Date(m).toISOString().slice(0, 10),
+  );
+  for (const drawing of hooks.drawings) {
+    const tag = `[data-wake-r="${drawing.r}"] ${on}`;
+    const earlier = drawing.earlier.length ? Number(drawing.earlier[0]) : 0;
+    expect
+      .soft(drawing.earlier.length, `[data-earlier] elements in ${tag}`)
+      .toBeLessThanOrEqual(1);
+    expect
+      .soft(
+        drawing.strokes.length + earlier,
+        `strokes drawn (${drawing.strokes.length}) plus data-earlier (${earlier}) in ${tag}, the Log's count`,
+      )
+      .toBe(MERGED.length);
+    expect
+      .soft(
+        drawing.strokes.map((s) => s.sprint).sort((a, b) => a - b),
+        `the sprints drawn in ${tag}: the newest ${drawing.strokes.length} by merge order`,
+      )
+      .toEqual(order.slice(0, drawing.strokes.length).sort((a, b) => a - b));
+    expect
+      .soft(
+        drawing.strokes.flatMap((s) => {
+          const want = record.get(s.sprint);
+          if (!want) return [`${s.sprint}: not on record`];
+          if (want.at === null)
+            return s.untimed && s.at === null
+              ? []
+              : [
+                  `${s.sprint}: want data-untimed and no data-at, got data-at ${s.at}`,
+                ];
+          return !s.untimed && parseTime(s.at) === want.at
+            ? []
+            : [
+                `${s.sprint}: want data-at ${new Date(want.at).toISOString()}, got ${s.at}${s.untimed ? " and data-untimed" : ""}`,
+              ];
+        }),
+        `strokes whose data-at isn't their record's (or the fill's) in ${tag}`,
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        drawing.crests.flatMap((k) => {
+          const day = utcDay(k.week);
+          if (!mondays.includes(day))
+            return [
+              `data-week ${k.week}: not a Monday after the first merge up to the stern`,
+            ];
+          const start = Date.parse(`${day}T00:00:00Z`);
+          const want = strokes.filter((s) => {
+            const t = s.at ?? stern;
+            return t >= start && t < start + 7 * DAY_MS;
+          }).length;
+          return Number(k.merged) === want
+            ? []
+            : [`${day}: data-merged ${k.merged}, its week's records ${want}`];
+        }),
+        `crests set by hand in ${tag}`,
+      )
+      .toEqual([]);
+    const drawn = drawing.crests.map((k) => utcDay(k.week)).sort();
+    expect
+      .soft(
+        drawn,
+        `the crests in ${tag}: every Monday from its oldest to the stern's`,
+      )
+      .toEqual(mondays.filter((m) => m >= (drawn[0] ?? "9999")));
+  }
+
+  // At every pinned window from 1024: merge order along the arm, each stroke inside its week.
+  for (const [width, height] of WIDE_WINDOWS) {
+    await page.setViewportSize({ width, height });
+    const g = await wakeGeometry(page);
+    const atWindow = `${on} at ${at(width, height)}`;
+    expect.soft(g.drawing, `a shown [data-wake-r] ${atWindow}`).not.toBeNull();
+    const apex = g.apex;
+    if (!apex || !g.drawing) continue;
+    const radius = new Map(
+      g.marks
+        .filter((m) => m.kind === "stroke")
+        .map((m) => [Number(m.key), strokeCentre(apex, m).r]),
+    );
+    const crests = new Map(
+      g.marks
+        .filter((m) => m.kind === "crest")
+        .map((m) => [utcDay(m.key), crestRead(apex, m).r]),
+    );
+    const drawnOrder = order.filter((n) => radius.has(n));
+    const outOfOrder: string[] = [];
+    drawnOrder.forEach((n, i) => {
+      const next = drawnOrder[i + 1];
+      if (next === undefined) return;
+      const [a, b] = [
+        radius.get(n) ?? Number.NaN,
+        radius.get(next) ?? Number.NaN,
+      ];
+      if (!(a < b))
+        outOfOrder.push(
+          `${n} at ${a.toFixed(1)} not nearer the apex than ${next} at ${b.toFixed(1)}`,
+        );
+    });
+    expect
+      .soft(outOfOrder, `strokes out of merge order ${atWindow}`)
+      .toEqual([]);
+    const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const outside: string[] = [];
+    for (const n of drawnOrder) {
+      const r = radius.get(n) ?? Number.NaN;
+      const monday = mondayOf(record.get(n)?.at ?? stern);
+      const near = crests.get(day(monday + 7 * DAY_MS)) ?? 0;
+      const far = crests.get(day(monday)) ?? Number.POSITIVE_INFINITY;
+      if (!(r > near && r < far))
+        outside.push(
+          `${n} at ${r.toFixed(1)}, its week ${day(monday)} between ${near.toFixed(1)} and ${far.toFixed(1)}`,
+        );
+    }
+    expect
+      .soft(outside, `strokes outside their week's crests ${atWindow}`)
+      .toEqual([]);
+  }
+}
 
 /**
  * How far the foot row keeps from the drawing's ink, in CSS px (W10's row clause). Iris's rule is
@@ -1190,10 +1816,10 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). U15, the wake inert, still and cheap: at 1440 x 900 and 390 x 664, in Full, Calm and Off, no element in [data-wake] takes focus or is a link, button or tabindex, none paints copper (light and dark), nothing in it animates, its outerHTML is at most 32,768 B, and the model's canvas changes none of the wake's ink; in forced colours its ink marks paint CanvasText and its pencil marks GrayText with every dash kept; with scripts off its HTML and shown drawing are the scripts-on page's; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
   browser,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(420_000);
   for (const [width, height] of [
     [390, 664],
     [375, 548],
@@ -1272,4 +1898,351 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
       await context.close();
     }
   }
+
+  // U15: inert, still and cheap.
+  const served = new Map<string, { html: string; shown: (string | null)[] }>();
+  for (const [width, height] of WAKE_STILL) {
+    const k = at(width, height);
+    for (const scheme of SCHEMES) {
+      const where = `at ${k}, ${scheme}`;
+      const run = await openModel(browser, { width, height, scheme });
+      try {
+        await run.goto();
+        await run.waitFor(REST, FIRST).catch(() => undefined);
+        await motionReady(run.page);
+        const page = run.page;
+        const hooks = await wakeHooks(page);
+        if (scheme === "light")
+          served.set(k, { html: await wakeHtml(page), shown: hooks.shown });
+        expect.soft(hooks.count, `[data-wake] elements ${where}`).toBe(1);
+        expect
+          .soft(hooks.bytes, `[data-wake]'s outerHTML in bytes ${where}`)
+          .toBeLessThanOrEqual(WAKE_BYTES);
+        for (const mode of MODES) {
+          const how = `${where}, ${mode}`;
+          if (mode !== "Full") await pressMode(run, mode);
+          const inert = await wakeInert(page);
+          expect
+            .soft(
+              inert.focusable,
+              `elements in [data-wake] that take focus ${how}`,
+            )
+            .toEqual([]);
+          expect
+            .soft(inert.copper, `copper painted in [data-wake] ${how}`)
+            .toEqual([]);
+          expect
+            .soft(inert.animations, `animations in [data-wake] ${how}`)
+            .toEqual([]);
+          const cover = await canvasCover(page);
+          if (cover) {
+            expect
+              .soft(cover.ink, `the wake's ink pixels ${how}`)
+              .toBeGreaterThan(0);
+            expect
+              .soft(cover.covered, `wake ink the model's canvas changes ${how}`)
+              .toBe(0);
+          }
+        }
+        expect.soft(run.errors, `console errors ${where}`).toEqual([]);
+      } finally {
+        await run.close();
+      }
+    }
+
+    // Forced colours: ink is CanvasText and pencil GrayText, the dashes kept.
+    const marksIn = async (forcedColors: "active" | "none") => {
+      const run = await openModel(browser, {
+        width,
+        height,
+        refuse: true,
+        forcedColors,
+      });
+      try {
+        await run.goto();
+        const g = await wakeGeometry(run.page);
+        const tokens = await run.page.evaluate(() => {
+          const probe = document.createElement("span");
+          document.body.append(probe);
+          const read = (value: string) => {
+            probe.style.color = value;
+            return getComputedStyle(probe).color;
+          };
+          const out = {
+            ink: read("var(--foreground)"),
+            pencil: read("var(--pencil)"),
+            canvasText: read("CanvasText"),
+            grayText: read("GrayText"),
+          };
+          probe.remove();
+          return out;
+        });
+        return { marks: g.marks, tokens };
+      } finally {
+        await run.close();
+      }
+    };
+    const plain = await marksIn("none");
+    const forced = await marksIn("active");
+    expect
+      .soft(forced.marks.length, `the wake's marks in forced colours at ${k}`)
+      .toBe(plain.marks.length);
+    const wrong: string[] = [];
+    plain.marks.forEach((mark, i) => {
+      const f = forced.marks[i];
+      const name = `${mark.kind} ${mark.key ?? i}`;
+      if (!f) return;
+      const want =
+        mark.stroke === plain.tokens.ink
+          ? forced.tokens.canvasText
+          : mark.stroke === plain.tokens.pencil
+            ? forced.tokens.grayText
+            : null;
+      if (want !== null && f.stroke !== want)
+        wrong.push(`${name}: ${f.stroke}, want ${want}`);
+      if (JSON.stringify(f.dash) !== JSON.stringify(mark.dash))
+        wrong.push(
+          `${name}: dashes ${f.dash.join(" ")}, were ${mark.dash.join(" ")}`,
+        );
+    });
+    expect
+      .soft(
+        plain.marks.filter(
+          (m) =>
+            m.stroke === plain.tokens.ink || m.stroke === plain.tokens.pencil,
+        ).length,
+        `the wake's ink and pencil marks at ${k}`,
+      )
+      .toBeGreaterThan(plain.marks.length > 0 ? 0 : -1);
+    expect.soft(wrong, `the wake in forced colours at ${k}`).toEqual([]);
+
+    // Scripts off: the same HTML and the same drawing shown.
+    const bare = await openModel(browser, { width, height, noScript: true });
+    try {
+      await bare.goto();
+      const off = await wakeHooks(bare.page);
+      const on = served.get(k);
+      expect.soft(off.count, `[data-wake] with scripts off at ${k}`).toBe(1);
+      expect
+        .soft(off.shown, `the shown drawing with scripts off at ${k}`)
+        .toEqual(on?.shown);
+      expect
+        .soft(
+          (await wakeHtml(bare.page)) === on?.html,
+          `[data-wake]'s HTML with scripts off is the scripts-on page's at ${k}`,
+        )
+        .toBe(true);
+    } finally {
+      await bare.close();
+    }
+  }
+
+  // No sky, band or foot height changes at any pinned window.
+  const context = await browser.newContext();
+  try {
+    await context.addInitScript(refuseWebGl);
+    const page = await context.newPage();
+    const moved: string[] = [];
+    for (const [width, height, sky, band, foot] of HEIGHTS) {
+      await openHome(page, width, height);
+      const read = await page.evaluate(() => {
+        const lead = document.querySelector("main [data-foot-lead]");
+        if (lead) lead.textContent = "x";
+        const h = (s: string) =>
+          document.querySelector(s)?.getBoundingClientRect().height ??
+          Number.NaN;
+        return [
+          h("main > header"),
+          h("main > [data-plan]"),
+          h("main > [data-foot-record]"),
+        ];
+      });
+      [sky, band, foot].forEach((want, i) => {
+        const got = read[i] ?? Number.NaN;
+        if (!(Math.abs(got - want) <= 0.5))
+          moved.push(
+            `${at(width, height)} ${["sky", "band", "foot"][i]}: ${got.toFixed(1)}, was ${want}`,
+          );
+      });
+    }
+    expect.soft(moved, "sky, band or foot heights changed").toEqual([]);
+  } finally {
+    await context.close();
+  }
 });
+
+/** U15's windows: the full version's and the phone's stop-rule window. */
+const WAKE_STILL = [
+  [1440, 900],
+  [390, 664],
+] as const;
+
+/**
+ * U15's heights, recorded on the sprint's base (ffb230b, the default server, WebGL refused, the
+ * foot's lead line set to one word so a merge's goal moves nothing): each pinned window's sky
+ * (main > header), band ([data-plan]) and foot ([data-foot-record]) heights, px.
+ */
+const HEIGHTS = [
+  [1920, 1080, 315.4, 618.6, 58],
+  [1920, 950, 315.4, 488.6, 58],
+  [1536, 715, 264.9, 310.9, 51.2],
+  [1512, 865, 306, 414.3, 56.7],
+  [1470, 840, 299.2, 397.1, 55.8],
+  [1440, 900, 439.5, 314.5, 57.9],
+  [1440, 790, 285.5, 362.6, 53.9],
+  [1440, 700, 260.8, 300.6, 50.7],
+  [1366, 625, 239.3, 249.7, 48],
+  [1366, 595, 235, 224, 48],
+  [1280, 800, 286.3, 371.4, 54.3],
+  [1280, 680, 253.7, 288.3, 49.9],
+  [1180, 740, 315.3, 282.8, 53.9],
+  [1024, 768, 318.1, 308.4, 53.5],
+  [1024, 640, 240.5, 258, 53.5],
+  [792, 575, 266.9, 267.8, 39],
+  [768, 1024, 265.3, 259.6, 39],
+  [430, 746, 272.4, 206.9, 39],
+  [412, 780, 272.4, 248.6, 39],
+  [393, 659, 272.3, 145.9, 39],
+  [390, 844, 272.3, 240, 39],
+  [390, 664, 272.3, 145.9, 39],
+  [375, 548, 295.4, 145.9, 39],
+  [360, 560, 295.4, 145.9, 58.5],
+  [320, 568, 358, 145.9, 58.5],
+] as const;
+
+/** [data-wake]'s outerHTML, or "" without one. */
+const wakeHtml = (page: Page) =>
+  page.evaluate(
+    (selector) => document.querySelector(selector)?.outerHTML ?? "",
+    WAKE,
+  );
+
+/** Presses a mode in the shown motion slot and waits for it to take: settled, or no canvas. */
+async function pressMode(
+  run: Awaited<ReturnType<typeof openModel>>,
+  mode: string,
+) {
+  await run.page
+    .locator(MOTION)
+    .filter({ visible: true })
+    .getByRole("button", { name: mode, exact: true })
+    .click({ timeout: 5000 })
+    .catch(() => undefined);
+  if (mode === "Off") {
+    await run.page
+      .waitForFunction(
+        () => !document.querySelector("[data-model] canvas"),
+        null,
+        {
+          timeout: 5000,
+        },
+      )
+      .catch(() => undefined);
+  } else {
+    await run.waitFor(REST, 10_000).catch(() => undefined);
+  }
+}
+
+/**
+ * U15's inert reads: every element in [data-wake] that takes focus or is a link, button or
+ * tabindex, every colour it paints equal to copper (--accent), and its animations, subtree too.
+ */
+function wakeInert(page: Page) {
+  return page.evaluate((selector) => {
+    const wake = document.querySelector(selector);
+    const probe = document.createElement("span");
+    probe.style.color = "var(--accent)";
+    document.body.append(probe);
+    const copper = getComputedStyle(probe).color;
+    probe.remove();
+    const els = wake ? [wake, ...wake.querySelectorAll("*")] : [];
+    const name = (el: Element) =>
+      `<${el.tagName.toLowerCase()}${[...el.attributes]
+        .filter((a) => a.name.startsWith("data-"))
+        .map((a) => ` ${a.name}="${a.value}"`)
+        .join("")}>`;
+    const focusable = els
+      .filter((el) => {
+        if (
+          el.matches(
+            'a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable]:not([contenteditable="false"])',
+          )
+        )
+          return true;
+        const f = el as HTMLElement;
+        f.focus?.();
+        const took = document.activeElement === el;
+        if (took) f.blur();
+        return took;
+      })
+      .map(name);
+    const copperOn = els.flatMap((el) => {
+      const s = getComputedStyle(el);
+      return (
+        [
+          "color",
+          "fill",
+          "stroke",
+          "backgroundColor",
+          "borderTopColor",
+          "outlineColor",
+          "textDecorationColor",
+        ] as const
+      )
+        .filter((p) => s[p] === copper)
+        .map((p) => `${name(el)} ${p}`);
+    });
+    return {
+      focusable,
+      copper: copperOn,
+      animations: (wake?.getAnimations({ subtree: true }) ?? []).map(
+        (a) =>
+          `${a.constructor.name} ${(a as CSSAnimation).animationName ?? ""}`,
+      ),
+    };
+  }, WAKE);
+}
+
+/**
+ * Whether the model's canvas changes the wake's ink (U15): three shots of the shown drawing's box,
+ * as served, with the canvas hidden, and with the canvas and the wake hidden. The wake's ink is
+ * where the last two differ; the canvas covers it where the first two differ there too.
+ */
+async function canvasCover(page: Page) {
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  const box = await page.evaluate((selector) => {
+    const drawing = [
+      ...document.querySelectorAll(`${selector} [data-wake-r]`),
+    ].find((el) => el.getClientRects().length > 0);
+    if (!drawing) return null;
+    const r = drawing.getBoundingClientRect();
+    const left = Math.max(0, r.left);
+    const top = Math.max(0, r.top);
+    return {
+      x: left,
+      y: top,
+      width: Math.min(innerWidth, r.right) - left,
+      height: Math.min(innerHeight, r.bottom) - top,
+    };
+  }, WAKE);
+  if (!box || box.width < 1 || box.height < 1) return null;
+  const clip = whole(box);
+  const shot = async (css: string) => {
+    const style = css ? await page.addStyleTag({ content: css }) : null;
+    const image = decodePng(await page.screenshot({ clip }));
+    await style?.evaluate((el) => (el as Element).remove());
+    return image;
+  };
+  const noCanvas = "[data-model] canvas { visibility: hidden !important; }";
+  const all = await shot("");
+  const without = await shot(noCanvas);
+  const bare = await shot(
+    `${noCanvas} ${WAKE}, ${WAKE} * { visibility: hidden !important; }`,
+  );
+  const ink = changed(without, bare);
+  const moved = changed(all, without);
+  return {
+    ink: ink.filter(Boolean).length,
+    covered: ink.filter((on, k) => on && moved[k]).length,
+  };
+}

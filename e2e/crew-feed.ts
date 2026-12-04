@@ -1,6 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -246,12 +247,16 @@ export type Site = {
  * (unset when `feedUrl` is null) and the server's clock at UTC+14 (B4.7), so a time shown in the
  * server's zone instead of UTC is off by hours and, near midnight, by a day.
  */
-async function startSite(feedUrl: string | null, ca?: string): Promise<Site> {
+async function startSite(
+  feedUrl: string | null,
+  ca?: string,
+  records?: string,
+): Promise<Site> {
   // freePort closes its probe before `next start` binds, so another process can take the port in
   // between, and `next start` binds every interface where the probe only tried one.
   for (let tries = 2; ; tries--) {
     try {
-      return await startSiteOnce(feedUrl, ca);
+      return await startSiteOnce(feedUrl, ca, records);
     } catch (error) {
       if (tries === 0 || !String(error).includes("EADDRINUSE")) throw error;
     }
@@ -261,10 +266,23 @@ async function startSite(feedUrl: string | null, ca?: string): Promise<Site> {
 async function startSiteOnce(
   feedUrl: string | null,
   ca?: string,
+  records?: string,
 ): Promise<Site> {
   const dir = mkdtempSync(join(tmpdir(), "crew-site-"));
   for (const entry of readdirSync(ROOT)) {
     if (entry === ".next") continue;
+    // A site on a folder of records of its own (Ub's fill, e2e/wake.ts): its .crew links every
+    // entry but sprint/ to the checkout's, and sprint/ to that folder, which / reads as it
+    // regenerates.
+    if (entry === ".crew" && records) {
+      mkdirSync(join(dir, entry));
+      for (const inner of readdirSync(join(ROOT, entry))) {
+        if (inner === "sprint") continue;
+        symlinkSync(join(ROOT, entry, inner), join(dir, entry, inner));
+      }
+      symlinkSync(records, join(dir, entry, "sprint"));
+      continue;
+    }
     symlinkSync(join(ROOT, entry), join(dir, entry));
   }
   // The build's times kept: the prerender's age decides when the first regeneration reads the feed.
@@ -436,7 +454,13 @@ export type Crew = {
    * plus one variant: crew.spec.ts keeps 15 and live-layer.spec.ts 11 (each scenario's own), and
    * crew-live.spec.ts reuses crew.spec.ts's live, open and resting (Lens on 415b4c0).
    */
-  site(name: string, answer?: Partial<Answer>, keep?: boolean): Promise<Site>;
+  site(
+    name: string,
+    answer?: Partial<Answer>,
+    keep?: boolean,
+    /** A folder the site reads as its `.crew/sprint` (e2e/wake.ts, recordsWithout). */
+    records?: string,
+  ): Promise<Site>;
   /**
    * `make()` once per worker under `key`, its promise shared: a spec starts the scenarios that wait
    * on the feed (a site's first state, a switch's 30 s revalidation) together in a beforeAll, and
@@ -473,8 +497,8 @@ async function makeCrew(): Promise<Crew> {
   const scenarios = new Map<string, Promise<unknown>>();
   const made: Site[] = [];
   let variant: Promise<Site> | null = null;
-  const start = (url: string | null) =>
-    startSite(url, feed.ca).then((site) => {
+  const start = (url: string | null, records?: string) =>
+    startSite(url, feed.ca, records).then((site) => {
       made.push(site);
       return site;
     });
@@ -495,11 +519,11 @@ async function makeCrew(): Promise<Crew> {
       }
       return started as Promise<T>;
     },
-    site(name, answer, keep = KEPT.includes(name)) {
+    site(name, answer, keep = KEPT.includes(name), records = undefined) {
       if (keep) {
         const known = sites.get(name);
         if (known !== undefined) return known;
-        const started = start(feed.set(name, answer));
+        const started = start(feed.set(name, answer), records);
         sites.set(name, started);
         return started;
       }
@@ -516,7 +540,7 @@ async function makeCrew(): Promise<Crew> {
       };
       variant = (async () => {
         await previous?.then((s) => s.stop()).catch(() => undefined);
-        return start(feed.set(name, fresh));
+        return start(feed.set(name, fresh), records);
       })();
       return variant;
     },

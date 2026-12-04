@@ -82,8 +82,19 @@ export interface Run {
  * this is the build and it wasn't read (`unread`).
  */
 export type Crew =
-  | { state: "live" | "open" | "resting"; run: Run }
+  | { state: "live" | "open" | "resting"; run: Run; feed?: Feed }
   | { state: "down"; unread?: true };
+
+/**
+ * What the server's read of the feed says besides the run, for /'s wake (.crew/sprint/93/
+ * contract.md, "The data rules"): the answer's clock, and its last merged run, in the live and open
+ * states too, its number checked against the record as the run's is. Only the server's read has it:
+ * /api/crew's answer names its fields and leaves it out, so the browser's reading never does.
+ */
+export type Feed = {
+  asOf: string;
+  last: { sprint: number | null; mergedAt: string | null } | null;
+};
 
 const TOLD = ["live", "open", "resting"] as const;
 const MAX_MOMENTS = 10;

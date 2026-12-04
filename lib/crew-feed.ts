@@ -2,6 +2,7 @@ import { cacheLife } from "next/cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import {
   type Crew,
+  type Feed,
   type Fields,
   isRecord,
   isRunFrame,
@@ -100,13 +101,28 @@ function crewOf(
   const { current, last } = answer;
   if (current !== null && !isFeedRun(current)) return DOWN;
   if (last !== null && !isFeedRun(last)) return DOWN;
+  // The last merged run, numbered as the run is, in every told state: /'s wake times a sprint
+  // whose merge record the next sprint writes from it (.crew/sprint/93/contract.md).
+  const told = last ? runOf(numbered(last, record), feed.origin) : null;
+  const said: Feed = {
+    asOf: answer.asOf,
+    last: told && { sprint: told.sprint, mergedAt: told.mergedAt },
+  };
   if (current) {
     const state = current.live ? "live" : "open";
-    return { state, run: runOf(numbered(current, record), feed.origin) };
+    return {
+      state,
+      run: runOf(numbered(current, record), feed.origin),
+      feed: said,
+    };
   }
   // Only a resting run offers a replay, of the sprint it last merged (.crew/sprint/37/contract.md).
   return last
-    ? { state: "resting", run: restingOf(numbered(last, record), feed.origin) }
+    ? {
+        state: "resting",
+        run: restingOf(numbered(last, record), feed.origin),
+        feed: said,
+      }
     : DOWN;
 }
 
