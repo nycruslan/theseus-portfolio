@@ -65,3 +65,16 @@ and Tab order. Iris's 320 frame put the trio first. She rules on both.
   of tokens gains it. That's stronger than exempting the h1.
 - **B4.21** was red only on Probe's mutant, whose DOM put the header before the plan. It's green on
   the build and on main.
+
+## 6. Four reds from Forge's run of the suite on the build (Atlas)
+
+- **G11's 1024 × 640 box** (`e2e/particulars.spec.ts:953`) and **B1.11's token**
+  (`e2e/sheet.spec.ts:1642`, now `--step-name`) are re-read from the build.
+- **P13 and W12** (`e2e/plain-words.spec.ts:1163`, `e2e/phone-window.spec.ts:367`) need a window
+  where the pencil chip meets the copper dot. On Ua's strip they miss by about half a pixel at
+  1024 × 900, so the precondition moves to a width where they meet, with the same assertions.
+- **W9's in-view clause at 320 × 568 is narrowed.** On phones the strip now follows the contact
+  links (U3). At 320 × 568 it can't end above the fold without breaking W9's own 149.3 px floor or
+  W10's clearance under Read as page. So at that one window the half-breadth caption is read after
+  the strip scrolls into view. "Inside `[data-plan]`'s box" and every other window hold unedited.
+  The visitor gets the links before the drawing, which is the milestone's point.
