@@ -347,8 +347,9 @@ function Drawing({
 }
 
 /**
- * The body plan, a group of its own: from 1024 px the key plan takes its corner (app/globals.css,
- * "The key plan"). It lies clear of the hull, so it paints in any order.
+ * The body plan, a group of its own: from 1024 px the sheet's strip is the profile over the
+ * half-breadth plan alone (app/globals.css, "The sheet"). It lies clear of the hull, so it paints in
+ * any order.
  */
 function BodyPlan({ lines }: { lines: Plan["body"] }) {
   if (!lines) return null;
@@ -383,9 +384,9 @@ export function ReplayStamp() {
  * attributes, which mark the one plank.
  */
 const letterClass = (
-  { kind, align, wideOnly, body, plank }: Lettering,
+  { kind, align, minor, body, plank }: Lettering,
   current?: string,
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${wideOnly ? " plan-wide-only" : ""}${body ? " plan-body" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;

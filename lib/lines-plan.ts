@@ -205,8 +205,11 @@ export type Lettering = {
   align: "start" | "middle" | "end";
   /** Captions in ink, figures in graphite, plank numbers in ink. */
   kind: "caption" | "figure" | "plank";
-  /** Shown only where the drawing is wide enough to keep it clear of its neighbours. */
-  wideOnly?: boolean;
+  /**
+   * A station between 0, 5 and 10, or the Base line's name: the sheet's strip from 1024 px letters
+   * only those three stations and the DWL (.crew/sprint/91/direction-iris.md, "The band, Ua").
+   */
+  minor?: boolean;
   /** The body plan's: shown only where it is drawn, below 1024 px (app/globals.css). */
   body?: boolean;
   /** A plank number's seat, "k.j". */
@@ -219,7 +222,7 @@ type Letter = (
   at: Point,
   align: Lettering["align"],
   kind: Lettering["kind"],
-  extra?: Pick<Lettering, "wideOnly" | "body" | "plank">,
+  extra?: Pick<Lettering, "minor" | "body" | "plank">,
 ) => void;
 
 const noLines = (): Lines => ({
@@ -243,8 +246,8 @@ export type LinesPlan = {
   lines: Lines;
   /**
    * The body plan's lines, apart from the profile's and the half-breadth plan's, so the stylesheet
-   * can take the view away where the key plan takes its corner (.crew/sprint/88/contract.md);
-   * null where the layout draws none.
+   * can take the view away from 1024 px, where the sheet's strip is the other two alone
+   * (.crew/sprint/91/direction-iris.md); null where the layout draws none.
    */
   body: Lines | null;
   lettering: Lettering[];
@@ -380,7 +383,7 @@ function draw(
       top: Math.round(((at[1] - box[1]) / box[3]) * 10000) / 100,
       align,
       kind,
-      ...(extra?.wideOnly ? { wideOnly: true } : {}),
+      ...(extra?.minor ? { minor: true } : {}),
       ...(extra?.body ? { body: true } : {}),
       ...(extra?.plank ? { plank: extra.plank } : {}),
     });
@@ -467,7 +470,13 @@ function drawProfile(
   for (let i = 0; i <= 10; i++) {
     const [x] = P((LENGTH * i) / 10, 0);
     lines.construction += `M${num(x)} ${num(oy - 14)}V${num(foot)}`;
-    letter(String(i), [x, oy + BASE * s + 12], "middle", "figure");
+    letter(
+      String(i),
+      [x, oy + BASE * s + 12],
+      "middle",
+      "figure",
+      i % 5 === 0 ? undefined : { minor: true },
+    );
   }
   for (const y of SEAMS) {
     const [a, b] = ends(y);
@@ -476,7 +485,7 @@ function drawProfile(
   lines.base += `M${pt(P(-30, BASE))}H${X(LENGTH + 30)}`;
   lines.centrelines += `M${pt(P(-30, DWL))}H${X(LENGTH + 30)}`;
   letter("DWL", P(LENGTH + 34, DWL), "start", "figure");
-  letter("Base", P(LENGTH + 34, BASE), "start", "figure");
+  letter("Base", P(LENGTH + 34, BASE), "start", "figure", { minor: true });
   letter("Profile", [ox, oy - 30], "start", "caption");
 }
 
@@ -529,18 +538,9 @@ function drawBody(
       continue;
     }
     lines.sections += side(sign);
-    // Every other station is numbered: at 13 px the odd ones would touch their neighbours.
-    if (i % 2 === 0) {
-      const [px, py] = B(sign * halfBreadth(x, top), top);
-      letter(
-        String(i),
-        [px + sign * 6, py - 8],
-        sign < 0 ? "end" : "start",
-        "figure",
-        { wideOnly: true },
-      );
-    }
   }
+  // Its sections go unnumbered: the body plan is drawn only from 768 to 1023 px, where 13 px
+  // station numbers would touch (app/globals.css, "The lines plan").
   letter("Body plan", [bx, by - 30], "middle", "caption");
 }
 

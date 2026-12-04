@@ -193,18 +193,12 @@ function Drawing({ trial }: { trial: Trial }) {
 }
 
 function Answer({ trial }: { trial: Trial }) {
-  const { before, after, margin } = answerOf(trial);
+  const { before, after } = answerOf(trial);
   return (
     <p data-answer="" data-kind={trial.kind} className="trials-answer">
       {before}
       <Px>{depthOf(trial)}</Px>
       {after}
-      {margin ? (
-        <>
-          <span className="whitespace-nowrap">{margin.before}</span>
-          {margin.after}
-        </>
-      ) : null}
     </p>
   );
 }
