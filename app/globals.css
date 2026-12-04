@@ -1797,7 +1797,10 @@ main:has(> [data-model]) {
    read: the site's three links, then the three contact links (after the Contact label read aloud),
    never one group across the break; the key's claim, then what Approved means. The break is
    generated content and `order`, so the links keep the DOM's order, and Tab with it; the sr-only
-   label is absolutely positioned, so it isn't a flex item. From 1248 each holds one line. */
+   label is absolutely positioned, so it isn't a flex item. From 1248 each holds one line. In the
+   sheet's foot (Iris, sprint 92) the record's two lines take the link rows' pitch, 1.55 of the
+   links' step, and 2 px of top air sets each of its baselines on the link row's beside it, the two
+   rows packed at the foot's middle. */
 @media (64rem <= width < 78rem) {
   .title-contact::after {
     content: "";
@@ -1807,6 +1810,15 @@ main:has(> [data-model]) {
 
   .title-contact > .sr-only ~ a {
     order: 2;
+  }
+
+  .sheet .title-contact {
+    align-content: center;
+  }
+
+  .sheet > [data-foot-record].foot-record {
+    padding-block: 2px 0;
+    line-height: calc(1.55 * var(--step-base));
   }
 
   .rev-key > .crew-key-who {
@@ -1885,10 +1897,13 @@ main:has(> [data-model]) {
   border-bottom: 1px solid var(--foreground);
 }
 
+/* The R's left side bearing is about 0.043em, so the name is set 0.04em out: its stem stands on the
+   rule's and the role's edge (Iris, sprint 92). The box stays where it is. */
 .title-name {
   font-size: var(--step-3xl);
   line-height: 0.9;
   letter-spacing: -0.01em;
+  text-indent: -0.04em;
 }
 
 .title-role {
