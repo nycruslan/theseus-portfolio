@@ -40,3 +40,24 @@ Where the contract leaves a choice, `e2e/wake.ts` reads it this way. Atlas accep
    `last` patched to name the newest sprint (its PR) with another `mergedAt`. The newest stroke must
    carry that `data-at`; the second newest is `data-untimed`. A down site on the same folder has
    both untimed. So no reader API needs agreeing.
+
+## Amendments (Atlas, from Forge's trace; built into the oracle word for word)
+
+- **A. Ties (rule 4):** among strokes with equal time, and among untimed strokes, the higher sprint
+  number sits nearer the apex.
+- **B. Rule 5 gains:** a Monday with r < 24 (floor units) is not lettered. No-merge Mondays are
+  never that close, so they stay always lettered.
+- **C. Rule 1 reads:** "N merged" is lettered for each drawn crest week with merges except the
+  newest week, and except the oldest drawn week when weeks fold; there, "N earlier, from 13 Oct"
+  takes its place. That week's crest, strokes and date stay.
+- **D. Counts, added now:** newest first, a week's "N merged" is lettered only when its crest
+  stands at least 48 floor units from the last count lettered. (Probe reads "none merged" as
+  outside this rule: always lettered, and not a "last count" for the next.)
+- **E. The phone (U13)** draws only where 360 <= W < 768, height < calc(220px + 29rem) and
+  W >= calc(140px + 13.69rem): it draws at 390 × 664, 393 × 659, 375 × 548 and 360 × 640, and
+  nothing at 320 × 568, 390 × 844 and 412 × 780. Its strip right-aligns, drops 12 px into the air
+  under the half-breadth caption (band height unchanged), the Profile caption goes where the wake
+  draws, R_phone = min(room astern − 12, the height keeping the caption 4 px clear of the far
+  end's marks), and on the 96 floor the fold's run-on is 12 floor units, not 24.
+- **F.** "19°28′" is lettered above the arm by the apex only when it meets no count, at floor
+  scale; it is not checked (beyond U12's type, colour and overlap rules, which hold every letter).
