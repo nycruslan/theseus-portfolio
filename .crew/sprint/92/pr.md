@@ -61,6 +61,11 @@ Narrowed or retired:
 - **Left for Iris in Ub:** from 1024, the Tab order goes from the foot's contact links up to the key plan and back down to the record's Log link.
 - **The intermittent 0.0077 CLS on `/trials` at 390** (T8, T21) is on main too: production shifts 0.0142 under 6x throttling. It comes from the parser painting mid-figure while CSS order draws the figure above the answer. It's not from Ua, and it's a follow-up: render-block until the figcaption is parsed.
 
+### Fix round 2 (CI's B3.9 on 20b02c5)
+- **A shift of 0.199 on `/` at 390 × 844 under a slow CPU, from Ua's layout.** The sky and the foot come after the drawing in the DOM, but stand above and beside it. A paint mid-parse showed the drawing alone at the top, then the header pushed it down. At 8x CPU: 3 of 10 runs shifted at 390, and 4 of 8 at 1440 (up to 0.323). Production showed 0 of 10.
+- **Fix:** `<link rel="expect" href="#revisions" blocking="render">` in `components/sheet.tsx`. It holds the first paint until the sheet's first screen is parsed, with 0 B of script.
+- **After the fix:** 0 of 48 runs shifted across six windows at 8x. B3.9 and B1.8 passed 20 of 20 (`--repeat-each=10`), with the LCP still the title block at 284 to 556 ms. The first-screen specs passed 105, and trials passed 9.
+
 ### Decisions
 All are in `.crew/sprint/92/decisions.md`. Iris accepted Forge's four calls:
 - the name is 60 px only below 768, so it stays the largest text;

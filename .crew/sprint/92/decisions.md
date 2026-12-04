@@ -143,3 +143,12 @@ the layout shifted 0.199 from load to the model at rest, where it should be 0. a
 same code, so the shift is intermittent. But 0.2 on `/` is what a visitor on a slow phone sees, so
 the merge waits for its root cause rather than a re-run. Forge reads it the way it read `/trials`'
 shift, which came from the parser painting mid-figure.
+
+Fixed (a55d07c). The cause is Ua's own. The sky and the foot stand above and beside the drawing but
+come after it in the DOM (B3.16's order). Under a slow CPU, Chromium painted the drawing alone at
+the top, and the header then pushed it down: 0.1987 at 390 × 844, and up to 0.323 at 1440 × 900, at
+8x. Production showed 0 of 10 at 390 × 844 at 8x. `<link rel="expect" href="#revisions"
+blocking="render">` holds the first paint until everything that places the drawing is parsed, and
+adds 0 B of script. After the fix: 0 of 48 runs shifted across six windows at 8x, and B3.9 and B1.8
+passed 20 of 20 at `--repeat-each=10`. On `/trials`' frame (Pages Router) the link lands in the body,
+where it's harmless but not valid. `/trials`' own shift has the same mechanism and is a follow-up.
