@@ -1,0 +1,55 @@
+{
+  "sprint": 93,
+  "pr": 173,
+  "goal": "The crew's record, drawn as a wake under his name",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 2,
+  "minutes": 320,
+  "agents": [
+    { "role": "design-director", "model": "opus", "tokens": 323702, "minutes": 34 },
+    { "role": "product-owner", "model": "opus", "tokens": 209569, "minutes": 19 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 480048, "minutes": 105 },
+    { "role": "engineer", "model": "opus", "tokens": 858260, "minutes": 265 }
+  ],
+  "lens": {
+    "runs": 3,
+    "tokens": 16273508,
+    "important": 3,
+    "actedOn": 3,
+    "nits": 7
+  },
+  "wentWrong": [
+    {
+      "what": "The wake would have folded its oldest week a day after merging, not in two weeks, onto a label that overlapped the caption",
+      "evidence": "Lens on 50c6a39: the 19 Oct week's 22 strokes had 1.4 floor units of margin at 1440 x 900, so the drawing folds at about 5 Dec 17:16 UTC. The estimate counted screen pixels where the page checks floor units. Fixed by R3 and R4 (.crew/sprint/93/decisions.md, Fix round 1)"
+    },
+    {
+      "what": "A merge early on a Monday would have folded almost the whole record for hours",
+      "evidence": "Lens on 50c6a39: the rule held the newest, partial week to the full pitch. A merge at Mon 01:00 folded 89 sprints where 9 fold now (R1; B2.3's Monday site)"
+    },
+    {
+      "what": "Two new checks pinned the feed's clock to fixed dates, and would have failed every run after the next day",
+      "evidence": "Lens on ca15345: R4's told sites would read as down from 5 Dec 18:26 UTC. Fixed in 62068a6 by telling them ahead of the run's clock"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "A drawing whose layout depends on the clock is checked with its stern moved past its next threshold (a told fixture whose time is computed from now), not only at the down state's newest record",
+      "moves": "Important findings Lens found that CI's down-state checks could not: 2 this sprint"
+    },
+    {
+      "change": "The builder's stop hook skips pnpm verify while a Playwright server serves that worktree's .next, or the builder brief says to keep a turn open until the run ends",
+      "moves": "Full local suite runs voided mid-run: 1 this sprint (Forge's on 24e21f0, rebuilt under the server at 20:33 UTC)"
+    }
+  ],
+  "followUps": [
+    { "who": "Iris", "what": "A wake on tall phones (390 x 844, 412 x 780, Android near 412 x 800 shows none): her top follow-up" },
+    { "who": "Iris", "what": "A wake from 768 to 1023, which needs the body plan out of the band there" },
+    { "who": "Quill", "what": "U15's weight: [data-wake] passes 32,768 B near 29 Jan at about 12 merges a week, and the page carries it twice (HTML and RSC payload). Decide whether to weigh it compressed or to thin it (decisions.md, Fix round 2)" },
+    { "who": "Forge", "what": "Lens's nits: the stale Tab-order comment at components/sheet.tsx:107, and sprint 92's frame min-height nit" },
+    { "who": "Forge", "what": "/trials at 390 shifts under a slow CPU (from sprint 92)" },
+    { "who": "Iris", "what": "Read fix round 2's graphite fold words and the 13 px gap on the preview, which nobody re-read" }
+  ]
+}

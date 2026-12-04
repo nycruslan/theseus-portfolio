@@ -10,8 +10,10 @@ import { Particulars } from "@/components/particulars";
 import { Revisions } from "@/components/revisions";
 import { SkipLink } from "@/components/skip-link";
 import { TitleBlock } from "@/components/title-block";
+import { Wake } from "@/components/wake";
 import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
+import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
 import { seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
@@ -38,14 +40,17 @@ const person = {
  * The sheet: Ruslan's first page, as / renders it and as the trials page frames it
  * (pages/trials/frame.tsx, in the feed's down state). One component, so the frame is / as the
  * site builds it, never a copy that drifts. `entries` is the sprint log, newest first; the planks
- * are seated oldest first. The layer decides only pencil, copper and the rest line.
+ * are seated oldest first. The layer decides only pencil, copper and the rest line; `feed`, what the
+ * feed says while the layer is told, only the wake's stern and the merge times the records lack.
  */
 export function Sheet({
   entries,
   layer,
+  feed = null,
 }: {
   entries: readonly SprintEntry[];
   layer: Layer;
+  feed?: Feed | null;
 }) {
   const merged = entries.map((entry) => entry.sprint).reverse();
   const seats = seatPlanks(merged);
@@ -70,9 +75,10 @@ export function Sheet({
         contact links), then the revision block and the facts; below 1024 one column, the name,
         role, lead and links first, then the drawing, his systems, the record, the revisions and
         the facts (app/globals.css, "The sheet"). The drawing and the model lead the DOM, hidden
-        from assistive tech, since the model lays its canvas on the element before it, and Read as
-        page's row follows them, before the name (B3.16): everything read is in reading order, the
-        name first. tabIndex -1: the skip link's landing spot, never a Tab stop. */}
+        from assistive tech, since the model lays its canvas on the element before it; Read as
+        page's row follows the title block (B3.16), where the eye meets it below 768: everything
+        read is in reading order, the name first. tabIndex -1: the skip link's landing spot, never
+        a Tab stop. */}
       <main
         id="main"
         tabIndex={-1}
@@ -87,12 +93,13 @@ export function Sheet({
         />
         <LinesPlan seats={seats} pencil={pencil} />
         <Model seated={[...seats.keys()]} />
-        {/* Below 768 px Read as page and the motion control, at the drawing's head
-          (app/globals.css, "The sheet on a phone window"). In the DOM here: after the model, whose
-          adjacency to the drawing app/globals.css keys the planks on, and before the title block
-          (B3.16). */}
-        <Foot control={<MotionControl />} />
         <TitleBlock />
+        {/* Below 768 px Read as page and the motion control, drawn at the drawing's head
+          (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
+          before the particulars, so Tab meets them where the eye does, after the contact links
+          (.crew/sprint/93/ruling-iris.md, 2.2); never between the drawing and the model, whose
+          adjacency app/globals.css and the model's chunk key on. */}
+        <Foot control={<MotionControl />} />
         {/* After the title block, so they are read after the name, the role and the bio. The
           particulars stand beside the name only from 1024 to 1279 under 720 px tall, where his
           systems can't with the drawing and the links in the window; everywhere else the key plan
@@ -101,6 +108,10 @@ export function Sheet({
         <Particulars />
         <KeyPlan />
         <FootRecord entries={entries} layer={layer} />
+        {/* The record drawn: the wake astern of the strip, on the band (components/wake.tsx). After
+          everything that sets the band's place and before the revisions, whose heading the first
+          paint waits for, so it is in the first paint. */}
+        <Wake entries={entries} feed={feed} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}

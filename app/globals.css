@@ -1424,8 +1424,9 @@ main:has(> [data-model]) {
     text-overflow: ellipsis;
   }
 
-  /* A flex container drops the word space, so the margin is the whole gap. */
-  .rev-drawing {
+  /* A flex container drops the word space, so the margin is the whole gap. The table's row only:
+     the foot's line keeps its word space, and the base rule's margin makes its gap 8 px. */
+  .rev-pencil > .rev-drawing {
     flex: none;
     margin-left: 8px;
   }
@@ -1849,8 +1850,9 @@ main:has(> [data-model]) {
  *
  * Below 1024 px one column: the title block (the name, the role, the lead and the links, closed by
  * an ink rule), the drawing with Read as page's row at its head below 768, the key plan, the crew's
- * record, the revision block and the facts. The DOM leads with the drawing, the model and the row,
- * which the model and B3.16 need there; the grid's areas set them after the title block.
+ * record, the revision block and the facts. The DOM leads with the drawing and the model, which the
+ * model needs there; the grid's areas set them after the title block, which the row follows in the
+ * DOM too (B3.16). The wake lies on the band from the end of the sheet's DOM ("The wake").
  *
  * From 1024 a frame 16 px in, under the bar's rule, in three zones over the window's height:
  * - the sky: the name at min(150 px, 10.4vw, 16.7svh), the role and the lead on the left, and his
@@ -2088,7 +2090,30 @@ main:has(> [data-model]) {
  * each 18.5 px inside the band (its 6.5 px half-line and 12 px of air), and the left edge to the DWL
  * lettering's end (931.4 units, and 28 px of "DWL"). The rest of the box, the body plan's corner,
  * runs past the band and is clipped there, and so is the model's canvas on it. s is px a unit.
+ *
+ * The wake's cap (.crew/sprint/93/ruling-iris.md, 3.2.1): the stern stands at least 264 px right of
+ * the text edge, so the wake astern of it has an R of 240. Station 0 is 855.4 units in from the
+ * drawing's right-hand end, so s is never over (100cqw - 28px - 264px) / 855.4. It binds only on tall
+ * windows from 1024 to 1279 (1100 x 900, 1024 x 1000), where the strip filled the band; there it
+ * stands on the band's foot, its half-breadth caption 18.5 px over it as where it fills the band:
+ * --strip-x, all the room its margin box leaves, goes on its top margin. Uncapped, x is 0 and the
+ * strip is centred as before; a step written as a min(), since CSS has no conditional.
+ * --strip-s0, --strip-s and --strip-x are tokens, resolved where they are used: the wake (below)
+ * reads the same container sizes from a box laid out as this one is, so its apex is the strip's.
  */
+.sheet {
+  --strip-s0: min((100cqh - 37px) / 356, (100cqw - 28px) / 894.4, 1.34px);
+  --strip-s: min(var(--strip-s0), (100cqw - 292px) / 855.4);
+  --strip-x: min(
+    100cqh -
+    37px -
+    356 *
+    var(--strip-s),
+    (var(--strip-s0) - var(--strip-s)) *
+    100000
+  );
+}
+
 @media (width >= 64rem) {
   .sheet > [data-plan] {
     position: absolute;
@@ -2103,11 +2128,352 @@ main:has(> [data-model]) {
   }
 
   .sheet > [data-plan] > .plan-wide {
-    --s: min((100cqh - 37px) / 356, (100cqw - 28px) / 894.4, 1.34px);
+    --s: var(--strip-s);
     flex: none;
     width: calc(1408 * var(--s));
-    margin: calc(18.5px - 66 * var(--s)) calc(28px - 476.6 * var(--s))
-      calc(18.5px - 54 * var(--s)) 0;
+    margin: calc(18.5px - 66 * var(--s) + var(--strip-x))
+      calc(28px - 476.6 * var(--s)) calc(18.5px - 54 * var(--s)) 0;
+  }
+}
+
+/*
+ * The wake (components/wake.tsx; .crew/sprint/93/contract.md, U9 to U15; ruling-iris.md, 3): the
+ * crew's record astern of the strip, from the apex, station 0's foot on the half-breadth plan's
+ * centreline, on an arm at 19°28′. Each drawing is computed at a floor radius F and shown at the
+ * window's R, scaled by R / F about the apex: the drawing for the largest floor at or under R, picked
+ * by a container query on a box R wide (.wake-r) whose right edge is the apex. Its lines hold their
+ * weights and dashes, and its lettering its size, as the strip's do.
+ *
+ * It lies on the band in the band's own box, under the model's layer (z-index -1, in the root's
+ * stacking context: nothing between them has a background): the canvas, transparent but for the
+ * hull, never covers a mark, and the wake's text is never laid over the canvas, where Chromium would
+ * composite it on its own and drop its LCD anti-aliasing at the hand-off (STATE.md, "Specs"; B3.1).
+ * Hidden from 768 to 1023 (Atlas's call) and below 1024 wherever the phone's rule below doesn't
+ * draw it.
+ *
+ * The sizes the band gives it are registered lengths, resolved on .wake-full and .wake-phone against
+ * the wake's own box, then inherited as px, since the room's box is a container too and cq units
+ * inside it would read that. --wake-ax and --wake-ay are the apex from the wake's padding box, and
+ * --wake-r is R (Atlas's rulings, .crew/sprint/93/decisions.md).
+ */
+@property --wake-s {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --wake-ax {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --wake-ay {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --wake-r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.wake,
+.wake-draw {
+  display: none;
+}
+
+.wake-full,
+.wake-phone {
+  position: absolute;
+  inset: 0;
+}
+
+.wake-r {
+  position: absolute;
+  left: calc(var(--wake-ax) - var(--wake-r));
+  top: var(--wake-ay);
+  width: var(--wake-r);
+  container: wake-r / inline-size;
+}
+
+.wake-draw {
+  position: absolute;
+  top: 0;
+}
+
+.wake svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+}
+
+.wake-draw > svg {
+  width: 100%;
+  height: auto;
+}
+
+.wake path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The strip's centreline run on astern, from where the strip's own ends to the text edge, its
+   dash-dot carried on: read from that end, it opens on the gap and dot that end the strip's first
+   dash. */
+.wake-line {
+  position: absolute;
+  height: 2px;
+}
+
+.wake-line path,
+.wake-run {
+  stroke: var(--muted);
+  stroke-width: 0.75px;
+  stroke-dasharray: 14 3 2 3;
+}
+
+.wake-line path {
+  stroke-dashoffset: 14;
+}
+
+/* Strokes and crests by their hooks, which they carry anyway (components/wake.tsx). */
+.wake-arm,
+.wake-draw [data-sprint] {
+  stroke: var(--foreground);
+  stroke-width: 1px;
+}
+
+.wake-draw [data-week] {
+  stroke: var(--foreground);
+  stroke-width: 1.25px;
+}
+
+/* A week that ended with no merge: a pencil arc, dashed, so it never depends on colour. */
+.wake-draw .wake-none {
+  stroke: var(--pencil);
+  stroke-width: 1px;
+  stroke-dasharray: 5 4;
+}
+
+/* The lettering is the strip's: its step, ink for what counts, graphite for the rest, at the
+   figures' 500, under the captions' 600. Each anchor is a point in the drawing; the offsets are px,
+   so they hold at every scale. */
+.wake-draw > span,
+.wake-caption {
+  font-size: var(--step-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wake-draw > span {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* A week's count, and the far end's when nothing folds ("9 merged, from 13 Oct"), above the arm at
+   its point, running toward the apex over the strokes they count: the arm falls away beneath them,
+   and the next count, 48 floor units on (Atlas's ruling D), sits a line lower. */
+.wake-count,
+.wake-far {
+  translate: 2px calc(-100% - 4px);
+}
+
+.wake-count:not(.wake-blank),
+.wake-far-count {
+  color: var(--foreground);
+}
+
+/* The fold's words, in addition to the oldest drawn week's count (.crew/sprint/93/review-iris.md,
+   1; Atlas's rulings C' and R3, fix round 1), placed from that count's box, which they ride in. In
+   the first that fits, by container queries on measured room (.wake-fit and .wake-deep, below):
+   - beside: where the room astern of the far crest is 184 px or more (the longest words, about
+     140, the run-on, up to 35 across, and 4 px each side), on the count's line, ending 4 px short of
+     the run-on's end, which leads from them to the crest;
+   - above: where the far end sits deep enough under the caption, from the run-on's end, a line over
+     the count and 4 px clear of it;
+   - after: otherwise, on the count's line, 13 px after its end, so the two don't read as one
+     phrase (Iris), where nothing else can stand: the next count is at least 48 floor units on (D),
+     a line lower.
+   All graphite: ink is a drawn week's count. --run is the run-on across (set on each drawing, in
+   the room's cqw). The slot is the oldest crest's count where the newest week, uncounted, is all
+   that's drawn: a line tall, empty. */
+.wake-fold {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 13px);
+  color: var(--muted);
+}
+
+@container wake-deep (width >= 7px) {
+  .wake-fold {
+    top: auto;
+    bottom: calc(100% + 4px);
+    left: calc(-1 * var(--run));
+  }
+}
+
+@container wake-fit (width >= 184px) {
+  .wake-fold {
+    top: 0;
+    bottom: auto;
+    right: calc(100% + var(--run) + 6px);
+    left: auto;
+  }
+}
+
+.wake-slot {
+  height: 1em;
+}
+
+/* A Monday under its crest's foot, centred on the line the strip's "Half-breadth plan" takes: 16 of
+   its units under the centreline. */
+.wake-date {
+  translate: -50% calc(16 * var(--wake-s) - 50%);
+}
+
+/* Lines of 16.25 px: a 13 px line's text box is 16 px tall in the face, so the two parts never meet,
+   which a tighter leading would make them do. */
+.wake-caption {
+  position: absolute;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.wake-caption > span {
+  display: block;
+}
+
+.wake-title {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+@media (width >= 64rem) {
+  /* The band's box, laid out as [data-plan] is (padding and border), so its container sizes are
+     the strip's and --strip-s reads the same here. */
+  .sheet > .wake {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    grid-area: band;
+    padding-inline: 25px;
+    border-block: 1px solid transparent;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  .wake-phone {
+    display: none;
+  }
+
+  /* The apex: station 0 is 855.4 units in from the drawing's right-hand end, 28 px inside the
+     content box; the centreline is 340 units under the Profile caption's line, which the margin
+     box, centred, sets 18.5 px under its top, so it lies 162 s and half the cap's x under the band's
+     middle. R is the lesser of the room astern less half a date (24 px) and three times the height
+     over the far end's 74 px (the arm rises a third of its length). */
+  .wake-full {
+    --wake-s: var(--strip-s);
+    --wake-ax: calc(100cqw - 3px - 855.4 * var(--strip-s));
+    --wake-ay: calc(50cqh + 0.5 * var(--strip-x) + 162 * var(--strip-s));
+    --wake-r: min(
+      100cqw -
+      52px -
+      855.4 *
+      var(--strip-s),
+      3 *
+      (50cqh + 0.5 * var(--strip-x) + 162 * var(--strip-s) - 73px)
+    );
+  }
+
+  .wake-full > .wake-line {
+    left: 25px;
+    top: calc(var(--wake-ay) - 1px);
+    width: calc(var(--wake-ax) - 25px - 39 * var(--wake-s));
+  }
+
+  /* At the band's top left, its first line on the strip's Profile caption's when the strip fills
+     the band, wrapped to the room astern. */
+  .wake-full > .wake-caption {
+    top: calc(18.5px - 0.625 * var(--step-sm));
+    left: 25px;
+    max-width: calc(var(--wake-ax) - 49px);
+  }
+
+  /* The fold's words' two measures (above), each a box at the room's origin holding the next:
+     - .wake-fit, as wide as the room from the text edge to the far crest's arm end (0.942809 of
+       R astern of the apex);
+     - .wake-deep, as wide as the room "above" leaves between the caption and the words, a line
+       over the far crest's count: the far end's depth under the band's top (the apex's, less R / 3),
+       less the 34 px from the words' top to the arm (the count, 4 px, the words, 4 px) and the
+       caption's foot. That is 43.875 px for its two lines (19.5 px to the first line's middle, then
+       16.25 a line), and a third line's 16.25 where its width, the room astern less 24, is under 400
+       px, where the sentence (about 382 px) can wrap. 7 px of it keeps the words' text 5 px
+       under the caption's (Iris), since a 13 px line's text box is 1.5 px taller than its box each
+       way. */
+  .wake-fit,
+  .wake-deep {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .wake-fit {
+    width: max(0px, var(--wake-ax) - 25px - 0.942809 * var(--wake-r));
+    container: wake-fit / inline-size;
+  }
+
+  .wake-deep {
+    width: max(
+      0px,
+      var(--wake-ay) +
+      1px -
+      var(--wake-r) /
+      3 -
+      34px -
+      43.875px -
+      clamp(0px, (449px - var(--wake-ax)) * 1000, 16.25px)
+    );
+    container: wake-deep / inline-size;
+  }
+
+  @container wake-r (width >= 520px) {
+    [data-wake-r="520"] {
+      display: block;
+    }
+  }
+
+  @container wake-r (360px <= width < 520px) {
+    [data-wake-r="360"] {
+      display: block;
+    }
+  }
+
+  @container wake-r (width < 360px) {
+    [data-wake-r="200"] {
+      display: block;
+    }
+  }
+}
+
+/* In forced colours ink is the system's text and pencil its grey, the dashes kept (U15). Chromium
+   leaves an SVG's strokes unforced, so each names its system colour. The centreline runs on the
+   strip's own, which forced colours paint in the text colour, so it keeps that. */
+@media (forced-colors: active) {
+  .wake-arm,
+  .wake-draw [data-sprint],
+  .wake-draw [data-week],
+  .wake-line path {
+    stroke: CanvasText;
+  }
+
+  .wake-run,
+  .wake-draw .wake-none {
+    stroke: GrayText;
   }
 }
 
@@ -2258,9 +2624,10 @@ main:has(> [data-model]) {
  * links come first, then the drawing as a strip, then his systems, with Safari's toolbars showing,
  * 390 x 664 among them. Read as page and the motion control stay one row at the strip's head:
  * right-aligned and hanging from the title block's ink rule, as the bar holds the same pair from
- * 768. The drawing scales with the window's height from its left edge, down to the floor. The DOM
- * is unchanged, so the row is still read and tabbed between the drawing and the name. `/` only:
- * its drawing is main's, /crew's sits in .crew-drawing, and only `/`'s foot follows main's model.
+ * 768. The drawing scales with the window's height from its left edge, down to the floor. In the
+ * DOM the row follows the title block, so it is read and tabbed after the contact links, where it
+ * is seen (.crew/sprint/93/ruling-iris.md, 2.2). `/` only: its drawing is main's, /crew's sits in
+ * .crew-drawing, and only `/`'s foot follows main's title block.
  * svh, never vh or dvh: the layout holds still as the toolbars come and go. Screen only, so print
  * is untouched.
  *
@@ -2363,9 +2730,10 @@ main:has(> [data-model]) {
       clamp(0px, 20px - var(--narrow-w) * 0.051282, 100% - var(--narrow-w));
   }
 
-  /* The row at the band's head: pulled up by the band's whole height, so its grid row is 0 tall and
-     the title block follows the drawing. At its rows' height, not stretched down that grid row. */
-  main > [data-model] + .foot {
+  /* The row at the band's head: its grid row follows the band's, and it is pulled up by the band's
+     whole height, so that row is 0 tall and the key plan follows the drawing. At its rows' height,
+     not stretched down that grid row. */
+  main > header + .foot {
     align-self: start;
     justify-content: flex-end;
     column-gap: 16px;
@@ -2376,7 +2744,7 @@ main:has(> [data-model]) {
      Read as page left (CLS 0.0066 at 390 x 664 in Iris's prototype). The whole row's width, so a
      row of its own, on --narrow-wrap's condition (here 100% is the row's inner width). That set
      width is its floor too, for this group a step smaller, so not the foot's. */
-  main > [data-model] + .foot > [data-motion] {
+  main > header + .foot > [data-motion] {
     --row-need: calc(var(--narrow-read) + 16px + var(--narrow-slot) - 100%);
     flex: none;
     width: max(var(--narrow-slot), clamp(0px, var(--row-need) * 1000, 100%));
@@ -2391,18 +2759,18 @@ main:has(> [data-model]) {
      stays clear, so the fill never covers the stations' tops beneath it, and its text keeps its
      place, centred in the row. The buttons' fill lies inside their frames, at the lowest
      specificity, so the pressed ink and the hover tint still win. */
-  main > [data-model] + .foot > a {
+  main > header + .foot > a {
     padding-block: 10px;
     background: var(--background) content-box;
   }
 
-  :where(main > [data-model] + .foot [data-motion]) button {
+  :where(main > header + .foot [data-motion]) button {
     background: var(--background);
   }
 
   /* The approved frame's group, a step smaller than the links, at the phone's 44 px. The bar's rule
      is its top edge. */
-  main > [data-model] + .foot [data-motion] button {
+  main > header + .foot [data-motion] button {
     min-width: 44px;
     padding: 0 12px;
     border-top-width: 0;
@@ -2433,6 +2801,95 @@ main:has(> [data-model]) {
       calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap)),
       calc(48px - var(--narrow-w) * 0.105128 + var(--narrow-wrap))
     );
+  }
+}
+
+/*
+ * The wake on a phone window (.crew/sprint/93/ruling-iris.md, 3.2.2; Atlas's ruling E): the 96
+ * floor's drawing, no dates or counts, one caption, astern of a strip that right-aligns on the text
+ * edge. It draws only where the strip is at its floor (14rem, since the band's height leaves the
+ * height's fits under it: below 220 px + 29rem of window) and the room astern holds an R of 96
+ * (from 140 px + 13.69rem wide); everywhere else below 768 the strip stays as Ua built it. A
+ * window's own sizes, as media queries, since CSS can't show or hide on a length it computes; the
+ * region is the safe side of both bounds, so where it draws, the rules below hold.
+ *
+ * - The strip's lettering ends on the text edge: "Base", the widest figure, starts at 0.894872 of
+ *   the drawing and runs 2.25 of its step, which leaves it 16 to 18 px in from the right.
+ * - Under the control the stations stand 6 px under the row, as Ua's taller phones do: inside
+ *   [data-plan]'s box the drawing drops the step it hadn't taken (12 px, less any --narrow-step
+ *   already holds), and gives it back from the 12 px of air under its half-breadth caption, so the
+ *   band keeps its box and the drawing its floor (W9's 149 px).
+ * - The Profile caption leaves: right-aligned, it would sit under Read as page.
+ * - The apex is station 0 (0.051282 of the drawing) on the centreline (0.525641 of its width under
+ *   its top, the stations 0.105128); R is the lesser of the room astern less the run-on's 12 and
+ *   what keeps the caption, two lines from 6 px under the row, 4 px over the run-on's end, which
+ *   rises 0.375 R (the far crest's R / 3 and an eighth more).
+ */
+@media screen and (width >= calc(140px + 13.69rem)) and (width < 48rem) and (
+    height < calc(220px + 29rem)
+  ) {
+  main > [data-plan] > .plan-narrow {
+    margin-top: calc(12px - var(--narrow-step));
+    margin-bottom: calc(var(--narrow-trim) - 12px + var(--narrow-step));
+    margin-left: calc(
+      100% -
+      16px -
+      2.25 *
+      var(--step-sm) -
+      0.894872 *
+      var(--narrow-w)
+    );
+  }
+
+  main > [data-plan] > .plan-narrow > .plan-profile {
+    display: none;
+  }
+
+  main > .wake {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    grid-area: band;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  .wake-full {
+    display: none;
+  }
+
+  .wake-phone {
+    --wake-ax: calc(100cqw - 16px - 2.25 * var(--step-sm) - 0.84359 * 14rem);
+    --wake-ay: calc(50px + 0.420513 * 14rem);
+    --wake-r: min(
+      100cqw -
+      44px -
+      2.25 *
+      var(--step-sm) -
+      0.84359 *
+      14rem,
+      (0.420513 * 14rem - 4.5px - 2.5 * var(--step-sm)) /
+      0.375
+    );
+  }
+
+  .wake-phone > .wake-line {
+    left: 16px;
+    top: calc(var(--wake-ay) - 1px);
+    width: calc(var(--wake-ax) - 16px - 0.038462 * 14rem);
+  }
+
+  .wake-phone > .wake-caption {
+    top: 50px;
+    left: 16px;
+    white-space: nowrap;
+  }
+
+  @container wake-r (width >= 96px) {
+    [data-wake-r="96"] {
+      display: block;
+    }
   }
 }
 
@@ -7438,8 +7895,8 @@ a[data-replay]:not([data-ready]) {
  */
 /* A container, so a label can change seats by the chart's own width (.crew/sprint/78/contract.md).
    Below 64rem the plot is 176 px tall and from about a 20 px default font grows with it (180, 206
-   and 232 px at 20, 24 and 28), so "−6.2" stays under 393 × 659 and 456 × 465's number under
-   375 × 548 (.crew/sprint/79/seat.md, 3). The left gutter grows with the height axis's widest
+   and 232 px at 20, 24 and 28), so the labels under a point keep their seats as the type grows
+   (.crew/sprint/79/seat.md, 3). The left gutter grows with the height axis's widest
    label, "1100", about 1.8rem, from a 20 px default font, where it starts 6 px inside the window,
    so a larger one keeps it there. */
 .trials-chart {
@@ -7776,8 +8233,6 @@ circle[data-pin],
   width: var(--sw);
   height: var(--sh);
 }
-
-/* 4 px right of the point, its foot 1 px under it, so the 1366 × 625 dot clears it. */
 
 .trials-sounding-ring {
   x: calc(var(--sw) / -2 - 3px);
