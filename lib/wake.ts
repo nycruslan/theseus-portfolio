@@ -15,18 +15,18 @@ const DAY = 86_400_000;
 const WEEK = 7 * DAY;
 
 /** The Kelvin angle, 19°28′: its sine is exactly 1/3. */
-export const SIN = 1 / 3;
-export const COS = Math.sqrt(8) / 3;
+const SIN = 1 / 3;
+const COS = Math.sqrt(8) / 3;
 
 /** A stroke crosses the arm at 55°: from the page's horizontal, 55° less the arm's own fall. */
 const STROKE = ((55 - (Math.asin(SIN) * 180) / Math.PI) * Math.PI) / 180;
 /** A stroke's half-length, in floor units: about 5 px at the floor. */
 const HALF = 2.5;
-/** The angle's construction arc, in floor units. */
-const ANGLE_ARC = 30;
+/** The least distance between lettered counts' crests, in floor units (Atlas's ruling D). */
+const COUNT_GAP = 48;
 
 /** Each drawing the page may show: its floor, pitches, run-on and whether it is lettered. */
-export type Floor = {
+type Floor = {
   /** The arm's length to the far end, in floor units (px at the floor). */
   F: number;
   /** The least pitch between strokes, and from a stroke to a crest. */
@@ -35,11 +35,11 @@ export type Floor = {
   c: number;
   /** The fold's dash-dot past the oldest drawn crest. */
   runOn: number;
-  /** Dates, counts, the far end's words and the angle (the full version, from 1024). */
+  /** Dates, counts and the far end's words (the full version, from 1024). */
   lettered: boolean;
 };
 
-export const FLOORS: readonly Floor[] = [
+const FLOORS: readonly Floor[] = [
   { F: 520, d: 3, c: 24, runOn: 24, lettered: true },
   { F: 360, d: 3, c: 24, runOn: 24, lettered: true },
   { F: 200, d: 3, c: 24, runOn: 24, lettered: true },
@@ -50,7 +50,7 @@ export const FLOORS: readonly Floor[] = [
 /** A merged sprint: its merge time, from its record or the feed's, or none. */
 type Mark = { sprint: number; at: string | null; t: number };
 
-export type Stroke = {
+type Stroke = {
   sprint: number;
   /** The instant it is drawn at; null when untimed (drawn at the stern). */
   at: string | null;
@@ -59,7 +59,7 @@ export type Stroke = {
   d: string;
 };
 
-export type Crest = {
+type Crest = {
   /** Its Monday, "2026-10-19". */
   week: string;
   merged: number;
@@ -70,8 +70,8 @@ export type Crest = {
 };
 
 /** A word on the drawing, anchored at a point in floor units. */
-export type Letter = {
-  kind: "date" | "count" | "far" | "angle";
+type Letter = {
+  kind: "date" | "count" | "far" | "fold";
   text: string;
   /** The Monday it dates or counts, for its hook. */
   week?: string;
@@ -88,13 +88,12 @@ export type Drawing = {
   arm: string;
   /** The fold's dash-dot; null when nothing folds. */
   runOn: string | null;
-  angle: string | null;
   crests: Crest[];
   strokes: Stroke[];
   letters: Letter[];
 };
 
-export type Wake = {
+type Wake = {
   /** The first merge's instant. */
   from: string;
   /** The stern's instant. */
@@ -268,35 +267,6 @@ function arcPath(r: number) {
   return `M${n(-r)} 0A${n(r)} ${n(r)} 0 0 1 ${n(x)} ${n(y)}`;
 }
 
-/**
- * Lettering widths in px at the strip's 13 px step, generous for the face and its fallback, to
- * judge at floor scale whether the angle's figure meets a count (Atlas's ruling F).
- */
-const CHAR = 7.2;
-const ANGLE_W = 46;
-const LINE = 13;
-
-/** Whether "19°28′", above the arm by the apex, meets a count lettered at (x, y). */
-function angleMeets(count: Letter) {
-  // The figure: its right edge 8 px astern of the apex, its foot 22 px above the centreline.
-  const angle = { l: -8 - ANGLE_W, r: -8, t: -22 - LINE, b: -22 };
-  // A count: its left edge 2 px past its arm end, its foot 4 px above it.
-  const l = count.x + 2;
-  const box = {
-    l,
-    r: l + count.text.length * CHAR,
-    t: count.y - 4 - LINE,
-    b: count.y - 4,
-  };
-  const gap = 2;
-  return (
-    box.l < angle.r + gap &&
-    angle.l < box.r + gap &&
-    box.t < angle.b + gap &&
-    angle.t < box.b + gap
-  );
-}
-
 function drawingOf(
   floor: Floor,
   marks: readonly Mark[],
@@ -360,8 +330,10 @@ function drawingOf(
     ];
   });
 
+  // The first week, the one with no crest of its own, when nothing folds.
+  const first = folded ? 0 : (weeks[0]?.marks.length ?? 0);
   const letters: Letter[] = lettered
-    ? letter(crests, { F, runOn, folded, earlier, from, year })
+    ? letter(crests, { F, runOn, folded, earlier, first, from, year })
     : [];
   const end = folded ? F + runOn : F;
   const left = Math.max(F, end * COS) + 4;
@@ -374,14 +346,16 @@ function drawingOf(
     runOn: folded
       ? `M${n(-F * COS)} ${n(-F * SIN)}L${n(-end * COS)} ${n(-end * SIN)}`
       : null,
-    angle: lettered ? arcPath(ANGLE_ARC) : null,
     crests,
     strokes,
     letters,
   };
 }
 
-/** The full version's words: dates, counts, the far end and the angle (Atlas's rulings 1, 5, C, D, F). */
+/**
+ * The full version's words (Atlas's rulings 1, 5, B, C', D): dates, counts and the far end's. The
+ * counts and the far end's number, with the newest week's strokes, make the foot's count.
+ */
 function letter(
   crests: readonly Crest[],
   {
@@ -389,6 +363,7 @@ function letter(
     runOn,
     folded,
     earlier,
+    first,
     from,
     year,
   }: {
@@ -396,6 +371,8 @@ function letter(
     runOn: number;
     folded: boolean;
     earlier: number;
+    /** The first week's merges, when nothing folds. */
+    first: number;
     from: Mark;
     year: number;
   },
@@ -418,9 +395,7 @@ function letter(
       continue;
     }
     if (crest.merged === 0) continue;
-    // The oldest drawn week's count gives way to the fold's words.
-    if (folded && crest === newestFirst.at(-1)) continue;
-    if (lastCount !== null && crest.r - lastCount < 48) continue;
+    if (lastCount !== null && crest.r - lastCount < COUNT_GAP) continue;
     counts.push({
       kind: "count",
       text: `${crest.merged} merged`,
@@ -457,19 +432,21 @@ function letter(
       y: 0,
     }));
 
-  const [fx, fy] = onArm(folded ? F + runOn : F);
+  // The far end: the first week's count with the start date when nothing folds, lettered as a
+  // count; when weeks fold, the records folded, in addition to the oldest drawn week's count,
+  // anchored at the run-on's end across and the oldest crest's arm end down, the line its count
+  // stands on (app/globals.css, "The wake", places it from there).
+  const [fx, fy] = onArm(F);
   const fromWords = dayWords(from.at as string, year);
-  const far: Letter = {
-    kind: "far",
-    text: folded ? `${earlier} earlier, from ${fromWords}` : fromWords,
-    x: fx,
-    y: fy,
-  };
-
-  const angle: Letter[] = counts.some(angleMeets)
-    ? []
-    : [{ kind: "angle", text: "19°28′", x: 0, y: 0 }];
-  return [...dates, ...counts, far, ...angle];
+  const far: Letter = folded
+    ? {
+        kind: "fold",
+        text: `${earlier} earlier, from ${fromWords}`,
+        x: onArm(F + runOn)[0],
+        y: fy,
+      }
+    : { kind: "far", text: `${first} merged, from ${fromWords}`, x: fx, y: fy };
+  return [...dates, ...counts, far];
 }
 
 /**

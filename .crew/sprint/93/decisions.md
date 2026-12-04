@@ -8,9 +8,12 @@ places implement is briefed to both). Where the contract leaves a choice, these 
 1. **Weeks.** A week runs [Monday 00:00 UTC, next Monday). Crest m stands at each Monday with
    from < m <= to; its `data-merged` counts records with time in [m, m+7d). The first partial week
    (12 Oct) has no crest. Untimed strokes count in the stern's week.
-   - "N merged" is lettered for each drawn crest week with merges except the newest week (the one
-     holding the stern), and except the oldest drawn week when weeks fold; there, "N earlier, from
-     13 Oct" takes its place. That week's crest, strokes and date stay (C).
+   - "N merged" is lettered for each drawn week with merges except the newest week (the one
+     holding the stern), subject to D. When weeks fold, "N earlier, from 13 Oct" is lettered in
+     addition, never in a count's place; when nothing folds, the far end reads "N merged, from
+     13 Oct", the first week's count with the start date (C', replacing C, from Iris's early read,
+     `review-iris.md` 1). The lettered counts, the far end's number and the newest week's strokes
+     make the foot's count.
    - Newest first, a week's "N merged" is lettered only when its crest stands at least 48 floor
      units from the last count lettered (D). "none merged" is outside that rule: always lettered,
      and never the last count for the next (Probe's reading, agreed).
@@ -55,5 +58,42 @@ places implement is briefed to both). Where the contract leaves a choice, these 
    - R_phone = min(room astern - 12, the height that keeps the caption 4 px clear of the far end's
      marks);
    - on the 96 floor the fold's run-on is 12 floor units.
-10. **"19°28'"** (F) is lettered above the arm by the apex only when it meets no count, judged at
-    floor scale. The contract doesn't letter or check it.
+10. **The angle (F', replacing F):** no construction arc and no "19°28′" in the drawing, where a
+    figure by the apex read as the newest week's count and its arc as a crest (`review-iris.md` 2).
+    The caption's head reads "Wake, in plan, at 19°28′".
+
+## Forge's amendment to C': the fold label's place, by the room astern of the far crest
+
+Iris placed the fold's words two ways: beside the oldest count (right-aligned, ending 6 px short
+of it, 4 px over the run-on's end) where the height limits R, and a line above it (from the
+run-on's end, 4 px over the count) where the width does. C' chose between them by which bound
+limits R. Measured on Forge's build (room = text edge to the far crest's arm end; depth = the far
+end under the band's top), that choice puts the label where it doesn't fit:
+
+| Window | R limited by | Room left of far crest | Far end under top | Beside fits | Above fits |
+|---|---|---|---|---|---|
+| 1366 x 625 | height | 335 | 74 | yes | no |
+| 1366 x 595 | height | 466 | 74 | yes | no |
+| 1088 x 524 | height | 412 | 74 | yes | no |
+| 1440 x 900 | height | 78 | 74 | no | no |
+| 1440 x 700 | height | 149 | 74 | no | no |
+| 1056 x 630 | width | 48 | 82.8 | no | yes (6.9 px under the caption) |
+| 1024 x 768 | width | 38 | 196 | no | yes |
+
+So a container query on that room chooses (.wake-fit, app/globals.css "The wake"): beside the
+count where it is 184 px or more, above it otherwise. Atlas took it. Probe's U12 holds the places by
+overlaps only.
+
+"Beside" moved down a line from Iris's place, onto the count's line, ending 4 px short of the
+run-on's end (Forge, after Probe's U12). U12 boxes text by its range rects, 16 px tall for a 13 px
+line in the face, so the caption needs its 1.25 leading (at 1.15 its two parts met), and with its
+first line on Profile's, its text ends at 354.8 at 1366 x 625. Iris's place, 4 px over the run-on's
+end, puts the fold's text at 356.5: 1.7 px, not her 5. On the count's line it starts at 366.8, 12 px
+under the caption, and the run-on leads from the words to the crest and its count. The room it
+needs grows by the run-on's width (up to 35 px), so the threshold is 184 px, not 160.
+
+**Follow-up, with Uc, before 1440's 520 floor folds** (about two weeks at today's pace): at
+1440 x 900 neither placement fits once that floor folds, since the far crest is 78 px from the text
+edge and on the 74 px line under a two-line caption. A third would: on the oldest count's line,
+starting 6 px after it, which needs no room astern or above (the next count stands a line lower, by
+D's 48). Atlas held it for Uc, since no window folds there today and it would ship untested.

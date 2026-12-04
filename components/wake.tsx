@@ -42,13 +42,19 @@ export function Wake({
     >
       <div className="wake-full">
         <Centreline />
+        {/* The angle is the caption's to say, never a mark on the drawing, where a figure by the
+          apex would read as a count and its arc as a crest (.crew/sprint/93/review-iris.md, 2). */}
         <p data-wake-caption="" className="wake-caption">
-          <span className="wake-title">Wake, in plan</span>{" "}
+          <span className="wake-title">Wake, in plan, at 19°28′</span>{" "}
           <span>
             One crest a week, one stroke per merged sprint at its merge time.
           </span>
         </p>
-        <div className="wake-r">{drawings(true)}</div>
+        {/* The room astern of the far crest, as wide as the window leaves it: the fold's words
+          read beside that crest's count where it holds them, above it where it doesn't. */}
+        <div className="wake-fit">
+          <div className="wake-r">{drawings(true)}</div>
+        </div>
       </div>
       <div className="wake-phone">
         <Centreline />
@@ -102,9 +108,6 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
         aria-hidden="true"
         focusable="false"
       >
-        {drawing.angle ? (
-          <path className="wake-angle-arc" d={drawing.angle} />
-        ) : null}
         <path data-arm="" className="wake-arm" d={drawing.arm} />
         {drawing.runOn ? (
           <path
@@ -138,8 +141,9 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
           key={`${letter.kind}-${letter.week ?? letter.text}`}
           data-wake-date={letter.kind === "date" ? letter.week : undefined}
           data-wake-count={letter.kind === "count" ? letter.week : undefined}
-          data-wake-far={letter.kind === "far" ? "" : undefined}
-          data-wake-angle={letter.kind === "angle" ? "" : undefined}
+          data-wake-far={
+            letter.kind === "far" || letter.kind === "fold" ? "" : undefined
+          }
           className={`wake-${letter.kind}${letter.text === "none merged" ? " wake-blank" : ""}`}
           style={{
             left: pct((letter.x - x0) / w),
