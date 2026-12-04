@@ -1,0 +1,42 @@
+# Sprint 93 (Ub): the readings Probe's oracle implements (accepted by Atlas, briefed to Forge)
+
+Where the contract leaves a choice, `e2e/wake.ts` reads it this way. Atlas accepted all eight on
+4 Dec 2026 and relayed them to Forge word for word.
+
+1. **Weeks.** A week runs [Monday 00:00 UTC, next Monday). Crest m stands at each Monday with
+   from < m <= to; its `data-merged` counts records with time in [m, m+7d). The first partial week
+   (12 Oct) has no crest. "N merged" is lettered for each drawn crest week with merges except the
+   newest (the week holding the stern); "none merged" for each drawn week with m+7d <= to and no
+   records. Untimed strokes count in the stern's week.
+2. **Time map,** per drawing, in floor units: r(t) = F × (to − t) / (to − far), where F is the
+   floor (520, 360, 200, 96) and far is the first merge when nothing folds, or the oldest drawn
+   crest's Monday when weeks fold. So the stern sits at the apex (r 0), the far end (the first
+   merge, or the oldest drawn crest) at r = F, and the fold's dash-dot runs on 24 px past F. U10's
+   "scaled to R ± 1 px" reads that far end: the oldest drawn crest's radius, or the fitted r(from)
+   when nothing folds.
+3. **The fold, oldest first:** try far = the first merge, then each Monday oldest to newest; take
+   the first that fits. It fits when consecutive crests are at least c apart (24; 16 for the 96
+   phone floor) and every week holds its strokes with pitch d (3; 2 for 96): required (n − 1) × d,
+   plus d for each bound that is a crest. A week's bounds are its crests; the newest week's near
+   bound is the apex (r 0, no pitch from it), and when nothing folds the first week's far bound is
+   r(from) = F (no pitch from it). `data-earlier` = records with time < far.
+4. **A stroke's place:** in its week, sorted newest first (ties and untimed by sprint number;
+   untimed have t = to), x minimises Σ (x − r(t))² with x[j+1] − x[j] >= d, x >= the near bound
+   (+ d if a crest) and x <= the far bound (− d if a crest). That is PAVA on r(t_j) − j × d, clamped
+   to [lo, hi − (n − 1) × d]. Compared with the page in screen px at scale R / F, within 0.5 px.
+5. **Dates,** in floor units: every no-merge Monday is lettered; then crests newest to oldest, a
+   Monday is lettered unless it is within 66 of the last one lettered or within 70 of a no-merge
+   Monday. The text is `dayWords(Monday, year of the newest record)`. The far end's lettering
+   ("13 Oct", or "N earlier, from 13 Oct") is outside that rule.
+6. **Where things are.** The apex is (ox, hbY) of the shown strip's viewBox (WIDE 76, 406; NARROW
+   20, 190) mapped by its svg's screen CTM. The text edge is `main > header`'s left from 1024. Room
+   astern = apex x − text edge. Band top = `[data-plan]`'s top border edge.
+7. **Reading the marks.** Each crest and stroke is read as SVG geometry (`getPointAtLength` through
+   `getScreenCTM`): a crest is `[data-week]` or the geometry inside it, its points all at one
+   radius from the apex, its arm end at 19°28′ ± 0.25°; a stroke's centre is its geometry's
+   midpoint, on the arm.
+8. **The fill (U9) is shown end to end,** not through a reader export: a feed site whose
+   `.crew/sprint` is a scratch copy with the newest two `merge.json` removed, the live fixture's
+   `last` patched to name the newest sprint (its PR) with another `mergedAt`. The newest stroke must
+   carry that `data-at`; the second newest is `data-untimed`. A down site on the same folder has
+   both untimed. So no reader API needs agreeing.
