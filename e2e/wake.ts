@@ -547,7 +547,8 @@ export function wakeGeometry(page: Page) {
         } catch {
           return [];
         }
-        const n = Math.min(800, Math.max(2, Math.ceil(length * 2)));
+        // An even count, so a stroke's middle sample is its midpoint (Forge's finding, sprint 93).
+        const n = Math.min(800, 2 * Math.max(1, Math.ceil(length)));
         const out: [number, number][] = [];
         for (let i = 0; i <= n; i++) {
           const p = g.getPointAtLength((length * i) / n).matrixTransform(m);

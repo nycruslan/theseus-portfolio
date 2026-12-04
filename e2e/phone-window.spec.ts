@@ -908,8 +908,9 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768: at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. U9, the wake drawn true: on the default server (down), the live, open and resting fixtures, sprint 999 and the fill's three sites, one [data-wake], aria-hidden, no figure, outside [data-plan], after .foot and before the revisions, [data-model] still after [data-plan]; data-from the first merge, data-to the stern by the data rules; in every [data-wake-r] the strokes drawn plus data-earlier equal the Log's count and the foot's N, the drawn strokes are the newest on record, each data-at its record's (a fixture's last never moves one), the fill's last.mergedAt where a record is missing and last names it, data-untimed otherwise, the crests every Monday from the oldest drawn to the stern's with data-merged its week's records; at every pinned window from 1024 the shown drawing's strokes keep merge order and sit inside their week's crests", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. U9, the wake drawn true: on the default server (down), the live, open and resting fixtures, sprint 999 and the fill's three sites, one [data-wake], aria-hidden, no figure, outside [data-plan], after .foot and before the revisions, [data-model] still after [data-plan]; data-from the first merge, data-to the stern by the data rules; in every [data-wake-r] the strokes drawn plus data-earlier equal the Log's count and the foot's N, the drawn strokes are the newest on record, each data-at its record's (a fixture's last never moves one), the fill's last.mergedAt where a record is missing and last names it, data-untimed otherwise, the crests every Monday from the oldest drawn to the stern's with data-merged its week's records; at every pinned window from 1024 the shown drawing's strokes keep merge order and sit inside their week's crests", async ({
   page,
+  browser,
   crew,
 }) => {
   test.setTimeout(420_000);
@@ -1056,12 +1057,15 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
     );
   }
 
-  // U14: Tab matches the eye below 768; nothing changes from 768.
+  // U14: Tab matches the eye below 768; nothing changes from 768. With WebGL allowed: refused,
+  // Full and Calm are disabled and only Off is a stop (components/model.tsx; Forge, sprint 93).
+  const tabs = await browser.newContext();
+  const walker = await tabs.newPage();
   for (const [width, height] of TAB_WINDOWS) {
-    const where = `at ${at(width, height)}`;
-    await openHome(page, width, height);
-    await motionReady(page);
-    const walk = await tabWalk(page);
+    const where = `at ${at(width, height)}, WebGL allowed`;
+    await openHome(walker, width, height);
+    await motionReady(walker);
+    const walk = await tabWalk(walker);
     expect
       .soft(
         walk.seen,
@@ -1074,6 +1078,7 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
         "All in the Log",
       ]);
   }
+  await tabs.close();
 
   // U9: the wake drawn true, in every state.
   const states: WakeState[] = [
