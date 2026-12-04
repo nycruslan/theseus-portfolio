@@ -32,7 +32,8 @@ import { contextOf, setDefaultFont } from "./reader-font";
 // T38a and T39b keep their reads on the chart's remaining number labels, each sounding's
 // (.trials-sounding-number): it reads whole against the other soundings' marks, the axes and the
 // crew's dots, and stays beside its own dot. T39a reads every dot against what's left that can
-// cover it, and that no .trials-gap is drawn.
+// cover it, and that no .trials-gap is drawn. The soundings are three since the same sprint (Ua's
+// close calls, 1203 x 526, 1544 x 510 and 1900 x 509), so 12 marks.
 
 /** Overlap, or a box past the window's edge, under this is a subpixel touch, not a cover. */
 const TOL = 0.5;
@@ -241,7 +242,7 @@ test(T38A, async ({ browser }) => {
         expect(
           [read.soundings, read.marks, read.axis],
           `soundings, their marks and the axis labels, ${where}`,
-        ).toEqual([4, 16, 8]);
+        ).toEqual([3, 12, 8]);
         if (marksAt(width))
           expect.soft(read.hits, `covers, ${where}`).toEqual([]);
         if (pins) {
@@ -581,7 +582,7 @@ test(T39A, async ({ browser }) => {
     expect(
       [nums.soundings, nums.marks, seat.film > 0, seat.pins > 0],
       `soundings, their marks, the ring's film and the dots, ${where}`,
-    ).toEqual([4, 16, true, true]);
+    ).toEqual([3, 12, true, true]);
     expect(seat.marked, `the crew's windows marked, ${where}`).toEqual(
       CREW_WINDOWS,
     );
@@ -607,7 +608,7 @@ test(T39B, async ({ browser }) => {
     expect(
       [nums.soundings, nums.marks, nums.axis, seat.marked],
       `soundings, their marks, the axis labels and the crew's windows, ${where}`,
-    ).toEqual([4, 16, 8, CREW_WINDOWS]);
+    ).toEqual([3, 12, 8, CREW_WINDOWS]);
     expect
       .soft(nums.hits, `the numbers against the soundings and axes, ${where}`)
       .toEqual([]);

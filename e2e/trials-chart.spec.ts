@@ -839,7 +839,7 @@ function watchContext(ctx: BrowserContext) {
 
 // =============================================================================================
 
-test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without script; tap to try: scripts off on /trials and /trials/320x568 main holds one svg[data-chart] whose [data-plot] is in window px, [data-band] fills exactly the sinking grid windows at all 13,029 points, its words give the sinking count and the total, the edge at each of the 101 widths equals a fresh measure within 0.5 px, the band and the ring show in forced colours; with script no JSON reaches the page from load through a tap and a drag; each PINS window marked once at its point with its freeboard, each sounding at its point linking to its window with its signed number and named in words, the four named windows among them, the ring at the shown window, no two sounding targets overlapping at 320, 390, 1024 and 1440, T6's links unchanged, and the walk from /trials to the 1366x595 sounding at 390x844; the first tap on the plot at 1024x640's point, by mouse at 1440x900 and by touch at 390x844, settles the frame there with the sweep's number, the address replaced, history unchanged, one message and the ring there; a sounding's tap tries it in place, a Ctrl- or Meta-click opens it; the ring follows a corner drag within 1 unit; at 1440x900 a tap's settle from /trials to the deep sink 320x460 and back draws the drawing's --sea, the frame and the drawing as the server does at that window's page within 1 px, and the chart doesn't move under the tap", async ({
+test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without script; tap to try: scripts off on /trials and /trials/320x568 main holds one svg[data-chart] whose [data-plot] is in window px, [data-band] fills exactly the sinking grid windows at all 13,029 points, its words give the sinking count and the total, the edge at each of the 101 widths equals a fresh measure within 0.5 px, the band and the ring show in forced colours; with script no JSON reaches the page from load through a tap and a drag; each PINS window marked once at its point with its freeboard, each sounding at its point linking to its window with its signed number and named in words, the four named windows among them, the ring at the shown window, no two sounding targets overlapping at 320, 390, 1024 and 1440, T6's links unchanged, and the walk from /trials to the 1544x510 sounding at 390x844; the first tap on the plot at 1024x640's point, by mouse at 1440x900 and by touch at 390x844, settles the frame there with the sweep's number, the address replaced, history unchanged, one message and the ring there; a sounding's tap tries it in place, a Ctrl- or Meta-click opens it; the ring follows a corner drag within 1 unit; at 1440x900 a tap's settle from /trials to the deep sink 320x460 and back draws the drawing's --sea, the frame and the drawing as the server does at that window's page within 1 px, and the chart doesn't move under the tap", async ({
   browser,
   request,
 }) => {
@@ -1089,13 +1089,13 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
   // T17: the walk, scripts off at 390 x 844.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/trials");
-  const near = page.locator('main a[data-sounding="1366x595"]');
+  const near = page.locator('main a[data-sounding="1544x510"]');
   const nears = await near.count();
-  expect.soft(nears, "T17: the 1366 x 595 sounding on /trials").toBe(1);
+  expect.soft(nears, "T17: the 1544 x 510 sounding on /trials").toBe(1);
   // Without it the walk can't start; its red is the one above and the path below.
   if (nears === 1) await near.click();
   await page
-    .waitForURL("**/trials/1366x595", { timeout: 10_000 })
+    .waitForURL("**/trials/1544x510", { timeout: 10_000 })
     .catch(() => undefined);
   const walked = await readChart(page);
   expect
@@ -1110,12 +1110,12 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
             document.querySelector("[data-verdict]")?.textContent ?? ""
           ).trim(),
         }))),
-        ring: ringOff(walked, [1366, 595]) <= 0.5,
+        ring: ringOff(walked, [1544, 510]) <= 0.5,
       },
-      `T17: the walk from /trials by the 1366 x 595 sounding, scripts off at 390 x 844 (ring at ${JSON.stringify(walked.ring)})`,
+      `T17: the walk from /trials by the 1544 x 510 sounding, scripts off at 390 x 844 (ring at ${JSON.stringify(walked.ring)})`,
     )
     .toEqual({
-      path: "/trials/1366x595",
+      path: "/trials/1544x510",
       kind: "near",
       verdict: VERDICT.near,
       ring: true,
@@ -1196,7 +1196,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
     await page.evaluate(() => {
       (window as Window & { __marker?: number }).__marker = 1;
     });
-    const sounding: Win = [1366, 595];
+    const sounding: Win = [1544, 510];
     const sp = await soundingPoint(page, key(sounding));
     expect.soft(sp, `T18: the ${at(sounding)} sounding shown`).not.toBeNull();
     if (sp) {
@@ -1264,7 +1264,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
     await recordRing(page);
     const drag = await dragTo(page, toward, TIGHT, undefined, 12);
     expect
-      .soft(drag.taken, "T18: a corner drag taken from 1366 x 595")
+      .soft(drag.taken, "T18: a corner drag taken from 1544 x 510")
       .toBe(true);
     const painted = (await recordedRing(page)).filter(
       (f): f is NonNullable<RingFrame> => f !== null,
@@ -1395,7 +1395,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
       (window as Window & { __marker?: number }).__marker = 1;
     });
     const length = await page.evaluate(() => history.length);
-    const sounding: Win = [1366, 595];
+    const sounding: Win = [1544, 510];
     const sp = await soundingPoint(page, key(sounding));
     expect
       .soft(sp, `T18: the ${at(sounding)} sounding on a fresh /trials`)
@@ -1633,7 +1633,7 @@ function readStamps(page: Page) {
   );
 }
 
-test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; found, for this visit only: the oracle holds the contract's table and each [data-fit] its query, found once as a media query in the build's app/globals.css and linked at its line at the build's commit, its sprint a merged retro with the table's pull request; scripts off, the stamped fits are the ones the frame's document matches at PINS, the named windows and either side of every boundary (1440x900 none, 320x568 3 and 4, 1366x595 1 and 2, 1024x640 5 and 6); a stamp shows its words, pull request, sprint linked to its record, the revision row's names and its retro's first wrong turn, with no check code or URL path, and an unentered fit shows none of its words; with script arriving finds the window's fits and the count reads n of 7, a drag stamps a fit the moment the frame matches it and shows its region, which equals the query at every grid point, a region is marked here exactly while the frame's document matches its query (mid-drag, and at /trials/1024x640 and after settles that leave its fits and enter others), nothing is spoken mid-drag and the settle names what it found; a reload and a crew window's link keep the count with CLS 0 at 390 and 1440, a new context starts afresh, found lives in one sessionStorage key and nowhere else; under reduced motion no stamp moves and at rest + 1 s nothing animates; without script the window's own fits and how many of the seven, no visit count", async ({
+test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; found, for this visit only: the oracle holds the contract's table and each [data-fit] its query, found once as a media query in the build's app/globals.css and linked at its line at the build's commit, its sprint a merged retro with the table's pull request; scripts off, the stamped fits are the ones the frame's document matches at PINS, the named windows and either side of every boundary (1440x900 none, 320x568 3 and 4, 1544x510 1 and 2, 1024x640 5 and 6); a stamp shows its words, pull request, sprint linked to its record, the revision row's names and its retro's first wrong turn, with no check code or URL path, and an unentered fit shows none of its words; with script arriving finds the window's fits and the count reads n of 7, a drag stamps a fit the moment the frame matches it and shows its region, which equals the query at every grid point, a region is marked here exactly while the frame's document matches its query (mid-drag, and at /trials/1024x640 and after settles that leave its fits and enter others), nothing is spoken mid-drag and the settle names what it found; a reload and a crew window's link keep the count with CLS 0 at 390 and 1440, a new context starts afresh, found lives in one sessionStorage key and nowhere else; under reduced motion no stamp moves and at rest + 1 s nothing animates; without script the window's own fits and how many of the seven, no visit count", async ({
   browser,
   request,
 }) => {
@@ -1769,7 +1769,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
       [HOME, []],
       [PIN_320, [3, 4]],
       [
-        [1366, 595],
+        [1544, 510],
         [1, 2],
       ],
       [
@@ -1793,7 +1793,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
     const problems: string[] = [];
     for (const win of [
       PIN_320,
-      [1366, 595],
+      [1544, 510],
       [1024, 640],
       [1024, 960],
     ] as Win[]) {
@@ -1890,7 +1890,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
 
   // ---- T21 without script: the window's own fits and how many of the seven, no visit count.
   {
-    const win: Win = [1366, 595];
+    const win: Win = [1544, 510];
     await page.goto(addressOf(win));
     // innerText: the line holds both forms and CSS shows one (Atlas's call).
     const found = await page.evaluate(() =>
@@ -2186,7 +2186,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
       viewport: { width: 1440, height: 900 },
     });
     const p = await fresh.newPage();
-    await p.goto("/trials/1366x595");
+    await p.goto("/trials/1544x510");
     await frameReady(p);
     const r = await until(
       () => readNow(p),
@@ -2196,7 +2196,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
     expect
       .soft(
         { stamped: r.stamped, count: r.found === visitCount(2) },
-        `T21: a new context at /trials/1366x595: "${r.found}"`,
+        `T21: a new context at /trials/1544x510: "${r.found}"`,
       )
       .toEqual({ stamped: [1, 2], count: true });
     await fresh.close();
@@ -2205,7 +2205,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
   // A region is drawn holding the frame's window (data-here) exactly while the frame's document
   // matches its query (placement.md, 4, final under decisions.md, 7): at /trials/1024x640 (fits 5
   // and 6), after a tap's settle that leaves them (1440 x 900's pin) and one that enters 1 and 2
-  // (the 1366 x 595 sounding). Read at rest, so a change event a frame after the settle counts.
+  // (the 1544 x 510 sounding). Read at rest, so a change event a frame after the settle counts.
   {
     const ctx2 = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -2224,7 +2224,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
     const steps: { how: string; win: Win }[] = [
       { how: `arriving at ${addressOf(start)}`, win: start },
       { how: `a tap on ${at(HOME)}'s pin`, win: HOME },
-      { how: "a click on the 1366 x 595 sounding", win: [1366, 595] },
+      { how: "a click on the 1544 x 510 sounding", win: [1544, 510] },
     ];
     for (const step of steps) {
       if (step.win !== start) {

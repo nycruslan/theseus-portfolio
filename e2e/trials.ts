@@ -39,8 +39,19 @@ export function gridWindows(): Win[] {
   return out;
 }
 
-/** Iris's near misses off the grid. */
+/**
+ * Iris's near misses off the grid. Sprint 92 (Ua; Atlas, .crew/sprint/92/decisions.md): re-picked
+ * as Ua's close calls, three, since four can't read whole at 320 x 568 with a 28 px font; they were
+ * 456 x 465, 792 x 575, 1160 x 635 and 1366 x 595, whose pages now redirect to their grid windows.
+ */
 export const NAMED: readonly Win[] = [
+  [1203, 526],
+  [1544, 510],
+  [1900, 509],
+];
+
+/** The names retired in sprint 92: each address still lands on a trials page (T1). */
+export const RETIRED_NAMED: readonly Win[] = [
   [456, 465],
   [792, 575],
   [1160, 635],

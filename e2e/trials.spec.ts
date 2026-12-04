@@ -39,6 +39,7 @@ import {
   NAMED,
   PIN_WINDOWS,
   PINS,
+  RETIRED_NAMED,
   seeded,
   snap,
   type Win,
@@ -375,7 +376,7 @@ const T1_GRID = seeded(
   new Set([...PIN_WINDOWS, ...NAMED, ...CORNERS].map(key)),
 );
 
-test("T1 every window is an address: /trials and the swept windows (PINS, the named windows, the grid's corners and 50 seeded grid windows) are 200 with scripts on and off; 330x560 307s to /trials/336x560, /trials/1440x900 308s to /trials, 319x568, 1921x900, 320x1101, 0320x568 and 320x568x2 are 404; /trials/go 303s by the same rules and to /trials without numbers; each window's title and description carry its size and verdict and its canonical is its own address; the sitemap lists /trials and no window page nor the frame's address, and robots disallows neither", async ({
+test("T1 every window is an address: /trials and the swept windows (PINS, the named windows, the grid's corners and 50 seeded grid windows) are 200 with scripts on and off; 330x560 and the names retired in sprint 92 (456x465, 792x575, 1160x635, 1366x595) 307 to their grid windows (/trials/336x560 for 330x560), /trials/1440x900 308s to /trials, 319x568, 1921x900, 320x1101, 0320x568 and 320x568x2 are 404; /trials/go 303s by the same rules and to /trials without numbers; each window's title and description carry its size and verdict and its canonical is its own address; the sitemap lists /trials and no window page nor the frame's address, and robots disallows neither", async ({
   request,
   browser,
 }) => {
@@ -424,7 +425,13 @@ test("T1 every window is an address: /trials and the swept windows (PINS, the na
     ["/trials/320x1101", 404, null],
     ["/trials/0320x568", 404, null],
     ["/trials/320x568x2", 404, null],
-    ["/trials/go?w=1366&h=595", 303, "/trials/1366x595"],
+    // Sprint 92: 1366 x 595 left NAMED and the sweep, so go snaps it to its grid window.
+    ["/trials/go?w=1366&h=595", 303, `/trials/${key(snap([1366, 595]))}`],
+    // The retired names' pages were public: each lands on its grid window, never a 404.
+    ...RETIRED_NAMED.map(
+      (win) =>
+        [`/trials/${key(win)}`, 307, `/trials/${key(snap(win))}`] as const,
+    ),
     ["/trials/go?w=330&h=560", 303, "/trials/336x560"],
     ["/trials/go?w=abc", 303, "/trials"],
   ] as const) {
@@ -489,7 +496,7 @@ test("T1 every window is an address: /trials and the swept windows (PINS, the na
     .map((m) => m[1] ?? "")
     .filter((rule) => rule !== "")
     .filter((rule) =>
-      ["/trials", "/trials/1366x595", FRAME].some((p) => p.startsWith(rule)),
+      ["/trials", "/trials/1544x510", FRAME].some((p) => p.startsWith(rule)),
     );
   expect.soft(disallowed, "robots rules that disallow the trials").toEqual([]);
 });
@@ -503,7 +510,7 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
     [1440, 900],
     [320, 568],
     [390, 664],
-    [1366, 595],
+    [1544, 510],
     [1920, 1100],
     [320, 460],
   ];
@@ -742,13 +749,14 @@ const T3: readonly [Win, number][] = [
   [[390, 664], 366.2],
   [[1024, 640], 11.7],
   [[1056, 630], 0.2],
-  [[1366, 595], 0.7],
+  // Sprint 92: 1544 x 510, the near miss since 1366 x 595 left the sweep (Forge: +0.52).
+  [[1544, 510], 0.5],
   [[1366, 625], 21.7],
   // Decision 5: +37.0 since sprint 62's revision block; from 1024 the build's sweep governs.
   [[1440, 900], 37.0],
 ];
 
-test("T3 the freeboard and the waterline: [data-freeboard] shows the sweep's value for the window and equals a direct measure by the rule within 0.5 px at 320x568, 390x664, 1024x640, 1056x630, 1366x595, 1366x625 and 1440x900 (production's readings below 1024 held); the waterline at the frame's foot and the dimension from the links' foot, as scaled, to the waterline, within 1 px; the measure inside the frame equals the top-level one within 0.5 px", async ({
+test("T3 the freeboard and the waterline: [data-freeboard] shows the sweep's value for the window and equals a direct measure by the rule within 0.5 px at 320x568, 390x664, 1024x640, 1056x630, 1544x510, 1366x625 and 1440x900 (production's readings below 1024 held); the waterline at the frame's foot and the dimension from the links' foot, as scaled, to the waterline, within 1 px; the measure inside the frame equals the top-level one within 0.5 px", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -1010,12 +1018,12 @@ test("T4 the sweep is current: the committed sweep holds every swept window (its
 const ANSWERS: readonly [Win, Kind][] = [
   [[320, 568], "held"],
   [[1440, 900], "held"],
-  [[1366, 595], "near"],
+  [[1544, 510], "near"],
   [[320, 460], "under"],
   [[1920, 1100], "afloat"],
 ];
 
-test("T5 the rules and the answer: for a PINS window one rule per check, Iris's sentence, its sprint (a merged retro) and a link to its spec file and line at the build's commit; for any other window one line saying no check claims it; the answer is the rule's kind in Iris's words (320x568 held since sprint 92's U3, 1440x900 held, 1366x595 a near miss, 320x460 under, 1920x1100 afloat); no visible text has a check code or a URL path", async ({
+test("T5 the rules and the answer: for a PINS window one rule per check, Iris's sentence, its sprint (a merged retro) and a link to its spec file and line at the build's commit; for any other window one line saying no check claims it; the answer is the rule's kind in Iris's words (320x568 held since sprint 92's U3, 1440x900 held, 1544x510 a near miss, 320x460 under, 1920x1100 afloat); no visible text has a check code or a URL path", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -1139,7 +1147,7 @@ test("T5 the rules and the answer: for a PINS window one rule per check, Iris's 
   await ctx.close();
 });
 
-test("T6 choose a window, without script: a form with labelled number inputs Width and Height (the grid's limits, required) and a submit button; each PINS window one a[data-window] to its address, the shown one aria-current=page; scripts off at 390x844, /trials, then 320x568's link (held since sprint 92), then 1366 and 595 submitted (the near miss at /trials/1366x595 through /trials/go's 303), then Back lands on 320x568", async ({
+test("T6 choose a window, without script: a form with labelled number inputs Width and Height (the grid's limits, required) and a submit button; each PINS window one a[data-window] to its address, the shown one aria-current=page; scripts off at 390x844, /trials, then 320x568's link (held since sprint 92), then 1544 and 510 submitted (the near miss at /trials/1544x510 through /trials/go's 303), then Back lands on 320x568", async ({
   browser,
 }) => {
   const ctx = await context(browser, false, 390, 844);
@@ -1253,24 +1261,24 @@ test("T6 choose a window, without script: a form with labelled number inputs Wid
     )
     .toBe("page");
 
-  await page.getByLabel("Width", { exact: true }).fill("1366");
-  await page.getByLabel("Height", { exact: true }).fill("595");
+  await page.getByLabel("Width", { exact: true }).fill("1544");
+  await page.getByLabel("Height", { exact: true }).fill("510");
   await page
     .locator(
       'form[action="/trials/go"] button, form[action="/trials/go"] input[type="submit"]',
     )
     .first()
     .click();
-  await page.waitForURL("**/trials/1366x595");
+  await page.waitForURL("**/trials/1544x510");
   expect
-    .soft((await readout(page)).kind, "the answer after 1366 and 595 submitted")
+    .soft((await readout(page)).kind, "the answer after 1544 and 510 submitted")
     .toBe("near");
   expect
     .soft(
       answers.filter((a) => a.url.startsWith("/trials/go")),
       "/trials/go's answer",
     )
-    .toEqual([{ url: "/trials/go?w=1366&h=595", status: 303 }]);
+    .toEqual([{ url: "/trials/go?w=1544&h=510", status: 303 }]);
 
   await page.goBack();
   await page.waitForURL("**/trials/320x568");
@@ -1932,7 +1940,7 @@ test("T9 the header: the frame's address sends /'s headers, and /, /trials, a wi
   for (const path of [
     "/trials",
     "/trials/320x568",
-    "/trials/1366x595",
+    "/trials/1544x510",
     FRAME,
   ]) {
     await p.goto(path, { waitUntil: "load" });
