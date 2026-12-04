@@ -66,11 +66,19 @@ script to `/`.
     soundings are Ua's real close calls.
   - Left open (`retro.json`): Iris's ruling on the Tab order in Ub, Lens's five nits, and the
     `/trials` 390 shift, which is on main too.
-- [ ] Ub (M): the record, drawn in plan. A wake astern of the half-breadth, from the merge records:
-  - one crest per week, with a week with no merges dashed and lettered;
-  - one stroke per merged sprint, at its merge time;
-  - the five newest sprints' numbers linked to their records;
-  - a caption saying what a crest and a stroke are.
+- [x] Ub (M, sprint 93, #173): the record, drawn in plan. From 1024 a wake runs astern of the
+  half-breadth. It has a crest each week, a dashed crest lettered "none merged" for the empty week,
+  one stroke per merged sprint at its merge time, a count per week, and the caption "Wake, in plan,
+  at 19°28′". At 1440 × 900 it draws 91 merges over eight weeks, and older weeks fold into
+  "N earlier, from 13 Oct" where the room runs out. A short phone (390 × 664) draws a small
+  version. The counts always add up to the foot's number. Iris: ship, 8.7 (U16 passes at 1440 and
+  390). `/` adds 0 B of script.
+  - Narrowed (`.crew/sprint/93/ruling-iris.md`, `decisions.md`): the wake carries no links (the
+    foot's "All in the Log" is the way in), and the copper dot and the heavier five strokes are cut.
+    Nothing draws from 768 to 1023, on tall phones (390 × 844, 412 × 780) or at 320 × 568.
+  - Below 768, Read as page and the motion control now follow the contact links in Tab's order.
+  - Left open (`retro.json`): the wake on tall phones and from 768 to 1023, the wake's 32 KB budget
+    (crossed near 29 Jan, Quill's call), Lens's two nits, and Iris's read of the graphite fold words.
 - [ ] Uc (S): the strokes ink in, oldest to newest, while the hull lofts. It's CSS keyed to the
   model's state, 0 B, and still in Calm, Off and reduced motion. Then Quill's demo at 1440 × 900,
   1366 × 625, 390 × 664 and 320 × 568.

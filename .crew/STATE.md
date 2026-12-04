@@ -90,6 +90,16 @@ makes stale.
   It reads text against text, not only against the window's edge, and once with WebGL on: sprint
   70's record printed "Approved" over its fact well inside the window, and the yard's hint shows
   only while the model plays (`.crew/sprint/70/retro.json`).
+- **A drawing that moves with the clock is checked past its next threshold, with times computed
+  from now.** CI's default server is the feed-down state, frozen at the newest merge record. So it
+  can't see what the live page draws an hour or a day later. Sprint 93's wake would have folded at
+  1440 a day after the merge, onto an overlapping label, and on a Monday merge folded almost the
+  whole record. Lens found both by tracing, not CI. The fix's own checks then pinned the feed to
+  fixed dates, which the 10-minute stale rule turns to down the next day. Tell a fixture's `asOf`
+  as max(threshold, now) plus a margin (`.crew/sprint/93/decisions.md`, fix rounds 1 and 2).
+- **A builder doesn't end a turn while a test server serves its worktree's `.next`:** the stop
+  hook's `pnpm verify` rebuilds it underneath. That voided Forge's full run in sprint 93. Leave
+  the full suite to CI's shards, and run the targeted checks locally.
 - **Measure a tight fit in the suite's browser, not only `/opt/pw-browsers/chromium`.** That
   binary is Chrome 153, and Playwright's default headless shell (156, the suite's and CI's) sets
   glyphs 1 to 5% wider: sprint 77's placement matched to the tenth in 153, then the shell wrapped
