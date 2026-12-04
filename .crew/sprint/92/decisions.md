@@ -135,3 +135,11 @@ label covered 1366 × 595's pin at 320 wide with a 28 px font, once W8 pinned th
 the named windows that ship are 1088 × 524, 1544 × 510 and 1900 × 509. G10's 1024 × 1000 joined its
 1280 × 720 and 1100 × 900. Lens's five nits ride along with Ub, which touches the same CSS
 (`retro.json`, followUps).
+
+## 11. Fix round 2: a layout shift on `/` at 390 (Atlas)
+
+The close-out's head (20b02c5, notes only) failed B3.9 in CI's shard 3. At 390 × 844 at 4x CPU,
+the layout shifted 0.199 from load to the model at rest, where it should be 0. a2c3645 passed the
+same code, so the shift is intermittent. But 0.2 on `/` is what a visitor on a slow phone sees, so
+the merge waits for its root cause rather than a re-run. Forge reads it the way it read `/trials`'
+shift, which came from the parser painting mid-figure.
