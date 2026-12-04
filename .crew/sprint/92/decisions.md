@@ -91,3 +91,10 @@ re-picked as Ua's close calls, off the grid as before. They're the smallest free
 across widths, with a sinking one if any off-grid window sinks. The sweep is retaken, and Probe
 re-points the chart-label checks at the new names. Each pad is also sized to its own number, so a
 longer reading can't crowd a neighbour again.
+
+Three, not four (Forge's scan, Atlas's call). Every close call off the grid lies in one stripe, 505
+to 530 tall from 1024 wide: Forge scanned 29,564 off-grid windows by the sweep's own measure. In
+one stripe the labels can't stack. At 320 × 568 with a 28 px font, four leave the focus rings over
+their neighbours' numbers. Three read clear at every window and font the checks use: 1203 × 526
+(−0.1, sinks), 1544 × 510 (+0.5, a near miss) and 1900 × 509 (−0.3, sinks). Atlas kept three rather
+than drop the rings' clearance from T38a and T39b.
