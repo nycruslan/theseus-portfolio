@@ -1,4 +1,55 @@
-# Sprint 93 (Ub, the wake): Iris's early read of fb1a4d4
+# Sprint 93 (Ub, the wake): Iris's read
+
+Verdict: ship on 7cc5c83. 8.7/10 (8.9, 8.8, 8.6 and 8.6 at the four windows). Both musts are in,
+and U16's stop-rule read passes at 1440 × 900 and 390 × 664. One should is left, and it doesn't
+block. Probe's gates (axe, CLS, LCP, script) are still to report.
+
+## Addendum: 7cc5c83, the musts confirmed
+
+I read it the same way as before: built in a scratch worktree and served by node on port 3394
+(since stopped). I used the headless shell at 2×, with WebGL refused, at 1440 × 900, 1366 × 625,
+1024 × 768 and 390 × 664, and at 1× at 1088 × 524, 1280 × 800, 1100 × 900 and 375 × 667.
+
+- **Must 1, every count: in.** The lettered counts plus "N earlier", plus the newest week's 7,
+  equal the foot's 91 at every window I read.
+  - **1440 × 900:** "9 merged, from 13 Oct" is at x 120.7 to 253.7, y 568.5 to 581.5. That's
+    7.4 px above "22 merged" and 13 px under the caption.
+  - **1366 × 625:** "10 merged" is lettered (x 377.7). "31 earlier, from 13 Oct" sits on its
+    line, at x 212 to 344, 12 px under the caption.
+  - **1024 × 768, 1280 × 800 and 1100 × 900:** "56 earlier, from 13 Oct" sits one line above
+    "11 merged", 4.0 px clear.
+  - **1088 × 524:** on the count's line, 33 px short of "11 merged".
+- **Forge's departure is better than my placement, and I accept it.** He puts the fold's words on
+  the oldest count's line where there's 184 px or more of room, and above it otherwise. My place
+  would have sat 1.7 px under the caption at 1366 × 625. On the line, the run-on's dash-dot reads
+  as a leader from "31 earlier, from 13 Oct" to the arm, which is the clearest drawing of "beyond
+  this crest" yet.
+- **Must 2, the angle: in.**
+  - The arc and its label are gone. The newest crest at the apex now stands alone, with nothing
+    beside it to read as a count or as a second pencil crest.
+  - The caption's head reads "Wake, in plan, at 19°28′" in 600 ink, still one line at 1024.
+  - The geometry is unchanged: apex (708.9, 794.2), arm at 19.471°, stroke pitch 3.6 px at least
+    on desktop and 2.65 on the phone.
+- **Could 5, counts at 500: in.** The arm now reads as a scale, not a run of headings.
+- **New should:**
+  - **The problem:** "9 merged, from 13 Oct" is all graphite (rgb 85, 92, 97), so the oldest
+    week's count is the one count not in ink (rgb 17, 28, 34).
+  - **The fix:** split it into two spans. "9 merged" goes in `--foreground` like every other
+    count, and ", from 13 Oct" in `--muted` like the fold's words. The box doesn't move.
+  - **Why it doesn't block:** it's a hierarchy slip, not a misreading.
+- **U16, the stop rule's caption read: passes.**
+  - **1440 × 900:** the caption says what a crest and a stroke are. Every crest carries its date
+    and its count, the no-merge week reads "none merged" on its dashed crest, and no mark in the
+    wedge is anything but a week or a sprint.
+  - **390 × 664:** unchanged from fb1a4d4. "A crest a week, / a stroke a merge." sits over three
+    arcs and the ticks, and the strokes are distinct at 3×.
+- **Against production:** better at all four windows, as before.
+  - Craft rises from 8 to 8.5 at 1440, 1366 and 1024.
+  - The scores are 8.9, 8.8 and 8.6 there, and 8.6 at 390.
+- **Not verified:** the same as below (Probe's gates, dark scheme, forced colours, the live
+  fixtures, Chrome proper).
+
+## The early read (fb1a4d4)
 
 Verdict: changes. 8.7/10. It's better than production at all four windows, and the stop rule's
 caption read passes at 1440 and 390. Two musts are geometry and lettering only, for Forge.
