@@ -209,10 +209,14 @@ export function nameFirst(page: Page) {
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     };
     const h1 = document.querySelector("main > header h1");
+    // Text a visitor meets: rendered, visible, and read aloud. The drawing is aria-hidden and stays
+    // main's first child (the 3D layer mounts on it as its next sibling), so its lettering comes
+    // before the h1 in the document but is never read before it; on screen it sits below the sky,
+    // which the box clause holds.
     const shown = (el: Element) =>
       el.getClientRects().length > 0 &&
       el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-      !el.closest("script, style, template, .sr-only");
+      !el.closest('script, style, template, .sr-only, [aria-hidden="true"]');
     const texts = [...document.querySelectorAll("main *")]
       .filter(
         (el) =>

@@ -140,7 +140,7 @@ const sameColor = (a: Rgba, b: Rgba) =>
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.1 the first screen says who and what (U1, the name comes first): the name, role, bio, contact links and at 1440 x 900 the foot's record are in the first viewport, and the name is the largest text; at every pinned window the h1's top is above [data-key-plan]'s and [data-plan]'s, and from 1024 wide it is the first text in main, nothing above it or left of it on its lines, at min(150px, 10.4vw, 16.7vh), 60 px below 1024", async ({
+test("B1.1 the first screen says who and what (U1, the name comes first): the name, role, bio, contact links and at 1440 x 900 the foot's record are in the first viewport, and the name is the largest text; at every pinned window the h1's top is above [data-key-plan]'s and [data-plan]'s, and from 1024 wide it is the first text read in main (the aria-hidden drawing aside), nothing above it or left of it on its lines, at min(150px, 10.4vw, 16.7vh), 60 px below 1024", async ({
   page,
 }) => {
   // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U1): the five revision rows left the first
@@ -226,7 +226,7 @@ test("B1.1 the first screen says who and what (U1, the name comes first): the na
     expect
       .soft(
         read.texts.filter((t) => t.beforeH1).map((t) => t.what),
-        `shown text in main before the h1 at ${where}`,
+        `shown text read aloud in main before the h1 at ${where} (the aria-hidden drawing aside)`,
       )
       .toEqual([]);
     // In the first window: no text above the h1's top, and none left of it on its lines.
