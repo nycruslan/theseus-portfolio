@@ -39,12 +39,22 @@ export function gridWindows(): Win[] {
   return out;
 }
 
-/** Iris's near misses off the grid. */
+/**
+ * Iris's near misses off the grid. Sprint 92 (Ua; Atlas, .crew/sprint/92/decisions.md): re-picked
+ * as Ua's close calls, three, since four can't read whole at 320 x 568 with a 28 px font; they were
+ * 456 x 465, 792 x 575, 1160 x 635 and 1366 x 595. The first and third pages now redirect to their
+ * grid windows; 792 x 575 and 1366 x 595 are pinned windows again (W8, sprint 92's fix round 1).
+ */
 export const NAMED: readonly Win[] = [
+  [1088, 524],
+  [1544, 510],
+  [1900, 509],
+];
+
+/** The names retired in sprint 92 and pinned by no check: each address still lands (T1). */
+export const RETIRED_NAMED: readonly Win[] = [
   [456, 465],
-  [792, 575],
   [1160, 635],
-  [1366, 595],
 ];
 
 /** The grid's four corners. */
@@ -102,8 +112,9 @@ export function seeded(
 
 // ---------------------------------------------------------------------------------------------
 // PINS: every window of `/` at which a kept check asserts the title block's contact links inside
-// the viewport (B1.1, W1 to W17, P3, P8, B4.22, H9 to H11, as each reads them), plus 320 × 568,
-// which W8 reports and doesn't assert. Read from each check's body on 10 Nov (sprint 63):
+// the viewport (B1.1, W1 to W17, P3, P8, B4.22, H9 to H11, as each reads them). Read from each
+// check's body on 10 Nov (sprint 63); since sprint 92 (Ua, .crew/sprint/91/first-contract.md, U3)
+// W8 asserts 320 × 568 too, so the gap is gone and every pinned window is held:
 //
 // - B1.1 (sheet.spec.ts): 1440 × 900 and 390 × 844, firstScreen's items, the links among them.
 // - W1 (window.spec.ts): WINDOWS, its eight, the same items.
@@ -111,7 +122,12 @@ export function seeded(
 // - W3, W4, W6, W7 read the drawing, the model, CLS and LCP, axe: no contact-links clause.
 // - W5: "at 700 the first window holds items 1 to 4", resized from 1440 × 900 to 1440 × 700.
 // - W8 (phone-window.spec.ts): PARTICULARS_HELD and FACTS_HELD's six and 390 × 844, inside less
-//   8 px; 320 × 568 is REPORTED_ONLY (Atlas's ruling, sprint 44).
+//   8 px, and 320 × 568 (reported only from sprint 44 to 91, asserted from sprint 92); since
+//   sprint 92 its U3 sweep holds the contact links at 1920 × 1080, 1366 × 595, 792 × 575 and
+//   768 × 1024 too (the PINNED windows no other check claims).
+// - G10 (particulars.spec.ts, in P3's default pass): its CORNER windows, the key plan and the
+//   contact links wholly inside; 1280 × 720, 1100 × 900 and 1024 × 1000 are the ones no other
+//   check claims (sprint 92's fix round 1).
 // - W9 to W12 read the narrow drawing, the control, CLS and the copper dot: none.
 // - W13 (tablet-window.spec.ts): 1024 × 640, 1024 × 768, 1180 × 740.
 // - W14: KEY_WINDOWS' 1280 × 680, 1366 × 625, 1024 × 768 (its widths sweep reads only the key).
@@ -185,6 +201,10 @@ export const CHECKS: readonly Check[] = [
       [360, 560],
       [390, 844],
       [320, 568],
+      [1920, 1080],
+      [1366, 595],
+      [792, 575],
+      [768, 1024],
     ],
   },
   {
@@ -220,6 +240,18 @@ export const CHECKS: readonly Check[] = [
     ],
   },
   {
+    code: "G10",
+    spec: "particulars.spec.ts",
+    // The unique text on the line of P3's default pass, where G10 runs.
+    title: "(the default server's pass; G10 and G11)",
+    sprint: 88,
+    windows: [
+      [1280, 720],
+      [1100, 900],
+      [1024, 1000],
+    ],
+  },
+  {
     code: "P8",
     spec: "plain-words.spec.ts",
     title: "P8 the key in the first screen",
@@ -246,8 +278,8 @@ export const CHECKS: readonly Check[] = [
   },
 ];
 
-/** The window the crew owns as its gap: reported by W8, asserted by none. */
-export const GAP: Win = [320, 568];
+/** 320 × 568, the narrowest pinned window: the crew's gap until sprint 92, held since (U3). */
+export const PIN_320: Win = [320, 568];
 
 /** PINS: each window once, with the codes of the checks that claim it, in CHECKS's order. */
 export const PINS: ReadonlyMap<string, { win: Win; codes: string[] }> = (() => {
@@ -278,11 +310,13 @@ export function lineOf(check: Check) {
 // ---------------------------------------------------------------------------------------------
 // The freeboard and the answer's kind.
 
-export type Kind = "gap" | "held" | "near" | "under" | "afloat";
+export type Kind = "held" | "near" | "under" | "afloat";
 
-/** The answer's kind, the first that applies, from the unrounded freeboard. */
+/**
+ * The answer's kind, the first that applies, from the unrounded freeboard. Sprint 92 (U3): a pinned
+ * window is held, the crew's gap retired with W8's 320 × 568 asserted.
+ */
 export function kindOf(win: Win, freeboard: number): Kind {
-  if (isPinned(win) && freeboard < 0) return "gap";
   if (isPinned(win)) return "held";
   if (freeboard >= 0 && freeboard < 1) return "near";
   if (freeboard < 0) return "under";

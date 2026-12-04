@@ -1,8 +1,6 @@
 import {
-  GAP,
   HELD_WINDOWS,
   type Kind,
-  keyOf,
   kindOf,
   type Rule,
   rulesAt,
@@ -38,7 +36,7 @@ export function trialAt(win: Win): Trial | undefined {
 
 /**
  * The trial at a window the sweep must hold: a stale sweep fails the build, naming its command.
- * Every pinned window is built ahead through this, so the gap's check holds for the controller too.
+ * Every pinned window is built ahead through this, so the held check holds for the controller too.
  */
 export function sweptTrial(win: Win): Trial {
   checkSweep();
@@ -47,25 +45,23 @@ export function sweptTrial(win: Win): Trial {
     throw new Error(
       `lib/trials-sweep.json (taken on ${SWEEP_META.commit} in Chromium ${SWEEP_META.chromium}) has no reading at ${sizeOf(win)}: rewrite it with \`pnpm build && node .crew/sprint/63/trials-sweep.mjs\``,
     );
-  // The gap's words are 320 × 568's own (Atlas's sprint 44 ruling): if another pinned window ever
-  // sinks, fail the build rather than print them under it (words.md, 3).
-  if (trial.kind === "gap" && keyOf(win) !== keyOf(GAP))
+  // Every pinned window holds its links since sprint 92, 320 × 568 among them (.crew/sprint/91/
+  // first-contract.md, U3): if one ever sinks, fail the build rather than call it held.
+  if (trial.kind === "held" && trial.freeboard < 0)
     throw new Error(
-      `${sizeOf(win)} is pinned and sinks: the crew's own gap is only ${sizeOf(GAP)}`,
+      `${sizeOf(win)} is pinned and sinks: every pinned window must hold its links`,
     );
   return trial;
 }
 
 export const VERDICT: Record<Kind, string> = {
-  gap: "The crew's own gap",
   held: "Held by the crew's checks",
   near: "A near miss",
   under: "Sunk",
   afloat: "Afloat",
 };
 
-const sinks = ({ kind }: Pick<Trial, "kind">) =>
-  kind === "gap" || kind === "under";
+const sinks = ({ kind }: Pick<Trial, "kind">) => kind === "under";
 
 /** `{f}`: the freeboard's size to one decimal. */
 export const depthOf = ({ freeboard }: Pick<Trial, "freeboard">) =>
@@ -90,21 +86,9 @@ const NUMBER_WORDS = [
 ];
 
 /** The answer's words around its depth, `{f} px`, which the page sets unbroken (words.md, 3). */
-export function answerOf(trial: Trial): {
-  before: string;
-  after: string;
-  /** The gap's own "8 px", unbroken too. */
-  margin?: { before: string; after: string };
-} {
+export function answerOf(trial: Trial): { before: string; after: string } {
   const n = trial.rules.length;
   switch (trial.kind) {
-    case "gap":
-      return {
-        before: "The contact links end ",
-        after:
-          " under the waterline, and the crew knew. When it fitted phones in sprint 44, this window was outside the set, and Atlas, the crew's lead, ruled that its check would report where the links land here rather than hold them. Every phone window the crew checks keeps them at least ",
-        margin: { before: "8 px", after: " clear." },
-      };
     case "held":
       return {
         before: "The contact links stand ",

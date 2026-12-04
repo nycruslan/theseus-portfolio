@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { GAP, keyOf, PIN_WINDOWS } from "../lib/trials";
+import { keyOf, PIN_WINDOWS } from "../lib/trials";
 import { contextOf, setDefaultFont } from "./reader-font";
 
 // Sprint 78 (.crew/sprint/78/contract.md, T38): the trials chart's labels read whole. Probe's sweep
@@ -26,13 +26,19 @@ import { contextOf, setDefaultFont } from "./reader-font";
 // the crew's windows fewer than it fitted. T39 doesn't know where the label goes (beside its dot, or
 // away with a leader): it reads every dot, pad, text and the ring from the page. A dot is its 5 px
 // ink, a disc about its point; a disc is covered where it reaches more than half a pixel into a box.
+//
+// Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U3): 320 x 568 holds its contact links, so the
+// crew's gap and its label ("−6.2", .trials-gap) leave the chart, and GAP_TEXT retires with them.
+// T38a and T39b keep their reads on the chart's remaining number labels, each sounding's
+// (.trials-sounding-number): it reads whole against the other soundings' marks, the axes and the
+// crew's dots, and stays beside its own dot. T39a reads every dot against what's left that can
+// cover it, and that no .trials-gap is drawn. The soundings are three since the same sprint (Ua's
+// close calls, 1088 x 524, 1544 x 510 and 1900 x 509), so 12 marks.
 
 /** Overlap, or a box past the window's edge, under this is a subpixel touch, not a cover. */
 const TOL = 0.5;
 /** T38b's least clearance between two labels on one axis. */
 const CLEAR = 2;
-
-const GAP_TEXT = "−6.2";
 
 type Box = { left: number; top: number; right: number; bottom: number };
 
@@ -53,22 +59,28 @@ async function openAt(
   return { context, page };
 }
 
-type GapRead = {
+type NumbersRead = {
   root: string;
-  gap: string | null;
+  /** Anything of the retired gap label still drawn (.trials-gap). */
+  gapLabels: number;
   soundings: number;
   /** The marks found on each sounding, so a missing one can't pass. */
   marks: number;
   axis: number;
-  /** What covers the gap's label, and the gap's pad a sounding's number: which, and by how much. */
+  /** What covers a sounding's number: another sounding's mark or an axis label, and by how much. */
   hits: string[];
-  /** The crew's pins, and those whose dot meets the label's box outside the gap's pad. */
+  /** The crew's pins, and those whose dot is drawn over a number past that sounding's pad. */
   pins: number;
   dots: string[];
+  /** Each sounding's number from its own dot's edge, in px (0 when it reaches it). */
+  beside: Record<string, number>;
 };
 
-/** The gap's label and pad against every sounding's marks and the chart's other labels. */
-function readGap(page: Page): Promise<GapRead> {
+/**
+ * Each sounding's number against the other soundings' marks, the axes' labels and the crew's dots,
+ * and how far it sits from its own dot.
+ */
+function readNumbers(page: Page): Promise<NumbersRead> {
   return page.evaluate((tol) => {
     const boxOf = (el: Element): Box => {
       const r = el.getBoundingClientRect();
@@ -80,39 +92,45 @@ function readGap(page: Page): Promise<GapRead> {
       return x > tol && y > tol ? `${x.toFixed(1)} x ${y.toFixed(1)} px` : null;
     };
     const chart = document.querySelector("main svg[data-chart]");
-    const text = chart?.querySelector(".trials-gap text");
-    const pad = chart?.querySelector(".trials-gap rect");
     const hits: string[] = [];
     const dots: string[] = [];
+    const beside: Record<string, number> = {};
     let marks = 0;
     const pins = [...(chart?.querySelectorAll("circle[data-pin]") ?? [])];
     const soundings = [...(chart?.querySelectorAll("a[data-sounding]") ?? [])];
-    if (text && pad) {
+    const axis = [...(chart?.querySelectorAll(".trials-axis text") ?? [])];
+    const PARTS = ["pad", "ring", "dot", "number"];
+    for (const sounding of soundings)
+      for (const part of PARTS)
+        if (sounding.querySelector(`.trials-sounding-${part}`)) marks += 1;
+    for (const sounding of soundings) {
+      const name = sounding.getAttribute("data-sounding") ?? "";
+      const text = sounding.querySelector(".trials-sounding-number");
+      const pad = sounding.querySelector(".trials-sounding-pad");
+      const own = sounding.querySelector(".trials-sounding-dot");
+      if (!text || !pad || !own) continue;
       const label = boxOf(text);
       const film = boxOf(pad);
-      for (const sounding of soundings) {
-        const name = sounding.getAttribute("data-sounding");
-        for (const part of ["pad", "ring", "dot", "number"]) {
-          const el = sounding.querySelector(`.trials-sounding-${part}`);
-          if (!el) continue;
-          marks += 1;
-          const on = cover(label, boxOf(el));
-          if (on) hits.push(`${name}'s ${part} over the gap's label by ${on}`);
+      for (const other of soundings) {
+        if (other === sounding) continue;
+        for (const part of PARTS) {
+          const el = other.querySelector(`.trials-sounding-${part}`);
+          const on = el && cover(label, boxOf(el));
+          if (on)
+            hits.push(
+              `${other.getAttribute("data-sounding")}'s ${part} over ${name}'s number by ${on}`,
+            );
         }
-        const number = sounding.querySelector(".trials-sounding-number");
-        const on = number && cover(boxOf(number), film);
-        if (on) hits.push(`${name}'s number under the gap's pad by ${on}`);
       }
-      for (const other of chart?.querySelectorAll(".trials-axis text") ?? []) {
+      for (const other of axis) {
         const on = cover(label, boxOf(other));
         if (on)
           hits.push(
-            `the axis's "${other.textContent?.trim()}" on the gap's label by ${on}`,
+            `the axis's "${other.textContent?.trim()}" on ${name}'s number by ${on}`,
           );
       }
-      // The gap's pad, drawn after the plot, hides what of a dot it covers: a dot is drawn over
-      // the label where the part of it on the label's box reaches past the pad. At 16 px the pad
-      // holds the label's box, so a dot half under the pad's edge shows only beside the label.
+      // A sounding's pad, drawn after the plot, hides what of a dot it covers: a dot is drawn over
+      // the number where the part of it on the number's box reaches past the pad.
       for (const pin of pins) {
         const ctm = (pin as SVGGraphicsElement).getScreenCTM();
         if (!ctm) continue;
@@ -126,14 +144,13 @@ function readGap(page: Page): Promise<GapRead> {
           right: at.x + 2.5,
           bottom: at.y + 2.5,
         };
+        if (!cover(label, dot)) continue;
         const on = {
           left: Math.max(label.left, dot.left),
           top: Math.max(label.top, dot.top),
           right: Math.min(label.right, dot.right),
           bottom: Math.min(label.bottom, dot.bottom),
         };
-        if (!cover(label, dot)) continue;
-        // How far the part on the label reaches past the pad, on its widest side.
         const past = Math.max(
           Math.min(on.right, film.left) - on.left,
           on.right - Math.max(on.left, film.right),
@@ -142,19 +159,33 @@ function readGap(page: Page): Promise<GapRead> {
         );
         if (past > tol)
           dots.push(
-            `${pin.getAttribute("data-windows")}'s dot on the gap's label by ${cover(label, dot)}, ${past.toFixed(1)} px of it past the pad`,
+            `${pin.getAttribute("data-windows")}'s dot on ${name}'s number by ${cover(label, dot)}, ${past.toFixed(1)} px of it past the pad`,
           );
       }
+      // Its own dot's disc (the box of the drawn circle), to the number's box.
+      const d = boxOf(own);
+      const cx = (d.left + d.right) / 2;
+      const cy = (d.top + d.bottom) / 2;
+      const r = (d.right - d.left) / 2;
+      beside[name] = Number(
+        (
+          Math.hypot(
+            Math.max(label.left - cx, 0, cx - label.right),
+            Math.max(label.top - cy, 0, cy - label.bottom),
+          ) - r
+        ).toFixed(1),
+      );
     }
     return {
       root: getComputedStyle(document.documentElement).fontSize,
-      gap: text?.textContent?.trim() ?? null,
+      gapLabels: chart?.querySelectorAll(".trials-gap").length ?? 0,
       soundings: soundings.length,
       marks,
-      axis: chart?.querySelectorAll(".trials-axis text").length ?? 0,
+      axis: axis.length,
       hits,
       pins: pins.length,
       dots,
+      beside,
     };
   }, TOL);
 }
@@ -191,7 +222,7 @@ const T38A_PLAN = [
 });
 
 const T38A =
-  "T38a the gap's label reads whole: on /trials and /trials/320x568, from 1024 to 1440 wide in 16 px steps at 768 tall, with a 16 and a 20 px default font, the gap's label (\"−6.2\", .trials-gap text) intersects no sounding's pad, ring, dot or number box and no axis label, and no sounding's number box intersects the gap's pad; and on /trials at 320, 390 and every 16 px from 1024 to 2560 wide, with a 16, 20, 24 and 28 px default font, no crew pin's dot is drawn over the gap's label: what of a dot's box lies on the label's box, the gap's pad covers whole";
+  "T38a the chart's number labels read whole: on /trials and /trials/320x568, from 1024 to 1440 wide in 16 px steps at 768 tall, with a 16 and a 20 px default font, each sounding's number (.trials-sounding-number) intersects no other sounding's pad, ring, dot or number box and no axis label; and on /trials at 320, 390 and every 16 px from 1024 to 2560 wide, with a 16, 20, 24 and 28 px default font, no crew pin's dot is drawn over a sounding's number: what of a dot's box lies on the number's box, its sounding's pad covers whole (the gap's label, the old target, retired with the gap in sprint 92)";
 
 test(T38A, async ({ browser }) => {
   test.setTimeout(120_000);
@@ -204,14 +235,14 @@ test(T38A, async ({ browser }) => {
       for (const width of widths) {
         await page.setViewportSize({ width, height: T38A_HEIGHT });
         const where = `${route} at ${width} x ${T38A_HEIGHT}, ${size} px default font`;
-        const read = await readGap(page);
+        const read = await readNumbers(page);
         // The setting took, and every mark is there to read.
         expect(read.root, `the root's font, ${where}`).toBe(`${size}px`);
-        expect(read.gap, `the gap's label, ${where}`).toBe(GAP_TEXT);
+        expect(read.gapLabels, `the retired gap label, ${where}`).toBe(0);
         expect(
           [read.soundings, read.marks, read.axis],
           `soundings, their marks and the axis labels, ${where}`,
-        ).toEqual([4, 16, 8]);
+        ).toEqual([3, 12, 8]);
         if (marksAt(width))
           expect.soft(read.hits, `covers, ${where}`).toEqual([]);
         if (pins) {
@@ -339,259 +370,178 @@ const T39_WINDOWS = [
 const T39_SIZES = [16, 20, 24, 28] as const;
 /** Every crew window the chart marks, from the list it reads: a dot each, H10's run one bar. */
 const CREW_WINDOWS = PIN_WINDOWS.map(keyOf).toSorted();
-/** The gap's window, 320 x 568, whose dot the label stays tied to. */
-const GAP_WINDOWS = keyOf(GAP);
-/** T39b: a label beside its dot comes within this of the dot's edge; a leader, within REACH. */
+/** T39b: a label beside its dot comes within this of the dot's edge. */
 const BESIDE = 8;
-const REACH = 3;
 
 type SeatRead = {
-  /** The marks read, so a missing one can't pass: the windows the pins mark, the dots, the gap's
-   * pad, the ring's film radius. */
+  /** The marks read, so a missing one can't pass: the windows the pins mark, the dots, the ring's
+   * film radius. */
   marked: string[];
   pins: number;
-  pad: boolean;
   film: number;
   /** T39a: the ring's mask over the dots' copy, its reach and its hole (half their strokes). */
   mask: { reach: number; hole: number };
   /** T39a: each dot something covers, by what and how far. */
   covered: string[];
-  /** T39b: each dot the label's text meets. */
-  onText: string[];
-  /** T39b: how far the label is from its dot, and its leader, and whether either ties them. */
-  tie: { beside: number | null; leader: string | null; tied: boolean };
 };
 
-/**
- * Every crew pin's dot against what can hide it, and the gap's label against its own dot. The
- * label's box is its text's and its pad's together (the pad is `.trials-gap rect`, a leader aside);
- * a leader is every shown `.trials-gap-leader` in the chart, their boxes together.
- */
+/** Every crew pin's dot against what can hide it: each sounding's pad and number, and the ring. */
 function readSeat(page: Page): Promise<SeatRead> {
-  return page.evaluate(
-    ([tol, gapWindows, beside, reach]) => {
-      const boxOf = (el: Element): Box => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-      };
-      const union = (boxes: Box[]): Box | null =>
-        boxes.length === 0
-          ? null
-          : {
-              left: Math.min(...boxes.map((b) => b.left)),
-              top: Math.min(...boxes.map((b) => b.top)),
-              right: Math.max(...boxes.map((b) => b.right)),
-              bottom: Math.max(...boxes.map((b) => b.bottom)),
-            };
-      /** From a point to a box, 0 inside it. */
-      const toBox = (x: number, y: number, b: Box) =>
-        Math.hypot(
-          Math.max(b.left - x, 0, x - b.right),
-          Math.max(b.top - y, 0, y - b.bottom),
-        );
-      const between = (a: Box, b: Box) =>
-        Math.hypot(
-          Math.max(b.left - a.right, 0, a.left - b.right),
-          Math.max(b.top - a.bottom, 0, a.top - b.bottom),
-        );
-      const pointOf = (el: Element) => {
-        const ctm = (el as SVGGraphicsElement).getScreenCTM();
-        return ctm
-          ? new DOMPoint(
-              Number(el.getAttribute("cx")),
-              Number(el.getAttribute("cy")),
-            ).matrixTransform(ctm)
-          : null;
-      };
-      /** A non-scaling round stroke's width, the painted dot's or ring's diameter. */
-      const strokeOf = (el: Element | null | undefined) =>
-        el ? Number.parseFloat(getComputedStyle(el).strokeWidth) || 0 : 0;
+  return page.evaluate((tol) => {
+    const boxOf = (el: Element): Box => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    /** From a point to a box, 0 inside it. */
+    const toBox = (x: number, y: number, b: Box) =>
+      Math.hypot(
+        Math.max(b.left - x, 0, x - b.right),
+        Math.max(b.top - y, 0, y - b.bottom),
+      );
+    const pointOf = (el: Element) => {
+      const ctm = (el as SVGGraphicsElement).getScreenCTM();
+      return ctm
+        ? new DOMPoint(
+            Number(el.getAttribute("cx")),
+            Number(el.getAttribute("cy")),
+          ).matrixTransform(ctm)
+        : null;
+    };
+    /** A non-scaling round stroke's width, the painted dot's or ring's diameter. */
+    const strokeOf = (el: Element | null | undefined) =>
+      el ? Number.parseFloat(getComputedStyle(el).strokeWidth) || 0 : 0;
 
-      const chart = document.querySelector("main svg[data-chart]");
-      const text = chart?.querySelector(".trials-gap text");
-      const pad = chart?.querySelector(
-        ".trials-gap rect:not(.trials-gap-leader)",
-      );
-      const ring = chart?.querySelector("circle[data-ring]");
-      const ringAt = ring ? pointOf(ring) : null;
-      const ringOn = `${ring?.getAttribute("cx")}x${ring?.getAttribute("cy")}`;
-      const filmEl = chart?.querySelector(".trials-ring-film");
-      const film = strokeOf(filmEl) / 2;
-      // A copy of the dots drawn above the ring's film (Iris's seat, .crew/sprint/79/seat.md, 4):
-      // a shown `use` after the film in paint order, of the dot or a group holding it, in the dot's
-      // own ink and at least its width. Such a dot is hidden only where the ring's hole, the mask
-      // that keeps the copy off the ring's centre, reaches it (decisions.md, 5), or where the film
-      // covers it past the mask's reach, outside which the copy isn't drawn (Lens, sprint 79's
-      // retro).
-      const copies = [...(chart?.querySelectorAll("use") ?? [])].filter(
-        (use) =>
-          filmEl &&
-          filmEl.compareDocumentPosition(use) &
-            Node.DOCUMENT_POSITION_FOLLOWING &&
-          use.checkVisibility({
-            opacityProperty: true,
-            visibilityProperty: true,
-          }),
-      );
-      const copyOf = (pin: Element) =>
-        copies.find((use) => {
-          const id = use.getAttribute("href")?.replace(/^#/, "");
-          const of = id ? document.getElementById(id) : null;
-          return (
-            of?.contains(pin) &&
-            getComputedStyle(use).stroke === getComputedStyle(pin).stroke &&
-            strokeOf(use) >= strokeOf(pin)
+    const chart = document.querySelector("main svg[data-chart]");
+    const ring = chart?.querySelector("circle[data-ring]");
+    const ringAt = ring ? pointOf(ring) : null;
+    const ringOn = `${ring?.getAttribute("cx")}x${ring?.getAttribute("cy")}`;
+    const filmEl = chart?.querySelector(".trials-ring-film");
+    const film = strokeOf(filmEl) / 2;
+    // A copy of the dots drawn above the ring's film (Iris's seat, .crew/sprint/79/seat.md, 4):
+    // a shown `use` after the film in paint order, of the dot or a group holding it, in the dot's
+    // own ink and at least its width. Such a dot is hidden only where the ring's hole, the mask
+    // that keeps the copy off the ring's centre, reaches it (decisions.md, 5), or where the film
+    // covers it past the mask's reach, outside which the copy isn't drawn (Lens, sprint 79's
+    // retro).
+    const copies = [...(chart?.querySelectorAll("use") ?? [])].filter(
+      (use) =>
+        filmEl &&
+        filmEl.compareDocumentPosition(use) &
+          Node.DOCUMENT_POSITION_FOLLOWING &&
+        use.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        }),
+    );
+    const copyOf = (pin: Element) =>
+      copies.find((use) => {
+        const id = use.getAttribute("href")?.replace(/^#/, "");
+        const of = id ? document.getElementById(id) : null;
+        return (
+          of?.contains(pin) &&
+          getComputedStyle(use).stroke === getComputedStyle(pin).stroke &&
+          strokeOf(use) >= strokeOf(pin)
+        );
+      });
+    // The mask a copy is drawn under, read by its luminance, not its class (Lens on sprint 79):
+    // its white parts are the reach the copy shows within, its black the hole it hides, each a
+    // disc about the ring, half its stroke. A copy under no mask shows everywhere, a mask with no
+    // white nowhere. The lookup starts at the copy itself, so a mask set on the `use` counts as
+    // one on a group around it (Lens's nit, .crew/sprint/80/retro.json).
+    const WHITE = "rgb(255, 255, 255)";
+    const BLACK = "rgb(0, 0, 0)";
+    const maskOf = (use: Element) => {
+      let reach = Number.POSITIVE_INFINITY;
+      let hole = 0;
+      for (let up: Element | null = use; up; up = up.parentElement) {
+        const ref = (
+          up.getAttribute("mask") ?? getComputedStyle(up).maskImage
+        ).match(/url\(["']?#([^"')]+)["']?\)/);
+        const mask = ref?.[1] ? document.getElementById(ref[1]) : null;
+        if (!mask) continue;
+        const parts = [...mask.querySelectorAll("*")];
+        const widest = (ink: string) =>
+          Math.max(
+            0,
+            ...parts
+              .filter((el) => getComputedStyle(el).stroke === ink)
+              .map((el) => strokeOf(el) / 2),
           );
-        });
-      // The mask a copy is drawn under, read by its luminance, not its class (Lens on sprint 79):
-      // its white parts are the reach the copy shows within, its black the hole it hides, each a
-      // disc about the ring, half its stroke. A copy under no mask shows everywhere, a mask with no
-      // white nowhere. The lookup starts at the copy itself, so a mask set on the `use` counts as
-      // one on a group around it (Lens's nit, .crew/sprint/80/retro.json).
-      const WHITE = "rgb(255, 255, 255)";
-      const BLACK = "rgb(0, 0, 0)";
-      const maskOf = (use: Element) => {
-        let reach = Number.POSITIVE_INFINITY;
-        let hole = 0;
-        for (let up: Element | null = use; up; up = up.parentElement) {
-          const ref = (
-            up.getAttribute("mask") ?? getComputedStyle(up).maskImage
-          ).match(/url\(["']?#([^"')]+)["']?\)/);
-          const mask = ref?.[1] ? document.getElementById(ref[1]) : null;
-          if (!mask) continue;
-          const parts = [...mask.querySelectorAll("*")];
-          const widest = (ink: string) =>
-            Math.max(
-              0,
-              ...parts
-                .filter((el) => getComputedStyle(el).stroke === ink)
-                .map((el) => strokeOf(el) / 2),
-            );
-          reach = Math.min(reach, widest(WHITE));
-          hole = Math.max(hole, widest(BLACK));
-        }
-        return { reach, hole };
-      };
-      const firstCopy = copies[0];
-      const masked = firstCopy ? maskOf(firstCopy) : { reach: 0, hole: 0 };
-      // What can hide a dot: the gap's pad and text, and each sounding's pad and number.
-      const covers: { what: string; box: Box }[] = [];
-      if (pad) covers.push({ what: "the gap's pad", box: boxOf(pad) });
-      if (text) covers.push({ what: "the gap's text", box: boxOf(text) });
-      for (const sounding of chart?.querySelectorAll("a[data-sounding]") ?? [])
-        for (const part of ["pad", "number"]) {
-          const el = sounding.querySelector(`.trials-sounding-${part}`);
-          if (el)
-            covers.push({
-              what: `${sounding.getAttribute("data-sounding")}'s ${part}`,
-              box: boxOf(el),
-            });
-        }
+        reach = Math.min(reach, widest(WHITE));
+        hole = Math.max(hole, widest(BLACK));
+      }
+      return { reach, hole };
+    };
+    const firstCopy = copies[0];
+    const masked = firstCopy ? maskOf(firstCopy) : { reach: 0, hole: 0 };
+    // What can hide a dot: each sounding's pad and number.
+    const covers: { what: string; box: Box }[] = [];
+    for (const sounding of chart?.querySelectorAll("a[data-sounding]") ?? [])
+      for (const part of ["pad", "number"]) {
+        const el = sounding.querySelector(`.trials-sounding-${part}`);
+        if (el)
+          covers.push({
+            what: `${sounding.getAttribute("data-sounding")}'s ${part}`,
+            box: boxOf(el),
+          });
+      }
 
-      const pins = [...(chart?.querySelectorAll("circle[data-pin]") ?? [])];
-      const covered: string[] = [];
-      const onText: string[] = [];
-      let gapDot: { x: number; y: number; r: number } | null = null;
-      for (const pin of pins) {
-        const name = pin.getAttribute("data-windows") ?? "";
-        const at = pointOf(pin);
-        const r = strokeOf(pin) / 2;
-        if (!at || r === 0) {
-          covered.push(`${name}'s dot has no point or no ink`);
-          continue;
-        }
-        if (name === gapWindows) gapDot = { x: at.x, y: at.y, r };
-        // How far the dot's disc reaches into a box: its radius less its centre's distance.
-        for (const { what, box } of covers) {
-          const into = r - toBox(at.x, at.y, box);
+    const pins = [...(chart?.querySelectorAll("circle[data-pin]") ?? [])];
+    const covered: string[] = [];
+    for (const pin of pins) {
+      const name = pin.getAttribute("data-windows") ?? "";
+      const at = pointOf(pin);
+      const r = strokeOf(pin) / 2;
+      if (!at || r === 0) {
+        covered.push(`${name}'s dot has no point or no ink`);
+        continue;
+      }
+      // How far the dot's disc reaches into a box: its radius less its centre's distance.
+      for (const { what, box } of covers) {
+        const into = r - toBox(at.x, at.y, box);
+        if (into > tol)
+          covered.push(`${name}'s dot under ${what} by ${into.toFixed(1)} px`);
+      }
+      const on = `${pin.getAttribute("cx")}x${pin.getAttribute("cy")}`;
+      if (ringAt && on !== ringOn) {
+        const copy = copyOf(pin);
+        const d = Math.hypot(at.x - ringAt.x, at.y - ringAt.y);
+        const ring = `(the ring at ${ringOn})`;
+        if (!copy) {
+          const into = r + film - d;
           if (into > tol)
             covered.push(
-              `${name}'s dot under ${what} by ${into.toFixed(1)} px`,
+              `${name}'s dot under the ring's film ${ring} by ${into.toFixed(1)} px`,
             );
-        }
-        const on = `${pin.getAttribute("cx")}x${pin.getAttribute("cy")}`;
-        if (ringAt && on !== ringOn) {
-          const copy = copyOf(pin);
-          const d = Math.hypot(at.x - ringAt.x, at.y - ringAt.y);
-          const ring = `(the ring at ${ringOn})`;
-          if (!copy) {
-            const into = r + film - d;
-            if (into > tol)
-              covered.push(
-                `${name}'s dot under the ring's film ${ring} by ${into.toFixed(1)} px`,
-              );
-          } else {
-            // The copy hides where the mask's hole reaches the dot, and shows the dot under the
-            // film only within the mask's reach: along the line to the ring, the dot runs from
-            // d − r to d + r, the film to `film`, the reach to `reach`.
-            const { reach: shows, hole: hides } = maskOf(copy);
-            const inHole = hides + r - d;
-            if (inHole > tol)
-              covered.push(
-                `${name}'s dot under the ring's hole ${ring} by ${inHole.toFixed(1)} px`,
-              );
-            const beyond = Math.min(d + r, film) - Math.max(d - r, shows);
-            if (beyond > tol)
-              covered.push(
-                `${name}'s dot under the ring's film past the mask's reach (${shows.toFixed(1)} px) ${ring} by ${beyond.toFixed(1)} px`,
-              );
-          }
-        }
-        if (text) {
-          const into = r - toBox(at.x, at.y, boxOf(text));
-          if (into > tol)
-            onText.push(
-              `${name}'s dot on the gap's label by ${into.toFixed(1)} px`,
+        } else {
+          // The copy hides where the mask's hole reaches the dot, and shows the dot under the
+          // film only within the mask's reach: along the line to the ring, the dot runs from
+          // d − r to d + r, the film to `film`, the reach to `reach`.
+          const { reach: shows, hole: hides } = maskOf(copy);
+          const inHole = hides + r - d;
+          if (inHole > tol)
+            covered.push(
+              `${name}'s dot under the ring's hole ${ring} by ${inHole.toFixed(1)} px`,
+            );
+          const beyond = Math.min(d + r, film) - Math.max(d - r, shows);
+          if (beyond > tol)
+            covered.push(
+              `${name}'s dot under the ring's film past the mask's reach (${shows.toFixed(1)} px) ${ring} by ${beyond.toFixed(1)} px`,
             );
         }
       }
+    }
 
-      // The tie: the label's box beside the dot's edge, or a shown leader reaching both.
-      const label = union([text, pad].flatMap((el) => (el ? [boxOf(el)] : [])));
-      const leader = union(
-        [...(chart?.querySelectorAll(".trials-gap-leader") ?? [])]
-          .filter((el) =>
-            el.checkVisibility({
-              opacityProperty: true,
-              visibilityProperty: true,
-            }),
-          )
-          .map(boxOf),
-      );
-      let tie: SeatRead["tie"] = { beside: null, leader: null, tied: false };
-      if (gapDot && label) {
-        const apart = toBox(gapDot.x, gapDot.y, label) - gapDot.r;
-        const toDot = leader && toBox(gapDot.x, gapDot.y, leader) - gapDot.r;
-        const toLabel = leader && between(leader, label);
-        const joins =
-          toDot !== null &&
-          toLabel !== null &&
-          toDot <= reach &&
-          toLabel <= reach;
-        tie = {
-          beside: Number(apart.toFixed(1)),
-          leader:
-            toDot === null || toLabel === null
-              ? null
-              : `${toDot.toFixed(1)} px from the dot's edge, ${toLabel.toFixed(1)} px from the label`,
-          tied: apart <= beside || joins,
-        };
-      }
-      return {
-        marked: [...(chart?.querySelectorAll("[data-pin]") ?? [])]
-          .flatMap((el) => el.getAttribute("data-windows")?.split(" ") ?? [])
-          .toSorted(),
-        pins: pins.length,
-        pad: Boolean(pad),
-        film,
-        mask: masked,
-        covered,
-        onText,
-        tie,
-      };
-    },
-    [TOL, GAP_WINDOWS, BESIDE, REACH] as const,
-  );
+    return {
+      marked: [...(chart?.querySelectorAll("[data-pin]") ?? [])]
+        .flatMap((el) => el.getAttribute("data-windows")?.split(" ") ?? [])
+        .toSorted(),
+      pins: pins.length,
+      film,
+      mask: masked,
+      covered,
+    };
+  }, TOL);
 }
 
 /** Each route and font in a context of its own, resized through T39's windows; `check` reads each. */
@@ -619,20 +569,20 @@ async function sweepT39(
 }
 
 const T39A =
-  "T39a every crew pin shows: on /trials and /trials/320x568, at 320 x 568, 390 x 844, 1024 x 768, 1280 x 800 and 1440 x 900 and from 1024 to 1440 wide in 16 px steps at 768 tall, with a 16, 20, 24 and 28 px default font, every crew pin's dot (circle[data-pin], its 5 px ink) is wholly uncovered by the gap label's pad and text, every sounding's pad and number, and the ring's film where the ring isn't on that pin; a dot with a copy in its own ink drawn above the film (a shown use after .trials-ring-film) counts covered only where the copy's mask's hole (its black, half its stroke) reaches it, or where the film reaches it past the mask's reach (its white, half its stroke)";
+  "T39a every crew pin shows: on /trials and /trials/320x568, at 320 x 568, 390 x 844, 1024 x 768, 1280 x 800 and 1440 x 900 and from 1024 to 1440 wide in 16 px steps at 768 tall, with a 16, 20, 24 and 28 px default font, no .trials-gap is drawn (the gap retired in sprint 92), and every crew pin's dot (circle[data-pin], its 5 px ink) is wholly uncovered by every sounding's pad and number, and the ring's film where the ring isn't on that pin; a dot with a copy in its own ink drawn above the film (a shown use after .trials-ring-film) counts covered only where the copy's mask's hole (its black, half its stroke) reaches it, or where the film reaches it past the mask's reach (its white, half its stroke)";
 
 test(T39A, async ({ browser }) => {
   test.setTimeout(150_000);
   await sweepT39(browser, async (page, where, size) => {
-    const gap = await readGap(page);
+    const nums = await readNumbers(page);
     const seat = await readSeat(page);
     // The setting took, and every mark that could cover a dot is there to read.
-    expect(gap.root, `the root's font, ${where}`).toBe(`${size}px`);
-    expect(gap.gap, `the gap's label, ${where}`).toBe(GAP_TEXT);
+    expect(nums.root, `the root's font, ${where}`).toBe(`${size}px`);
+    expect(nums.gapLabels, `the retired gap label, ${where}`).toBe(0);
     expect(
-      [gap.soundings, gap.marks, seat.pad, seat.film > 0, seat.pins > 0],
-      `soundings, their marks, the gap's pad, the ring's film and the dots, ${where}`,
-    ).toEqual([4, 16, true, true, true]);
+      [nums.soundings, nums.marks, seat.film > 0, seat.pins > 0],
+      `soundings, their marks, the ring's film and the dots, ${where}`,
+    ).toEqual([3, 12, true, true]);
     expect(seat.marked, `the crew's windows marked, ${where}`).toEqual(
       CREW_WINDOWS,
     );
@@ -646,25 +596,28 @@ test(T39A, async ({ browser }) => {
 });
 
 const T39B =
-  "T39b the gap's label reads whole and stays with its dot: at T39a's routes, windows and fonts, \"−6.2\"'s text box (.trials-gap text) meets no sounding's pad, ring, dot or number, no crew pin's dot and no axis label, no sounding's number meets the gap's pad, and the label is tied to the 320 x 568 dot: its box (text and pad) comes within 8 px of the dot's edge, or a shown .trials-gap-leader comes within 3 px of both the dot's edge and the label's box";
+  "T39b the chart's number labels read whole and stay with their dots: at T39a's routes, windows and fonts, each sounding's number (.trials-sounding-number) meets no other sounding's pad, ring, dot or number, no crew pin's dot past its own pad and no axis label, and comes within 8 px of its own sounding's dot's edge (the gap's label, the old target, retired with the gap in sprint 92)";
 
 test(T39B, async ({ browser }) => {
   test.setTimeout(150_000);
   await sweepT39(browser, async (page, where, size) => {
-    const gap = await readGap(page);
+    const nums = await readNumbers(page);
     const seat = await readSeat(page);
-    expect(gap.root, `the root's font, ${where}`).toBe(`${size}px`);
-    expect(gap.gap, `the gap's label, ${where}`).toBe(GAP_TEXT);
+    expect(nums.root, `the root's font, ${where}`).toBe(`${size}px`);
+    expect(nums.gapLabels, `the retired gap label, ${where}`).toBe(0);
     expect(
-      [gap.soundings, gap.marks, gap.axis, seat.marked],
+      [nums.soundings, nums.marks, nums.axis, seat.marked],
       `soundings, their marks, the axis labels and the crew's windows, ${where}`,
-    ).toEqual([4, 16, 8, CREW_WINDOWS]);
+    ).toEqual([3, 12, 8, CREW_WINDOWS]);
     expect
-      .soft(gap.hits, `the label against the soundings and axes, ${where}`)
+      .soft(nums.hits, `the numbers against the soundings and axes, ${where}`)
       .toEqual([]);
-    expect.soft(seat.onText, `pins' dots on the label, ${where}`).toEqual([]);
+    expect.soft(nums.dots, `pins' dots on the numbers, ${where}`).toEqual([]);
     expect
-      .soft(seat.tie, `the label's tie to the 320 x 568 dot, ${where}`)
-      .toMatchObject({ tied: true });
+      .soft(
+        Object.entries(nums.beside).filter(([, apart]) => apart > BESIDE),
+        `numbers more than ${BESIDE} px from their own dot's edge, ${where}`,
+      )
+      .toEqual([]);
   });
 });

@@ -16,16 +16,28 @@ type Axis = (typeof GRID)[keyof typeof GRID];
 /** The window /trials shows. */
 export const HOME: Win = [1440, 900];
 
-/** Iris's near misses off the grid. */
-const NAMED: readonly Win[] = [
-  [456, 465],
-  [792, 575],
-  [1160, 635],
-  [1366, 595],
+/**
+ * The chart's close calls off the grid: since the name came first (sprint 92) they lie where the
+ * band's floor meets a short window, 505 to 530 tall from 1024 wide. Picked from a scan of the
+ * stripe by the sweep's rule, the smallest freeboards three can take with their labels whole and
+ * every crew pin clear at every window and font the chart checks, one floating and two sinking.
+ * 1088 × 524, not the closer 1203 × 526, whose label covers 1366 × 595's pin at 320 wide with a
+ * 28 px font (fix round 1).
+ */
+export const NAMED: readonly Win[] = [
+  [1088, 524],
+  [1544, 510],
+  [1900, 509],
 ];
 
-/** The one pinned window the crew left out on purpose: W8 reports it and holds nothing. */
-export const GAP: Win = [320, 568];
+/**
+ * The close calls before the name came first, whose pages were public until sprint 92: no longer
+ * swept, each answers 308 to the window the page draws for it (proxy.ts), never a 404.
+ */
+export const RETIRED: readonly Win[] = [
+  [456, 465],
+  [1160, 635],
+];
 
 export const keyOf = ([w, h]: Win) => `${w}x${h}`;
 
@@ -78,8 +90,9 @@ const H10_RUN: Win[] = [];
 for (let w = 1380; w <= 1440; w++) H10_RUN.push([w, 900]);
 
 // Read from each check's body (e2e/trials.ts names why each other W, B and H check claims no
-// window): every window at which a kept check asserts the links inside the viewport, plus 320 ×
-// 568, which W8 reports and doesn't assert.
+// window): every window at which a kept check asserts the links inside the viewport. 320 × 568,
+// which W8 only reported until the name came first, is held like the rest since sprint 92
+// (.crew/sprint/91/first-contract.md, U3).
 const CHECKS: readonly TrialCheck[] = [
   {
     code: "B1.1",
@@ -126,7 +139,9 @@ const CHECKS: readonly TrialCheck[] = [
     title: "W8 the phone window holds the facts",
     sprint: 44,
     sentence:
-      "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare.",
+      "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare; at every window the crew pins, his contact links are in view.",
+    // Since sprint 92 W8 also holds the contact links at every window the crew pins (U3): the four
+    // no other check here names follow its phones.
     windows: [
       [390, 664],
       [393, 659],
@@ -135,7 +150,11 @@ const CHECKS: readonly TrialCheck[] = [
       [375, 548],
       [360, 560],
       [390, 844],
-      GAP,
+      [320, 568],
+      [1920, 1080],
+      [1366, 595],
+      [792, 575],
+      [768, 1024],
     ],
   },
   {
@@ -157,7 +176,7 @@ const CHECKS: readonly TrialCheck[] = [
     title: "W14 the key shows",
     sprint: 45,
     sentence:
-      "The key that says every name is an AI agent he directs shows whole from 1024 to 1439 wide, and at three windows the crew names it fits the first screen with his name, facts and contact links.",
+      "The key that says every name is an AI agent he directs shows whole from 1024 to 1439 wide, and at three windows the crew names the line that counts their merged sprints fits the first screen with his name, facts and contact links.",
     windows: [
       [1280, 680],
       [1366, 625],
@@ -177,12 +196,26 @@ const CHECKS: readonly TrialCheck[] = [
     ],
   },
   {
+    // G10 runs in P3's default-server pass; its windows the others here don't name.
+    code: "G10",
+    spec: "particulars.spec.ts",
+    title: "(the default server's pass; G10 and G11)",
+    sprint: 88,
+    sentence:
+      "From 1024 wide, at each window the crew names, his systems stand whole beside his name, clear of the drawing, with his contact links in view.",
+    windows: [
+      [1280, 720],
+      [1100, 900],
+      [1024, 1000],
+    ],
+  },
+  {
     code: "P8",
     spec: "plain-words.spec.ts",
     title: "P8 the key in the first screen",
     sprint: 40,
     sentence:
-      "The key that says every name is an AI agent he directs fits the first screen with the five newest revisions and his name, role and contact links, whatever the crew is doing.",
+      "The line that counts the sprints merged by AI agents he directs fits the first screen with his name, role and contact links, whatever the crew is doing.",
     windows: [[1440, 900]],
   },
   {
@@ -204,17 +237,13 @@ const CHECKS: readonly TrialCheck[] = [
     title: "H10 /'s first screen",
     sprint: 60,
     sentence:
-      "The link to rebuild the ship moved nothing down: from 1380 to 1440 wide at 900 tall, in every state and font, the contact links sit no lower than before, in view.",
+      "From 1380 to 1440 wide at 900 tall, in every state and font, the contact links sit no lower than the crew recorded them, in view.",
     windows: H10_RUN,
     run: true,
   },
 ];
 
-/** W8's sentence at the gap, where it reports and holds nothing (words.md, 5). */
-const GAP_SENTENCE =
-  "Reports where his contact links land in this window and doesn't hold them: Atlas ruled it outside the phone windows the crew fitted.";
-
-/** A check as it stands at one window: W8 says something else at the gap. */
+/** A check as it stands at one window. */
 export type Rule = Pick<TrialCheck, "code" | "spec" | "title" | "sprint"> & {
   sentence: string;
 };
@@ -227,11 +256,7 @@ const PINS: ReadonlyMap<string, Pin> = (() => {
   for (const check of CHECKS)
     for (const win of check.windows) {
       const pin = pins.get(keyOf(win)) ?? { win, rules: [] };
-      const sentence =
-        check.code === "W8" && keyOf(win) === keyOf(GAP)
-          ? GAP_SENTENCE
-          : check.sentence;
-      pin.rules.push({ ...check, sentence });
+      pin.rules.push(check);
       pins.set(keyOf(win), pin);
     }
   for (const pin of pins.values())
@@ -249,8 +274,8 @@ export const PIN_WINDOWS: readonly Win[] = [...PINS.values()].map(
 export const rulesAt = (win: Win): readonly Rule[] =>
   PINS.get(keyOf(win))?.rules ?? [];
 
-/** How many windows the crew's checks hold: PINS less the gap (words.md's `{held}`). */
-export const HELD_WINDOWS = PINS.size - 1;
+/** How many windows the crew's checks hold: every pinned one (words.md's `{held}`). */
+export const HELD_WINDOWS = PINS.size;
 
 /** The windows the sweep measures besides the grid: PINS and the named windows. */
 export const OFF_GRID: readonly Win[] = [...PIN_WINDOWS, ...NAMED].filter(
@@ -297,13 +322,14 @@ export const RUN_WINDOWS: readonly Win[] = PIN_WINDOWS.filter((win) =>
   rulesAt(win).every((rule) => CHECKS.find((c) => c.code === rule.code)?.run),
 );
 
-export type Kind = "gap" | "held" | "near" | "under" | "afloat";
+export type Kind = "held" | "near" | "under" | "afloat";
 
-/** The answer's kind, the first that applies, from the freeboard (the rules, word for word). */
+/**
+ * The answer's kind, the first that applies, from the freeboard (the rules, word for word). A pinned
+ * window is held: one that sank would fail the build first (lib/trials-answer.ts, sweptTrial).
+ */
 export function kindOf(win: Win, freeboard: number): Kind {
-  const pinned = PINS.has(keyOf(win));
-  if (pinned && freeboard < 0) return "gap";
-  if (pinned) return "held";
+  if (PINS.has(keyOf(win))) return "held";
   if (freeboard >= 0 && freeboard < 1) return "near";
   if (freeboard < 0) return "under";
   return "afloat";

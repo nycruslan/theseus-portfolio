@@ -41,7 +41,7 @@ type CardLines = readonly [
 export type TrialCardWords = { lines: CardLines; alt: string };
 
 /** Whether the links end under the waterline: the kind says, as signedOf's sign does. */
-const sinks = ({ kind }: Trial) => kind === "gap" || kind === "under";
+const sinks = ({ kind }: Trial) => kind === "under";
 
 function wordsOf(trial: Trial): TrialCardWords {
   const size = sizeOf(trial.win);

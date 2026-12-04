@@ -1,0 +1,7 @@
+# /crew's page and its keel
+
+Moved from MEMORY.md at sprint 92, when that file passed 25 KB. Read before writing a check on /crew.
+
+- In Chromium a sticky grid item sticks within the grid container, not its own grid area: a mock with `.crew-drawing` in row 1 alone stayed at 72 with the keel's h2 at mid and at the page end, so K7's sticky read can't tell a one-row from a two-row drawing; the hull meeting a full-width band is K6's [data-model] read (.crew/sprint/47/).
+- A "nothing moves" pin on boxes below text the newest retro writes (/crew's chip goal, Evidence, Approval) goes red at the next merge that rewraps it: pin those boxes' tops from that text's foot and keep left, width and height absolute; K7's absolute record broke CI on its own close-out (.crew/sprint/47/, fix round 2 on #110).
+- At /crew#keel Chrome picks its scroll anchor inside the panel (its foot shows under the bar), so any poll that changed the panel's height moved the keel (34.5 px a moment row, CLS 0.049 at 390), until `.crew`'s foot padding moved to `.crew-facts` so the facts list is the anchor; `overflow-anchor: none` on the whole panel fixed #keel but scrolled the page on every replay row (B4.44 red in CI) and let mid-feed rows slide, so R5 reads both places. Test a live poll's effect by holding the first /api/crew answer in `context.route` until the reader has landed, then answering it plus one moment (R5, e2e/keel-ways.spec.ts); layout-shift entries' `sources` (node, previous and current rect) name what moved (sprint 50).

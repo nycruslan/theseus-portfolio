@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { profile } from "../content/profile";
 import { sweptAt } from "../lib/trials-sweep";
-import { frameReady, GAP, measureInFrame, type Win } from "./trials";
+import { frameReady, measureInFrame, PIN_320, type Win } from "./trials";
 
 // Sprint 76: the trials page logs nothing (.crew/sprint/76/contract.md, T36), written before the
 // build. The frame is sandboxed without allow-scripts, so each executable script in its document
@@ -19,7 +19,7 @@ test.use({ trace: "off" });
 
 const ROUTES: readonly [string, Win][] = [
   ["/trials", [1440, 900]],
-  ["/trials/320x568", GAP],
+  ["/trials/320x568", PIN_320],
 ];
 const VIEWPORTS = [
   { width: 390, height: 844 },

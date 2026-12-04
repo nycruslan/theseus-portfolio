@@ -8,7 +8,10 @@ export type Fit = {
   n: number;
   /** The fit, the table's working words (Iris's `words.md` decides what the page says). */
   words: string;
-  /** Iris's words for it (.crew/sprint/65/words.md, 4): the link to its query's line. */
+  /**
+   * Iris's words for it (.crew/sprint/65/words.md, 4): the link to its query's line. Fits 1, 5 and 7
+   * since sprint 92 (Ua): the queries stay, what they do on / changed (Forge's draft for Iris).
+   */
   stamp: string;
   /** Where: its range, the line under its words. */
   where: string;
@@ -39,9 +42,10 @@ export const FITS: readonly Fit[] = [
   {
     n: 1,
     words: "The drawing gives way, and the contact links follow the bio",
-    stamp: "The drawing gives way, and the contact links follow his summary.",
+    stamp:
+      "His systems take two columns beside his name, so the drawing keeps its room.",
     where: "From 1280 px wide, under 900 tall or wider than 13:8.",
-    said: "Found a fit from sprint 43: the drawing gives way, and the contact links follow his summary.",
+    said: "Found a fit from sprint 43: his systems take two columns beside his name, so the drawing keeps its room.",
     query:
       "(width >= 80rem) and (height < 56.25rem), (width >= 80rem) and (aspect-ratio >= 13 / 8)",
     lineAtContract: 1512,
@@ -101,9 +105,10 @@ export const FITS: readonly Fit[] = [
   {
     n: 5,
     words: "A tablet's drawing gives way, and the facts stand beside it",
-    stamp: "The drawing gives way, and his figures stand beside it.",
+    stamp:
+      "His systems a size smaller, or under 720 tall his figures, stand beside his name, so the drawing keeps its room.",
     where: "From 1024 to 1279 px wide, under 960 tall.",
-    said: "Found a fit from sprint 45: the drawing gives way, and his figures stand beside it.",
+    said: "Found a fit from sprint 45: his systems a size smaller, or under 720 tall his figures, stand beside his name, so the drawing keeps its room.",
     query: "screen and (64rem <= width < 80rem) and (height < 60rem)",
     lineAtContract: 1574,
     covers: "1024 to 1279, under 960 tall (1,600; 554)",
@@ -131,9 +136,10 @@ export const FITS: readonly Fit[] = [
     n: 7,
     words:
       "A tall tablet keeps the whole sheet, with the facts in a row of four",
-    stamp: "The drawing narrows only as far as his systems need beside it.",
+    stamp:
+      "His systems stand beside his name at full size, under their own head.",
     where: "From 1024 to 1279 px wide, 960 tall or more.",
-    said: "Found a fit from sprint 45: the drawing narrows only as far as his systems need beside it.",
+    said: "Found a fit from sprint 45: his systems stand beside his name at full size, under their own head.",
     query:
       "(64rem <= width < 80rem) and (height >= 60rem), print and (64rem <= width < 80rem)",
     lineAtContract: 1427,

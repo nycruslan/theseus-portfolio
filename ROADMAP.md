@@ -54,14 +54,18 @@ script to `/`.
 - [x] Sprint 91 (notes only, #171): the two proposals and Atlas's choice; Iris's canvas
   (https://claude.ai/artifact/5Ayt8ZqFMoonUScyCaPCFK, with its frames in `.crew/sprint/91/design/`),
   which cut the fold; Quill's plan and Ua's contract (U1 to U8).
-- [ ] Ua (M): name first. The first screen is recomposed in 2D:
-  - the sky: the name, role and lead, with the key plan beside them;
-  - the band: the lines plan as a strip, with the loft registered on it;
-  - the foot: the count line, the lead revision line and the contact links.
-
-  The revisions table opens the second screen, unchanged. Phones get the order name, role, lead,
-  links, strip, then key plan. At 320 × 568 the contact links get a row of their own. The
-  first-window checks are rewritten with the same assertions, and the trials' sweep is retaken.
+- [x] Ua (M, sprint 92, #172): name first. At 1440 × 900 the name is at y 98, 150 px (production: y 567).
+  His role and lead sit under it, and the key plan beside it. The lines plan is a strip with the loft
+  registered on it. The foot carries the count line, the lead revision line and the contact links,
+  which are in every pinned first window, 320 × 568 included. Iris's U8: ship, 8.4, better than
+  production at 390, 1024, 1366 × 625 and 1440, so the stop rule doesn't fire. `/` adds 0 B of script.
+  - Narrowed (`.crew/sprint/92/decisions.md`): from 1024 to 1279 under 720 tall the particulars keep
+    the corner and the key plan follows the sheet. The name is 60 px only below 768. At 390 × 664 one
+    system is wholly in view.
+  - `/trials`: the sweep is retaken, so 320 × 568 now holds and the gap is retired. Three named
+    soundings are Ua's real close calls.
+  - Left open (`retro.json`): Iris's ruling on the Tab order in Ub, Lens's five nits, and the
+    `/trials` 390 shift, which is on main too.
 - [ ] Ub (M): the record, drawn in plan. A wake astern of the half-breadth, from the merge records:
   - one crest per week, with a week with no merges dashed and lettered;
   - one stroke per merged sprint, at its merge time;

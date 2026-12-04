@@ -3,6 +3,12 @@
 Moved here from MEMORY.md in sprint 45, when it neared its 25 KB load limit. One line each, with
 the reason.
 
+Sprint 92 (Ua) replaced this layout: from 1024 the sheet is a sky (the name, role and lead, the key
+plan or the particulars beside them), a band (the drawing as a strip, scaled by the band's height
+through `cqh`) and a foot (the record and the contact links), and the fits' queries now set the key
+plan's grammar (app/globals.css, "The sheet"). The lines below on `--plan-fit`, `--key-draw`, the
+corner and the bottom row describe the sheet before it; their measuring lessons still hold.
+
 - Since sprint 88 the key plan holds the drawing's right-hand corner from 1024: its left edge is `1px + --key-draw * 0.66151 + 54px` (the DWL lettering + 56 px, less the fill's 2 px reach), `--key-draw` being the drawing's width in each regime, set in the rule whose query is that regime's (the trials name each query once). The body plan goes from 1024; the particulars show only on a screen 1024 to 1279 under 720 tall, where the key plan is a strip row under the sheet. A2 (head line, 7 px rows) from 1280 and 53.125rem tall, compact (no head, 4 px) elsewhere, two 260 px columns where the corner is wide; the band grows where the key plan is taller than the drawing (1024 × 768: links 632 → 701.5). Each window's feet are in Forge's report on `.crew/sprint/88/` (moved from MEMORY.md in sprint 88).
 - The key plan's row heights set the tablets' and 1280 × 720's links: a px of row padding costs 12 px over its six rows, a px of a figure's line 6, a title line 5. From 1024 the titles are a line of text (the 24 px target is a phone's, B2.9 and G12), and a figure's line is the display face at 1.1: both were needed to keep 1280 × 720's links in and 1440 × 900's band unmoved (`.crew/sprint/88/`).
 

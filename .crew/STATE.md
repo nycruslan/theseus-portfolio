@@ -76,6 +76,10 @@ makes stale.
     `/log`, plus B2.9's 24 px targets. Before the build, Probe runs the unedited suite on a scratch
     build with a bare version of the change (a contract mutant), and the contract names every red
     (`.crew/sprint/48/decisions.md` 4).
+  - A contract that moves `/`'s first screen also lists what `/trials` claims about it: its pinned
+    windows, the named soundings and the fit words. Sprint 92's grep missed a dozen kept checks,
+    from Tab order to the soundings. Each was found by the builder or a full run of the suite, and
+    two reached Lens (`.crew/sprint/92/decisions.md` 1 to 9).
   - Before placing anything near the title block, list every viewport the kept checks pin
     (`grep -n setViewportSize e2e/`): sprint 40's key was placed for 1440 × 900 and went red at
     B4.22's 1024 × 768, then B4.49's 1280 × 800, costing two rounds.

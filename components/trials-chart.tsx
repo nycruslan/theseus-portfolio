@@ -2,9 +2,9 @@ import { type CSSProperties, Fragment } from "react";
 import { signatures } from "@/components/revisions";
 import {
   addressOf,
-  GAP,
   GRID,
   keyOf,
+  NAMED,
   PIN_WINDOWS,
   RUN_WINDOWS,
   type Win,
@@ -58,10 +58,6 @@ const percentOf = ([w, h]: Win) => ({
   x: `${round(((w - X0) / (X1 - X0)) * 100, 3)}%`,
   y: `${round(((Y1 - h) / (Y1 - Y0)) * 100, 3)}%`,
 });
-
-/** A run across the plot and a rise up it, in window px, as shares of the plot's box. */
-const acrossOf = (w: number) => `${round((w / (X1 - X0)) * 100, 3)}%`;
-const riseOf = (h: number) => `${round((-h / (Y1 - Y0)) * 100, 3)}%`;
 
 /** `hidden`, which React's SVG props don't name, on an svg element the window doesn't enter. */
 const hiddenUnless = (shown: boolean) => (shown ? {} : { hidden: true });
@@ -253,48 +249,36 @@ function Pin({ wins }: { wins: readonly Win[] }) {
   );
 }
 
-type Side = "above" | "right" | "below";
-
 /**
- * The four named windows, the chart's close calls (placement.md, 4), each seated where no crew pin
- * lies under its pad at any width or font (.crew/sprint/79/seat.md, 2): above its dot, 1366 × 595's
- * to the right, its target starting 4 px left of the point, so the four 44 px targets clear each
- * other at 320, and 1160 × 635's below, the one seat 1180 × 740, 1280 × 680 and 1024 × 640 never
- * reach.
- */
-const SOUNDINGS: readonly { win: Win; side: Side }[] = [
-  { win: [456, 465], side: "above" },
-  { win: [792, 575], side: "above" },
-  { win: [1160, 635], side: "below" },
-  { win: [1366, 595], side: "right" },
-];
-
-/**
- * Each seat's number from its point, in px, at its pad's middle at a 16 px default font. They stay
- * attributes, since a text's x and y aren't CSS and a px translate on a text at a fractional px
+ * The number from its point, in px, at its pad's middle at a 16 px default font. It stays an
+ * attribute, since a text's x and y aren't CSS and a px translate on a text at a fractional px
  * once dropped a row of its 1 px underline at 1x (.crew/sprint/78/); CSS adds only the whole-px
  * lift a large font's taller pad needs.
  */
-const NUMBER_AT: Record<Side, { x: number; y: number }> = {
-  above: { x: 0, y: -10.5 },
-  right: { x: 6, y: -6.5 },
-  below: { x: 0, y: 10.5 },
-};
+const NUMBER_AT = { x: 0, y: -10.5 };
 
 /** A window as it is heard: `1366 by 595` (Tb's rule). */
 const heard = ([w, h]: Win) => `${w} by ${h}`;
 
-function Sounding({ win, side }: (typeof SOUNDINGS)[number]) {
+/**
+ * A named window, one of the chart's three close calls (placement.md, 4; lib/trials.ts, NAMED),
+ * its number above its dot. The three share one stripe of the plot, 505 to 530 tall, where the
+ * axis labels below and each other leave no other seat, and lie far enough apart that their
+ * numbers, pads and focus rings clear each other and no crew pin lies under a pad at any width or
+ * font the chart checks (.crew/sprint/92/; the seats' history, .crew/sprint/79/seat.md, 2).
+ */
+function Sounding({ win }: { win: Win }) {
   const signed = signedOf(sweptTrial(win));
   const at = percentOf(win);
-  // The target, pad and focus ring are sized in CSS by side and width; the dot is the point.
+  // The target, pad and focus ring are sized in CSS by width, the pad by the number's characters
+  // (--chars); the dot is the point.
   return (
     <a
       href={addressOf(win)}
       data-sounding={keyOf(win)}
-      data-side={side}
       aria-label={`${signed} pixels at ${heard(win)}`}
       className="trials-sounding"
+      style={{ "--chars": signed.length } as CSSProperties}
     >
       {/* At the point; the link's name is its label, so its marks are hidden from the tree. */}
       <svg x={at.x} y={at.y} overflow="visible" aria-hidden="true">
@@ -303,8 +287,8 @@ function Sounding({ win, side }: (typeof SOUNDINGS)[number]) {
         <rect className="trials-sounding-ring" />
         <circle r="1.5" className="trials-sounding-dot" />
         <text
-          x={NUMBER_AT[side].x}
-          y={NUMBER_AT[side].y}
+          x={NUMBER_AT.x}
+          y={NUMBER_AT.y}
           className="trials-sounding-number"
         >
           {signed}
@@ -322,23 +306,6 @@ function Sounding({ win, side }: (typeof SOUNDINGS)[number]) {
 const WIDTH_LABELS = [320, 768, 1024, 1280, 1920];
 const STEPPED_LABEL = 1024;
 const HEIGHT_LABELS = [460, 780, 1100];
-
-/**
- * Where "−6.2" sits while the plot is too narrow to seat it on its dot clear of 390 × 664: the
- * empty pocket right of 390 × 664 and 393 × 659, a leader joining it to the dot
- * (.crew/sprint/79/seat.md, 1). The leader's end and CSS's seats read one offset from the gap's
- * point, and the axis's, as shares of the plot.
- */
-const POCKET: Win = [416, 638];
-const TO_POCKET = {
-  x: acrossOf(POCKET[0] - GAP[0]),
-  y: riseOf(POCKET[1] - GAP[1]),
-};
-const GAP_SEATS: CSSProperties & Record<`--${string}`, string> = {
-  "--to-axis": acrossOf(X0 - GAP[0]),
-  "--to-pocket-x": TO_POCKET.x,
-  "--to-pocket-y": TO_POCKET.y,
-};
 
 /**
  * The ring's mask's region, in window px: the plot's box and a tenth of it beyond every side, more
@@ -362,36 +329,6 @@ const BOX_MATRIX = [
 ]
   .map((v) => String(round(v, 10)))
   .join(" ");
-
-/**
- * The record's own gap, the one pin labelled: on its dot, or in the pocket, its seat moved whole
- * and the leader shown (app/globals.css).
- */
-function GapLabel() {
-  const gap = percentOf(GAP);
-  return (
-    <svg
-      x={gap.x}
-      y={gap.y}
-      overflow="visible"
-      aria-hidden="true"
-      style={GAP_SEATS}
-      className="trials-gap"
-    >
-      <line
-        x1="0"
-        y1="0"
-        x2={TO_POCKET.x}
-        y2={TO_POCKET.y}
-        className="trials-gap-leader"
-      />
-      <g className="trials-gap-seat">
-        <rect />
-        <text>{signedOf(sweptTrial(GAP))}</text>
-      </g>
-    </svg>
-  );
-}
 
 /**
  * The ring: one circle at the shown window, which the controller moves by cx and cy, and two
@@ -573,9 +510,8 @@ export function TrialsChart({ win }: { win: Win }) {
             </svg>
           ))}
         </svg>
-        <GapLabel />
-        {SOUNDINGS.map((sounding) => (
-          <Sounding key={keyOf(sounding.win)} {...sounding} />
+        {NAMED.map((named) => (
+          <Sounding key={keyOf(named)} win={named} />
         ))}
         {/* Last, so nothing covers the frame's window. */}
         <Ring win={win} />

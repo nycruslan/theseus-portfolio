@@ -11,7 +11,13 @@ import {
   untilHome,
   untilState,
 } from "./crew-feed";
-import { firstScreen, insideViewport } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  insideViewport,
+} from "./first-screen";
 import {
   horizontalOverflow,
   installRgba,
@@ -21,7 +27,7 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
-import { layerFor, ROWS_SHOWN } from "./live-layer";
+import { layerFor } from "./live-layer";
 import { FIRST, pause, REST, whole } from "./model";
 import {
   calloutsOf,
@@ -34,7 +40,7 @@ import {
   showsPhrase,
 } from "./particulars";
 import { decodePng } from "./pixels";
-import { bioParts } from "./retros";
+import { bioParts, MERGED } from "./retros";
 import { openModel, refuseWebGl } from "./webgl";
 
 // Sprint 39, Pa: the table of principal particulars on `/`'s first screen (.crew/sprint/39/
@@ -100,7 +106,9 @@ const FIRST_ROWS = [
  * G11: main's dl at 1024 x 640, where it still stands beside the drawing: [left, top, right,
  * bottom], read on the sprint branch's d3dca7e (main's product) with WebGL refused.
  */
-const DL_1024_640 = [689.125, 119.641, 979, 296.016];
+// Sprint 92 (Ua): the dl stays beside the name at 1024 x 640 (.crew/sprint/92/decisions.md), its
+// box re-read by G11 on forge/92 at 27a4401; main's was [689.125, 119.641, 979, 296.016].
+const DL_1024_640 = [665, 84.766, 983, 297.75];
 const REVISIONS = 'section[aria-labelledby="revisions"]';
 /** The drawing's lettering, HTML spans over its SVG (.crew/sprint/39/decisions.md, 5). */
 const LETTERING = "[data-plan] .plan-view > span";
@@ -717,6 +725,7 @@ function keyPlanBoxes(page: Page) {
           height: innerHeight,
         },
         block: edges(plan),
+        h1: edges(header?.querySelector("h1")),
         drawing: edges(document.querySelector("[data-plan]")),
         firstRows: [
           {
@@ -734,6 +743,7 @@ function keyPlanBoxes(page: Page) {
           })),
         ],
         callouts: callouts.length,
+        systems: plan?.querySelectorAll("li[data-system]").length ?? 0,
         contact: links.map((href) => ({
           what: `the title block's link to ${href}`,
           box: edges(header?.querySelector(`a[href="${href}"]`)),
@@ -777,7 +787,7 @@ const notInside = (
 type State = { base: string; where: string };
 
 const P3 =
-  "P3 on the first screen in every state: at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 and its Leads row and first system row at 390, every item B1.1 lists (and at 1440 its five rows) inside it too, and no text in the key plan as large as the h1";
+  "P3 on the first screen in every state (U2, his platform beside his name): at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 with its five system rows, right of the h1's column, and its Leads row and first system row at 390, after the strip; every item B1.1 lists (and at 1440 the foot's record) inside it too, and no text in the key plan as large as the h1";
 
 /** P3's read on each of `states`, at 1440 x 900 and 390 x 844, light and dark. */
 async function p3(page: Page, states: State[]) {
@@ -802,19 +812,45 @@ async function p3(page: Page, states: State[]) {
             `the key plan's parts not wholly inside the first viewport ${where}`,
           )
           .toEqual([]);
-        const withRows = width === 1440;
-        if (withRows)
-          expect
-            .soft(found.rows, `revision rows ${where}`)
-            .toHaveLength(ROWS_SHOWN);
+        // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U2): the five revision rows left the
+        // first screen with the table, so at 1440 the foot's record holds their place.
+        const withFoot = width === 1440;
+        const foot = await footRecord(page, countLine(MERGED.length));
+        if (withFoot)
+          expect.soft(foot.records, `${FOOT_RECORD}s ${where}`).toBe(1);
         expect
           .soft(
-            [...found.items, ...(withRows ? found.rows : [])]
+            [
+              ...found.items,
+              ...(withFoot ? [{ what: FOOT_RECORD, box: foot.box }] : []),
+            ]
               .filter(({ box }) => !insideViewport(box, found.viewport))
               .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
             `B1.1's items not wholly inside the first viewport ${where}`,
           )
           .toEqual([]);
+        // U2: beside the name from 1024 (at 1024 x 768 and up), after the strip below it.
+        const h1 = found.items[0]?.box ?? null;
+        if (withFoot) {
+          expect
+            .soft(plan.systems, `${KEY_PLAN}'s system rows ${where}`)
+            .toBe(5);
+          expect
+            .soft(
+              (plan.block?.left ?? Number.NaN) >=
+                (h1?.right ?? Number.NaN) - 0.5,
+              `${KEY_PLAN} (${JSON.stringify(plan.block)}) right of the h1's column (${JSON.stringify(h1)}) ${where}`,
+            )
+            .toBe(true);
+        } else {
+          expect
+            .soft(
+              (plan.block?.top ?? Number.NaN) >=
+                (plan.drawing?.bottom ?? Number.NaN) - 0.5,
+              `${KEY_PLAN}'s top (${plan.block?.top}) at or below [data-plan]'s bottom (${plan.drawing?.bottom}) ${where}`,
+            )
+            .toBe(true);
+        }
         const sizes = await blockSizes(page);
         expect(sizes.h1, `the h1's font size ${where}`).toBeGreaterThan(0);
         expect
@@ -837,7 +873,8 @@ const at = (width: number, height: number) => `${width} x ${height}`;
  * and where it follows the contact links.
  */
 async function cornerAndAfter(page: Page) {
-  // G10: in the corner, whole, clear of the drawing, the links kept, no body plan.
+  // G10: beside the name (in the corner until sprint 92), whole, clear of the drawing, the links
+  // kept, no body plan.
   for (const [width, height] of CORNER) {
     await openHome(page, width, height);
     const where = `G10 at ${at(width, height)}, WebGL refused`;
@@ -853,19 +890,15 @@ async function cornerAndAfter(page: Page) {
         `${where}: the key plan and the three contact links not wholly inside the viewport`,
       )
       .toEqual([]);
+    // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the key plan left the drawing's corner for the
+    // sky beside the name (sprint 91's decision 1), so "inside [data-plan]'s box" is retired here
+    // and U2's place holds at the same windows: right of the h1's column.
     const b = plan.block;
-    const d = plan.drawing;
+    const h1 = plan.h1;
     expect
       .soft(
-        Boolean(
-          b &&
-            d &&
-            b.left >= d.left - 0.5 &&
-            b.top >= d.top - 0.5 &&
-            b.right <= d.right + 0.5 &&
-            b.bottom <= d.bottom + 0.5,
-        ),
-        `${where}: the key plan ${JSON.stringify(b)} inside [data-plan]'s box ${JSON.stringify(d)}`,
+        Boolean(b && h1 && b.left >= h1.right - 0.5),
+        `${where}: the key plan ${JSON.stringify(b)} right of the h1's column ${JSON.stringify(h1)}`,
       )
       .toBe(true);
     // Without planks or lettering on the page, "meets none" would be true of anything.
