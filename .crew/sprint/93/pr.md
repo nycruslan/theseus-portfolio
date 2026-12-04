@@ -74,6 +74,14 @@ Atlas's rulings, built word for word into both the page and Probe's oracle (`dec
 - **R5, the estimate was wrong.** "About two weeks" counted screen px; the page checks pitch in floor units. At 1440 the wake folds as soon as the 19 Oct week's 22 strokes lose pitch, about 5 Dec 17:16 UTC. With the third place, that's now drawn and checked.
 - **Evidence:** the ten touched tests pass on Forge's fix (Forge), and seven pass on Probe's build (Probe). `pnpm verify` passes on the integrated head (Atlas). The test count holds at 496.
 
+### Fix round 2 (Lens: changes on ca15345)
+- **Important, the R4 sites:** they told the feed at fixed dates, so they would have read as down 10 minutes after each date, from about 5 Dec 18:26 UTC on. They're now told ahead of the run's clock: the folded site at max(fold point, now) + 1 h, and the Monday site on the first Monday after max(newest merge, now) (Probe, 62068a6).
+- **Nit, the tie-break:** the oracle orders equal-time strokes by sprint number, as ruling A and the page do (Probe).
+- **Nit, a comment:** the `Feed` comment in `lib/crew-run.ts` wrongly said the feed never reaches the browser, and it's corrected. `/crew` passes it to its client component; the data is public (Forge).
+- **Iris's should:** the fold's words are one graphite run, and the "after" gap is 13 px (Forge).
+- **Evidence:** `pnpm verify` passes (Forge, and Atlas on the integrated head). On a fresh build, B2.3 (×3), B3.16, W9, W10 and W11 pass (Forge). CI's four shards are the full-suite evidence, because Forge's local full run was voided by his own stop hook rebuilding `.next` under it.
+- **Nit, the weight, left as a follow-up:** at the record's average of about 12.5 merges a week, `[data-wake]` crosses 32,768 B around 29 Jan. Brotli keeps it under 4 KB. Forge's numbers and his proposal (weigh U15 compressed) are in `decisions.md`, "Fix round 2". It's Quill's call, with weeks of headroom.
+
 ### Follow-ups
 - A wake on tall phones (412 × 800 Android shows none). Iris's top follow-up.
 - 768 to 1023.
@@ -83,4 +91,4 @@ Atlas's rulings, built word for word into both the page and Probe's oracle (`dec
 - B3.1's LCD text hand-off as CI renders it: this cloud renders text grayscale. The wake paints under the model's canvas, so CI is the check.
 - Real iOS and Android, where the media query's height and `svh` can differ.
 - Large default fonts across the wake.
-- Iris read 7cc5c83. Her read of fix round 1's third fold-label place follows.
+- Iris read 7cc5c83 and then c207f4b (fix round 1, ship 8.7). Her last should (the fold words in graphite, the "after" gap at 13 px) is built in fix round 2 and not re-read.
