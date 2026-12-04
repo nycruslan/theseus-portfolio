@@ -23,3 +23,12 @@ and passed to Probe word for word:
    offsets go from [1, 1, 1] to [2, 1, 1], with the same assertions. W10 and B3.16 hold unedited:
    below 768, Read as page and the motion control stay in the DOM before the header while they show
    after the links, the one place where the Tab order and the eye differ, within W10's clause.
+
+## 2. The trials' gap checks (Atlas, on Probe's read)
+
+With 320 × 568 held (U3), the trials' gap goes, as the contract says. Probe rewrites the trials'
+oracles to Forge's draft words now rather than waiting for Iris: a word Iris changes later is a
+small mirror. T5 and T6 read 320 × 568 as held, and T2 and T7 keep it as a literal window.
+`e2e/chart-labels.spec.ts`'s T38a and T39b move their reads to a remaining chart label where one
+fits. Where none does, they're retired with the gap, and the count holds at 496. T39a's `GAP_TEXT`
+pin is retired with the gap.
