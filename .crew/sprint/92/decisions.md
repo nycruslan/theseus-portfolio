@@ -32,3 +32,23 @@ small mirror. T5 and T6 read 320 × 568 as held, and T2 and T7 keep it as a lite
 `e2e/chart-labels.spec.ts`'s T38a and T39b move their reads to a remaining chart label where one
 fits. Where none does, they're retired with the gap, and the count holds at 496. T39a's `GAP_TEXT`
 pin is retired with the gap.
+
+## 3. The name's size below 1024 (Atlas, on Forge's and Probe's read)
+
+U1 asks for a 60 px name below 1024 and for it to be the largest text. The two clash from 811 to
+1023 wide, where the facts' h2s (`--step-2xl`, 44.57 px + 1.9048vw) reach 60 px at 811 and 64 px at
+1023. The name is therefore 60 px below 768 and keeps today's `--step-3xl` (76 to 86 px) from 768
+to 1023, and B1.1 asserts "largest text" there. Iris rules on it in her read.
+
+## 4. The key plan's columns (Forge, for Iris's ruling)
+
+Iris's switch at 820 tall doesn't fit from 1024 to 1279 wide: two columns never fit beside the name
+there, and putting the plan under the lead leaves the band at 223 px at 1024 × 768, below W16's
+240. So:
+- **1024 to 1279 wide:** one column beside the name, compact under 960 tall and A2 with its head
+  line from 960. Under 720 tall, the particulars take the corner and the key plan follows the sheet
+  (W13).
+- **From 1280:** one 520 px A2 column, or two compact columns under 900 tall or wider than 13:8.
+
+On phones the contact trio gets its own row under Case studies and Ask AI below 360 px, keeping DOM
+and Tab order. Iris's 320 frame put the trio first. She rules on both.
