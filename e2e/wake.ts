@@ -358,7 +358,8 @@ export function wakePlan(
       lastCount = k.r;
     }
     // Ruling R2: the sum wins over D. A drawing whose counts D would drop doesn't fit; it folds on.
-    if (dropped.length > 0) {
+    // Only on the lettered floors: the phone's 96 letters no counts (Forge's reading, sprint 93).
+    if (dropped.length > 0 && !phone) {
       tried.push(
         `far ${new Date(far).toISOString().slice(0, 10)}: D drops the counts of ${dropped.map((k) => new Date(k.monday).toISOString().slice(0, 10)).join(", ")}`,
       );
