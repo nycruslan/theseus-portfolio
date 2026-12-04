@@ -140,7 +140,7 @@ const sameColor = (a: Rgba, b: Rgba) =>
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.1 the first screen says who and what (U1, the name comes first): the name, role, bio, contact links and at 1440 x 900 the foot's record are in the first viewport, and the name is the largest text; at every pinned window the h1's top is above [data-key-plan]'s and [data-plan]'s, and from 1024 wide it is the first text read in main (the aria-hidden drawing aside), nothing above it or left of it on its lines, at min(150px, 10.4vw, 16.7vh), 60 px below 1024", async ({
+test("B1.1 the first screen says who and what (U1, the name comes first): the name, role, bio, contact links and at 1440 x 900 the foot's record are in the first viewport, and the name is the largest text; at every pinned window the h1's top is above [data-key-plan]'s and [data-plan]'s, and from 1024 wide it is the first text read in main (the aria-hidden drawing aside), nothing above it or left of it on its lines, at min(150px, 10.4vw, 16.7vh), 60 px below 768 and the largest text from 768 to 1023", async ({
   page,
 }) => {
   // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U1): the five revision rows left the first
@@ -206,10 +206,22 @@ test("B1.1 the first screen says who and what (U1, the name comes first): the na
         )
         .toBe(true);
     }
-    if (width < 1024) {
+    // 60 px on phones; from 768 to 1023 the facts' heads pass 60 px from 811 wide, so the name keeps
+    // today's size there and must stay the largest text (Forge's finding, sent to Atlas).
+    if (width < 768) {
       expect
-        .soft(read.size, `the h1's font size below 1024, at ${where}`)
+        .soft(read.size, `the h1's font size below 768, at ${where}`)
         .toBeCloseTo(60, 0);
+      continue;
+    }
+    if (width < 1024) {
+      const sizes = await textSizes(page);
+      expect
+        .soft(
+          sizes.others.filter(({ size }) => size >= sizes.h1),
+          `text as large as the h1 (${sizes.h1} px) at ${where}`,
+        )
+        .toEqual([]);
       continue;
     }
     const want = Math.min(
