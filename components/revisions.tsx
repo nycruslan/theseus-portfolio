@@ -257,22 +257,17 @@ export function Revisions({
           ))}
         </tbody>
       </table>
-      {/* Right under the rows it explains, at every width, so a visitor reads who the names are in
-        the first screen: at 1440 × 900 it takes one line of the block's slack above its foot, which
-        the resting state's rest line leaves at 45 px (.crew/sprint/40/decisions.md, 8). From 1024
-        to 1439 px the contact links follow the bio instead of waiting at this block's foot under
-        960 px tall to 1279, and from 1280 under 900 or wider than 13:8, so its line can't push
-        them out of view; a taller window holds both (.crew/sprint/45/placement.md, call 2). From
-        1024 to 1247 it takes two lines, split between its sentences (app/globals.css). */}
+      {/* Right under the rows it explains, at every width, so a visitor reads who the names are
+        (.crew/sprint/40/decisions.md, 8); the sheet's foot says it in the first screen
+        (components/foot-record.tsx). From 1024 to 1247 it takes two lines, split between its
+        sentences (app/globals.css). */}
       <CrewKey className="rev-key text-step-sm text-muted" />
-      {/* At the cell's foot from 1024 px, on the title block's Contact line, when the row is
-          taller than this block (the bottom row's minimum height, app/globals.css). The door into
-          the yard follows the Log link, beside it or on the next line where the two don't fit
-          (.crew/sprint/60/contract.md, "The door"; .crew/sprint/57/door-iris.md): HTML alone, so
-          / ships no script for it, and Tab reaches it right after the Log link. Its room on the
-          line is the legend's Original item, left out while no plank on the drawing is original
-          (components/plank-key.tsx), so Contact's links stay where they were. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-step-sm lg:mt-auto">
+      {/* The door into the yard follows the Log link, beside it or on the next line where the two
+          don't fit (.crew/sprint/60/contract.md, "The door"; .crew/sprint/57/door-iris.md): HTML
+          alone, so / ships no script for it, and Tab reaches it right after the Log link. Its room
+          on the line is the legend's Original item, left out while no plank on the drawing is
+          original (components/plank-key.tsx). */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-step-sm">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <PlankCount planks={planks} replaced={replaced} />
           <PlankLegend

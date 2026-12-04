@@ -1484,11 +1484,10 @@ main:has(> [data-model]) {
  * The particulars (components/particulars.tsx; .crew/sprint/39/placement.md): the owner's scope
  * and scale in four ruled rows, lettered like the drawing and the revision table. Since the key
  * plan (.crew/sprint/88/decisions.md, 1) they are shown only from 1024 to 1279 under 720 px tall on
- * a screen, beside the drawing at the band's foot ("The sheet on a tablet window" below), where the
- * key plan can't stand in the corner with the contact links in the window; everywhere else, print
- * included, the key plan holds his figures. Positioned so it paints above the model's layer where
- * it lies on the drawing's box; it has no ink fill and no box, so it never reads as a plank.
- * Nothing in it moves (P5).
+ * a screen, beside the name ("The sheet" below), where the key plan can't stand there with the
+ * drawing and the contact links in the window; everywhere else, print included, the key plan holds
+ * his figures. It has no ink fill and no box, so it never reads as a plank. Nothing in it moves
+ * (P5).
  */
 .particulars {
   position: relative;
@@ -1537,31 +1536,14 @@ main:has(> [data-model]) {
  * are, its head rule in ink, with no card fill and no boxed numbers, so a silhouette is never read
  * as a plank. Nothing in it moves.
  *
- * Where it stands: below 1024 px after the contact links, where the particulars stood; from 1024
- * in the drawing's right-hand corner, from the DWL lettering + 56 px to the title block's text, and
- * from 1024 to 1279 under 720 px tall, where the particulars stand beside the drawing, a strip row
- * of the frame under the sheet ("The particulars"). The band grows where the key plan is taller
- * than the drawing. Its grammar by the corner's height: Iris's A2 (a head line, 7 px rows, its
- * "Key plan" on the Profile caption's line) where the drawing leaves it room, else compact (no
- * head line, 4 px rows, 16 px in, its titles and figures a step smaller), with its rows in two
- * columns where the corner is wide enough.
- * Every line's height is set in rem, never by the face, so a cold load's fallback face moves no
- * band (G14).
- *
- * In the corner it lies on the model's layer, so the canvas's arrival gives it a layer of its own,
- * and Chromium paints text in a transparent layer without LCD anti-aliasing: every glyph pixel
- * would change as the model lands (B3.1, sprint 39's fix round 1). Filled with the film, which the
- * corner holds anyway, its layer is opaque and keeps the page's text rendering before and after
- * the hand-off. Chromium keeps LCD text there only where each glyph's rect lies inside the fill,
- * snapping the fill's edges to the nearest pixel and a glyph's rect outward, so the fill reaches
- * 2 px past the text on the left and the top, the margins giving the 2 px back, and the head's
- * note, the one text set flush right, stands 2 px in from that edge.
- *
- * The fill keeps the text LCD, but the silhouettes' strokes and the titles' underlines still
- * rasterize a level or so apart in that layer and in the page's, about 2,000 px at 1440 x 900, so
- * from 1024 the block has a layer of its own from the first paint (`will-change: opacity`, which
- * unlike a transform keeps LCD text on an opaque fill): the hand-off re-rasterizes nothing
- * (sprint 88's fix round 1, where CI counted 22,498 px).
+ * Where it stands (.crew/sprint/91/direction-iris.md): below 1024 px after the drawing; from 1024
+ * beside the name, in the sky's right-hand side, and from 1024 to 1279 under 720 px tall, where the
+ * particulars stand beside the name, a strip row of the frame under the sheet. Its grammar: Iris's
+ * A2 (a head line, 7 px rows) where the sky has room for it, else compact (no head line, 4 px rows,
+ * its titles and figures a step smaller), with its rows in two columns where the side is wide
+ * enough ("The sheet" sets which, by the fits' queries). Every line's height is set in rem, never
+ * by the face, so a cold load's fallback face moves no band (G14). It lies clear of the model's
+ * layer at every width, so the canvas's arrival repaints none of it.
  */
 .key-plan {
   /* A2's sizes, on a phone and below: Iris's row grammar (15 px titles, 23 px figures at 1440) on
@@ -7686,38 +7668,9 @@ circle[data-pin],
   stroke-width: 7px;
 }
 
-/* Lettering on a film pad: the gap's label and the soundings' numbers. */
-.trials-gap rect,
+/* Lettering on a film pad: the soundings' numbers. */
 .trials-sounding-pad {
   fill: var(--background);
-}
-
-/* "−6.2" on its dot, in the soundings' grammar, so it reads as the gap's own (.crew/sprint/79/seat.md,
-   1): its text starts at the dot's centre, and its pad 2 px left of that, never over the axis
-   (--to-axis, the markup's share of the plot), and ends 3 px above the point. The pad is 28 × 15 at
-   a 16 px default font and from about 20 px grows with the text (2.125em, 1.2em tall), so no crew
-   pin's dot shows through its digits (.crew/sprint/78/). The text has no underline to lose, so a
-   translate may seat it at any px. */
-.trials-gap rect {
-  x: max(-2px, var(--to-axis));
-  y: calc(-3px - max(15px, 1.2em));
-  width: max(28px, 2.125em + 4px);
-  height: max(15px, 1.2em);
-}
-
-.trials-gap text {
-  color: var(--foreground);
-  fill: currentColor;
-  font-weight: 700;
-  dominant-baseline: central;
-  translate: 0 calc(-3px - max(7.5px, 0.6em));
-}
-
-/* Shown only while the label is in the pocket: 1 px from the dot's centre to the pad's left edge. */
-.trials-gap-leader {
-  display: none;
-  stroke: var(--foreground);
-  stroke-width: 1px;
 }
 
 .trials-axis {
@@ -7766,7 +7719,7 @@ circle[data-pin],
    (placement.md, 4). Its focus ring is the site's, around the pad, not the target. */
 /* The number's box is 24 × 13 at a 16 px default font (step-xs, 600, tabular), and its pad 2 px
    wider each side, 1 px taller: the site's film pad, 1 px by 2 px. From about 20 px the pad grows
-   with the digits in em, as the gap's does (.crew/sprint/79/seat.md, 2), and the number keeps to
+   with the digits in em (.crew/sprint/79/seat.md, 2), and the number keeps to
    its middle by a lift rounded to the whole px, 0 at 16 px: at 1x its underline draws the same
    rows as the offset in its y attribute would (.crew/sprint/79/). */
 .trials-sounding {
@@ -7912,37 +7865,6 @@ circle[data-pin],
   }
 }
 
-/* The pocket (.crew/sprint/79/seat.md, 1): from 64rem, while the plot can't hold "−6.2" on its dot
-   left of 390 × 664 with 2 px clear, the label moves whole to the empty pocket right of 390 × 664
-   and 393 × 659, its pad's left edge on the pocket's point, and the leader joins it to its dot.
-   390 × 664 is 70/1616 of the plot right of the gap, so the label fits while the plot is at least
-   23.09 times its pad's width (2.125em + 4px, at least 28px) and 2.5 px, and from 64rem the plot is
-   the chart less 109 px (its gutters and the axis's 1 px): it moves below max(813px, 259px +
-   33.73rem), from 1024 to 1344 wide at a 16 px default font, at every width to 1440 at 20, and near
-   the 64rem switch at 24 and 28. The seat moves by a view-box translate, as shares of the plot:
-   Chromium ignores CSS x and y on a nested svg. */
-@media (width >= 64rem) {
-  @container trials-chart (width < max(813px, 259px + 33.73rem)) {
-    .trials-gap-seat {
-      transform-box: view-box;
-      translate: var(--to-pocket-x) var(--to-pocket-y);
-    }
-
-    .trials-gap rect {
-      x: 0;
-      y: calc(max(15px, 1.2em) / -2);
-    }
-
-    .trials-gap text {
-      translate: 2px 0;
-    }
-
-    .trials-gap-leader {
-      display: inline;
-    }
-  }
-}
-
 /* Where a large default font leaves the width axis too narrow for its labels in a row, 1024's steps
    down one, its box's height and 3 px, and the gutter under the axis grows by as much. 1024's and
    1280's points are 256/1616 of the plot apart and each label is about 1.8rem wide; the plot is
@@ -7975,7 +7897,6 @@ circle[data-pin],
   .trials-pins-over,
   .trials-ring,
   .trials-ring-dot,
-  .trials-gap-leader,
   .trials-sounding-ring {
     stroke: CanvasText;
   }
@@ -7990,7 +7911,6 @@ circle[data-pin],
     fill: CanvasText;
   }
 
-  .trials-gap rect,
   .trials-sounding-pad {
     fill: Canvas;
   }

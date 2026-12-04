@@ -1,8 +1,7 @@
-import { type CSSProperties, Fragment } from "react";
+import { Fragment } from "react";
 import { signatures } from "@/components/revisions";
 import {
   addressOf,
-  GAP,
   GRID,
   keyOf,
   PIN_WINDOWS,
@@ -58,10 +57,6 @@ const percentOf = ([w, h]: Win) => ({
   x: `${round(((w - X0) / (X1 - X0)) * 100, 3)}%`,
   y: `${round(((Y1 - h) / (Y1 - Y0)) * 100, 3)}%`,
 });
-
-/** A run across the plot and a rise up it, in window px, as shares of the plot's box. */
-const acrossOf = (w: number) => `${round((w / (X1 - X0)) * 100, 3)}%`;
-const riseOf = (h: number) => `${round((-h / (Y1 - Y0)) * 100, 3)}%`;
 
 /** `hidden`, which React's SVG props don't name, on an svg element the window doesn't enter. */
 const hiddenUnless = (shown: boolean) => (shown ? {} : { hidden: true });
@@ -324,23 +319,6 @@ const STEPPED_LABEL = 1024;
 const HEIGHT_LABELS = [460, 780, 1100];
 
 /**
- * Where "−6.2" sits while the plot is too narrow to seat it on its dot clear of 390 × 664: the
- * empty pocket right of 390 × 664 and 393 × 659, a leader joining it to the dot
- * (.crew/sprint/79/seat.md, 1). The leader's end and CSS's seats read one offset from the gap's
- * point, and the axis's, as shares of the plot.
- */
-const POCKET: Win = [416, 638];
-const TO_POCKET = {
-  x: acrossOf(POCKET[0] - GAP[0]),
-  y: riseOf(POCKET[1] - GAP[1]),
-};
-const GAP_SEATS: CSSProperties & Record<`--${string}`, string> = {
-  "--to-axis": acrossOf(X0 - GAP[0]),
-  "--to-pocket-x": TO_POCKET.x,
-  "--to-pocket-y": TO_POCKET.y,
-};
-
-/**
  * The ring's mask's region, in window px: the plot's box and a tenth of it beyond every side, more
  * than the ring's reach at any stretch, so a ring at the plot's edge keeps its whole reach.
  */
@@ -362,36 +340,6 @@ const BOX_MATRIX = [
 ]
   .map((v) => String(round(v, 10)))
   .join(" ");
-
-/**
- * The record's own gap, the one pin labelled: on its dot, or in the pocket, its seat moved whole
- * and the leader shown (app/globals.css).
- */
-function GapLabel() {
-  const gap = percentOf(GAP);
-  return (
-    <svg
-      x={gap.x}
-      y={gap.y}
-      overflow="visible"
-      aria-hidden="true"
-      style={GAP_SEATS}
-      className="trials-gap"
-    >
-      <line
-        x1="0"
-        y1="0"
-        x2={TO_POCKET.x}
-        y2={TO_POCKET.y}
-        className="trials-gap-leader"
-      />
-      <g className="trials-gap-seat">
-        <rect />
-        <text>{signedOf(sweptTrial(GAP))}</text>
-      </g>
-    </svg>
-  );
-}
 
 /**
  * The ring: one circle at the shown window, which the controller moves by cx and cy, and two
@@ -573,7 +521,6 @@ export function TrialsChart({ win }: { win: Win }) {
             </svg>
           ))}
         </svg>
-        <GapLabel />
         {SOUNDINGS.map((sounding) => (
           <Sounding key={keyOf(sounding.win)} {...sounding} />
         ))}

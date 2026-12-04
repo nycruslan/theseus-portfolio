@@ -8,6 +8,8 @@ import type { Win } from "./trials";
 // The crew's seven fits (.crew/sprint/65/contract.md, "The seven fits"): the media queries the
 // window-fit sprints (Wa 43, Wb 44, Wc 45) wrote into app/globals.css to lay out /'s first screen
 // for a range of windows. The page stamps a fit when the frame's window enters its whole query.
+// Since the name came first (sprint 92) fits 1, 5 and 7 lay out the sky beside the name, so their
+// words say what each does to / now; their queries and ranges are the sprints' own.
 //
 // The three retros and the stylesheet's lines are fixed in the server's bundle when the site is
 // built, never read at render: a window page renders on demand, on a server without the
@@ -36,7 +38,8 @@ type FitRow = {
 const ROWS: readonly FitRow[] = [
   {
     n: 1,
-    words: "The drawing gives way, and the contact links follow his summary.",
+    words:
+      "His systems take two columns beside his name, so the drawing keeps its room.",
     where: "From 1280 px wide, under 900 tall or wider than 13:8.",
     query:
       "(width >= 80rem) and (height < 56.25rem), (width >= 80rem) and (aspect-ratio >= 13 / 8)",
@@ -72,7 +75,8 @@ const ROWS: readonly FitRow[] = [
   },
   {
     n: 5,
-    words: "The drawing gives way, and his figures stand beside it.",
+    words:
+      "His systems stand beside his name a size smaller, so the drawing keeps its room.",
     where: "From 1024 to 1279 px wide, under 960 tall.",
     query: "screen and (64rem <= width < 80rem) and (height < 60rem)",
     sprint: 45,
@@ -89,7 +93,8 @@ const ROWS: readonly FitRow[] = [
   },
   {
     n: 7,
-    words: "The drawing narrows only as far as his systems need beside it.",
+    words:
+      "His systems stand beside his name at full size, under their own head.",
     where: "From 1024 to 1279 px wide, 960 tall or more.",
     query:
       "(64rem <= width < 80rem) and (height >= 60rem), print and (64rem <= width < 80rem)",

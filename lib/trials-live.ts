@@ -235,18 +235,16 @@ function measuring({ shown }: Page, on: boolean) {
   if (answer) answer.textContent = MEASURING.answer;
 }
 
-/** The answer, as the server writes it: its depth and the gap's margin each unbroken. */
+/** The answer, as the server writes it: its depth unbroken. */
 function answer(trial: Trial) {
   const node = one("[data-answer]");
   if (!node) return;
-  const { before, after, margin } = answerOf(trial);
-  const nowrap = (value: string) => element("span", "whitespace-nowrap", value);
+  const { before, after } = answerOf(trial);
   node.setAttribute("data-kind", trial.kind);
   node.replaceChildren(
     before,
-    nowrap(`${depthOf(trial)} px`),
+    element("span", "whitespace-nowrap", `${depthOf(trial)} px`),
     after,
-    ...(margin ? [nowrap(margin.before), margin.after] : []),
   );
 }
 
