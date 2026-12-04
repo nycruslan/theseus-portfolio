@@ -14,6 +14,13 @@ export const [FIRST_NAME = profile.name] = profile.name.split(" ");
 export const CREW_WHO = `Every name is an AI agent ${FIRST_NAME} directs.`;
 
 /**
+ * The sheet's foot (.crew/sprint/91/first-contract.md, U4): the crew's record in one sentence, `n`
+ * the sprints on the Log, so the first screen says who did the work before the table does.
+ */
+export const crewCount = (n: number) =>
+  `${n} ${n === 1 ? "sprint" : "sprints"} merged by AI agents ${FIRST_NAME} directs.`;
+
+/**
  * The rest: what the two words under Approved mean. "his rules" links to the keel on /crew
  * (.crew/sprint/48/contract.md, K9), so the words around it are strings of their own.
  */

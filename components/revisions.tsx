@@ -68,22 +68,18 @@ type RevisionsProps = {
 };
 
 /**
- * The rest line (.crew/sprint/34/contract.md, "The rest line"; notes-iris.md, calls 1 and 2): /crew's
- * resting status word for word (components/crew.tsx), "Crew resting. Sprint 33 merged 31 Oct, 01:50
- * UTC.", the sprint and the time each kept on one line where the line wraps. With a replay offered,
- * the way to it follows at the line's end, or on a line of its own where they don't fit: a link to
- * /crew's anchor, which plays it there (.crew/sprint/37/contract.md, "The rest line on /"). HTML
- * alone, so / ships no script for it.
+ * The rest line's sentence, "Crew resting. Sprint 33 merged 31 Oct, 01:50 UTC.", which the sheet's
+ * foot repeats while the crew rests (components/foot-record.tsx), so the two say it in one voice.
  */
-function RestLine({
+export function RestSentence({
   rest,
 }: {
-  rest: Pick<Run, "sprint" | "mergedAt" | "replay">;
+  rest: Pick<Run, "sprint" | "mergedAt">;
 }) {
   const { sprint, mergedAt } = rest;
   const merged = mergedAt === null ? Number.NaN : Date.parse(mergedAt);
   const at = Number.isNaN(merged) ? null : new Date(merged);
-  const sentence = (
+  return (
     <>
       <span className="font-semibold">Crew resting.</span>
       {sprint === null ? null : (
@@ -103,6 +99,23 @@ function RestLine({
       )}
     </>
   );
+}
+
+/**
+ * The rest line (.crew/sprint/34/contract.md, "The rest line"; notes-iris.md, calls 1 and 2): /crew's
+ * resting status word for word (components/crew.tsx), "Crew resting. Sprint 33 merged 31 Oct, 01:50
+ * UTC.", the sprint and the time each kept on one line where the line wraps. With a replay offered,
+ * the way to it follows at the line's end, or on a line of its own where they don't fit: a link to
+ * /crew's anchor, which plays it there (.crew/sprint/37/contract.md, "The rest line on /"). HTML
+ * alone, so / ships no script for it.
+ */
+function RestLine({
+  rest,
+}: {
+  rest: Pick<Run, "sprint" | "mergedAt" | "replay">;
+}) {
+  const { sprint } = rest;
+  const sentence = <RestSentence rest={rest} />;
   // Only a run with a number offers a replay (lib/crew-run.ts).
   if (!rest.replay || sprint === null) {
     return (
@@ -192,7 +205,7 @@ export function Revisions({
   return (
     <section
       aria-labelledby="revisions"
-      className={`sheet-row flex flex-col gap-2.5 border-t-2 border-foreground px-4 pt-[18px] pb-6 lg:border-x lg:border-b lg:px-6 lg:pb-4 ${className}`}
+      className={`revisions flex flex-col gap-2.5 border-t-2 border-foreground px-4 pt-[18px] pb-6 lg:border-x lg:border-b lg:px-6 lg:pb-4 ${className}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <h2

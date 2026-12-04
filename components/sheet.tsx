@@ -2,6 +2,7 @@ import { sofiaCondensed } from "@/app/fonts";
 import { Bar } from "@/components/bar";
 import { Facts } from "@/components/facts";
 import { Foot } from "@/components/foot";
+import { FootRecord } from "@/components/foot-record";
 import { KeyPlan } from "@/components/key-plan";
 import { LinesPlan } from "@/components/lines-plan";
 import { Model, MotionControl } from "@/components/model";
@@ -56,17 +57,19 @@ export function Sheet({
       {/* No view transition guard here: / carries no script for the plate's move (G21). */}
       <SkipLink guard={false} />
       <Bar className={sofiaCondensed.variable} control={<MotionControl />} />
-      {/* The sheet (.crew/sprint/22/contract.md): the drawing, then the title block and the revision
-        block side by side from 1024 px inside a frame 16 px in, stacked below it with the title
-        block first. The title block leads in the DOM at every width, so the name is read first, then
-        the key plan. The facts follow below the sheet. tabIndex -1: the skip link's landing spot, never a Tab stop.
-        The title block's column is never under 27.5rem, a 384 px measure that keeps the bio's lead
-        on four lines; it binds only from 1024 to 1058, where 3/7 of the frame is narrower
-        (.crew/sprint/45/placement.md). */}
+      {/* The sheet (.crew/sprint/91/first-contract.md; direction-iris.md): from 1024 px a frame 16 px
+        in with three zones, the sky (the name, role and lead, his systems beside them), the band
+        (the drawing as a strip, the model's layer on it) and the foot (the crew's record and the
+        contact links), then the revision block and the facts; below 1024 one column, the name,
+        role, lead and links first, then the drawing, his systems, the record, the revisions and
+        the facts (app/globals.css, "The sheet"). The drawing and the model lead the DOM, hidden
+        from assistive tech, since the model lays its canvas on the element before it, and Read as
+        page's row follows them, before the name (B3.16): everything read is in reading order, the
+        name first. tabIndex -1: the skip link's landing spot, never a Tab stop. */}
       <main
         id="main"
         tabIndex={-1}
-        className={`grid grid-cols-1 lg:grid-cols-[minmax(0,4fr)_minmax(27.5rem,3fr)] lg:px-4 ${sofiaCondensed.variable}`}
+        className={`sheet ${sofiaCondensed.variable}`}
       >
         <script
           type="application/ld+json"
@@ -75,29 +78,22 @@ export function Sheet({
             __html: JSON.stringify(person).replace(/</g, "\\u003c"),
           }}
         />
-        {/* Placed on both axes: from 1280 px the particulars take row 1 too, and a drawing placed
-          by span alone would be moved into new implicit columns (.crew/sprint/39/placement.md). */}
-        <LinesPlan
-          seats={seats}
-          pencil={pencil}
-          className="lg:col-[1/-1] lg:row-start-1 lg:border-x lg:border-foreground"
-        />
+        <LinesPlan seats={seats} pencil={pencil} />
         <Model seated={[...seats.keys()]} />
-        {/* Below 768 px Read as page and the motion control, which app/globals.css hangs from the
-          bar at the drawing's head ("The sheet on a phone window"). In the DOM here: after the
-          model, whose adjacency to the drawing app/globals.css keys the planks on, and before the
-          title block, so Tab reaches them before the name, as the eye does. */}
+        {/* Below 768 px Read as page and the motion control, at the drawing's head
+          (app/globals.css, "The sheet on a phone window"). In the DOM here: after the model, whose
+          adjacency to the drawing app/globals.css keys the planks on, and before the title block
+          (B3.16). */}
         <Foot control={<MotionControl />} />
-        <TitleBlock className="lg:col-start-2 lg:row-start-2" />
-        {/* After the title block, so they are read after the name, the role and the bio, and
-          never between the drawing and the model. The particulars are shown only from 1024 to 1279
-          under 720 px tall, beside the drawing at the band's foot (app/globals.css, "The
-          particulars"); everywhere else the key plan holds his figures. The key plan stands in the
-          drawing's right-hand corner from 1024, and after the contact links below 1024 and where
-          the particulars are shown (app/globals.css, "The key plan"). Its links follow the contact
-          links in Tab's order. */}
+        <TitleBlock />
+        {/* After the title block, so they are read after the name, the role and the bio. The
+          particulars stand beside the name only from 1024 to 1279 under 720 px tall, where his
+          systems can't with the drawing and the links in the window; everywhere else the key plan
+          does, and there it follows the sheet (app/globals.css, "The key plan"). Its links follow
+          the contact links in Tab's order, then the record's Log link. */}
         <Particulars />
         <KeyPlan />
+        <FootRecord entries={entries} layer={layer} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}
@@ -105,12 +101,11 @@ export function Sheet({
           replaced={replaced}
           pencil={pencil}
           rest={layer.state === "resting" ? layer.run : null}
-          className="lg:col-start-1 lg:row-start-2"
         />
 
         {/* The facts below the sheet, edge to edge inside its frame, 40 px of film under it from
           1024 px (components/facts.tsx). */}
-        <Facts className="lg:col-span-2 lg:mt-10" />
+        <Facts className="lg:mt-10" />
       </main>
     </>
   );
