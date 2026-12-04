@@ -52,3 +52,16 @@ there, and putting the plan under the lead leaves the band at 223 px at 1024 × 
 
 On phones the contact trio gets its own row under Case studies and Ask AI below 360 px, keeping DOM
 and Tab order. Iris's 320 frame put the trio first. She rules on both.
+
+## 5. Three more reds from Probe's run on the build (Atlas)
+
+- **G10's corner clause is retired** (`e2e/particulars.spec.ts`): "the key plan inside
+  `[data-plan]`'s box" tested a corner the key plan has left (`.crew/sprint/91/decisions.md` 1).
+  U2's clause takes its place at the same windows from 1024 × 768: the key plan stands right of the
+  h1's column. G10's other clauses hold unedited.
+- **G11** holds unedited: at 1024 × 640 and 1056 × 630 the key plan follows the sheet, below the
+  contact links (decision 1.5). Its recorded box is re-read from the final build, like W2's.
+- **B4.24's type scale:** the name's size becomes one root token, `--step-name`, and B4.24's list
+  of tokens gains it. That's stronger than exempting the h1.
+- **B4.21** was red only on Probe's mutant, whose DOM put the header before the plan. It's green on
+  the build and on main.
