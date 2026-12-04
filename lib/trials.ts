@@ -19,11 +19,13 @@ export const HOME: Win = [1440, 900];
 /**
  * The chart's close calls off the grid: since the name came first (sprint 92) they lie where the
  * band's floor meets a short window, 505 to 530 tall from 1024 wide. Picked from a scan of the
- * stripe by the sweep's rule, the smallest freeboards three can take with their labels whole at
- * every window and font the chart checks, one floating and two sinking.
+ * stripe by the sweep's rule, the smallest freeboards three can take with their labels whole and
+ * every crew pin clear at every window and font the chart checks, one floating and two sinking.
+ * 1088 × 524, not the closer 1203 × 526, whose label covers 1366 × 595's pin at 320 wide with a
+ * 28 px font (fix round 1).
  */
 export const NAMED: readonly Win[] = [
-  [1203, 526],
+  [1088, 524],
   [1544, 510],
   [1900, 509],
 ];
