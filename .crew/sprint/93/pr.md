@@ -60,8 +60,21 @@ Screenshots (git-ignored, Forge's `.crew/screenshots/forge93/`): light at seven 
 - **The counts must add up** (Iris's must, C' replacing C): "N earlier" is lettered in addition to the oldest count, never in its place.
 - **The fold label's placement** is chosen by the room astern of the far crest (Forge's amendment, `decisions.md`).
 
+### Fix round 1 (Lens: changes on 50c6a39)
+Atlas's rulings, built word for word into both the page and Probe's oracle (`decisions.md`, "Fix round 1"):
+- **R1, a merge early in a UTC week no longer folds the record.** The newest, partial week leaves the fold test, and its crest stands at max(r(Monday), n × d). The case Lens traced was a merge at Monday 00:55 UTC. A merge at Mon 01:00 with one more that week now folds 9 sprints, not 89.
+- **R2, the counts always add up.** A lettered drawing fits only if D drops no count; otherwise it folds further. U12 asserts the sum at every drawing that letters counts (520, 360, 200), with no fallback.
+- **R3, the third fold-label place.** The fold's words take the first place that fits:
+  - beside the oldest count, at 184 px or more of room;
+  - above it, at 7 px or more under the caption;
+  - after it, on the count's line, 6 px past its end.
+
+  Container queries choose, with no script.
+- **R4, the folded 1440 is checked.** U12 reads told live sites at 1440 × 900 and 1440 × 700, an hour past the 520 drawing's fold point (2026-12-05T17:16Z on today's records), and a Monday 01:00 stern. On 50c6a39 both are red, so they catch what Lens found. On the fix they pass.
+- **R5, the estimate was wrong.** "About two weeks" counted screen px; the page checks pitch in floor units. At 1440 the wake folds as soon as the 19 Oct week's 22 strokes lose pitch, about 5 Dec 17:16 UTC. With the third place, that's now drawn and checked.
+- **Evidence:** the ten touched tests pass on Forge's fix (Forge), and seven pass on Probe's build (Probe). `pnpm verify` passes on the integrated head (Atlas). The test count holds at 496.
+
 ### Follow-ups
-- Before 1440's 520 floor folds (about two weeks), the fold label needs a third placement (`decisions.md`). It rides with Uc.
 - A wake on tall phones (412 × 800 Android shows none). Iris's top follow-up.
 - 768 to 1023.
 - `/trials` CLS at 390 (from sprint 92).
@@ -70,4 +83,4 @@ Screenshots (git-ignored, Forge's `.crew/screenshots/forge93/`): light at seven 
 - B3.1's LCD text hand-off as CI renders it: this cloud renders text grayscale. The wake paints under the model's canvas, so CI is the check.
 - Real iOS and Android, where the media query's height and `svh` can differ.
 - Large default fonts across the wake.
-- Iris read 7cc5c83. The commits after it (the two-colour far end, the weight trim, two red fixes) weren't re-read by her.
+- Iris read 7cc5c83. Her read of fix round 1's third fold-label place follows.
