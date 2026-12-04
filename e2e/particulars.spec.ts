@@ -723,6 +723,7 @@ function keyPlanBoxes(page: Page) {
           height: innerHeight,
         },
         block: edges(plan),
+        h1: edges(header?.querySelector("h1")),
         drawing: edges(document.querySelector("[data-plan]")),
         firstRows: [
           {
@@ -870,7 +871,8 @@ const at = (width: number, height: number) => `${width} x ${height}`;
  * and where it follows the contact links.
  */
 async function cornerAndAfter(page: Page) {
-  // G10: in the corner, whole, clear of the drawing, the links kept, no body plan.
+  // G10: beside the name (in the corner until sprint 92), whole, clear of the drawing, the links
+  // kept, no body plan.
   for (const [width, height] of CORNER) {
     await openHome(page, width, height);
     const where = `G10 at ${at(width, height)}, WebGL refused`;
@@ -886,19 +888,15 @@ async function cornerAndAfter(page: Page) {
         `${where}: the key plan and the three contact links not wholly inside the viewport`,
       )
       .toEqual([]);
+    // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the key plan left the drawing's corner for the
+    // sky beside the name (sprint 91's decision 1), so "inside [data-plan]'s box" is retired here
+    // and U2's place holds at the same windows: right of the h1's column.
     const b = plan.block;
-    const d = plan.drawing;
+    const h1 = plan.h1;
     expect
       .soft(
-        Boolean(
-          b &&
-            d &&
-            b.left >= d.left - 0.5 &&
-            b.top >= d.top - 0.5 &&
-            b.right <= d.right + 0.5 &&
-            b.bottom <= d.bottom + 0.5,
-        ),
-        `${where}: the key plan ${JSON.stringify(b)} inside [data-plan]'s box ${JSON.stringify(d)}`,
+        Boolean(b && h1 && b.left >= h1.right - 0.5),
+        `${where}: the key plan ${JSON.stringify(b)} right of the h1's column ${JSON.stringify(h1)}`,
       )
       .toBe(true);
     // Without planks or lettering on the page, "meets none" would be true of anything.
