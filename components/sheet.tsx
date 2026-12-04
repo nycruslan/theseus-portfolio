@@ -54,6 +54,13 @@ export function Sheet({
 
   return (
     <>
+      {/* The sky and the foot are drawn above and beside the drawing but follow it in the DOM, so a
+        paint while the parser is still inside the sheet would show the drawing where they'll
+        stand, then push it down as they arrive (B3.9's 0.2 at 390 × 844, 4x CPU). The first paint
+        waits until the revisions' heading is parsed, so it is after the name, the key plan and the
+        foot record, whose boxes set the drawing's place; Chromium lifts the block at the target's
+        start tag. React hoists this link into the head. */}
+      <link rel="expect" href="#revisions" blocking="render" />
       {/* No view transition guard here: / carries no script for the plate's move (G21). */}
       <SkipLink guard={false} />
       <Bar className={sofiaCondensed.variable} control={<MotionControl />} />
