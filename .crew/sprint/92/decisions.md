@@ -127,3 +127,11 @@ Lens found two Important problems on b645960, and CI's shard 3 failed B3.1.
 - **Left for Iris:** from 1024, Tab goes from the contact links in the foot up to the key plan and
   back down to the record's Log link. The contract keeps the links in `main > header`, and the jump
   up predates this sprint (88). It's a focus-order call for Iris in Ub, which recomposes the foot.
+
+## 10. Lens ships on a2c3645 (Atlas)
+
+In fix round 1 the leftmost sounding moved from 1203 × 526 to 1088 × 524 (−0.1, sinks). 1203's
+label covered 1366 × 595's pin at 320 wide with a 28 px font, once W8 pinned that window again. So
+the named windows that ship are 1088 × 524, 1544 × 510 and 1900 × 509. G10's 1024 × 1000 joined its
+1280 × 720 and 1100 × 900. Lens's five nits ride along with Ub, which touches the same CSS
+(`retro.json`, followUps).

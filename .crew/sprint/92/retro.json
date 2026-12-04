@@ -1,0 +1,43 @@
+{
+  "sprint": 92,
+  "pr": 172,
+  "goal": "His name first, his systems beside it, the record at the foot",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 1,
+  "minutes": 275,
+  "agents": [
+    { "role": "engineer", "model": "opus", "tokens": 816093, "minutes": 165 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 518020, "minutes": 194 },
+    { "role": "design-director", "model": "opus", "tokens": 196985, "minutes": 16 }
+  ],
+  "lens": { "runs": 2, "tokens": 19275797, "important": 2, "actedOn": 2, "nits": 8 },
+  "wentWrong": [
+    {
+      "what": "The contract missed a dozen checks the new first screen moved, from Tab order to the trials' named windows",
+      "evidence": ".crew/sprint/92/decisions.md 1 to 8: B2.3, B4.49, B4.24, G10, G11, B1.11, P13, W12, W9, T4 and the soundings, found by the builder and the full suite, not the contract's grep"
+    },
+    {
+      "what": "The trials page said its named windows were close calls after the new layout made them miss by 20 to 280 px",
+      "evidence": "Forge's sweep on 27a4401; re-picked as three real close calls (decisions.md 7)"
+    },
+    {
+      "what": "The contact links changed 120 pixels when the 3D model arrived, in CI only",
+      "evidence": "B3.1 in CI shard 3 on b645960; reproduced under an rgb font config and fixed with an opaque fill (decisions.md 9)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "A contract that moves the first screen lists the trials' pinned windows and named soundings among the kept checks it touches, and Probe reruns the sweep on the contract mutant",
+      "moves": "Checks found outside the contract after the build: 12 this sprint"
+    }
+  ],
+  "followUps": [
+    { "who": "Iris", "what": "Ub: rule on the Tab order from 1024 (the foot's links, up to the key plan, down to the Log link) and below 768 (Read as page and motion before the name); propose changing the contract's hooks if needed" },
+    { "who": "Iris", "what": "Read Forge's sentences for P8, W14 and H10 and fit words 1, 5 and 7 on /trials" },
+    { "who": "Forge", "what": "Lens's nits: the phone row comment (app/globals.css:2366), the retired gap label's comments (7441, 7780), and the frame's min-height as calc(100svh - 4.5rem - 16px) (2006)" },
+    { "who": "Forge", "what": "/trials at 390 shifts 0.0077 to 0.0142 under a slow CPU, on main too: render-block until the figure's caption is parsed" },
+    { "who": "Quill", "what": "Ub's contract: the wake in plan, in the empty left of the band from 1024 (x 41 to 679 at 1440)" }
+  ]
+}
