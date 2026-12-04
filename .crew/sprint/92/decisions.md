@@ -110,3 +110,20 @@ sweep puts the sample inside one string, so the old truth shows. T4 is rewritten
 is worth guarding: the sweep reaches the client only in `/trials`' controller chunk, never in a
 chunk that `/` or any other route loads. Moving the controller off the sweep would cost T10 and
 T11's tries.
+
+## 9. Lens's first review: changes (Atlas, fix round 1)
+
+Lens found two Important problems on b645960, and CI's shard 3 failed B3.1.
+- **Fit 5's words** were false at 1024 to 1279 under 720 tall, where the particulars, not the
+  systems, stand beside the name. One sentence now covers both cases.
+- **W8's windows:** W8 now asserts the contact links at every pinned window, so `/trials` must list
+  each one. 1920 × 1080, 1366 × 595, 792 × 575 and 768 × 1024 join its pinned windows, with G10's
+  1280 × 720 and 1100 × 900, which have been missing since sprint 88. 1366 × 595 and 792 × 575 are
+  swept and held pages again, not 308s, since a 308 is cached for good.
+- **B3.1:** 120 px outside the profile change at the hand-off, at 1440 × 900 DPR 1 in light, in
+  CI only. That points to the LCD text over the model's layer (STATE.md, "Specs"), so Forge reads
+  it under an `rgb` font config.
+- **Nits taken:** a dead class, and T16's title ("four" named windows, now three).
+- **Left for Iris:** from 1024, Tab goes from the contact links in the foot up to the key plan and
+  back down to the record's Log link. The contract keeps the links in `main > header`, and the jump
+  up predates this sprint (88). It's a focus-order call for Iris in Ub, which recomposes the foot.
