@@ -43,13 +43,15 @@ export function Wake({
       <div className="wake-full">
         <Centreline />
         {/* The angle is the caption's to say, never a mark on the drawing, where a figure by the
-          apex would read as a count and its arc as a crest (.crew/sprint/93/review-iris.md, 2). */}
-        <p data-wake-caption="" className="wake-caption">
+          apex would read as a count and its arc as a crest (.crew/sprint/93/review-iris.md, 2).
+          The captions are the drawing's lettering, not the page's prose, so no paragraph: the
+          version not shown would be a paragraph missing from print (B2.7). */}
+        <div data-wake-caption="" className="wake-caption">
           <span className="wake-title">Wake, in plan, at 19°28′</span>{" "}
           <span>
             One crest a week, one stroke per merged sprint at its merge time.
           </span>
-        </p>
+        </div>
         {/* The room astern of the far crest, as wide as the window leaves it: the fold's words
           read beside that crest's count where it holds them, above it where it doesn't. */}
         <div className="wake-fit">
@@ -58,9 +60,9 @@ export function Wake({
       </div>
       <div className="wake-phone">
         <Centreline />
-        <p data-wake-caption="" className="wake-caption">
+        <div data-wake-caption="" className="wake-caption">
           A crest a week, <br />a stroke a merge.
-        </p>
+        </div>
         <div className="wake-r">{drawings(false)}</div>
       </div>
     </div>
