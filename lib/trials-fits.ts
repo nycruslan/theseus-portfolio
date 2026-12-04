@@ -76,7 +76,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 5,
     words:
-      "His systems stand beside his name a size smaller, so the drawing keeps its room.",
+      "His systems a size smaller, or under 720 tall his figures, stand beside his name, so the drawing keeps its room.",
     where: "From 1024 to 1279 px wide, under 960 tall.",
     query: "screen and (64rem <= width < 80rem) and (height < 60rem)",
     sprint: 45,

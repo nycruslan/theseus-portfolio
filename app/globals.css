@@ -2030,15 +2030,27 @@ main:has(> [data-model]) {
 
   /* The contact links at the foot's right, on the record's lines. Positioned from the title block
      into the grid's `links` area, so main > header's own box is the sky's left cell (B3.2 reads it
-     unchanged through the loft) and the links stay in it for every reader. The fill makes them no
-     taller than the record. */
+     unchanged through the loft) and the links stay in it for every reader; the area's height, not
+     theirs, sets nothing.
+
+     The model's canvas runs past the band (the strip's box, "The band"), and where it meets the
+     links' box they are painted above it, so the canvas's arrival gives them a layer of their own,
+     where Chromium drops LCD anti-aliasing: on CI every glyph of the six links changed at the
+     hand-off (B3.1, 120 px at 1440 x 900; .crew/sprint/92/). Filled with the film, the layer is
+     opaque and keeps the page's text (STATE.md, "Specs"). The fill reaches 2 px past the right-hand
+     links, whose last glyphs would otherwise overhang its edge, and stops 1 px short of the area's
+     foot, the frame's ink line, at a transparent border, which has a twin at the top so the links
+     stay centred where they were. */
   .title-contact {
     position: absolute;
     grid-area: links;
-    inset: 0;
+    inset: 0 -2px 0 0;
     justify-content: flex-end;
     margin: 0;
-    border: 0;
+    padding-right: 2px;
+    border: solid transparent;
+    border-width: 1px 0;
+    background: var(--background) padding-box;
   }
 
   .sheet > [data-foot-record] {

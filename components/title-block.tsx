@@ -51,11 +51,11 @@ export function TitleBlock() {
         </a>
         {/* Read aloud, not shown: the row has no room for it and stays on one line. */}
         <span className="sr-only">Contact</span>
-        {profile.links.map((link, index) => (
+        {profile.links.map((link) => (
           <a
             key={link.href}
             href={link.href}
-            className={`inline-flex min-h-11 items-center lg:min-h-0 ${index === 0 ? "title-first-contact" : ""} ${LINK}`}
+            className={`inline-flex min-h-11 items-center lg:min-h-0 ${LINK}`}
           >
             {link.label}
           </a>

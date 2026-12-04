@@ -34,9 +34,7 @@ export const NAMED: readonly Win[] = [
  */
 export const RETIRED: readonly Win[] = [
   [456, 465],
-  [792, 575],
   [1160, 635],
-  [1366, 595],
 ];
 
 export const keyOf = ([w, h]: Win) => `${w}x${h}`;
@@ -139,7 +137,9 @@ const CHECKS: readonly TrialCheck[] = [
     title: "W8 the phone window holds the facts",
     sprint: 44,
     sentence:
-      "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare.",
+      "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare; at every window the crew pins, his contact links are in view.",
+    // Since sprint 92 W8 also holds the contact links at every window the crew pins (U3): the four
+    // no other check here names follow its phones.
     windows: [
       [390, 664],
       [393, 659],
@@ -149,6 +149,10 @@ const CHECKS: readonly TrialCheck[] = [
       [360, 560],
       [390, 844],
       [320, 568],
+      [1920, 1080],
+      [1366, 595],
+      [792, 575],
+      [768, 1024],
     ],
   },
   {
@@ -187,6 +191,20 @@ const CHECKS: readonly TrialCheck[] = [
     windows: [
       [1440, 900],
       [390, 844],
+    ],
+  },
+  {
+    // G10 runs in P3's default-server pass; its windows the others here don't name.
+    code: "G10",
+    spec: "particulars.spec.ts",
+    title: "(the default server's pass; G10 and G11)",
+    sprint: 88,
+    sentence:
+      "From 1024 wide, at each window the crew names, his systems stand whole beside his name, clear of the drawing, with his contact links in view.",
+    windows: [
+      [1280, 720],
+      [1100, 900],
+      [1024, 1000],
     ],
   },
   {
