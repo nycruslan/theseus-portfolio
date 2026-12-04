@@ -631,11 +631,14 @@ export function wakeGeometry(page: Page) {
           })
         )
           continue;
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const rects = [...range.getClientRects()].filter(
-          (r) => r.width > 0 && r.height > 0,
-        );
+        // Its own text nodes' boxes, so a heading inside a caption is boxed apart from it.
+        const rects = own
+          .flatMap((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [...range.getClientRects()];
+          })
+          .filter((r) => r.width > 0 && r.height > 0);
         if (rects.length === 0) continue;
         const tops = new Map<number, string[]>();
         // Lines: the text's rects grouped by their top, each line's words in order.
@@ -656,7 +659,12 @@ export function wakeGeometry(page: Page) {
         }
         const s = getComputedStyle(el);
         letters.push({
-          text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+          // Its own text only: a caption whose heading is a child keeps the two apart.
+          text: own
+            .map((n) => n.textContent ?? "")
+            .join(" ")
+            .replace(/\s+/g, " ")
+            .trim(),
           box: {
             left: Math.min(...rects.map((r) => r.left)),
             top: Math.min(...rects.map((r) => r.top)),
@@ -700,6 +708,64 @@ export function wakeGeometry(page: Page) {
     },
   );
 }
+
+/**
+ * U12's neighbours: the shown strip's lettering and plank boxes, the shown corner block's box (the
+ * key plan, or the particulars where they stand), and the tokens the wake may paint, resolved.
+ */
+export function neighbours(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const rect = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    const color = (value: string) => {
+      probe.style.color = value;
+      return getComputedStyle(probe).color;
+    };
+    const tokens = {
+      ink: color("var(--foreground)"),
+      muted: color("var(--muted)"),
+      pencil: color("var(--pencil)"),
+      background: color("var(--background)"),
+    };
+    probe.remove();
+    return {
+      lettering: [
+        ...document.querySelectorAll("main > [data-plan] .plan-view > span"),
+      ]
+        .filter(shown)
+        .map((el) => ({ what: (el.textContent ?? "").trim(), box: rect(el) })),
+      planks: [...document.querySelectorAll("main > [data-plan] [data-plank]")]
+        .filter(shown)
+        .map((el) => ({
+          what: `plank ${el.getAttribute("data-plank")}`,
+          box: rect(el),
+        })),
+      corner: [
+        ...document.querySelectorAll(
+          "main > [data-key-plan], main > dl[data-particulars]",
+        ),
+      ]
+        .filter(shown)
+        .map((el) => ({ what: el.tagName.toLowerCase(), box: rect(el) })),
+      tokens,
+    };
+  });
+}
+
+/** Two boxes overlap by some area. */
+export const overlaps = (
+  a: { left: number; top: number; right: number; bottom: number },
+  b: { left: number; top: number; right: number; bottom: number },
+) =>
+  a.left < b.right - 0.01 &&
+  b.left < a.right - 0.01 &&
+  a.top < b.bottom - 0.01 &&
+  b.top < a.bottom - 0.01;
 
 // ---------------------------------------------------------------------------------------------
 // Geometry from the reads, in screen px
