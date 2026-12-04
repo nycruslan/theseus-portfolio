@@ -75,6 +75,8 @@ const UNCHANGED = [
   [320, 568],
 ] as const;
 const REPORTED_ONLY = new Set<string>();
+/** W9's one window where the strip is read scrolled into view (sprint 92, U3). */
+const STRIP_SCROLLED = "320 x 568";
 /** U3's window where the three contact links share one row. */
 const ONE_ROW = "320 x 568";
 /** Every window below 768 the contract names, for W9 and W10. */
@@ -364,7 +366,7 @@ test.describe("on the feed's fixtures", () => {
     await w8(page, states);
   });
 
-  test("W12 the 3D label leaves the copper dot showing: on the live fixture, at 1024 and every width below it where P13's read finds the chip meeting the dot (1024 must be one), on Full at rest, the centre of the copper dot the canvas draws, and each point within its radius less 1.5 px in the label's box, paints as it does with the lettering hidden, which shows the dot (P13's 16-level tolerance)", async ({
+  test("W12 the 3D label leaves the copper dot showing: on the live fixture, at 1024 and every width below it where P13's read finds the chip meeting the dot (960 must be one; 1024 until sprint 92's strip), on Full at rest, the centre of the copper dot the canvas draws, and each point within its radius less 1.5 px in the label's box, paints as it does with the lettering hidden, which shows the dot (P13's 16-level tolerance)", async ({
     browser,
     page,
     crew,
@@ -385,7 +387,9 @@ test.describe("on the feed's fixtures", () => {
       const read = await dotAndChip(page);
       const where = `at ${width} x 900, WebGL refused`;
       expect.soft(read, `the copper dot and the chip ${where}`).not.toBeNull();
-      if (width === 1024)
+      // Sprint 92 (Ua, .crew/sprint/92/decisions.md): on the strip the chip misses the dot at 1024 by
+      // about half a pixel, so the seat the check needs is read at 960, where they meet.
+      if (width === 960)
         expect
           .soft(
             read?.meets,
@@ -640,7 +644,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport, clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap)", async ({
   page,
   browser,
 }) => {
@@ -651,6 +655,14 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
     await openHome(page, width, height);
     const where = `at ${at(width, height)}, WebGL refused`;
     const shown = drawingAt(width);
+    // Sprint 92 (Ua, U3; .crew/sprint/92/decisions.md): at 320 x 568 the strip follows the contact
+    // links, which take the first window, and can't also fit above the fold without breaking this
+    // floor or W10's clearance; so there, and only there, "inside the viewport" is read with the
+    // strip scrolled into view. "Inside [data-plan]'s box" and every other window hold unedited.
+    if (at(width, height) === STRIP_SCROLLED)
+      await page.evaluate((plan) => {
+        document.querySelector(plan)?.scrollIntoView({ block: "end" });
+      }, PLAN);
     const read = await drawingReads(page, shown);
     expect(read, `[data-plan] and ${shown} ${where}`).not.toBeNull();
     if (!read) continue;

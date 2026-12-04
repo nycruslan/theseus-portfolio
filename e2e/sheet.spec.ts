@@ -1708,14 +1708,16 @@ test("B1.11 the tokens carry the new palette: the five keep their names, three n
     }
   }
 
-  // The name's step: about 60 px at 390, 104 px at 1440, growing between.
+  // The name's step: about 60 px at 390, 104 px at 1440, growing between. Sprint 92 (Ua, U1;
+  // .crew/sprint/92/decisions.md): the name has its own token, --step-name, 60 px at 390 and
+  // min(150px, 10.4vw, 16.7svh) from 1024, 149.76 px at 1440 x 900.
   await page.emulateMedia({ colorScheme: "light" });
   const sizes: Record<number, { step: number; h1: number; raw: string }> = {};
   for (const width of [390, 768, 1440]) {
     await open(page, width);
     sizes[width] = await page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.fontSize = "var(--step-3xl)";
+      probe.style.fontSize = "var(--step-name)";
       document.body.append(probe);
       const step = Number.parseFloat(getComputedStyle(probe).fontSize);
       probe.remove();
@@ -1724,32 +1726,32 @@ test("B1.11 the tokens carry the new palette: the five keep their names, three n
         step,
         h1: h1 ? Number.parseFloat(getComputedStyle(h1).fontSize) : 0,
         raw: getComputedStyle(document.documentElement)
-          .getPropertyValue("--step-3xl")
+          .getPropertyValue("--step-name")
           .trim(),
       };
     });
   }
-  expect.soft(sizes[1440]?.raw, "--step-3xl is set on :root").not.toBe("");
+  expect.soft(sizes[1440]?.raw, "--step-name is set on :root").not.toBe("");
   for (const [width, about] of [
     [390, 60],
-    [1440, 104],
+    [1440, 149.76],
   ] as const) {
     const size = sizes[width];
     expect
-      .soft(size?.h1, `the h1 is set in --step-3xl at ${width}`)
+      .soft(size?.h1, `the h1 is set in --step-name at ${width}`)
       .toBeCloseTo(size?.step ?? -1, 1);
     expect
       .soft(
         Math.abs((size?.step ?? 0) - about) / about,
-        `--step-3xl at ${width}: ${size?.step} px, about ${about}`,
+        `--step-name at ${width}: ${size?.step} px, about ${about}`,
       )
       .toBeLessThanOrEqual(0.06);
   }
   expect
-    .soft(sizes[768]?.step ?? 0, "--step-3xl at 768 grows past 390's")
+    .soft(sizes[768]?.step ?? 0, "--step-name at 768 grows past 390's")
     .toBeGreaterThan(sizes[390]?.step ?? 0);
   expect
-    .soft(sizes[768]?.step ?? 0, "--step-3xl at 768 is below 1440's")
+    .soft(sizes[768]?.step ?? 0, "--step-name at 768 is below 1440's")
     .toBeLessThan(sizes[1440]?.step ?? 0);
 });
 

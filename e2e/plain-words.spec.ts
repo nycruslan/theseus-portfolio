@@ -1160,7 +1160,7 @@ test.describe("on the live fixture's /", () => {
     void reachHome(await crewOf(), "live");
   });
 
-  test("P13 the pen above the number's chip: on the live fixture's short seat, the Off path (WebGL refused), at 1024 and every width below it where the chip's box meets the copper dot's (1024 must be one), the topmost element at the dot's centre, and at each point of the dot the chip covers, is in [data-tip], and the centre paints as it does with the lettering hidden", async ({
+  test("P13 the pen above the number's chip: on the live fixture's short seat, the Off path (WebGL refused), at 1024 and every width below it where the chip's box meets the copper dot's (960 must be one; 1024 until sprint 92's strip), the topmost element at the dot's centre, and at each point of the dot the chip covers, is in [data-tip], and the centre paints as it does with the lettering hidden", async ({
     page,
     crew,
   }) => {
@@ -1186,7 +1186,9 @@ test.describe("on the live fixture's /", () => {
         expect.soft(read.chips, `shown pencil chips ${where}`).toBe(1);
       const at = read.at;
       if (!at) continue;
-      if (width === 1024)
+      // Sprint 92 (Ua, .crew/sprint/92/decisions.md): on the strip the chip misses the dot at 1024 by
+      // about half a pixel, so the seat the check needs is read at 960, where they meet.
+      if (width === 960)
         expect
           .soft(
             at.meets,
