@@ -18,13 +18,13 @@ import {
   at,
   CORNERS,
   frameReady,
-  GAP,
   type Kind,
   key,
   kindOf,
   measureInFrame,
   measureTop,
   NAMED,
+  PIN_320,
   PIN_WINDOWS,
   seeded,
   type Win,
@@ -55,13 +55,12 @@ const escapeRegExp = (text: string) =>
 
 /** Iris's verdicts (.crew/sprint/63/words.md), as `[data-verdict]` writes them. */
 const VERDICT: Record<Kind, string> = {
-  gap: "The crew's own gap",
   held: "Held by the crew's checks",
   near: "A near miss",
   under: "Sunk",
   afloat: "Afloat",
 };
-const sinks = (kind: Kind) => kind === "gap" || kind === "under";
+const sinks = (kind: Kind) => kind === "under";
 /** `{f}`: the freeboard's size to one decimal. */
 const fOf = (freeboard: number) =>
   (Math.round(Math.abs(freeboard) * 10) / 10).toFixed(1);
@@ -1017,10 +1016,16 @@ test("T12 keys and a finger: the corner is a button named with the window, at le
 
     const spokenBefore = (await instruments(page))?.spoken.length ?? 0;
     const follow: string[] = [];
-    const drag = await dragTo(page, finger, GAP, { w: 6, h: 2 }, async (r) => {
-      if (r.inputs[0] !== String(r.w) || r.inputs[1] !== String(r.h))
-        follow.push(`frame ${r.w} x ${r.h}, inputs ${r.inputs.join(" x ")}`);
-    });
+    const drag = await dragTo(
+      page,
+      finger,
+      PIN_320,
+      { w: 6, h: 2 },
+      async (r) => {
+        if (r.inputs[0] !== String(r.w) || r.inputs[1] !== String(r.h))
+          follow.push(`frame ${r.w} x ${r.h}, inputs ${r.inputs.join(" x ")}`);
+      },
+    );
     expect(drag.shown, `a shown ${CORNER} at 390 x 844`).toBe(true);
     expect(drag.taken, "a finger's drag taken: [data-dragging] on touch").toBe(
       true,
@@ -1028,24 +1033,24 @@ test("T12 keys and a finger: the corner is a button named with the window, at le
     expect
       .soft(
         drag.reached,
-        `the finger brought the frame near ${at(GAP)} in ${drag.moves} moves (at ${drag.read?.w} x ${drag.read?.h})`,
+        `the finger brought the frame near ${at(PIN_320)} in ${drag.moves} moves (at ${drag.read?.w} x ${drag.read?.h})`,
       )
       .toBe(true);
     expect.soft(follow, "the inputs following a finger live").toEqual([]);
     await finger.up();
-    const rest = await settled(page, GAP);
+    const rest = await settled(page, PIN_320);
     expect
       .soft(
         { w: rest.w, h: rest.h, size: rest.size, path: rest.path },
         "the frame once the finger lifts",
       )
       .toEqual({
-        w: GAP[0],
-        h: GAP[1],
-        size: sizeWords(GAP),
-        path: addressOf(GAP),
+        w: PIN_320[0],
+        h: PIN_320[1],
+        size: sizeWords(PIN_320),
+        path: addressOf(PIN_320),
       });
-    const spoken = await spokenSince(page, spokenBefore, GAP);
+    const spoken = await spokenSince(page, spokenBefore, PIN_320);
     expect
       .soft(
         spoken.filter((s) => s.dragging).map((s) => s.text),
@@ -1056,9 +1061,9 @@ test("T12 keys and a finger: the corner is a button named with the window, at le
     expect
       .soft(
         said.length === 1 &&
-          (said[0]?.text.includes(spokenWords(GAP)) ?? false) &&
-          (said[0]?.text.includes(VERDICT.gap) ?? false),
-        `the live region spoke once with ${at(GAP)} and "${VERDICT.gap}": ${JSON.stringify(said.map((s) => s.text))}`,
+          (said[0]?.text.includes(spokenWords(PIN_320)) ?? false) &&
+          (said[0]?.text.includes(VERDICT.held) ?? false),
+        `the live region spoke once with ${at(PIN_320)} and "${VERDICT.held}" (held since sprint 92's U3): ${JSON.stringify(said.map((s) => s.text))}`,
       )
       .toBe(true);
     await cdp.detach();
@@ -1078,7 +1083,7 @@ test("T13 the address is replaced, never pushed: after a key settle and a drag, 
   });
   const page = await ctx.newPage();
   await instrument(page);
-  await page.goto(addressOf(GAP));
+  await page.goto(addressOf(PIN_320));
   expect(
     (await page.goto("/trials/1424x900"))?.status(),
     "status of /trials/1424x900",
@@ -1170,7 +1175,7 @@ test("T13 the address is replaced, never pushed: after a key settle and a drag, 
   await page.goBack();
   const back = await until(
     () => readNow(page),
-    (r) => r.size === sizeWords(GAP),
+    (r) => r.size === sizeWords(PIN_320),
     5000,
   );
   expect
@@ -1178,7 +1183,7 @@ test("T13 the address is replaced, never pushed: after a key settle and a drag, 
       { path: back.path, size: back.size },
       "Back from the replaced address",
     )
-    .toEqual({ path: addressOf(GAP), size: sizeWords(GAP) });
+    .toEqual({ path: addressOf(PIN_320), size: sizeWords(PIN_320) });
   await ctx.close();
 
   // The replaced address, reloaded without script.
@@ -1411,7 +1416,7 @@ const T15_WINDOWS: readonly Win[] = (() => {
   ];
 })();
 
-test("T15 a card per window: each swept window's address has one og:image and one twitter:image of its own, image/png 1200x630, whose alt and drawn words (lib/trials-card.ts) carry the window's size, its signed freeboard from the sweep and its verdict in Iris's words (320x568: \"Under by 6.2 px. The crew's own gap.\"); /trials's card is 1440x900's; a window off the sweep never gets a card", async ({
+test("T15 a card per window: each swept window's address has one og:image and one twitter:image of its own, image/png 1200x630, whose alt and drawn words (lib/trials-card.ts) carry the window's size, its signed freeboard from the sweep and its verdict in Iris's words (320x568: \"Clear by f px. Held by the crew's checks.\", f from the sweep, since sprint 92; \"Under by 6.2 px. The crew's own gap.\" before); /trials's card is 1440x900's; a window off the sweep never gets a card", async ({
   request,
 }) => {
   test.setTimeout(180_000);
@@ -1503,7 +1508,8 @@ test("T15 a card per window: each swept window's address has one og:image and on
       if (image.hash === rootCard.hash)
         problems.push(`${where}: ${name} is /'s card`);
       if (name === "og:image") hashes.set(address, image.hash);
-      if (name === "og:image" && key(win) === key(GAP)) gapPath = image.path;
+      if (name === "og:image" && key(win) === key(PIN_320))
+        gapPath = image.path;
     }
     const alt = head.ogImageAlt.length === 1 ? (head.ogImageAlt[0] ?? "") : "";
     if (head.ogImageAlt.length !== 1)
@@ -1521,9 +1527,13 @@ test("T15 a card per window: each swept window's address has one og:image and on
       for (const p of wordsProblems(words.lines.join(" "), win, "drawn"))
         problems.push(`${where}: the card's drawn words have ${p}`);
     }
-    if (key(win) === key(GAP)) {
-      // The contract's quote is the drawn lines' (Atlas's ruling): the alt carries its parts.
-      const quote = "Under by 6.2 px. The crew's own gap.";
+    if (key(win) === key(PIN_320)) {
+      // The contract's quote is the drawn lines' (Atlas's ruling): the alt carries its parts. It was
+      // "Under by 6.2 px. The crew's own gap." until sprint 92 (U3), when 320 x 568 came to hold.
+      const trial = trialAt(win);
+      const quote = trial
+        ? `${sinks(trial.kind) ? "Under" : "Clear"} by ${fOf(trial.freeboard)} px. ${VERDICT[trial.kind]}.`
+        : "(320 x 568 not in the sweep)";
       if (words && !words.lines.join(" ").includes(quote))
         problems.push(`${where}: the card's words lack "${quote}"`);
     }
@@ -1532,14 +1542,14 @@ test("T15 a card per window: each swept window's address has one og:image and on
   expect
     .soft(
       hashes.get("/trials") !== undefined &&
-        hashes.get("/trials") !== hashes.get(addressOf(GAP)),
+        hashes.get("/trials") !== hashes.get(addressOf(PIN_320)),
       "/trials's card differs from 320 x 568's",
     )
     .toBe(true);
 
   // Off the sweep: no card, and the module gives none.
   expect.soft(gapPath, "320 x 568's card path").not.toBe("");
-  const own = `/trials/${key(GAP)}/`;
+  const own = `/trials/${key(PIN_320)}/`;
   for (const off of ["330x560", "1921x900"]) {
     // 320 x 568's card path with the window replaced; Next's file name when it has none of its own.
     const path = gapPath.startsWith(own)

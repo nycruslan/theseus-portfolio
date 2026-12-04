@@ -28,7 +28,6 @@ import {
   CHECKS,
   CORNERS,
   frameReady,
-  GAP,
   gridWindows,
   isSwept,
   type Kind,
@@ -56,7 +55,7 @@ import {
 // - `[data-freeboard]`: the sweep's value to 0.1 in the attribute ("-6.2"); its text signed, to
 //   one decimal ("+29.2", "−6.2", U+2212 or "-").
 // - `[data-size]`: the shown window's size, "1440 × 900" (U+00D7). `[data-verdict]`: the verdict.
-// - `[data-answer][data-kind]`, kind one of gap | held | near | under | afloat.
+// - `[data-answer][data-kind]`, kind one of held | near | under | afloat (gap until sprint 92).
 // - `[data-waterline]`, the line at the frame's foot; `[data-dimension]`, the box from the links'
 //   foot as scaled to the waterline (top the higher of the two, bottom the lower).
 // - `[data-rule][data-check="W1"]`, one per check claiming the window: Iris's sentence, its sprint,
@@ -86,7 +85,6 @@ const sizeWords = ([w, h]: Win) => `${w} × ${h}`;
 
 /** Iris's words (.crew/sprint/63/words.md, 10 Nov), quoted where the checks quote them. */
 const VERDICT: Record<Kind, string> = {
-  gap: "The crew's own gap",
   held: "Held by the crew's checks",
   near: "A near miss",
   under: "Sunk",
@@ -106,8 +104,8 @@ const NUMBER_WORDS = [
   "nine",
   "ten",
 ];
-/** PINS less the window W8 only reports (words.md's `{held}`). */
-const HELD_WINDOWS = PINS.size - 1;
+/** Every pinned window, now W8 asserts 320 × 568 too (words.md's `{held}`; sprint 92, U3). */
+const HELD_WINDOWS = PINS.size;
 
 /** `{f}`: the freeboard's absolute value to one decimal. */
 const fOf = (freeboard: number) =>
@@ -118,8 +116,6 @@ function answerWords(win: Win, kind: Kind, freeboard: number) {
   const f = fOf(freeboard);
   const n = PINS.get(key(win))?.codes.length ?? 0;
   switch (kind) {
-    case "gap":
-      return `The contact links end ${f} px under the waterline, and the crew knew. When it fitted phones in sprint 44, this window was outside the set, and Atlas, the crew's lead, ruled that its check would report where the links land here rather than hold them. Every phone window the crew checks keeps them at least 8 px clear.`;
     case "held":
       return `The contact links stand ${f} px above the waterline, and ${NUMBER_WORDS[n]} of the crew's checks ${n === 1 ? "holds" : "hold"} them there. If a change sank them in this window, the tests would fail and it couldn't merge.`;
     case "near":
@@ -131,7 +127,7 @@ function answerWords(win: Win, kind: Kind, freeboard: number) {
   }
 }
 
-const sinks = (kind: Kind) => kind === "gap" || kind === "under";
+const sinks = (kind: Kind) => kind === "under";
 
 /** A window's title and description (words.md, 6). */
 function headWords(win: Win, kind: Kind, freeboard: number) {
@@ -142,7 +138,11 @@ function headWords(win: Win, kind: Kind, freeboard: number) {
   };
 }
 
-/** Each check's sentence, keyed by code (words.md, 5); W8 has its own at 320 × 568. */
+/**
+ * Each check's sentence, keyed by code (words.md, 5). Sprint 92 (Ua): P8, W14 and H10's words
+ * follow the record to the foot (Forge's draft for Iris, mirrored word for word), and W8's own
+ * sentence at 320 × 568 is retired with the gap.
+ */
 const SENTENCE: Record<string, string> = {
   "B1.1":
     "The first screen says who and what: his name, role, summary and contact links are all in view, and his name is the largest text on the page.",
@@ -150,17 +150,13 @@ const SENTENCE: Record<string, string> = {
   W5: "Shrink a 1440-wide window to 700 tall and back: at 700 his name, role, summary, facts and contact links still fit the first screen; at 900 all return to place.",
   W8: "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare.",
   W13: "On each tablet window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, figures and contact links fit the first screen.",
-  W14: "The key that says every name is an AI agent he directs shows whole from 1024 to 1439 wide, and at three windows the crew names it fits the first screen with his name, facts and contact links.",
+  W14: "The key that says every name is an AI agent he directs shows whole from 1024 to 1439 wide, and at three windows the crew names the line that counts their merged sprints fits the first screen with his name, facts and contact links.",
   P3: "Whatever the crew is doing, in light and dark, his systems fit the first screen with his name, role, summary and contact links, every one on a laptop and the first on a phone, none as large as his name.",
-  P8: "The key that says every name is an AI agent he directs fits the first screen with the five newest revisions and his name, role and contact links, whatever the crew is doing.",
+  P8: "The line that counts the sprints merged by AI agents he directs fits the first screen with his name, role and contact links, whatever the crew is doing.",
   "B4.22":
     "While the crew works, waits or rests, the first screen keeps his name, role, summary and contact links, and at 1440 × 900 the line for what the crew is doing now.",
-  H10: "The link to rebuild the ship moved nothing down: from 1380 to 1440 wide at 900 tall, in every state and font, the contact links sit no lower than before, in view.",
+  H10: "From 1380 to 1440 wide at 900 tall, in every state and font, the contact links sit no lower than the crew recorded them, in view.",
 };
-const W8_REPORTED =
-  "Reports where his contact links land in this window and doesn't hold them: Atlas ruled it outside the phone windows the crew fitted.";
-const sentenceFor = (code: string, win: Win) =>
-  code === "W8" && key(win) === key(GAP) ? W8_REPORTED : SENTENCE[code];
 
 // ---------------------------------------------------------------------------------------------
 // The sweep, loaded at run time so a missing module fails the checks that read it, not the file.
@@ -505,7 +501,7 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
   test.setTimeout(180_000);
   const windows: Win[] = [
     [1440, 900],
-    GAP,
+    [320, 568],
     [390, 664],
     [1366, 595],
     [1920, 1100],
@@ -734,10 +730,15 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
     .toEqual([]);
 });
 
-/** T3's windows and production's readings on 10 Nov; below 1024 they hold in every state. */
+/**
+ * T3's windows and production's readings on 10 Nov; below 1024 they hold in every state. Sprint 92
+ * (Ua): the phones' first screen is recomposed (the name, role, lead and links before the strip),
+ * so both phone readings are re-read from Ua's build.
+ */
+// AWAITING forge/92: 320 x 568's and 390 x 664's readings on Ua's build (T3's "direct measure").
 const T3: readonly [Win, number][] = [
-  [[320, 568], -6.2],
-  [[390, 664], 201.8],
+  [[320, 568], Number.NaN],
+  [[390, 664], Number.NaN],
   [[1024, 640], 11.7],
   [[1056, 630], 0.2],
   [[1366, 595], 0.7],
@@ -1006,14 +1007,14 @@ test("T4 the sweep is current: the committed sweep holds every swept window (its
 });
 
 const ANSWERS: readonly [Win, Kind][] = [
-  [GAP, "gap"],
+  [[320, 568], "held"],
   [[1440, 900], "held"],
   [[1366, 595], "near"],
   [[320, 460], "under"],
   [[1920, 1100], "afloat"],
 ];
 
-test("T5 the rules and the answer: for a PINS window one rule per check, Iris's sentence, its sprint (a merged retro) and a link to its spec file and line at the build's commit; for any other window one line saying no check claims it; the answer is the rule's kind in Iris's words (320x568 the gap, 1440x900 held, 1366x595 a near miss, 320x460 under, 1920x1100 afloat); no visible text has a check code or a URL path", async ({
+test("T5 the rules and the answer: for a PINS window one rule per check, Iris's sentence, its sprint (a merged retro) and a link to its spec file and line at the build's commit; for any other window one line saying no check claims it; the answer is the rule's kind in Iris's words (320x568 held since sprint 92's U3, 1440x900 held, 1366x595 a near miss, 320x460 under, 1920x1100 afloat); no visible text has a check code or a URL path", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -1072,7 +1073,7 @@ test("T5 the rules and the answer: for a PINS window one rule per check, Iris's 
       for (const rule of r.rules) {
         const check = CHECKS.find((c) => c.code === rule.check);
         if (!check) continue;
-        const sentence = sentenceFor(check.code, win);
+        const sentence = SENTENCE[check.code];
         const href = rule.links[0] ?? "";
         const m = href.match(
           /^https:\/\/github\.com\/nycruslan\/theseus-portfolio\/blob\/([^/]+)\/(.+)#L(\d+)$/,
@@ -1137,7 +1138,7 @@ test("T5 the rules and the answer: for a PINS window one rule per check, Iris's 
   await ctx.close();
 });
 
-test("T6 choose a window, without script: a form with labelled number inputs Width and Height (the grid's limits, required) and a submit button; each PINS window one a[data-window] to its address, the shown one aria-current=page; scripts off at 390x844, /trials, then 320x568's link (the gap), then 1366 and 595 submitted (the near miss at /trials/1366x595 through /trials/go's 303), then Back lands on 320x568", async ({
+test("T6 choose a window, without script: a form with labelled number inputs Width and Height (the grid's limits, required) and a submit button; each PINS window one a[data-window] to its address, the shown one aria-current=page; scripts off at 390x844, /trials, then 320x568's link (held since sprint 92), then 1366 and 595 submitted (the near miss at /trials/1366x595 through /trials/go's 303), then Back lands on 320x568", async ({
   browser,
 }) => {
   const ctx = await context(browser, false, 390, 844);
@@ -1241,7 +1242,7 @@ test("T6 choose a window, without script: a form with labelled number inputs Wid
   await page.waitForURL("**/trials/320x568");
   expect
     .soft((await readout(page)).kind, "the answer after 320 x 568's link")
-    .toBe("gap");
+    .toBe("held");
   expect
     .soft(
       await page
@@ -1272,7 +1273,7 @@ test("T6 choose a window, without script: a form with labelled number inputs Wid
 
   await page.goBack();
   await page.waitForURL("**/trials/320x568");
-  expect.soft((await readout(page)).kind, "the answer after Back").toBe("gap");
+  expect.soft((await readout(page)).kind, "the answer after Back").toBe("held");
   await ctx.close();
 });
 
@@ -1311,7 +1312,10 @@ test("T7 in the first screen: at 1440x900, 390x664 and 320x568 (and Iris's 1366x
         viewport: { width, height },
       });
       const page = await ctx.newPage();
-      for (const win of [[1440, 900], GAP] as Win[]) {
+      for (const win of [
+        [1440, 900],
+        [320, 568],
+      ] as Win[]) {
         const where = `${addressOf(win)} at ${width} x ${height}, ${scheme}`;
         const opened = await openWindow(page, win);
         expect

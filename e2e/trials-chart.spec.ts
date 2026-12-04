@@ -14,13 +14,13 @@ import {
   addressOf,
   at,
   frameReady,
-  GAP,
   gridWindows,
   type Kind,
   key,
   kindOf,
   measureTop,
   NAMED,
+  PIN_320,
   PIN_WINDOWS,
   PINS,
   type Win,
@@ -65,13 +65,12 @@ const spokenWords = ([w, h]: Win) => `${w} by ${h}`;
 
 /** Iris's verdicts (.crew/sprint/63/words.md). */
 const VERDICT: Record<Kind, string> = {
-  gap: "The crew's own gap",
   held: "Held by the crew's checks",
   near: "A near miss",
   under: "Sunk",
   afloat: "Afloat",
 };
-const sinks = (kind: Kind) => kind === "gap" || kind === "under";
+const sinks = (kind: Kind) => kind === "under";
 
 /** The freeboard as the page writes it: signed by the kind, one decimal (lib's signedOf). */
 function signedAt(win: Win) {
@@ -857,7 +856,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
     g.win[1],
     g.freeboard < 0,
   ]);
-  for (const shownWin of [HOME, GAP]) {
+  for (const shownWin of [HOME, PIN_320]) {
     const route = addressOf(shownWin);
     expect
       .soft((await page.goto(route))?.status(), `status of ${route}`)
@@ -1768,7 +1767,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
       .toEqual([]);
     for (const [win, want] of [
       [HOME, []],
-      [GAP, [3, 4]],
+      [PIN_320, [3, 4]],
       [
         [1366, 595],
         [1, 2],
@@ -1792,7 +1791,12 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
   {
     const words: string[] = [];
     const problems: string[] = [];
-    for (const win of [GAP, [1366, 595], [1024, 640], [1024, 960]] as Win[]) {
+    for (const win of [
+      PIN_320,
+      [1366, 595],
+      [1024, 640],
+      [1024, 960],
+    ] as Win[]) {
       await page.setViewportSize({ width: 1440, height: 900 });
       expect
         .soft(
