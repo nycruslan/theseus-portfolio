@@ -106,9 +106,9 @@ export const FITS: readonly Fit[] = [
     n: 5,
     words: "A tablet's drawing gives way, and the facts stand beside it",
     stamp:
-      "His systems stand beside his name a size smaller, so the drawing keeps its room.",
+      "His systems a size smaller, or under 720 tall his figures, stand beside his name, so the drawing keeps its room.",
     where: "From 1024 to 1279 px wide, under 960 tall.",
-    said: "Found a fit from sprint 45: his systems stand beside his name a size smaller, so the drawing keeps its room.",
+    said: "Found a fit from sprint 45: his systems a size smaller, or under 720 tall his figures, stand beside his name, so the drawing keeps its room.",
     query: "screen and (64rem <= width < 80rem) and (height < 60rem)",
     lineAtContract: 1574,
     covers: "1024 to 1279, under 960 tall (1,600; 554)",
