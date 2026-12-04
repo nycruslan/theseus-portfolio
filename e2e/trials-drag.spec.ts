@@ -901,7 +901,8 @@ test("T12 keys and a finger: the corner is a button named with the window, at le
     // A mouse drag: nothing spoken during it, once on release.
     const spokenBefore = (await instruments(page))?.spoken.length ?? 0;
     const hand = mouseHand(page);
-    const target: Win = [792, 575];
+    // 784 x 575, a swept grid window (792 x 575 left the named windows in sprint 92).
+    const target: Win = [784, 575];
     const follow: string[] = [];
     const drag = await dragTo(page, hand, target, TIGHT, async (r) => {
       if (r.inputs[0] !== String(r.w) || r.inputs[1] !== String(r.h))
@@ -929,7 +930,7 @@ test("T12 keys and a finger: the corner is a button named with the window, at le
         { w: rest.w, h: rest.h, inputs: rest.inputs },
         "the frame and the inputs once released",
       )
-      .toEqual({ w: target[0], h: target[1], inputs: ["792", "575"] });
+      .toEqual({ w: target[0], h: target[1], inputs: ["784", "575"] });
     await ctx.close();
   }
 

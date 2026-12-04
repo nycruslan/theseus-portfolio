@@ -839,7 +839,7 @@ function watchContext(ctx: BrowserContext) {
 
 // =============================================================================================
 
-test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without script; tap to try: scripts off on /trials and /trials/320x568 main holds one svg[data-chart] whose [data-plot] is in window px, [data-band] fills exactly the sinking grid windows at all 13,029 points, its words give the sinking count and the total, the edge at each of the 101 widths equals a fresh measure within 0.5 px, the band and the ring show in forced colours; with script no JSON reaches the page from load through a tap and a drag; each PINS window marked once at its point with its freeboard, each sounding at its point linking to its window with its signed number and named in words, the four named windows among them, the ring at the shown window, no two sounding targets overlapping at 320, 390, 1024 and 1440, T6's links unchanged, and the walk from /trials to the 1544x510 sounding at 390x844; the first tap on the plot at 1024x640's point, by mouse at 1440x900 and by touch at 390x844, settles the frame there with the sweep's number, the address replaced, history unchanged, one message and the ring there; a sounding's tap tries it in place, a Ctrl- or Meta-click opens it; the ring follows a corner drag within 1 unit; at 1440x900 a tap's settle from /trials to the deep sink 320x460 and back draws the drawing's --sea, the frame and the drawing as the server does at that window's page within 1 px, and the chart doesn't move under the tap", async ({
+test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without script; tap to try: scripts off on /trials and /trials/320x568 main holds one svg[data-chart] whose [data-plot] is in window px, [data-band] fills exactly the sinking grid windows at all 13,029 points, its words give the sinking count and the total, the edge at each of the 101 widths equals a fresh measure within 0.5 px, the band and the ring show in forced colours; with script no JSON reaches the page from load through a tap and a drag; each PINS window marked once at its point with its freeboard, each sounding at its point linking to its window with its signed number and named in words, the four named windows among them, the ring at the shown window, no two sounding targets overlapping at 320, 390, 1024 and 1440, T6's links unchanged, and the walk from /trials to the 1544x510 sounding at 390x844; the first tap on the plot at 1024x640's point, by mouse at 1440x900 and by touch at 390x844, settles the frame there with the sweep's number, the address replaced, history unchanged, one message and the ring there; a sounding's tap tries it in place, a Ctrl- or Meta-click opens it; the ring follows a corner drag within 1 unit; at 1440x900 a tap's settle from /trials to the deep sink 1232x460 and back draws the drawing's --sea, the frame and the drawing as the server does at that window's page within 1 px, and the chart doesn't move under the tap", async ({
   browser,
   request,
 }) => {
@@ -1223,7 +1223,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
           ring: true,
         });
     }
-    const other: Win = [792, 575];
+    const other: Win = [1203, 526];
     // A Ctrl-click opens it as a link, in a new tab, and this page stays as it was.
     {
       const link = page.locator(`main a[data-sounding="${key(other)}"]`);
@@ -1259,8 +1259,8 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
       await popup?.close();
     }
 
-    // The ring through a corner drag, 574 px of width in small moves, read at every painted frame.
-    const toward: Win = [792, 575];
+    // The ring through a corner drag, 341 px of width in small moves, read at every painted frame.
+    const toward: Win = [1203, 526];
     await recordRing(page);
     const drag = await dragTo(page, toward, TIGHT, undefined, 12);
     expect
@@ -1360,7 +1360,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
           ring: true,
         });
     }
-    const sounding: Win = [792, 575];
+    const sounding: Win = [1203, 526];
     const sp = await soundingPoint(page, key(sounding));
     expect
       .soft(sp, `T18: the ${at(sounding)} sounding shown at 390 x 844`)
@@ -1425,7 +1425,7 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
     // A Meta-click opens it as a link: the page leaves it to the browser, which on Linux follows
     // it in this tab and on a Mac opens a new one; either way the link's own address loads.
     {
-      const other: Win = [792, 575];
+      const other: Win = [1203, 526];
       const opened = ctx
         .waitForEvent("page", { timeout: 3000 })
         .catch(() => null);
@@ -1456,14 +1456,14 @@ test("T16 T17 T18 the chart is the sweep; pins, soundings and the ring without s
 
   // ---- T18: a tap's settle draws the frame to its sea, as the server does at that window, and at
   // 1440 x 900 the chart stays under the tap (placement.md, 8, and 2's sticky field, final under
-  // decisions.md, 7): from /trials to the deep sink 320 x 460 (114 px under), and back. A page as
+  // decisions.md, 7): from /trials to the deep sink 1232 x 460 (56.6 px under since sprint 92; 320 x 460 before), and back. A page as
   // it arrives is the server's drawing for its window (the controller loads at the first touch),
   // so each settle is read against the other leg's arrival.
   {
     const ctx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
     });
-    const deep: Win = [320, 460];
+    const deep: Win = [1232, 460];
     const arrived = new Map<string, Drawn | null>();
     const after = new Map<string, Drawn | null>();
     for (const [from, to] of [

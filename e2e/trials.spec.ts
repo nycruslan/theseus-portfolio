@@ -10,6 +10,7 @@ import {
   test,
 } from "@playwright/test";
 import { profile } from "../content/profile";
+import { caseStudies } from "../content/work";
 import { SITE_URL } from "../lib/site";
 import {
   COLOR_TOKENS,
@@ -376,14 +377,17 @@ const T1_GRID = seeded(
   new Set([...PIN_WINDOWS, ...NAMED, ...CORNERS].map(key)),
 );
 
-test("T1 every window is an address: /trials and the swept windows (PINS, the named windows, the grid's corners and 50 seeded grid windows) are 200 with scripts on and off; 330x560 and the names retired in sprint 92 (456x465, 792x575, 1160x635, 1366x595) 308 to their grid windows, 330x560 307s to /trials/336x560, /trials/1440x900 308s to /trials, 319x568, 1921x900, 320x1101, 0320x568 and 320x568x2 are 404; /trials/go 303s by the same rules and to /trials without numbers; each window's title and description carry its size and verdict and its canonical is its own address; the sitemap lists /trials and no window page nor the frame's address, and robots disallows neither", async ({
+test("T1 every window is an address: /trials and the swept windows (PINS, the named windows, the grid's corners and 50 seeded grid windows) are 200 with scripts on and off; the names retired in sprint 92 (456x465, 792x575, 1160x635, 1366x595) 308 to their grid windows, 330x560 307s to /trials/336x560, /trials/1440x900 308s to /trials, 319x568, 1921x900, 320x1101, 0320x568 and 320x568x2 are 404; /trials/go 303s by the same rules and to /trials without numbers; each window's title and description carry its size and verdict and its canonical is its own address; the sitemap lists /trials and no window page nor the frame's address, and robots disallows neither", async ({
   request,
   browser,
 }) => {
   test.setTimeout(240_000);
   const sweep = await loadSweep();
   const windows: Win[] = [...PIN_WINDOWS, ...NAMED, ...CORNERS, ...T1_GRID];
-  expect(windows.length, "T1's windows").toBe(PINS.size + 4 + 4 + 50);
+  // NAMED is three since sprint 92's re-pick (it was four).
+  expect(windows.length, "T1's windows").toBe(
+    PINS.size + NAMED.length + CORNERS.length + 50,
+  );
   expect(windows.every(isSwept), "T1's windows are all swept").toBe(true);
 
   // Statuses, scripts on and off, in one page each.
@@ -882,7 +886,7 @@ test("T3 the freeboard and the waterline: [data-freeboard] shows the sweep's val
 
 const T4_GRID = seeded(6304, 100, new Set([...PIN_WINDOWS, ...NAMED].map(key)));
 
-test("T4 the sweep is current: the committed sweep holds every swept window (its freeboard and whether anything scrolls sideways), with its commit and Chromium; it is imported, never read at render, at most 64 KB and in the server bundle only; a fresh measure at every PINS window, the named windows and 100 seeded grid windows equals it within 0.5 px, and nothing scrolls sideways", async ({
+test("T4 the sweep is current: the committed sweep holds every swept window (its freeboard and whether anything scrolls sideways), with its commit and Chromium; it is imported, never read at render, at most 64 KB, and on the client only in the one chunk /trials loads for its controller, never in a chunk /, /read, /crew, /log, /log/13, /ask, /evals or a case study loads (corrected in sprint 92: the controller has imported it since sprint 64); a fresh measure at every PINS window, the named windows and 100 seeded grid windows equals it within 0.5 px, and nothing scrolls sideways", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -928,7 +932,7 @@ test("T4 the sweep is current: the committed sweep holds every swept window (its
     )
     .toBeUndefined();
 
-  // Imported, never read at render; at most 64 KB; in the server bundle only.
+  // Imported, never read at render; at most 64 KB; on the client only in /trials' controller chunk.
   if (!DEPLOYED) {
     const raw = readFileSync(join(process.cwd(), SWEEP_JSON));
     test.info().annotations.push({
@@ -969,14 +973,97 @@ test("T4 the sweep is current: the committed sweep holds every swept window (its
         "a module imports the sweep",
       )
       .toBe(true);
-    const sample = raw
-      .toString("utf8")
-      .slice(Math.floor(raw.length / 2), Math.floor(raw.length / 2) + 48);
+    // Sprint 92 (corrected; Atlas, .crew/sprint/92/decisions.md): "in the server bundle only" was
+    // untrue from sprint 64, when the trials' controller (lib/trials-live.ts) began trying windows
+    // in place through sweptAt; a 48-character sample from the file's middle missed it only by
+    // straddling a line break the bundled JSON drops. The sweep is found by its longest column
+    // strings, which a bundle keeps verbatim, and must reach the client in exactly one chunk, the
+    // one /trials loads for its controller, and in none any other route loads.
+    const samples = (
+      (JSON.parse(raw.toString("utf8")) as { columns?: unknown[] }).columns ??
+      []
+    )
+      .filter((c): c is string => typeof c === "string" && c.length >= 16)
+      .toSorted((a, b) => b.length - a.length)
+      .slice(0, 3);
+    expect
+      .soft(samples.length, "the sweep's column strings to find it by")
+      .toBeGreaterThan(0);
     const staticDir = join(process.cwd(), ".next", "static");
-    const leaked = readdirSync(staticDir, { recursive: true, encoding: "utf8" })
+    const holding = readdirSync(staticDir, {
+      recursive: true,
+      encoding: "utf8",
+    })
       .filter((f) => f.endsWith(".js") && statSync(join(staticDir, f)).isFile())
-      .filter((f) => readFileSync(join(staticDir, f), "utf8").includes(sample));
-    expect.soft(leaked, "client chunks holding the sweep").toEqual([]);
+      .filter((f) => {
+        const text = readFileSync(join(staticDir, f), "utf8");
+        return samples.some((sample) => text.includes(sample));
+      })
+      .map((f) => f.split("\\").join("/"));
+    expect
+      .soft(
+        holding.length,
+        `client chunks holding the sweep: ${holding.join(", ")}`,
+      )
+      .toBe(1);
+    const loaded = async (route: string, touch: boolean) => {
+      const ctx = await browser.newContext({
+        baseURL: test.info().project.use.baseURL,
+        viewport: { width: 1440, height: 900 },
+      });
+      const page = await ctx.newPage();
+      const files = new Set<string>();
+      page.on("request", (r) => {
+        const path = new URL(r.url()).pathname;
+        if (path.startsWith("/_next/static/"))
+          files.add(path.slice("/_next/static/".length));
+      });
+      await page.goto(route);
+      const pause = () =>
+        page.evaluate(() => new Promise((done) => setTimeout(done, 1500)));
+      await pause();
+      // The controller loads at the first touch: press the chart once.
+      if (touch) {
+        const box = await page
+          .locator("main svg[data-chart]")
+          .boundingBox()
+          .catch(() => null);
+        if (box) {
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.mouse.down();
+          await page.mouse.up();
+        }
+        await pause();
+      }
+      await ctx.close();
+      return files;
+    };
+    const routes = [
+      "/",
+      "/read",
+      "/crew",
+      "/log",
+      "/log/13",
+      "/ask",
+      "/evals",
+      `/work/${caseStudies[0]?.slug ?? ""}`,
+    ];
+    const elsewhere: string[] = [];
+    for (const route of routes) {
+      const files = await loaded(route, false);
+      for (const f of holding)
+        if (files.has(f)) elsewhere.push(`${route} loads ${f}`);
+    }
+    expect
+      .soft(elsewhere, "routes other than /trials that load the sweep's chunk")
+      .toEqual([]);
+    const onTrials = await loaded("/trials", true);
+    expect
+      .soft(
+        holding.filter((f) => !onTrials.has(f)),
+        "the sweep's chunk not loaded by /trials and its controller",
+      )
+      .toEqual([]);
   }
 
   // The fresh measure, one scripts-off page resized window to window.
@@ -1019,11 +1106,13 @@ const ANSWERS: readonly [Win, Kind][] = [
   [[320, 568], "held"],
   [[1440, 900], "held"],
   [[1544, 510], "near"],
-  [[320, 460], "under"],
+  // Sprint 92: phones put the links high, so 320 x 460 floats (+76.4); Ua's deepest sink is
+  // 1232 x 460 (−56.6 in the committed sweep).
+  [[1232, 460], "under"],
   [[1920, 1100], "afloat"],
 ];
 
-test("T5 the rules and the answer: for a PINS window one rule per check, Iris's sentence, its sprint (a merged retro) and a link to its spec file and line at the build's commit; for any other window one line saying no check claims it; the answer is the rule's kind in Iris's words (320x568 held since sprint 92's U3, 1440x900 held, 1544x510 a near miss, 320x460 under, 1920x1100 afloat); no visible text has a check code or a URL path", async ({
+test("T5 the rules and the answer: for a PINS window one rule per check, Iris's sentence, its sprint (a merged retro) and a link to its spec file and line at the build's commit; for any other window one line saying no check claims it; the answer is the rule's kind in Iris's words (320x568 held since sprint 92's U3, 1440x900 held, 1544x510 a near miss, 1232x460 under, 1920x1100 afloat); no visible text has a check code or a URL path", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
