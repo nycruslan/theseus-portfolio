@@ -1,10 +1,55 @@
 # Sprint 93 (Ub, the wake): Iris's read
 
-Verdict: ship on 7cc5c83. 8.7/10 (8.9, 8.8, 8.6 and 8.6 at the four windows). Both musts are in,
-and U16's stop-rule read passes at 1440 × 900 and 390 × 664. One should is left, and it doesn't
-block. Probe's gates (axe, CLS, LCP, script) are still to report.
+Verdict: ship on c207f4b. 8.7/10. The fold reads true in all three places, there's no regression
+since 7cc5c83, and U16 still passes. One cheap should is left for the "after" place, which
+1440 × 900 shows from about 5 Dec 17:16 UTC on. Probe's gates are still to report.
+
+## Addendum 2: c207f4b, the folded wake (fix round 1)
+
+**How I read it:** I built c207f4b in a scratch worktree and served it by node on port 3395 (since
+stopped), with the headless shell at 2× (3× for close-ups) and WebGL refused.
+- **Unfolded:** the records as they are.
+- **Folded:** a temporary `merge.json` time of 5 Dec 20:00 UTC on sprint 92, in the worktree only.
+  It was never committed, and the worktree is removed.
+
+**Folded, each place as built:**
+
+| Window | Place | Lettering | Sum |
+|---|---|---|---|
+| 1366 × 625 | beside | "31 earlier, from 13 Oct" ends at the run-on, with "10 merged" after it on the line | 91 |
+| 1024 × 768 | above | "67 earlier, from 13 Oct" (y 550 to 566) is a line above "17 merged" | 91 |
+| 1440 × 900 | after | "22 merged  9 earlier, from 13 Oct", 11 px under the caption's text | 91 |
+| 1440 × 700 | after | the same, 11 px under the caption | 91 |
+
+- **Beside is the best of the three.** The run-on's dash-dot reads as the words' leader to the arm
+  (`far-1366-folded.png`).
+- **Above reads as a stacked note.** Its left edge stagger (x 53 against 80) follows the arm's slope.
+- **The minimum stroke pitch holds at 3.37 px or more.** R1 holds: the newest week keeps its 7
+  strokes, and the fold dropped only what the 19 Oct week's pitch needed.
+
+**Unfolded 1440 × 900, regressions since 7cc5c83: none.**
+- "9 merged," is ink and "from 13 Oct" graphite, the two-colour far end.
+- The counts are at 500 and the caption's head at 600.
+- The geometry and every box are as on 7cc5c83.
+
+**Should (cheap, and I'd like it before the merge, since the folded 1440 × 900 becomes the default
+tomorrow):**
+- **The problem.** In the "after" place, the fold's count is ink at the counts' weight, 6 px after
+  "22 merged". So "22 merged  9 earlier" reads as one phrase about one week. The words for what
+  lies astern also sit ahead of the oldest crest, so their voice has to carry the difference.
+- **The fix:**
+  - Set the fold's words all in `--muted`, "N earlier" included, in every place. Ink stays for the
+    counts of drawn weeks. Graphite is already the voice of dates and of "none merged", the other
+    note of something not drawn.
+  - Widen the "after" gap from 6 px to 13 px, one em.
+- **Checks:** this doesn't touch the sum check, and the boxes only move right by 7 px. Nothing
+  else is on that line at 1440.
+
+**U16:** it passes at 1440 × 900, folded and unfolded, and at 390 × 664, which doesn't change.
 
 ## Addendum: 7cc5c83, the musts confirmed
+
+The verdict on 7cc5c83 was: ship, 8.7/10.
 
 I read it the same way as before: built in a scratch worktree and served by node on port 3394
 (since stopped). I used the headless shell at 2×, with WebGL refused, at 1440 × 900, 1366 × 625,
