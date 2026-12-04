@@ -773,8 +773,26 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
             day: (m.key ?? "").slice(0, 10),
           }));
         const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+        // The far end's words may be set in two parts, its number in ink and ", from 13 Oct" in
+        // graphite (Iris, via Forge): read them whole, or as that pair side by side on one line.
+        const far = farWords(plan, strokes);
+        const [farCount = "", farFrom = ""] = far.split(/(?=, from )/);
+        const fromPart = find(farFrom)[0];
+        const countPart = fromPart
+          ? find(farCount).find(
+              (l) =>
+                Math.abs(l.box.top - fromPart.box.top) <= 2 &&
+                Math.abs(l.box.right - fromPart.box.left) <= 2,
+            )
+          : undefined;
+        expect
+          .soft(
+            find(far).length + (countPart ? 1 : 0),
+            `"${far}" at the far end, whole or as "${farCount}" then "${farFrom}" ${where}`,
+          )
+          .toBe(1);
         const counted = letters
-          .filter((l) => /^(\d+|none) merged$/.test(l.text))
+          .filter((l) => l !== countPart && /^(\d+|none) merged$/.test(l.text))
           .map((l) => {
             const nearest = crests.reduce<(typeof crests)[number] | null>(
               (best, k) =>
@@ -814,10 +832,6 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
           )
           .toEqual([]);
         // The far end's words, and the Mondays' dates centred under their crests' feet.
-        const far = farWords(plan, strokes);
-        expect
-          .soft(find(far).length, `"${far}" at the far end ${where}`)
-          .toBe(1);
         // Amendment F': the angle is the caption head's alone, never lettered in the drawing.
         expect
           .soft(
