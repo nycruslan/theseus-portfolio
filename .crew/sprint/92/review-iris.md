@@ -1,5 +1,25 @@
 # Sprint 92 (Ua, name first): Iris's early read and U8
 
+Verdict: ship on 4515f44, once the branch builds. 8.4/10. My must and should are in and confirmed.
+U8 passes at all four windows. The original verdict was changes at 8.3/10 on 0b414b6.
+
+## Addendum: the fixes, confirmed on 4515f44
+
+I read these on `next dev`, because `next build` of 4515f44 fails. It stops while prerendering
+`/trials/390x844`, with "320 × 568 is pinned and sinks: every pinned window must hold its links".
+That's 8c3a6ea's guard in `lib/trials`, and 8c3a6ea is where origin `forge/92` points now. I've told
+Forge that the sweep has to land in the same push. Probe or CI confirms the build.
+
+- **The name's optical edge (must).** The R's ink starts 0.5 px right of the rule's at 1440 × 900,
+  1366 × 625, 1024 × 768 and 390 × 664. That's one device pixel at 2×, so it reads as quantisation.
+  Measured from Chrome screenshots; see `fixcrop-title-1440.png`.
+- **The foot's baselines (should).** Each record line sits on its link row's baseline at 1024 × 768
+  and 1180 × 740 (`fixcrop-foot-1024.png`).
+- **The new score.** Craft at 1024 goes from 8 to 8.5, so that window is 8.4. Every U8 window is now
+  8.3 to 8.4 against production's 7.9 to 8.3.
+
+## The early read (0b414b6)
+
 Verdict: changes. 8.3/10. Better than production at all four U8 windows, so U8 passes on 0b414b6.
 I want one must and one should, both CSS, before the merge.
 
