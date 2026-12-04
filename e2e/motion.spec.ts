@@ -1766,6 +1766,15 @@ test("B3.22 forced colours and the keyboard: at 1440 and 390 in forced colours, 
     const stops: string[] = [];
     const problems: string[] = [];
     let reached = false;
+    // Below 768 Read as page follows the contact links since sprint 93 (U14 moves the controls
+    // between the links and the particulars), so the walk starts at its neighbour, the last one.
+    if (size.width < 768)
+      await page.evaluate(() => {
+        const links = [
+          ...document.querySelectorAll("main > header .title-contact a[href]"),
+        ].filter((a) => a.getClientRects().length > 0);
+        (links.at(-1) as HTMLElement | undefined)?.focus();
+      });
     for (let presses = 0; presses < 8 && !reached; presses++) {
       await page.keyboard.press("Tab");
       reached = await page.evaluate(

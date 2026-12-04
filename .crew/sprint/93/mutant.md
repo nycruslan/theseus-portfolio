@@ -44,6 +44,18 @@ stretch go red. Neither is a page bug; each needs a rewrite with the same assert
    Tab from Off (the row's last stop) reaches the five in order; at 1440 × 900 and 1024 × 768,
    unchanged.
 
+**Atlas's decision:** both follow from U14, which the contract and Iris's ruling set, so they are
+rewritten with the same assertions, for Lens to accept. The reason for both: U14 moves the
+controls between the links and the particulars below 768.
+
+- **B3.22** (`motion.spec.ts:1645` after the rewrite): below 768 the walk to Read as page starts
+  at the last contact link, its neighbour; at 1440 it starts as before. Its assertions and its
+  8-press bound are unchanged.
+- **P7's G12 clause** (`particulars.spec.ts:1732`): below 768 the walk to the five systems starts at
+  Off, the row's last stop; at 1440 x 900 and 1024 x 768 at the last contact link as before. Its
+  assertions are unchanged; the title and the message say where the walk starts.
+- Both pass on the mutant build (which has U14's order) with the rewrite: B3.22 and P7 green.
+
 ## Reds that aren't the mutant's
 
 - **K7** (`keel.spec.ts:1390`, `/crew`): "layout shift over load plus 2 s at 1440 x 900 on the

@@ -1684,7 +1684,16 @@ function blockOverflow(page: Page) {
  */
 async function systemRings(page: Page) {
   const last = profile.links.at(-1)?.href ?? "";
-  await page.locator(`main > header a[href="${last}"]`).focus();
+  // Below 768 the row's Read as page and motion control follow the contact links since sprint 93
+  // (U14 moves the controls between the links and the particulars), so the walk starts at Off,
+  // the row's last stop and the key plan's neighbour.
+  const phone = await page.evaluate(() => innerWidth < 768);
+  await (phone
+    ? page
+        .locator("main > .foot [data-motion]")
+        .getByRole("button", { name: "Off", exact: true })
+    : page.locator(`main > header a[href="${last}"]`)
+  ).focus({ timeout: 5000 });
   const out: {
     href: string | null;
     style: string;
@@ -1720,7 +1729,7 @@ async function systemRings(page: Page) {
   return out;
 }
 
-test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at 1440 x 900, 1024 x 768 and 390 x 844 in both schemes axe with the strict tags is clean on / with the key plan present and every text in it has 4.5:1 contrast; nothing overflows at 320. G12: each key plan link answers 200 at /work/<slug>, whose h1 is its title; at 390 each is at least 24 x 24; and at 1440 x 900, 1024 x 768 and 390 x 844 Tab from the last contact link reaches the five in order, each with a ring that clears the bar", async ({
+test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at 1440 x 900, 1024 x 768 and 390 x 844 in both schemes axe with the strict tags is clean on / with the key plan present and every text in it has 4.5:1 contrast; nothing overflows at 320. G12: each key plan link answers 200 at /work/<slug>, whose h1 is its title; at 390 each is at least 24 x 24; and at 1440 x 900, 1024 x 768 and 390 x 844 Tab from the last contact link (below 768 from Off, the row's last stop, since sprint 93) reaches the five in order, each with a ring that clears the bar", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -1776,7 +1785,7 @@ test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at
       expect
         .soft(
           rings.map((r) => r.href),
-          `G12 ${where}: Tab from the last contact link`,
+          `G12 ${where}: Tab from the last contact link (from Off below 768)`,
         )
         .toEqual(caseStudies.map((s) => `/work/${s.slug}`));
       expect
