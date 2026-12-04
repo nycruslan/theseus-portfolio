@@ -10,7 +10,13 @@ import {
   untilHome,
   untilState,
 } from "./crew-feed";
-import { firstScreen, insideViewport, textSizes } from "./first-screen";
+import {
+  countLine,
+  firstScreen,
+  footRecord,
+  insideViewport,
+  textSizes,
+} from "./first-screen";
 import {
   horizontalOverflow,
   installRgba,
@@ -36,7 +42,7 @@ import {
 } from "./model";
 import { deltaE, edges, hausdorff, type Image, pixel } from "./pixels";
 import { PLAN } from "./plan";
-import { bioParts, MERGED } from "./retros";
+import { MERGED } from "./retros";
 import { type ModelRun, openModel, refuseWebGl } from "./webgl";
 import {
   at,
@@ -86,11 +92,11 @@ const SHORT = [
 const DRAWING_FLOOR_PX = 240;
 
 const REVISIONS = 'section[aria-labelledby="revisions"]';
-/** Item 3: the p after the revision block's h2, the bio's last part (B1.2's caption). */
+/** The p after the revision block's h2, the bio's last part (B1.2's caption): W5 reads it. */
 const CAPTION_P = `${REVISIONS} h2 + p`;
-const [, , ...BIO_REST] = bioParts(profile.bio);
-const CAPTION = BIO_REST.join(" ");
 const KEY = "p[data-crew-key]";
+/** U4's count line, W1's item 3 since sprint 92. */
+const COUNT_LINE = countLine(MERGED.length);
 const AXE_TAGS = [
   "wcag2a",
   "wcag2aa",
@@ -136,19 +142,27 @@ async function blockAndCaption(page: Page) {
   );
 }
 
-/** What's in the first window that the contract lists, items 1 to 4, against the viewport. */
+/**
+ * What's in the first window that the contract lists, items 1 to 4, against the viewport. Sprint 92
+ * (Ua, .crew/sprint/91/first-contract.md): the revisions' caption left the first screen with the
+ * table, so item 3 is the foot's count line, which tells the crew's record there.
+ */
 async function firstWindow(page: Page) {
   const found = await firstScreen(page);
   const more = await blockAndCaption(page);
+  const foot = await footRecord(page, COUNT_LINE);
   const items = [
     ...found.items,
     { what: BLOCK, box: more.dl },
-    { what: `the caption (${CAPTION_P})`, box: more.caption },
+    {
+      what: `the foot's count line ("${COUNT_LINE}")`,
+      box: foot.count?.box ?? null,
+    },
   ];
   const sizes = await textSizes(page);
   return {
     viewport: found.viewport,
-    captionText: more.text,
+    countText: foot.count?.text ?? "",
     outside: items
       .filter(({ box: b }) => !insideViewport(b, found.viewport))
       .map(({ what, box: b }) => `${what}: ${JSON.stringify(b)}`),
@@ -237,36 +251,14 @@ function w2Boxes(page: Page) {
  * reason to record them again, said in the PR. Sprint 88 (Gb, .crew/sprint/88/contract.md, G13):
  * the dl's entry became the key plan's (the corner's), recorded by this W2 on Gb's build, forge/88-r2
  * at 15a2b0c on the sprint branch's a3b9c97: the same on both passes, every other box main's.
+ * Sprint 92 (Ua, .crew/sprint/91/first-contract.md): the name, the key plan and the links move to
+ * their new places and the rows and the key to the second screen, so every box is re-read from Ua's
+ * build (forge/92) at the same 0.5 px. W5 compares against the default record too.
  */
+// AWAITING forge/92: Ua's boxes, read by this W2 on Forge's build. Empty, every read is red.
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
-  default: {
-    h1: [848.563, 567.313, 546.438, 89.438],
-    "key plan": [1001.078, 129.406, 393.922, 387.516],
-    "link mailto:nycruslan@gmail.com": [1198, 839.969, 39, 26.344],
-    "link https://www.linkedin.com/in/nycruslan/": [1259, 839.969, 60, 26.344],
-    "link https://github.com/nycruslan": [1341, 839.969, 54, 26.344],
-    "row 1": [41, 631.203, 754.563, 31.891],
-    "row 2": [41, 663.094, 754.563, 31.891],
-    "row 3": [41, 694.984, 754.563, 31.891],
-    "row 4": [41, 726.875, 754.563, 31.891],
-    "row 5": [41, 758.766, 754.563, 31.891],
-    key: [41, 797.156, 754.563, 19.5],
-    plan: [16, 72, 1408, 475.313],
-  },
-  live: {
-    h1: [848.563, 567.313, 546.438, 89.438],
-    "key plan": [1001.078, 129.406, 393.922, 387.516],
-    "link mailto:nycruslan@gmail.com": [1198, 847.828, 39, 26.344],
-    "link https://www.linkedin.com/in/nycruslan/": [1259, 847.828, 60, 26.344],
-    "link https://github.com/nycruslan": [1341, 847.828, 54, 26.344],
-    "row 1": [41, 631.203, 754.563, 31.906],
-    "row 2": [41, 663.109, 754.563, 31.891],
-    "row 3": [41, 695, 754.563, 31.891],
-    "row 4": [41, 726.891, 754.563, 31.891],
-    "row 5": [41, 758.781, 754.563, 31.891],
-    key: [41, 797.172, 754.563, 19.5],
-    plan: [16, 72, 1408, 475.313],
-  },
+  default: {},
+  live: {},
 };
 
 /** The keys whose boxes differ from main's by more than 0.5 px, with both. */
@@ -287,7 +279,7 @@ function moved(now: Boxes, main: Boxes) {
 type State = { base: string; where: string };
 
 const W1 =
-  "W1 the first window holds the facts: at every window in the set, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links, the key plan and the revisions' caption are wholly inside the viewport, and the h1 is the largest text";
+  "W1 the first window holds the facts: at every window in the set, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links, the key plan and the foot's count line (N sprints merged by AI agents Ruslan directs.) are wholly inside the viewport, and the h1 is the largest text";
 
 /** W1's read on each of `states`, at every window in the set, light and dark. */
 async function w1(page: Page, states: State[]) {
@@ -301,8 +293,8 @@ async function w1(page: Page, states: State[]) {
         const where = `on ${site} at ${at(width, height)}, ${scheme}`;
         const found = await firstWindow(page);
         expect
-          .soft(found.captionText, `the caption's text ${where}`)
-          .toBe(CAPTION);
+          .soft(found.countText, `the foot's count line's text ${where}`)
+          .toContain(COUNT_LINE);
         expect
           .soft(
             found.outside,

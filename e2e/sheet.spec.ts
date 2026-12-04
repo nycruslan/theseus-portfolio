@@ -3,7 +3,15 @@ import { join } from "node:path";
 import { expect, type Page, type Response, test } from "@playwright/test";
 import { profile } from "../content/profile";
 import { DARK, LIGHT } from "../lib/site";
-import { firstScreen, textSizes } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  nameFirst,
+  PINNED,
+  textSizes,
+} from "./first-screen";
 import {
   hexToRgb,
   horizontalOverflow,
@@ -16,6 +24,7 @@ import {
   SCHEMES,
 } from "./helpers";
 import { bioParts, MERGED, ROWS, STEPS } from "./retros";
+import { refuseWebGl } from "./webgl";
 
 // Sprint 22, B1: the sheet in 2D (.crew/sprint/22/contract.md). The page's checks B1.1 to B1.3,
 // B1.5 to B1.7, B1.10 and B1.11, one test per number, written before the build. The drawing's own
@@ -131,10 +140,12 @@ const sameColor = (a: Rgba, b: Rgba) =>
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.1 the first screen says who and what: the name, role, bio, contact and revisions are in the first viewport, and the name is the largest text", async ({
+test("B1.1 the first screen says who and what (U1, the name comes first): the name, role, bio, contact links and at 1440 x 900 the foot's record are in the first viewport, and the name is the largest text; at every pinned window the h1's top is above [data-key-plan]'s and [data-plan]'s, and from 1024 wide it is the first text in main, nothing above it or left of it on its lines, at min(150px, 10.4vw, 16.7vh), 60 px below 1024", async ({
   page,
 }) => {
-  for (const [width, height, withRows] of [
+  // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U1): the five revision rows left the first
+  // screen with the table (decisions.md 1), so at 1440 x 900 the foot's record holds their place.
+  for (const [width, height, withFoot] of [
     [1440, 900, true],
     [390, 844, false],
   ] as const) {
@@ -147,9 +158,12 @@ test("B1.1 the first screen says who and what: the name, role, bio, contact and 
       b.top >= -0.5 &&
       b.right <= found.viewport.width + 0.5 &&
       b.bottom <= found.viewport.height + 0.5;
-    const checked = withRows ? [...found.items, ...found.rows] : found.items;
-    if (withRows) {
-      expect.soft(found.rows, `revision rows at ${where}`).toHaveLength(5);
+    const foot = await footRecord(page, countLine(N));
+    const checked = withFoot
+      ? [...found.items, { what: FOOT_RECORD, box: foot.box }]
+      : found.items;
+    if (withFoot) {
+      expect.soft(foot.records, `${FOOT_RECORD}s at ${where}`).toBe(1);
     }
     expect
       .soft(
@@ -169,6 +183,76 @@ test("B1.1 the first screen says who and what: the name, role, bio, contact and 
       )
       .toEqual([]);
   }
+
+  // U1 at every pinned window, WebGL refused (the 2D sheet, as the first paint has it).
+  await page.context().addInitScript(refuseWebGl);
+  const tops: string[] = [];
+  for (const [width, height] of PINNED) {
+    await open(page, width, height);
+    const where = `${width} x ${height}`;
+    const read = await nameFirst(page);
+    const h1 = read.h1;
+    expect.soft(h1, `the h1's box at ${where}`).not.toBeNull();
+    if (!h1) continue;
+    tops.push(`${where}: ${h1.top.toFixed(1)}`);
+    for (const [what, other] of [
+      ["[data-key-plan]", read.keyPlan],
+      ["[data-plan]", read.plan],
+    ] as const) {
+      expect
+        .soft(
+          (other?.top ?? Number.NEGATIVE_INFINITY) >= h1.top - 0.5,
+          `the h1's top (${h1.top.toFixed(1)}) above ${what}'s (${other?.top.toFixed(1)}) at ${where}`,
+        )
+        .toBe(true);
+    }
+    if (width < 1024) {
+      expect
+        .soft(read.size, `the h1's font size below 1024, at ${where}`)
+        .toBeCloseTo(60, 0);
+      continue;
+    }
+    const want = Math.min(
+      150,
+      0.104 * read.viewport.width,
+      0.167 * read.viewport.height,
+    );
+    expect
+      .soft(
+        Math.abs(read.size - want),
+        `the h1's font size (${read.size} px) against min(150px, 10.4vw, 16.7vh) = ${want.toFixed(2)} px at ${where}`,
+      )
+      .toBeLessThanOrEqual(0.5);
+    expect
+      .soft(
+        read.texts.filter((t) => t.beforeH1).map((t) => t.what),
+        `shown text in main before the h1 at ${where}`,
+      )
+      .toEqual([]);
+    // In the first window: no text above the h1's top, and none left of it on its lines.
+    const shownFirst = read.texts.filter(
+      (t) => t.box && t.box.top < read.viewport.height,
+    );
+    expect
+      .soft(
+        shownFirst
+          .filter(
+            ({ box }) =>
+              box &&
+              (box.top < h1.top - 0.5 ||
+                (box.top < h1.bottom &&
+                  box.bottom > h1.top &&
+                  box.left < h1.left - 0.5)),
+          )
+          .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
+        `text above the h1 or left of it on its lines at ${where}, the h1 at ${JSON.stringify(h1)}`,
+      )
+      .toEqual([]);
+  }
+  test.info().annotations.push({
+    type: "h1 tops (Iris: 98 at 1440 x 900, 86 at 1366 x 625)",
+    description: tops.join("; "),
+  });
 });
 
 test("B1.2 the title block is the owner's words, verbatim, and the bio's last part is the revisions' caption", async ({

@@ -1,7 +1,14 @@
 import { expect, type Page } from "@playwright/test";
+import { profile } from "../content/profile";
 import { PENCIL } from "../lib/hull-layouts";
 import { type Crew, crewOf, STATE_WAIT, crewTest as test } from "./crew-feed";
-import { type Box, firstScreen, textSizes } from "./first-screen";
+import {
+  type Box,
+  firstScreen,
+  insideViewport,
+  PINNED,
+  textSizes,
+} from "./first-screen";
 import {
   installRgba,
   MODES,
@@ -58,16 +65,18 @@ const FACTS_HELD = [
 ] as const;
 /**
  * The contract's "unchanged where kept checks pin them" windows below 768. W8 asserts 390 x 844
- * (it holds items 1 to 3 on main, and a phone window must keep doing so), and reports 320 x 568,
- * whose contact links sit at 592 to 680 on main: it is outside Wb's set, and "unchanged" there
- * means only what kept checks pin (B3.1's whole-pixel canvas), so it is reported, not asserted
- * (Atlas's ruling, sprint 44).
+ * (it holds items 1 to 3 on main, and a phone window must keep doing so). 320 x 568 was reported
+ * only, the crew's gap (Atlas's ruling, sprint 44), until sprint 92 (Ua, .crew/sprint/91/
+ * first-contract.md, U3): the name, role, lead and links come before the strip, so it is asserted,
+ * with Email, LinkedIn and GitHub on one row.
  */
 const UNCHANGED = [
   [390, 844],
   [320, 568],
 ] as const;
-const REPORTED_ONLY = new Set(["320 x 568"]);
+const REPORTED_ONLY = new Set<string>();
+/** U3's window where the three contact links share one row. */
+const ONE_ROW = "320 x 568";
 /** Every window below 768 the contract names, for W9 and W10. */
 const PHONES = [...PARTICULARS_HELD, ...FACTS_HELD, ...UNCHANGED] as const;
 
@@ -226,7 +235,7 @@ function dotAndChip(page: Page) {
 type State = { base: string; where: string };
 
 const W8 =
-  "W8 the phone window holds the facts: at 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the viewport less 8 px, the key plan's Leads row and first system row (its title and both callouts) too at the first four and 390 x 844, and the h1 is the largest text; 320 x 568 reported";
+  "W8 the phone window holds the facts (U3, the contact links in every pinned first window): at 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 390 x 844 and 320 x 568, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the viewport less 8 px, the key plan's Leads row and first system row (its title and both callouts) too at the first four and 390 x 844, at 320 x 568 Email, LinkedIn and GitHub on one row, and the h1 is the largest text; on the default server the three contact links wholly inside the viewport at every pinned window from 1920 x 1080 to 320 x 568";
 
 /** W8's read on each of `states`, at every phone window, light and dark. */
 async function w8(page: Page, states: State[]) {
@@ -258,6 +267,15 @@ async function w8(page: Page, states: State[]) {
           dl: Math.max(seen.dl, found.dlBottom),
         });
         if (REPORTED_ONLY.has(k)) continue;
+        if (k === ONE_ROW) {
+          const tops = await contactTops(page);
+          expect
+            .soft(
+              tops.length === 3 && Math.max(...tops) - Math.min(...tops) <= 0.5,
+              `Email, LinkedIn and GitHub on one row ${where}: tops ${JSON.stringify(tops)}`,
+            )
+            .toBe(true);
+        }
         expect
           .soft(
             found.outside,
@@ -289,9 +307,43 @@ async function w8(page: Page, states: State[]) {
 // The default server's pass runs wherever the suite does, a deployment under PLAYWRIGHT_BASE_URL
 // included; only the fixtures' pass needs this checkout's build (.crew/sprint/45/contract.md, W15).
 test(`${W8} (the default server's pass)`, async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await w8(page, [{ base: "", where: "the default server" }]);
+  // U3: every pinned window, B1.1's rule (wholly inside, to half a pixel). w8 refused WebGL.
+  const outside: string[] = [];
+  for (const [width, height] of PINNED) {
+    await openHome(page, width, height);
+    const found = await firstScreen(page);
+    for (const { what, box: b } of found.items)
+      if (
+        what.startsWith("the title block's link") &&
+        !insideViewport(b, found.viewport)
+      )
+        outside.push(`${at(width, height)}, ${what}: ${JSON.stringify(b)}`);
+  }
+  expect
+    .soft(
+      outside,
+      "contact links not wholly inside the first window at the pinned windows",
+    )
+    .toEqual([]);
 });
+
+/** The tops of the title block's three contact links (profile.links), as B1.1 finds them. */
+function contactTops(page: Page) {
+  return page.evaluate(
+    (hrefs) =>
+      hrefs.flatMap((href) => {
+        const a = document
+          .querySelector("main > header")
+          ?.querySelector(`a[href="${href}"]`);
+        return a && a.getClientRects().length > 0
+          ? [a.getBoundingClientRect().top]
+          : [];
+      }),
+    profile.links.map((link) => link.href),
+  );
+}
 
 test.describe("on the feed's fixtures", () => {
   test.describe.configure({ mode: "default" });

@@ -11,7 +11,13 @@ import {
   untilHome,
   untilState,
 } from "./crew-feed";
-import { firstScreen, insideViewport } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  insideViewport,
+} from "./first-screen";
 import {
   horizontalOverflow,
   installRgba,
@@ -21,7 +27,7 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
-import { layerFor, ROWS_SHOWN } from "./live-layer";
+import { layerFor } from "./live-layer";
 import { FIRST, pause, REST, whole } from "./model";
 import {
   calloutsOf,
@@ -34,7 +40,7 @@ import {
   showsPhrase,
 } from "./particulars";
 import { decodePng } from "./pixels";
-import { bioParts } from "./retros";
+import { bioParts, MERGED } from "./retros";
 import { openModel, refuseWebGl } from "./webgl";
 
 // Sprint 39, Pa: the table of principal particulars on `/`'s first screen (.crew/sprint/39/
@@ -734,6 +740,7 @@ function keyPlanBoxes(page: Page) {
           })),
         ],
         callouts: callouts.length,
+        systems: plan?.querySelectorAll("li[data-system]").length ?? 0,
         contact: links.map((href) => ({
           what: `the title block's link to ${href}`,
           box: edges(header?.querySelector(`a[href="${href}"]`)),
@@ -777,7 +784,7 @@ const notInside = (
 type State = { base: string; where: string };
 
 const P3 =
-  "P3 on the first screen in every state: at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 and its Leads row and first system row at 390, every item B1.1 lists (and at 1440 its five rows) inside it too, and no text in the key plan as large as the h1";
+  "P3 on the first screen in every state (U2, his platform beside his name): at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 with its five system rows, right of the h1's column, and its Leads row and first system row at 390, after the strip; every item B1.1 lists (and at 1440 the foot's record) inside it too, and no text in the key plan as large as the h1";
 
 /** P3's read on each of `states`, at 1440 x 900 and 390 x 844, light and dark. */
 async function p3(page: Page, states: State[]) {
@@ -802,19 +809,45 @@ async function p3(page: Page, states: State[]) {
             `the key plan's parts not wholly inside the first viewport ${where}`,
           )
           .toEqual([]);
-        const withRows = width === 1440;
-        if (withRows)
-          expect
-            .soft(found.rows, `revision rows ${where}`)
-            .toHaveLength(ROWS_SHOWN);
+        // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U2): the five revision rows left the
+        // first screen with the table, so at 1440 the foot's record holds their place.
+        const withFoot = width === 1440;
+        const foot = await footRecord(page, countLine(MERGED.length));
+        if (withFoot)
+          expect.soft(foot.records, `${FOOT_RECORD}s ${where}`).toBe(1);
         expect
           .soft(
-            [...found.items, ...(withRows ? found.rows : [])]
+            [
+              ...found.items,
+              ...(withFoot ? [{ what: FOOT_RECORD, box: foot.box }] : []),
+            ]
               .filter(({ box }) => !insideViewport(box, found.viewport))
               .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
             `B1.1's items not wholly inside the first viewport ${where}`,
           )
           .toEqual([]);
+        // U2: beside the name from 1024 (at 1024 x 768 and up), after the strip below it.
+        const h1 = found.items[0]?.box ?? null;
+        if (withFoot) {
+          expect
+            .soft(plan.systems, `${KEY_PLAN}'s system rows ${where}`)
+            .toBe(5);
+          expect
+            .soft(
+              (plan.block?.left ?? Number.NaN) >=
+                (h1?.right ?? Number.NaN) - 0.5,
+              `${KEY_PLAN} (${JSON.stringify(plan.block)}) right of the h1's column (${JSON.stringify(h1)}) ${where}`,
+            )
+            .toBe(true);
+        } else {
+          expect
+            .soft(
+              (plan.block?.top ?? Number.NaN) >=
+                (plan.drawing?.bottom ?? Number.NaN) - 0.5,
+              `${KEY_PLAN}'s top (${plan.block?.top}) at or below [data-plan]'s bottom (${plan.drawing?.bottom}) ${where}`,
+            )
+            .toBe(true);
+        }
         const sizes = await blockSizes(page);
         expect(sizes.h1, `the h1's font size ${where}`).toBeGreaterThan(0);
         expect

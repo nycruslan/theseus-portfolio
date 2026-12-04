@@ -24,10 +24,17 @@ import {
   toBody,
   untilPlayed,
 } from "./crew-replay";
-import { firstScreen, insideViewport } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  insideViewport,
+} from "./first-screen";
 import { horizontalOverflow, installRgba, SCHEMES } from "./helpers";
-import { layerFor, pencilSeat, ROWS_SHOWN } from "./live-layer";
+import { layerFor, pencilSeat } from "./live-layer";
 import { decodePng } from "./pixels";
+import { MERGED } from "./retros";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 40, Pb: who built it, in plain words (.crew/sprint/40/contract.md, P8 to P13, with
@@ -470,7 +477,7 @@ async function reached(crew: Crew, fixture: Fixture) {
 }
 
 const P8_SCREEN =
-  "P8 the key in the first screen: at 1440 x 900, light and dark, on the default server and the live, open and resting fixtures, the key wholly inside the viewport with every item B1.1 lists and the five rows; at 390 x 844 it follows the rows";
+  "P8 the key in the first screen, said by the foot's count line: at 1440 x 900, light and dark, on the default server and the live, open and resting fixtures, the count line (N sprints merged by AI agents Ruslan directs.) wholly inside the viewport with every item B1.1 lists and the foot's record, and the key on the page; at 390 x 844 the key follows the rows";
 
 /** P8's first-screen read on each of `states`, light and dark. */
 async function p8Screen(page: Page, states: { base: string; where: string }[]) {
@@ -479,24 +486,26 @@ async function p8Screen(page: Page, states: { base: string; where: string }[]) {
       await page.emulateMedia({ colorScheme: scheme });
       await openAt(page, "/", 1440, 900, base);
       let where = `on ${site} at 1440 x 900, ${scheme}`;
+      // Sprint 92 (Ua, .crew/sprint/91/first-contract.md): the key leaves the first screen with the
+      // table it explains (plan.md, call 3), and the foot's count line says the names are AI agents
+      // there; the rows' place is the foot's record's.
       const key = await readKey(page);
       const found = await firstScreen(page);
+      const foot = await footRecord(page, countLine(MERGED.length));
       expect.soft(key.box, `${KEY} ${where}`).not.toBeNull();
       expect
         .soft(
-          insideViewport(key.box, found.viewport),
-          `the key wholly inside the first viewport ${where}: ${JSON.stringify(key.box)}`,
+          insideViewport(foot.count?.box ?? null, found.viewport),
+          `the foot's count line ("${countLine(MERGED.length)}") wholly inside the first viewport ${where}: ${JSON.stringify(foot.count)}`,
         )
         .toBe(true);
-      expect
-        .soft(found.rows, `revision rows ${where}`)
-        .toHaveLength(ROWS_SHOWN);
+      expect.soft(foot.records, `${FOOT_RECORD}s ${where}`).toBe(1);
       expect
         .soft(
-          [...found.items, ...found.rows]
+          [...found.items, { what: FOOT_RECORD, box: foot.box }]
             .filter(({ box }) => !insideViewport(box, found.viewport))
             .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
-          `B1.1's items and the rows not wholly inside the first viewport ${where}`,
+          `B1.1's items and the foot's record not wholly inside the first viewport ${where}`,
         )
         .toEqual([]);
 

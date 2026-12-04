@@ -16,10 +16,17 @@ import {
   replaySite,
   untilPlayed,
 } from "./crew-replay";
-import { firstScreen, insideViewport } from "./first-screen";
+import {
+  countLine,
+  FOOT_RECORD,
+  firstScreen,
+  footRecord,
+  insideViewport,
+} from "./first-screen";
 import { installRgba, SCHEMES } from "./helpers";
-import { layerFor, ROWS_SHOWN } from "./live-layer";
+import { layerFor } from "./live-layer";
 import { tokenRgba } from "./log";
+import { MERGED } from "./retros";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 37, B4e (.crew/sprint/37/contract.md, with amendment 1), B4.49: the way in from `/`, the
@@ -128,7 +135,7 @@ async function scriptsOf(browser: Browser, base: string) {
   return list;
 }
 
-test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the oracle's line in one element then exactly one a[href=\"/crew#replay\"] reading exactly Replay sprint 29, its right edge the block's at 1440 and on a line of its own at the left at 390 and 320; never copper hovered or focused, at least 24 x 24, one 2 px ink ring 2 px out; Tab reaches it right after the Contact links, then the key's /crew#keel, then the Log link; B4.22's first screen holds; from 1024 the rest line no taller than without the link (1024 x 768, 1280 x 800, 1440 x 900), Contact in view at 1280 x 800; /'s scripts the default server's; following it lands on /crew with the Activity head under the bar, Pause replay shown and unpressed, k = 1, no hash, and a reload plays nothing; no link on the resting fixture", async ({
+test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the oracle's line in one element then exactly one a[href=\"/crew#replay\"] reading exactly Replay sprint 29, its right edge the block's at 1440 and on a line of its own at the left at 390 and 320; never copper hovered or focused, at least 24 x 24, one 2 px ink ring 2 px out; Tab reaches it right after the Contact links, the key plan's five systems and the foot's link to /log, then the key's /crew#keel, then the Log link; B4.22's first screen holds (the foot's record and its lead line, the rest line, at 1440 x 900); from 1024 the rest line no taller than without the link (1024 x 768, 1280 x 800, 1440 x 900), Contact in view at 1280 x 800; /'s scripts the default server's; following it lands on /crew with the Activity head under the bar, Pause replay shown and unpressed, k = 1, no hash, and a reload plays nothing; no link on the resting fixture", async ({
   page,
   browser,
   crew,
@@ -243,8 +250,11 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
     // the Contact links, so the replay link comes right after the last of them.
     const systems = caseStudies.map((study) => `/work/${study.slug}`);
     const lastSystem = lastContact + systems.length;
+    // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the foot's record's one link, to the Log, comes
+    // right after the systems, before the revision block, so the block's Log link is found past it.
+    const footAt = lastSystem + 1;
     const linkAt = stops.indexOf("/crew#replay");
-    const logAt = stops.indexOf("/log", lastSystem);
+    const logAt = stops.indexOf("/log", footAt + 1);
     // Sprint 48 (K9): the key's "his rules" sits after the table, so between the rest line's link
     // (above the table) and the Log link.
     const keelAt = stops.indexOf("/crew#keel", lastSystem);
@@ -255,6 +265,7 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
           target: Boolean(box && box.width >= 24 && box.height >= 24),
           ring,
           systems: stops.slice(lastContact + 1, lastSystem + 1),
+          foot: stops[footAt],
           order: [linkAt - lastSystem, keelAt - linkAt, logAt - keelAt],
         },
         `the link on the replay site, ${scheme}: copper hovered or focused, its box ${JSON.stringify(box)}, its ring, and its Tab place in ${stops.join(" ")}`,
@@ -264,33 +275,44 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
         target: true,
         ring: `1 solid 2px ${ink} 2px`,
         systems,
-        order: [1, 1, 1],
+        foot: "/log",
+        order: [2, 1, 1],
       });
 
-    // B4.22's first screen, the rest line included.
-    for (const [width, height, withRows] of [
+    // B4.22's first screen, the rest line included: since sprint 92 (Ua, B4.22's rewrite) the
+    // foot's record holds the rows' place and its lead line is the rest line.
+    for (const [width, height, withFoot] of [
       [1440, 900, true],
       [390, 844, false],
     ] as const) {
       await openHome(page, replay.base, width, height);
       const found = await firstScreen(page);
-      const rest = (await restLine(page)).rest;
+      const foot = await footRecord(page, countLine(MERGED.length), [
+        line ?? "(no rest line)",
+      ]);
       const checked = [
         ...found.items,
-        ...(withRows ? found.rows : []),
-        ...(withRows ? [{ what: "the rest line", box: rest }] : []),
+        ...(withFoot ? [{ what: FOOT_RECORD, box: foot.box }] : []),
+        ...(withFoot
+          ? [
+              {
+                what: "the foot's lead line, the rest line",
+                box: foot.lead?.box ?? null,
+              },
+            ]
+          : []),
       ];
       expect
         .soft(
           {
-            rows: withRows ? found.rows.length : ROWS_SHOWN,
+            records: withFoot ? foot.records : 1,
             outside: checked
               .filter(({ box }) => !insideViewport(box, found.viewport))
               .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
           },
           `B4.22's first screen on the replay site at ${width} x ${height}, ${scheme}`,
         )
-        .toEqual({ rows: ROWS_SHOWN, outside: [] });
+        .toEqual({ records: 1, outside: [] });
     }
   }
   await page.emulateMedia({ colorScheme: "light" });
