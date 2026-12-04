@@ -15,7 +15,7 @@ import { MERGED, type Retro } from "./retros";
 
 export const WAKE = "[data-wake]";
 /** The full version's floors, largest first (ruling-iris.md 3.6). */
-export const FLOORS = [520, 360, 200] as const;
+const FLOORS = [520, 360, 200] as const;
 /** The phone version's one floor. */
 export const PHONE_FLOOR = 96;
 /** The arm's angle from the centreline astern, 19°28′, in degrees. */
@@ -25,12 +25,12 @@ export const ARM_TOLERANCE = 0.25;
 export const PITCH = { full: 3, phone: 2 } as const;
 export const CREST_PITCH = { full: 24, phone: 16 } as const;
 /** The dates' drop distances (U12), in the drawing's floor units. */
-export const DATE_GAP = 66;
-export const NO_MERGE_GAP = 70;
+const DATE_GAP = 66;
+const NO_MERGE_GAP = 70;
 /** Amendment B: a Monday nearer the apex than this (floor units) has no date. */
-export const APEX_CLEAR = 24;
+const APEX_CLEAR = 24;
 /** Amendment D: counts at least this far apart (floor units), newest first. */
-export const COUNT_GAP = 48;
+const COUNT_GAP = 48;
 /** The fold's run-on past the far crest, floor units (12 on the phone's floor, amendment E). */
 export const RUN_ON = { full: 24, phone: 12 } as const;
 /** The weight budget: [data-wake]'s outerHTML, bytes. */
@@ -384,7 +384,7 @@ export function farWords(plan: WakePlan, strokes: readonly Stroke[]) {
 }
 
 /** The strokes of the partial first week, the one with no crest of its own (nothing folds). */
-export const oldestWeek = (plan: WakePlan) =>
+const oldestWeek = (plan: WakePlan) =>
   plan.strokes.filter((s) => s.week === null).length;
 
 /** The year the dates are written against: the newest record's. */
@@ -425,8 +425,6 @@ export const retrosWithout = (drop: readonly number[]) =>
 
 // ---------------------------------------------------------------------------------------------
 // The page's reads: what the wake's hooks say, and its geometry at the window
-
-export type WakeHooks = Awaited<ReturnType<typeof wakeHooks>>;
 
 /** The wake's hooks in the DOM, every drawing, shown or not; nothing measured. */
 export function wakeHooks(page: Page) {
@@ -496,16 +494,6 @@ export type Mark = {
   stroke: string;
   dash: number[];
   box: { left: number; top: number; right: number; bottom: number };
-};
-
-export type Letter = {
-  text: string;
-  box: { left: number; top: number; right: number; bottom: number };
-  /** The distinct line tops of its text. */
-  lines: string[];
-  fontSize: number;
-  fontWeight: string;
-  color: string;
 };
 
 export type WakeGeometry = Awaited<ReturnType<typeof wakeGeometry>>;
