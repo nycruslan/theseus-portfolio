@@ -78,3 +78,16 @@ and Tab order. Iris's 320 frame put the trio first. She rules on both.
   W10's clearance under Read as page. So at that one window the half-breadth caption is read after
   the strip scrolls into view. "Inside `[data-plan]`'s box" and every other window hold unedited.
   The visitor gets the links before the drawing, which is the milestone's point.
+
+## 7. The trials' four soundings are re-picked (Atlas, on Forge's read)
+
+The four named soundings in `lib/trials.ts` ("Iris's near misses off the grid") read −0.1 to +0.7
+on main. On Ua's sweep they read +20.9 to +281.8, so the caption's "the numbers are close calls" is
+no longer true, and their longer numbers crowded their neighbours on the chart. Ua's real close
+calls are where the band's floor meets short windows, around 510 to 525 tall from 1088 wide.
+
+This is a call about truth, not taste, so Atlas made it without waiting for Iris. The four are
+re-picked as Ua's close calls, off the grid as before. They're the smallest freeboards, spread
+across widths, with a sinking one if any off-grid window sinks. The sweep is retaken, and Probe
+re-points the chart-label checks at the new names. Each pad is also sized to its own number, so a
+longer reading can't crowd a neighbour again.
