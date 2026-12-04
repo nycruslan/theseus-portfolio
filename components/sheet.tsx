@@ -103,8 +103,9 @@ export function Sheet({
         {/* After the title block, so they are read after the name, the role and the bio. The
           particulars stand beside the name only from 1024 to 1279 under 720 px tall, where his
           systems can't with the drawing and the links in the window; everywhere else the key plan
-          does, and there it follows the sheet (app/globals.css, "The key plan"). Its links follow
-          the contact links in Tab's order, then the record's Log link. */}
+          does, and there it follows the sheet (app/globals.css, "The key plan"). In Tab's order its
+          links follow the contact links from 768, and Read as page and the motion control below
+          it (U14); the record's Log link follows them. */}
         <Particulars />
         <KeyPlan />
         <FootRecord entries={entries} layer={layer} />

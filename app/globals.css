@@ -2477,6 +2477,45 @@ main:has(> [data-model]) {
   }
 }
 
+/*
+ * The strokes ink in (.crew/sprint/94/brief-pixel.md; .crew/sprint/91/plan.md, Uc; Iris's ruling
+ * 10, .crew/sprint/93/ruling-iris.md): in Full, while the hull lofts, each stroke goes from pencil
+ * to ink in merge order, the oldest first, the last inked about 1.2 s in, as the hull nears its
+ * settled pose: the record is counted out as the ship lifts, a sprint a beat, whatever the weeks'
+ * lengths. Keyed only to the state the 3D chunk sets on [data-model], which comes before the wake
+ * in main, as the strip's hollow rule is ("The model"), so / ships no script for it.
+ *
+ * - Before frame 1, and wherever the state is never lofting (WebGL refused, Off, Calm, a return
+ *   visit, reduced motion), the strokes are ink and still; on paper and in forced colours too.
+ * - From the first lofting frame a stroke not yet inked is pencil, never gone: the record is whole
+ *   in every frame, and its one step, ink to pencil, falls on the frame the strip goes hollow.
+ *   At landed (frame 1) nothing changes, so the hand-off stays the profile's alone (B3.1).
+ * - An input, Calm or a resize ends the loft at settled within 2 frames, or a stall at still: the
+ *   rule stops matching and every stroke is ink at once, never left half-inked.
+ *
+ * A stroke's turn is its place among its drawing's strokes, which the server writes oldest first
+ * in a group of their own (components/wake.tsx): its index over their count spreads the turns over
+ * 1 s whatever the count, and each inks in 200 ms, a fifth of that, so the front reads as a pen's,
+ * not a wash. Only the drawing shown animates; the others are display: none. Where sibling-index()
+ * isn't supported the strokes stay ink and still.
+ */
+@keyframes wake-ink {
+  from {
+    stroke: var(--pencil);
+  }
+}
+
+@supports (animation-delay: calc(sibling-index() * 1ms)) {
+  @media screen and (prefers-reduced-motion: no-preference) and (
+      forced-colors: none
+    ) {
+    .sheet > [data-model][data-state="lofting"] ~ .wake [data-sprint] {
+      animation: wake-ink 200ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+      animation-delay: calc((sibling-index() - 1) / sibling-count() * 1s);
+    }
+  }
+}
+
 /* The particulars stand beside the name from 1024 to 1279 under 720 px tall, where his systems
    can't with the drawing and the contact links in the window (W13); the key plan then follows the
    sheet ("The key plan"). */
