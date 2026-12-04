@@ -376,7 +376,7 @@ const T1_GRID = seeded(
   new Set([...PIN_WINDOWS, ...NAMED, ...CORNERS].map(key)),
 );
 
-test("T1 every window is an address: /trials and the swept windows (PINS, the named windows, the grid's corners and 50 seeded grid windows) are 200 with scripts on and off; 330x560 and the names retired in sprint 92 (456x465, 792x575, 1160x635, 1366x595) 307 to their grid windows (/trials/336x560 for 330x560), /trials/1440x900 308s to /trials, 319x568, 1921x900, 320x1101, 0320x568 and 320x568x2 are 404; /trials/go 303s by the same rules and to /trials without numbers; each window's title and description carry its size and verdict and its canonical is its own address; the sitemap lists /trials and no window page nor the frame's address, and robots disallows neither", async ({
+test("T1 every window is an address: /trials and the swept windows (PINS, the named windows, the grid's corners and 50 seeded grid windows) are 200 with scripts on and off; 330x560 and the names retired in sprint 92 (456x465, 792x575, 1160x635, 1366x595) 308 to their grid windows, 330x560 307s to /trials/336x560, /trials/1440x900 308s to /trials, 319x568, 1921x900, 320x1101, 0320x568 and 320x568x2 are 404; /trials/go 303s by the same rules and to /trials without numbers; each window's title and description carry its size and verdict and its canonical is its own address; the sitemap lists /trials and no window page nor the frame's address, and robots disallows neither", async ({
   request,
   browser,
 }) => {
@@ -427,10 +427,10 @@ test("T1 every window is an address: /trials and the swept windows (PINS, the na
     ["/trials/320x568x2", 404, null],
     // Sprint 92: 1366 x 595 left NAMED and the sweep, so go snaps it to its grid window.
     ["/trials/go?w=1366&h=595", 303, `/trials/${key(snap([1366, 595]))}`],
-    // The retired names' pages were public: each lands on its grid window, never a 404.
+    // The retired names' pages were public: each lands on its grid window for good (308), never a 404.
     ...RETIRED_NAMED.map(
       (win) =>
-        [`/trials/${key(win)}`, 307, `/trials/${key(snap(win))}`] as const,
+        [`/trials/${key(win)}`, 308, `/trials/${key(snap(win))}`] as const,
     ),
     ["/trials/go?w=330&h=560", 303, "/trials/336x560"],
     ["/trials/go?w=abc", 303, "/trials"],
