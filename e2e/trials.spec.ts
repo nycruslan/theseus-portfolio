@@ -746,11 +746,11 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
  * (Ua): the phones' first screen is recomposed (the name, role, lead and links before the strip),
  * so both phone readings are re-read from Ua's build.
  */
-// 320 x 568's and 390 x 664's readings by T3's "direct measure" on forge/92 at 27a4401 (Forge's
-// final); production's were -6.2 and 201.8.
+// 320 x 568's and 390 x 664's readings by T3's "direct measure" on forge/96 at 0d7c4e1 (Ja: the notes stand
+// above the contact links on a phone); forge/92's were 184.4 and 366.2, production's -6.2 and 201.8.
 const T3: readonly [Win, number][] = [
-  [[320, 568], 184.4],
-  [[390, 664], 366.2],
+  [[320, 568], 131.4],
+  [[390, 664], 217.2],
   [[1024, 640], 11.7],
   [[1056, 630], 0.2],
   // Sprint 92: 1544 x 510, the near miss since 1366 x 595 left the sweep (Forge: +0.52).
