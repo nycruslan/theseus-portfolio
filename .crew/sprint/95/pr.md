@@ -4,7 +4,7 @@
 "Name first, the record in its wake" finished with sprint 94 (#174), and the roadmap had no
 milestone left to build.
 
-**Size:** L, notes only. The build starts next run with the milestone's first sprint, Ja.
+**Size:** L, notes only but for one ride-along fix. The build starts next run with the milestone's first sprint, Ja.
 
 ### Owner's pick: which change the crew builds next on your first screen
 - [ ] J, how he decides: five of your Key decisions, word for word, under your lead in the first window, each linking to its case study (Recommended)
@@ -44,7 +44,15 @@ and 320 × 568. Its stills are in `.crew/sprint/95/design/` for the Studio.
 - Memory: Quill adds three sprint 95 lines. Iris deletes one line that Ua superseded and adds
   sprint 95 lines.
 
-No product code, owner path or `content/` change. The notes are the owner's words from
+**One fix rides along (Forge, `app/globals.css`).** This PR's new count turned W11 red: at 375 × 548
+the foot's count line wrapped to two lines (58.5 px, pinned 39). The CI's Chromium rounds every
+letter's width to a whole pixel, which adds 11 to 12 px over the line, so the 343 px column fit 93
+with 0 px to spare and 94 missed by 1 px. `.foot-count { text-rendering: geometricPrecision; }`
+lays it out at the font's true widths (332 px for 95, 339 px for 199). Every count from 94 to 199
+keeps its line count at every window, and nothing in `e2e/` changed. The goal is also shorter, so
+`/log/95`'s heading stays in view at 320 × 568 (T37).
+
+No other product code, no owner path and no `content/` change. The notes are the owner's words from
 `content/work.ts`, shown as they stand.
 
 ## Not verified
