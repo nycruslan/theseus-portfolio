@@ -5,6 +5,72 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
+## Now: How he decides
+
+A hiring executive who lands on `/` reads Ruslan's name, role and lead, and then, in the same first
+window, five of his own decisions: one per system, his words verbatim, each one press from its
+reason. "Human checkpoint on irreversible writes, never on reads." is the first. The foot says how
+the crew that builds the site was governed: "93 sprints merged by AI agents Ruslan directs: 79 on
+the checks alone, 14 on his own call."
+
+Today none of the 16 Key decisions in `content/work.ts` appears on `/` at any window, or on `/read`.
+
+**What it serves:**
+- **Belief 1:** judgment, the third thing the executive asks for, beside the scope and scale the
+  last two milestones put first.
+- **Belief 2:** who approved the crew's work, in plain words.
+- **Principles 1 and 3:** every note is his lead, character for character, and every count is the
+  record's.
+- **Principle 4's moment:** Jc's press carries a note to its place on the drawing.
+
+**Where it came from:** Atlas chose Quill's "How he decides" over Iris's "Revised since your
+visit" (`.crew/sprint/95/decisions.md` 1). Iris's canvas scores it 8.9 at 1440, against
+production's 8.7 at rest, and her own rules cut her direction. The plan is
+`.crew/sprint/95/plan.md`. Ja's contract is `first-contract.md`, and its checks run from J1.
+
+**The stop rules:**
+- **After Ja:** Iris must read it better than production at 390, 1024 and 1440, and not worse at
+  1366 × 625, where the notes take 25 px from the band (`decisions.md` 3). If not, the first screen
+  reverts to main's and the milestone stops. A contact link leaving a pinned first window reverts
+  it at any window.
+- **Jb:** if the two counts can't come from one function shared with `/crew`, the count line stays
+  as it is.
+- **Jc:** the move is cut if it reads as decoration, costs a byte of script on `/`, or lands below
+  the fold at 1366 × 625 or on a phone.
+
+**The owner's pick (sprint 95).** The choice can be undone, so the crew builds J in the meantime.
+The owner can switch to either of two other options:
+- **D, "Revised since your visit":** on the canvas, but cut by Iris's rules.
+- **Today's first screen.**
+
+He can also switch any note to another lead of the same study.
+
+No sprint needs an owner answer to start, touches an owner path or edits `content/`. No sprint adds
+script to `/`.
+
+- [x] Sprint 95 (notes only, #175): the two proposals and Atlas's choice; Iris's canvas
+  (https://claude.ai/artifact/AmxCP9hSYam51hrmhhywur, with its frames in `.crew/sprint/95/design/`);
+  Quill's plan and Ja's contract (J1 to J9).
+- [ ] Ja (M): his calls in the first window.
+  - **Under the lead** where the key plan stands in one column (1440 × 900).
+  - **As a "Note" line in each key-plan row** where it stands in two (1366 × 625).
+  - **Above the contact links on phones.**
+  - **The flagship's note alone** where five don't fit: 320 × 568, 375 × 548, 360 × 560 and
+    1024 × 640.
+  - Each note links to its case study's Key decisions. The links don't move, and `/` adds 0 B of
+    script.
+- [ ] Jb (M): the record on the same terms.
+  - **The count line,** with the owner's count, from one function shared with `/crew`.
+  - **The foot's lead line in plain words,** in every feed state.
+  - **The phone wake's caption** names whose merges they are.
+  - **U15's weight** is settled before about 29 Jan.
+  - **`/read` carries the five notes.**
+  - **The tall-phone wake** rides only if it fits.
+- [ ] Jc (S): the call, traced to its drawing.
+  - A press on a note lands it on its place in the case study, by a cross-document view transition
+    in CSS.
+  - Then Quill's demo.
+
 ## Finished: name first, the record in its wake
 
 A hiring executive who lands on `/` reads "Ruslan Shulga" first, at 150 px in the top left at
