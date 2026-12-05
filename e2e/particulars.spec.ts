@@ -94,7 +94,10 @@ const AFTER_LINKS = [
   [1024, 640],
   [1056, 630],
 ] as const;
-/** G11: the windows that held the particulars, which hold the Leads row and the first row. */
+/**
+ * G11: the windows that held the particulars, which held the Leads row and the first row; since
+ * sprint 96 his notes hold that place there ([data-notes], above the contact links).
+ */
 const FIRST_ROWS = [
   [390, 664],
   [393, 659],

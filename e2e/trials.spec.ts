@@ -153,7 +153,7 @@ const SENTENCE: Record<string, string> = {
   W8: "On each phone window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary and contact links fit the first screen with 8 px to spare; at every window the crew pins, his contact links are in view.",
   W13: "On each tablet window the crew checks, in light and dark and whatever the crew is doing, his name, role, summary, figures and contact links fit the first screen.",
   W14: "The key that says every name is an AI agent he directs shows whole from 1024 to 1439 wide, and at three windows the crew names the line that counts their merged sprints fits the first screen with his name, facts and contact links.",
-  P3: "Whatever the crew is doing, in light and dark, his systems fit the first screen with his name, role, summary and contact links, every one on a laptop and the first on a phone, none as large as his name.",
+  P3: "Whatever the crew is doing, in light and dark, his name, role, summary and contact links fit the first screen with every one of his systems on a laptop and his own decisions on a phone, none as large as his name.",
   G10: "From 1024 wide, at each window the crew names, his systems stand whole beside his name, clear of the drawing, with his contact links in view.",
   P8: "The line that counts the sprints merged by AI agents he directs fits the first screen with his name, role and contact links, whatever the crew is doing.",
   "B4.22":
