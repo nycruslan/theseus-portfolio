@@ -3,8 +3,8 @@
 The contract's "The windows to sweep" (`.crew/sprint/95/first-contract.md`), all 27, read in
 Playwright's headless shell. That's the suite's browser: `chromium.launch()` with
 `devices["Desktop Chrome"]`, web fonts loaded, scripts on, the feed down.
-- **"Ja"** is a local production build of `forge/96` at db07118, the final CSS, with the rows' 3 px heads
-  (`decisions.md` 9).
+- **"Ja"** is a local production build of `forge/96` at c26178c, the final CSS. It has the rows'
+  3 px heads and the drawing-in-view rule below 1024 (`decisions.md` 9 and 10).
 - **"Main"** is https://theseus-portfolio.vercel.app read in the same shell on 5 Dec. Its contact
   links and `[data-plan]` match Probe's reads of main 691a563 to 0.1 px where he quoted them: links
   868.2 at 1440 × 900, 598.11 at 1366 × 625, 568.11 at 1366 × 595 and 691.34 at 1280 × 720;
@@ -34,16 +34,16 @@ All values are CSS px from the window's top:
 | 1180 × 740 | the flagship's alone under the lead | 329.0 to 353.0 | 723.0 → 723.0 | 387.3 → 387.3 | 0.0 | 17.0 |
 | 1024 × 768 | five under the lead | 316.0 to 435.9 | 751.0 → 751.0 | 390.1 → 457.2 | 67.1 | 17.0 |
 | 1024 × 640 | none | – to – | 623.0 → 623.0 | 312.5 → 312.5 | 0.0 | 17.0 |
-| 792 × 575 | the flagship's alone above the links | 262.9 to 286.9 | 305.9 → 339.9 | 318.9 → 352.9 | 34.0 | 235.1 |
+| 792 × 575 | none | – to – | 305.9 → 305.9 | 318.9 → 318.9 | 0.0 | 269.1 |
 | 768 × 1024 | five above the links | 261.3 to 381.3 | 304.3 → 434.3 | 317.3 → 447.3 | 130.0 | 589.7 |
 | 430 × 746 | five above the links | 268.4 to 388.4 | 311.4 → 441.4 | 339.6 → 469.6 | 130.0 | 304.6 |
 | 412 × 780 | five above the links | 268.4 to 388.4 | 311.4 → 441.4 | 331.8 → 461.8 | 130.0 | 338.6 |
 | 393 × 659 | five above the links | 268.3 to 407.3 | 311.3 → 460.3 | 338.7 → 487.7 | 149.0 | 198.8 |
 | 390 × 844 | five above the links | 268.3 to 407.3 | 311.3 → 460.3 | 333.3 → 482.3 | 149.0 | 383.8 |
 | 390 × 664 | five above the links | 268.3 to 407.3 | 311.3 → 460.3 | 338.7 → 487.7 | 149.0 | 203.8 |
-| 375 × 548 | the flagship's alone above the links | 291.4 to 334.4 | 334.4 → 387.4 | 361.9 → 414.9 | 53.0 | 160.6 |
-| 360 × 640 | five above the links | 291.4 to 430.4 | 334.4 → 483.4 | 373.9 → 522.9 | 149.0 | 156.6 |
-| 360 × 560 | the flagship's alone above the links | 291.4 to 334.4 | 334.4 → 387.4 | 373.9 → 426.9 | 53.0 | 172.6 |
+| 375 × 548 | none | – to – | 334.4 → 334.4 | 361.9 → 361.9 | 0.0 | 213.6 |
+| 360 × 640 | the flagship's alone above the links | 291.4 to 334.4 | 334.4 → 387.4 | 373.9 → 426.9 | 53.0 | 252.6 |
+| 360 × 560 | none | – to – | 334.4 → 334.4 | 373.9 → 373.9 | 0.0 | 225.6 |
 | 320 × 568 | the flagship's alone above the links | 310.0 to 353.0 | 397.0 → 450.0 | 450.7 → 503.7 | 53.0 | 118.0 |
 
 ## What the table shows
@@ -72,8 +72,9 @@ All values are CSS px from the window's top:
 
 ## Five notes at 24 px where the table shows one or none (for a later sprint)
 
-Atlas kept the contract's phone table. These were read by forcing all five on with injected CSS on the
-same build:
+These were read on db07118, by forcing all five on with injected CSS. The links' clearance was the
+contract's measure for phones, and five would pass it at most of these windows. The rule that ships
+is the drawing's (`decisions.md` 10, and the next section), which is stricter.
 
 | Window | Notes, top to bottom | Links' bottom | Fold − links' bottom | Band top |
 |---|---|---|---|---|
@@ -86,7 +87,51 @@ same build:
 - **Iris's 24 px pitch measures tighter than the canvas's estimate.** The links end at y 460 at
   390 × 664, where Iris's frame put them at 483. So five would clear Quill's 40 px margin at 375 × 548
   and 360 × 560, and at 792 × 575 easily.
-- **320 × 568 is the only phone window where five don't fit.**
+- **320 × 568 is the only phone window where five don't fit by the links.**
+
+## Below 1024: where the drawing stays in view (W9's read, `decisions.md` 10)
+
+W9's measure was read with no note, the flagship's alone and all five, WebGL refused, every 4 px of
+height from 500 to 1000 (520 to 1100 on tablets). It's the lowest bottom of the drawing's shown planks
+and `.plan-view > span` lettering, which is the "Half-breadth plan" caption every time, against the
+window's foot. Each threshold is the lowest height from which every height swept above it keeps that
+bottom in the window.
+
+| Width | No note (main) | The flagship's alone | Five |
+|---|---|---|---|
+| 320 | 588 | 640 | 804 |
+| 340 | 552 | 608 | 756 |
+| 360, 368, 375 | 508 | 564 | 660 |
+| 384, 390, 400 | 500 | 540 | 636 |
+| 412, 430 | 500 | 520 | 616 |
+| 480 to 767 | 500 | 500 | 592 to 596 |
+| 768 | 556 | 588 | 684 |
+| 792, 800 | 564 to 568 | 600 | 696 |
+| 850 | 584 | 620 | 716 |
+| 900 | 600 | 636 | 732 |
+| 1000 | 636 | 668 | 764 |
+| 1023 | 644 | 676 | 772 |
+
+- **Then at every width, 360 to 1023, at the built thresholds:**
+  - The flagship at its threshold lies 3.7 px or more inside the window on phones and 4.0 on tablets.
+  - Five at theirs lie 3.7 px or more inside on phones and 4.0 on tablets.
+- **The pinned phones by W9's measure on c26178c** (bottom past the fold; negative is inside):
+
+  | Window | Notes | Past the fold |
+  |---|---|---|
+  | 375 × 548 | none | −40.7 |
+  | 360 × 560 | none | −52.7 |
+  | 390 × 664 | five | −30.9 |
+  | 393 × 659 | five | −25.9 |
+  | 412 × 780 | five | −82.2 |
+  | 430 × 746 | five | −82.1 |
+  | 390 × 844 | five | −134.2 |
+  | 360 × 640 | flagship | −79.7 |
+  | 792 × 575 | none | −12.3 |
+  | 768 × 1024 | five | −340.0 |
+  | 320 × 568 | flagship | +69.1 |
+
+  320 × 568 is read with the strip scrolled into view, as on main, where it's +16.1. W9 passes.
 
 ## 1024 × 768, framed both ways for Iris (deviceScaleFactor 1)
 

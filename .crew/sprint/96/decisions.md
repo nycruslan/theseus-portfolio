@@ -98,3 +98,49 @@ reads of 691a563 where he quoted them. The sweep's numbers are in `sweep.md`.
      - 3 px all round (`--key-pad`) gave 224.0. But a note and the next system's link then sit
        23.9 px apart centre to centre, which fails J6's 2.5.8 spacing.
    - **J6 with it:** 8 px between a note and the next link, 0.9 px clear (3 above).
+10. **Below 1024 a note stands only where the drawing after the title block stays in view** (Atlas's
+    call in fix round 1, the logic of Iris's 240 px floor: the drawing outranks the note).
+    - **The red.** W9 (phone-window.spec) wants the narrow drawing's planks and lettering inside the
+      window. With the flagship's note, "Half-breadth plan" ended 12.3 px past the fold at 375 × 548
+      and 0.3 px past it at 360 × 560. On main they're 40.7 and 52.7 px inside.
+    - **No spacing fix fits.** Within J6 the block gives up about 13 px at most: the 10 px margin to
+      6, a lone note's 2.5 px paddings, and 19 px lines to 17. That leaves under 1 px at 375 × 548.
+      The flagship fits one line at 375 only without the "Notes" label beside it, and J1 requires the
+      label.
+    - **The rule, from W9's measure** (thresholds in `sweep.md`):
+      - Five from 660 tall at 360 to 383 wide, 640 at 384 to 411, 624 at 412 to 767, 736 at 768 to
+        895, and 776 at 896 to 1023.
+      - The flagship's alone from 564 tall on a phone (360 to 767), 640 at 768 to 895, and 680 at 896
+        to 1023.
+      - Under 360 wide the flagship's alone at every height, as before. Even with no note, the strip
+        follows the first window there, and W9 reads 320 × 568 with it scrolled into view.
+      - None below those heights.
+      - In rem, as the other queries are. At every width from 360 to 1023, each threshold keeps the
+        drawing 3.7 px or more inside the window.
+    - **J3's table changes:**
+
+      | Window | Was | Now |
+      |---|---|---|
+      | 375 × 548 | the flagship's alone | none |
+      | 360 × 560 | the flagship's alone | none |
+      | 792 × 575 | the flagship's alone | none |
+
+      The tablet window is Atlas's call: the flagship there put the wide drawing's caption 21.7 px
+      under the fold, and no kept check read it.
+      - Off the table, 360 × 640 goes from five to the flagship's alone. Five put its caption 16.3 px
+        under the fold.
+      - Every other pinned window keeps its notes: 320 × 568 the flagship's, and the other phones and
+        768 × 1024 five.
+11. **The trials sweep is retaken on c26178c, and two named soundings move** (Atlas: as in Ua,
+    `.crew/sprint/92/decisions.md` 7). `lib/trials-sweep.json`: 13,106 windows, 748 sink, 0 sideways.
+    - **Why.** With the notes in the key plan's rows, 1544 × 510 read −11.4 (it was +0.5) and
+      1900 × 509 read −12.4 (it was −0.3). Both stopped being close calls.
+    - **A scan by the sweep's own measure:** 14,850 off-grid windows, 1024 to 1920 wide by 4, 495 to
+      560 tall by 1.
+      - From 1400 wide the band's floor now meets every window between 521 and 522 tall: +0.59 at
+        522, −0.41 at 521.
+      - From 1024 to 1279 it lies at 523 to 526, unchanged, so 1088 × 524 still reads −0.1.
+    - **NAMED is now 1088 × 524 (−0.1, sinks), 1544 × 522 (+0.6, floats) and 1900 × 521 (−0.4,
+      sinks).** The two wide ones keep their widths and move up 12 px, so their labels keep their
+      places on the chart. It's still one floating and two sinking.
+    - **The old two join `RETIRED`.** They were public, so each answers 308 to its grid window.
