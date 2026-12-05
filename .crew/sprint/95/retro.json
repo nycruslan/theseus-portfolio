@@ -1,0 +1,78 @@
+{
+  "sprint": 95,
+  "pr": 175,
+  "goal": "The crew chose what to build next: how Ruslan decides",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: how he decides is the next milestone, its canvas published and its first sprint's contract written; the foot's count line fixed at 375 x 548",
+  "fixRounds": 1,
+  "minutes": 125,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 373152,
+      "minutes": 17
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 623924,
+      "minutes": 56
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 169552,
+      "minutes": 33
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 363543,
+    "important": 0,
+    "actedOn": 1,
+    "nits": 1
+  },
+  "wentWrong": [
+    {
+      "what": "The designer's phone rule was drawn on two windows, and two shorter pinned phones would have put the links near the fold",
+      "evidence": "direction-iris.md gives five notes from 360 wide; Quill measured 375 x 548 and 360 x 560 and the contract gates five on a 600 px height (decisions.md 5)"
+    },
+    {
+      "what": "The sprint's own headline and the new count each tipped a small phone's layout, so a notes-only PR failed two kept checks",
+      "evidence": "T37 in e2e/log-fold.spec.ts: /log/95's h2 505 to 581 of 568 at 320 x 568, fixed with a shorter goal; W11's foot 58.5 px, was 39, at 375 x 548, fixed by Forge"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "Ja: run the unedited suite against a bare version, then write J1 to J8 as failing tests (first-contract.md)"
+    },
+    {
+      "who": "Forge",
+      "what": "Ja: the five notes in the first window, placed per window size"
+    },
+    {
+      "who": "Iris",
+      "what": "Ja: choose the placement at 1024 x 768, then read the build for J9, the revert rule"
+    },
+    {
+      "who": "Quill",
+      "what": "Jb: the owner count in one function, the foot in plain words, the phone wake's subject and U15's weight before about 29 Jan"
+    },
+    {
+      "who": "Iris",
+      "what": "Look at the foot's count line, now drawn at the font's true widths (geometricPrecision), on Linux Chromium at 1x"
+    },
+    {
+      "who": "Probe",
+      "what": "W10 fails on a build under about five minutes old and passes on an older one, with or without sprint 95's fix: likely the page's 300 s cache"
+    },
+    {
+      "who": "Forge",
+      "what": "Trim the engineer MEMORY.md, now 25,445 B, at its load limit"
+    }
+  ]
+}

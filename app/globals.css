@@ -1974,6 +1974,15 @@ main:has(> [data-model]) {
   line-height: 1.5;
 }
 
+/* The count line at the face's own widths. Chromium on Linux rounds each glyph's advance to a whole
+   pixel, which set the line's 60-odd glyphs 11 to 12 px wider than the face does: 343 to 352 px
+   for counts 94 to 999, in the 343 px column at 375, so the count's digits decided whether "All in
+   the Log" kept the line (.crew/sprint/95/). Unrounded it is 332 to 341 px: whole at 375 and
+   wrapped at 360 for every one of those counts. The same face, size and tracking. */
+.foot-count {
+  text-rendering: geometricPrecision;
+}
+
 .foot-claim {
   font-weight: 600;
 }
