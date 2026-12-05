@@ -144,3 +144,95 @@ reads of 691a563 where he quoted them. The sweep's numbers are in `sweep.md`.
       sinks).** The two wide ones keep their widths and move up 12 px, so their labels keep their
       places on the chart. It's still one floating and two sinking.
     - **The old two join `RETIRED`.** They were public, so each answers 308 to its grid window.
+
+## Probe's bare run: the contract mutant, and every red it found
+
+**The mutant.** A scratch copy of 691a563 (the sprint branch's base, main's product) with a bare
+version of the contract, never committed: one `[data-notes]` after the lead in `main > header` (a
+`p` "Notes", then a `ul` of `li`s, each `a[data-note]` and a `span` short name), and in each
+`li[data-system]`, after the callouts, a `p` holding "Note" and the `a[data-note]`. Real links to
+`/work/<slug>#decisions`, 13 px, otherwise unstyled. One placement shown per window by the
+contract's calls 1 to 3 as written: the rows where fit 1 holds, `[data-notes]` everywhere else, and
+the flagship's alone below 1024 under 360 wide or 600 tall, and from 1024 to 1279 under 720 tall.
+
+**The run.** The unedited suite (691a563's `e2e/`), `PLAYWRIGHT_PREBUILT=1`, three workers, trace
+off: **496 tests, 468 passed, 28 failed, in 49.0 minutes.**
+
+**A build finding first.** The bare build failed until its rows query was written another way.
+`lib/trials-fits.ts` throws at build when a fit's `@media` text opens twice in `app/globals.css`
+("holds ... 2 times, not once"), so the rows' rules belong inside fit 1's own block. Forge built
+them there (his item 1).
+
+**Each red, its reason, and what became of it.** "forge/96" is Forge's final, 0d7c4e1, run with
+probe/96's `e2e/` in a scratch copy.
+
+| Red (spec) | Why | Disposition |
+|---|---|---|
+| B2.3 and the two walks on `tabUntil` (keyboard.spec :509, :396, :460) | At 1280 × 720 the five row notes are Tab stops between the systems: Contact's first link is the 37th stop, out of the 32 bound. | Rewritten (contract), b932325: 37 stops, each note after its system. |
+| P1's G9 (particulars.spec :510) | "Exactly one link per row" counted the row's note. | Rewritten, e6728af: the row's links are `a:not([data-note])`. |
+| P5 (particulars.spec :1325) | Its parts and forced-colours links counted the rows' notes, `display: none` outside the rows, as hidden with scripts off and in print. | Rewritten, e6728af: the same. |
+| P7's G12 (particulars.spec :1732) | The row's links and the 24 px read at 390 counted the hidden row notes. | Rewritten (contract), e6728af: the same, and the Tab walk passes a row's note where the notes stand in the rows. |
+| one-site (:71) | "One line of links at 1440" read every `a` in the header, the notes included. | Rewritten, 38e94d2: the header's `a:not([data-note])`. |
+| B2.7 (read.spec :912) | "Facts hidden in print" counted the notes' placement that `/` keeps `display: none` at that window. | Rewritten, 38e94d2: the notes' lines left to J8 (print shows the screen's notes). |
+| G4 (plates.spec :1340) | Its title-block links listed the notes; at 390 × 844 the contact links stand under the notes, 149 px lower. | Rewritten, 38e94d2: the notes left out, the 390 × 844 links re-read on forge/96 (267.25 to 416.25). |
+| P3 (particulars.spec :955, :972), G11's phone windows, W8's item 2 (phone-window.spec :404, :455) | On a phone the notes stand above the contact links and push the key plan's Leads row and first system row below the fold (forge/96: 390 × 844's first row at y 792 to 872). Iris's trade: "the one system that was in view goes". | Rewritten (Atlas), 5db2fcd: his notes hold that place, wholly inside less the same 8 px. P3 keeps the Leads row at 390 × 844, where it still fits. |
+| W11's U15 heights (phone-window.spec :1818) | The record of each pinned window's sky, band and foot moves wherever the notes stand. | Re-read on forge/96, 5db2fcd: 14 rows; every other row is main's. |
+| W2 and W5 (window.spec :378, :819; skipped under a base URL, so bare passed them) | forge/96's `[data-plan]` at 1440 × 900 is [16, 517.109, 1408, 308.953], against main's 511.516 top. J4 allows 8 px. | Re-read on forge/96, e992b02. |
+| T3, T4, T11, T16 to T18, T36, and T39b on forge/96 (trials, trials-drag, trials-chart, trials-console, chart-labels) | The sweep (`lib/trials-sweep.json`) is main's. On forge/96 the phones' freeboards fall (320 × 568 from 184.4 to 131.4, 390 × 664 from 366.2 to 217.2). Two of lib/trials.ts's three NAMED close calls stop being close: 1544 × 510 from +0.5 to -11.4, 1900 × 509 from -0.3 to -12.4. | The sweep and NAMED are product data, so Forge retook the sweep and re-picked NAMED (22a49e2: 1544 × 522 at +0.6, 1900 × 521 at -0.4). Probe re-read T3's phone readings (e992b02) and moved every check that named 1544 × 510 to 1544 × 522, the oracle's RETIRED_NAMED keeping the old two (5f4a5ea). |
+| W9 (phone-window.spec :740) | The narrow drawing's lettering ("Half-breadth plan") leaves the window at 375 × 548 and 360 × 560 under the flagship's note. It was still red on forge/96 at 375 × 548 (0d7c4e1). | Kept unedited (Atlas). Forge's fix round 1 (c26178c) shows no note where even the flagship's would push the drawing out of view: J3's table moved, abeba2a (375 × 548, 360 × 560 and 792 × 575 none), and W11's sky there is main's again. |
+| W16 (tablet-window.spec :440) | The band falls under its 240 px floor at 1024 × 640 and 1180 × 740. | Kept unedited (Iris's ruling): J3's table changed, d218add (1180 × 740 the flagship's alone, 1024 × 640 none). Green on forge/96. |
+| W3 (window.spec :419), sheet's wake dates (sheet.spec :382), B1.6 (sheet.spec :1697, light and dark), B2.9 (invariants.spec :177) | The bare build's plain lines: unstyled 17.5 px rows took the band under 240 at 1280 × 680 and 1366 × 625 and lifted the wake's dates over the centreline; the bare links weren't underlined; a bare 16 px note is under B2.9's 24 px on a phone. | Kept unedited: all green on forge/96 (Forge's 16.25 px row line, 3 px heads, underlines and 24 px pitch). |
+| B5.6 (log-record.spec :56) | "The h1 of /log/16". | Not Ja's: red on main's own build too. |
+| T29 (headings.spec :321) | /evals' schedule h2s read empty at every width. | Not Ja's: /evals is untouched, and T29 passes alone on main and on forge/96. It goes red only under three local workers. |
+
+**The rewrite list the contract named, and where it grew.**
+- **Named, done:** B2.3 and `tabUntil` (32 to 37), G12, and T4 with the soundings (Forge retook
+  the sweep and re-picked NAMED; T3's readings and the checks naming the soundings follow).
+- **Grown, done:** keyboard :396 and :460 through `tabUntil`, G9, P5, one-site, B2.7, G4, W2 and
+  W5's band box, and W11's heights. Each is the same assertion with a new target, or the notes left
+  to the J checks that read them.
+- **Grown by Iris's trade (Atlas's call), done:** P3's 390 × 844 first row, G11's phone first rows
+  and W8's item 2. On a phone the notes now hold the first window where the platform's first row
+  stood. This is the one place an assertion's target changes its meaning, so Lens accepts it with
+  the reason above.
+
+**Where I'd change the contract** (each is already in the checks):
+- **J2's "no label and no `[data-notes]`" needs the component rendered,** and Playwright's runner
+  doesn't map `@/`. Forge gave `components/notes.tsx`'s `Notes` an optional `studies` prop and
+  relative imports, so J2 renders it with `renderToStaticMarkup`. This is the interface for the
+  next change to it.
+- **J3's table follows Iris's W16 ruling and fix round 1's W9 rule,** not the contract's:
+  - 320 × 568 and 1180 × 740 show the flagship's note alone.
+  - 375 × 548, 360 × 560, 792 × 575 and 1024 × 640 show none (no label, no `[data-notes]` shown).
+  - 1024 × 768 is pinned under the lead (her pick).
+  - Every other pinned window shows five.
+- **J4's "within 1 px of main's" is pinned to main's reads on 691a563** in the suite's shell (the
+  links from 1280 wide, `[data-plan]`'s top at 1440 × 900 and its height at 1366). Owner copy that
+  rewraps moves them, and a re-record is said in the PR. J4's "same weeks" compares the page with
+  its notes taken off (`display: none`), so a merge's new week can't stale it.
+- **J6's target clause reads WCAG 2.5.8 as written:** a 24 × 24 box, or a 24 px circle on the
+  target that meets no other target and no other undersized target's circle. Forge's row notes pass
+  by spacing with 0.9 px to spare (his item 3).
+- **The short names are read at 1440 × 900 only.** They're `display: none` on phones, as Iris's
+  phone frames draw none.
+
+**The checks: e2e/home-notes.spec.ts (J1 to J8), oracle e2e/notes.ts.** All eight were red on
+main's build for the notes' absence (run on 691a563 under a base URL). On the bare build J1, J3,
+J5 and J7 passed, which shows they can pass. J2 waited on `lib/notes.ts`. J4, J6 and J8 failed on
+the bare's unstyled lines (70 px of band at 1366 × 625, labels at 400 weight, no underline, a
+19.5 px pitch). On forge/96 all eight pass. The spec sorts into shard 1, so shard 2 (the Log's, at
+its cap) trades four of log-record-labels' T30 tests for six of keel and keel-ways, still 126
+tests a shard.
+
+**The full suite on forge/96 with probe/96's checks.** Run on f870ad9 (Forge's fix round 1) with
+probe/96's `e2e/` as at 5f4a5ea, built in a scratch copy, three
+workers: **504 tests, 503 passed and 1 failed, in 37.3 minutes.**
+- **The one red was T11's drag** ("the drag taken: `[data-dragging]` on the corner after
+  pointerdown"). It's the trials loader's hydration race under load, and T11 passed alone on the
+  same build (3.5 s).
+- **J1 to J8 all passed.**
+- **The earlier run on 0d7c4e1 had 9 reds:**
+  - W9, since fixed;
+  - the four sounding checks, since re-pinned;
+  - four that pass alone: T29, B5.6, B1.8's returning tab, and T8's CLS on /trials, which Forge
+    reproduced on 691a563.
