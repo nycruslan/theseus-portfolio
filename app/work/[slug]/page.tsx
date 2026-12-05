@@ -1,12 +1,26 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import { Document } from "@/components/document";
 import { Plate, PlateOpens, SHEET_ID } from "@/components/plate";
 import { Schedule } from "@/components/schedule";
 import { profile } from "@/content/profile";
 import { COMPANY, caseStudies } from "@/content/work";
 import { openGraph } from "@/lib/metadata";
+import { noteName, notes } from "@/lib/notes";
 import { findStudy, OWNER_EMAIL, studyPath } from "@/lib/portfolio";
+
+/**
+ * An id no element carries: an expected element that never comes holds rendering until the page is
+ * parsed (HTML's rel=expect), and that is when Chromium (156) scrolls to a fragment it didn't have
+ * at commit, as #decisions never is (.crew/sprint/98/spike-pixel.md).
+ */
+const PARSED = "page-parsed";
+
+/** Where a note's move can play: the opt-in's motion and the lead's name's window
+ * (app/globals.css, "His call lands"). */
+const LANDS =
+  "(prefers-reduced-motion: no-preference) and (height >= 48rem) and (width >= calc(65em + 82px))";
 
 /**
  * Calm and Off are kept only in the device's storage (components/model.tsx), which no stylesheet
@@ -58,6 +72,9 @@ export default async function CaseStudyPage({
   if (!study) notFound();
   const index = caseStudies.indexOf(study);
   const next = caseStudies[(index + 1) % caseStudies.length];
+  // The lead / shows as his note on this system, where a press on that note lands (app/globals.css,
+  // "His call lands").
+  const noted = notes([study])[0]?.lead;
 
   return (
     <Document at="work">
@@ -65,6 +82,15 @@ export default async function CaseStudyPage({
         so its drawing is in the move's capture, and this handler runs before that frame. */}
       <PlateOpens />
       <link rel="expect" href={`#${SHEET_ID}`} blocking="render" />
+      {/* His call lands (app/globals.css): where the move can play, the first frame waits for the
+        whole page to be parsed. A note's press opens it at #decisions, and the move's new state is
+        captured at that frame: released at the plate, it came mid-parse, before the scroll to
+        #decisions, and the lead flew to where it sits at the page's top, 1,400 to 1,800 px below
+        the window, or wasn't parsed yet and the note had nothing to land on; released once Key
+        decisions was parsed, it still came before the scroll, which waits for the parse's end
+        (.crew/sprint/98/spike-pixel.md). Elsewhere (phones, short or narrow windows, reduced
+        motion) the media leaves the first paint where it was. */}
+      <link rel="expect" href={`#${PARSED}`} blocking="render" media={LANDS} />
       <script>{STILL}</script>
       <article>
         <header className="doc-head">
@@ -99,12 +125,27 @@ export default async function CaseStudyPage({
               ) : null}
               {section.points ? (
                 <ul>
-                  {section.points.map((point) => (
-                    <li key={point.lead} className="point">
-                      <strong>{point.lead}</strong>
-                      <span className="entry-text">{point.text}</span>
-                    </li>
-                  ))}
+                  {section.points.map((point) => {
+                    const lands =
+                      section.id === "decisions" && point.lead === noted;
+                    return (
+                      <li key={point.lead} className="point">
+                        <strong
+                          data-noted={lands ? "" : undefined}
+                          style={
+                            lands
+                              ? ({
+                                  "--note": noteName(study.slug),
+                                } as CSSProperties)
+                              : undefined
+                          }
+                        >
+                          {point.lead}
+                        </strong>
+                        <span className="entry-text">{point.text}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
             </div>
