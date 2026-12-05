@@ -1,0 +1,35 @@
+{
+  "sprint": 98,
+  "pr": 178,
+  "goal": "A press on his call carries it to its reason",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged: a pressed note moves onto its own lead in the study's Key decisions, its reason fading in as it lands, in CSS",
+  "fixRounds": 0,
+  "minutes": 150,
+  "agents": [
+    { "role": "design-director", "model": "opus", "tokens": 203005, "minutes": 14 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 404889, "minutes": 64 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 141784, "minutes": 12 }
+  ],
+  "lens": { "runs": 1, "tokens": 2249481, "important": 0, "actedOn": 0, "nits": 4 },
+  "wentWrong": [
+    {
+      "what": "The study's first frame came before its scroll to the reasons, so the move flew far below the window",
+      "evidence": "Pixel's spike: 19 of 25 presses ended 1,412 to 1,831 px below the window waiting for #plate alone; held until parsed (.crew/sprint/98/decisions.md 4)"
+    },
+    {
+      "what": "The moving line settled on its own reason, so two sentences read as one",
+      "evidence": "Iris's frames at 200 ms, 1440 x 900: \"...never on reads.happen freely, writ\"; the reason now waits until 300 ms (decisions.md 2)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Pixel", "what": "Lens's nit: the 65em + 82px breakpoint ignores a classic scrollbar, so from about 1122 to 1138 px the note moves where the plate doesn't; fold it into one constant shared by LANDS and the CSS" },
+    { "who": "Pixel", "what": "Lens's nit: --note means a transition name and the plate notes' anchor name on a study; rename Jc's to --call" },
+    { "who": "Probe", "what": "Lens's nit: G18's comment still says \"(nothing yet)\" (e2e/plates.spec.ts:540)" },
+    { "who": "Iris", "what": "Read the move in Safari 18.2+ on a real Mac, which plays it without rel=expect's hold; if it captures before the fragment scroll, gate the lead's name" },
+    { "who": "Iris", "what": "Merge MEMORY.md under its 25 KB limit and add the lesson: a line landing from below crosses its own reason as it settles, so hold the reason, not the curve" },
+    { "who": "Quill", "what": "The milestone's demo: the first five seconds at every window, production against main before How he decides" }
+  ]
+}

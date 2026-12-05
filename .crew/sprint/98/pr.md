@@ -23,7 +23,8 @@
 | `pnpm verify` on the integrated tree | passes |
 | `e2e/home-notes.spec.ts` and `e2e/plates.spec.ts` on Pixel's build (J1 to J13, G1 to G25) | 15 passed |
 | Iris on the motion (frames 0 to 400 ms at 1440 × 900 and 1440 × 790, a real-time recording) | ship |
-| The full suite | CI's shards |
+| The full suite, CI on 908801f (four shards) | passes |
+| Lens on 908801f | ship, 4 nits (follow-ups in `retro.json`); accepted the console warning |
 
 ### Not verified
 Motion on a real GPU or phone (the cloud renders in software), and Safari, which lacks `rel=expect`.
