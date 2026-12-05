@@ -3,7 +3,7 @@ import { PlateOpens, plateName } from "@/components/plate";
 import { profile } from "@/content/profile";
 import { caseStudies } from "@/content/work";
 import { type Callout, keyPlan, SILHOUETTE } from "@/lib/key-plan";
-import { type Note, notes } from "@/lib/notes";
+import { type Note, noteName, notes } from "@/lib/notes";
 import { leads, PARTICULARS_COMPANY } from "@/lib/particulars";
 import { studyPath } from "@/lib/portfolio";
 
@@ -82,7 +82,12 @@ function RowNote({ note }: { note: Note | undefined }) {
   return (
     <p className="key-note">
       <span>Note</span>{" "}
-      <a data-note={note.slug} href={note.href}>
+      <a
+        data-note={note.slug}
+        href={note.href}
+        // The name it takes while pressed (app/globals.css, "His call lands").
+        style={{ "--note": noteName(note.slug) } as CSSProperties}
+      >
         {note.lead}
       </a>
     </p>
