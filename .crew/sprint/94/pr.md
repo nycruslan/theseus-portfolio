@@ -37,3 +37,7 @@
 - U15's weight must be settled before about 29 Jan (Quill).
 - No positive check that the strokes ink oldest first (Probe).
 - Lens's nits, and the `/trials` 390 shift.
+
+### Close-out
+- **Lens: ship** on fad75c7, with no findings.
+- `retro.json` is written, and the roadmap ticks Uc. The milestone "name first, the record in its wake" is finished, so the next run plans the next milestone.

@@ -1,0 +1,49 @@
+{
+  "sprint": 94,
+  "pr": 174,
+  "goal": "The crew's record inks in, oldest first, as the ship lifts off the plan",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 235,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 355358, "minutes": 156 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 118032, "minutes": 70 },
+    { "role": "design-director", "model": "opus", "tokens": 150993, "minutes": 9 },
+    { "role": "product-owner", "model": "opus", "tokens": 97457, "minutes": 7 }
+  ],
+  "lens": { "runs": 1, "tokens": 787896, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "An earlier check said nothing on the page may move while the ship lifts, so the planned inking turned it red",
+      "evidence": "W6 (e2e/window.spec.ts) failed on every cold Full run of Pixel's 6b029d5 with about 70 animationstart events. An S lane has no Probe step before the build, so the clash was found after it. Probe narrowed W6 to the wake's ink alone, bounded by its own span (0e30a2e, mutant.md)"
+    },
+    {
+      "what": "Animating the strokes under the 3D canvas left a faint patched repaint that a pixel check caught",
+      "evidence": "U15 (W11) read 12 px over its threshold at 1440 x 900 in 3 of 3 runs. Fixed in f8a71fa by forcing a whole repaint at rest (opacity 0.999 while lofting)"
+    },
+    {
+      "what": "The first narrowing of the check timed the inking against page load, with only a fifth of a second to spare",
+      "evidence": "Iris measured the inking ending 1587 to 1814 ms after load against a 2000 ms read, and the start waits on requestIdleCallback. Probe now bounds it by its own scheduled span (1184 to 1189 ms, at most 1400)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Before the build, an S sprint that adds motion on / has Probe list the kept checks that assert stillness, so the brief names which ones the work changes",
+      "moves": "Red kept checks found after the build in an S sprint: 1 this sprint (W6)"
+    },
+    {
+      "change": "The cloud's Playwright launches Chromium with --use-gl=swiftshader --enable-unsafe-swiftshader for visual reads, so the loft plays whole instead of stalling at about 500 ms (Quill's finding)",
+      "moves": "Reviews that had to read held-clock frames instead of the live act: 2 this sprint (Iris, Probe)"
+    }
+  ],
+  "followUps": [
+    { "who": "Iris", "what": "A wake on tall phones, and with it Quill's gap: on any phone that draws the wake, the first window should say whose merges they are" },
+    { "who": "Quill", "what": "U15's weight, before about 29 Jan: weigh [data-wake] compressed, or thin its duplicate copy" },
+    { "who": "Quill", "what": "Plain words for the foot's revision line, which reads as crew jargon to an executive (demo-quill.md)" },
+    { "who": "Probe", "what": "A positive check that the strokes ink oldest first; W6 only bounds the inking" },
+    { "who": "Probe", "what": "T41b on /log at 1024 x 768 with a 24 px font failed once in a full run, then passed 3 of 3: check whether it flakes on main" },
+    { "who": "Forge", "what": "Lens's earlier nits, the /trials 390 shift, and the wake from 768 to 1023" }
+  ]
+}
