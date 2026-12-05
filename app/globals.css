@@ -2865,10 +2865,11 @@ main:has(> [data-model]) {
 }
 
 /* A press on a Case studies row, far below the key plan, is a plain navigation: the silhouette
-   would fly in from off the window. So is a press on one of his notes (sprint 96), which lands on
-   the study's Key decisions, far below its plate: the silhouette would fly off the top. The link is
-   hovered by the pointer that pressed it, or focused by the key that did. :where() keeps the
-   selector at the name's own weight, and its place after it decides. */
+   would fly in from off the window. A press on one of his notes carries no silhouette either: it
+   lands on the study's Key decisions, far below its plate, so the silhouette would fly off the top,
+   and the note moves instead ("His call lands", below). The link is hovered by the pointer that
+   pressed it, or focused by the key that did. :where() keeps the selector at the name's own
+   weight, and its place after it decides. */
 :where(:root:has(:is(.entry-link, [data-note]):is(:hover, :focus)))
   .key-rows
   svg {
@@ -2884,17 +2885,87 @@ main:has(> [data-model]) {
   }
 }
 
+/*
+ * His call lands (.crew/sprint/98/direction-iris.md, Jc; .crew/sprint/98/spike-pixel.md): a press
+ * on one of his notes on / opens its study at Key decisions (`#decisions`), and the note moves onto
+ * its own lead there, his words growing from the 13 px link into his 17 px statement, the reason
+ * already under it. It rides the plate's opt-in (PlateOpens), so / ships no script for it and the
+ * same pages, modes and traversals skip it.
+ *
+ * A note carries its system's name (--note, inline, lib/notes.ts) only while it's pressed: hovered
+ * by the pointer that pressed it, or focused by the key that did, the test that clears the
+ * silhouettes' names above. Never all five at rest, or a title press would fly a lead in from far
+ * down the study. One name per system, so a hovered note and a focused one never share a name, and
+ * a note lands on its own lead or nowhere. On the study only the lead the note quotes carries it
+ * ([data-noted]), as wide as its words, which changes nothing on screen: its capture is the words,
+ * not the column, which would stretch a 326 px note into a 1,014 px strip. Where the move can play,
+ * the study's first frame waits until the page is parsed (app/work/[slug]/page.tsx), so the move's
+ * new state is captured after the scroll to #decisions.
+ *
+ * The lead takes its name only where the plate takes its own: windows at least 48rem tall, where
+ * the study's elevation runs across. That is the plate's container at 63em, which nothing outside
+ * the figure can query; in the window's width it is 65em + 82px, bisected at default fonts of 12 to
+ * 28 px (862 to 1902 px, the formula to the pixel at each), so a change to the page's margins
+ * around the plate moves it, here and in the study's wait for its lead (LANDS, app/work/[slug]/
+ * page.tsx). Elsewhere the note's press is the plain navigation it was, with the page's cut:
+ * where the silhouette moves, the note moves.
+ *
+ * 400 ms on the plate's curve: one line carried 300 to 700 px at 1.3x has less far to go than a
+ * glyph opening fifteenfold. The note hands over to the lead's capture in the first 80 ms, as the
+ * silhouette does to the plate's, so what grows is the larger capture shrunk, never the small one
+ * blown up, and both are on the film, so the slip crosses the "Key decisions" head as paper.
+ */
+[data-note]:is(:hover, :focus) {
+  view-transition-name: var(--note);
+  view-transition-class: note;
+}
+
+.point > [data-noted] {
+  width: fit-content;
+}
+
+/* The lead's reason waits for it (Iris's call on the frames, sprint 98): where a note starts below its
+   lead (under the lead on / at 1440 x 900), its straight path rises through the reason's line, and
+   the slip's settle, the curve's slowest stretch, parked its film on that line for 120 ms, wiping half
+   a sentence and running the rest into the lead. So the reason has its own name and stays out of
+   sight until the lead lands, then shows in the move's last 100 ms. It stays inline: as a block it
+   took .entry-text's 66ch measure, which an inline ignores, and rewrapped two reasons onto a second
+   line, and Chromium captures a named inline whole even when it wraps (three lines, tested). On a
+   title press it is named too, alone and 1,300 px or more below the window. */
+@media (height >= 48rem) and (width >= calc(65em + 82px)) {
+  .point > [data-noted] {
+    view-transition-name: var(--note);
+    view-transition-class: note;
+  }
+
+  .point > [data-noted] + .entry-text {
+    view-transition-name: reason;
+    view-transition-class: reason;
+  }
+}
+
+@keyframes reason-in {
+  from {
+    opacity: 0;
+  }
+}
+
 ::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root),
 ::view-transition-new(.plate):only-child,
 :root:has([data-key-plan])::view-transition-group(.plate),
-:root:has([data-key-plan])::view-transition-new(.plate) {
+:root:has([data-key-plan])::view-transition-new(.plate),
+::view-transition-new(.note):only-child,
+:root:has([data-key-plan])::view-transition-group(.note),
+:root:has([data-key-plan])::view-transition-new(.note) {
   animation: none;
 }
 
 ::view-transition-old(.plate):only-child,
-:root:has([data-key-plan])::view-transition-old(.plate) {
+:root:has([data-key-plan])::view-transition-old(.plate),
+::view-transition-old(.note):only-child,
+:root:has([data-key-plan])::view-transition-old(.note) {
   display: none;
 }
 
@@ -2903,12 +2974,34 @@ main:has(> [data-model]) {
   animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
 }
 
+::view-transition-group(.note) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+}
+
 /* On the film, as a sheet passes over the page: bare lines would tangle with the text they cross. */
 ::view-transition-old(.plate),
-::view-transition-new(.plate) {
+::view-transition-new(.plate),
+::view-transition-old(.note),
+::view-transition-new(.note) {
   background: var(--background);
   animation-duration: 80ms;
   animation-timing-function: linear;
+}
+
+/* A note's two captures keep the group's width, so the words start and end together, and sit on its
+   middle rather than its top: the note's line box under the lead is 24 px for 13 px words, the lead's
+   23 px for 17, and top-aligned the two lines crossed 3 px apart through the handover. */
+::view-transition-old(.note),
+::view-transition-new(.note) {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+/* Hidden for 300 ms, then in over the last 100, so it ends with the lead's group and the move is
+   no longer. */
+::view-transition-new(.reason) {
+  animation: reason-in 100ms linear 300ms backwards;
 }
 
 /*

@@ -1,7 +1,8 @@
 // Relative, not `@/`: J2's check renders this in Playwright's runner, which doesn't map tsconfig's
 // paths (.crew/sprint/96/).
+import type { CSSProperties } from "react";
 import { type CaseStudy, caseStudies } from "../content/work";
-import { notes } from "../lib/notes";
+import { noteName, notes } from "../lib/notes";
 
 /**
  * His calls under the lead (.crew/sprint/95/first-contract.md; Iris's "What Ja's contract must hold
@@ -29,7 +30,13 @@ export function Notes({
       <ul>
         {shown.map((note) => (
           <li key={note.slug}>
-            <a data-note={note.slug} href={note.href}>
+            <a
+              data-note={note.slug}
+              href={note.href}
+              // The name it takes while pressed, for the move to its lead (app/globals.css, "His
+              // call lands").
+              style={{ "--note": noteName(note.slug) } as CSSProperties}
+            >
               {note.lead}
             </a>{" "}
             <span>{note.short}</span>

@@ -22,6 +22,13 @@ const NOTES: readonly (readonly [slug: string, lead: string, short: string])[] =
 export type Note = { slug: string; lead: string; short: string; href: string };
 
 /**
+ * The view transition name a pressed note shares with its lead in the study's Key decisions, one
+ * per system, so a note can only ever land on its own lead (app/globals.css, "His call lands").
+ * Set inline as `--note`; CSS names the note only while it's pressed.
+ */
+export const noteName = (slug: string) => `note-${slug}`;
+
+/**
  * The notes, in the table's order, each only while its study still holds that lead, word for word,
  * among its Key decisions: a call that leaves its source leaves the page, and the others keep their
  * places. The href is where the lead stands, the study's `#decisions`.

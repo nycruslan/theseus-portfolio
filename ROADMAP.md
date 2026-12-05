@@ -74,10 +74,15 @@ script to `/`.
   at every window read. Left open (`.crew/sprint/97/retro.json`): the row-label width (it needs a
   sweep retake), the tall-phone wake, the goal stub at 1024, "Newest, 96" beside "95 merged",
   1280 × 680's two weeks, and the notes' print addresses.
-- [ ] Jc (S): the call, traced to its drawing.
-  - A press on a note lands it on its place in the case study, by a cross-document view transition
-    in CSS.
-  - Then Quill's demo.
+- [x] Jc (S, sprint 98, #178): the call, traced to its reason. Iris's call: a pressed note lands on
+  its own lead in the study's Key decisions, its reason under it, at the same `#decisions` href (the
+  plate's note repeated the words and left the reason below). A 400 ms CSS move on Gc's curve; the
+  reason fades in from 300 to 400 ms. It plays where Gc's does (at least 48rem tall and 65em + 82px
+  wide), and the study holds its first frame until parsed there, so the capture follows the
+  fragment scroll (a Chromium console warning Lens accepted). `/` adds 0 B of script. Iris: ship on
+  the motion. Left open (`.crew/sprint/98/retro.json`): the scrollbar's 15 px band, `--note`'s two
+  meanings on a study, and Safari's landing, unmeasured.
+- [ ] Quill's demo: the first five seconds at every window, and the milestone read as a visitor.
 
 ## Finished: name first, the record in its wake
 
