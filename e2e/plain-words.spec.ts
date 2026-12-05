@@ -477,7 +477,7 @@ async function reached(crew: Crew, fixture: Fixture) {
 }
 
 const P8_SCREEN =
-  "P8 the key in the first screen, said by the foot's count line: at 1440 x 900, light and dark, on the default server and the live, open and resting fixtures, the count line (N sprints merged by AI agents Ruslan directs.) wholly inside the viewport with every item B1.1 lists and the foot's record, and the key on the page; at 390 x 844 the key follows the rows";
+  "P8 the key in the first screen, said by the foot's count line: at 1440 x 900, light and dark, on the default server and the live, open and resting fixtures, the count line (N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call.) wholly inside the viewport with every item B1.1 lists and the foot's record, and the key on the page; at 390 x 844 the key follows the rows";
 
 /** P8's first-screen read on each of `states`, light and dark. */
 async function p8Screen(page: Page, states: { base: string; where: string }[]) {
@@ -491,12 +491,12 @@ async function p8Screen(page: Page, states: { base: string; where: string }[]) {
       // there; the rows' place is the foot's record's.
       const key = await readKey(page);
       const found = await firstScreen(page);
-      const foot = await footRecord(page, countLine(MERGED.length));
+      const foot = await footRecord(page, countLine(MERGED));
       expect.soft(key.box, `${KEY} ${where}`).not.toBeNull();
       expect
         .soft(
           insideViewport(foot.count?.box ?? null, found.viewport),
-          `the foot's count line ("${countLine(MERGED.length)}") wholly inside the first viewport ${where}: ${JSON.stringify(foot.count)}`,
+          `the foot's count line ("${countLine(MERGED)}") wholly inside the first viewport ${where}: ${JSON.stringify(foot.count)}`,
         )
         .toBe(true);
       expect.soft(foot.records, `${FOOT_RECORD}s ${where}`).toBe(1);

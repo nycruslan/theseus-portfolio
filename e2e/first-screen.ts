@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { profile } from "../content/profile";
-import { bioParts } from "./retros";
+import { bioParts, type Retro } from "./retros";
 
 // B1.1's reads (.crew/sprint/22/contract.md), moved here from sheet.spec.ts unchanged so B4.22
 // (.crew/sprint/34/contract.md) holds the same first screen on the feed's fixtures.
@@ -102,9 +102,98 @@ export const insideViewport = (
 /** The foot's record (U4): one element, server-rendered. */
 export const FOOT_RECORD = "[data-foot-record]";
 
-/** U4's count line, word for word: N is the Log's count, the merged retros (MERGED.length). */
-export const countLine = (n: number) =>
-  `${n} sprints merged by AI agents Ruslan directs.`;
+/**
+ * How the merged sprints were approved, by e2e/retros.ts's rule (the Log's Approved column): N the
+ * merged retros, G those on the checks alone (Gate), O those on his own call (Owner).
+ */
+export const approvals = (retros: readonly Pick<Retro, "ownersCall">[]) => {
+  const owner = retros.filter((retro) => retro.ownersCall).length;
+  return { merged: retros.length, checks: retros.length - owner, owner };
+};
+
+/**
+ * U4's count line, word for word, in the keel's terms since Jb (.crew/sprint/97/contract.md, call
+ * 1): "N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call."
+ */
+export const countLine = (retros: readonly Pick<Retro, "ownersCall">[]) => {
+  const { merged, checks, owner } = approvals(retros);
+  return `${merged} sprints merged by AI agents Ruslan directs: ${checks} on the checks alone, ${owner} on his own call.`;
+};
+
+/** The count line where the foot's column can't hold it whole, from 1024 (call 1, "The fold"). */
+export const foldedLine = (retros: readonly Pick<Retro, "ownersCall">[]) => {
+  const { merged, owner } = approvals(retros);
+  return `${merged} sprints merged by AI agents Ruslan directs: ${owner} on his own call.`;
+};
+
+/** The pinned windows from 1024 where the count line folds (the contract's measure: 478 px). */
+export const FOLDED = [[1024, 768]] as const;
+
+const NONE = "—";
+
+/** "A", "A and B", "A, B and C". */
+const joined = (names: readonly string[]) =>
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/** A goal as the lead line sets it: its own words, with a full stop unless it ends in one. */
+const stopped = (goal: string) => (/[.!?]$/.test(goal) ? goal : `${goal}.`);
+
+/**
+ * K3's lead line in plain words (.crew/sprint/97/contract.md, call 2), built from the revision
+ * table's first row as e2e/live-layer.ts's layerFor gives it (rev, description, drawn, checked,
+ * tested, approved): the newest merged row when down, the pencil row in live and open. The names
+ * are Drawn's, then Lens, then Probe, "—" dropped; a pencil row with no goal reads "In progress".
+ */
+export function leadWords(
+  home: "down" | "live" | "open",
+  row: readonly string[],
+) {
+  const [rev = "", description = "", drawn = NONE, checked = NONE] = row;
+  const [, , , , tested = NONE, approved = NONE] = row;
+  const names = [drawn, checked, tested].flatMap((cell) =>
+    cell === NONE ? [] : cell.split(", "),
+  );
+  const down = home === "down";
+  const goal =
+    down || description !== "In progress" ? stopped(description) : null;
+  const head = `${down ? "Newest" : "In progress"}, ${rev}`;
+  const approval = down
+    ? approved === "Owner"
+      ? "merged on his own call."
+      : "merged on the checks alone."
+    : home === "open" && approved === "Waiting for owner"
+      ? "waiting for his call."
+      : "";
+  const by =
+    names.length > 0 ? `By ${joined(names)}${down ? "" : " so far"}` : "";
+  const clause = by
+    ? `${by}${approval ? `; ${approval}` : "."}`
+    : approval
+      ? `${approval.charAt(0).toUpperCase()}${approval.slice(1)}`
+      : "";
+  const text = [
+    goal ? `${head}: ${goal}` : `${head}.`,
+    clause,
+    home === "live" ? "drawing now" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return { text, head, goal, names, by, approval, clause };
+}
+
+/**
+ * B4.22's lead parts in order since Jb: the head, the goal, the names clause and the approval
+ * words, from the same first row; the rest line alone while resting.
+ */
+export const leadParts = (home: string, row: readonly string[], rest = "") => {
+  if (home === "resting") return [rest || "(no rest line)"];
+  const words = leadWords(home as "down" | "live" | "open", row);
+  // With no names the approval opens the clause, capitalised: the clause stands for both.
+  const said = words.by ? [words.by, words.approval] : [words.clause];
+  return [words.head, words.goal ?? "", ...said].filter(Boolean);
+};
 
 /**
  * U3's pinned windows: every window a first-window check or the trials pin (lib/trials.ts's PINS,
@@ -137,6 +226,46 @@ export const PINNED = [
   [375, 548],
   [360, 560],
   [320, 568],
+] as const;
+
+/**
+ * U15's heights, recorded on the sprint's base (ffb230b, the default server, WebGL refused, the
+ * foot's lead line set to one word so a merge's goal moves nothing): each pinned window's sky
+ * (main > header), band ([data-plan]) and foot ([data-foot-record]) heights, px. Sprint 96 (Ja,
+ * .crew/sprint/96/decisions.md, Probe's bare run): the notes under the lead and on phones grow the
+ * sky, and from 1024 to 1279 and at 1440 x 900 and 1366 x 595 take from the band, so those rows
+ * are re-read by W11 (phone-window.spec.ts) on forge/96 at 0d7c4e1; every other row is main's.
+ * Sprint 97 (Jb, .crew/sprint/97/decisions.md, Probe's bare run): the count line's new clauses wrap
+ * it one line more on seven phones, so their foot is re-read on forge/97 at 247b842 (430 x 746,
+ * 412 x 780, 393 x 659, 390 x 844, 390 x 664 and 375 x 548 from 39 to 58.5, 320 x 568 from 58.5
+ * to 78); sky and band hold at every window, and the foot from 1024 (K2 reads it as served).
+ */
+export const HEIGHTS = [
+  [1920, 1080, 315.4, 618.6, 58],
+  [1920, 950, 315.4, 488.6, 58],
+  [1536, 715, 264.9, 310.9, 51.2],
+  [1512, 865, 306, 414.3, 56.7],
+  [1470, 840, 299.2, 397.1, 55.8],
+  [1440, 900, 445.1, 309, 57.9],
+  [1440, 790, 285.5, 362.6, 53.9],
+  [1440, 700, 260.8, 300.6, 50.7],
+  [1366, 625, 239.3, 249.7, 48],
+  [1366, 595, 235.6, 223.4, 48],
+  [1280, 800, 286.3, 371.4, 54.3],
+  [1280, 680, 273.7, 268.4, 49.9],
+  [1180, 740, 315.3, 282.8, 53.9],
+  [1024, 768, 385.2, 241.3, 53.5],
+  [1024, 640, 240.5, 258, 53.5],
+  [792, 575, 266.9, 267.8, 39],
+  [768, 1024, 395.3, 259.6, 39],
+  [430, 746, 402.4, 206.9, 58.5],
+  [412, 780, 402.4, 248.6, 58.5],
+  [393, 659, 421.3, 145.9, 58.5],
+  [390, 844, 421.3, 240, 58.5],
+  [390, 664, 421.3, 145.9, 58.5],
+  [375, 548, 295.4, 145.9, 58.5],
+  [360, 560, 295.4, 145.9, 58.5],
+  [320, 568, 411, 145.9, 78],
 ] as const;
 
 /**

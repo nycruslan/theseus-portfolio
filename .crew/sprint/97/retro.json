@@ -1,0 +1,42 @@
+{
+  "sprint": 97,
+  "pr": 177,
+  "goal": "Who governed the crew's work, in plain words",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the foot says in plain words how many sprints merged on the checks and how many on his own call, from the same count /crew uses",
+  "fixRounds": 0,
+  "minutes": 200,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 172230, "minutes": 12 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 319208, "minutes": 70 },
+    { "role": "engineer", "model": "opus", "tokens": 385458, "minutes": 123 },
+    { "role": "design-director", "model": "opus", "tokens": 204170, "minutes": 25 }
+  ],
+  "lens": { "runs": 1, "tokens": 4684502, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The contract's phone caption ran into the drawing, and no check read the drawing's edge",
+      "evidence": "Forge measured it 18 px into the strip at 360 x 560; W9 now checks the clearance and was red on the old words"
+    },
+    {
+      "what": "The notes on the page view pushed its contact links out of a short phone's first window",
+      "evidence": "Iris read the links at 567 px against production's 380 at 375 x 548; moved after the links, and checked by K5"
+    },
+    {
+      "what": "A label-width ride-along held at every pinned window and still moved the trials sweep between them",
+      "evidence": "T16 red at 1312 x 520 and 525 on 4b41305; reverted in 76bd648"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Contracts that put words beside the drawing measure their clearance against the drawing's painted edge, not only its marks and controls",
+      "moves": "Contract words changed mid-build because they met the drawing: 1 this sprint"
+    }
+  ],
+  "followUps": [
+    { "who": "Iris", "what": "The row label at the Leads label's width, with the trials sweep retaken so notes that wrap off the pinned windows are measured" },
+    { "who": "Quill", "what": "Copy: the goal stub at 1024, \"Newest, 96\" beside \"95 sprints merged\", and whether \"on his checks alone\" is worth K12's rewrite" },
+    { "who": "Forge", "what": "The tall-phone wake (390 x 844, 412 x 780), 1280 x 680's two lost weeks, and the notes' addresses in print" }
+  ]
+}

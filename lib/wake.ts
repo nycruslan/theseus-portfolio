@@ -310,9 +310,10 @@ const RUN = `l${n(2 * HALF * Math.cos(STROKE))} ${n(-2 * HALF * Math.sin(STROKE)
 
 /**
  * A stroke's path: a short line through its centre on the arm, at 55° to it, written short (a start
- * and the shared run), since every merge adds one to each drawing and `[data-wake]` has 32 KB
- * (U15's weight budget). Its start keeps two decimals: one cost up to 0.14 of the pitch, which the
- * phone's 2 units at a scale of 1.02 couldn't spare (W9 at 360 x 560).
+ * and the shared run), since every merge adds one to each drawing and `[data-wake]` has 8 KB as
+ * it's served, gzipped, and 48 KB raw (U15's weight budget, .crew/sprint/97/contract.md, call 4).
+ * Its start keeps two decimals: one cost up to 0.14 of the pitch, which the phone's 2 units at a
+ * scale of 1.02 couldn't spare (W9 at 360 x 560).
  */
 function strokePath(x: number) {
   const [cx, cy] = onArm(x);

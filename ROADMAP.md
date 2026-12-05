@@ -64,13 +64,16 @@ script to `/`.
     1024 × 640.
   - Each note links to its case study's Key decisions. The links don't move, and `/` adds 0 B of
     script.
-- [ ] Jb (M): the record on the same terms.
-  - **The count line,** with the owner's count, from one function shared with `/crew`.
-  - **The foot's lead line in plain words,** in every feed state.
-  - **The phone wake's caption** names whose merges they are.
-  - **U15's weight** is settled before about 29 Jan.
-  - **`/read` carries the five notes.**
-  - **The tall-phone wake** rides only if it fits.
+- [x] Jb (M, sprint 97, #177): the record on the same terms. The foot reads "95 sprints merged by AI
+  agents Ruslan directs: 81 on the checks alone, 14 on his own call.", from one `approvals()` that
+  `/crew` shares; at 1024 × 768 "81 on the checks alone, " folds from sight. The lead line is plain
+  words in every feed state ("Newest, 96: <goal>. By Forge, Lens and Probe; merged on the checks
+  alone."). The phone caption is "His AI crew: / a stroke a merge." (Atlas's call: the contract's
+  words ran into the strip). `/read` carries the five notes after its contact links. The wake is
+  weighed as served (gzip at most 8,192 B, raw at most 49,152 B; Lens accepted). Iris: ship, better
+  at every window read. Left open (`.crew/sprint/97/retro.json`): the row-label width (it needs a
+  sweep retake), the tall-phone wake, the goal stub at 1024, "Newest, 96" beside "95 merged",
+  1280 × 680's two weeks, and the notes' print addresses.
 - [ ] Jc (S): the call, traced to its drawing.
   - A press on a note lands it on its place in the case study, by a cross-document view transition
     in CSS.

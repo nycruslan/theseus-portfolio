@@ -287,7 +287,7 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
     ] as const) {
       await openHome(page, replay.base, width, height);
       const found = await firstScreen(page);
-      const foot = await footRecord(page, countLine(MERGED.length), [
+      const foot = await footRecord(page, countLine(MERGED), [
         line ?? "(no rest line)",
       ]);
       const checked = [

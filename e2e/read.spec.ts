@@ -11,6 +11,7 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
+import { notesOf } from "./notes";
 import { calloutsOf } from "./particulars";
 import { decodePng } from "./pixels";
 import { PLANK_IDS } from "./retros";
@@ -269,13 +270,17 @@ function assertStructure(found: ReadPage, where: string) {
   expect
     .soft(found.bioParagraph, `the whole bio as one paragraph (${where})`)
     .toContain(squash(profile.bio));
-  // Nothing in the title block but its facts and the page's separators.
+  // Nothing in the title block but its facts and the page's separators. Since Jb (K5,
+  // .crew/sprint/97/contract.md) his notes are among them: the label, each lead and its short name,
+  // as e2e/notes.ts's rule finds them in content/work.ts.
   let rest = found.headerText;
   for (const fact of [
     squash(profile.bio),
     `${profile.headline} · ${profile.location}`,
     profile.name,
     ...profile.links.map((link) => link.label),
+    "Notes",
+    ...notesOf(caseStudies).flatMap((note) => [note.lead, note.short]),
   ].sort((a, b) => b.length - a.length)) {
     rest = rest.replace(fact, " ");
   }
