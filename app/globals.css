@@ -2827,10 +2827,13 @@ main:has(> [data-model]) {
 }
 
 /* A press on a Case studies row, far below the key plan, is a plain navigation: the silhouette
-   would fly in from off the window. The row's link is hovered by the pointer that pressed it, or
-   focused by the key that did. :where() keeps the selector at the name's own weight, and its
-   place after it decides. */
-:where(:root:has(.entry-link:is(:hover, :focus))) .key-rows svg {
+   would fly in from off the window. So is a press on one of his notes (sprint 96), which lands on
+   the study's Key decisions, far below its plate: the silhouette would fly off the top. The link is
+   hovered by the pointer that pressed it, or focused by the key that did. :where() keeps the
+   selector at the name's own weight, and its place after it decides. */
+:where(:root:has(:is(.entry-link, [data-note]):is(:hover, :focus)))
+  .key-rows
+  svg {
   view-transition-name: none;
 }
 
