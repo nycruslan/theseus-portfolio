@@ -111,22 +111,33 @@ export const withDecisionsMoved = (
 
 /**
  * The windows where the flagship's note stands alone (J3): below 1024 where the window is under
- * 360 wide or 600 tall, and 1024 to 1279 under 720 tall.
+ * 360 wide or 600 tall; and from 1024 to 1279 where five would take the band under W16's 240 px
+ * floor but one doesn't (Iris's ruling, sprint 96: 1180 x 740).
  */
 export const FLAGSHIP_ALONE: readonly (readonly [number, number])[] = [
   [320, 568],
   [375, 548],
   [360, 560],
   [792, 575],
-  [1024, 640],
+  [1180, 740],
 ];
 
 /**
- * Whether the notes stand in the key plan's rows at a window: where it takes two columns beside
- * the name, from 1280 under 900 tall or wider than 13:8 (fit 1, lib/trials-fits.ts). Under the lead
- * everywhere else, 1024 x 768 included: Iris's call during the build (.crew/sprint/96/decisions.md).
+ * The windows with no note at all, no label and no [data-notes] shown (Iris's ruling, sprint 96):
+ * from 1024 to 1279 where even the flagship's would take the band under W16's 240 px (1024 x 640).
  */
-export function placementAt(width: number, height: number): "rows" | "lead" {
+export const NO_NOTES: readonly (readonly [number, number])[] = [[1024, 640]];
+
+/**
+ * Where the notes stand at a window: in the key plan's rows where it takes two columns beside the
+ * name, from 1280 under 900 tall or wider than 13:8 (fit 1, lib/trials-fits.ts); nowhere at the
+ * NO_NOTES windows; under the lead everywhere else, 1024 x 768 included (Iris's pick, sprint 96).
+ */
+export function placementAt(
+  width: number,
+  height: number,
+): "rows" | "lead" | "none" {
+  if (NO_NOTES.some(([w, h]) => w === width && h === height)) return "none";
   return width >= 1280 && (height < 900 || width / height >= 13 / 8)
     ? "rows"
     : "lead";

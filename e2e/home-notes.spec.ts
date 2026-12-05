@@ -53,9 +53,11 @@ const WINDOWS: readonly Size[] = [...PINNED, [1280, 720]];
 
 /** The notes the table shows at a window: the flagship's alone where five don't fit (J3). */
 const notesAt = ([w, h]: Size) =>
-  FLAGSHIP_ALONE.some(([fw, fh]) => fw === w && fh === h)
-    ? NOTES.filter((note) => note.slug === FLAGSHIP)
-    : NOTES;
+  placementAt(w, h) === "none"
+    ? []
+    : FLAGSHIP_ALONE.some(([fw, fh]) => fw === w && fh === h)
+      ? NOTES.filter((note) => note.slug === FLAGSHIP)
+      : NOTES;
 
 /** The lead the title block shows: the bio's first two sentences (B1.2). */
 const LEAD = bioParts(profile.bio).slice(0, 2).join(" ");
@@ -211,6 +213,7 @@ function readNotes(page: Page) {
       lead: leadEl ? box(leadEl) : null,
       firstContact: contact[0] ? box(contact[0]) : null,
       notesBlocks: notesBlocks.length,
+      shownBlocks: notesBlocks.filter(shown).length,
     };
   }, LEAD);
 }
@@ -269,7 +272,7 @@ test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625,
           `the shown notes' hrefs at ${where}`,
         )
         .toEqual(want.map((n) => noteHref(n.slug)));
-      const rows = placementAt(...size) === "rows";
+      const rows = placementAt(size[0], size[1]) === "rows";
       if (rows) {
         for (const row of read.rowLabels) {
           expect
@@ -449,7 +452,7 @@ test("J2 a call that leaves its source leaves the page, on fixtures: the oracle 
   }
 });
 
-test("J3 in the first window, where they fit: at every pinned window and 1280 x 720 the shown notes are wholly inside the viewport, five everywhere but the flagship's alone at 320 x 568, 375 x 548, 360 x 560, 792 x 575 and 1024 x 640", async ({
+test("J3 in the first window, where they fit: at every pinned window and 1280 x 720 the shown notes are wholly inside the viewport, five everywhere but the flagship's alone at 320 x 568, 375 x 548, 360 x 560, 792 x 575 and 1180 x 740, and none at 1024 x 640, where no label or [data-notes] shows either (Iris's ruling: from 1024 to 1279 the notes keep W16's 240 px band)", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -462,6 +465,14 @@ test("J3 in the first window, where they fit: at every pinned window and 1280 x 
         `the shown notes at ${at(size)}`,
       )
       .toEqual(notesAt(size).map((n) => n.slug));
+    if (placementAt(...size) === "none") {
+      expect
+        .soft(
+          [read.shownBlocks, read.leadLabels.length, read.rowLabels.length],
+          `[data-notes], "Notes" and "Note" labels shown at ${at(size)}`,
+        )
+        .toEqual([0, 0, 0]);
+    }
     for (const note of read.notes) {
       expect
         .soft(
@@ -645,7 +656,7 @@ test("J5 read in order: at every pinned window and 1280 x 720 exactly one placem
     const placements = [...new Set(read.notes.map((n) => n.placement))];
     expect
       .soft(placements, `the rendered placement at ${where}`)
-      .toEqual([placementAt(...size)]);
+      .toEqual(placementAt(...size) === "none" ? [] : [placementAt(...size)]);
     expect
       .soft(
         read.hidden.filter((h) => !h.undisplayed).map((h) => h.slug),
