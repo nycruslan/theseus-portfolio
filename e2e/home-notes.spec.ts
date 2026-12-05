@@ -452,7 +452,7 @@ test("J2 a call that leaves its source leaves the page, on fixtures: the oracle 
   }
 });
 
-test("J3 in the first window, where they fit: at every pinned window and 1280 x 720 the shown notes are wholly inside the viewport, five everywhere but the flagship's alone at 320 x 568, 375 x 548, 360 x 560, 792 x 575 and 1180 x 740, and none at 1024 x 640, where no label or [data-notes] shows either (Iris's ruling: from 1024 to 1279 the notes keep W16's 240 px band)", async ({
+test("J3 in the first window, where they fit: at every pinned window and 1280 x 720 the shown notes are wholly inside the viewport, five everywhere but the flagship's alone at 320 x 568 and 1180 x 740, and none at 375 x 548, 360 x 560, 792 x 575 and 1024 x 640, where no label or [data-notes] shows either (the notes keep W9's drawing in view below 1024 and W16's 240 px band from 1024 to 1279)", async ({
   page,
 }) => {
   test.setTimeout(240_000);

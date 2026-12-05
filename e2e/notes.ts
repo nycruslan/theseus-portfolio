@@ -110,23 +110,27 @@ export const withDecisionsMoved = (
 // Where the notes stand (plan.md, calls 1 to 3; Forge's build in .crew/sprint/96/).
 
 /**
- * The windows where the flagship's note stands alone (J3): below 1024 where the window is under
- * 360 wide or 600 tall; and from 1024 to 1279 where five would take the band under W16's 240 px
- * floor but one doesn't (Iris's ruling, sprint 96: 1180 x 740).
+ * The pinned windows where the flagship's note stands alone (J3): below 1024 where five would push
+ * the drawing after the title block out of view but one doesn't (W9's measure, Atlas's call in
+ * Forge's fix round 1: 320 x 568); and from 1024 to 1279 where five would take the band under W16's
+ * 240 px floor but one doesn't (Iris's ruling: 1180 x 740). .crew/sprint/96/decisions.md.
  */
 export const FLAGSHIP_ALONE: readonly (readonly [number, number])[] = [
   [320, 568],
-  [375, 548],
-  [360, 560],
-  [792, 575],
   [1180, 740],
 ];
 
 /**
- * The windows with no note at all, no label and no [data-notes] shown (Iris's ruling, sprint 96):
- * from 1024 to 1279 where even the flagship's would take the band under W16's 240 px (1024 x 640).
+ * The pinned windows with no note at all, no label and no [data-notes] shown: below 1024 where even
+ * the flagship's would push the drawing out of view (W9: 375 x 548, 360 x 560 and 792 x 575), and
+ * from 1024 to 1279 where it would take the band under W16's 240 px (1024 x 640).
  */
-export const NO_NOTES: readonly (readonly [number, number])[] = [[1024, 640]];
+export const NO_NOTES: readonly (readonly [number, number])[] = [
+  [375, 548],
+  [360, 560],
+  [792, 575],
+  [1024, 640],
+];
 
 /**
  * Where the notes stand at a window: in the key plan's rows where it takes two columns beside the
