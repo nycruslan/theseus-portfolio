@@ -2722,6 +2722,19 @@ main:has(> [data-model]) {
   .key-note {
     display: grid;
   }
+
+  /* The notes' lines are paid for at the rows' heads: 3 px over each title and around the Leads
+     row, not 4, so at 1366 x 595 [data-plan] stays over the 221.7 px where the wake would drop to
+     its 200 floor and lose three weeks (J4; .crew/sprint/96/decisions.md). A row's foot keeps 4 px,
+     which with the rule and the next head's 3 puts 8 px between a note and the next system's link:
+     their 24 px circles stay apart (WCAG 2.5.8). */
+  .key-leads {
+    padding-block: 3px;
+  }
+
+  .key-rows > li {
+    padding-top: 3px;
+  }
 }
 
 /* From 1280 under 712 tall the strip's lifts are under 13 px deep: its plank numbers drop to 11 px.
