@@ -11,8 +11,9 @@ import { notes } from "../lib/notes";
  * above the links; from 1024 under the lead wherever the key plan is one column, and where it is two
  * the notes go into its rows instead (components/key-plan.tsx). One placement is ever shown: the
  * flagship's note alone where five don't fit, and none where even one would push the drawing out of
- * the window or, from 1024 to 1279, the band under its floor (app/globals.css, "His calls"). Server
- * HTML, no script.
+ * the window or, from 1024 to 1279, the band under its floor (app/globals.css, "His calls"). /read
+ * sets the same block after its bio, all five at every window (.crew/sprint/97/contract.md, call 5).
+ * Server HTML, no script.
  * `studies` is for the checks' fixtures; the page passes none.
  */
 export function Notes({

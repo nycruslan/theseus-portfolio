@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { sofiaCondensed } from "@/app/fonts";
 import { LinesPlan } from "@/components/lines-plan";
+import { Notes } from "@/components/notes";
 import { PlankCount, PlankLegend } from "@/components/plank-key";
 import { PrintButton } from "@/components/print-button";
 import { SkipLink } from "@/components/skip-link";
@@ -65,6 +66,9 @@ export default function Read() {
             <span>{` · ${profile.location}`}</span>
           </p>
           <p className="read-bio">{profile.bio}</p>
+          {/* His calls, all five as under /'s lead, so the page view keeps every fact / shows
+            (.crew/sprint/97/contract.md, call 5). */}
+          <Notes />
           <ul id="contact" aria-label="Contact" className="read-contact">
             {profile.links.map((link) => (
               <li key={link.href}>

@@ -65,7 +65,7 @@ export function Wake({
       <div className="wake-phone">
         <Centreline />
         <div data-wake-caption="" className="wake-caption">
-          A crest a week, <br />a stroke a merge.
+          His AI crew's merges, <br />a stroke each.
         </div>
         <div className="wake-r">{drawings(false)}</div>
       </div>
@@ -127,7 +127,7 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
           />
         ) : null}
         {/* Crests and strokes are styled by their hooks, with no class: each merge adds a stroke
-          to every drawing, and the wake keeps under 32 KB (U15). */}
+          to every drawing, and the wake keeps under 8 KB as it's served, gzipped (U15). */}
         {crests.map((crest) => (
           <path
             key={crest.week}

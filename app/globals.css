@@ -1966,6 +1966,8 @@ main:has(> [data-model]) {
  *   floor: five, the flagship's alone, or none (below);
  * - in the key plan's rows as a "Note" line wherever its rows run in two columns (fit 1, under
  *   "The sheet"), since there the notes would push the band, not fill the sky.
+ * Those window rules are the title block's alone: /read sets the same block after the bio, all five
+ * at every window, since a document has no band to keep (.crew/sprint/97/contract.md, call 5).
  * The label and each note share a line of 19 px with 2.5 px above and below on a phone, and of 24 px
  * from 1024, so every note is a 24 px target on a 24 px pitch (WCAG 2.5.8). A row's note is one
  * 16.25 px line or two and meets it by spacing: its figures stand between it and its system's link,
@@ -2041,7 +2043,7 @@ main:has(> [data-model]) {
   screen and (25.75rem <= width < 48rem) and (height < 39rem),
   screen and (48rem <= width < 56rem) and (height < 46rem),
   screen and (56rem <= width < 64rem) and (height < 48.5rem) {
-  .notes li + li {
+  .title-block .notes li + li {
     display: none;
   }
 }
@@ -2049,15 +2051,22 @@ main:has(> [data-model]) {
 @media screen and (22.5rem <= width < 48rem) and (height < 35.25rem),
   screen and (48rem <= width < 56rem) and (height < 40rem),
   screen and (56rem <= width < 64rem) and (height < 42.5rem) {
-  .notes {
+  .title-block .notes {
     display: none;
   }
 }
 
-/* On a phone the notes alone, as Iris drew them: the short names need the room a note's line has. */
+/* On a phone the sheet's notes alone, as Iris drew them: the short names need the room a note's line
+   has above the drawing. Out of sight, not out of the accessibility tree, so each note still names
+   its system (.crew/sprint/97/contract.md, K9). /read, a document, keeps them beside their notes. */
 @media (width < 64rem) {
-  .notes span {
-    display: none;
+  .title-block .notes span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -2083,7 +2092,7 @@ main:has(> [data-model]) {
  * key plan in the corner.
  */
 @media (64rem <= width < 80rem) {
-  .notes {
+  .title-block .notes {
     margin-top: 8px;
   }
 }
@@ -2091,13 +2100,13 @@ main:has(> [data-model]) {
 @media screen and (64rem <= width < 80rem) and (height < 50rem) and (
     aspect-ratio > 4 / 3
   ) {
-  .notes li + li {
+  .title-block .notes li + li {
     display: none;
   }
 }
 
 @media screen and (64rem <= width < 80rem) and (height < 42rem) {
-  .notes {
+  .title-block .notes {
     display: none;
   }
 }
@@ -2123,6 +2132,13 @@ main:has(> [data-model]) {
   font-size: var(--step-sm);
   font-weight: 400;
   line-height: 1.25;
+}
+
+/* "Note" as wide as "Leads" over it (33 px in the face at 600), so a note's words start where the
+   Leads row's do (Iris, .crew/sprint/96/review-iris.md, 1). No note wraps anew at any window where
+   the rows hold them, so [data-plan] keeps its height (.crew/sprint/97/decisions.md). */
+.key-note > span {
+  min-width: 2.54em;
 }
 
 /* The key plan and the record after the drawing, below 1024; from 1024 the key plan's place is
@@ -2162,6 +2178,28 @@ main:has(> [data-model]) {
 
 .foot-lead {
   color: var(--muted);
+}
+
+/* The fold (.crew/sprint/97/contract.md, call 1): from 1024, where the foot's column can't hold the
+   count line whole, "G on the checks alone, " goes out of sight, so the line keeps one line and the
+   band its 240 px (W16), and reads "...Ruslan directs: O on his own call." It stays in the
+   accessibility tree, and paper, which has no fold, prints it. The column is 37.5rem or more
+   wherever the key plan leaves it its measure, and narrower only where the corner takes its own
+   27.5rem (478 px at 1024 x 768, 554 at 1100 x 768). The line is 570 px whole at 95 sprints, 578 at
+   100 and 587 at 999 (985 and 14), so 45.5em, 591.5 px at the 13 px step, holds every count to 999
+   and folds wherever the corner narrows the column under it. In em, so a reader's larger font folds
+   it as much sooner as it widens the line. */
+@media screen {
+  @container foot (width < 45.5em) {
+    .foot-checks {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
 }
 
 @media (width >= 64rem) {
@@ -2237,7 +2275,9 @@ main:has(> [data-model]) {
     background: var(--background) padding-box;
   }
 
+  /* A size container, which its fixed track sizes, never its words: the fold reads its width. */
   .sheet > [data-foot-record] {
+    container: foot / inline-size;
     align-self: center;
     min-width: 0;
     padding-block: var(--foot-pad) calc(var(--foot-pad) + 1px);
@@ -2252,6 +2292,11 @@ main:has(> [data-model]) {
   .foot-rev > .foot-goal {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* Who signed it keeps its whole column when there is no goal to clip. */
+  .foot-rev > .foot-by {
+    grid-column: 3;
   }
 
   .sheet > .revisions {
@@ -2740,7 +2785,7 @@ main:has(> [data-model]) {
 
   /* His calls in the rows, each under its system's figures: under the lead they would deepen the
      sky the two columns keep short ("His calls"). */
-  .notes {
+  .title-block .notes {
     display: none;
   }
 
@@ -4609,6 +4654,12 @@ main:has(> [data-model]) {
 
 .read-bio {
   margin-top: 12px;
+}
+
+/* His calls after the bio, on the lead's 600 px measure as on /, so each short name stands at the
+   end of its note's line, not at the column's far edge. */
+.read .notes {
+  max-width: 37.5rem;
 }
 
 .read-contact {

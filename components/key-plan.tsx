@@ -14,7 +14,8 @@ import { studyPath } from "@/lib/portfolio";
  * after the contact links below it (app/globals.css, "The key plan"). Server HTML with no script:
  * the words are the owner's, quoted from his case studies and his JPMorgan summary; the crew's own
  * lettering carries no digit. No heading, section, figure or nav, which the page's other checks
- * count. Each title is the one link to its case study.
+ * count. Each title links to its case study; where the rows hold his notes, a row's note links to
+ * the same study's Key decisions (`#decisions`), where its reason stands.
  */
 export function KeyPlan() {
   const summary = profile.experience.find(
