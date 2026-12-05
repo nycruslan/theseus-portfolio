@@ -76,8 +76,18 @@ on copies of the build pointed at e2e/fixtures/crew's three feeds.
    4,045 B gzip (Node's default level), 2,849 B brotli, against 8,192 and 49,152. The comments in
    `components/wake.tsx` and `lib/wake.ts` now name the new budget.
 6. **/read's notes, all five at every window, with their short names shown.**
-   - **Where they stand:** `<Notes />` sits in `main > header` after `.read-bio` and before
-     `#contact`.
+   - **Where they stand: after `#contact`, Atlas's call from Iris's follow-up 1.** `<Notes />` is
+     the last child of `main > header`, after the bio and the contact row. Call 5 put the notes
+     between the bio and `#contact`, but there they pushed the contact row out of a short phone's
+     first window. The contact row's bottom:
+
+     | Window | Before `#contact` (e65ddef, Iris's read) | After it (my re-read) | Production |
+     |---|---|---|---|
+     | 375 × 548 | 567 | 380.2 | 380 |
+     | 360 × 560 | 627 | 401.8 | 402 |
+
+     The notes now stand under the row: 390.2 to 567.2 at 375 × 548, and 381.9 to 501.8 at
+     1440 × 900. Probe moves K5 to match.
    - **The scoping:** every rule that hides notes by window was unscoped (phone heights, 1024 to
      1279, fit 1). It's now `.title-block .notes …`, the sheet's alone. Otherwise /read would lose
      four notes at 320 × 568, and all five at 1440 × 800, where fit 1 holds. Probe flagged it from
@@ -88,9 +98,9 @@ on copies of the build pointed at e2e/fixtures/crew's three feeds.
      beside them (frames `read-390x664-*`, `read-320x568-*`).
    - **The measure:** the block is capped at 37.5rem, the lead's measure on /. At 1440 its short
      names end at x 800, inside the bio's rag, not at the 760 px column's far edge (x 960).
-   - **The reads:** each lead is in /read's HTML twice (the HTML and its RSC copy). axe strict
-     (wcag2a to wcag22aa) is clean at 1440 × 900 and 390 × 664 in both schemes. /read is 320 px
-     wide at 320.
+   - **The reads:** each lead is in /read's HTML twice (the HTML and its RSC copy). With the notes
+     after the row, axe (wcag2a to wcag22aa and best-practice) is clean at 1440 × 900 and
+     390 × 664 in both schemes. Nothing scrolls sideways at 320, 360 or 375.
 7. **Ride-alongs, all three in:**
    - **The short names on phones:** on /'s sheet below 1024 they're visually hidden (absolute,
      1 px, `clip-path: inset(50%)`), not `display: none`. At 390 × 664 each `[data-notes] li`'s

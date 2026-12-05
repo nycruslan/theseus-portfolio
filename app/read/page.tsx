@@ -66,9 +66,6 @@ export default function Read() {
             <span>{` · ${profile.location}`}</span>
           </p>
           <p className="read-bio">{profile.bio}</p>
-          {/* His calls, all five as under /'s lead, so the page view keeps every fact / shows
-            (.crew/sprint/97/contract.md, call 5). */}
-          <Notes />
           <ul id="contact" aria-label="Contact" className="read-contact">
             {profile.links.map((link) => (
               <li key={link.href}>
@@ -85,6 +82,10 @@ export default function Read() {
               </li>
             ))}
           </ul>
+          {/* His calls, all five as under /'s lead, so the page view keeps every fact / shows
+            (.crew/sprint/97/contract.md, call 5). After the contact row, so a short phone's first
+            window keeps it where it stood (Atlas's call, .crew/sprint/97/decisions.md). */}
+          <Notes />
         </header>
 
         <section aria-labelledby="work">

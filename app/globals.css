@@ -1966,8 +1966,8 @@ main:has(> [data-model]) {
  *   floor: five, the flagship's alone, or none (below);
  * - in the key plan's rows as a "Note" line wherever its rows run in two columns (fit 1, under
  *   "The sheet"), since there the notes would push the band, not fill the sky.
- * Those window rules are the title block's alone: /read sets the same block after the bio, all five
- * at every window, since a document has no band to keep (.crew/sprint/97/contract.md, call 5).
+ * Those window rules are the title block's alone: /read sets the same block after its contact row,
+ * all five at every window, since a document has no band to keep (.crew/sprint/97/, call 5).
  * The label and each note share a line of 19 px with 2.5 px above and below on a phone, and of 24 px
  * from 1024, so every note is a 24 px target on a 24 px pitch (WCAG 2.5.8). A row's note is one
  * 16.25 px line or two and meets it by spacing: its figures stand between it and its system's link,
@@ -4656,8 +4656,8 @@ main:has(> [data-model]) {
   margin-top: 12px;
 }
 
-/* His calls after the bio, on the lead's 600 px measure as on /, so each short name stands at the
-   end of its note's line, not at the column's far edge. */
+/* His calls after the contact row, on the lead's 600 px measure as on /, so each short name stands
+   at the end of its note's line, not at the column's far edge. */
 .read .notes {
   max-width: 37.5rem;
 }
