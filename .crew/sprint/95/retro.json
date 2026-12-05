@@ -1,0 +1,56 @@
+{
+  "sprint": 95,
+  "pr": 175,
+  "goal": "The crew chose what to build next: how Ruslan decides, in his own words",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: notes only; how he decides is the next milestone, its canvas published and its first sprint's contract written",
+  "fixRounds": 0,
+  "minutes": 55,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 373152,
+      "minutes": 17
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 623924,
+      "minutes": 56
+    }
+  ],
+  "lens": {
+    "runs": 0,
+    "tokens": 0,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
+  "wentWrong": [
+    {
+      "what": "The designer's phone rule was drawn on two windows, and two shorter pinned phones would have put the links near the fold",
+      "evidence": "direction-iris.md gives five notes from 360 wide; Quill measured 375 x 548 and 360 x 560 and the contract gates five on a 600 px height (decisions.md 5)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "Ja: run the unedited suite against a bare version, then write J1 to J8 as failing tests (first-contract.md)"
+    },
+    {
+      "who": "Forge",
+      "what": "Ja: the five notes in the first window, placed per window size"
+    },
+    {
+      "who": "Iris",
+      "what": "Ja: choose the placement at 1024 x 768, then read the build for J9, the revert rule"
+    },
+    {
+      "who": "Quill",
+      "what": "Jb: the owner count in one function, the foot in plain words, the phone wake's subject and U15's weight before about 29 Jan"
+    }
+  ]
+}

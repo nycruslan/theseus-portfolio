@@ -57,3 +57,15 @@ The owner can undo the choice, so the crew builds J now. The pick offers:
 - J, how he decides (recommended);
 - D, revised since your visit, which is on the canvas but which Iris's rules cut;
 - today's first screen.
+
+## 5. Where Quill's contract differs from Iris's direction (Atlas)
+
+- **Phones: five notes only where the links still end at least 40 px above the fold** (Quill's
+  `(min-width: 360px) and (min-height: 600px)`, measured). The flagship's note stands alone
+  elsewhere. Iris's rule ("five from 360 wide") was drawn at 390 × 664 and 320 × 568. The pinned
+  375 × 548 and 360 × 560 are shorter than either, and at her 24 px pitch they'd sit as close to the
+  fold as the 320 window she cut. The measurement settles it. Ja's build can tune the query if
+  Iris's pitch is used.
+- **1024 × 640: the flagship's note alone,** since neither five-note placement fits there.
+- **1024 × 768 is Iris's to choose during Ja,** framed for her before J9, since the stop rule needs
+  "better" there and the canvas didn't draw it.
