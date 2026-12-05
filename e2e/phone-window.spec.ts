@@ -122,9 +122,10 @@ const phoneWakeAt = (w: number, h: number) =>
   w >= 360 && w < 768 && h < 220 + 29 * 16 && w >= 140 + 13.69 * 16;
 /**
  * U13: the phone's one caption, by its lines. Since Jb (K4, .crew/sprint/97/contract.md, call 3) it
- * names whose merges the wake draws.
+ * names whose merges the wake draws, in Atlas's words: the contract's ran into the strip's drawing
+ * at 360 x 560 (Forge's measure), so the first line is short.
  */
-const PHONE_CAPTION = ["His AI crew's merges,", "a stroke each."];
+const PHONE_CAPTION = ["His AI crew:", "a stroke a merge."];
 
 /**
  * U13's reads of the strip and its row: the shown narrow drawing's right edge (its planks' and
@@ -170,6 +171,53 @@ function stripRead(page: Page) {
         .map((el) => rect(el.getBoundingClientRect())),
       read: text(read),
       profile: text(profile),
+    };
+  });
+}
+
+/**
+ * K4's clearance read: the shown phone caption's first line (its text ranges on the top line) and
+ * its right edge, against the left edge of the shown narrow drawing's painted parts: its planks,
+ * lettering and every svg shape in it (fill geometry, so a 1 px stroke's half is the slack).
+ */
+function captionClear(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const caption = [
+      ...document.querySelectorAll(".wake-phone [data-wake-caption]"),
+    ].find(shown);
+    const words: { top: number; right: number; text: string }[] = [];
+    if (caption) {
+      const walker = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        for (const m of text.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, m.index ?? 0);
+          range.setEnd(node, (m.index ?? 0) + m[0].length);
+          const r = range.getBoundingClientRect();
+          if (r.width > 0)
+            words.push({ top: r.top, right: r.right, text: m[0] });
+        }
+      }
+    }
+    const top = Math.min(...words.map((w) => w.top));
+    const first = words.filter((w) => Math.abs(w.top - top) < 4);
+    const view = [
+      ...document.querySelectorAll("main > [data-plan] .plan-view"),
+    ].find(shown);
+    const parts = [
+      ...(view?.querySelectorAll(
+        "[data-plank], :scope > span, path, line, polyline, polygon, rect, circle",
+      ) ?? []),
+    ]
+      .filter(shown)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 || r.height > 0);
+    return {
+      line: first.map((w) => w.text).join(" "),
+      lineRight: Math.max(...first.map((w) => w.right)),
+      drawingLeft: Math.min(...parts.map((r) => r.left)),
     };
   });
 }
@@ -745,7 +793,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). U13, the wake's phone version: it draws only where 360 <= W < 768, H < 220 px + 29rem and W >= 140 px + 13.69rem (Atlas's amendment E), so at 390 x 664, 393 x 659, 375 x 548 and 360 x 560 and not at 320 x 568, 390 x 844, 412 x 780 or 430 x 746 (no shown [data-wake-r] or wake lettering there); where it draws, the shown drawing is the 96 floor with no dates or counts, one caption reading His AI crew's merges, / a stroke each. in two lines (K4, since sprint 97), 4 px clear of every mark and of the controls row's targets, strokes 2 px apart and from each crest, crests 16 px apart, the strip's right edge on the 16 px text edge (2 px in at most), its stations 6 px (± 1) under the controls row, and no Profile caption", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). U13, the wake's phone version: it draws only where 360 <= W < 768, H < 220 px + 29rem and W >= 140 px + 13.69rem (Atlas's amendment E), so at 390 x 664, 393 x 659, 375 x 548 and 360 x 560 and not at 320 x 568, 390 x 844, 412 x 780 or 430 x 746 (no shown [data-wake-r] or wake lettering there); where it draws, the shown drawing is the 96 floor with no dates or counts, one caption reading His AI crew: / a stroke a merge. in two lines, its first line ending before the strip's drawing (K4, since sprint 97), 4 px clear of every mark and of the controls row's targets, strokes 2 px apart and from each crest, crests 16 px apart, the strip's right edge on the 16 px text edge (2 px in at most), its stations 6 px (± 1) under the controls row, and no Profile caption", async ({
   page,
   browser,
 }) => {
@@ -810,6 +858,15 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
         `the wake's lettering ${where}: the one caption, in two lines`,
       )
       .toEqual(PHONE_CAPTION);
+    // K4's clearance (Atlas, sprint 97): the contract's words ran 18 px into the strip's drawing at
+    // 360 x 560, so the caption's first line must end before the drawing's leftmost painted part.
+    const clear = await captionClear(page);
+    expect
+      .soft(
+        clear.lineRight < clear.drawingLeft,
+        `the caption's first line ("${clear.line}", right ${clear.lineRight.toFixed(1)}) ends before the strip's drawing (left ${clear.drawingLeft.toFixed(1)}) ${where}`,
+      )
+      .toBe(true);
     const points = g.marks.flatMap((m) => m.points);
     expect
       .soft(points.length, `the wake's mark points ${where}`)
