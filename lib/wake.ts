@@ -99,6 +99,7 @@ export type Drawing = {
   /** The run-on's width across as a share of F, in hundredths: cqw of the room, which is R wide. */
   runAcross: number;
   crests: Crest[];
+  /** Oldest first, in merge order: the farthest from the apex first. */
   strokes: Stroke[];
   letters: Letter[];
 };
@@ -367,10 +368,14 @@ function drawingOf(
         end - (farCrest ? d : 0),
         d,
       );
-      return sorted.map((mark, j) => {
-        const x = xs[j] ?? 0;
-        return { sprint: mark.sprint, at: mark.at, x, d: strokePath(x) };
-      });
+      // Placed newest first, written oldest first: the order the page inks them in (app/globals.css,
+      // "The strokes ink in"), so it costs no byte a stroke.
+      return sorted
+        .map((mark, j) => {
+          const x = xs[j] ?? 0;
+          return { sprint: mark.sprint, at: mark.at, x, d: strokePath(x) };
+        })
+        .reverse();
     },
   );
 

@@ -137,15 +137,20 @@ function WakeDrawing({ drawing }: { drawing: Drawing }) {
             d={crest.d}
           />
         ))}
-        {strokes.map((stroke) => (
-          <path
-            key={stroke.sprint}
-            data-sprint={stroke.sprint}
-            data-at={stroke.at ?? undefined}
-            data-untimed={stroke.at === null ? "" : undefined}
-            d={stroke.d}
-          />
-        ))}
+        {/* The strokes oldest first, alone in their group: a stroke's place among its siblings is
+          its place in the record, which the inking reads (app/globals.css, "The strokes ink in"),
+          so the order costs 7 B a drawing, not a byte a stroke. */}
+        <g>
+          {strokes.map((stroke) => (
+            <path
+              key={stroke.sprint}
+              data-sprint={stroke.sprint}
+              data-at={stroke.at ?? undefined}
+              data-untimed={stroke.at === null ? "" : undefined}
+              d={stroke.d}
+            />
+          ))}
+        </g>
       </svg>
       {letters.map((letter) => (
         <span

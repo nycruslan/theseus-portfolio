@@ -5,7 +5,7 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Now: name first, the record in its wake
+## Finished: name first, the record in its wake
 
 A hiring executive who lands on `/` reads "Ruslan Shulga" first, at 150 px in the top left at
 1440 × 900, then his role and lead, with his five systems and their figures beside them. Below
@@ -79,9 +79,17 @@ script to `/`.
   - Below 768, Read as page and the motion control now follow the contact links in Tab's order.
   - Left open (`retro.json`): the wake on tall phones and from 768 to 1023, the wake's 32 KB budget
     (crossed near 29 Jan, Quill's call), Lens's two nits, and Iris's read of the graphite fold words.
-- [ ] Uc (S): the strokes ink in, oldest to newest, while the hull lofts. It's CSS keyed to the
-  model's state, 0 B, and still in Calm, Off and reduced motion. Then Quill's demo at 1440 × 900,
-  1366 × 625, 390 × 664 and 320 × 568.
+- [x] Uc (S, sprint 94, #174): the strokes ink in. From the model's first lofting frame, the wake's
+  strokes step to pencil and ink back in merge order, oldest first, the last at about 1.19 s. It's CSS
+  keyed to `[data-model]`'s state, with `sibling-index()` for the order, so `/` adds 0 B of script and
+  `[data-wake]` grows 28 B. Calm, Off, reduced motion, a return visit, print, forced colours and Firefox
+  get the wake whole and still. Iris (the stop rule): ship, 8.9 at 1440 × 900 and 8.6 at 390 × 664.
+  It reads as the record being counted out. Quill's demo (`.crew/sprint/94/demo-quill.md`): the
+  milestone delivers, the name is read first in every window, and the phone's loft needs no follow-up.
+  - W6 now admits the wake's ink alone, bounded by its own span (`.crew/sprint/94/mutant.md`).
+  - Left open (`retro.json`): on a phone that draws the wake, nothing in the first window says whose
+    merges they are (rides with the tall-phone wake). Also the foot's revision line in plain words,
+    U15's weight before about 29 Jan, a positive check of the ink's order, and the earlier nits.
 
 ## Finished: the platform, drawn
 

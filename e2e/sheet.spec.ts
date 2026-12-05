@@ -128,7 +128,14 @@ async function settled(page: Page) {
       document
         .getAnimations()
         .filter((animation) => animation.timeline === document.timeline)
-        .map((animation) => animation.finished),
+        // Ending the loft cancels the wake's inking (Uc, .crew/sprint/94/), and a cancelled
+        // animation's finished rejects: it has stopped, so it counts as done; any other error doesn't.
+        .map((animation) =>
+          animation.finished.catch((error: unknown) => {
+            if (!(error instanceof DOMException && error.name === "AbortError"))
+              throw error;
+          }),
+        ),
     );
     for (let frame = 0; frame < 2; frame++) {
       await new Promise((done) => requestAnimationFrame(done));
