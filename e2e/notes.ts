@@ -125,7 +125,7 @@ export const FLAGSHIP_ALONE: readonly (readonly [number, number])[] = [
  * the flagship's would push the drawing out of view (W9: 375 x 548, 360 x 560 and 792 x 575), and
  * from 1024 to 1279 where it would take the band under W16's 240 px (1024 x 640).
  */
-export const NO_NOTES: readonly (readonly [number, number])[] = [
+const NO_NOTES: readonly (readonly [number, number])[] = [
   [375, 548],
   [360, 560],
   [792, 575],
