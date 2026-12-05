@@ -24,7 +24,7 @@ import { contextOf, setDefaultFont } from "./reader-font";
 
 /** A box past the window's foot by this or less is a subpixel touch, not an overrun. */
 const TOL = 0.5;
-const ROUTES = ["/trials", "/trials/1544x510"] as const;
+const ROUTES = ["/trials", "/trials/1544x522"] as const;
 /** Chrome's Medium, Large and Very large default fonts, and 28 past them. */
 const SIZES = [16, 20, 24, 28] as const;
 /**
@@ -232,7 +232,7 @@ async function sweep(
 }
 
 const T40A =
-  "T40a the stuck side keeps its foot in the window: on /trials and /trials/1544x510, at 16, 20, 24 and 28 px default fonts, at 1024 x 768, 1280 x 900, 1440 x 900, 1536 x 1260, 1600 x 1300, 1920 x 1080, 1920 x 1400, 1920 x 1600 and 2560 x 1440 and each font's sticky edge (1024 x 840, 1280 x 1050, 1792 x 1470, and 2560 x 1600), with the page scrolled to the middle and to just before the side's container ends: whenever the side is stuck (position: sticky and its top at its top), every box in it, the chart's axis labels included, ends inside the window";
+  "T40a the stuck side keeps its foot in the window: on /trials and /trials/1544x522, at 16, 20, 24 and 28 px default fonts, at 1024 x 768, 1280 x 900, 1440 x 900, 1536 x 1260, 1600 x 1300, 1920 x 1080, 1920 x 1400, 1920 x 1600 and 2560 x 1440 and each font's sticky edge (1024 x 840, 1280 x 1050, 1792 x 1470, and 2560 x 1600), with the page scrolled to the middle and to just before the side's container ends: whenever the side is stuck (position: sticky and its top at its top), every box in it, the chart's axis labels included, ends inside the window";
 
 test(T40A, async ({ browser }) => {
   test.setTimeout(120_000);
@@ -263,7 +263,7 @@ test(T40A, async ({ browser }) => {
 });
 
 const T40B =
-  "T40b at a 16 px default font the side is sticky where it is on main: on /trials and /trials/1544x510, at every T40a window 1024 wide or more and 840 tall or more (1024 x 840, 1280 x 900, 1440 x 900, 1280 x 1050 and up), the side is position: sticky with top 88px, and stuck at its top with the page scrolled to the middle";
+  "T40b at a 16 px default font the side is sticky where it is on main: on /trials and /trials/1544x522, at every T40a window 1024 wide or more and 840 tall or more (1024 x 840, 1280 x 900, 1440 x 900, 1280 x 1050 and up), the side is position: sticky with top 88px, and stuck at its top with the page scrolled to the middle";
 
 test(T40B, async ({ browser }) => {
   test.setTimeout(60_000);

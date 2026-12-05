@@ -33,7 +33,7 @@ import { contextOf, setDefaultFont } from "./reader-font";
 // (.trials-sounding-number): it reads whole against the other soundings' marks, the axes and the
 // crew's dots, and stays beside its own dot. T39a reads every dot against what's left that can
 // cover it, and that no .trials-gap is drawn. The soundings are three since the same sprint (Ua's
-// close calls, 1088 x 524, 1544 x 510 and 1900 x 509), so 12 marks.
+// close calls, 1088 x 524, 1544 x 522 and 1900 x 521), so 12 marks.
 
 /** Overlap, or a box past the window's edge, under this is a subpixel touch, not a cover. */
 const TOL = 0.5;
