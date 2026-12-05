@@ -1952,6 +1952,154 @@ main:has(> [data-model]) {
   }
 }
 
+/*
+ * His calls (components/notes.tsx, components/key-plan.tsx; .crew/sprint/95/first-contract.md, J1
+ * to J6; Iris's "What Ja's contract must hold me to" in .crew/sprint/95/direction-iris.md, and her
+ * j-*.webp frames): five of his Key decisions, his words, each a link to its reason, set as a
+ * drawing's notes: the label in graphite at 600, each note 13 px ink with the site's underline, no
+ * rule, box, fill or copper. One placement is shown at any window, the others display: none, so a
+ * note is one Tab stop and one link:
+ * - below 1024, above the contact links: five where the links still end well above the fold, the
+ *   flagship's note alone below 360 px wide or 600 tall (Quill's call 1, .crew/sprint/95/plan.md);
+ * - from 1024 under the lead, with each system's short name at the right in graphite, wherever the
+ *   key plan stands in one column; from 1024 to 1279 only as many as keep the band at Iris's 240 px
+ *   floor: five, the flagship's alone, or none (below);
+ * - in the key plan's rows as a "Note" line wherever its rows run in two columns (fit 1, under
+ *   "The sheet"), since there the notes would push the band, not fill the sky.
+ * The label and each note share a line of 19 px with 2.5 px above and below on a phone, and of 24 px
+ * from 1024, so every note is a 24 px target on a 24 px pitch (WCAG 2.5.8). A row's note is one
+ * 16.25 px line or two and meets it by spacing: its figures stand between it and its system's link,
+ * and the row's padding and rule between it and the next, so no other target comes within 24 px of
+ * its centre's circle. Padding taken back by a negative margin would overflow the row, and Chromium's
+ * column balancing counts that overflow: it added 37 px to the key plan at 1366 x 625
+ * (.crew/sprint/96/). Line heights are ratios of the 13 px step, so they grow with the reader's
+ * font and never with the face.
+ */
+.notes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  margin-top: 10px;
+  font-size: var(--step-sm);
+  line-height: calc(19 / 13);
+}
+
+[data-note] {
+  color: var(--foreground);
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  [data-note]:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.notes > p,
+.key-note > span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.notes > p,
+.notes [data-note] {
+  padding-block: 2.5px;
+}
+
+.notes li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 16px;
+}
+
+/* The short name: the only span in the block. */
+.notes span {
+  flex: none;
+  color: var(--muted);
+}
+
+/* The flagship's note alone, where five would end the links too near the fold. */
+@media (width < 22.5rem), (width < 64rem) and (height < 37.5rem) {
+  .notes li + li {
+    display: none;
+  }
+}
+
+/* On a phone the notes alone, as Iris drew them: the short names need the room a note's line has. */
+@media (width < 64rem) {
+  .notes span {
+    display: none;
+  }
+}
+
+@media (width >= 64rem) {
+  .notes {
+    line-height: calc(24 / 13);
+  }
+
+  .notes > p,
+  .notes [data-note] {
+    padding-block: 0;
+  }
+}
+
+/*
+ * 1024 to 1279 (Iris's ruling, .crew/sprint/96/decisions.md): the notes stand under the lead only
+ * where the band keeps her 240 px floor (W16), measured in 10 px and then 1 to 4 px steps of width
+ * and height. 8 px over them, not 10, which is what lets five stand at 1024 x 768. Five cost the band
+ * more the wider the window, as the name grows with it: they fit from 768 tall at 1024 wide and from
+ * 796 at 1279, a line that a 4:3 window or a taller one always clears (1024 x 768 is 4:3, with 1.3 px
+ * to spare). The flagship's alone fits from 663 tall at every width (the particulars beside the name
+ * under 720), and from 672 here, so none stands at 1024 x 640. Paper keeps all five, as it keeps the
+ * key plan in the corner.
+ */
+@media (64rem <= width < 80rem) {
+  .notes {
+    margin-top: 8px;
+  }
+}
+
+@media screen and (64rem <= width < 80rem) and (height < 50rem) and (
+    aspect-ratio > 4 / 3
+  ) {
+  .notes li + li {
+    display: none;
+  }
+}
+
+@media screen and (64rem <= width < 80rem) and (height < 42rem) {
+  .notes {
+    display: none;
+  }
+}
+
+/* In a row (fit 1 shows it): under the figures, the label in the silhouette's column's stead at the
+   left, the note hanging beside it, on 16.25 px lines rather than the rows' 17.55. Those 1.3 px a
+   row keep the band at 1366 x 595 large enough that the wake's dates, 16 of the strip's units
+   under its centreline, stay clear of it (sheet.spec's wake lettering; Iris's call,
+   .crew/sprint/96/decisions.md). */
+.key-note {
+  display: none;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 12px;
+  line-height: 1.25;
+}
+
+.key-note > [data-note] {
+  display: block;
+  justify-self: start;
+  min-height: 0;
+  font-size: var(--step-sm);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
 /* The key plan and the record after the drawing, below 1024; from 1024 the key plan's place is
    "The key plan"'s. */
 @media (width < 64rem) {
@@ -2563,6 +2711,16 @@ main:has(> [data-model]) {
 
   .key-head {
     display: none;
+  }
+
+  /* His calls in the rows, each under its system's figures: under the lead they would deepen the
+     sky the two columns keep short ("His calls"). */
+  .notes {
+    display: none;
+  }
+
+  .key-note {
+    display: grid;
   }
 }
 
