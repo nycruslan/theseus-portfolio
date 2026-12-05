@@ -235,6 +235,10 @@ export const PINNED = [
  * .crew/sprint/96/decisions.md, Probe's bare run): the notes under the lead and on phones grow the
  * sky, and from 1024 to 1279 and at 1440 x 900 and 1366 x 595 take from the band, so those rows
  * are re-read by W11 (phone-window.spec.ts) on forge/96 at 0d7c4e1; every other row is main's.
+ * Sprint 97 (Jb, .crew/sprint/97/decisions.md, Probe's bare run): the count line's new clauses wrap
+ * it one line more on seven phones, so their foot is re-read on forge/97 at 247b842 (430 x 746,
+ * 412 x 780, 393 x 659, 390 x 844, 390 x 664 and 375 x 548 from 39 to 58.5, 320 x 568 from 58.5
+ * to 78); sky and band hold at every window, and the foot from 1024 (K2 reads it as served).
  */
 export const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -254,14 +258,14 @@ export const HEIGHTS = [
   [1024, 640, 240.5, 258, 53.5],
   [792, 575, 266.9, 267.8, 39],
   [768, 1024, 395.3, 259.6, 39],
-  [430, 746, 402.4, 206.9, 39],
-  [412, 780, 402.4, 248.6, 39],
-  [393, 659, 421.3, 145.9, 39],
-  [390, 844, 421.3, 240, 39],
-  [390, 664, 421.3, 145.9, 39],
-  [375, 548, 295.4, 145.9, 39],
+  [430, 746, 402.4, 206.9, 58.5],
+  [412, 780, 402.4, 248.6, 58.5],
+  [393, 659, 421.3, 145.9, 58.5],
+  [390, 844, 421.3, 240, 58.5],
+  [390, 664, 421.3, 145.9, 58.5],
+  [375, 548, 295.4, 145.9, 58.5],
   [360, 560, 295.4, 145.9, 58.5],
-  [320, 568, 411, 145.9, 58.5],
+  [320, 568, 411, 145.9, 78],
 ] as const;
 
 /**
