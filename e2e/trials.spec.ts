@@ -1107,8 +1107,9 @@ const ANSWERS: readonly [Win, Kind][] = [
   [[320, 568], "held"],
   [[1440, 900], "held"],
   [[1544, 522], "near"],
-  // Sprint 92: phones put the links high, so 320 x 460 floats (+76.4); Ua's deepest sink is
-  // 1232 x 460 (−56.6 in the committed sweep).
+  // Sprint 92: phones put the links high, so 320 x 460 floats (+76.4 then, +23.4 in the sweep retaken
+  // in sprint 96, the notes above the links); Ua's deepest sink, 1232 x 460, still sinks (−56.6), and
+  // the retaken sweep's deepest at 460 tall is 1280 x 460 (−94.0).
   [[1232, 460], "under"],
   [[1920, 1100], "afloat"],
 ];

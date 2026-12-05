@@ -547,6 +547,8 @@ type Reveal = {
   ready: string;
   end: number | null;
   frame: { moving: number; active: boolean | null; h1: boolean } | null;
+  /** The move's pseudo-elements once it is ready, "::view-transition-group(<name>)" and the rest. */
+  groups: string[];
 };
 
 /** The init script: each document's `pagereveal`, as G17 and G19 read it. */
@@ -572,6 +574,7 @@ function recordReveal() {
       ready: vt ? "pending" : "none",
       end: null,
       frame: null,
+      groups: [],
     };
     win.__reveal?.push(read);
     requestAnimationFrame(() => {
@@ -601,6 +604,13 @@ function recordReveal() {
     vt.ready.then(
       () => {
         read.ready = "resolved";
+        read.groups = [
+          ...new Set(
+            moving().map(
+              (a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? "",
+            ),
+          ),
+        ];
         const ends = moving().map((a) =>
           Number(a.effect?.getComputedTiming().endTime),
         );
@@ -1338,6 +1348,109 @@ test("G1, G2, G3 and G5 the plates: every case study drawn by the rules with scr
     expect
       .soft(reveal?.frame?.h1, `${where}: the h1 shown in the first frame`)
       .toBe(true);
+    await context.close();
+  }
+});
+
+// Sprint 96 (Ja, Lens's fix round 2 on #176): a note links to its study's #decisions, far below the
+// plate, so its press must not carry the plate's move, which would fly the silhouette to a plate
+// the landing scrolls past. The note's press is read as G17 reads a title's: the landing's
+// `pagereveal`, and the groups its move animates once ready. No transition passes, and so does one
+// whose groups name no system's plate; the title's press keeps its plate group.
+
+/** A shown note's press, under the lead or in the rows: true once /work/<slug> has loaded. */
+async function pressNote(page: Page, slug: string) {
+  await page
+    .locator(`main a[data-note="${slug}"]:visible`)
+    .click({ timeout: 10_000 })
+    .catch(() => null);
+  return page
+    .waitForURL((url) => url.pathname === `/work/${slug}`, {
+      timeout: 15_000,
+      waitUntil: "load",
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+test("G17b a note's press makes no plate move: on Full at 1440 x 900 (the notes under the lead) and 1920 x 1080 (in the key plan's rows) each shown note's press lands on /work/<slug> with no view transition, or one that animates no system's plate group, while the flagship title's press there keeps its plate's move", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    const at = `${width} x ${height}`;
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: { width, height },
+      reducedMotion: "no-preference",
+    });
+    await context.addInitScript(recordReveal);
+    const page = await context.newPage();
+    await page.goto("/");
+    const home = await readNames(page);
+    const plates = STUDIES.map((s) => home.rows[s.slug] ?? "(no row)");
+    const plateGroup = (groups: string[]) =>
+      groups.filter((g) =>
+        plates.some((name) => g === `::view-transition-group(${name})`),
+      );
+    // The title's press keeps its move (G17's), here in either placement.
+    const flagship = STUDIES[0]?.slug ?? "";
+    const landed = await press(page, flagship);
+    expect
+      .soft(landed, `G17b ${at}: ${flagship}'s title lands on its study`)
+      .toBe(true);
+    const title = landed ? await revealed(page) : null;
+    testInfo.annotations.push({
+      type: "G17b title",
+      description: `${at} ${JSON.stringify(title)}`,
+    });
+    expect
+      .soft(
+        [title?.transition, title?.ready],
+        `G17b ${at}: ${flagship}'s title press moves, unskipped`,
+      )
+      .toEqual([true, "resolved"]);
+    expect
+      .soft(
+        plateGroup(title?.groups ?? []),
+        `G17b ${at}: ${flagship}'s title press animates its plate`,
+      )
+      .toEqual([`::view-transition-group(${home.rows[flagship]})`]);
+    await still(page);
+    await page.goto("/");
+    const shown = await page.evaluate(() =>
+      [...document.querySelectorAll("main a[data-note]")]
+        .filter((a) => a.getClientRects().length > 0)
+        .map((a) => a.getAttribute("data-note") ?? ""),
+    );
+    expect
+      .soft(shown.length, `G17b ${at}: the notes shown`)
+      .toBe(STUDIES.length);
+    for (const slug of shown) {
+      const where = `${slug}'s note at ${at}`;
+      const arrived = await pressNote(page, slug);
+      expect
+        .soft(arrived, `G17b ${where}: the press lands on /work/${slug}`)
+        .toBe(true);
+      const reveal = arrived ? await revealed(page) : null;
+      testInfo.annotations.push({
+        type: "G17b note",
+        description: `${where} ${JSON.stringify(reveal)}`,
+      });
+      expect
+        .soft(
+          reveal?.transition ? plateGroup(reveal.groups) : [],
+          `G17b ${where}: the plate groups its move animates`,
+        )
+        .toEqual([]);
+      await still(page);
+      await page.goto("/");
+    }
     await context.close();
   }
 });
