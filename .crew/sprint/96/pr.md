@@ -27,7 +27,7 @@ In return for his calls beside each system, the rows get denser: the heads take 
 
 Elsewhere:
 - **1280 × 680,** which has no budget: the band gives 19.9 px, and the wake draws from 26 Oct instead of 13 Oct.
-- **On phones:** the flagship system's first row moves below the fold at 390 × 664 and 390 × 844, and the notes take its place.
+- **On phones:** the key plan's Leads row and the flagship system's first row move below the fold at 390 × 664, 393 × 659, 412 × 780 and 430 × 746, and his notes take their place. At 390 × 844, the Leads row stays in view.
 
 ### Checks
 - **New:** `e2e/home-notes.spec.ts` with its oracle `e2e/notes.ts`, J1 to J8. All eight are red on main (no notes), and on the build all eight pass.
@@ -65,6 +65,9 @@ Screenshots stay outside git. Forge's frames are at `.crew/screenshots/96/` in h
 - **New check G17b** (`e2e/plates.spec.ts`, Probe): it presses every shown note at 1440 × 900 and 1920 × 1080 and checks for no plate group, while the flagship title's press still moves. It was red 10 of 10 on 6ad7f40 and passes with the fix.
 - **Nit, taken:** ANSWERS' comment gives the retaken sweep's freeboards.
 - `pnpm verify` passes on a8e864e.
+
+### Lens, ship
+Lens says ship on 56af960, with three nits. The trade line above now names the Leads row. Two nits ride with Jb: the short names should stay in the accessibility tree on phones (sr-only rather than `display: none`), and `KeyPlan`'s doc comment should mention the row note's link.
 
 ### Left open
 - Iris's cheap change: give the row note's label the Leads label's width (40 → 45 px). It rides with Jb, re-reading 1366 × 595's 1.7 px margin.
