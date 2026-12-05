@@ -750,6 +750,8 @@ function keyPlanBoxes(page: Page) {
           box: edges(header?.querySelector(`a[href="${href}"]`)),
         })),
         dl: edges(document.querySelector("dl[data-particulars]")),
+        // Sprint 96 (Ja): his notes under the lead, above the contact links on a phone.
+        notes: edges(header?.querySelector("[data-notes]")),
         bodyPlan: [...document.querySelectorAll(lettering)].some(
           (el) =>
             (el.textContent ?? "").trim() === "Body plan" &&
@@ -788,7 +790,7 @@ const notInside = (
 type State = { base: string; where: string };
 
 const P3 =
-  "P3 on the first screen in every state (U2, his platform beside his name): at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 with its five system rows, right of the h1's column, and its Leads row and first system row at 390, after the strip; every item B1.1 lists (and at 1440 the foot's record) inside it too, and no text in the key plan as large as the h1";
+  "P3 on the first screen in every state (U2, his platform beside his name): at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 with its five system rows, right of the h1's column, and its Leads row at 390, after the strip, with his notes ([data-notes]) where its first system row stood until sprint 96; every item B1.1 lists (and at 1440 the foot's record) inside it too, and no text in the key plan as large as the h1";
 
 /** P3's read on each of `states`, at 1440 x 900 and 390 x 844, light and dark. */
 async function p3(page: Page, states: State[]) {
@@ -802,11 +804,17 @@ async function p3(page: Page, states: State[]) {
         const plan = await keyPlanBoxes(page);
         const found = await firstScreen(page);
         expect.soft(plan.block, `${KEY_PLAN} ${where}`).not.toBeNull();
-        // At 1440 the whole block; at 390, where it follows the contact links, its first rows.
+        // At 1440 the whole block; at 390, where it follows the contact links, its Leads row. Sprint
+        // 96 (Ja, .crew/sprint/96/decisions.md, Probe's bare run): the notes stand above the contact
+        // links on a phone and take the first system row's place in the first window (Iris's trade,
+        // "the one system that was in view goes"), so the notes are held where it was.
         const held: Item[] =
           width === 1440
             ? [{ what: KEY_PLAN, box: plan.block }]
-            : plan.firstRows.slice(0, 2);
+            : [
+                ...plan.firstRows.slice(0, 1),
+                { what: "his notes ([data-notes])", box: plan.notes },
+              ];
         expect
           .soft(
             notInside(held, found.viewport),
@@ -946,8 +954,14 @@ async function cornerAndAfter(page: Page) {
     expect.soft(plan.callouts, `${where}: the first row's callouts`).toBe(2);
     expect
       .soft(
-        notInside(plan.firstRows, plan.viewport, FOLD_MARGIN),
-        `${where}: the Leads row and the first system row (title, callouts) not wholly inside the viewport less ${FOLD_MARGIN} px`,
+        // Sprint 96 (Ja): his notes hold the place the Leads row and first system row held in the
+        // phone's first window (Iris's trade, .crew/sprint/96/decisions.md, Probe's bare run).
+        notInside(
+          [{ what: "his notes ([data-notes])", box: plan.notes }],
+          plan.viewport,
+          FOLD_MARGIN,
+        ),
+        `${where}: his notes, where the Leads row and the first system row stood, not wholly inside the viewport less ${FOLD_MARGIN} px`,
       )
       .toEqual([]);
   }
