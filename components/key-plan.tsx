@@ -3,6 +3,7 @@ import { PlateOpens, plateName } from "@/components/plate";
 import { profile } from "@/content/profile";
 import { caseStudies } from "@/content/work";
 import { type Callout, keyPlan, SILHOUETTE } from "@/lib/key-plan";
+import { type Note, notes } from "@/lib/notes";
 import { leads, PARTICULARS_COMPANY } from "@/lib/particulars";
 import { studyPath } from "@/lib/portfolio";
 
@@ -20,6 +21,9 @@ export function KeyPlan() {
     (role) => role.company === PARTICULARS_COMPANY,
   )?.summary;
   const lead = summary ? leads(summary) : null;
+  // His call on each system, the one under the lead (lib/notes.ts), for where the rows stand in two
+  // columns and the notes go into them (app/globals.css, "His calls").
+  const noted = new Map(notes(caseStudies).map((note) => [note.slug, note]));
   return (
     <div data-key-plan="" className="key-plan">
       <PlateOpens />
@@ -60,10 +64,27 @@ export function KeyPlan() {
             {callouts.map((callout) => (
               <CalloutLine key={callout.index} callout={callout} />
             ))}
+            <RowNote note={noted.get(study.slug)} />
           </li>
         ))}
       </ol>
     </div>
+  );
+}
+
+/**
+ * The system's note in its row, after its figures, so Tab reaches it right after the system's link.
+ * Shown only where the notes stand in the rows; the row's label is "Note".
+ */
+function RowNote({ note }: { note: Note | undefined }) {
+  if (!note) return null;
+  return (
+    <p className="key-note">
+      <span>Note</span>{" "}
+      <a data-note={note.slug} href={note.href}>
+        {note.lead}
+      </a>
+    </p>
   );
 }
 

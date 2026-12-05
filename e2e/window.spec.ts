@@ -256,6 +256,9 @@ function w2Boxes(page: Page) {
  * build (forge/92) at the same 0.5 px. W5 compares against the default record too.
  */
 // Ua's boxes, read by this W2 on forge/92 at 0b414b6 and again, the same, at 27a4401 (Forge's final).
+// Sprint 96 (Ja, .crew/sprint/96/decisions.md, Probe's bare run): the notes under the lead take
+// 5.6 px of the band at 1440 x 900 (J4 allows 8), so [data-plan]'s box is re-read by this W2 on
+// forge/96 at 0d7c4e1, the same on both passes; main's was [16, 511.516, 1408, 314.547].
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   default: {
     h1: [41, 98, 614.016, 128.797],
@@ -269,7 +272,7 @@ const MAIN_1440_900: Record<"default" | "live", Boxes> = {
     "row 4": [41, 1079.563, 1358, 31.891],
     "row 5": [41, 1111.453, 1358, 31.891],
     key: [41, 1149.844, 1358, 19.5],
-    plan: [16, 511.516, 1408, 314.547],
+    plan: [16, 517.109, 1408, 308.953],
   },
   live: {
     h1: [41, 98, 614.016, 128.797],
@@ -283,7 +286,7 @@ const MAIN_1440_900: Record<"default" | "live", Boxes> = {
     "row 4": [41, 1079.578, 1358, 31.891],
     "row 5": [41, 1111.469, 1358, 31.891],
     key: [41, 1149.859, 1358, 19.5],
-    plan: [16, 511.516, 1408, 314.547],
+    plan: [16, 517.109, 1408, 308.953],
   },
 };
 

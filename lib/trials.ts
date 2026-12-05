@@ -22,21 +22,27 @@ export const HOME: Win = [1440, 900];
  * stripe by the sweep's rule, the smallest freeboards three can take with their labels whole and
  * every crew pin clear at every window and font the chart checks, one floating and two sinking.
  * 1088 × 524, not the closer 1203 × 526, whose label covers 1366 × 595's pin at 320 wide with a
- * 28 px font (fix round 1).
+ * 28 px font (fix round 1). Since his calls stand in the key plan's rows (sprint 96), the band's
+ * floor meets every window from 1400 wide between 521 and 522 tall, so the two wide soundings keep
+ * their widths and move up to it: 1544 × 522 floats by 0.6 and 1900 × 521 sinks by 0.4
+ * (.crew/sprint/96/decisions.md).
  */
 export const NAMED: readonly Win[] = [
   [1088, 524],
-  [1544, 510],
-  [1900, 509],
+  [1544, 522],
+  [1900, 521],
 ];
 
 /**
- * The close calls before the name came first, whose pages were public until sprint 92: no longer
- * swept, each answers 308 to the window the page draws for it (proxy.ts), never a 404.
+ * Close calls that were public and no longer are: before the name came first (until sprint 92),
+ * and before his calls stood in the key plan's rows (until sprint 96). No longer swept, each answers
+ * 308 to the window the page draws for it (proxy.ts), never a 404.
  */
 export const RETIRED: readonly Win[] = [
   [456, 465],
   [1160, 635],
+  [1544, 510],
+  [1900, 509],
 ];
 
 export const keyOf = ([w, h]: Win) => `${w}x${h}`;
@@ -189,7 +195,7 @@ const CHECKS: readonly TrialCheck[] = [
     title: "P3 on the first screen in every state",
     sprint: 39,
     sentence:
-      "Whatever the crew is doing, in light and dark, his systems fit the first screen with his name, role, summary and contact links, every one on a laptop and the first on a phone, none as large as his name.",
+      "Whatever the crew is doing, in light and dark, his name, role, summary and contact links fit the first screen with every one of his systems on a laptop and his own decisions on a phone, none as large as his name.",
     windows: [
       [1440, 900],
       [390, 844],

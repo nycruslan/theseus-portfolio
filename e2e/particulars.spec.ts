@@ -94,7 +94,10 @@ const AFTER_LINKS = [
   [1024, 640],
   [1056, 630],
 ] as const;
-/** G11: the windows that held the particulars, which hold the Leads row and the first row. */
+/**
+ * G11: the windows that held the particulars, which held the Leads row and the first row; since
+ * sprint 96 his notes hold that place there ([data-notes], above the contact links).
+ */
 const FIRST_ROWS = [
   [390, 664],
   [393, 659],
@@ -350,7 +353,8 @@ function readKeyPlan(page: Page, html: string | null = null) {
         rows: [...(ol?.querySelectorAll(":scope > li[data-system]") ?? [])].map(
           (li) => ({
             slug: li.getAttribute("data-system") ?? "",
-            links: [...li.querySelectorAll("a")].map((a) => ({
+            // Sprint 96 (Ja, .crew/sprint/96/decisions.md): a row's note is J's, left out here.
+            links: [...li.querySelectorAll("a:not([data-note])")].map((a) => ({
               href: a.getAttribute("href"),
               text: squash(a.textContent ?? ""),
             })),
@@ -507,7 +511,7 @@ async function plateStages(browser: Browser): Promise<Stages> {
   return out;
 }
 
-test("P1 server-rendered, verbatim: with scripts on and off at 1440 and 390, / has one dl[data-particulars] in main after the h1 and before the revision block, outside [data-plan], aria-hidden and any section, each row a dt then its dd, nothing focusable; its rows the rule's four for the real profile, terms exact and phrases verbatim; the phrases inside it in GET /'s HTML; its outerHTML at most 2,048 B. G9: with scripts on and off and in GET /'s HTML, one [data-key-plan] after main > header and before the revisions, with no section, figure, nav or heading; the Leads row by the rule, then one ol of li[data-system] in content order, each with one link to /work/<slug> reading its title, one aria-hidden svg whose [data-stage]s match its plate's stages in number, order, kind and valve, and the contract's callouts verbatim; no digit left in its exposed text but the owner's; its outerHTML at most 8,192 B", async ({
+test("P1 server-rendered, verbatim: with scripts on and off at 1440 and 390, / has one dl[data-particulars] in main after the h1 and before the revision block, outside [data-plan], aria-hidden and any section, each row a dt then its dd, nothing focusable; its rows the rule's four for the real profile, terms exact and phrases verbatim; the phrases inside it in GET /'s HTML; its outerHTML at most 2,048 B. G9: with scripts on and off and in GET /'s HTML, one [data-key-plan] after main > header and before the revisions, with no section, figure, nav or heading; the Leads row by the rule, then one ol of li[data-system] in content order, each with one link to /work/<slug> reading its title (its note, J's since sprint 96, left out), one aria-hidden svg whose [data-stage]s match its plate's stages in number, order, kind and valve, and the contract's callouts verbatim; no digit left in its exposed text but the owner's; its outerHTML at most 8,192 B", async ({
   page,
   browser,
   request,
@@ -749,6 +753,8 @@ function keyPlanBoxes(page: Page) {
           box: edges(header?.querySelector(`a[href="${href}"]`)),
         })),
         dl: edges(document.querySelector("dl[data-particulars]")),
+        // Sprint 96 (Ja): his notes under the lead, above the contact links on a phone.
+        notes: edges(header?.querySelector("[data-notes]")),
         bodyPlan: [...document.querySelectorAll(lettering)].some(
           (el) =>
             (el.textContent ?? "").trim() === "Body plan" &&
@@ -787,7 +793,7 @@ const notInside = (
 type State = { base: string; where: string };
 
 const P3 =
-  "P3 on the first screen in every state (U2, his platform beside his name): at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 with its five system rows, right of the h1's column, and its Leads row and first system row at 390, after the strip; every item B1.1 lists (and at 1440 the foot's record) inside it too, and no text in the key plan as large as the h1";
+  "P3 on the first screen in every state (U2, his platform beside his name): at 1440 x 900 and 390 x 844, light and dark, on the default server and the live, open and resting fixtures, the key plan wholly inside the viewport at 1440 with its five system rows, right of the h1's column, and its Leads row at 390, after the strip, with his notes ([data-notes]) where its first system row stood until sprint 96; every item B1.1 lists (and at 1440 the foot's record) inside it too, and no text in the key plan as large as the h1";
 
 /** P3's read on each of `states`, at 1440 x 900 and 390 x 844, light and dark. */
 async function p3(page: Page, states: State[]) {
@@ -801,11 +807,17 @@ async function p3(page: Page, states: State[]) {
         const plan = await keyPlanBoxes(page);
         const found = await firstScreen(page);
         expect.soft(plan.block, `${KEY_PLAN} ${where}`).not.toBeNull();
-        // At 1440 the whole block; at 390, where it follows the contact links, its first rows.
+        // At 1440 the whole block; at 390, where it follows the contact links, its Leads row. Sprint
+        // 96 (Ja, .crew/sprint/96/decisions.md, Probe's bare run): the notes stand above the contact
+        // links on a phone and take the first system row's place in the first window (Iris's trade,
+        // "the one system that was in view goes"), so the notes are held where it was.
         const held: Item[] =
           width === 1440
             ? [{ what: KEY_PLAN, box: plan.block }]
-            : plan.firstRows.slice(0, 2);
+            : [
+                ...plan.firstRows.slice(0, 1),
+                { what: "his notes ([data-notes])", box: plan.notes },
+              ];
         expect
           .soft(
             notInside(held, found.viewport),
@@ -945,8 +957,14 @@ async function cornerAndAfter(page: Page) {
     expect.soft(plan.callouts, `${where}: the first row's callouts`).toBe(2);
     expect
       .soft(
-        notInside(plan.firstRows, plan.viewport, FOLD_MARGIN),
-        `${where}: the Leads row and the first system row (title, callouts) not wholly inside the viewport less ${FOLD_MARGIN} px`,
+        // Sprint 96 (Ja): his notes hold the place the Leads row and first system row held in the
+        // phone's first window (Iris's trade, .crew/sprint/96/decisions.md, Probe's bare run).
+        notInside(
+          [{ what: "his notes ([data-notes])", box: plan.notes }],
+          plan.viewport,
+          FOLD_MARGIN,
+        ),
+        `${where}: his notes, where the Leads row and the first system row stood, not wholly inside the viewport less ${FOLD_MARGIN} px`,
       )
       .toEqual([]);
   }
@@ -1120,9 +1138,13 @@ test("P4 clear of the hull: with WebGL refused at 768, 1024, 1280 and 1440 x 900
   }
 });
 
-/** The key plan's parts a reader sees: the Leads row, each system row, its link, its silhouette, its callouts. */
+/**
+ * The key plan's parts a reader sees: the Leads row, each system row, its link, its silhouette, its
+ * callouts. Sprint 96 (Ja, .crew/sprint/96/decisions.md): a row's note shows only where the notes
+ * stand in the rows, so it is J1's and J8's to read, not a part here.
+ */
 const PARTS =
-  "[data-leads], li[data-system], li[data-system] a, li[data-system] svg, [data-callout]";
+  "[data-leads], li[data-system], li[data-system] a:not([data-note]), li[data-system] svg, [data-callout]";
 
 /**
  * Whether the key plan and each of its parts show: rendered, visible and opaque, with a box; and
@@ -1198,7 +1220,9 @@ function forcedInk(page: Page) {
     return {
       active: matchMedia("(forced-colors: active)").matches,
       cells: [
-        ...(document.querySelector(block)?.querySelectorAll("a[href]") ?? []),
+        ...(document
+          .querySelector(block)
+          ?.querySelectorAll("a[href]:not([data-note])") ?? []),
       ].map((el) => ({
         el: `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 30)}"`,
         ink: rgba?.(getComputedStyle(el).color)?.slice(0, 3) ?? null,
@@ -1322,7 +1346,7 @@ function watchStill(block: string) {
   });
 }
 
-test("P5 readable in every mode, still: the key plan shows with scripts off, whole in print, and in forced colours (each link's colour unlike its background's, each silhouette's lines unlike the page's, and G22: every line stroked in CanvasText); on Full with no reduced motion and under reduced motion, no animation in its subtree at load or 2 s later, and its box doesn't move between 100 ms and 3 s after load. G14: CLS 0 over load plus 2 s at 1440 x 900, 1024 x 768 and 390 x 664, and [data-plan]'s height the same within 0.5 px with the web fonts refused at 1024 x 768, 1180 x 740 and 1280 x 720", async ({
+test("P5 readable in every mode, still: the key plan (its own parts and links, the notes left out since sprint 96) shows with scripts off, whole in print, and in forced colours (each link's colour unlike its background's, each silhouette's lines unlike the page's, and G22: every line stroked in CanvasText); on Full with no reduced motion and under reduced motion, no animation in its subtree at load or 2 s later, and its box doesn't move between 100 ms and 3 s after load. G14: CLS 0 over load plus 2 s at 1440 x 900, 1024 x 768 and 390 x 664, and [data-plan]'s height the same within 0.5 px with the web fonts refused at 1024 x 768, 1180 x 740 and 1280 x 720", async ({
   page,
   browser,
 }) => {
@@ -1703,6 +1727,17 @@ async function systemRings(page: Page) {
   }[] = [];
   for (const _ of caseStudies) {
     await page.keyboard.press("Tab");
+    // Sprint 96 (Ja, .crew/sprint/95/first-contract.md, G12): where the notes stand in the rows,
+    // each system's note follows its link, so the walk passes it on its way to the next system.
+    if (
+      await page.evaluate(
+        () =>
+          document.activeElement?.matches("li[data-system] a[data-note]") ??
+          false,
+      )
+    ) {
+      await page.keyboard.press("Tab");
+    }
     await page.evaluate(
       () =>
         new Promise((done) =>
@@ -1729,7 +1764,7 @@ async function systemRings(page: Page) {
   return out;
 }
 
-test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at 1440 x 900, 1024 x 768 and 390 x 844 in both schemes axe with the strict tags is clean on / with the key plan present and every text in it has 4.5:1 contrast; nothing overflows at 320. G12: each key plan link answers 200 at /work/<slug>, whose h1 is its title; at 390 each is at least 24 x 24; and at 1440 x 900, 1024 x 768 and 390 x 844 Tab from the last contact link (below 768 from Off, the row's last stop, since sprint 93) reaches the five in order, each with a ring that clears the bar", async ({
+test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at 1440 x 900, 1024 x 768 and 390 x 844 in both schemes axe with the strict tags is clean on / with the key plan present and every text in it has 4.5:1 contrast; nothing overflows at 320. G12: each key plan link answers 200 at /work/<slug>, whose h1 is its title; at 390 each is at least 24 x 24; and at 1440 x 900, 1024 x 768 and 390 x 844 Tab from the last contact link (below 768 from Off, the row's last stop, since sprint 93) reaches the five in order, past each one's note where the notes stand in the rows (sprint 96), each with a ring that clears the bar; the key plan's links are its system links, the notes left out", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -1807,7 +1842,7 @@ test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at
       if (width === 390) {
         const small = await page.evaluate(
           (row) =>
-            [...document.querySelectorAll(`${row} a[href]`)]
+            [...document.querySelectorAll(`${row} a[href]:not([data-note])`)]
               .map((a) => {
                 const r = a.getBoundingClientRect();
                 return {
@@ -1821,7 +1856,9 @@ test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at
         );
         expect
           .soft(
-            await page.locator(`${SYSTEM_ROW} a[href]`).count(),
+            await page
+              .locator(`${SYSTEM_ROW} a[href]:not([data-note])`)
+              .count(),
             `G12 ${where}: the key plan's links`,
           )
           .toBe(caseStudies.length);
@@ -1843,8 +1880,8 @@ test("P7 inert, and in the sweeps: no a, button or [tabindex] in the dl; G14: at
   // G12: one press to each system: its page answers, under its title.
   const hrefs = await page.evaluate(
     (row) =>
-      [...document.querySelectorAll(`${row} a[href]`)].map((a) =>
-        a.getAttribute("href"),
+      [...document.querySelectorAll(`${row} a[href]:not([data-note])`)].map(
+        (a) => a.getAttribute("href"),
       ),
     SYSTEM_ROW,
   );

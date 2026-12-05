@@ -51,7 +51,12 @@ script to `/`.
 - [x] Sprint 95 (notes only, #175): the two proposals and Atlas's choice; Iris's canvas
   (https://claude.ai/artifact/AmxCP9hSYam51hrmhhywur, with its frames in `.crew/sprint/95/design/`);
   Quill's plan and Ja's contract (J1 to J9).
-- [ ] Ja (M): his calls in the first window.
+- [x] Ja (M, sprint 96, #176): his calls in the first window. Iris read it better at 1440, 1024 × 768
+  and 390, and the same at 1366 × 625, so the stop rule passed. The drawing outranks a note: the
+  band's 240 px floor, the wake's weeks and the phone lettering. So 1180 × 740 shows the flagship's
+  note alone, and 1024 × 640, 375 × 548, 360 × 560 and 792 × 575 show none
+  (`.crew/sprint/96/decisions.md`). A note's press is a cut, with no plate move. Left for Jb: the short
+  names for screen readers on phones, the row label's width (Iris), and 1280 × 680's two lost weeks.
   - **Under the lead** where the key plan stands in one column (1440 × 900).
   - **As a "Note" line in each key-plan row** where it stands in two (1366 × 625).
   - **Above the contact links on phones.**

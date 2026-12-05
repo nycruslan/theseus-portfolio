@@ -832,7 +832,16 @@ function printView(page: Page) {
       hidden: [
         ...(main?.querySelectorAll("h1, h2, h3, p, li, tr, figure") ?? []),
       ]
-        .filter((el) => !el.closest("[data-plan]") && !seen(el))
+        // Sprint 96 (Ja, .crew/sprint/96/decisions.md): / renders one placement of the notes per
+        // window and keeps the others display: none, so the notes' lines are J8's to read in print
+        // (the screen's notes, the same), not facts hidden here.
+        .filter(
+          (el) =>
+            !el.closest("[data-plan]") &&
+            !el.closest("[data-notes]") &&
+            !el.matches(":has(> a[data-note])") &&
+            !seen(el),
+        )
         .map(
           (el) =>
             `<${el.tagName.toLowerCase()}> "${squashed(el).slice(0, 24)}"`,

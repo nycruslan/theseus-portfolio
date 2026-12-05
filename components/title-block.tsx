@@ -1,3 +1,4 @@
+import { Notes } from "@/components/notes";
 import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
 import { STUDIO_URL } from "@/lib/site";
@@ -25,6 +26,7 @@ export function TitleBlock() {
         <p className="title-lead text-step-base leading-[1.45]">
           {splitBio(profile.bio).lead}
         </p>
+        <Notes />
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px

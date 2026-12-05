@@ -1,0 +1,75 @@
+{
+  "sprint": 96,
+  "pr": 176,
+  "goal": "Five of his own decisions, in his words, on the first screen",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: five of his Key decisions on the first screen, each one press from its reason; the drawing keeps its floors, so short windows show one note or none",
+  "fixRounds": 2,
+  "minutes": 240,
+  "agents": [
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 425266,
+      "minutes": 160
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 540032,
+      "minutes": 125
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 166588,
+      "minutes": 13
+    }
+  ],
+  "lens": {
+    "runs": 3,
+    "tokens": 16658123,
+    "important": 2,
+    "actedOn": 4,
+    "nits": 6
+  },
+  "wentWrong": [
+    {
+      "what": "The contract's window table ignored three hidden floors under the drawing, and each surfaced only as a kept check went red mid-build",
+      "evidence": "W16's 240 px band, the wake's 221.7 px switch at 1366 x 595 and W9's phone lettering; decisions.md 5, 9 and 10 moved J3's table at five windows"
+    },
+    {
+      "what": "A note's press played the case study's plate move and flew the drawing off the top of the window",
+      "evidence": "Lens's second review on 6ad7f40, traced not run; G17b red 10 of 10 there, green after the fix"
+    },
+    {
+      "what": "A public sentence on the trials page still promised the first system on a phone's first screen after the notes took its place",
+      "evidence": "Lens's first review on 3fe07b5: P3's sentence in lib/trials.ts, pinned word for word by T5"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Contracts that move the first screen list the drawing's floors (W16's band, the wake's week switch, W9's lettering) beside the pinned windows",
+      "moves": "Kept checks first found red mid-build: 3 this sprint"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Forge",
+      "what": "Jb: keep the short names in the accessibility tree on phones, and fix KeyPlan's doc comment on the row note's link (Lens's nits)"
+    },
+    {
+      "who": "Iris",
+      "what": "Jb: give the row note's label the Leads label's width, re-reading 1366 x 595's 1.7 px margin"
+    },
+    {
+      "who": "Quill",
+      "what": "Jb's contract: the count line, the foot in plain words, the phone wake's subject, U15's weight before about 29 Jan, and /read's five notes"
+    },
+    {
+      "who": "Iris",
+      "what": "1280 x 680 loses two drawn weeks to the row notes; try the flagship's note alone there"
+    }
+  ]
+}

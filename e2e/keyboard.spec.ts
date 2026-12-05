@@ -35,7 +35,9 @@ import { STEPS } from "./retros";
 // .crew/sprint/88/contract.md, G12): the key plan's five system links follow the title block's
 // contact links, so it is the 31st stop and the bound is 31. Sprint 92 (Ua, .crew/sprint/92/
 // decisions.md): the foot's record adds one link to /log after the five systems, before the
-// revision block, so it is the 32nd stop and the bound is 32.
+// revision block, so it is the 32nd stop and the bound is 32. Sprint 96 (Ja, .crew/sprint/95/
+// first-contract.md, B2.3): at 1280 x 720 the notes stand in the key plan's rows, each right after
+// its system's link, so it is the 37th stop and the bound is 37.
 
 const SKIP = 'a[href="#main"]';
 const CONTACT = 'section[aria-labelledby="contact"]';
@@ -72,10 +74,10 @@ async function settled(page: Page) {
 
 /**
  * Presses Tab until the focused element matches `selector`, at most `max` times: B2.3's count of
- * stops up to Contact's first link (31 since sprint 88's key plan), so every stop on / before it
+ * stops up to Contact's first link (37 since sprint 96's notes), so every stop on / before it
  * is in reach.
  */
-async function tabUntil(page: Page, selector: string, max = 32) {
+async function tabUntil(page: Page, selector: string, max = 37) {
   for (let presses = 0; presses < max; presses++) {
     await page.keyboard.press("Tab");
     const found = await page.evaluate(
@@ -506,7 +508,7 @@ test("forced colors keep exactly one ring", async ({ page }) => {
   expect(contact.width, "Contact link outline width").toBeGreaterThanOrEqual(2);
 });
 
-test("B2.3 on /, Contact's first link is the 32nd Tab stop: skip, the 5 bar links, Full, Calm, Off, Case studies, Ask AI, Live Studio, the 3 title-block links, the key plan's 5 systems, the foot's record's link to /log, the key's his rules (/crew#keel), the Log link, the door (Rebuild it yourself), the 5 case studies, the project links, then it", async ({
+test("B2.3 on /, Contact's first link is the 37th Tab stop: skip, the 5 bar links, Full, Calm, Off, Case studies, Ask AI, Live Studio, the 3 title-block links, the key plan's 5 systems each followed by its note, the foot's record's link to /log, the key's his rules (/crew#keel), the Log link, the door (Rebuild it yourself), the 5 case studies, the project links, then it", async ({
   page,
 }) => {
   await page.goto("/");
@@ -523,8 +525,12 @@ test("B2.3 on /, Contact's first link is the 32nd Tab stop: skip, the 5 bar link
     "/ask",
     STUDIO_URL,
     ...profile.links.map((link) => link.href),
-    // Sprint 88 (G12): the key plan's five systems, right after the contact links.
-    ...caseStudies.map((study) => `/work/${study.slug}`),
+    // Sprint 88 (G12): the key plan's five systems, right after the contact links. Sprint 96 (Ja):
+    // at 1280 x 720 each system's note, in its row, right after its link.
+    ...caseStudies.flatMap((study) => [
+      `/work/${study.slug}`,
+      `/work/${study.slug}#decisions`,
+    ]),
     // Sprint 92 (Ua): the foot's record's one link, to the Log, before the revision block.
     "/log",
     // Sprint 48 (K9): the revision key's "his rules", after the table and before the Log link.
@@ -537,7 +543,7 @@ test("B2.3 on /, Contact's first link is the 32nd Tab stop: skip, the 5 bar link
     profile.links[0]?.href ?? "",
   ];
   // tabUntil's bound: a further stop before Contact raises it, which is a harness change.
-  expect(expected, "the stops up to Contact's first link").toHaveLength(32);
+  expect(expected, "the stops up to Contact's first link").toHaveLength(37);
   const stops: string[] = [];
   for (let press = 0; press < expected.length; press++) {
     await page.keyboard.press("Tab");
@@ -551,13 +557,13 @@ test("B2.3 on /, Contact's first link is the 32nd Tab stop: skip, the 5 bar link
       }, MOTION),
     );
   }
-  expect(stops, "the first 32 Tab stops on /").toEqual(expected);
+  expect(stops, "the first 37 Tab stops on /").toEqual(expected);
   expect(
     await page.evaluate(
       (sel) => document.activeElement?.matches(sel) ?? false,
       `${CONTACT} li:first-child a`,
     ),
-    "the 32nd stop is Contact's first link",
+    "the 37th stop is Contact's first link",
   ).toBe(true);
 });
 
