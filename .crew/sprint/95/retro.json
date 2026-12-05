@@ -1,7 +1,7 @@
 {
   "sprint": 95,
   "pr": 175,
-  "goal": "The crew chose what to build next: how Ruslan decides, in his own words",
+  "goal": "The crew chose what to build next: how Ruslan decides",
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: notes only; how he decides is the next milestone, its canvas published and its first sprint's contract written",
@@ -32,6 +32,10 @@
     {
       "what": "The designer's phone rule was drawn on two windows, and two shorter pinned phones would have put the links near the fold",
       "evidence": "direction-iris.md gives five notes from 360 wide; Quill measured 375 x 548 and 360 x 560 and the contract gates five on a 600 px height (decisions.md 5)"
+    },
+    {
+      "what": "The sprint's own headline and the new count each tipped a small phone's layout, so a notes-only PR failed two kept checks",
+      "evidence": "T37 in e2e/log-fold.spec.ts: /log/95's h2 505 to 581 of 568 at 320 x 568, fixed with a shorter goal; W11's foot 58.5 px, was 39, at 375 x 548, fixed by Forge"
     }
   ],
   "proposals": [],
