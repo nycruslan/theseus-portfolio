@@ -2033,20 +2033,22 @@ main:has(> [data-model]) {
  *     wide always, where the strip follows the first window even with none (W9 reads 320 x 568
  *     with it scrolled into view).
  *   - None below that.
+ * Screen only, as from 1024: a page has no fold, so paper keeps all five at any size.
  */
-@media (width < 22.5rem), (22.5rem <= width < 24rem) and (height < 41.25rem),
-  (24rem <= width < 25.75rem) and (height < 40rem),
-  (25.75rem <= width < 48rem) and (height < 39rem),
-  (48rem <= width < 56rem) and (height < 46rem),
-  (56rem <= width < 64rem) and (height < 48.5rem) {
+@media screen and (width < 22.5rem),
+  screen and (22.5rem <= width < 24rem) and (height < 41.25rem),
+  screen and (24rem <= width < 25.75rem) and (height < 40rem),
+  screen and (25.75rem <= width < 48rem) and (height < 39rem),
+  screen and (48rem <= width < 56rem) and (height < 46rem),
+  screen and (56rem <= width < 64rem) and (height < 48.5rem) {
   .notes li + li {
     display: none;
   }
 }
 
-@media (22.5rem <= width < 48rem) and (height < 35.25rem),
-  (48rem <= width < 56rem) and (height < 40rem),
-  (56rem <= width < 64rem) and (height < 42.5rem) {
+@media screen and (22.5rem <= width < 48rem) and (height < 35.25rem),
+  screen and (48rem <= width < 56rem) and (height < 40rem),
+  screen and (56rem <= width < 64rem) and (height < 42.5rem) {
   .notes {
     display: none;
   }

@@ -195,7 +195,7 @@ const CHECKS: readonly TrialCheck[] = [
     title: "P3 on the first screen in every state",
     sprint: 39,
     sentence:
-      "Whatever the crew is doing, in light and dark, his systems fit the first screen with his name, role, summary and contact links, every one on a laptop and the first on a phone, none as large as his name.",
+      "Whatever the crew is doing, in light and dark, his name, role, summary and contact links fit the first screen with every one of his systems on a laptop and his own decisions on a phone, none as large as his name.",
     windows: [
       [1440, 900],
       [390, 844],
