@@ -434,7 +434,8 @@ function readNotesOnRead(page: Page) {
         ? { shown: shown(label), first: follows(label, anchors[0] ?? null) }
         : null,
       afterBio: follows(bioEl, block),
-      beforeContact: follows(block, contact),
+      // Right after #contact (Atlas's call, sprint 97): its next element.
+      afterContact: Boolean(block && contact?.nextElementSibling === block),
       notes: anchors.map((a) => ({
         slug: a.getAttribute("data-note") ?? "",
         text: squashed(a),
@@ -453,6 +454,21 @@ const READ_NOTES = notesOf(caseStudies).map((note) => ({
   href: noteHref(note.slug),
   shown: true,
 }));
+
+/** /read's contact links' top and bottom on main's build (no notes), read at f326b74's product. */
+const READ_CONTACT_MAIN: readonly (readonly [
+  Size,
+  readonly [number, number],
+])[] = [
+  [
+    [375, 548],
+    [336.171875, 380.171875],
+  ],
+  [
+    [360, 560],
+    [357.765625, 401.765625],
+  ],
+];
 
 async function readOpen(page: Page, [width, height]: Size) {
   await page.setViewportSize({ width, height });
@@ -476,7 +492,7 @@ async function readWithoutScripts(browser: Browser, [width, height]: Size) {
   return { context, page };
 }
 
-test("K5 /read keeps his calls: at 390 x 844, 1440 x 900 and 320 x 568, with scripts on and off and in print, main > header holds one [data-notes] after the bio and before #contact, its label Notes, then the five notes in the table's order, each a[data-note] reading its lead from content/work.ts, href /work/<slug>#decisions, its item holding the short name; by Tab at 390 and 1440 they come in order before the contact links, each meeting WCAG 2.5.8; axe strict clean at 390 and 1440 in both schemes; in forced colours each draws as a link; no sideways scroll at 320; each lead at most twice in /read's HTML", async ({
+test("K5 /read keeps his calls: at 390 x 844, 1440 x 900 and 320 x 568, with scripts on and off and in print, main > header holds one [data-notes] right after #contact (Atlas's call, sprint 97), its label Notes, then the five notes in the table's order, each a[data-note] reading its lead from content/work.ts, href /work/<slug>#decisions, its item holding the short name; by Tab at 390 and 1440 they come in order right after the contact links, each meeting WCAG 2.5.8; at 375 x 548 and 360 x 560 the contact links' top and bottom within 1 px of main's (production's); axe strict clean at 390 and 1440 in both schemes; in forced colours each draws as a link; no sideways scroll at 320; each lead at most twice in /read's HTML", async ({
   page,
   browser,
 }) => {
@@ -498,7 +514,7 @@ test("K5 /read keeps his calls: at 390 x 844, 1440 x 900 and 320 x 568, with scr
       .toEqual({ shown: true, first: true });
     expect.soft(read.afterBio, `the notes after the bio ${where}`).toBe(true);
     expect
-      .soft(read.beforeContact, `the notes before #contact ${where}`)
+      .soft(read.afterContact, `the notes right after #contact ${where}`)
       .toBe(true);
     expect
       .soft(
@@ -540,11 +556,12 @@ test("K5 /read keeps his calls: at 390 x 844, 1440 x 900 and 320 x 568, with scr
   ] as const) {
     const where = sized(size);
     await readOpen(page, size);
-    // Tab from main's own focus to the first contact link.
+    // Tab from main's own focus to the last note.
     await page.evaluate(() =>
       (document.querySelector("main") as HTMLElement).focus(),
     );
-    const contactHref = profile.links[0]?.href ?? "";
+    const contactHrefs = profile.links.map((link) => link.href);
+    const noteHrefs = READ_NOTES.map((n) => n.href);
     const stops: string[] = [];
     for (let press = 0; press < 40; press++) {
       await page.keyboard.press("Tab");
@@ -552,17 +569,16 @@ test("K5 /read keeps his calls: at 390 x 844, 1440 x 900 and 320 x 568, with scr
         () => document.activeElement?.getAttribute("href") ?? "",
       );
       stops.push(href);
-      if (href === contactHref) break;
+      if (href === noteHrefs.at(-1)) break;
     }
+    // The contact links, then the notes, with nothing between them.
+    const from = stops.indexOf(contactHrefs[0] ?? "");
     expect
       .soft(
-        stops.filter((href) => href.includes("#decisions")),
-        `the notes by Tab before the first contact link at ${where} (stops: ${stops.join(", ")})`,
+        from < 0 ? stops : stops.slice(from),
+        `the contact links then the notes by Tab at ${where} (stops: ${stops.join(", ")})`,
       )
-      .toEqual(READ_NOTES.map((n) => n.href));
-    expect
-      .soft(stops.at(-1), `Tab reaches the first contact link at ${where}`)
-      .toBe(contactHref);
+      .toEqual([...contactHrefs, ...noteHrefs]);
     const targets: Target[] = await page.evaluate(() =>
       [...document.querySelectorAll("main :is(a[href], button)")]
         .filter((el) => el.getClientRects().length > 0)
@@ -620,6 +636,27 @@ test("K5 /read keeps his calls: at 390 x 844, 1440 x 900 and 320 x 568, with scr
   expect
     .soft(await horizontalOverflow(page), "/read's sideways scroll at 320")
     .toBe(0);
+
+  // The contact row holds production's place on the short phones (Atlas's call: the notes pushed
+  // it from 380 to 567 px at 375 x 548). Main's reads, f326b74's product, as K7's.
+  for (const [size, was] of READ_CONTACT_MAIN) {
+    await readOpen(page, size);
+    const row = await page.evaluate(() => {
+      const links = [...document.querySelectorAll("#contact a")].map((a) =>
+        a.getBoundingClientRect(),
+      );
+      return [
+        Math.min(...links.map((r) => r.top)),
+        Math.max(...links.map((r) => r.bottom)),
+      ];
+    });
+    expect
+      .soft(
+        row.every((v, i) => Math.abs(v - (was[i] ?? Number.NaN)) <= 1),
+        `/read's contact links at ${sized(size)}: ${JSON.stringify(row)}, main's ${JSON.stringify(was)}`,
+      )
+      .toBe(true);
+  }
 
   const html = await (await page.request.get("/read")).text();
   for (const note of READ_NOTES) {

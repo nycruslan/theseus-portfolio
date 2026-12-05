@@ -82,3 +82,14 @@ suite goes from 505 tests in 76 files to 512 in 77, 128 a shard (`--list --shard
 tests (1.6 to 2.9 s each in the bare run, about 6 s). Named `foot-record.spec.ts`, it would have
 sorted into shard 1 and pushed seven keel-ways tests into shard 2 (K11 alone takes 28.5 s, and they
 start feed sites) for four T30s out.
+
+**K5 after Atlas's call (notes right after `#contact` on /read).**
+- **The rewrite:** K5 now holds `[data-notes]` as `#contact`'s next element (scripts on and off,
+  and in print). By Tab, the contact links come first, then the five notes, with nothing between.
+  It also pins /read's contact links within 1 px of main's (production's) at 375 x 548
+  (336.2 to 380.2) and 360 x 560 (357.8 to 401.8), read on f326b74's product.
+- **Scratch build:** a copy of 247b842 with `<Notes />` moved after the `ul#contact` passes K5,
+  B2.4 and B2.9 (3 tests, 32 s).
+- **Main:** K5 stays red there for the absent notes, and the pin passes.
+- **Not run:** the pin on 247b842's placement (notes before the links). Iris measured the links
+  there at 567 px against 380.
