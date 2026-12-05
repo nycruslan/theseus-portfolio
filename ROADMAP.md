@@ -55,7 +55,7 @@ script to `/`.
   - **Under the lead** where the key plan stands in one column (1440 × 900).
   - **As a "Note" line in each key-plan row** where it stands in two (1366 × 625).
   - **Above the contact links on phones.**
-  - **The flagship's note alone** where five don't fit: 320 × 568, 375 × 548, 360 × 560 and
+  - **The flagship's note alone** where five don't fit: 320 × 568, 375 × 548, 360 × 560, 792 × 575 and
     1024 × 640.
   - Each note links to its case study's Key decisions. The links don't move, and `/` adds 0 B of
     script.
