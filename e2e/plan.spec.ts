@@ -448,6 +448,9 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
 
   // With motion allowed nothing animates: at load, 2 s later, and after a scroll to the bottom and
   // back. The events catch an animation or transition too short to be running when the test looks.
+  // This tab has loaded / before, so its model opens settled and the wake's strokes never ink in
+  // (Uc, .crew/sprint/94/): a cold visit's one animation outside the model, that inking, is W6's
+  // (e2e/window.spec.ts), which admits it alone.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const win = window as Window & { __motion?: string[] };

@@ -931,40 +931,104 @@ type Still = {
   atLoad: string[] | null;
   atTwo: string[] | null;
   events: string[];
+  /** The wake's strokes that began inking (Uc), and how and when, after load, the last stopped. */
+  inked: number;
+  inkEnd: string | null;
+  /** The inking as scheduled, ms on the document's timeline: its first start, its last end. */
+  inkFrom: number | null;
+  inkTo: number | null;
 };
 
 /**
  * An init script: from the load event, the animations in the document outside `[data-model]` then
  * and 2 s later, and every animationstart and transitionrun outside it. Read in the page, since
  * the test's own reads land seconds late while the model builds (P5).
+ *
+ * One exception, since sprint 94 (Uc, .crew/sprint/91/plan.md; .crew/sprint/94/brief-pixel.md):
+ * while the hull lofts, the wake's strokes ink in, the oldest first. Only the `wake-ink` animation
+ * on a wake stroke (`[data-wake] [data-sprint]`) is admitted, in the events and in the reads at
+ * load and 2 s later; any other animation, on a stroke or anywhere else, is still recorded. The
+ * inking is held to its own span instead: from its first start (the loft's, which waits on an idle
+ * callback and the model's chunk, so its time after load varies with the machine) to its last
+ * stroke's scheduled end, at most 1.4 s (Pixel's 1.2 s and a margin; .crew/sprint/94/mutant.md).
+ * Scheduled, since a loft that stalls (as headless Chromium's does) cancels the inking early, and
+ * an inking too long would pass unseen; read at every stroke's start, at load and 2 s later, so a
+ * second inking after the first stretches the span too.
  */
 function watchSheet() {
-  const still: Still = { atLoad: null, atTwo: null, events: [] };
+  const still: Still = {
+    atLoad: null,
+    atTwo: null,
+    events: [],
+    inked: 0,
+    inkEnd: null,
+    inkFrom: null,
+    inkTo: null,
+  };
   (window as Window & { __sheet?: Still }).__sheet = still;
+  let loaded: number | null = null;
   const outside = (el: Element | null) => !el?.closest("[data-model]");
+  const stroke = (el: Element | null) =>
+    Boolean(el?.matches("[data-wake] [data-sprint]"));
+  const inking = (event: Event, el: Element | null) =>
+    event instanceof AnimationEvent &&
+    event.animationName === "wake-ink" &&
+    stroke(el);
+  const inks = (a: Animation) =>
+    (a as CSSAnimation).animationName === "wake-ink" &&
+    stroke((a.effect as KeyframeEffect | null)?.target ?? null);
+  // The wake's crests and strokes have no class, so their hook names them.
   const name = (el: Element | null) =>
-    `<${el?.tagName.toLowerCase()}${el?.className && typeof el.className === "string" ? `.${el.className.split(" ")[0]}` : ""}>`;
-  const running = () =>
-    document
+    `<${el?.tagName.toLowerCase()}${el?.className && typeof el.className === "string" ? `.${el.className.split(" ")[0]}` : ""}${el?.hasAttribute("data-sprint") ? "[data-sprint]" : el?.hasAttribute("data-week") ? "[data-week]" : ""}>`;
+  const schedule = () => {
+    for (const a of document.getAnimations()) {
+      if (!inks(a) || a.startTime === null) continue;
+      const from = Number(a.startTime);
+      const to = from + Number(a.effect?.getComputedTiming().endTime ?? 0);
+      still.inkFrom = Math.min(still.inkFrom ?? from, from);
+      still.inkTo = Math.max(still.inkTo ?? to, to);
+    }
+  };
+  const running = () => {
+    schedule();
+    return document
       .getAnimations()
       .filter((a) => {
         const target = (a.effect as KeyframeEffect | null)?.target ?? null;
-        return outside(target);
+        return outside(target) && !inks(a);
       })
       .map(
         (a) =>
           `${a.constructor.name} ${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? ""} on ${name((a.effect as KeyframeEffect | null)?.target ?? null)}`,
       );
+  };
   for (const type of ["animationstart", "transitionrun"])
     addEventListener(
       type,
       (event) => {
         const target = event.target as Element | null;
-        if (outside(target)) still.events.push(`${type} on ${name(target)}`);
+        if (!outside(target)) return;
+        if (inking(event, target)) {
+          still.inked++;
+          schedule();
+        } else
+          still.events.push(
+            `${type}${event instanceof AnimationEvent ? ` ${event.animationName}` : ""} on ${name(target)}`,
+          );
+      },
+      true,
+    );
+  for (const type of ["animationend", "animationcancel"])
+    addEventListener(
+      type,
+      (event) => {
+        if (inking(event, event.target as Element | null) && loaded !== null)
+          still.inkEnd = `${type} ${(performance.now() - loaded).toFixed(0)} ms`;
       },
       true,
     );
   addEventListener("load", () => {
+    loaded = performance.now();
     still.atLoad = running();
     setTimeout(() => {
       still.atTwo = running();
@@ -972,7 +1036,7 @@ function watchSheet() {
   });
 }
 
-test("W6 still, and the name first: at 1366 x 625 and 1536 x 715, B1.8's CLS read is 0 over load plus 2 s, nothing in the sheet outside [data-model] animates at load or 2 s later, and by B1.9's measurement at 4x CPU the LCP element is the h1", async ({
+test("W6 still, and the name first: at 1366 x 625 and 1536 x 715, B1.8's CLS read is 0 over load plus 2 s, nothing in the sheet outside [data-model] animates at load or 2 s later, nor between, but the wake's strokes inking in within 1.4 s (Uc, sprint 94), and by B1.9's measurement at 4x CPU the LCP element is the h1", async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -1001,14 +1065,37 @@ test("W6 still, and the name first: at 1366 x 625 and 1536 x 715, B1.8's CLS rea
       }));
       expect.soft(read.cls, `layout shift over load plus 2 s ${where}`).toBe(0);
       expect
-        .soft(read.sheet?.atLoad, `animations at load ${where}`)
+        .soft(
+          read.sheet?.atLoad,
+          `animations but the wake's inking at load ${where}`,
+        )
         .toEqual([]);
       expect
-        .soft(read.sheet?.atTwo, `animations 2 s after load ${where}`)
+        .soft(
+          read.sheet?.atTwo,
+          `animations but the wake's inking 2 s after load ${where}`,
+        )
         .toEqual([]);
       expect
-        .soft(read.sheet?.events, `animation or transition events ${where}`)
+        .soft(
+          read.sheet?.events,
+          `animation or transition events but the wake's inking ${where}`,
+        )
         .toEqual([]);
+      const ink = read.sheet;
+      const span =
+        ink?.inkFrom != null && ink.inkTo != null ? ink.inkTo - ink.inkFrom : 0;
+      expect
+        .soft(
+          span,
+          `the wake's inking as scheduled, its first start to its last end, ms ${where}`,
+        )
+        .toBeLessThanOrEqual(1400);
+      note(
+        test.info(),
+        "ink",
+        `${where}: ${ink?.inked} strokes began inking; scheduled over ${span.toFixed(0)} ms; the last stopped by ${ink?.inkEnd ?? "nothing"} after load`,
+      );
 
       const fresh = await context.newPage();
       const lcp = await measureLcp(fresh, "/");
