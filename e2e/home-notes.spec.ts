@@ -1284,6 +1284,10 @@ type Named = {
   /** Its box's width and its words' width, px. */
   width: number;
   words: number;
+  /** Its top and bottom in the window, px, and the window's height, as read. */
+  top: number;
+  bottom: number;
+  height: number;
 };
 
 type Landing = {
@@ -1330,6 +1334,9 @@ function recordLanding() {
         text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
         width: el.getBoundingClientRect().width,
         words: words.getBoundingClientRect().width,
+        top: el.getBoundingClientRect().top,
+        bottom: el.getBoundingClientRect().bottom,
+        height: innerHeight,
       });
     }
     return out;
@@ -1776,7 +1783,7 @@ test("J11 it lands in the first window: at 1366 x 625 and 1440 x 900 by mouse an
   }
 });
 
-test("J12 it plays where Gc's plays and nowhere else: on Full at 1440 x 900 each note's press starts an unskipped view transition on its study that animates the group of the name the hovered note carried, within 400 ms; each key plan title's press there still animates its plate's group and no note's name; at 1366 x 625 (under 48rem tall), 1024 x 768 and 390 x 844 (the study's plate a riser), and at 1440 x 900 under reduced motion, Calm and Off, a note's press is a cut: no transition, a skipped one, or one that animates nothing", async ({
+test("J12 it plays where Gc's plays and nowhere else: on Full at 1440 x 900 each note's press starts an unskipped view transition on its study that animates the group of the name the hovered note carried, within 400 ms, its lead already inside the window when the move is ready; each key plan title's press there still animates its plate's group and no note's name; at 1366 x 625 (under 48rem tall), 1024 x 768 and 390 x 844 (the study's plate a riser), and at 1440 x 900 under reduced motion, Calm and Off, a note's press is a cut: no transition, a skipped one, or one that animates nothing", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(240_000);
@@ -1841,6 +1848,20 @@ test("J12 it plays where Gc's plays and nowhere else: on Full at 1440 x 900 each
       expect
         .soft(landing?.end ?? Number.NaN, `${where}: the move's ms`)
         .toBeLessThanOrEqual(NOTE_MOVE_MS);
+      // The move ends where the lead lands: its new state taken after the scroll to #decisions
+      // (Pixel's spike caught it captured at scroll 0, the group ending 1,400 px below the window).
+      const lead = NOTES.find((n) => n.slug === slug)?.lead;
+      const end = (landing?.named ?? []).filter(
+        (n) => n.name === name && n.text === lead,
+      );
+      expect
+        .soft(
+          end.map(
+            (n) => n.top >= 0 && n.bottom <= n.height && n.bottom > n.top,
+          ),
+          `${where}: at the move's ready, its lead inside the window (${JSON.stringify(end.map((n) => [n.top, n.bottom]))})`,
+        )
+        .toEqual([true]);
       await moveDone(page);
       await page.goto("/");
     }
