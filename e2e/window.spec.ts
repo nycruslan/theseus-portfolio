@@ -96,7 +96,7 @@ const REVISIONS = 'section[aria-labelledby="revisions"]';
 const CAPTION_P = `${REVISIONS} h2 + p`;
 const KEY = "p[data-crew-key]";
 /** U4's count line, W1's item 3 since sprint 92. */
-const COUNT_LINE = countLine(MERGED.length);
+const COUNT_LINE = countLine(MERGED);
 const AXE_TAGS = [
   "wcag2a",
   "wcag2aa",
@@ -308,7 +308,7 @@ function moved(now: Boxes, main: Boxes) {
 type State = { base: string; where: string };
 
 const W1 =
-  "W1 the first window holds the facts: at every window in the set, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links, the key plan and the foot's count line (N sprints merged by AI agents Ruslan directs.) are wholly inside the viewport, and the h1 is the largest text";
+  "W1 the first window holds the facts: at every window in the set, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead, the three contact links, the key plan and the foot's count line (N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call.) are wholly inside the viewport, and the h1 is the largest text";
 
 /** W1's read on each of `states`, at every window in the set, light and dark. */
 async function w1(page: Page, states: State[]) {

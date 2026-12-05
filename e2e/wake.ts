@@ -33,8 +33,14 @@ const APEX_CLEAR = 24;
 const COUNT_GAP = 48;
 /** The fold's run-on past the far crest, floor units (12 on the phone's floor, amendment E). */
 export const RUN_ON = { full: 24, phone: 12 } as const;
-/** The weight budget: [data-wake]'s outerHTML, bytes. */
-export const WAKE_BYTES = 32_768;
+/**
+ * The weight budget, weighed as it's served since Jb (K6, .crew/sprint/97/contract.md, call 4):
+ * [data-wake]'s outerHTML at most WAKE_GZIP bytes in gzip at Node's default level, with WAKE_BYTES
+ * raw a backstop on the DOM. Raised from 32,768 raw, which the record passes about 29 Jan 2027;
+ * the fold's own bound is about 44 KB raw (.crew/sprint/93/decisions.md, Fix round 2).
+ */
+export const WAKE_BYTES = 49_152;
+export const WAKE_GZIP = 8_192;
 /** The cap (U10): the stern stands at least this far right of the text edge from 1024. */
 export const ROOM_CAP = 264;
 

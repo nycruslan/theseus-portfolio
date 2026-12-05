@@ -19,6 +19,7 @@ import {
   firstScreen,
   footRecord,
   insideViewport,
+  leadParts,
   textSizes,
 } from "./first-screen";
 import {
@@ -1355,13 +1356,13 @@ test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 
 });
 
 /**
- * U4's lead revision line in a state: the pencil row's cells in live and open, the newest merged
- * row's when down, each without the empty mark, and the rest line while resting.
+ * U4's lead revision line in a state, in plain words since Jb (.crew/sprint/97/contract.md, call 2):
+ * the head, goal, names clause and approval words that e2e/first-screen.ts's leadWords builds from
+ * the pencil row in live and open and the newest merged row when down, and the rest line while
+ * resting.
  */
-const leadParts = (layer: Layer) =>
-  layer.home === "resting"
-    ? [layer.rest ?? "(no rest line)"]
-    : (layer.rows[0] ?? ["(no row)"]).filter((cell) => cell !== "—");
+const leadPartsOf = (layer: Layer) =>
+  leadParts(layer.home, layer.rows[0] ?? ["(no row)"], layer.rest ?? "");
 
 /** Everything in the foot's record painted in `accent` (copperOnHome's properties), as text. */
 function footCopper(page: Page, accent: number[]) {
@@ -1451,7 +1452,7 @@ const FOOT_WINDOWS = [
   [1024, 768],
 ] as const;
 
-test("B4.22 the first screen in every state (U4, the crew's record one line at the foot): B1.1's assertions on the live, open and resting fixtures at 1440 x 900 (with the foot's record) and 390 x 844, both schemes; the resting fixture's contact links inside at 1024 x 768; at 1440 x 900 the foot's lead line in that state (the pencil row in live and open, the rest line in resting) wholly inside the viewport; on the default server and the three fixtures at 1440 x 900, 1366 x 625, 1280 x 680 and 1024 x 768, one [data-foot-record] wholly inside, holding N sprints merged by AI agents Ruslan directs. (N the Log's count), one link to /log and the lead revision line (the newest merged row when down) with its number, goal, names and Approved in order, copper in it only while live, and the same text with scripts off", async ({
+test("B4.22 the first screen in every state (U4, the crew's record one line at the foot): B1.1's assertions on the live, open and resting fixtures at 1440 x 900 (with the foot's record) and 390 x 844, both schemes; the resting fixture's contact links inside at 1024 x 768; at 1440 x 900 the foot's lead line in that state (the pencil row in live and open, the rest line in resting) wholly inside the viewport; on the default server and the three fixtures at 1440 x 900, 1366 x 625, 1280 x 680 and 1024 x 768, one [data-foot-record] wholly inside, holding N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call. (N the Log's count, G and O its Gate and Owner), one link to /log and the lead revision line (the newest merged row when down) with its head, goal, names and how it merged in plain words, in order, copper in it only while live, and the same text with scripts off", async ({
   page,
   crew,
   browser,
@@ -1487,8 +1488,8 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
         const found = await firstScreen(page);
         const foot = await footRecord(
           page,
-          countLine(MERGED.length),
-          leadParts(shown.layer),
+          countLine(MERGED),
+          leadPartsOf(shown.layer),
         );
         const checked = withFoot
           ? [...found.items, { what: FOOT_RECORD, box: foot.box }]
@@ -1532,12 +1533,12 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
     await homeOn(crew, "home-open"),
     await homeOn(crew, "home-resting"),
   ]) {
-    const parts = leadParts(shown.layer);
+    const parts = leadPartsOf(shown.layer);
     let on = "";
     for (const [width, height] of FOOT_WINDOWS) {
       await openHome(page, shown, width, height);
       const where = `${shown.where} at ${width} x ${height}`;
-      const foot = await footRecord(page, countLine(MERGED.length), parts);
+      const foot = await footRecord(page, countLine(MERGED), parts);
       on = foot.text;
       expect.soft(foot.records, `${FOOT_RECORD}s on ${where}`).toBe(1);
       expect
@@ -1545,7 +1546,7 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
           [
             { what: FOOT_RECORD, box: foot.box },
             {
-              what: `its count line, "${countLine(MERGED.length)}"`,
+              what: `its count line, "${countLine(MERGED)}"`,
               box: foot.count?.box ?? null,
             },
             {
