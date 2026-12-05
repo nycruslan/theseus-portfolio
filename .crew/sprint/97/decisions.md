@@ -132,3 +132,14 @@ on copies of the build pointed at e2e/fixtures/crew's three feeds.
      - 360 × 560 stays at 58.5.
    - **Every growing foot starts below the first window,** 291 px or more under the fold (390 × 844
      the least).
+9. **The suite on my build with Probe's checks.** Both runs used scratch copies, three workers,
+   trace off.
+   - **The full run:** 4b41305 with probe/97's e2e at d59f1a4, byte-identical. 509 passed and 3
+     failed in 41.3 minutes.
+     - **T16 to T18** (trials-chart.spec) was the row label above, now reverted.
+     - **T29** (headings.spec, /evals' schedule heads) read empty under load. It passes alone
+       (3.1 s), as in sprint 96.
+     - **T11's drag** (trials-drag.spec) passes in the rerun below.
+   - **The rerun on 76bd648:** trials-chart, trials-drag, trials, headings, home-notes,
+     particulars, window, phone-window and sheet-foot. 64 passed, and T29 failed again under three
+     workers and passed alone.
