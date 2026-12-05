@@ -64,8 +64,11 @@ export function Wake({
       </div>
       <div className="wake-phone">
         <Centreline />
+        {/* Whose merges, in words short enough to stand clear of the strip's stern at 360 x 560
+          (.crew/sprint/97/decisions.md, Atlas's call): the contract's longer first line ran into
+          it. */}
         <div data-wake-caption="" className="wake-caption">
-          His AI crew's merges, <br />a stroke each.
+          His AI crew: <br />a stroke a merge.
         </div>
         <div className="wake-r">{drawings(false)}</div>
       </div>
