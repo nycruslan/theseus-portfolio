@@ -1959,8 +1959,8 @@ main:has(> [data-model]) {
  * drawing's notes: the label in graphite at 600, each note 13 px ink with the site's underline, no
  * rule, box, fill or copper. One placement is shown at any window, the others display: none, so a
  * note is one Tab stop and one link:
- * - below 1024, above the contact links: five where the links still end well above the fold, the
- *   flagship's note alone below 360 px wide or 600 tall (Quill's call 1, .crew/sprint/95/plan.md);
+ * - below 1024, above the contact links: as many as keep the drawing after them in the window, five,
+ *   the flagship's alone or none (below), and the flagship's alone under 360 px wide;
  * - from 1024 under the lead, with each system's short name at the right in graphite, wherever the
  *   key plan stands in one column; from 1024 to 1279 only as many as keep the band at Iris's 240 px
  *   floor: five, the flagship's alone, or none (below);
@@ -2022,9 +2022,32 @@ main:has(> [data-model]) {
   color: var(--muted);
 }
 
-/* The flagship's note alone, where five would end the links too near the fold. */
-@media (width < 22.5rem), (width < 64rem) and (height < 37.5rem) {
+/*
+ * Below 1024 a note stands only where the drawing after the title block stays in the window, its
+ * last plank and its lettering ("Half-breadth plan") above the fold (W9; Atlas's call, the logic of
+ * Iris's 240 px floor from 1024: .crew/sprint/96/decisions.md). Measured in 4 px steps of height,
+ * then at every width: the notes push the drawing down by their height, and the title block above
+ * them is taller the narrower a phone, while a tablet's drawing is taller the wider it is.
+ *   - Five from 660 tall at 360 to 383 wide, 640 to 411, 624 to 767, 736 to 895 and 776 to 1023.
+ *   - The flagship's alone from 564 tall on a phone, 640 to 895 wide and 680 to 1023; under 360
+ *     wide always, where the strip follows the first window even with none (W9 reads 320 x 568
+ *     with it scrolled into view).
+ *   - None below that.
+ */
+@media (width < 22.5rem), (22.5rem <= width < 24rem) and (height < 41.25rem),
+  (24rem <= width < 25.75rem) and (height < 40rem),
+  (25.75rem <= width < 48rem) and (height < 39rem),
+  (48rem <= width < 56rem) and (height < 46rem),
+  (56rem <= width < 64rem) and (height < 48.5rem) {
   .notes li + li {
+    display: none;
+  }
+}
+
+@media (22.5rem <= width < 48rem) and (height < 35.25rem),
+  (48rem <= width < 56rem) and (height < 40rem),
+  (56rem <= width < 64rem) and (height < 42.5rem) {
+  .notes {
     display: none;
   }
 }

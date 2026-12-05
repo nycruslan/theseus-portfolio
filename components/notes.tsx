@@ -10,8 +10,9 @@ import { notes } from "../lib/notes";
  * lead, so it is read and tabbed after the bio and before the contact links. Below 1024 it stands
  * above the links; from 1024 under the lead wherever the key plan is one column, and where it is two
  * the notes go into its rows instead (components/key-plan.tsx). One placement is ever shown: the
- * flagship's note alone where five don't fit, and from 1024 to 1279 none where even one would take
- * the band under its floor (app/globals.css, "His calls"). Server HTML, no script.
+ * flagship's note alone where five don't fit, and none where even one would push the drawing out of
+ * the window or, from 1024 to 1279, the band under its floor (app/globals.css, "His calls"). Server
+ * HTML, no script.
  * `studies` is for the checks' fixtures; the page passes none.
  */
 export function Notes({
