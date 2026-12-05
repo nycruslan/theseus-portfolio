@@ -18,3 +18,13 @@ the sprint that set each.
 - Fixed-px numbers on a turned hull crowd where a tapering end foreshortens: count clashes per pose, judge touches on the digits' ink, bound clearance searches to the middle half of the body, and lead out only a plank with no clear spot (5.0, 3.0) (sprint 33; `hull.md`).
 - A mark that must read on the turned hull can't share the pencil plank's hatched ground, so B4d's ticks hang below the lower edge on plain card (sprint 36; `hull.md`).
 - A hull close-up reads as a ship only with one end in the crop: anchor to the nearer end and swing it toward the camera (sprint 36).
+
+## Moved from MEMORY.md (sprint 97, for room)
+
+- A lit model raises its token's chroma with its lightness (dark `--card` at gain 4 read blue steel); neutralise with a warm rig light, never by dimming the gain (sprint 25; `hull.md`).
+- The model's teardown is the Off sheet: `stop()` deletes `data-state`, so the hollow rule stops matching and the whole drawing returns; every later state rule stays keyed on `data-state` for that reason (sprint 25).
+- A growth riding the ease while the turn is flat near 0° swells the hull past its drawing in the first frames: put growth on e² and measure the hull's length through the move, not only at rest (sprint 26; `hull.md`).
+- The phone's rest pose is the hull its drawing's length (`G_NARROW` 0.25, `SETTLE_NARROW` dy 26, yaw −36, pitch 16); the canvas still rules the hull, not the old body plan (sprint 26; `hull.md`).
+- Solve a translucent material per sRGB channel so frame 1 equals the 2D fill; stacked layers lighten on a dark ground, so the night gain falls as layers add (sprint 33; `hull.md`).
+- A settled close view needs its 2D drawn at the same framing (a detail Layout), not a zoom of the whole drawing: otherwise Calm and the reduce fade cut from the whole ship to a close-up, and Off is a different picture with unreadable marks at 390 (sprint 36).
+- On the settled hull a plank's state needs a mark that holds its size in px (the copper dot, a label), since stern planks under the bilge foreshorten to slivers where a hatch reads as tone (sprint 34; `hull.md`).
