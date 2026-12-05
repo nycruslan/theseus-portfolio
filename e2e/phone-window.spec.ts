@@ -226,7 +226,9 @@ const aboveFold = (
 /**
  * Items 1 to 3 against the viewport less the margin; item 2 only where `particulars` is set. Sprint
  * 88 (Gb, .crew/sprint/88/contract.md, G11): item 2 became the key plan's Leads row and its first
- * system row, with that row's title and both callouts, where the dl stood whole.
+ * system row, with that row's title and both callouts, where the dl stood whole. Sprint 96 (Ja,
+ * .crew/sprint/96/decisions.md): his notes ([data-notes], above the contact links) hold that place
+ * on phones, and the first system row is read for the record alone.
  */
 async function phoneWindow(page: Page, particulars: boolean) {
   const found = await firstScreen(page);
