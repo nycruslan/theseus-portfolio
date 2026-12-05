@@ -2924,10 +2924,29 @@ main:has(> [data-model]) {
   width: fit-content;
 }
 
+/* The lead's reason waits for it (Iris's call on the frames, sprint 98): where a note starts below its
+   lead (under the lead on / at 1440 x 900), its straight path rises through the reason's line, and
+   the slip's settle, the curve's slowest stretch, parked its film on that line for 120 ms, wiping half
+   a sentence and running the rest into the lead. So the reason has its own name and stays out of
+   sight until the lead lands, then shows in the move's last 100 ms. It stays inline: as a block it
+   took .entry-text's 66ch measure, which an inline ignores, and rewrapped two reasons onto a second
+   line, and Chromium captures a named inline whole even when it wraps (three lines, tested). On a
+   title press it is named too, alone and 1,300 px or more below the window. */
 @media (height >= 48rem) and (width >= calc(65em + 82px)) {
   .point > [data-noted] {
     view-transition-name: var(--note);
     view-transition-class: note;
+  }
+
+  .point > [data-noted] + .entry-text {
+    view-transition-name: reason;
+    view-transition-class: reason;
+  }
+}
+
+@keyframes reason-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -2977,6 +2996,12 @@ main:has(> [data-model]) {
 ::view-transition-new(.note) {
   inset-block-start: 50%;
   translate: 0 -50%;
+}
+
+/* Hidden for 300 ms, then in over the last 100, so it ends with the lead's group and the move is
+   no longer. */
+::view-transition-new(.reason) {
+  animation: reason-in 100ms linear 300ms backwards;
 }
 
 /*

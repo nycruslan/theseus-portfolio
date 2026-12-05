@@ -87,10 +87,17 @@ Study cold loads, 5 studies x 3 runs (x 2 on slow 4G), median FCP (LCP is the sa
 | 1440 x 900, no hash, slow 4G | 2,792 ms | 2,796 ms |
 | 390 x 664, `#decisions`, slow 4G | 2,768 ms | 2,776 ms |
 
-No difference beyond run-to-run noise: the whole study is about 45 KB, 8 KB gzip, and its CSS and
-fonts hold the first paint longer than its parse does. Without the wait a `#decisions` load paints
-one frame at the page's top before the scroll (1440 x 900 on slow 4G, every run); with it, none.
-Phones keep that frame, as they do on production today.
+No difference beyond run-to-run noise, in FCP or LCP (the same paint in every run): the whole study
+is about 45 KB, 8 KB gzip, and its CSS and fonts hold the first paint longer than its parse does.
+The wait is in the study's markup, so at the move's windows it holds every load of a study, a direct
+load or shared link (the "no hash" rows) and a title press as much as a note's press; nowhere else.
+Without it a `#decisions` load paints one frame at the page's top before the scroll (1440 x 900 on
+slow 4G, every run); with it, none. Phones keep that frame, as they do on production today.
+
+Chromium logs a console warning on each study load at those windows, "Did not find element
+expected to be parsed from: <link rel=expect href="#page-parsed">": the wait works by expecting an
+element that never comes, and nothing can be rendered after Next's closing flight scripts to give
+it a real one. A warning, not an error; no kept check reads warnings on /work.
 
 ## The move's frames
 
@@ -108,6 +115,27 @@ Phones keep that frame, as they do on production today.
   line: the lead's capture starts at the note's width, its words at about 0.56 to 0.74 of their
   size, between the note's two lines, and grows from there. That re-flow is the move's one rough
   frame range, 20 to 60 ms in; Iris to judge.
+
+## The reason waits for its lead (Iris's change on the frames)
+
+At 1440 x 900 every note starts below its lead (y 369 to 465 on /, leads at 121 to 325), so the
+straight path rises through the reason's line, and the curve's slow settle parked the slip's film
+on it from about 170 to 290 ms, wiping half a sentence. The reason (the noted lead's
+`span.entry-text`) now has its own name, `reason`, under the lead's media, and its new capture is
+hidden for 300 ms and fades in over the last 100 (`reason-in 100ms linear 300ms backwards`), so the
+move still ends at 400 ms. Frames at 300 to 400 ms (flagship and Gateway, 1440 x 900): the lead is
+within a few px of its slot by 300, the reason shows from 320 under it, and the fade never meets the
+slip's edge, so the note's group needs no z-index.
+
+Iris asked for `display: block` on the span. It isn't nothing on screen: `.entry-text` carries a
+66ch `max-width` that an inline ignores, so as a block two reasons (Retrieval's, MCP servers')
+rewrapped onto a second line and the li grew 26 px; with `max-width: none` the lines held but
+every li came out 0.157 px shorter. It stays inline: Chromium captures a named inline whole even
+when it wraps (three lines, forced in a same-document transition: `ready` resolved, one group of
+the lines' bounding box). Against the study with every rest style of Jc's reverted (the lead's
+width and both names), at 1440 x 900, 1440 x 790 and 1920 x 1080 for all five: each noted li's box,
+the lead's and the reason's every line box, and the section's box are equal to the 1/1000 px, and
+the section's pixels are identical (`rest.cjs`, `restdiff.py`).
 
 ## What only a real device can confirm
 
