@@ -1252,3 +1252,738 @@ test("J8 for every reader: axe with the strict tags is clean at 1440 x 900, 1366
       .toEqual(screen);
   }
 });
+
+// Sprint 98 (Jc, .crew/sprint/98/contract.md, checks 1 to 4 as J10 to J13; check 5 is the kept
+// suite: J1, G17 to G21, the keyboard order). A pressed note's line is carried to its own lead in
+// the study's Key decisions by a cross-document view transition in CSS (Iris's call,
+// .crew/sprint/98/direction-iris.md). The pair is read in the page's own terms, never Pixel's
+// names: on / the name the hovered or focused note carries, and on the study, at the move's
+// `ready` (or at rest where no move runs), which elements carry it. "No move" is a cut as the
+// visitor sees it: no transition, one skipped, or one in which nothing animates. Written before
+// the build: J10 and J12's moves are red on the sprint branch, J11 and J13 hold there as guards.
+
+/** The study's Key decisions and its leads, as app/work/[slug]/page.tsx renders them. */
+const DECISIONS = 'section[aria-labelledby="decisions"]';
+const LEAD_OF = "li.point > strong";
+/** The sticky bar (e2e/bar-landing.spec.ts's). */
+const BAR = 'header:has(nav[aria-label="Main"])';
+/** Gc's silhouettes on /, which carry the plates' names. */
+const SILHOUETTE = "[data-key-plan] li[data-system] > svg";
+/** The outcome's move: 400 ms on Gc's curve. */
+const NOTE_MOVE_MS = 400;
+
+type Named = {
+  name: string;
+  at: string;
+  /** A study's lead (`li.point > strong`), and whether it stands in Key decisions. */
+  lead: boolean;
+  decisions: boolean;
+  /** A note on / (its `data-note`), or null. */
+  note: string | null;
+  text: string;
+  /** Its box's width and its words' width, px. */
+  width: number;
+  words: number;
+};
+
+type Landing = {
+  url: string;
+  hash: string;
+  transition: boolean;
+  skipped: boolean;
+  ready: string;
+  /** The `::view-transition*` pseudo-elements animating once the move is ready. */
+  animated: string[];
+  /** The move's longest animation, delay included, in ms. */
+  end: number | null;
+  /** The elements carrying a name once the move is ready (null where no move ran). */
+  named: Named[] | null;
+};
+
+type JcWindow = Window & {
+  __landing?: Landing[];
+  __named?: () => Named[];
+};
+
+/**
+ * The init script on every document: `__named()` reads each element's computed
+ * view-transition-name (the root's default "root" left out), and each `pagereveal` is recorded
+ * with what its move animates and names once ready. It runs before the page's own listeners, so a
+ * skip the page makes (the study's STILL) is seen here.
+ */
+function recordLanding() {
+  const win = window as JcWindow;
+  const named = (): Named[] => {
+    const out: Named[] = [];
+    for (const el of document.querySelectorAll("*")) {
+      const name = getComputedStyle(el).viewTransitionName;
+      if (!name || name === "none") continue;
+      if (el === document.documentElement && name === "root") continue;
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      out.push({
+        name,
+        at: `<${el.tagName.toLowerCase()} class="${el.getAttribute("class") ?? ""}">`,
+        lead: el.matches("li.point > strong"),
+        decisions: Boolean(el.closest('section[aria-labelledby="decisions"]')),
+        note: el.getAttribute("data-note"),
+        text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+        width: el.getBoundingClientRect().width,
+        words: words.getBoundingClientRect().width,
+      });
+    }
+    return out;
+  };
+  win.__named = named;
+  win.__landing = [];
+  const moving = () =>
+    document
+      .getAnimations()
+      .filter((a) =>
+        ((a.effect as KeyframeEffect | null)?.pseudoElement ?? "").startsWith(
+          "::view-transition",
+        ),
+      );
+  addEventListener("pagereveal", (event) => {
+    const vt =
+      (event as Event & { viewTransition?: ViewTransition | null })
+        .viewTransition ?? null;
+    const read: Landing = {
+      url: location.pathname,
+      hash: location.hash,
+      transition: Boolean(vt),
+      skipped: false,
+      ready: vt ? "pending" : "none",
+      animated: [],
+      end: null,
+      named: null,
+    };
+    win.__landing?.push(read);
+    if (!vt) return;
+    const skip = vt.skipTransition.bind(vt);
+    vt.skipTransition = () => {
+      read.skipped = true;
+      return skip();
+    };
+    vt.ready.then(
+      () => {
+        const now = moving();
+        read.animated = [
+          ...new Set(
+            now.map(
+              (a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? "",
+            ),
+          ),
+        ];
+        const ends = now.map((a) =>
+          Number(a.effect?.getComputedTiming().endTime),
+        );
+        read.end = ends.length ? Math.max(...ends) : 0;
+        read.named = named();
+        read.ready = "resolved";
+      },
+      (error: Error) => {
+        read.ready = `rejected (${error.name})`;
+      },
+    );
+  });
+}
+
+/** A context where the move may play: no reduced motion and WebGL allowed (a refusal means Off). */
+async function fullContext(
+  browser: Browser,
+  baseURL: string | undefined,
+  [width, height]: Size,
+  extra: { touch?: boolean; reduce?: boolean; stored?: string } = {},
+) {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width, height },
+    reducedMotion: extra.reduce ? "reduce" : "no-preference",
+    hasTouch: Boolean(extra.touch),
+    isMobile: Boolean(extra.touch),
+  });
+  if (extra.stored)
+    await context.addInitScript((stored) => {
+      try {
+        localStorage.setItem("theseus:motion", stored);
+      } catch {
+        // Storage refused: the precondition read says so.
+      }
+    }, extra.stored);
+  await context.addInitScript(recordLanding);
+  return { context, page: await context.newPage() };
+}
+
+/** The last landing this document recorded, once its move is ready or refused (5 s at most). */
+async function landingOf(page: Page): Promise<Landing | null> {
+  await page
+    .waitForFunction(
+      () => {
+        const last = (window as JcWindow).__landing?.at(-1);
+        return Boolean(last && last.ready !== "pending");
+      },
+      null,
+      { timeout: 5000 },
+    )
+    .catch(() => null);
+  return page.evaluate(() => (window as JcWindow).__landing?.at(-1) ?? null);
+}
+
+/** Until no view transition animates (or 3 s), so a read doesn't land mid-move. */
+const moveDone = (page: Page) =>
+  page
+    .waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some((a) =>
+            (
+              (a.effect as KeyframeEffect | null)?.pseudoElement ?? ""
+            ).startsWith("::view-transition"),
+          ),
+      null,
+      { timeout: 3000 },
+    )
+    .catch(() => null);
+
+/** The notes shown on /, in order. */
+const shownNotes = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("main a[data-note]")]
+      .filter((a) => a.getClientRects().length > 0)
+      .map((a) => a.getAttribute("data-note") ?? ""),
+  );
+
+/** On /: every note's name (shown or not), every silhouette's, and every named element. */
+function namesOnHome(page: Page) {
+  return page.evaluate((SILHOUETTE) => {
+    const name = (el: Element) => getComputedStyle(el).viewTransitionName;
+    return {
+      notes: [...document.querySelectorAll("main a[data-note]")].map((a) => ({
+        slug: a.getAttribute("data-note") ?? "",
+        shown: a.getClientRects().length > 0,
+        name: name(a),
+      })),
+      silhouettes: [...document.querySelectorAll(SILHOUETTE)].map(name),
+      named: (window as JcWindow).__named?.() ?? [],
+      focus: (document.activeElement as HTMLElement | null)?.dataset.note,
+    };
+  }, SILHOUETTE);
+}
+
+const UNNAMED = /^(none|auto|match-element)$/;
+
+/** A move the visitor doesn't see: no transition, one skipped, or one in which nothing animates. */
+const isCut = (landing: Landing | null) =>
+  Boolean(
+    landing &&
+      (!landing.transition ||
+        /^rejected/.test(landing.ready) ||
+        (landing.ready === "resolved" && landing.animated.length === 0)),
+  );
+
+/** A shown note pressed by mouse or tap: true once /work/<slug> has loaded. */
+async function pressShownNote(page: Page, slug: string, tap = false) {
+  const note = page.locator(`main a[data-note="${slug}"]:visible`);
+  await (tap
+    ? note.tap({ timeout: 10_000 })
+    : note.click({ timeout: 10_000 })
+  ).catch(() => null);
+  return page
+    .waitForURL((url) => url.pathname === `/work/${slug}`, {
+      timeout: 15_000,
+      waitUntil: "load",
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+test("J10 the pair: where the move plays (on Full at 1440 x 900 under the lead, 1440 x 790 and 1920 x 1080 in the key plan's rows) no note on / carries a view-transition-name at rest; a hovered note, and a note focused by Tab, and only it, carries one no other element has, one per note, while no silhouette carries one; pressed by Enter it lands on its study, where that name is carried by one element alone, the li.point > strong in Key decisions whose words are its lead, no wider than its words, and by no other lead", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(300_000);
+  for (const size of [
+    [1440, 900],
+    [1440, 790],
+    [1920, 1080],
+  ] as const) {
+    const [width, height] = size;
+    const { context, page } = await fullContext(
+      browser,
+      testInfo.project.use.baseURL,
+      size,
+    );
+    await page.goto("/");
+    await page.mouse.move(width - 2, height - 2);
+    const rest = await namesOnHome(page);
+    expect
+      .soft(
+        rest.notes.filter((n) => n.name !== "none").map((n) => n.slug),
+        `J10 ${at(size)}: notes named at rest`,
+      )
+      .toEqual([]);
+    const shown = await shownNotes(page);
+    expect
+      .soft(shown, `J10 ${at(size)}: the notes shown`)
+      .toEqual(NOTES.map((n) => n.slug));
+    const names: string[] = [];
+    for (const slug of shown) {
+      const where = `J10 ${slug}'s note at ${at(size)}`;
+      const lead = NOTES.find((n) => n.slug === slug)?.lead;
+      const note = page.locator(`main a[data-note="${slug}"]:visible`);
+
+      // Hovered.
+      await note.hover({ timeout: 10_000 }).catch(() => null);
+      const hovered = await namesOnHome(page);
+      const name =
+        hovered.notes.find((n) => n.slug === slug && n.shown)?.name ?? "none";
+      testInfo.annotations.push({
+        type: "J10 hovered",
+        description: `${where} ${JSON.stringify({ name, silhouettes: hovered.silhouettes })}`,
+      });
+      expect
+        .soft(name, `${where}: hovered, its name (${name})`)
+        .not.toMatch(UNNAMED);
+      expect
+        .soft(
+          hovered.notes
+            .filter((n) => n.name !== "none")
+            .map((n) => `${n.slug}${n.shown ? "" : " (hidden)"}`),
+          `${where}: hovered, the notes named`,
+        )
+        .toEqual([slug]);
+      expect
+        .soft(
+          hovered.named.filter((n) => n.name === name).map((n) => n.note),
+          `${where}: hovered, the elements carrying ${name}`,
+        )
+        .toEqual([slug]);
+      expect
+        .soft(
+          hovered.silhouettes.filter((n) => n !== "none"),
+          `${where}: hovered, silhouettes named`,
+        )
+        .toEqual([]);
+      names.push(name);
+
+      // Focused by the keyboard, the pointer away.
+      await page.mouse.move(width - 2, height - 2);
+      await note.focus({ timeout: 10_000 }).catch(() => null);
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const focused = await namesOnHome(page);
+      expect.soft(focused.focus, `${where}: focused by Tab`).toBe(slug);
+      expect
+        .soft(
+          focused.notes
+            .filter((n) => n.name !== "none")
+            .map((n) => [n.slug, n.name]),
+          `${where}: focused, the notes named`,
+        )
+        .toEqual([[slug, name]]);
+      expect
+        .soft(
+          focused.named.filter((n) => n.name === name).map((n) => n.note),
+          `${where}: focused, the elements carrying ${name}`,
+        )
+        .toEqual([slug]);
+      expect
+        .soft(
+          focused.silhouettes.filter((n) => n !== "none"),
+          `${where}: focused, silhouettes named`,
+        )
+        .toEqual([]);
+
+      // Pressed by Enter: the study's side of the pair, at the move's ready, else at rest.
+      await page.keyboard.press("Enter");
+      const landed = await page
+        .waitForURL((url) => url.pathname === `/work/${slug}`, {
+          timeout: 15_000,
+          waitUntil: "load",
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      expect.soft(landed, `${where}: Enter lands on /work/${slug}`).toBe(true);
+      if (landed) {
+        const landing = await landingOf(page);
+        await moveDone(page);
+        const named =
+          landing?.named ??
+          (await page.evaluate(() => (window as JcWindow).__named?.() ?? []));
+        testInfo.annotations.push({
+          type: "J10 study",
+          description: `${where} ${JSON.stringify({ ready: landing?.ready, named })}`,
+        });
+        const carriers = named.filter((n) => n.name === name);
+        expect
+          .soft(
+            carriers.map((n) => [n.lead, n.decisions, n.text]),
+            `${where}: on the study, the elements carrying ${name}`,
+          )
+          .toEqual([[true, true, lead]]);
+        expect
+          .soft(
+            carriers
+              .filter((n) => n.width - n.words > 1)
+              .map((n) => `${n.at} ${n.width} px wide, its words ${n.words}`),
+            `${where}: the lead's capture wider than its words (width: fit-content)`,
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            named
+              .filter((n) => n.lead && n.name !== name)
+              .map((n) => `${n.name} on "${n.text}"`),
+            `${where}: other leads named on the study`,
+          )
+          .toEqual([]);
+      }
+      await page.goto("/");
+      await page.mouse.move(width - 2, height - 2);
+    }
+    expect
+      .soft(new Set(names).size, `J10 ${at(size)}: one name per note`)
+      .toBe(shown.length);
+    await context.close();
+  }
+});
+
+/** J11: where a press lands, read once the move is done. */
+function readLanding(page: Page, lead: string) {
+  return page.evaluate(
+    ({ lead, BAR, DECISIONS, LEAD_OF }) => {
+      const box = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      };
+      const strong = [
+        ...document.querySelectorAll(`${DECISIONS} ${LEAD_OF}`),
+      ].find(
+        (el) => (el.textContent ?? "").replace(/\s+/g, " ").trim() === lead,
+      );
+      const r = box(strong);
+      const hit = r
+        ? document.elementFromPoint(
+            (r.left + r.right) / 2,
+            (r.top + r.bottom) / 2,
+          )
+        : null;
+      return {
+        hash: location.hash,
+        scrollY,
+        width: innerWidth,
+        height: innerHeight,
+        bar: Math.max(
+          0,
+          document.querySelector(BAR)?.getBoundingClientRect().bottom ?? 0,
+        ),
+        lead: r,
+        heading: box(document.querySelector(`${DECISIONS} > h2`)),
+        hit: hit
+          ? `<${hit.tagName.toLowerCase()} class="${hit.getAttribute("class") ?? ""}">`
+          : null,
+        uncovered: Boolean(hit && strong?.contains(hit)),
+      };
+    },
+    { lead, BAR, DECISIONS, LEAD_OF },
+  );
+}
+
+test("J11 it lands in the first window: at 1366 x 625 and 1440 x 900 by mouse and 390 x 664 by tap, on Full, each shown note's href is /work/<slug>#decisions, and once its press has landed the study's lead with the note's words is wholly inside the window, below the sticky bar and uncovered, with the Key decisions heading wholly in view below the bar", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  for (const size of [
+    [1366, 625],
+    [1440, 900],
+    [390, 664],
+  ] as const) {
+    const touch = size[0] < 768;
+    const { context, page } = await fullContext(
+      browser,
+      testInfo.project.use.baseURL,
+      size,
+      { touch },
+    );
+    await page.goto("/");
+    const shown = await shownNotes(page);
+    expect
+      .soft(shown, `J11 ${at(size)}: the notes shown`)
+      .toEqual(notesAt(size).map((n) => n.slug));
+    for (const slug of shown) {
+      const where = `J11 ${slug}'s note at ${at(size)}${touch ? " (tap)" : ""}`;
+      const lead = NOTES.find((n) => n.slug === slug)?.lead ?? "";
+      expect
+        .soft(
+          await page
+            .locator(`main a[data-note="${slug}"]:visible`)
+            .getAttribute("href", { timeout: 10_000 })
+            .catch(() => null),
+          `${where}: its href`,
+        )
+        .toBe(noteHref(slug));
+      const landed = await pressShownNote(page, slug, touch);
+      expect.soft(landed, `${where}: lands on /work/${slug}`).toBe(true);
+      if (landed) {
+        await moveDone(page);
+        await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+        const read = await readLanding(page, lead);
+        testInfo.annotations.push({
+          type: "J11 landing",
+          description: `${where} ${JSON.stringify(read)}`,
+        });
+        expect.soft(read.hash, `${where}: the fragment`).toBe("#decisions");
+        expect
+          .soft(read.lead, `${where}: the lead "${lead}" found`)
+          .not.toBeNull();
+        if (read.lead) {
+          expect
+            .soft(
+              [
+                read.lead.top >= read.bar - 0.5,
+                read.lead.left >= 0,
+                read.lead.right <= read.width + 0.5,
+                read.lead.bottom <= read.height + 0.5,
+              ],
+              `${where}: the lead (top, left, right, bottom ${JSON.stringify(read.lead)}) inside the window below the bar's ${read.bar}`,
+            )
+            .toEqual([true, true, true, true]);
+          expect
+            .soft(
+              read.uncovered,
+              `${where}: nothing over the lead (hit ${read.hit})`,
+            )
+            .toBe(true);
+        }
+        expect
+          .soft(
+            read.heading &&
+              read.heading.top >= read.bar - 0.5 &&
+              read.heading.bottom <= read.height + 0.5,
+            `${where}: Key decisions' heading (${JSON.stringify(read.heading)}) in view below the bar's ${read.bar}`,
+          )
+          .toBe(true);
+      }
+      await page.goto("/");
+    }
+    await context.close();
+  }
+});
+
+test("J12 it plays where Gc's plays and nowhere else: on Full at 1440 x 900 each note's press starts an unskipped view transition on its study that animates the group of the name the hovered note carried, within 400 ms; each key plan title's press there still animates its plate's group and no note's name; at 1366 x 625 (under 48rem tall), 1024 x 768 and 390 x 844 (the study's plate a riser), and at 1440 x 900 under reduced motion, Calm and Off, a note's press is a cut: no transition, a skipped one, or one that animates nothing", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const baseURL = testInfo.project.use.baseURL;
+  {
+    const size = [1440, 900] as const;
+    const { context, page } = await fullContext(browser, baseURL, size);
+    await page.goto("/");
+    const rest = await namesOnHome(page);
+    const plates = Object.fromEntries(
+      (
+        await page.evaluate(
+          (SILHOUETTE) =>
+            [...document.querySelectorAll(SILHOUETTE)].map((svg) => [
+              svg.closest("li")?.getAttribute("data-system") ?? "",
+              getComputedStyle(svg).viewTransitionName,
+            ]),
+          SILHOUETTE,
+        )
+      ).map(([slug, name]) => [slug, name]),
+    );
+    expect
+      .soft(rest.notes.length, "J12 1440 x 900: notes on /")
+      .toBeGreaterThan(0);
+    const shown = await shownNotes(page);
+    const names: Record<string, string> = {};
+    for (const slug of shown) {
+      await page
+        .locator(`main a[data-note="${slug}"]:visible`)
+        .hover({ timeout: 10_000 })
+        .catch(() => null);
+      names[slug] =
+        (await namesOnHome(page)).notes.find((n) => n.slug === slug && n.shown)
+          ?.name ?? "none";
+    }
+    testInfo.annotations.push({
+      type: "J12 names",
+      description: JSON.stringify({ names, plates }),
+    });
+    for (const slug of shown) {
+      const where = `J12 ${slug}'s note at 1440 x 900`;
+      const name = names[slug] ?? "none";
+      expect
+        .soft(name, `${where}: the hovered note's name`)
+        .not.toMatch(UNNAMED);
+      const landed = await pressShownNote(page, slug);
+      expect.soft(landed, `${where}: lands on /work/${slug}`).toBe(true);
+      const landing = landed ? await landingOf(page) : null;
+      testInfo.annotations.push({
+        type: "J12 note",
+        description: `${where} ${JSON.stringify({ ...landing, named: undefined })}`,
+      });
+      expect
+        .soft(
+          [landing?.transition, landing?.ready],
+          `${where}: a view transition, unskipped`,
+        )
+        .toEqual([true, "resolved"]);
+      expect
+        .soft(landing?.animated ?? [], `${where}: the move animates its group`)
+        .toContain(`::view-transition-group(${name})`);
+      expect
+        .soft(landing?.end ?? Number.NaN, `${where}: the move's ms`)
+        .toBeLessThanOrEqual(NOTE_MOVE_MS);
+      await moveDone(page);
+      await page.goto("/");
+    }
+    // A title's press: Gc's move, and no note's name in it.
+    const noteNames = Object.values(names).filter((n) => !UNNAMED.test(n));
+    for (const study of caseStudies) {
+      const where = `J12 ${study.slug}'s title at 1440 x 900`;
+      await page
+        .locator(`[data-key-plan] li[data-system="${study.slug}"] > a`)
+        .click({ timeout: 10_000 })
+        .catch(() => null);
+      const landed = await page
+        .waitForURL((url) => url.pathname === `/work/${study.slug}`, {
+          timeout: 15_000,
+          waitUntil: "load",
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      expect.soft(landed, `${where}: lands on its study`).toBe(true);
+      const landing = landed ? await landingOf(page) : null;
+      testInfo.annotations.push({
+        type: "J12 title",
+        description: `${where} ${JSON.stringify({ ...landing, named: undefined })}`,
+      });
+      expect
+        .soft(landing?.animated ?? [], `${where}: Gc's move, its plate's group`)
+        .toContain(`::view-transition-group(${plates[study.slug]})`);
+      expect
+        .soft(
+          (landing?.animated ?? []).filter((p) =>
+            noteNames.some((n) => p.endsWith(`(${n})`)),
+          ),
+          `${where}: a note's name animated in its move`,
+        )
+        .toEqual([]);
+      await moveDone(page);
+      await page.goto("/");
+    }
+    await context.close();
+  }
+
+  // Where the move doesn't play: a cut, the flagship's note pressed (each window shows it).
+  for (const nowhere of [
+    { size: [1366, 625], label: "under 48rem tall" },
+    { size: [1024, 768], label: "the plate a riser" },
+    { size: [390, 844], label: "a phone, the plate a riser", touch: true },
+    { size: [1440, 900], label: "reduced motion", reduce: true },
+    { size: [1440, 900], label: "Calm", stored: "calm" },
+    { size: [1440, 900], label: "Off", stored: "off" },
+  ] as const) {
+    const size = nowhere.size;
+    const where = `J12 ${FLAGSHIP}'s note at ${at(size)}, ${nowhere.label}`;
+    const { context, page } = await fullContext(browser, baseURL, size, {
+      touch: "touch" in nowhere,
+      reduce: "reduce" in nowhere,
+      stored: "stored" in nowhere ? nowhere.stored : undefined,
+    });
+    await page.goto("/");
+    expect
+      .soft(
+        await page.evaluate(() => ({
+          reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          stored: localStorage.getItem("theseus:motion"),
+        })),
+        `${where}: the mode set`,
+      )
+      .toEqual({
+        reduce: "reduce" in nowhere,
+        stored: "stored" in nowhere ? nowhere.stored : null,
+      });
+    const landed = await pressShownNote(page, FLAGSHIP, "touch" in nowhere);
+    expect.soft(landed, `${where}: lands on /work/${FLAGSHIP}`).toBe(true);
+    const landing = landed ? await landingOf(page) : null;
+    testInfo.annotations.push({
+      type: "J12 cut",
+      description: `${where} ${JSON.stringify({ ...landing, named: undefined })}`,
+    });
+    expect
+      .soft(
+        isCut(landing),
+        `${where}: a cut (${JSON.stringify({ ...landing, named: undefined })})`,
+      )
+      .toBe(true);
+    await context.close();
+  }
+});
+
+test("J13 no cost on /: on Full at 1440 x 900 and 1920 x 1080 nothing on / shifts (raw layout shift 0) from load through hovering each shown note and focusing it by Tab", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  for (const size of [
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    const [width, height] = size;
+    const { context, page } = await fullContext(
+      browser,
+      testInfo.project.use.baseURL,
+      size,
+    );
+    await context.addInitScript(() => {
+      const win = window as Window & { __shifts?: number[] };
+      win.__shifts = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries())
+          win.__shifts?.push(
+            (entry as PerformanceEntry & { value: number }).value,
+          );
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 2000)));
+    const shown = await shownNotes(page);
+    expect
+      .soft(shown.length, `J13 ${at(size)}: notes shown`)
+      .toBeGreaterThan(0);
+    for (const slug of shown) {
+      const note = page.locator(`main a[data-note="${slug}"]:visible`);
+      await note.hover({ timeout: 10_000 }).catch(() => null);
+      await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+      await page.mouse.move(width - 2, height - 2);
+      await note.focus({ timeout: 10_000 }).catch(() => null);
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+    }
+    const shifts = await page.evaluate(
+      () => (window as Window & { __shifts?: number[] }).__shifts ?? [],
+    );
+    testInfo.annotations.push({
+      type: "J13 shifts",
+      description: `${at(size)} ${JSON.stringify(shifts)}`,
+    });
+    expect
+      .soft(
+        shifts.reduce((a, b) => a + b, 0),
+        `J13 ${at(size)}: layout shift on / over load, hover and focus`,
+      )
+      .toBe(0);
+    await context.close();
+  }
+});
