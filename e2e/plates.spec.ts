@@ -539,8 +539,12 @@ const CASE_INLINE_OVER_404 = 600;
 /** G18: what /work may name besides the plate, by selector: what Pixel lists in
  * .crew/sprint/89/decisions.md (nothing yet). The root's own "root" is the browser's default.
  * Sprint 98 (Jc): the lead a note on / lands on carries the note's name at rest, from 1122 px wide
- * and 48rem tall (Pixel's markup); J10 in home-notes.spec.ts holds that it alone, of the leads, does. */
-const WORK_ALSO_NAMED: readonly string[] = ["li.point > strong[data-noted]"];
+ * and 48rem tall (Pixel's markup); J10 in home-notes.spec.ts holds that it alone, of the leads, does.
+ * Its reason, which fades in under it at the move's end (Iris's frames review), is named there too. */
+const WORK_ALSO_NAMED: readonly string[] = [
+  "li.point > strong[data-noted]",
+  "li.point > [data-noted] + .entry-text",
+];
 
 type Reveal = {
   url: string;
