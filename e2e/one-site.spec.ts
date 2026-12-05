@@ -79,8 +79,10 @@ test("the Studio is linked from the first screen and from /crew", async ({
   await expect(live).toHaveAttribute("href", STUDIO_URL);
   for (const width of [1440, 1280]) {
     await page.setViewportSize({ width, height: 900 });
+    // Sprint 96 (Ja, .crew/sprint/96/decisions.md): the title block's row of links, its notes
+    // (J's, above the row) left out.
     const tops = await first
-      .locator("a")
+      .locator("a:not([data-note])")
       .evaluateAll((links) =>
         links.map((link) => Math.round(link.getBoundingClientRect().top)),
       );

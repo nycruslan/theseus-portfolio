@@ -437,12 +437,14 @@ const STILL: Record<string, Record<string, number[]>> = {
     revisions: [0, 1049.08, 390, 581.86],
     work: [0, 1630.94, 390, 1500.27],
     "case studies h2's words": [16, 3144.2, 201, 63],
-    "header link Case studies": [16, 267.25, 84, 44],
-    "header link Ask AI": [118, 267.25, 39, 44],
+    // Sprint 96 (Ja): the notes stand above the contact links on a phone, so the links are re-read
+    // by this G4 on forge/96 at 0d7c4e1; main's top was 267.25.
+    "header link Case studies": [16, 416.25, 84, 44],
+    "header link Ask AI": [118, 416.25, 39, 44],
     "header link Live Studio": [0, 0, 0, 0],
-    "header link Email": [175, 267.25, 36, 44],
-    "header link LinkedIn": [229, 267.25, 54, 44],
-    "header link GitHub": [301, 267.25, 47, 44],
+    "header link Email": [175, 416.25, 36, 44],
+    "header link LinkedIn": [229, 416.25, 54, 44],
+    "header link GitHub": [301, 416.25, 47, 44],
   },
 };
 
@@ -483,7 +485,10 @@ function readStill(page: Page) {
       work: box(document.querySelector('section[aria-labelledby="work"]')),
       "case studies h2's words": words(document.querySelector("#case-studies")),
     };
-    for (const link of document.querySelectorAll("main > header a"))
+    // Sprint 96 (Ja): the title block's own links; its notes are J's (e2e/home-notes.spec.ts).
+    for (const link of document.querySelectorAll(
+      "main > header a:not([data-note])",
+    ))
       out[`header link ${link.textContent?.trim()}`] = box(link);
     return out;
   });
