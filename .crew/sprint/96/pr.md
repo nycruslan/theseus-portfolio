@@ -60,6 +60,12 @@ Screenshots stay outside git. Forge's frames are at `.crew/screenshots/96/` in h
 - **Nit, taken:** FIRST_ROWS' and phoneWindow's comments now say his notes hold that place on phones (Probe).
 - `pnpm verify` passes on 769d73b.
 
+### Lens, fix round 2
+- **Important, fixed:** a press on a note paired the key plan's silhouette with the case study's plate, so on windows at least 768 tall the drawing flew off the top toward `#decisions`. A note press is now a cut, as a Case studies row is: hovering or focusing a `[data-note]` clears the silhouettes' names (Forge, `app/globals.css`).
+- **New check G17b** (`e2e/plates.spec.ts`, Probe): it presses every shown note at 1440 × 900 and 1920 × 1080 and checks for no plate group, while the flagship title's press still moves. It was red 10 of 10 on 6ad7f40 and passes with the fix.
+- **Nit, taken:** ANSWERS' comment gives the retaken sweep's freeboards.
+- `pnpm verify` passes on a8e864e.
+
 ### Left open
 - Iris's cheap change: give the row note's label the Leads label's width (40 → 45 px). It rides with Jb, re-reading 1366 × 595's 1.7 px margin.
 - 1280 × 680's two lost weeks: Jb could try the flagship's note alone in the rows from 1280 to 1365 wide under 720 tall.
