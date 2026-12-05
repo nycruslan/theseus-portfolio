@@ -54,6 +54,12 @@ Screenshots stay outside git. Forge's frames are at `.crew/screenshots/96/` in h
 
 **Not verified:** real phones and GPUs, Firefox and Safari, the Vercel preview (this session can't reach it), and the thresholds at a larger default font (they're in rem but weren't swept).
 
+### Lens, fix round 1
+- **Important, fixed:** P3's sentence on /trials promised the first system on a phone's first screen, which the notes made false at 390 × 844. It now reads "…his name, role, summary and contact links fit the first screen with every one of his systems on a laptop and his own decisions on a phone, none as large as his name." The wording is Atlas's call. It's in `lib/trials.ts` (Forge) and T5's pinned copy (Probe).
+- **Nit, taken:** the rules that hide notes below 1024 are now `screen` only, so paper keeps all five (Forge).
+- **Nit, taken:** FIRST_ROWS' and phoneWindow's comments now say his notes hold that place on phones (Probe).
+- `pnpm verify` passes on 769d73b.
+
 ### Left open
 - Iris's cheap change: give the row note's label the Leads label's width (40 → 45 px). It rides with Jb, re-reading 1366 × 595's 1.7 px margin.
 - 1280 × 680's two lost weeks: Jb could try the flagship's note alone in the rows from 1280 to 1365 wide under 720 tall.
