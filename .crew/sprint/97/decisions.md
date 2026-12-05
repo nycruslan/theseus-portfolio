@@ -101,16 +101,27 @@ on copies of the build pointed at e2e/fixtures/crew's three feeds.
    - **The reads:** each lead is in /read's HTML twice (the HTML and its RSC copy). With the notes
      after the row, axe (wcag2a to wcag22aa and best-practice) is clean at 1440 × 900 and
      390 × 664 in both schemes. Nothing scrolls sideways at 320, 360 or 375.
-7. **Ride-alongs, all three in:**
+7. **Ride-alongs: two in, and Iris's row label out:**
    - **The short names on phones:** on /'s sheet below 1024 they're visually hidden (absolute,
      1 px, `clip-path: inset(50%)`), not `display: none`. At 390 × 664 each `[data-notes] li`'s
      ariaSnapshot holds its short name.
    - **KeyPlan's doc comment** now says a row's note links to the study's `#decisions`.
-   - **Iris's row label:** `.key-note > span { min-width: 2.54em }`, which is 33.02 px against
-     "Leads"' 33.00. At all 11 pinned windows where the rows hold the notes, a note's words now
-     start at the Leads text's x (1366: x 710, not 705). No note wraps anew, `[data-plan]` is
-     unchanged at every one (1366 × 595: 223.4), and the contact links don't move. J6's spacing is
-     vertical (8 px between a note and the next system's link) and unchanged.
+   - **Iris's row label is out again, a follow-up.**
+     - **What I built:** `.key-note > span { min-width: 2.54em }`, 33.02 px against "Leads"'
+       33.00. It held the contract's condition. At all 11 pinned windows where the rows hold the
+       notes, a note's words started at the Leads text's x (1366: x 710, not 705), and
+       `[data-plan]` and the contact links didn't move.
+     - **Why it came out:** off the pinned windows, the 5 px it took from a note's column wrapped a
+       note anew. Scanning 1280 to 1920 wide by 2 px at 520 tall (`rowlabel-sweep.mjs`, scratch),
+       the notes' lines went from 21112 to 21122 at 1284 to 1292, and from 21111 to 21112 at
+       1310 to 1318.
+     - **What that cost:** the sky grows a 16.25 px line there. T16 (trials-chart.spec) then
+       measured 1312 × 520 at −17.75 against the sweep's −1.5, and 1312 × 525 at −12.75 against
+       3.5. That turns a float into a sink on /trials.
+     - **The rule it broke:** Iris's own condition in `.crew/sprint/96/review-iris.md` 1 is "If any
+       note wraps anew, leave the change out", so I left it out rather than retake the sweep.
+     - **For a later sprint:** match the widths only where no note wraps, or retake the sweep with
+       it.
 8. **The heights.**
    - **Unchanged:** at every pinned window from 768 up, sky, band and foot equal W11's HEIGHTS,
      W16's floor at 1024 × 768 (241.3) and the wake's switch at 1366 × 595 (223.4) among them.

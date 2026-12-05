@@ -2134,13 +2134,6 @@ main:has(> [data-model]) {
   line-height: 1.25;
 }
 
-/* "Note" as wide as "Leads" over it (33 px in the face at 600), so a note's words start where the
-   Leads row's do (Iris, .crew/sprint/96/review-iris.md, 1). No note wraps anew at any window where
-   the rows hold them, so [data-plan] keeps its height (.crew/sprint/97/decisions.md). */
-.key-note > span {
-  min-width: 2.54em;
-}
-
 /* The key plan and the record after the drawing, below 1024; from 1024 the key plan's place is
    "The key plan"'s. */
 @media (width < 64rem) {
