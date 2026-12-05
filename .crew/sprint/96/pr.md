@@ -46,7 +46,7 @@ Elsewhere:
 | Probe's bare run (contract mutant on 691a563) | 496 tests, 28 red, each listed with its fate in `decisions.md` |
 | Full suite, f870ad9 with Probe's `e2e/` (Probe, 3 workers) | 503 of 504. T11's drag (trials hydration under load) failed once and passed alone. |
 | Forge's targeted specs on the final CSS | W9 passes. T38a/b, T39a/b, T7 and T9 pass with the new NAMED. |
-| `pnpm verify` on the integrated head | _see below_ |
+| `pnpm verify` on the integrated head (9956534, Atlas) | Pass |
 | Iris, J9 (the stop rule) | **Ship.** 1440 × 900 8.9 v 8.7, 1024 × 768 8.75 v 8.4, 390 × 664 8.3 v 8.2: better. 1366 × 625 8.9 v 8.9: not worse. axe clean at five windows, light and dark. |
 | Budgets | Script +0 B. Markup 1,534 B. Band −5.6 px at 1440 × 900, 0 at 1366 × 625. CLS 0. The LCP element is unchanged. Links don't move from 1024 up. |
 
