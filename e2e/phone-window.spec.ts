@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
 import { PENCIL } from "../lib/hull-layouts";
@@ -12,6 +13,7 @@ import {
 import {
   type Box,
   firstScreen,
+  HEIGHTS,
   insideViewport,
   PINNED,
   textSizes,
@@ -59,6 +61,7 @@ import {
   strokesOf,
   WAKE,
   WAKE_BYTES,
+  WAKE_GZIP,
   WIDE_WINDOWS,
   wakeGeometry,
   wakeHooks,
@@ -117,8 +120,11 @@ const REPORTED_ONLY = new Set<string>();
  */
 const phoneWakeAt = (w: number, h: number) =>
   w >= 360 && w < 768 && h < 220 + 29 * 16 && w >= 140 + 13.69 * 16;
-/** U13: the phone's one caption, by its lines. */
-const PHONE_CAPTION = ["A crest a week,", "a stroke a merge."];
+/**
+ * U13: the phone's one caption, by its lines. Since Jb (K4, .crew/sprint/97/contract.md, call 3) it
+ * names whose merges the wake draws.
+ */
+const PHONE_CAPTION = ["His AI crew's merges,", "a stroke each."];
 
 /**
  * U13's reads of the strip and its row: the shown narrow drawing's right edge (its planks' and
@@ -739,7 +745,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). U13, the wake's phone version: it draws only where 360 <= W < 768, H < 220 px + 29rem and W >= 140 px + 13.69rem (Atlas's amendment E), so at 390 x 664, 393 x 659, 375 x 548 and 360 x 560 and not at 320 x 568, 390 x 844, 412 x 780 or 430 x 746 (no shown [data-wake-r] or wake lettering there); where it draws, the shown drawing is the 96 floor with no dates or counts, one caption reading A crest a week, / a stroke a merge. in two lines, 4 px clear of every mark and of the controls row's targets, strokes 2 px apart and from each crest, crests 16 px apart, the strip's right edge on the 16 px text edge (2 px in at most), its stations 6 px (± 1) under the controls row, and no Profile caption", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). U13, the wake's phone version: it draws only where 360 <= W < 768, H < 220 px + 29rem and W >= 140 px + 13.69rem (Atlas's amendment E), so at 390 x 664, 393 x 659, 375 x 548 and 360 x 560 and not at 320 x 568, 390 x 844, 412 x 780 or 430 x 746 (no shown [data-wake-r] or wake lettering there); where it draws, the shown drawing is the 96 floor with no dates or counts, one caption reading His AI crew's merges, / a stroke each. in two lines (K4, since sprint 97), 4 px clear of every mark and of the controls row's targets, strokes 2 px apart and from each crest, crests 16 px apart, the strip's right edge on the 16 px text edge (2 px in at most), its stations 6 px (± 1) under the controls row, and no Profile caption", async ({
   page,
   browser,
 }) => {
@@ -1817,7 +1823,7 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). U15, the wake inert, still and cheap: at 1440 x 900 and 390 x 664, in Full, Calm and Off, no element in [data-wake] takes focus or is a link, button or tabindex, none paints copper (light and dark), nothing in it animates, its outerHTML is at most 32,768 B, and the model's canvas changes none of the wake's ink; in forced colours its ink marks paint CanvasText and its pencil marks GrayText with every dash kept; with scripts off its HTML and shown drawing are the scripts-on page's; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). U15, the wake inert, still and cheap: at 1440 x 900 and 390 x 664, in Full, Calm and Off, no element in [data-wake] takes focus or is a link, button or tabindex, none paints copper (light and dark), nothing in it animates, its outerHTML is at most 8,192 B in gzip at Node's default level and 49,152 B raw (K6, since sprint 97), and the model's canvas changes none of the wake's ink; in forced colours its ink marks paint CanvasText and its pencil marks GrayText with every dash kept; with scripts off its HTML and shown drawing are the scripts-on page's; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -1916,9 +1922,17 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
         if (scheme === "light")
           served.set(k, { html: await wakeHtml(page), shown: hooks.shown });
         expect.soft(hooks.count, `[data-wake] elements ${where}`).toBe(1);
+        // K6 (.crew/sprint/97/contract.md, call 4): weighed as it's served, gzip at Node's default
+        // level, with the raw bytes a backstop on the DOM.
         expect
           .soft(hooks.bytes, `[data-wake]'s outerHTML in bytes ${where}`)
           .toBeLessThanOrEqual(WAKE_BYTES);
+        expect
+          .soft(
+            gzipSync(await wakeHtml(page)).length,
+            `[data-wake]'s outerHTML in gzip bytes ${where}`,
+          )
+          .toBeLessThanOrEqual(WAKE_GZIP);
         for (const mode of MODES) {
           const how = `${where}, ${mode}`;
           if (mode !== "Full") await pressMode(run, mode);
@@ -2076,42 +2090,6 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
 const WAKE_STILL = [
   [1440, 900],
   [390, 664],
-] as const;
-
-/**
- * U15's heights, recorded on the sprint's base (ffb230b, the default server, WebGL refused, the
- * foot's lead line set to one word so a merge's goal moves nothing): each pinned window's sky
- * (main > header), band ([data-plan]) and foot ([data-foot-record]) heights, px. Sprint 96 (Ja,
- * .crew/sprint/96/decisions.md, Probe's bare run): the notes under the lead and on phones grow the
- * sky, and from 1024 to 1279 and at 1440 x 900 and 1366 x 595 take from the band, so those rows
- * are re-read by this W11 on forge/96 at 0d7c4e1; every other row is main's.
- */
-const HEIGHTS = [
-  [1920, 1080, 315.4, 618.6, 58],
-  [1920, 950, 315.4, 488.6, 58],
-  [1536, 715, 264.9, 310.9, 51.2],
-  [1512, 865, 306, 414.3, 56.7],
-  [1470, 840, 299.2, 397.1, 55.8],
-  [1440, 900, 445.1, 309, 57.9],
-  [1440, 790, 285.5, 362.6, 53.9],
-  [1440, 700, 260.8, 300.6, 50.7],
-  [1366, 625, 239.3, 249.7, 48],
-  [1366, 595, 235.6, 223.4, 48],
-  [1280, 800, 286.3, 371.4, 54.3],
-  [1280, 680, 273.7, 268.4, 49.9],
-  [1180, 740, 315.3, 282.8, 53.9],
-  [1024, 768, 385.2, 241.3, 53.5],
-  [1024, 640, 240.5, 258, 53.5],
-  [792, 575, 266.9, 267.8, 39],
-  [768, 1024, 395.3, 259.6, 39],
-  [430, 746, 402.4, 206.9, 39],
-  [412, 780, 402.4, 248.6, 39],
-  [393, 659, 421.3, 145.9, 39],
-  [390, 844, 421.3, 240, 39],
-  [390, 664, 421.3, 145.9, 39],
-  [375, 548, 295.4, 145.9, 39],
-  [360, 560, 295.4, 145.9, 58.5],
-  [320, 568, 411, 145.9, 58.5],
 ] as const;
 
 /** [data-wake]'s outerHTML, or "" without one. */

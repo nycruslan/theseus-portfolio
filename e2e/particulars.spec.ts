@@ -827,7 +827,7 @@ async function p3(page: Page, states: State[]) {
         // Sprint 92 (Ua, .crew/sprint/91/first-contract.md, U2): the five revision rows left the
         // first screen with the table, so at 1440 the foot's record holds their place.
         const withFoot = width === 1440;
-        const foot = await footRecord(page, countLine(MERGED.length));
+        const foot = await footRecord(page, countLine(MERGED));
         if (withFoot)
           expect.soft(foot.records, `${FOOT_RECORD}s ${where}`).toBe(1);
         expect

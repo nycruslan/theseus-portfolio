@@ -199,7 +199,7 @@ test("B1.1 the first screen says who and what (U1, the name comes first): the na
       b.top >= -0.5 &&
       b.right <= found.viewport.width + 0.5 &&
       b.bottom <= found.viewport.height + 0.5;
-    const foot = await footRecord(page, countLine(N));
+    const foot = await footRecord(page, countLine(MERGED));
     const checked = withFoot
       ? [...found.items, { what: FOOT_RECORD, box: foot.box }]
       : found.items;
