@@ -239,22 +239,22 @@ async function phoneWindow(page: Page, particulars: boolean) {
     const plan = document.querySelector(block);
     const first = plan?.querySelector("li[data-system]");
     const callouts = [...(first?.querySelectorAll("[data-callout]") ?? [])];
+    // Sprint 96 (Ja, .crew/sprint/96/decisions.md, Probe's bare run): his notes stand above the
+    // contact links and take item 2's place in the first window (Iris's trade, "the one system that
+    // was in view goes"); the key plan's rows follow the strip, still read for the record below.
+    const notes = document.querySelector("main > header [data-notes]");
     return [
-      {
-        what: `${block} [data-leads]`,
-        box: edges(plan?.querySelector("[data-leads]")),
-      },
+      { what: "his notes (main > header [data-notes])", box: edges(notes) },
       { what: `${block}'s first li[data-system]`, box: edges(first) },
-      { what: "its title link", box: edges(first?.querySelector("a[href]")) },
       ...(callouts.length === 2
-        ? callouts.map((c) => ({
-            what: `its callout ${c.getAttribute("data-callout")}`,
-            box: edges(c),
-          }))
+        ? []
         : [{ what: `its two callouts (${callouts.length} found)`, box: null }]),
     ];
   }, KEY_PLAN);
-  const items = [...found.items, ...(particulars ? rows : [])];
+  const items = [
+    ...found.items,
+    ...(particulars ? rows.filter((_, i) => i !== 1) : []),
+  ];
   const dl = rows[1]?.box ?? null;
   const sizes = await textSizes(page);
   return {
@@ -330,7 +330,7 @@ function dotAndChip(page: Page) {
 type State = { base: string; where: string };
 
 const W8 =
-  "W8 the phone window holds the facts (U3, the contact links in every pinned first window): at 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 390 x 844 and 320 x 568, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the viewport less 8 px, the key plan's Leads row and first system row (its title and both callouts) too at the first four and 390 x 844, at 320 x 568 Email, LinkedIn and GitHub on one row, and the h1 is the largest text; on the default server the three contact links wholly inside the viewport at every pinned window from 1920 x 1080 to 320 x 568";
+  "W8 the phone window holds the facts (U3, the contact links in every pinned first window): at 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 390 x 844 and 320 x 568, light and dark, on the default server and the live, open and resting fixtures, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the viewport less 8 px, his notes ([data-notes], since sprint 96 where the key plan's Leads row and first system row stood) too at the first four and 390 x 844, at 320 x 568 Email, LinkedIn and GitHub on one row, and the h1 is the largest text; on the default server the three contact links wholly inside the viewport at every pinned window from 1920 x 1080 to 320 x 568";
 
 /** W8's read on each of `states`, at every phone window, light and dark. */
 async function w8(page: Page, states: State[]) {
@@ -2079,7 +2079,10 @@ const WAKE_STILL = [
 /**
  * U15's heights, recorded on the sprint's base (ffb230b, the default server, WebGL refused, the
  * foot's lead line set to one word so a merge's goal moves nothing): each pinned window's sky
- * (main > header), band ([data-plan]) and foot ([data-foot-record]) heights, px.
+ * (main > header), band ([data-plan]) and foot ([data-foot-record]) heights, px. Sprint 96 (Ja,
+ * .crew/sprint/96/decisions.md, Probe's bare run): the notes under the lead and on phones grow the
+ * sky, and from 1024 to 1279 and at 1440 x 900 and 1366 x 595 take from the band, so those rows
+ * are re-read by this W11 on forge/96 at 0d7c4e1; every other row is main's.
  */
 const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -2087,26 +2090,26 @@ const HEIGHTS = [
   [1536, 715, 264.9, 310.9, 51.2],
   [1512, 865, 306, 414.3, 56.7],
   [1470, 840, 299.2, 397.1, 55.8],
-  [1440, 900, 439.5, 314.5, 57.9],
+  [1440, 900, 445.1, 309, 57.9],
   [1440, 790, 285.5, 362.6, 53.9],
   [1440, 700, 260.8, 300.6, 50.7],
   [1366, 625, 239.3, 249.7, 48],
-  [1366, 595, 235, 224, 48],
+  [1366, 595, 235.6, 223.4, 48],
   [1280, 800, 286.3, 371.4, 54.3],
-  [1280, 680, 253.7, 288.3, 49.9],
+  [1280, 680, 273.7, 268.4, 49.9],
   [1180, 740, 315.3, 282.8, 53.9],
-  [1024, 768, 318.1, 308.4, 53.5],
+  [1024, 768, 385.2, 241.3, 53.5],
   [1024, 640, 240.5, 258, 53.5],
   [792, 575, 266.9, 267.8, 39],
-  [768, 1024, 265.3, 259.6, 39],
-  [430, 746, 272.4, 206.9, 39],
-  [412, 780, 272.4, 248.6, 39],
-  [393, 659, 272.3, 145.9, 39],
-  [390, 844, 272.3, 240, 39],
-  [390, 664, 272.3, 145.9, 39],
+  [768, 1024, 395.3, 259.6, 39],
+  [430, 746, 402.4, 206.9, 39],
+  [412, 780, 402.4, 248.6, 39],
+  [393, 659, 421.3, 145.9, 39],
+  [390, 844, 421.3, 240, 39],
+  [390, 664, 421.3, 145.9, 39],
   [375, 548, 295.4, 145.9, 39],
   [360, 560, 295.4, 145.9, 58.5],
-  [320, 568, 358, 145.9, 58.5],
+  [320, 568, 411, 145.9, 58.5],
 ] as const;
 
 /** [data-wake]'s outerHTML, or "" without one. */

@@ -44,17 +44,23 @@ export function gridWindows(): Win[] {
  * as Ua's close calls, three, since four can't read whole at 320 x 568 with a 28 px font; they were
  * 456 x 465, 792 x 575, 1160 x 635 and 1366 x 595. The first and third pages now redirect to their
  * grid windows; 792 x 575 and 1366 x 595 are pinned windows again (W8, sprint 92's fix round 1).
+ * Sprint 96 (Ja, .crew/sprint/96/decisions.md, Forge's fix round 1): with his calls in the key
+ * plan's rows the band's floor meets every window from 1400 wide at 521 to 522 tall, so the two wide
+ * close calls keep their widths and move up to it, 1544 x 522 floating by 0.6 and 1900 x 521
+ * sinking by 0.4; they were 1544 x 510 and 1900 x 509.
  */
 export const NAMED: readonly Win[] = [
   [1088, 524],
-  [1544, 510],
-  [1900, 509],
+  [1544, 522],
+  [1900, 521],
 ];
 
-/** The names retired in sprint 92 and pinned by no check: each address still lands (T1). */
+/** The names retired in sprints 92 and 96 and pinned by no check: each address still lands (T1). */
 export const RETIRED_NAMED: readonly Win[] = [
   [456, 465],
   [1160, 635],
+  [1544, 510],
+  [1900, 509],
 ];
 
 /** The grid's four corners. */
