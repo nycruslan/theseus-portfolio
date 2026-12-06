@@ -160,3 +160,14 @@ key shows at most three week rows. A run of empty weeks folds into one "… · n
 past three rows the newest two stay and every older week folds into "Before <d Mon> · A of M", so the
 counts still sum as E3's truth clause wants. B2.3 now reads the rows' foot against the band's on a
 fourth-week fixture. The words are provisional; Iris may revise them in Eb.
+
+## 16. Lens ships; two nits ride with Eb
+
+Lens's fourth review on 5aad60b: `ship`. Two nits ride with Eb, which retunes this code:
+- The retaken sweep turns 320 × 460 (a first-generation iPhone SE in Safari with both toolbars) from
+  afloat to sunk by 0.6 px: the crew line's 24 px pushes the contact links just under that window's
+  foot. Every pinned window holds, and laptop windows 460 tall sank on main already. Accepted for
+  Ea, so the contract's "no contact link leaves a first window" holds at every window it pins but
+  not at 320 × 460. Eb can take a pixel back under 331 px wide and retake the sweep.
+- Comments in app/globals.css (:661) and lib/model/ghost.ts (:762, :1126, :1189) still describe
+  the "left of its stern end" lead that M2 and decision 14 removed.

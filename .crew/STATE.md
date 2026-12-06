@@ -150,6 +150,9 @@ makes stale.
     loaded runner (CI and two suites together both did). Read ratio-dependent things at rest, and
     give a test page's WebGL context `preserveDrawingBuffer` before screenshotting it (sprint 26).
 - **Building.**
+  - Run the whole suite on the integrated head before the label when more than one builder's work
+    merged: slices each builder ran can all pass while their sum fails (sprint 101: 18 red in CI on
+    the first integrated head, `.crew/sprint/101/decisions.md` 8 to 11).
   - A builder who measures in the browser catches what a direction misses.
   - A fix for a pattern goes into the brief for every instance of the pattern, not only the one the
     finding named.

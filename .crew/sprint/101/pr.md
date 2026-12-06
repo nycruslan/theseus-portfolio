@@ -26,6 +26,15 @@ the running build twice (E9, the stop rule).
 - **Budgets:** the 3D chunk 170,149 B gzip -9 (cap 250,000); at most 4 draws a frame; axe clean at
   the four pinned windows, light and dark; phone LCP 1.2 to 1.4 s, CLS 0 (Iris's first read).
 
+- **Lens:** `ship` on 5aad60b after three reviews with `changes` (four Important findings, all
+  fixed: switching numbers in print and forced colours, the hull fade after a resize, the phone's
+  numbers on a neighbour's face, and the key's unbounded rows). The last two became decisions 14
+  (Iris's dotted phone leader) and 15 (the key holds three rows, a contract change to E3).
+- **CI:** every required check but `gate`'s own green on 5aad60b; the whole suite ran 531 of 533 on
+  Probe's machine before the last round, and CI's four shards passed on the head.
+- **Known gaps (decision 16):** 320 × 460 now sinks by 0.6 px on /trials; real paper prints without
+  the key (decision 13). Both go to Eb.
+
 ### Checks retired or rewritten (for Lens)
 
 As the contract lists, each because the wake and the half-breadth plan leave `/` (E4):
@@ -43,6 +52,10 @@ Rewritten to a new target, same assertions:
 - W7 sets aside the numbers and keel words that ride the 3D in Full; B4.3 allows the key's copper
   "Drawing now" row (E3); B3.15 compares the restore with the rest state before the loss; B3.7 reads
   the pixel it approves (decision 11).
+- E3's rows fold to three (decision 15); B2.3 reads the rows' foot against the band's on a
+  fourth-week site. T37 walks the Log in slices of 40 so its time no longer grows past its cap.
+- New: E1's phone place with every seat as the newest, with and without a pencil (decision 14); B3.14
+  reads switching numbers in print and forced colours after Full (decision 13).
 
 ### Screenshots
 

@@ -1,0 +1,44 @@
+{
+  "sprint": 101,
+  "pr": 181,
+  "goal": "The ship fills the band, every plank lettered with the sprint that laid it",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the Theseus fills the band with every plank lettered, its key and keel, the wake gone; Iris and Lens passed it after four fix rounds",
+  "fixRounds": 4,
+  "minutes": 720,
+  "agents": [
+    { "role": "engineer", "model": "opus", "tokens": 732317, "minutes": 170 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 1038695, "minutes": 210 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 471044, "minutes": 230 },
+    { "role": "design-director", "model": "opus", "tokens": 313941, "minutes": 40 }
+  ],
+  "lens": { "runs": 5, "tokens": 64921078, "important": 4, "actedOn": 4, "nits": 12 },
+  "wentWrong": [
+    {
+      "what": "The first finished build went up with 18 checks failing, because nobody had run the whole suite on it",
+      "evidence": "CI on 9848472: 18 failed across four shards; the integrating run had run only slices"
+    },
+    {
+      "what": "The phone lettered most planks on a neighbour's face, and only a reviewer reading the code found it",
+      "evidence": "Lens on e8ab531: 15 of 22 seats fell back to 'left of its stern end'; decision 14"
+    },
+    {
+      "what": "The ship's key had no limit on its rows and would have spilled past the drawing within a day",
+      "evidence": "Lens on db367b9; B2.3's fourth-week site ran 'Drawing now' 6.7 px past the band at 1024 x 768; decision 15"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "The builders' stop hook (.crew/verify-stop.mjs) skips `pnpm verify`'s build while a Playwright server in the same worktree is serving .next",
+      "moves": "Runs voided by a mid-run rebuild: at least three in sprint 101 (Forge 09:40, Pixel 16:53, Probe's shared log)"
+    }
+  ],
+  "followUps": [
+    { "who": "Iris", "what": "Eb: real paper (Letter, A4) prints without the caption, key or keel's words; give the key a place in the one-column print (decision 13)" },
+    { "who": "Iris", "what": "Eb: the folded key rows' words are provisional (decision 15)" },
+    { "who": "Pixel", "what": "Eb: leaders 4 px from numbers and station lines at every width (2.7 px at 768 x 1024 and 792 x 575), the stern's density at 1024, '100 86' on one baseline at 1440, the mid-strake air at 1024, the dark hull's luminance, and seat 1.0's dot in Full (decisions 7, 12, 14)" },
+    { "who": "Forge", "what": "Eb: take a pixel back under 331 px wide so 320 x 460 stays afloat, retake the sweep; and the stale 'stern end' comments in globals.css and ghost.ts (decision 16)" },
+    { "who": "Probe", "what": "T16 to T18's first click at 1440 x 900 is flaky under load (a replaceState race at hydration, unproven); T29 lost its headings once under load" }
+  ]
+}
