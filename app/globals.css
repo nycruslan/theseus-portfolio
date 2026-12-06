@@ -638,11 +638,13 @@ nav > [data-motion] {
   font-size: var(--step-sm);
 }
 
-/* A number in its plank centres its figures' ink, not its line box, on the anchor: the face sets
-   the 9 px figures 0.5 px above the middle of a 13 px line in the headless shell (1.5 px under its
-   top, 2.5 over its foot), and at 1024 x 768 a lift holds them with 3.0 px of air either side. */
+/* A number in its plank centres its figures' ink, not its line box, on the anchor: Chromium lays
+   the 13 px line's baseline a whole 10 px under its top (the face's metrics put it at 10.5, and the
+   ascent is rounded), so the 9 px figures stand 1 px under its top and 3 over its foot, 1 px above
+   its middle. At 1024 x 768 a lift then holds them with 3.0 px of air either side, as painted
+   (.crew/sprint/101/atlas-decisions.md, 5; half a pixel less put 2.48 over them). */
 :where(.sheet > [data-plan]) > .plan-view > .plan-middle {
-  translate: -50% calc(-50% + 0.5px);
+  translate: -50% calc(-50% + 1px);
 }
 
 .sheet > [data-plan] {
@@ -704,6 +706,12 @@ nav > [data-motion] {
   opacity: var(--led, 0);
 }
 
+/* A sinking number's leader under the figures shows only where it has sunk ("The sheet on a phone
+   window"). */
+.plan-narrow .ln-leader.lead-under {
+  opacity: 0;
+}
+
 .sheet
   > [data-plan]:not(
     :has(
@@ -717,7 +725,7 @@ nav > [data-motion] {
   > .plan-wide
   > [class*="plan-out-"] {
   translate: calc(var(--led, 0) * var(--dx) - 50%)
-    calc(var(--led, 0) * (50% + 0.5px + var(--dy)) - 50% + 0.5px);
+    calc(var(--led, 0) * (50% + var(--dy)) - 50% + 1px);
 
   &:not(.plan-pencil) {
     padding-inline: 2px;
@@ -3095,6 +3103,44 @@ main:has(> [data-model]) {
 @media screen and (width < 20.6875rem) {
   main {
     --narrow-drop: calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap));
+  }
+}
+
+/* Under 360 px the strip is narrower than LEAST.phone (lib/lines-plan.ts), and a number set between
+   the hull and the base line from 360 px may lose its room: at 320 x 568 4.0's would keep 2.0 px
+   over the rule, short of Iris's 3 (.crew/sprint/101/atlas-decisions.md, 6). Such a number
+   (plan-sink) drops by its --sink, in % of the strip's width, to where plan-deep hangs, under the
+   station figures' line, swaps its leader for the longer one, and the strip makes plan-deep's room
+   at its foot. The band is as wide as the window here, so the window's width is the strip's, and
+   --sink is in vw: --narrow-w carries a 100% that a translate would read as the span's own size.
+   The move is a translate, and holds only until the model lofts, as the tiers' does ("The
+   lettering's tiers"): the 3D rides each number from its own place. */
+@media screen and (width < 360px) {
+  main:has(> [data-plan] > .plan-narrow > .plan-sink:not(.plan-quiet)) {
+    --narrow-trim: calc(26px - var(--narrow-w) * 0.304384);
+  }
+
+  main
+    > [data-plan]:not(
+      :has(
+        + [data-model]:is(
+            [data-state="lofting"],
+            [data-state="settled"],
+            [data-state="still"]
+          )
+      )
+    )
+    > .plan-narrow
+    > .plan-sink {
+    translate: -50% calc(1px + var(--sink) * 1vw);
+  }
+
+  main > [data-plan] > .plan-narrow .ln-leader.lead-over {
+    opacity: 0;
+  }
+
+  main > [data-plan] > .plan-narrow .ln-leader.lead-under {
+    opacity: 1;
   }
 }
 
