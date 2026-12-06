@@ -941,7 +941,8 @@ function paintedBox(
 /**
  * The leader over a number, if ink runs straight up from its box to the hull the canvas draws: up the
  * box's centre column, within a px each side, every row from just above the box differs by more than
- * 24 levels of luminance from the page 8 px to its left, until the canvas covers 0.5 or more, with
+ * 24 levels of luminance from the page 8 px to its left, until the canvas covers 0.5 or more across
+ * 4 px of the 7 around the column (the hull, not the leader's own canvas ink), with
  * the first 6 rows (the number's own air) and single-row gaps (anti-aliasing) allowed; 300 px at most.
  * Its length is from its lowest ink to the hull, and `hull` the row where the hull starts above it.
  */
@@ -963,7 +964,16 @@ function leaderUp(
   let gap = 0;
   for (let y = Math.floor(box.top) - 1, k = 0; y >= 0 && k < 300; y--, k++) {
     const xs = [cx - 1, cx, cx + 1].filter((x) => x >= 0 && x < shot.width);
-    if (xs.some((x) => (alpha[y * shot.width + x] ?? 0) >= 0.5))
+    // The hull is a row the canvas covers 4 px wide or more around the column: the 3D's own
+    // leader is canvas too, 0.75 px of graphite, so a run 1 or 2 px wide is the leader's ink
+    // (Pixel's read of a DPR-2 dump at 390 x 664, sprint 101).
+    const covered = [-3, -2, -1, 0, 1, 2, 3].filter((d) => {
+      const x = cx + d;
+      return (
+        x >= 0 && x < shot.width && (alpha[y * shot.width + x] ?? 0) >= 0.5
+      );
+    }).length;
+    if (covered >= 4)
       return { length: started === null ? 0 : started - y, hull: y };
     const ground = lum(Math.max(0, cx - 8), y);
     const ink = xs.some((x) => Math.abs(lum(x, y) - ground) > 24);
