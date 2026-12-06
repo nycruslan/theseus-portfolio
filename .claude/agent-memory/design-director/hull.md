@@ -28,3 +28,9 @@ the sprint that set each.
 - Solve a translucent material per sRGB channel so frame 1 equals the 2D fill; stacked layers lighten on a dark ground, so the night gain falls as layers add (sprint 33; `hull.md`).
 - A settled close view needs its 2D drawn at the same framing (a detail Layout), not a zoom of the whole drawing: otherwise Calm and the reduce fade cut from the whole ship to a close-up, and Off is a different picture with unreadable marks at 390 (sprint 36).
 - On the settled hull a plank's state needs a mark that holds its size in px (the copper dot, a label), since stern planks under the bilge foreshorten to slivers where a hatch reads as tone (sprint 34; `hull.md`).
+
+## Lettering the turned hull at hero scale (sprint 101, Ea; my review of the fix round)
+
+- A label that rides a 3D point clamps to its frame: the keel's words, translated with the settled hull's lowest point (+45 px at 1440), crossed `[data-plan]`'s foot rule by 2 to 11.7 px at six laptop windows (1280 × 680 to 1536 × 715). Keep the L's top on the point and shorten its drop instead (never under 8 px), so the words end 6 px over the rule: prototyped, the leader is 11.6 px at 1440 × 900 and 14.9 at 1366 × 625.
+- On the turned hull a led-out number lands on film or stays on its own plank: "left of its stern end" put 84 on 100's face at 1024 × 768, and on a lettered hull a number on a face is that face's name, whatever its leader says.
+- 13 px numbers on overlapping lines need 8 px between their boxes: at 4.2 px "100 86" read as 10086 (1366 × 625), at 2.8 "96 83" as one stair (1024 × 768). A led-out number never takes a scale's figure row: the phone's 100 between station figures 0 and 5 read as station 2's (390 and 320 in Full), so it hangs between hull and rule, or under the figures with its leader running to its digits and 4 px off every station line.
