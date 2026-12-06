@@ -382,11 +382,16 @@ function start(
   const leaderPath = leaderLayer
     ? document.createElementNS(SVG_NS, "path")
     : null;
-  if (leaderLayer && leaderPath) {
+  // A phone's dotted number's dot (case b), in --foreground with no stroke, as the 2D's
+  // `circle.ln-dot` (Forge's interface for Lens's round).
+  const dotPath = leaderLayer ? document.createElementNS(SVG_NS, "path") : null;
+  if (leaderLayer && leaderPath && dotPath) {
     leaderLayer.setAttribute("class", "model-leaders");
     leaderLayer.setAttribute("aria-hidden", "true");
     leaderLayer.style.display = "none";
-    leaderLayer.append(leaderPath);
+    dotPath.style.fill = "var(--foreground)";
+    dotPath.style.stroke = "none";
+    leaderLayer.append(leaderPath, dotPath);
     host.append(leaderLayer);
   }
   /**
@@ -395,12 +400,19 @@ function start(
    * by a level at frame 1 (B3.1's hand-off at 390 x 844, 82 px below the band).
    */
   let leaderD = "";
-  const writeLeaders = (d: string) => {
-    if (!leaderLayer || !leaderPath || d === leaderD) return;
-    leaderD = d;
-    if (d) leaderPath.setAttribute("d", d);
-    else leaderPath.removeAttribute("d");
-    leaderLayer.style.display = d ? "" : "none";
+  let dotD = "";
+  const writeLeaders = ({ lines, dots }: { lines: string; dots: string }) => {
+    if (!leaderLayer || !leaderPath || !dotPath) return;
+    if (lines === leaderD && dots === dotD) return;
+    [leaderD, dotD] = [lines, dots];
+    for (const [path, d] of [
+      [leaderPath, lines],
+      [dotPath, dots],
+    ] as const) {
+      if (d) path.setAttribute("d", d);
+      else path.removeAttribute("d");
+    }
+    leaderLayer.style.display = lines || dots ? "" : "none";
   };
   let numbers = ghost ? riders(ghost) : null;
   /** The Theseus's numbers, riding its planks as the ghost's ride theirs. */
@@ -528,6 +540,13 @@ function start(
   };
 
   /**
+   * How low on the canvas the band lets a number reach, in CSS px from its top: 2 px over the
+   * layer's foot, where the band clips it. Read once a fit (Lens: it was two layout reads a frame).
+   */
+  const footOf = (next: Fit) => box().height - next.top - 2;
+  let foot = Number.POSITIVE_INFINITY;
+
+  /**
    * Where `/`'s phone shadow ends, in CSS px from the canvas's top: SHADOW_UNDER px under the
    * settled hull's lowest point, so every server draws the same one, and never past the layer's
    * foot, where the band clips it (Atlas's call, .crew/sprint/101/: the rest frame fits the band).
@@ -536,7 +555,7 @@ function start(
     if (!loft || !hull) return null;
     let low = Number.NEGATIVE_INFINITY;
     for (const [, y] of loft.screen(hull.points, 1)) low = Math.max(low, y);
-    return Math.min(low + SHADOW_UNDER, box().height - next.top - 2);
+    return Math.min(low + SHADOW_UNDER, footOf(next));
   };
 
   /**
@@ -580,6 +599,7 @@ function start(
     lowest = null;
     keelRoom = null;
     frameOne = null;
+    foot = footOf(next);
     // The fade is written anew on this drawing: after a crossing at rest the last one's value
     // matched and the wide drawing's outline came back unfaded (Lens on aab5504).
     faded = "";
@@ -897,9 +917,7 @@ function start(
         true,
         () => (crew ? new Float32Array(0) : sheetLines(hull)),
         [0, 0],
-        crew
-          ? Number.POSITIVE_INFINITY
-          : box().bottom - canvas.getBoundingClientRect().top - 2,
+        crew ? Number.POSITIVE_INFINITY : foot,
       );
     }
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
@@ -912,13 +930,13 @@ function start(
    * middle, so a leader straight down the screen inks one column, as the 2D's does.
    */
   const leadersAt = (rider: Riders | null | undefined, e: number) => {
-    if (!rider || !loft) return "";
+    if (!rider || !loft) return { lines: "", dots: "" };
     const at = loft;
     const dpr = devicePixelRatio;
     const crisp = (x: number) =>
       e < 1 ? x : (Math.floor(x * dpr) + 0.5) / dpr;
-    return rider
-      .leaders(e, true)
+    const leaders = rider.leaders(e, true);
+    const lines = leaders
       .map(({ points }) =>
         at
           .screen(points, e)
@@ -929,6 +947,18 @@ function start(
           .join(""),
       )
       .join("");
+    // Each dot a disc at its leader's top, drawn as two arcs.
+    const dots = leaders
+      .flatMap(({ dot }) => {
+        const [x = 0, y = 0] = (dot && at.screen([dot.at], e)[0]) ?? [];
+        if (!dot) return [];
+        const [cx, r] = [crisp(x), dot.r];
+        return [
+          `M${(cx - r).toFixed(2)} ${y.toFixed(2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`,
+        ];
+      })
+      .join("");
+    return { lines, dots };
   };
 
   const listen = (active: boolean) => {
@@ -1262,7 +1292,7 @@ function start(
     theseusNumbers?.clear();
     sheets.wide.ride?.clear();
     sheets.narrow.ride?.clear();
-    writeLeaders("");
+    writeLeaders({ lines: "", dots: "" });
     unkeel();
     unfade();
   }

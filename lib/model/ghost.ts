@@ -67,13 +67,25 @@ type Label = {
    * that every plank on `/` carries its number (.crew/sprint/100/first-contract.md, E1).
    */
   pinned?: boolean;
+  /**
+   * On a phone, where the 2D can't hang the number under its plank's underside: the radius of the
+   * dot it sets on the plank, in the drawing's units, from which an inclined leader runs to the
+   * number's top (`.plan-dot`, `circle.ln-dot`; Iris's ruling on Lens's round, decisions.md).
+   */
+  disc?: number;
 };
 
 /**
  * A number led out below at rest, in the model's frame: its leader's top on its plank and its foot
  * under the hull, and the number's anchor.
  */
-type Via = { top: Vec3; foot: Vec3; at: Vec3 };
+type Via = {
+  top: Vec3;
+  foot: Vec3;
+  at: Vec3;
+  /** Its top is a dot on the plank's face, its leader inclined (a phone's case b). */
+  dotted?: boolean;
+};
 
 /**
  * A number's place on its plank, drawn or not: what `riders` places, without the span; `pin`, a
@@ -239,8 +251,17 @@ export function readGhost(
     const { share, anchor } = placeOf(span, layout);
     const seat = seatOf.get(span.textContent ?? "");
     const end = span.classList.contains("plan-end");
-    const below = span.classList.contains("plan-below");
+    // A dotted number hangs from its top's centre too, its leader inclined up to a dot on its plank.
+    const dotted = span.classList.contains("plan-dot");
+    const below = span.classList.contains("plan-below") || dotted;
     const plank = PLANKS.find((candidate) => candidate.id === seat);
+    const disc = dotted
+      ? Number(
+          drawing
+            .querySelector(`.ln-dot[data-dot="${seat}"]`)
+            ?.getAttribute("r"),
+        ) || undefined
+      : undefined;
     // The 3D's own: at its lift's mid-depth, LEAD_OUT units aft of the plank, its leader into the
     // plank where the 2D sets its number, so the leader has no length at frame 1.
     const lead: Label["lead"] = end
@@ -254,7 +275,18 @@ export function readGhost(
       lead === "3d" && plank
         ? [plank.x0 - LEAD_OUT, (plank.yTop + plank.yBot) / 2]
         : anchor;
-    return { span, seat, share, anchor, end, below, lead, out, into: anchor };
+    return {
+      span,
+      seat,
+      share,
+      anchor,
+      end,
+      below,
+      lead,
+      out,
+      into: anchor,
+      ...(disc ? { disc } : {}),
+    };
   });
   // The drawing's leaders, each from its number to inside its plank: "M x y H x" leads one out aft
   // and "M x y V y" below, where the leader's second end is the leader's into its plank. On `/`
@@ -366,6 +398,18 @@ const FIGURE_CLEAR = 4;
 /** How far a number's box keeps off another's leader, in CSS px (ruling 7; Iris's E9 read, M3). */
 const LEADER_CLEAR = 4;
 
+/**
+ * A phone's dotted number (case b, Iris's ruling on Lens's round, decisions.md): its leader leans
+ * between 45° and 75° from the horizontal, as near 60° as it can; the dot keeps DOT_EDGE px clear
+ * of its plank's seams and outline and DOT_BUTT px of its butts; the leader DOT_LEAD_BUTT px of
+ * every butt and DOT_LEAD_FIGURE px of the station figures.
+ */
+const DOT_ANGLE = { least: 45, most: 75, best: 60 } as const;
+const DOT_EDGE = 1.25;
+const DOT_BUTT = 4;
+const DOT_LEAD_BUTT = 2;
+const DOT_LEAD_FIGURE = 3;
+
 /** How far a phone's leader keeps off every station line, in CSS px (Iris's E9 read, M4). */
 const STATION_CLEAR = 4;
 
@@ -471,6 +515,47 @@ const apartFrom = (box: Box, [x, y]: Point) =>
 const apartBy = (box: Box, other: Box, gap: number) =>
   Math.max(box.l, other.l) - Math.min(box.r, other.r) >= gap ||
   Math.max(box.t, other.t) - Math.min(box.b, other.b) >= gap;
+
+/** The distance from point p to the segment from a to b, in the same units. */
+function toSegment([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+  const [dx, dy] = [bx - ax, by - ay];
+  const t = Math.min(
+    1,
+    Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)),
+  );
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** The least distance between two segments, 0 where they cross. */
+function segments(a: Point, b: Point, c: Point, d: Point): number {
+  const side = (p: Point, q: Point, r: Point) =>
+    Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) {
+    return 0;
+  }
+  return Math.min(
+    toSegment(a, c, d),
+    toSegment(b, c, d),
+    toSegment(c, a, b),
+    toSegment(d, a, b),
+  );
+}
+
+/** The least distance from a segment to a box, 0 where it enters it. */
+function segmentToBox(a: Point, b: Point, box: Box): number {
+  const inside = ([x, y]: Point) =>
+    x >= box.l && x <= box.r && y >= box.t && y <= box.b;
+  if (inside(a) || inside(b)) return 0;
+  const corners: Point[] = [
+    [box.l, box.t],
+    [box.r, box.t],
+    [box.r, box.b],
+    [box.l, box.b],
+  ];
+  return Math.min(
+    ...corners.map((c, i) => segments(a, b, c, corners[(i + 1) % 4] ?? c)),
+  );
+}
 
 /** A plank's edges on the near side as polylines in the model's frame: top, bottom and butts. */
 function edgesOf(plank: Plank) {
@@ -1028,11 +1113,19 @@ export function riders(
     // whose lower edge is a seam all along leads nothing out: led aft of its stern end, 84 stood on
     // 100's plank at 1024 x 768 (Iris's E9 read, M2), so it stays on its own (ruling 7).
     const hung = label.lead === "below";
+    const [w, h] = [size?.w ?? 0, size?.h ?? 0];
+    // A dotted number (a phone's, case b) rides to the 2D's height under its own inclined leader.
+    if (hung && label.disc && layout === NARROW) {
+      const dotted = dotPlace(label, plank, loft, w, h);
+      if (!dotted) return false;
+      label.vias = [dotted];
+      label.via = dotted;
+      return true;
+    }
     const near = hung ? label.into[0] : label.anchor[0];
     const xs = undersides(plank, near);
     if (hung) xs.unshift(label.into[0]);
     if (!xs.length) return false;
-    const [w, h] = [size?.w ?? 0, size?.h ?? 0];
     // On a phone the 2D hangs its number under the station figures, its leader clear of the station
     // lines (Iris's E9 read, M4): the rider goes to that same place, its leader straight up from it
     // into its plank, where that leader is long enough.
@@ -1150,6 +1243,110 @@ export function riders(
       nearest = d;
     }
     return best;
+  };
+
+  /**
+   * A dotted number's place on a phone (case b): the dot on its plank's own face at mid-depth,
+   * clear of its seams, outline and butts, and the number at the 2D's height under the station
+   * figures, its x where a leader from the dot to its top's centre leans nearest 60° (aft of two
+   * as near), crossing no butt and clear of the figures. The dot is the leader's top.
+   */
+  const dotPlace = (
+    label: Label,
+    plank: Plank,
+    loft: Loft,
+    w: number,
+    h: number,
+  ): Via | null => {
+    const r = (label.disc ?? 0) * scale;
+    const [x0, y] = [
+      corner[0] + label.share[0] * BW * scale,
+      corner[1] + label.share[1] * BH * scale,
+    ];
+    if (y + h > floor) return null;
+    const { marks } = ruled();
+    const [left, right] = [corner[0], corner[0] + BW * scale];
+    const ends = (each: Plank) =>
+      [each.x0 + 0.01, each.x1 - 0.01].filter(
+        (x) => x > 0.5 && x < LENGTH - 0.5,
+      );
+    // Every butt on the settled hull, as a segment on the canvas; and this plank's own.
+    const butt = (each: Plank, x: number): [Point, Point] | null => {
+      const band = bandAt(each, x);
+      if (!band) return null;
+      const [a, b] = loft.screen(
+        [nearSide(x, band[0]), nearSide(x, band[1])],
+        1,
+      );
+      return a && b ? [a, b] : null;
+    };
+    const buttsOf = (each: Plank) =>
+      ends(each).flatMap((x) => {
+        const segment = butt(each, x);
+        return segment ? [segment] : [];
+      });
+    const butts = PLANKS.flatMap(buttsOf);
+    const own = buttsOf(plank);
+    const faces = columns(plank, loft).flatMap(({ top, px, py, x }) => {
+      const band = bandAt(plank, x);
+      if (!band || py >= y) return [];
+      const [up, down] = loft.screen(
+        [nearSide(x, band[0]), nearSide(x, band[1])],
+        1,
+      );
+      const room = Math.min(py - (up?.[1] ?? py), (down?.[1] ?? py) - py);
+      const fromButt = Math.min(
+        ...own.map(([a, b]) => toSegment([px, py], a, b)),
+      );
+      return [{ top, px, py, room, fromButt }];
+    });
+    // The angles nearest 60° first, a degree apart; at each, the dots that fit, aft first, then
+    // the number nearest the 2D's own x.
+    for (let k = 0; k <= DOT_ANGLE.best - DOT_ANGLE.least; k++) {
+      const found: { via: Via; aft: boolean; d: number }[] = [];
+      for (const angle of k
+        ? [DOT_ANGLE.best - k, DOT_ANGLE.best + k]
+        : [DOT_ANGLE.best]) {
+        if (angle < DOT_ANGLE.least || angle > DOT_ANGLE.most) continue;
+        for (const face of faces) {
+          if (face.room < r + DOT_EDGE || face.fromButt < r + DOT_BUTT) {
+            continue;
+          }
+          const run = (y - face.py) / Math.tan((angle * Math.PI) / 180);
+          for (const aft of [true, false]) {
+            const xn = face.px + (aft ? -run : run);
+            const box = { l: xn - w / 2, r: xn + w / 2, t: y, b: y + h };
+            if (box.l < left || box.r > right) continue;
+            if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) {
+              continue;
+            }
+            const [a, b]: [Point, Point] = [
+              [face.px, face.py],
+              [xn, y],
+            ];
+            if (butts.some(([c, d]) => segments(a, b, c, d) < DOT_LEAD_BUTT)) {
+              continue;
+            }
+            if (
+              marks.some((mark) => segmentToBox(a, b, mark) < DOT_LEAD_FIGURE)
+            ) {
+              continue;
+            }
+            const foot = loft.unproject([xn, y], face.top, 1);
+            found.push({
+              via: { top: face.top, foot, at: foot, dotted: true },
+              aft,
+              d: Math.abs(xn - x0),
+            });
+          }
+        }
+      }
+      if (found.length) {
+        found.sort((p, q) => Number(q.aft) - Number(p.aft) || p.d - q.d);
+        return found[0]?.via ?? null;
+      }
+    }
+    return null;
   };
 
   /** Every spot's settled x in hull units, clear of the lines `drawn` and of each other. */
@@ -1558,6 +1755,11 @@ export function riders(
         .map((label) => ({
           seat: label.seat ?? "",
           points: leaderAt(label, e),
+          // A dotted number's dot, its leader's top, at its size in CSS px.
+          dot:
+            label.disc && label.via?.dotted
+              ? { at: label.via.top, r: label.disc * scale }
+              : null,
         }));
     },
     /** Every number back at its place in the drawing. */
