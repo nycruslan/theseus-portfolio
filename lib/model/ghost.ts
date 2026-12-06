@@ -409,9 +409,15 @@ const DOT_EDGE = 1.25;
 const DOT_BUTT = 4;
 const DOT_LEAD_BUTT = 2;
 const DOT_LEAD_FIGURE = 3;
+/**
+ * How far along its plank, in hull units, a dot's face is read either way, and how far across the
+ * canvas the hull's outline round it, in CSS px: past the disc and its air at every phone width.
+ */
+const DOT_REACH = 40;
+const DOT_SPAN = 12;
 
-/** How far a phone's leader keeps off every station line, in CSS px (Iris's E9 read, M4). */
-const STATION_CLEAR = 4;
+/** How far a phone's leader keeps off every station line, in CSS px (Iris's ruling, decisions.md, 14). */
+const STATION_CLEAR = 4.5;
 
 /**
  * On `/`, the least room between two numbers' boxes on overlapping lines, in CSS px: Iris's E9
@@ -457,6 +463,71 @@ function columns(plank: Plank, loft: Loft) {
     found.push({ top, px, py, x });
   }
   return found;
+}
+
+/**
+ * `plank`'s face as the settled canvas shows it, every unit along it: its top edge (`up`), its
+ * lowest point on screen (`down`: its lower edge or, where a turned plank folds under the hull,
+ * the fold), and the point midway down the screen between them (`top`, shown `at`), in CSS px. And
+ * the hull's outline below it (`outline`): the lowest each section within DOT_REACH units of the
+ * plank reaches. Where the turned hull foreshortens a plank, its face runs along that outline, and
+ * its band's middle can lie on it (seat 2.0 at 390; 1.0 everywhere).
+ */
+function faceOf(plank: Plank, loft: Loft) {
+  const DEPTHS = 16;
+  const along: { up: Point; down: Point; top: Vec3; at: Point }[] = [];
+  for (let x = plank.x0; x <= plank.x1; x += 1) {
+    const band = bandAt(plank, x);
+    if (!band) continue;
+    const points = Array.from({ length: DEPTHS + 1 }, (_, k) =>
+      nearSide(x, band[0] + ((band[1] - band[0]) * k) / DEPTHS),
+    );
+    const shown = loft.screen(points, 1);
+    let low = 0;
+    shown.forEach(([, sy], k) => {
+      if (sy > (shown[low]?.[1] ?? sy)) low = k;
+    });
+    const [up, down] = [shown[0], shown[low]];
+    if (!up || !down) continue;
+    const middle = (up[1] + down[1]) / 2;
+    let k = 0;
+    for (let j = 1; j <= low; j++) {
+      const [, sy] = shown[j] ?? up;
+      if (Math.abs(sy - middle) < Math.abs((shown[k] ?? up)[1] - middle)) k = j;
+    }
+    const [top, at] = [points[k], shown[k]];
+    if (top && at) along.push({ up, down, top, at });
+  }
+  // Each section's lowest point: coarse down the section, then fine round the lowest.
+  const steps = (a: number, b: number, step: number) => {
+    const ys: number[] = [];
+    for (let y = a; y < b; y += step) ys.push(y);
+    return [...ys, b];
+  };
+  const outline: Point[] = [];
+  const from = Math.max(0, plank.x0 - DOT_REACH);
+  const to = Math.min(LENGTH, plank.x1 + DOT_REACH);
+  for (let x = from; x <= to; x += 2) {
+    const [high, keel] = [sheer(x), profile(x)];
+    if (keel <= high) continue;
+    const lowest = (ys: readonly number[]) => {
+      const shown = loft.screen(
+        ys.map((y) => nearSide(x, y)),
+        1,
+      );
+      let j = 0;
+      shown.forEach(([, sy], k) => {
+        if (sy > (shown[j]?.[1] ?? sy)) j = k;
+      });
+      return { y: ys[j] ?? keel, at: shown[j] };
+    };
+    const rough = lowest(steps(high, keel, 4));
+    const fine = lowest(
+      steps(Math.max(high, rough.y - 4), Math.min(keel, rough.y + 4), 0.5),
+    ).at;
+    if (fine) outline.push(fine);
+  }
+  return { along, outline };
 }
 
 /**
@@ -713,6 +784,27 @@ export function riders(
   let corner: readonly [number, number] = [0, 0];
   /** The drawing's CSS px a unit (`place`'s `k`). */
   let scale = 1;
+
+  /**
+   * Where a leader or dot at canvas x is painted at rest: on a device pixel's middle (mount.ts,
+   * leadersAt), up to half a pixel off x.
+   */
+  const paintedX = (x: number) =>
+    (Math.floor(x * devicePixelRatio) + 0.5) / devicePixelRatio;
+  /**
+   * Whether a vertical leader at canvas x, as painted, keeps STATION_CLEAR px off every station
+   * line: Iris's ruling binds Off and Full (decisions.md, 14).
+   */
+  const clearOfStations = (x: number) => {
+    const at = paintedX(x);
+    for (let i = 0; i <= 10; i++) {
+      const sx =
+        corner[0] +
+        (layout.ox + ((LENGTH * i) / 10) * layout.s - layout.box[0]) * scale;
+      if (Math.abs(sx - at) < STATION_CLEAR) return false;
+    }
+    return true;
+  };
 
   /**
    * What a number led out below keeps clear of on `/`'s drawing, on the canvas in CSS px: the base
@@ -1176,6 +1268,8 @@ export function riders(
         const foot: Point = [px, y];
         // Inside the band: a number below its foot is clipped.
         if (y + 1 + h > floor) return [];
+        // On a phone, off the station lines as the 2D's leaders keep (Iris's ruling).
+        if (layout === NARROW && !clearOfStations(px)) return [];
         // Clear of the station figures and DWL.
         const box = { l: px - w / 2, r: px + w / 2, t: y, b: y + 1 + h };
         if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) return [];
@@ -1219,21 +1313,12 @@ export function riders(
     ];
     if (y + h > floor) return null;
     const { marks } = ruled();
-    // The station lines, on the canvas: the 2D's leader keeps STATION_CLEAR px off each.
-    const stations = Array.from(
-      { length: 11 },
-      (_, i) =>
-        corner[0] +
-        (layout.ox + ((LENGTH * i) / 10) * layout.s - layout.box[0]) * scale,
-    );
     let best: Via | null = null;
     let nearest = Number.POSITIVE_INFINITY;
     for (const { top, px, py, x } of columns(plank, loft)) {
       const d = Math.abs(px - x0);
       if (d >= nearest) continue;
-      if (stations.some((sx) => Math.abs(sx - px) < STATION_CLEAR + SNAP)) {
-        continue;
-      }
+      if (!clearOfStations(px)) continue;
       const low = Math.max(py, lowestUnder(loft, px, w / 2 + 2, x));
       const box = { l: px - w / 2, r: px + w / 2, t: y, b: y + h };
       if (y - low < DROP) continue;
@@ -1287,18 +1372,44 @@ export function riders(
       });
     const butts = PLANKS.flatMap(buttsOf);
     const own = buttsOf(plank);
-    const faces = columns(plank, loft).flatMap(({ top, px, py, x }) => {
-      const band = bandAt(plank, x);
-      if (!band || py >= y) return [];
-      const [up, down] = loft.screen(
-        [nearSide(x, band[0]), nearSide(x, band[1])],
-        1,
-      );
-      const room = Math.min(py - (up?.[1] ?? py), (down?.[1] ?? py) - py);
-      const fromButt = Math.min(
-        ...own.map(([a, b]) => toSegment([px, py], a, b)),
-      );
-      return [{ top, px, py, room, fromButt }];
+    // Its ends on the hull's outline (the transom, the stem), which the disc clears as an edge.
+    const rims = [plank.x0 + 0.01, plank.x1 - 0.01]
+      .filter((x) => x <= 0.5 || x >= LENGTH - 0.5)
+      .flatMap((x) => {
+        const segment = butt(plank, x);
+        return segment ? [segment] : [];
+      });
+    // Where the disc may sit: on its plank's face as shown, its own butts DOT_BUTT px off, and its
+    // seams, the hull's outline round it and its ends on the outline DOT_EDGE px off.
+    const { along, outline } = faceOf(plank, loft);
+    const need = r + DOT_EDGE;
+    const near = (centre: Point, line: readonly Point[]) =>
+      line.some((b, j) => {
+        const a = line[j - 1];
+        return (
+          a !== undefined &&
+          (Math.abs(a[0] - centre[0]) <= DOT_SPAN ||
+            Math.abs(b[0] - centre[0]) <= DOT_SPAN) &&
+          toSegment(centre, a, b) < need
+        );
+      });
+    const faces = along.flatMap(({ top, at: [px, py] }, i) => {
+      const centre: Point = [paintedX(px), py];
+      const reach = along.slice(Math.max(0, i - DOT_REACH), i + DOT_REACH + 1);
+      return py < y &&
+        own.every(([a, b]) => toSegment(centre, a, b) >= r + DOT_BUTT) &&
+        rims.every(([a, b]) => toSegment(centre, a, b) >= need) &&
+        !near(
+          centre,
+          reach.map((a) => a.up),
+        ) &&
+        !near(
+          centre,
+          reach.map((a) => a.down),
+        ) &&
+        !near(centre, outline)
+        ? [{ top, px, py }]
+        : [];
     });
     // The angles nearest 60° first, a degree apart; at each, the dots that fit, aft first, then
     // the number nearest the 2D's own x.
@@ -1309,9 +1420,6 @@ export function riders(
         : [DOT_ANGLE.best]) {
         if (angle < DOT_ANGLE.least || angle > DOT_ANGLE.most) continue;
         for (const face of faces) {
-          if (face.room < r + DOT_EDGE || face.fromButt < r + DOT_BUTT) {
-            continue;
-          }
           const run = (y - face.py) / Math.tan((angle * Math.PI) / 180);
           for (const aft of [true, false]) {
             const xn = face.px + (aft ? -run : run);
