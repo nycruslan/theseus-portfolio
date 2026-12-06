@@ -20,8 +20,11 @@ import { MERGED, PLANK_IDS, QUESTION_STEP, STEPS } from "./retros";
 // today), the chapter steps H4's rule (merge count k a multiple of 22, k >= 44; /log/45 and
 // /log/67 today), so a later chapter joins as it merges.
 //
-// One page per window walks every merged record, so the check costs eight tests, not six hundred
-// (shard 2 has no margin, .crew/STATE.md), and a red names every record that fails in one message.
+// One page per window walks the merged records a slice of SLICE at a time, so the check costs a few
+// tests a window, not six hundred (shard 2 has no margin, .crew/STATE.md), and a red names every
+// record of its slice that fails in one message. Sprint 101: one test a window walked every record,
+// so its time grew with the record until it passed 90 s at 1440 x 900 in CI (99 records, about
+// 0.55 s each there); a slice's time stays put, and a new slice joins every SLICE merges.
 // Scripts on, as a visitor loads it: on main a record's h2 sits where it does with scripts off and
 // stays there 1.5 s after the fonts (Probe's read, sprint 77), so a load reads it at fonts.ready.
 
@@ -69,31 +72,38 @@ function inView(page: Page, selector: string, starts = false) {
   );
 }
 
-for (const [width, height] of WINDOWS) {
-  test(`T37 a record opens with its heading on a short screen: every merged record's h2, loaded directly, lies wholly in the window and clear of the bar; at 320 x 568 the question's and the chapter steps' h2 starts in it (${width} x ${height})`, async ({
-    page,
-  }) => {
-    test.setTimeout(90_000);
-    expect(MERGED.length, "merged records").toBeGreaterThan(0);
-    for (const n of STARTS_ONLY.sprints) {
+/** Records a test walks: at most about 22 s in CI at 0.55 s each, under a quarter of its timeout. */
+const SLICE = 40;
+const SLICES = Array.from(
+  { length: Math.ceil(MERGED.length / SLICE) },
+  (_, i) => MERGED.slice(i * SLICE, (i + 1) * SLICE),
+);
+
+for (const [width, height] of WINDOWS)
+  for (const [i, records] of SLICES.entries())
+    test(`T37 a record opens with its heading on a short screen: every merged record's h2, loaded directly, lies wholly in the window and clear of the bar; at 320 x 568 the question's and the chapter steps' h2 starts in it (${width} x ${height}, records ${i * SLICE + 1} to ${i * SLICE + records.length})`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      expect(MERGED.length, "merged records").toBeGreaterThan(0);
+      for (const n of STARTS_ONLY.sprints) {
+        expect(
+          MERGED.some(({ sprint }) => sprint === n),
+          `the question's or a chapter step, /log/${n}, is a merged record`,
+        ).toBe(true);
+      }
+      const out: string[] = [];
+      for (const { sprint } of records) {
+        await open(page, recordOf(sprint), width, undefined, height);
+        const starts =
+          width === STARTS_ONLY.width &&
+          height === STARTS_ONLY.height &&
+          STARTS_ONLY.sprints.includes(sprint);
+        const where = await inView(page, `${RECORD} h2`, starts);
+        if (where !== "in view") out.push(`${recordOf(sprint)}: ${where}`);
+      }
       expect(
-        MERGED.some(({ sprint }) => sprint === n),
-        `the question's or a chapter step, /log/${n}, is a merged record`,
-      ).toBe(true);
-    }
-    const out: string[] = [];
-    for (const { sprint } of MERGED) {
-      await open(page, recordOf(sprint), width, undefined, height);
-      const starts =
-        width === STARTS_ONLY.width &&
-        height === STARTS_ONLY.height &&
-        STARTS_ONLY.sprints.includes(sprint);
-      const where = await inView(page, `${RECORD} h2`, starts);
-      if (where !== "in view") out.push(`${recordOf(sprint)}: ${where}`);
-    }
-    expect(
-      out,
-      `${out.length} of ${MERGED.length} records open with the h2 out of view at ${width} x ${height}`,
-    ).toEqual([]);
-  });
-}
+        out,
+        `${out.length} of ${records.length} records (${i * SLICE + 1} to ${i * SLICE + records.length} of ${MERGED.length}) open with the h2 out of view at ${width} x ${height}`,
+      ).toEqual([]);
+    });
