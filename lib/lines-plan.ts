@@ -792,7 +792,7 @@ function numberSheet(
   const roomy = (x: number) =>
     !phone &&
     (rule - P(x, profile(x))[1]) * least >= LEAD.run + LEAD.hang + LEAD.ink;
-  const led = ledPlace(
+  let led = ledPlace(
     plank,
     !phone,
     taken,
@@ -800,17 +800,26 @@ function numberSheet(
     roomy,
     phone ? PHONE.clear : [],
   );
-  if (led.align === "below") {
-    taken.push([led.at[0] - half, led.at[0] + half]);
-  }
   // On the phone a plank that meets the underside nowhere clear of the station lines leads its
   // number out from a dot on its face (dotPlace), to the same tier under the figures; no number
-  // there stands aft of its plank, on the hull.
+  // there stands aft of its plank, on the hull. The newest is numbered first, so only the pencil
+  // finds `taken`; where the newest's stretch leaves it no place, its leader takes the place it
+  // would alone, the dot's and else the underside's, which every seat has (Lens's third review,
+  // .crew/sprint/101/decisions.md): no fixture pairs on the live site's order (the pencil is the
+  // seat after the newest), but 5.0 or 6.0 as a pencil under another newest can, and their numbers
+  // may then stand near each other.
   const figuresTier = rule + FIGURE_DROP + PHONE.drop;
-  const placed =
+  let placed =
     phone && led.align === "end"
       ? dotPlace(plank, text.length, figuresTier, taken, half)
       : null;
+  if (phone && led.align === "end" && !placed && taken.length > 0) {
+    placed = dotPlace(plank, text.length, figuresTier, [], half);
+    if (!placed) led = ledPlace(plank, false, [], half, roomy, PHONE.clear);
+  }
+  if (!placed && led.align === "below") {
+    taken.push([led.at[0] - half, led.at[0] + half]);
+  }
   if (placed) {
     const x = (placed.at[0] - NARROW.ox) / NARROW.s;
     taken.push([x - half, x + half]);
