@@ -748,9 +748,12 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
  */
 // 320 x 568's and 390 x 664's readings by T3's "direct measure" on forge/96 at 0d7c4e1 (Ja: the notes stand
 // above the contact links on a phone); forge/92's were 184.4 and 366.2, production's -6.2 and 201.8.
+// Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E5 and "Rewritten": T3's sweep is retaken):
+// the crew line drops the links 24 px below 1024, so both are re-read on forge/101-fix at 7a433d0,
+// 107.38 and 193.16, each 24.0 px under forge/96's 131.4 and 217.2.
 const T3: readonly [Win, number][] = [
-  [[320, 568], 131.4],
-  [[390, 664], 217.2],
+  [[320, 568], 107.4],
+  [[390, 664], 193.2],
   [[1024, 640], 11.7],
   [[1056, 630], 0.2],
   // Sprint 92: 1544 x 510, the near miss since 1366 x 595 left the sweep (Forge: +0.52). Sprint 96
