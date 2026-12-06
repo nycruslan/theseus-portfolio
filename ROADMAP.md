@@ -13,7 +13,8 @@ crew merged there, in Full as in Off, and the keel is lettered "Keel: his rules"
 
 At the band's left a caption says whose ship it is and what a plank is: "The Theseus is this site.
 His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of 98 laid, the
-newest 22 are aboard." The counts are computed from the records.
+newest 22 are aboard." The counts are computed from the records: 21 are aboard while the pencil
+holds a seat.
 
 A key follows the caption, headed "Aboard, by the week laid:". It reads "Since 30 Nov · 14 of 14",
 "23 to 29 Nov · none merged" and "16 to 22 Nov · 7 of 17", then "Drawing now · 100" in copper while

@@ -69,6 +69,10 @@ left to build. Chosen by the crew (the roadmap), not the owner.
 
 No product code, no owner path and no `content/` change.
 
+**Seen in CI:** T37 (`e2e/log-fold.spec.ts`) opens every merged Log record in one test. With two
+more merge records it timed out at 90 s on one run (4fc0812) and passed on the next (4b5d350). Probe's
+fix, on branch `probe/100`, rides with Ea rather than re-opening review here.
+
 ## Not verified
 
 - The canvas frames are sketches drawn on production's real `/` in Playwright's Chromium with

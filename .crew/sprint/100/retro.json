@@ -8,10 +8,26 @@
   "fixRounds": 0,
   "minutes": 150,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 266491, "minutes": 20 },
-    { "role": "design-director", "model": "opus", "tokens": 580313, "minutes": 101 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 266491,
+      "minutes": 20
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 580313,
+      "minutes": 101
+    }
   ],
-  "lens": { "runs": 1, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 347820,
+    "important": 0,
+    "actedOn": 1,
+    "nits": 2
+  },
   "wentWrong": [
     {
       "what": "The designer's first sketch scored the phone no better than production, the rule that cut a plan before",
@@ -20,14 +36,41 @@
     {
       "what": "The design scores had crept up about a tenth a sprint against the owner's examples",
       "evidence": "Production at 1440 x 900 reads 9.0 on Iris's review chain and 8.75 fresh (decisions.md 3)"
+    },
+    {
+      "what": "A check that opens every Log record ran out of time once two more records were added",
+      "evidence": "T37 in e2e/log-fold.spec.ts timed out at 90 s at 1024 x 768 and 1440 x 900 on CI at 4fc0812, then passed at 4b5d350"
     }
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Probe", "what": "Ea: run the unedited suite against a bare version, then write E1 to E9 as failing tests (first-contract.md)" },
-    { "who": "Forge", "what": "Ea: the profile alone at Iris's scale, the planks lettered, the caption, key, keel and phone line; the wake retired from /" },
-    { "who": "Pixel", "what": "Ea: every plank's number riding its plank in Full, and the refit at the new scale" },
-    { "who": "Iris", "what": "Eb's first gate: the wash in the dark scheme, measured before the build" },
-    { "who": "Forge", "what": "The fallback face on cold loads, a rider with Ea" }
+    {
+      "who": "Probe",
+      "what": "T37's time grows by a record each sprint and hit its 90 s cap once; the fix on branch probe/100 rides with Ea"
+    },
+    {
+      "who": "Probe",
+      "what": "Ea: run the unedited suite against a bare version, then write E1 to E9 as failing tests (first-contract.md)"
+    },
+    {
+      "who": "Forge",
+      "what": "Ea: the profile alone at Iris's scale, the planks lettered, the caption, key, keel and phone line; the wake retired from /"
+    },
+    {
+      "who": "Pixel",
+      "what": "Ea: every plank's number riding its plank in Full, and the refit at the new scale"
+    },
+    {
+      "who": "Iris",
+      "what": "Eb's first gate: the wash in the dark scheme, measured before the build"
+    },
+    {
+      "who": "Forge",
+      "what": "The fallback face on cold loads, a rider with Ea"
+    },
+    {
+      "who": "Quill",
+      "what": "Lens's nit: say whether U14 in W10 is kept or retired when Ea edits W10"
+    }
   ]
 }
