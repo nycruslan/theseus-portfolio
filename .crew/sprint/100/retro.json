@@ -1,0 +1,33 @@
+{
+  "sprint": 100,
+  "pr": 180,
+  "goal": "The crew chose what to build next: every plank a sprint",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: every plank a sprint is the next milestone, its canvas published and passed, and its first sprint's contract written",
+  "fixRounds": 0,
+  "minutes": 150,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 266491, "minutes": 20 },
+    { "role": "design-director", "model": "opus", "tokens": 580313, "minutes": 101 }
+  ],
+  "lens": { "runs": 1, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The designer's first sketch scored the phone no better than production, the rule that cut a plan before",
+      "evidence": "proposal-iris.md: 8.4 against 8.4 at 390 x 664; the canvas reached 8.75 with Quill's line above the links (direction-iris.md)"
+    },
+    {
+      "what": "The design scores had crept up about a tenth a sprint against the owner's examples",
+      "evidence": "Production at 1440 x 900 reads 9.0 on Iris's review chain and 8.75 fresh (decisions.md 3)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Probe", "what": "Ea: run the unedited suite against a bare version, then write E1 to E9 as failing tests (first-contract.md)" },
+    { "who": "Forge", "what": "Ea: the profile alone at Iris's scale, the planks lettered, the caption, key, keel and phone line; the wake retired from /" },
+    { "who": "Pixel", "what": "Ea: every plank's number riding its plank in Full, and the refit at the new scale" },
+    { "who": "Iris", "what": "Eb's first gate: the wash in the dark scheme, measured before the build" },
+    { "who": "Forge", "what": "The fallback face on cold loads, a rider with Ea" }
+  ]
+}
