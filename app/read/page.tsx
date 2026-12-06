@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { sofiaCondensed } from "@/app/fonts";
+import { CrewLine } from "@/components/crew-line";
 import { LinesPlan } from "@/components/lines-plan";
 import { Notes } from "@/components/notes";
 import { PlankCount, PlankLegend } from "@/components/plank-key";
@@ -86,6 +87,9 @@ export default function Read() {
             (.crew/sprint/97/contract.md, call 5). After the contact row, so a short phone's first
             window keeps it where it stood (Atlas's call, .crew/sprint/97/decisions.md). */}
           <Notes />
+          {/* Whose ship the drawing at the foot is, as /'s title block says it on a phone
+            (.crew/sprint/100/first-contract.md, E2). */}
+          <CrewLine />
         </header>
 
         <section aria-labelledby="work">
