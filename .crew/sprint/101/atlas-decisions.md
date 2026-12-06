@@ -16,3 +16,12 @@ figures' height (9 px at 13 px in the suite's shell), plus 3 px on every side. W
 box no plank holds a number at 1366 × 625 or 1024 × 768, which isn't what the canvas draws. Led out,
 by geometry: 5.0 always; 6.0 below scale 0.918 (two digits) or 0.955 (three); 6.1 below 0.773; 3.0
 with three digits below 0.861. Each meets the underside, so each leads below the hull.
+
+## 4. In Full, the 3D leads out what its turned planks can't hold (Atlas, with Pixel)
+
+The turned hull's stern and keel planks are narrower on screen than the 2D's, and 13 px digits there
+cross seams and the outline (their best places score 0.6 to −0.8 px against Iris's 1.7 px bar at
+1366 × 625). So in Full at rest a number stands either centred on its plank as the canvas draws it,
+or at the foot of a leader the canvas draws straight down from its own plank, off the hull, with no
+two numbers meeting. That's Iris's own e-1440 frame, which leads out 89, 97, 86 and 93. E1's Full
+clause checks the rule, not a list of planks.
