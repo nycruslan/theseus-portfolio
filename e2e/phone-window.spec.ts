@@ -1357,10 +1357,10 @@ type PhonePlace = {
 /**
  * Iris's terms in Full against the canvas's coverage (`alpha`, page px from `origin`, `width` a
  * row): the number off the painted hull; one leader whose foot is the number's top centre (2 px),
- * either vertical from the painted hull's underside 4.5 px off every station line, or at 45 to 75
- * degrees from a dot on the painted hull; 3 px off the figures. The 3D's planks and butts aren't
- * in the page, so a dot's own plank and its butts are the chunk's to keep (Pixel's read). Seat 1.0
- * may only lead out vertically, not at Off's height (decisions.md, 14).
+ * either vertical from the painted hull's lowest lift down out of it, 4.5 px off every station
+ * line, or at 45 to 75 degrees from a dot on the painted hull; 3 px off the figures. The 3D's
+ * planks and butts aren't in the page, so a dot's own plank and its butts are the chunk's to keep
+ * (Pixel's read). Seat 1.0 may only lead out vertically, not at Off's height (decisions.md, 14).
  */
 function fullBreaks(
   read: PhonePlace,
@@ -1408,7 +1408,9 @@ function fullBreaks(
       const px = x + rad * Math.cos((a * Math.PI) / 180);
       const py = y + rad * Math.sin((a * Math.PI) / 180);
       if (cov(px, py) < 0.5) {
-        out.push("the dot leaves the painted hull");
+        out.push(
+          `the dot at (${x.toFixed(1)}, ${y.toFixed(1)}), r ${rad.toFixed(2)}, leaves the painted hull at ${a} degrees (coverage ${cov(px, py).toFixed(2)})`,
+        );
         break;
       }
     }
@@ -1417,7 +1419,9 @@ function fullBreaks(
       out.push(
         `the leader at ${deg.toFixed(1)} degrees, not vertical, with no dot`,
       );
-    if (!(Math.abs(lowest - uy) <= 2))
+    // From the underside: its top on the hull's lowest lift (8 px, a phone lift's 7.3 and a
+    // pixel's rounding), and the hull ends above its foot.
+    if (!(uy <= lowest + 1 && lowest - uy <= 8 && lowest < ly))
       out.push(
         `the leader starts at ${uy.toFixed(1)}, the painted hull's underside ${lowest.toFixed(1)}`,
       );
