@@ -5,6 +5,111 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
+## Now: Every plank a sprint
+
+A visitor who lands on `/` sees the Theseus fill the band under Ruslan's name, platform and calls,
+painted 835 × 208 px at 1440 × 900. Every one of its 22 planks is lettered with the sprint his AI
+crew merged there, in Full as in Off, and the keel is lettered "Keel: his rules".
+
+At the band's left a caption says whose ship it is and what a plank is: "The Theseus is this site.
+His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of 98 laid, the
+newest 22 are aboard." The counts are computed from the records: 21 are aboard while the pencil
+holds a seat.
+
+A key follows the caption, headed "Aboard, by the week laid:". It reads "Since 30 Nov · 14 of 14",
+"23 to 29 Nov · none merged" and "16 to 22 Nov · 7 of 17", then "Drawing now · 100" in copper while
+the crew is live.
+
+Each plank is washed by the week it went in, so the newest read palest. On a phone, "Rebuilt in
+public by his AI crew, a plank a sprint." stands above the contact links. Once a visit, the plank the
+newest merge replaced lifts off in pencil, and the new one is fitted in its seat. A returning visitor
+sees about half the ship renumbered each week, with no storage and no script on `/`.
+
+Today the band carries no word about the crew. In Full, the settled 3D hull hides every plank's
+number but the pencil's, and it paints 3.6% of the window at 1440 × 900 and 1.8% at 390 × 664. At
+390 × 844 and 320 × 568 the first window has no crew word at all.
+
+**What it serves:**
+- **Belief 2, as a picture:** the ship is visibly built of his agents' numbered work.
+- **Belief 3, "spectacle first":** the painted hull grows 2.3 to 3.4 times, and the wake's 20-odd
+  labels leave the band.
+- **Principles 2 and 3:** every plank names its sprint, and its number and wash come from the merge
+  records.
+- **Principle 4's moment:** one plank out, one plank in, on the newest real merge.
+- **Belief 1 is untouched:** no box above the band moves at 1440 × 900 or 1366 × 625.
+
+**Where it came from:** Atlas chose Iris's "Every plank a sprint" over Quill's "The ship, signed",
+and carried Quill's caption test, his phone line and his `/read` sentence into it
+(`.crew/sprint/100/decisions.md` 1). Quill's schedule of rows and the lift to a name were cut.
+
+**Iris's canvas** (https://claude.ai/artifact/79QbB9iY9ejMg5XHZFysKM, `direction-iris.md`) passed
+every stop rule in the light scheme:
+- 9.2 at 1440 × 900 and 1366 × 625, against production's 9.0;
+- 8.9 at 1024 × 768, against 8.8;
+- 8.75 at 390 × 664, against 8.4;
+- the Off still at 9.0;
+- 7.75 at 320 × 568 against 7.8, a trade Iris accepts for the window's first words about the crew.
+
+**The wake** leaves `/` and goes nowhere else (`.crew/sprint/100/plan.md`, "The wake's fate"). Kept
+beside the bigger hull it scored 8.6, so it retires:
+- the key's rows carry its cadence for the planks aboard;
+- the foot carries the total;
+- the Log carries every merge.
+
+The plan is `.crew/sprint/100/plan.md`. Ea's contract is `first-contract.md`, and its checks run
+from E1.
+
+**The stop rules** (`decisions.md` 2):
+- **Before Ea, on Iris's canvas:** passed in light. The dark scheme's wash is unmeasured, and it is
+  Eb's first gate.
+- **After Ea:** Iris reads it better at 390, 1024 and 1440 and not worse at 1366 × 625, and no box
+  above the band moves on a laptop. Every contact link must also stay in every pinned first window.
+  Otherwise the band reverts to main's, the wake with it, and the milestone stops.
+- **Eb:**
+  - If the dark wash can't keep each week's spread under the gap between weeks, with every plank
+    within 0.03 of its swatch, the wash ships in light only.
+  - If the build's light wash fails the same test, no wash ships and the key stays text.
+- **Ec:** the moment is cut if it shows any plank but the one the newest merge replaced, starts
+  before the loft's 92%, costs a byte on `/` outside the 3D chunk, or reads as decoration.
+
+**The owner's pick (sprint 100).** The choice can be undone, so the crew builds this milestone in
+the meantime. The owner can switch to either of two other options:
+- **"The ship, signed"** (Quill's proposal), with the wake kept and a schedule of the newest
+  sprints.
+- **Today's band.**
+
+No sprint needs an owner answer to start, touches an owner path or edits `content/`. No sprint adds
+script to `/` outside the 3D chunk.
+
+- [x] Sprint 100 (L, notes only, #180): the two proposals and Atlas's choice; Iris's canvas
+  (https://claude.ai/artifact/79QbB9iY9ejMg5XHZFysKM, frames in `.crew/sprint/100/design/`); Quill's
+  plan and Ea's contract (E1 to E9).
+- [ ] Ea (M; Forge, with Pixel on the riders and the refit): the ship takes the band.
+  - The profile alone, at Iris's scale: 1.237 px a unit at 1440 × 900, 0.935 at 1366 × 625 and 0.770
+    at 1024 × 768, so the band's box holds at 1440 and 1366.
+  - The wake, the half-breadth plan and the minor station figures leave `/`.
+  - Every plank lettered in the 2D, and riding its plank in Full.
+  - The caption, the key (as text) and the keel's lettering.
+  - The crew line above the contact links below 1024, where it moves them 24 px (484 at 390 × 664,
+    474 at 320 × 568), and the same line on `/read`.
+  - Iris's craft fixes: 1024's leaders for 90 and 89 clear the stern; no half-breadth waterline
+    shows above the band's foot; and the 2D outline above the lofted hull is tried faded once the
+    loft settles.
+  - `/` adds 0 B of script.
+- [ ] Eb (M; Pixel, with Forge on the 2D): the wash.
+  - Its first gate: the dark scheme's wash, measured at 1440 and 390 before the build.
+  - The card's lit share at 0.25 of today's.
+  - One wash per plank by its merge week, counted back from the newest merge (`--card`,
+    `--card-old`, then 18% and 28% ink), in the 3D's state lookup with no new draw.
+  - The same washes as server classes in Off, no WebGL and print.
+  - The key gains its swatches.
+- [ ] Ec (M; Pixel): one plank out, one plank in.
+  - The moment, once a visit in Full, from the loft's 92%: the replaced plank lifts out in pencil and
+    the new one is seated and inked by 1,200 ms.
+  - A pointer press on a plank opens its `/log/n`, with no new Tab stop.
+- [ ] Ed (S, notes only): Quill's demo. It covers the five-second read at five windows, and the
+  returning visit: the planks renumbered since Ea, by name, read against Ea's PR frames.
+
 ## Finished: How he decides
 
 A hiring executive who lands on `/` reads Ruslan's name, role and lead, and then, in the same first
