@@ -19,6 +19,8 @@ import {
 import {
   DURATION,
   ease,
+  FADE_FROM,
+  FADE_HULL,
   GHOST_OUTLINE_PX,
   HURRY,
   KEEL_AT,
@@ -723,12 +725,32 @@ function start(
   function unkeel() {
     keel?.style.removeProperty("--keel-x");
     keel?.style.removeProperty("--keel-y");
+    faded = "";
+    for (const each of [sheets.wide, sheets.narrow]) {
+      (each.drawing as HTMLElement).style.removeProperty("--hull-fade");
+    }
   }
+
+  /**
+   * The 2D hull's lines fade as the loft settles on `/` (FADE_HULL, Iris's switch): a share of the
+   * way, over the loft's last FADE_FROM of e on a smoothstep, written on the drawing shown only when
+   * it changes. A per-frame value, not a CSS transition, so nothing outside the layer animates (W6).
+   */
+  let faded = "";
+  const fadeHull = (e: number) => {
+    if (!FADE_HULL || crew || !on) return;
+    const u = Math.min(1, Math.max(0, (e - (1 - FADE_FROM)) / FADE_FROM));
+    const value = (FADE_HULL * u * u * (3 - 2 * u)).toFixed(3);
+    if (value === faded) return;
+    faded = value;
+    (on.drawing as HTMLElement).style.setProperty("--hull-fade", value);
+  };
 
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
     keelAt(e);
+    fadeHull(e);
     // The sheet's leaders follow their numbers out (none at frame 1, where the 2D draws its own).
     const rider = fit ? on?.ride : null;
     if (!crew) {
@@ -1810,7 +1832,7 @@ function start(
     hull = hullAt(sheet.level);
     await pause();
     if (!alive) return;
-    stage = createStage(canvas, hull, Boolean(crew));
+    stage = createStage(canvas, hull, Boolean(crew), !crew);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     await pause();

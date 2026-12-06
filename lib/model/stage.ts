@@ -44,6 +44,8 @@ import {
   SHADOW_DARK,
   SHADOW_FADE,
   SHADOW_LIGHT,
+  THESEUS_DARK_GAIN,
+  THESEUS_DARK_LIT,
 } from "./calls";
 import { DECK, type Hull } from "./hull";
 import type { Loft } from "./loft";
@@ -217,11 +219,15 @@ export type Stage = ReturnType<typeof createStage>;
 /**
  * The scene on `canvas`: the sheet's white card model. With `tally`, /crew's
  * card model (.crew/sprint/36/): the sheet's, whose ink marks batch is the pencil plank's ticks.
+ * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas: in
+ * the dark scheme it takes the Log's Theseus's lamp (THESEUS_DARK_LIT, THESEUS_DARK_GAIN), set by
+ * its numbers, since `/`'s × 4 put the upper strakes at 2.1:1 under the light ink.
  */
 export function createStage(
   canvas: HTMLCanvasElement,
   hull: Hull,
   tally = false,
+  numbered = false,
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0x000000, 0);
@@ -343,6 +349,8 @@ export function createStage(
   shadow.frustumCulled = false;
   scene.add(shadow);
   let darkness = SHADOW_LIGHT;
+  /** The card's lit mix at rest: 1, or THESEUS_DARK_LIT in the dark scheme where numbered. */
+  let lit = 1;
   // On /crew the canvas is a detail's box and the shadow falls past it: it fades out over the last
   // SHADOW_FADE px inside each edge, so it never ends in a ruled line where the box cuts it. The
   // buffer's size and the fade, in buffer px, set by `fit`.
@@ -436,7 +444,10 @@ export function createStage(
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
       leaders.material.color.set(palette.muted);
-      const gain = palette.dark ? DARK_GAIN : 1;
+      // The sheet's numbers set its lamp in the dark scheme (`numbered`); /crew keeps × DARK_GAIN.
+      const lamp = palette.dark && numbered;
+      lit = lamp ? THESEUS_DARK_LIT : 1;
+      const gain = palette.dark ? (lamp ? THESEUS_DARK_GAIN : DARK_GAIN) : 1;
       for (const light of [sky, fill, sun]) {
         light.color.set(palette.dark ? DARK_LIGHT : 0xffffff);
       }
@@ -490,7 +501,7 @@ export function createStage(
       model.position.set(pose.x, pose.y, pose.z);
       model.rotation.set(rad(pose.pitch), rad(pose.yaw), 0, "YXZ");
       model.scale.setScalar(pose.s);
-      card.uniforms.uLit.value = Math.min(1, e * 1.25);
+      card.uniforms.uLit.value = Math.min(1, e * 1.25) * lit;
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4);
       shadow.visible = e > 0;
       renderer.render(scene, camera);
