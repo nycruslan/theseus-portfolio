@@ -32,9 +32,18 @@ export const WASHES: readonly Wash[] = [0, 1, 2, 3];
  * .crew/sprint/102/decisions.md: "washed" while dark holds the gate's three (each wash its own
  * colour, the newest the lightest), "one fill" if it can't (every seated plank and every
  * swatch the dark --card, and E11's dark half not read). The one place the dark expectation is
- * set: a ruling flips this line.
+ * set: a ruling flips this line. Ruled "washed" with DARK_WASHES' values (Pixel's gate, Atlas's
+ * decision 4 in .crew/sprint/102/decisions.md).
  */
 export const DARK: "washed" | "one fill" = "washed";
+
+/** The dark washes the gate settled (decision 4), newest first, each older darker. */
+export const DARK_WASHES: Record<Wash, Rgb> = {
+  0: [0x94, 0x9d, 0x9f],
+  1: [0x58, 0x64, 0x6a],
+  2: [0x43, 0x4e, 0x53],
+  3: [0x22, 0x2d, 0x31],
+};
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -634,7 +643,7 @@ export function gateOf(
  * Eb's added markup in a served document (`html`, the raw response), read through DOMParser so
  * nothing runs: each plank's ` data-wash="n"` attribute in the drawings and each key swatch
  * (`.swatch[data-wash]`, `.swatch-none`) whole, and their RSC copies: each swatch's element and each
- * other element's `"data-wash":"n"` prop with its comma. The pencil's hatch swatch is Ea's.
+ * other element's `"data-wash"` prop (a bare number or a string) with its comma. The pencil's hatch swatch is Ea's.
  */
 export async function washMarkup(page: Page, html: string) {
   const parts = await page.evaluate((html) => {
@@ -662,7 +671,8 @@ export async function washMarkup(page: Page, html: string) {
     ]),
   ];
   const rest = rscSwatches.reduce((left, el) => left.replace(el, ""), flight);
-  const rscProps = [...rest.matchAll(/"data-wash":"[^"]*",?/g)].map(
+  // React writes a number prop bare ("data-wash":0) and a string one quoted.
+  const rscProps = [...rest.matchAll(/"data-wash":(?:"[^"]*"|\d+),?/g)].map(
     (m) => m[0],
   );
   const served = [
