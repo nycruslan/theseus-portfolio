@@ -280,6 +280,13 @@ export const FADE_FROM = 0.75;
  * point on the keel (.crew/sprint/101/interface.md, `[data-keel]`), where its ride starts.
  */
 export const KEEL_AT = 0.52;
+/**
+ * In Full the keel's words ride down with the turned hull's lowest point: they keep KEEL_FOOT CSS
+ * px over the band's foot rule, its L's drop shortening for them, but never under KEEL_DROP px of
+ * leader (Iris's E9 read of sprint 101, M1; app/globals.css, `--keel-cut`).
+ */
+export const KEEL_FOOT = 6;
+export const KEEL_DROP = 8;
 
 /** Every light's intensity × DARK_GAIN in the dark scheme, so the lit card isn't darker than its
  * own token (call 6). */

@@ -1122,8 +1122,19 @@ main:has(> [data-model]) {
     opacity: calc(1 - var(--hull-fade, 0));
   }
 
+  /* The words ride up by --keel-cut from the keel's point, so they keep 6 px over the band's foot
+     rule (Iris's E9 read, M1), and the L's drop is cut from its top to match: its top stays on the
+     hull's lowest point. A translate and a clip, not padding and height, so nothing shifts in
+     layout (B1.8). */
   .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel] {
-    transform: translate(var(--keel-x, 0px), var(--keel-y, 0px));
+    transform: translate(
+      var(--keel-x, 0px),
+      calc(var(--keel-y, 0px) - var(--keel-cut, 0px))
+    );
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel]::before {
+    clip-path: inset(var(--keel-cut, 0px) 0 0 0);
   }
 
   /* A pencil number the 2D leads out (5.0's) rides in onto its plank, so from the first lofting

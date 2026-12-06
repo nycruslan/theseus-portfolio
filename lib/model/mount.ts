@@ -24,6 +24,8 @@ import {
   GHOST_OUTLINE_PX,
   HURRY,
   KEEL_AT,
+  KEEL_DROP,
+  KEEL_FOOT,
   KNOCK_DRIVE,
   KNOCK_PACE,
   OUTLINE_PX,
@@ -574,6 +576,7 @@ function start(
     if (crew) tally();
     led = "";
     lowest = null;
+    keelRoom = null;
     numbers?.reset();
     // The other drawing is hidden: its number goes back to its place, and this one's is placed anew.
     for (const other of [sheets.wide, sheets.narrow]) {
@@ -765,6 +768,25 @@ function start(
         ) ?? null);
   /** The settled hull's lowest point in the model's frame, found once a loft. */
   let lowest: Vec3 | null = null;
+  /**
+   * How far the keel's words may ride down before they come within KEEL_FOOT px of the band's
+   * foot rule, and how much of the L's drop can go while it stays KEEL_DROP long, in CSS px: read
+   * once a fit, with the ride taken out of the words' box.
+   */
+  let keelRoom: { room: number; most: number } | null = null;
+  const roomOfKeel = () => {
+    const words = keel?.querySelector("span")?.getBoundingClientRect();
+    const band = plan?.getBoundingClientRect();
+    if (!keel || !words || !band) return null;
+    // The words' box as laid out: the ride's translate (and any cut in it) taken back out.
+    const shown = getComputedStyle(keel).transform;
+    const ride = shown === "none" ? 0 : new DOMMatrixReadOnly(shown).f;
+    const drop = Number.parseFloat(getComputedStyle(keel, "::before").height);
+    return {
+      room: band.bottom - KEEL_FOOT - (words.bottom - ride),
+      most: Math.max(0, (Number.isFinite(drop) ? drop : 0) - KEEL_DROP),
+    };
+  };
   const keelAt = (e: number) => {
     if (!keel || !loft) return;
     if (on !== sheets.wide) return unkeel();
@@ -777,12 +799,25 @@ function start(
     const [bx = 0, by = 0] = loft.screen([point], e)[0] ?? [];
     const step = 1 / devicePixelRatio;
     const snap = (n: number) => Math.round(n / step) * step;
+    const y = snap(by - ay);
+    keelRoom ??= roomOfKeel();
+    // The L's top stays on the hull's lowest point and its drop shortens, so the words stand clear
+    // of the band's foot rule (Iris's E9 read, M1: they crossed it by up to 11.7 px at 1440 x 900).
+    // Whole device pixels, up for the room and down for the drop, so neither falls short.
+    const cut = keelRoom
+      ? Math.min(
+          Math.floor(keelRoom.most / step),
+          Math.ceil(Math.max(0, y - keelRoom.room) / step),
+        ) * step
+      : 0;
     keel.style.setProperty("--keel-x", `${snap(bx - ax)}px`);
-    keel.style.setProperty("--keel-y", `${snap(by - ay)}px`);
+    keel.style.setProperty("--keel-y", `${y}px`);
+    keel.style.setProperty("--keel-cut", `${cut}px`);
   };
   function unkeel() {
     keel?.style.removeProperty("--keel-x");
     keel?.style.removeProperty("--keel-y");
+    keel?.style.removeProperty("--keel-cut");
     faded = "";
     for (const each of [sheets.wide, sheets.narrow]) {
       (each.drawing as HTMLElement).style.removeProperty("--hull-fade");
