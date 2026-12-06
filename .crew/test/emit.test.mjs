@@ -225,6 +225,34 @@ test("digests a batch: who was convened and what was read", async () => {
   });
 });
 
+test("sends no batch that convened no agent: the Studio shows only a convening", async () => {
+  const { posts } = await emit(
+    [
+      {
+        hook_event_name: "PostToolBatch",
+        tool_calls: [
+          {
+            tool_name: "Read",
+            tool_input: { file_path: `${repo}/app/page.tsx` },
+            tool_use_id: "t1",
+            tool_response: "1\tsecret file text",
+          },
+          {
+            tool_name: "Bash",
+            tool_input: { command: "pnpm lint", description: "Lint" },
+            tool_use_id: "t2",
+            tool_response: { stdout: "ok" },
+          },
+        ],
+      },
+      { hook_event_name: "PostToolBatch", tool_calls: [] },
+      { hook_event_name: "PostToolBatch" },
+    ],
+    { expect: 0 },
+  );
+  assert.deepEqual(posts, []);
+});
+
 test("forwards Atlas's narration once per message, and nobody else's", async () => {
   const display = (extra) => ({
     hook_event_name: "MessageDisplay",
