@@ -169,6 +169,13 @@
     /* The night sheet lit, between the old card and the seated one: a translucent sheet over the
        dark film would read darker, not lighter (.crew/sprint/30/notes-iris.md, section 1.4). */
     --vellum: #3f4d52;
+    /* The wash in dark waits on its gate (.crew/sprint/102/contract.md): until it sets dark's
+       values, every week takes the seated card, the contract's "dark ruled out" state, and the
+       numbers carry the record. */
+    --wash-0: var(--card);
+    --wash-1: var(--card);
+    --wash-2: var(--card);
+    --wash-3: var(--card);
   }
 }
 
