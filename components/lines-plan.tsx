@@ -24,9 +24,10 @@ type Pencil = { seat: string; sprint: number; live: boolean };
 // pencil's. The sprint in progress, when the crew has one, is in pencil on its seat (B4b): hatched,
 // a dashed edge, its number, and a copper tip while the crew is live. The 3D chunk reads that
 // plank's data-pencil, data-sprint and data-live (.crew/sprint/34/decisions.md, 4), and every
-// number's span, which rides its plank (.crew/sprint/101/interface.md). Each seated plank there
-// carries its week's wash, data-wash (.crew/sprint/102/interface.md), which the stylesheet fills
-// and the chunk reads; the pencil's plank and an original keep their own faces.
+// number's span, which rides its plank (.crew/sprint/101/interface.md). Each seated plank there,
+// and its number, carries its week's wash, data-wash (.crew/sprint/102/interface.md), which the
+// stylesheet fills and inks and the chunk reads; the pencil's plank and an original keep their own
+// faces.
 // On /read's narrow column, the profile and half-breadth plan alone, numbered from 768 px. On the
 // Log, the ghost hull (.crew/sprint/29/b5-first-contract.md; .crew/sprint/30/notes-iris.md): the
 // profile alone, with only the originals the crew has taken out, in vellum, each numbered by its
