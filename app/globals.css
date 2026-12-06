@@ -25,6 +25,14 @@
   /* The ghost hull's planks on the Log: #cfdcdc at 0.7 over the film (.crew/sprint/22/notes-iris.md,
      section 5), composited so it is one colour. */
   --vellum: #d7e2e1;
+  /* The wash on `/` (.crew/sprint/102/contract.md, "The rule"; Iris's call 4): a seated plank's fill
+     by the weeks since its merge, the newest palest. 0 is --card, 1 --card-old, 2 and 3 --card-old
+     with 18 and 28 % --foreground mixed in linear light, precomputed so each is one opaque colour
+     the 3D's albedo reads (OKLab L 0.985, 0.900, 0.843, 0.808; ink on each 16.6 to 9.6:1). */
+  --wash-0: #fbfaf7;
+  --wash-1: #d9e0dc;
+  --wash-2: #c7cdca;
+  --wash-3: #bcc2bf;
 
   /* Both schemes are supported, so native scrollbars and form controls follow the system. It sits
      here, not in the dark block, so that block stays the color tokens. */
@@ -523,6 +531,27 @@ nav > [data-motion] {
   fill: var(--card-old);
 }
 
+/* The wash: on `/` each seated plank takes its week's fill (data-wash, lib/ship-key.ts), on screen
+   and on paper. Forced colours keep one system fill for every seated plank (below), and the numbers
+   carry the record there. */
+@media (forced-colors: none) {
+  .plank-seated[data-wash="0"] {
+    fill: var(--wash-0);
+  }
+
+  .plank-seated[data-wash="1"] {
+    fill: var(--wash-1);
+  }
+
+  .plank-seated[data-wash="2"] {
+    fill: var(--wash-2);
+  }
+
+  .plank-seated[data-wash="3"] {
+    fill: var(--wash-3);
+  }
+}
+
 /* The sprint in progress (.crew/sprint/34/contract.md, "The drawing"; notes-iris.md, 3.1 to 3.4):
    the pencil's hatch on the film inside a dashed graphite edge, its number in graphite on a film
    chip, and, while the crew is live and only then, the copper pen on its lower edge, a run and a
@@ -658,8 +687,10 @@ nav > [data-motion] {
   --chip: var(--background);
 }
 
-/* Led out under the hull, or left of a plank's stern end over its neighbour (an interior plank on
-   the phone's strip), a number keeps the film under it. */
+/* A led-out number keeps the film under it: under the hull, where the phone's strip hangs every
+   number, from a dot on its own plank's face where it can't drop straight (.crew/sprint/101/
+   decisions.md, 14), or, on the wide strip only, left of the stern end of a plank with no clear
+   stretch of underside (lib/lines-plan.ts, ledPlace's fallback). */
 .sheet > [data-plan] > .plan-view > :is(.plan-below, .plan-end) {
   padding: 0 2px;
   background: var(--chip);
@@ -5880,6 +5911,10 @@ a[data-replay]:not([data-ready]) {
     --card: #fbfaf7;
     --card-old: #d9e0dc;
     --vellum: #d7e2e1;
+    --wash-0: #fbfaf7;
+    --wash-1: #d9e0dc;
+    --wash-2: #c7cdca;
+    --wash-3: #bcc2bf;
   }
 
   .entry,
