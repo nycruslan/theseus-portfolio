@@ -276,10 +276,11 @@ export const OUTLINE_PX = 1.6;
 export const FADE_HULL = 0.8;
 export const FADE_FROM = 0.75;
 /**
- * Where the 2D sets the keel's lettering's leader, as a share of the length: the drawing's lowest
- * point on the keel (.crew/sprint/101/interface.md, `[data-keel]`), where its ride starts.
+ * Where the 2D sets the keel's lettering's leader, as a share of the length, so its ride starts
+ * where its L stands (.crew/sprint/101/interface.md, `[data-keel]`): lib/lines-plan.ts's KEEL_AT,
+ * 0.53 of the length. At 0.52 the L settled 6.24 units forward of the hull's lowest point (Lens).
  */
-export const KEEL_AT = 0.52;
+export const KEEL_AT = 0.53;
 /**
  * In Full the keel's words ride down with the turned hull's lowest point: they keep KEEL_FOOT CSS
  * px over the band's foot rule, its L's drop shortening for them, but never under KEEL_DROP px of

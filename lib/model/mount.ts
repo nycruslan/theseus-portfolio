@@ -85,6 +85,8 @@ type Rest = "settled" | "still";
 export type Open = "auto" | "settled" | "loft";
 type Box = NonNullable<Frame["box"]>;
 const SVG_NS = "http://www.w3.org/2000/svg";
+/** How far under the registered hull frame 1's canvas reaches, in CSS px: the outline's ink. */
+const FRAME_ONE_INK = 4;
 
 /**
  * Where the canvas lies on the page and how big its buffer is; on the Log, where it lies over both
@@ -368,7 +370,7 @@ function start(
   const canvas = document.createElement("canvas");
   host.append(canvas);
   /**
-   * `/`'s leaders (.crew/sprint/101/atlas-decisions.md, 4 and 6): each led-out number's, from its
+   * `/`'s leaders (.crew/sprint/101/decisions.md, 4 and 6): each led-out number's, from its
    * plank straight down to the number, drawn over the canvas as the 2D draws its own, in graphite
    * at 0.75 px (`.model-leaders`, app/globals.css). Not in the canvas: there a leader read as hull
    * to anything that reads the canvas's coverage (the framed height, the hull's foot over a
@@ -577,11 +579,18 @@ function start(
     led = "";
     lowest = null;
     keelRoom = null;
+    frameOne = null;
+    // The fade is written anew on this drawing: after a crossing at rest the last one's value
+    // matched and the wide drawing's outline came back unfaded (Lens on aab5504).
+    faded = "";
     numbers?.reset();
     // The other drawing is hidden: its number goes back to its place, and this one's is placed anew.
     for (const other of [sheets.wide, sheets.narrow]) {
       if (other === sheet) other.ride?.reset();
-      else other.ride?.clear();
+      else {
+        other.ride?.clear();
+        (other.drawing as HTMLElement).style.removeProperty("--hull-fade");
+      }
     }
     if (changed) remark();
   };
@@ -822,6 +831,9 @@ function start(
     keel?.style.removeProperty("--keel-y");
     keel?.style.removeProperty("--keel-cut");
     keel?.removeAttribute("data-cut");
+  }
+  /** Both drawings' 2D hull at full ink again: the model went, or its state did. */
+  function unfade() {
     faded = "";
     for (const each of [sheets.wide, sheets.narrow]) {
       (each.drawing as HTMLElement).style.removeProperty("--hull-fade");
@@ -843,9 +855,33 @@ function start(
     (on.drawing as HTMLElement).style.setProperty("--hull-fade", value);
   };
 
+  /**
+   * Frame 1's canvas on `/` ends FRAME_ONE_INK px under the registered hull, which is all it draws
+   * (no shadow at e 0): a number the 2D sets lower, as the phone's under the station figures,
+   * then doesn't overlap the canvas, so Chromium doesn't lift it into a layer of its own, where it
+   * loses LCD anti-aliasing and its glyphs change at the hand-off (B3.1 at 390 x 844 on CI, 386
+   * px). From the first lofting frame the canvas is whole.
+   */
+  let frameOne: string | null = null;
+  const clipFrameOne = (e: number) => {
+    if (crew || !loft || !hull || !fit) return;
+    if (e > 0) {
+      if (canvas.style.clipPath) canvas.style.clipPath = "";
+      return;
+    }
+    if (frameOne === null) {
+      let low = Number.NEGATIVE_INFINITY;
+      for (const [, y] of loft.screen(hull.points, 0)) low = Math.max(low, y);
+      const cut = Math.max(0, Math.floor(fit.height - low - FRAME_ONE_INK));
+      frameOne = `inset(0 0 ${cut}px 0)`;
+    }
+    canvas.style.clipPath = frameOne;
+  };
+
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
+    clipFrameOne(e);
     keelAt(e);
     fadeHull(e);
     const rider = fit ? on?.ride : null;
@@ -1228,6 +1264,7 @@ function start(
     sheets.narrow.ride?.clear();
     writeLeaders("");
     unkeel();
+    unfade();
   }
   const moved = (event: PointerEvent) => {
     if (event.pointerType !== "touch" && !press) {
