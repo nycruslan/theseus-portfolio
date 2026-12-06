@@ -522,6 +522,11 @@ export type Number_ = {
   /** Its leader's length, px (the longest that reaches it), or 0. */
   leaderLength: number;
   /**
+   * On the phone's drawing, it hangs on a dotted leader: a shown `circle.ln-dot` on its plank
+   * (Iris's ruling on Lens's review, sprint 101), judged by phonePlace, not by the stern-end rule.
+   */
+  dotted: boolean;
+  /**
    * Off the hull and under it: how its digits' ink stands to the base rule (Atlas's decision 6,
    * Iris): "between", 3 px or more clear of the hull above and of the rule below; "under", 4 px or
    * more below the rule and clear of every station figure by 4; or what breaks it, in words.
@@ -596,9 +601,18 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
       Object.entries(seats).map(([seat, n]) => [String(n), seat]),
     );
     // The leaders, each subpath sampled every px in screen space.
+    // A phone number on a dotted leader: its inclined leader crosses strakes by Iris's ruling (sprint
+    // 101), which phonePlace reads (butts, figures, the angle), so it is no crossing here.
+    const dotted = new Set(
+      view.classList.contains("plan-narrow")
+        ? [...view.querySelectorAll("circle.ln-dot[data-dot]")]
+            .filter(shown)
+            .map((c) => c.getAttribute("data-dot") ?? "")
+        : [],
+    );
     const leaderPaths = [
       ...view.querySelectorAll<SVGPathElement>("path.ln-leader, [data-leader]"),
-    ];
+    ].filter((p) => !dotted.has(p.getAttribute("data-lead") ?? ""));
     const ns = "http://www.w3.org/2000/svg";
     const leaders: { x: number; y: number }[][] = [];
     for (const lp of leaderPaths) {
@@ -623,9 +637,15 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
     const crossings: string[] = [];
     for (const pts of leaders) {
       const ends = [pts[0], pts.at(-1)];
-      const own = planks.find((p) =>
-        ends.some((e) => e && inRect(p.r, e.x, e.y, 1) && inHull(e.x, e.y)),
-      );
+      // The plank an end lies in, and only then one it lies within 1 px of: a leader rising into a
+      // keel sliver (5.0 on the phone) ends within 1 px of the plank above it too.
+      const holding = (grow: number) =>
+        planks.find((p) =>
+          ends.some(
+            (e) => e && inRect(p.r, e.x, e.y, grow) && inHull(e.x, e.y),
+          ),
+        );
+      const own = holding(0) ?? holding(1);
       const strays = pts.filter(
         (p) => inHull(p.x, p.y) && !(own && inRect(own.r, p.x, p.y, 1)),
       );
@@ -801,6 +821,7 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
         below,
         astern,
         leaderLength,
+        dotted: seat !== null && dotted.has(seat),
         rule,
         fontSize: Number.parseFloat(cs.fontSize),
         color: cs.color,
@@ -819,13 +840,30 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
 
 export type Lettering = Awaited<ReturnType<typeof letteringRead>>;
 
-/** Iris's lettering rule against a read: what breaks it, in words. */
+/**
+ * Iris's lettering rule against a read: what breaks it, in words. On the phone's drawing (below
+ * 768) a led-out number hangs under its own plank's underside on a vertical leader, or else on a
+ * dotted leader, never left of its stern end (Iris's ruling on Lens's review, sprint 101): a dotted
+ * number's leader, dot and angle are phonePlace's to read (e2e/phone-window.spec.ts), so here it
+ * is held only to being off the hull, under the rule and clear of every other number and figure.
+ */
 export function letteringBreaks(read: Lettering) {
   const out: string[] = [];
+  const phone = read.view?.includes("plan-narrow") ?? false;
   for (const n of read.numbers) {
     if (!n.seat) continue;
     if (n.fontSize !== 13) out.push(`${n.text} is ${n.fontSize} px, not 13`);
     if (n.fits) continue;
+    if (phone && n.astern)
+      out.push(`${n.text} (${n.seat}) is left of its stern end on the phone`);
+    if (n.dotted) {
+      if (n.onHull) out.push(`${n.text} (${n.seat}) is on the hull`);
+      if (!n.below || (n.rule !== "between" && n.rule !== "under"))
+        out.push(
+          `${n.text} (${n.seat}) on its dotted leader isn't under the hull and clear of the rule: ${n.rule ?? "not below"}`,
+        );
+      continue;
+    }
     if (n.leader && n.leaderLength < 8)
       out.push(
         `${n.text} (${n.seat})'s leader is ${n.leaderLength.toFixed(1)} px, under 8`,
@@ -846,8 +884,12 @@ export function letteringBreaks(read: Lettering) {
       out.push(
         `${n.text} (${n.seat}) meets the underside but isn't below the hull`,
       );
-    if (!n.underside && !n.astern)
-      out.push(`${n.text} (${n.seat}) isn't left of its plank's stern end`);
+    if (!n.underside && (phone || !n.astern))
+      out.push(
+        phone
+          ? `${n.text} (${n.seat}) has no underside to hang from and no dot`
+          : `${n.text} (${n.seat}) isn't left of its plank's stern end`,
+      );
   }
   const boxes = [
     ...read.numbers.map((n) => ({ what: n.text, box: n.box })),

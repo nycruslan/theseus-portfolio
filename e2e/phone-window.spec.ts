@@ -1190,6 +1190,18 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
         `Iris's lettering rule at ${at(width, height)}, WebGL refused`,
       )
       .toEqual([]);
+    // Below 768 the newest's place by Iris's ruling on Lens's review (the phone's place test reads
+    // every seat as the newest).
+    if (width < 768) {
+      const newest = MERGED.at(-1);
+      const seat = ORDER[(MERGED.length - 1) % ORDER.length] ?? "";
+      expect
+        .soft(
+          (await phonePlace(page, seat, newest?.sprint ?? Number.NaN)).broken,
+          `the newest's place on the phone at ${at(width, height)}, WebGL refused`,
+        )
+        .toEqual([]);
+    }
   }
 });
 
@@ -1216,6 +1228,7 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
     const newest = ORDER[i % ORDER.length] ?? "";
     return {
       newest,
+      seats: Object.fromEntries(seats),
       sprint: MERGED[i]?.sprint ?? Number.NaN,
       html: renderToStaticMarkup(createElement(LinesPlan, { seats, newest })),
     };
@@ -1246,6 +1259,12 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
           drawing.newest,
           await phonePlace(run.page, drawing.newest, drawing.sprint),
         );
+        for (const b of letteringBreaks(
+          await letteringRead(run.page, drawing.seats),
+        ))
+          broken.push(
+            `${drawing.newest} newest (${drawing.sprint}), Off at ${at(width, height)}: ${b}`,
+          );
         await run.page
           .getByRole("button", { name: "Full", exact: true })
           .click();
@@ -1369,14 +1388,14 @@ function phonePlace(page: Page, seat: string, sprint: number) {
       });
       const own = planks.find((p) => p.id === seat);
       if (!own) return fail(`no plank ${seat}`);
-      // A butt: where two planks of one lift meet, inside the hull, sampled every half px.
-      const butts: { x: number; y: number; at: string }[] = [];
-      for (const a of planks)
-        for (const b of planks)
-          if (a.lift === b.lift && Math.abs(a.right - b.left) < 0.05)
-            for (let y = a.top; y <= a.bottom; y += 0.5)
-              if (inHull(a.right, y))
-                butts.push({ x: a.right, y, at: `${a.id}|${b.id}` });
+      // A butt: where two planks of one lift meet, a vertical line over the lift's depth.
+      const butts = planks
+        .filter((a) =>
+          planks.some(
+            (b) => a.lift === b.lift && Math.abs(a.right - b.left) < 0.05,
+          ),
+        )
+        .map((a) => ({ x: a.right, top: a.top, bottom: a.bottom }));
       const ownButts = [own.left, own.right].filter((x) =>
         planks.some(
           (p) =>
@@ -1530,7 +1549,9 @@ function phonePlace(page: Page, seat: string, sprint: number) {
           `the leader is neither vertical nor a straight incline: ${d}`,
         );
       }
-      // Along the leader: 2 px from every butt, 3 px from every figure's box.
+      // Along the leader: 2 px from every butt and 3 px from every figure's box. A butt's distance
+      // is read as Iris measured it: where the leader is inside the hull, across to the butt of the
+      // strake it is passing through, at the same height (her phone-seats read, sprint 101).
       let nearButt = Number.POSITIVE_INFINITY;
       let nearFigure = Number.POSITIVE_INFINITY;
       const steps = Math.max(
@@ -1540,8 +1561,10 @@ function phonePlace(page: Page, seat: string, sprint: number) {
       for (let i = 0; i <= steps; i++) {
         const x = upper.x + ((lower.x - upper.x) * i) / steps;
         const y = upper.y + ((lower.y - upper.y) * i) / steps;
-        for (const b of butts)
-          nearButt = Math.min(nearButt, Math.hypot(b.x - x, b.y - y));
+        if (inHull(x, y))
+          for (const b of butts)
+            if (y >= b.top && y <= b.bottom)
+              nearButt = Math.min(nearButt, Math.abs(b.x - x));
         for (const f of figures)
           nearFigure = Math.min(
             nearFigure,
