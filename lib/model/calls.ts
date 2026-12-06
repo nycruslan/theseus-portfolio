@@ -252,6 +252,13 @@ export const SHADOW_FADE = 40;
 /** Line weights in CSS px, the drawing's own: the seams and the outline (call 5; SVG untouched). */
 export const SEAM_PX = 0.9;
 export const OUTLINE_PX = 1.6;
+/** A led-out number's leader on the sheet's hull: the 2D's `.ln-leader`, graphite at 0.75 px. */
+export const LEADER_PX = 0.75;
+/**
+ * Where the 2D sets the keel's lettering's leader, as a share of the length: the drawing's lowest
+ * point on the keel (.crew/sprint/101/interface.md, `[data-keel]`), where its ride starts.
+ */
+export const KEEL_AT = 0.52;
 
 /** Every light's intensity × DARK_GAIN in the dark scheme, so the lit card isn't darker than its
  * own token (call 6). */

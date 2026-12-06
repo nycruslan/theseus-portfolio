@@ -3,6 +3,7 @@
 // numbers riding their planks. The drawing is the record: the seats, their numbers, the record's
 // own seat and the leaders all come from it, so the 3D can't disagree with the 2D. No three.js.
 
+import { LENGTH, profile, sheer } from "@/lib/half-model";
 import {
   depths,
   GHOST,
@@ -28,16 +29,27 @@ type Label = {
   share: [number, number];
   /** The same point in hull units. */
   anchor: [number, number];
-  /** The span is right-aligned on its anchor: the 2D leads it out (only 5.0's today). */
+  /** The span is right-aligned on its anchor: the 2D leads it out aft of the hull. */
   end: boolean;
   /**
-   * Led out aft of the hull from 768 px, with a leader into its plank: by the 2D drawing ("2d",
-   * 5.0's, already there at frame 1), or by the 3D alone ("3d", LED_OUT's, riding out with e). Or
-   * the sheet's pencil number on a seat the 2D leads out ("in"), which the hull brings in from the
-   * 2D's place onto its plank, as every other pencil number rides (.crew/sprint/43/placement.md,
-   * "Rider").
+   * The span hangs under its anchor, centred: the 2D leads it out below the hull, its anchor the
+   * lower end of a vertical leader (`.plan-below`, sprint 101's lettering rule).
    */
-  lead: "2d" | "3d" | "in" | undefined;
+  below?: boolean;
+  /**
+   * Led out aft of the hull from 768 px, with a leader into its plank: by the 2D drawing ("2d",
+   * already there at frame 1), or by the 3D alone ("3d", LED_OUT's, riding out with e). Led out
+   * below the hull ("below"), by the 2D or, on `/`, by the 3D where its turned plank can't hold the
+   * number: straight down the screen from its plank, past the hull's lowest edge there, as the 2D's
+   * rule leads one out (.crew/sprint/100/first-contract.md, E1). Or the sheet's pencil number on a
+   * seat the 2D leads out ("in"), which the hull brings in from the 2D's place onto its plank, as
+   * every other pencil number rides (.crew/sprint/43/placement.md, "Rider").
+   */
+  lead: "2d" | "3d" | "below" | "in" | undefined;
+  /** A number led out below: its leader's ends and its anchor at rest, the place it settled. */
+  via?: Via;
+  /** The places along its plank's underside it may settle at, nearest its own first. */
+  vias?: Via[];
   /** Where a led-out number's right edge stands at rest, in hull units. */
   out: [number, number];
   /** Its leader's inner end, on the plank, in hull units; an "in" number's place on its plank. */
@@ -48,10 +60,30 @@ type Label = {
    * chip as the 2D's does (.crew/sprint/44/contract.md, W12; P13).
    */
   dot?: Vec3 | null;
+  /**
+   * Held at its own place, not settled among the others, which clear it: the sheet's pencil
+   * number, whose place its chip and the copper dot set (.crew/sprint/44/contract.md, W12), now
+   * that every plank on `/` carries its number (.crew/sprint/100/first-contract.md, E1).
+   */
+  pinned?: boolean;
 };
 
-/** A number's place on its plank, drawn or not: what `riders` places, without the span. */
-type Spot = Pick<Label, "seat" | "anchor" | "end" | "lead" | "out" | "into">;
+/**
+ * A number led out below at rest, in the model's frame: its leader's top on its plank and its foot
+ * under the hull, and the number's anchor.
+ */
+type Via = { top: Vec3; foot: Vec3; at: Vec3 };
+
+/**
+ * A number's place on its plank, drawn or not: what `riders` places, without the span; `pin`, a
+ * pinned number's x in hull units, already chosen.
+ */
+type Spot = Pick<
+  Label,
+  "seat" | "anchor" | "end" | "below" | "lead" | "out" | "into" | "via" | "vias"
+> & {
+  pin?: number;
+};
 
 /**
  * A seat's number where the 2D would set it once the seat is filled (lib/lines-plan.ts,
@@ -80,6 +112,7 @@ function standIn(plank: (typeof PLANKS)[number]): Spot {
     seat: plank.id,
     anchor,
     end: false,
+    below: false,
     lead,
     out: lead ? [plank.x0 - LEAD_OUT, mid] : anchor,
     into: anchor,
@@ -130,12 +163,16 @@ export function pencilLabel(
   const label = {
     ...riderLabel(span, pencil.seat, layout),
     dot: pencil.live && plank ? dotOf(plank, layout) : null,
+    pinned: true,
   };
   const body = plank && plankBody(plank);
-  if (!span.classList.contains("plan-end") || !plank || !body) return label;
+  // Led out by the 2D, aft (`.plan-end`) or below (`.plan-below`, sprint 101's rule): it rides in.
+  const end = span.classList.contains("plan-end");
+  const below = span.classList.contains("plan-below");
+  if (!(end || below) || !plank || !body) return label;
   const x = (body[0] + body[1]) / 2;
   const [top, bottom] = bandAt(plank, x) ?? [label.anchor[1], label.anchor[1]];
-  return { ...label, end: true, lead: "in", into: [x, (top + bottom) / 2] };
+  return { ...label, end, below, lead: "in", into: [x, (top + bottom) / 2] };
 }
 
 /**
@@ -163,8 +200,17 @@ export function riderLabel(
 
 export type GhostPage = ReturnType<typeof readGhost>;
 
-/** The ghost as the server drew it, read off `drawing` (`.plan-ghost`). */
-export function readGhost(drawing: Element) {
+/**
+ * The ghost as the server drew it, read off `drawing` (`.plan-ghost`); or any drawing whose
+ * numbers ride its planks, on `layout`: the Log's Theseus, and since Ea the sheet's
+ * (.crew/sprint/100/first-contract.md, E1), whose every plank is lettered. `ledOut`, the seats the
+ * 3D leads out aft whatever the pose (the Log's LED_OUT); `/` leads out by the pose (`riders`).
+ */
+export function readGhost(
+  drawing: Element,
+  layout: Layout = GHOST,
+  ledOut: readonly string[] = LED_OUT,
+) {
   /** Each seat's number, the sprint that took its original out. */
   const numbers = new Map<string, number>();
   const seatOf = new Map<string, string>();
@@ -179,37 +225,53 @@ export function readGhost(drawing: Element) {
   const current =
     drawing.querySelector("path[data-current]")?.getAttribute("data-plank") ??
     undefined;
+  // A quiet number (`/`'s narrow drawing but its newest and its pencil, sprint 101) isn't shown.
   const labels: Label[] = [
-    ...drawing.querySelectorAll<HTMLElement>(":scope > .plan-plank"),
+    ...drawing.querySelectorAll<HTMLElement>(
+      ":scope > .plan-plank:not(.plan-quiet)",
+    ),
   ].map((span) => {
-    const { share, anchor } = placeOf(span, GHOST);
+    const { share, anchor } = placeOf(span, layout);
     const seat = seatOf.get(span.textContent ?? "");
     const end = span.classList.contains("plan-end");
+    const below = span.classList.contains("plan-below");
     const plank = PLANKS.find((candidate) => candidate.id === seat);
     // The 3D's own: at its lift's mid-depth, LEAD_OUT units aft of the plank, its leader into the
     // plank where the 2D sets its number, so the leader has no length at frame 1.
     const lead: Label["lead"] = end
       ? "2d"
-      : seat && plank && LED_OUT.includes(seat)
-        ? "3d"
-        : undefined;
+      : below
+        ? "below"
+        : seat && plank && ledOut.includes(seat)
+          ? "3d"
+          : undefined;
     const out: [number, number] =
       lead === "3d" && plank
         ? [plank.x0 - LEAD_OUT, (plank.yTop + plank.yBot) / 2]
         : anchor;
-    return { span, seat, share, anchor, end, lead, out, into: anchor };
+    return { span, seat, share, anchor, end, below, lead, out, into: anchor };
   });
-  // The drawing's leaders, "M x y H x" each: each one's y is its number's, so the number names its
-  // seat, and its inner end is the leader's into its plank.
-  const d = drawing.querySelector(".ln-leader")?.getAttribute("d") ?? "";
-  for (const [, , y0, x1] of d.matchAll(
-    /M(-?[\d.]+)[ ,](-?[\d.]+)H(-?[\d.]+)/g,
-  )) {
-    const [bx, by] = toHull(GHOST, Number(x1), Number(y0));
-    const label = labels.find(
-      (candidate) => candidate.end && Math.abs(candidate.anchor[1] - by) < 0.5,
-    );
-    if (label) label.into = [bx, by];
+  // The drawing's leaders, each from its number to inside its plank: "M x y H x" leads one out aft
+  // and "M x y V y" below, where the leader's second end is the leader's into its plank. On `/`
+  // each is a path of its own naming its seat (data-lead, .crew/sprint/101/interface.md); on the
+  // Log one path holds them all, and an aft leader's y, its number's, names the number.
+  const LEADER = /M(-?[\d.]+)[ ,](-?[\d.]+)([HV])(-?[\d.]+)/g;
+  for (const path of drawing.querySelectorAll(".ln-leader")) {
+    const seat = path.getAttribute("data-lead");
+    for (const [, x0, y0, axis, to] of (path.getAttribute("d") ?? "").matchAll(
+      LEADER,
+    )) {
+      const into =
+        axis === "V"
+          ? toHull(layout, Number(x0), Number(to))
+          : toHull(layout, Number(to), Number(y0));
+      const label = labels.find((candidate) =>
+        seat
+          ? candidate.seat === seat
+          : candidate.end && Math.abs(candidate.anchor[1] - into[1]) < 0.5,
+      );
+      if (label) label.into = into;
+    }
   }
   const hull: Ghost = { seats: new Set(numbers.keys()) };
   return { numbers, current, labels, hull };
@@ -221,6 +283,11 @@ export function readGhost(drawing: Element) {
  * number from the plank, so at frame 1 it has no length.
  */
 function leaderAt(label: Spot, e: number): Vec3[] {
+  // Led out below: from its plank straight down the screen, growing to its foot with e.
+  if (label.lead === "below") {
+    const { top, foot } = label.via ?? { top: [0, 0, 0], foot: [0, 0, 0] };
+    return [top, top.map((v, i) => v + ((foot[i] ?? v) - v) * e) as Vec3];
+  }
   const [ox, oy] = [label.out[0] + LEAD_GAP, label.out[1]];
   const [ax, ay] =
     label.lead === "3d"
@@ -240,7 +307,10 @@ type Plank = (typeof PLANKS)[number];
 type Point = readonly [number, number];
 
 /** A number with a leader to its plank: led out by the 2D or the 3D, not one the hull brings in. */
-const leads = (label: Spot) => label.lead === "2d" || label.lead === "3d";
+const leads = (label: Spot) =>
+  label.lead === "2d" ||
+  label.lead === "3d" ||
+  (label.lead === "below" && label.via !== undefined);
 
 /**
  * The film chip's padding on each side of a pencil number on the hull, in CSS px (app/globals.css,
@@ -256,6 +326,102 @@ const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
  * outline by more than the outline's half width and a device pixel's rounding of the offset.
  */
 const KEEL = 3;
+
+/**
+ * How clear of every line a number's digits must be to stay on its plank, in CSS px: 1 px past the
+ * widest line's half (the outline's). Iris's bar is that no line crosses a digit's ink
+ * (.crew/sprint/33/early-look-iris.md).
+ */
+const INK = 1 + 0.7;
+
+/**
+ * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
+ * before the number hangs from it: enough leader to read as one past the outline's ink.
+ */
+const DROP = 6;
+
+/**
+ * Where on `plank` its lower edge is the hull's underside (the keel's outline, not a seam), with a
+ * band at least half a unit deep there: up to 12 stations, 3 units apart at least, nearest `near`
+ * first; none where its lower edge is a seam all along.
+ */
+function undersides(plank: Plank, near: number): number[] {
+  const found: number[] = [];
+  for (let i = 0; i <= 96; i++) {
+    const x = plank.x0 + ((plank.x1 - plank.x0) * i) / 96;
+    const band = bandAt(plank, x);
+    if (band && band[1] - band[0] >= 0.5 && profile(x) < plank.yBot - 0.05) {
+      found.push(x);
+    }
+  }
+  found.sort((a, b) => Math.abs(a - near) - Math.abs(b - near));
+  const kept: number[] = [];
+  for (const x of found) {
+    if (kept.length < 12 && kept.every((k) => Math.abs(k - x) >= 3)) {
+      kept.push(x);
+    }
+  }
+  return kept;
+}
+
+/** A plank's stern end, a few units in, at its band's middle: where an aft leader goes into it. */
+function sternOf(plank: Plank): [number, number] {
+  for (let i = 0; i <= 96; i++) {
+    const x = plank.x0 + ((plank.x1 - plank.x0) * i) / 96;
+    const band = bandAt(plank, x);
+    if (band && band[1] - band[0] >= 0.5) {
+      const at = Math.min(x + 4, (x + plank.x1) / 2);
+      const [top, bottom] = bandAt(plank, at) ?? band;
+      return [at, (top + bottom) / 2];
+    }
+  }
+  return [plank.x0, (plank.yTop + plank.yBot) / 2];
+}
+
+/**
+ * The near side's sections from `from` to `to` (hull units, clamped to the hull) every 2 units,
+ * each sampled from the sheer to the keel: what the turned hull's lower edge is drawn from.
+ */
+function sections(from: number, to: number): Vec3[] {
+  const points: Vec3[] = [];
+  for (let at = Math.max(0, from); at <= Math.min(LENGTH, to); at += 2) {
+    const [top, bottom] = [sheer(at), profile(at)];
+    for (let k = 0; k <= 12; k++) {
+      points.push(nearSide(at, top + ((bottom - top) * k) / 12));
+    }
+  }
+  return points;
+}
+
+/**
+ * The lowest the settled hull reaches on the canvas within `half` px of x = sx, in CSS px: its
+ * near side within 90 hull units of station `x` (a number's width is under 20 units on the turned
+ * hull at every width).
+ */
+function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
+  let low = Number.NEGATIVE_INFINITY;
+  for (const [px, py] of loft.screen(sections(x - 90, x + 90), 1)) {
+    if (Math.abs(px - sx) <= half) low = Math.max(low, py);
+  }
+  return low;
+}
+
+/**
+ * The near side's lowest point on the canvas at rest, in the model's frame: where the keel's
+ * lettering's leader starts in Full (.crew/sprint/101/interface.md, `[data-keel]`).
+ */
+export function lowestPoint(loft: Loft): Vec3 {
+  const points = sections(0, LENGTH);
+  let best: Vec3 = points[0] ?? [0, 0, 0];
+  let low = Number.NEGATIVE_INFINITY;
+  loft.screen(points, 1).forEach(([, py], i) => {
+    if (py > low) {
+      best = points[i] ?? best;
+      low = py;
+    }
+  });
+  return best;
+}
 
 /** The distance from a point to a box, 0 inside it. */
 const apartFrom = (box: Box, [x, y]: Point) =>
@@ -391,10 +557,18 @@ const POSE_PROBE: Vec3[] = [
  * 4.4): the hull's only label, it clears nothing.
  */
 export function riders(
-  { labels }: { labels: readonly Label[] },
+  { labels: given }: { labels: readonly Label[] },
   layout: Layout = GHOST,
   fixed = false,
+  /**
+   * The 3D leads out what its pose can't hold (`/`, .crew/sprint/100/first-contract.md, E1): a
+   * number with no place on its turned plank clear of the lines and the others goes below the hull
+   * where its plank meets the underside, else aft of its stern end, by the 2D's own rule.
+   */
+  own = false,
 ) {
+  // A settle may lead a number out anew, so it works on copies, each settle from the drawing's.
+  const labels = given.map((label) => ({ ...label }));
   const [, , BW, BH] = layout.box;
   const planks = labels.map((label) =>
     PLANKS.find((plank) => plank.id === label.seat),
@@ -404,6 +578,29 @@ export function riders(
 
   /** Each span's width, read with the places: a 3D-led number's right edge goes on its point. */
   let widths: number[] = [];
+  /** Each "in" number's height, read with its place: a hanging one's top goes on its point. */
+  const heights: number[] = [];
+  /** How low a number may reach on the canvas at rest (`place`'s `bottom`). */
+  let floor = Number.POSITIVE_INFINITY;
+
+  /**
+   * Where frame 1 shows each number against its own place, in CSS px, read at frame 1: a switching
+   * span (.crew/sprint/101/interface.md) stands at its led-out place below the hull at frame 1,
+   * and from the first lofting frame its box is back at its own; it rides from where it stood.
+   */
+  let starts: (readonly [number, number] | null)[] = [];
+  const startOf = ({ span, share }: Label) => {
+    if (!span.style.getPropertyValue("--out-left")) return null;
+    span.style.removeProperty("--ghost-x");
+    span.style.removeProperty("--ghost-y");
+    const view = span.parentElement?.getBoundingClientRect();
+    const box = span.getBoundingClientRect();
+    if (!view || !box.width) return null;
+    // Its own place is a middle-aligned anchor, the box's middle.
+    const dx = box.left + box.width / 2 - view.left - share[0] * view.width;
+    const dy = box.top + box.height / 2 - view.top - share[1] * view.height;
+    return Math.hypot(dx, dy) > 0.5 ? ([dx, dy] as const) : null;
+  };
 
   /**
    * A number's box and its digits' ink insets by its count of digits, at the record's bold weight.
@@ -464,6 +661,13 @@ export function riders(
       // Centred in the 2D, right-aligned on its leader's end once out.
       return { at: [px - (width / 2) * e, py] as const, depth: 0 };
     }
+    if (label?.lead === "below") {
+      // From the 2D's place to its own under the hull, in the model's frame.
+      const from = nearSide(...label.anchor);
+      const to = label.via?.at ?? from;
+      const p = from.map((v, k) => v + ((to[k] ?? v) - v) * e) as Vec3;
+      return { at: loft.screen([p], e)[0] ?? [0, 0], depth: 0 };
+    }
     if (!label || !plank || leads(label)) {
       return {
         at: loft.screen([nearSide(...(label?.anchor ?? [0, 0]))], e)[0] ?? [
@@ -500,10 +704,12 @@ export function riders(
       e,
     )[0] ?? [0, 0];
     const [bx, by] = pointAt(i, loft, x, e).at;
-    return [
-      ax + (bx - ax) * e + ((widths[i] ?? 0) / 2) * e,
-      ay + (by - ay) * e,
-    ];
+    // The anchor's offset from the box's middle: a right-aligned number's right edge, or the top of
+    // one the 2D hangs below the hull.
+    const [dx, dy] = labels[i]?.below
+      ? [0, -(heights[i] ?? 0) / 2]
+      : [(widths[i] ?? 0) / 2, 0];
+    return [ax + (bx + dx - ax) * e, ay + (by + dy - ay) * e];
   };
 
   /**
@@ -526,6 +732,7 @@ export function riders(
       Number.parseFloat(style.paddingLeft) -
       Number.parseFloat(style.paddingRight);
     widths[i] = digits;
+    heights[i] = size.height;
     const [x, dot] = [label.into[0], label.dot];
     if (!dot) return x;
     const [w, h] = [digits + 2 * CHIP, size.height];
@@ -547,6 +754,10 @@ export function riders(
     return last;
   };
 
+  /** A pinned number's x in hull units: an "in" number's place clear of the dot, else the 2D's. */
+  const pinAt = (i: number, loft: Loft) =>
+    labels[i]?.lead === "in" ? seatIn(i, loft) : (labels[i]?.anchor[0] ?? 0);
+
   const settle = (loft: Loft, drawn: Float32Array) => {
     // Every seat's number, as the 2D numbers it: the drawing's own, and the step's others where the
     // 2D would set them once their seats are filled (Iris, press-iris.md 7, "Second look"). Each is
@@ -554,20 +765,48 @@ export function riders(
     // on its own plank and the pose: a step changes no number but its own seat's, and cold loads of
     // two steps agree. The seats a step doesn't number stand in, placed but never shown.
     const drawnSeats = new Set(labels.map((label) => label.seat));
+    widths = labels.map(({ span }) => span.offsetWidth);
+    // A pose leads out its own (`own`): each settle starts from the drawing's leads.
+    if (own) {
+      labels.forEach((label, i) => {
+        const from = given[i];
+        if (from) {
+          Object.assign(label, {
+            lead: from.lead,
+            out: from.out,
+            into: from.into,
+          });
+        }
+        label.via = undefined;
+        label.vias = undefined;
+      });
+    }
+    // A pinned number (the sheet's pencil) keeps its own place, chosen first, at its own box: the
+    // others clear its chip too. `/` has no steps to agree with, so no stand-ins: a seat it doesn't
+    // number (one quiet, or one the records can't name) holds no place.
     const spots: Spot[] = [
-      ...labels,
-      ...PLANKS.filter((plank) => !drawnSeats.has(plank.id)).map(standIn),
+      ...labels.map((label, i) =>
+        label.pinned ? { ...label, pin: pinAt(i, loft) } : label,
+      ),
+      ...(own
+        ? []
+        : PLANKS.filter((plank) => !drawnSeats.has(plank.id)).map(standIn)),
     ];
     // A stand-in's number is its seat's first holder to come, with as many digits as the seat's
     // place in ORDER counts: sprints 1 to 9 each took a seat, in ORDER's first nine.
     const size = bySize();
-    const sizes = spots.map((spot, i) =>
-      size(
-        labels[i]?.span.textContent?.trim().length ||
+    const sizes = spots.map((spot, i) => {
+      const span = labels[i]?.span;
+      if (span && spot.pin !== undefined) {
+        const { width, height } = span.getBoundingClientRect();
+        return { w: width, h: height, inset: inkInsets(span) };
+      }
+      return size(
+        span?.textContent?.trim().length ||
           String(ORDER.indexOf(spot.seat ?? "") + 1).length,
-      ),
-    );
-    widths = labels.map(({ span }) => span.offsetWidth);
+      );
+    });
+    if (own) return settleOwn(loft, drawn, spots, sizes);
     // The same spots at the same sizes on this pose settle where they did: a riffle's step, whose
     // drawings are new nodes, reuses its neighbour's places. A drawn number's spot is its seat's
     // stand-in as the 2D rounds it (to 0.01% of the drawing: 0.03 hull units at most, about 0.1
@@ -580,7 +819,8 @@ export function riders(
       const near = (a: readonly number[], b: readonly number[]) =>
         Math.abs((a[0] ?? 0) - (b[0] ?? 0)) <= ROUNDED &&
         Math.abs((a[1] ?? 0) - (b[1] ?? 0)) <= ROUNDED;
-      return stand.end === spot.end &&
+      return spot.pin === undefined &&
+        stand.end === spot.end &&
         stand.lead === spot.lead &&
         near(spot.anchor, stand.anchor) &&
         near(spot.out, stand.out) &&
@@ -596,7 +836,7 @@ export function riders(
       ...spots
         .map((spot, i) => {
           const c = canon(spot, i);
-          return `${c.seat}:${c.anchor}:${c.end}:${c.lead}:${c.out}:${c.into}:${sizes[i]?.w}:${sizes[i]?.h}:${Object.values(sizes[i]?.inset ?? {})}`;
+          return `${c.seat}:${c.anchor}:${c.end}:${c.lead}:${c.out}:${c.into}:${c.pin}:${sizes[i]?.w}:${sizes[i]?.h}:${Object.values(sizes[i]?.inset ?? {})}`;
         })
         .sort(),
     ].join("|");
@@ -607,7 +847,7 @@ export function riders(
         return !place || place.home ? label.anchor[0] : place.x;
       });
     }
-    const xs = solve(loft, drawn, spots, sizes);
+    const { xs } = solve(loft, drawn, spots, sizes);
     settledOn.set(
       key,
       new Map(
@@ -624,6 +864,133 @@ export function riders(
     return labels.map((label, i) => xs[i] ?? label.anchor[0]);
   };
 
+  /**
+   * `/`'s settle (.crew/sprint/100/first-contract.md, E1, by Iris's lettering rule): every number
+   * on its turned plank where one place there is clear of the lines and the others; each that has
+   * none led out, below the hull where its plank meets the underside, or else aft of its stern
+   * end, and the rest settled again around it, until none is left without a place.
+   */
+  const settleOwn = (
+    loft: Loft,
+    drawn: Float32Array,
+    spots: readonly Spot[],
+    sizes: readonly { w: number; h: number; inset: Box }[],
+  ) => {
+    labels.forEach((label, i) => {
+      // The 2D's lead-outs too, from the 3D's own underside: one led aft may go below.
+      if (label.lead === "below" || label.lead === "2d") {
+        lead(i, loft, sizes[i]);
+      }
+    });
+    /** The numbers with no room under the hull, which stay on their planks. */
+    const stays = new Set<number>();
+    let { xs, scores } = solve(loft, drawn, spots, sizes);
+    for (let pass = 0; pass < 4; pass++) {
+      const cramped = labels
+        .map((_, i) => i)
+        .filter(
+          (i) =>
+            !labels[i]?.pinned &&
+            labels[i]?.lead === undefined &&
+            !stays.has(i) &&
+            planks[i] &&
+            (scores[i] ?? 0) < INK,
+        );
+      if (!cramped.length) break;
+      // The most cramped first, a few at a time: once one leaves, its neighbour may have room.
+      cramped.sort((a, b) => (scores[a] ?? 0) - (scores[b] ?? 0));
+      for (const i of cramped.slice(0, 3)) {
+        if (!lead(i, loft, sizes[i])) stays.add(i);
+      }
+      ({ xs, scores } = solve(loft, drawn, spots, sizes));
+      chosen(xs);
+    }
+    chosen(xs);
+    return labels.map((label, i) => xs[i] ?? label.anchor[0]);
+  };
+
+  /**
+   * Each number led out below takes the place under the hull the solve chose for it: its x there
+   * is the place's index among its `vias`.
+   */
+  const chosen = (xs: readonly number[]) => {
+    labels.forEach((label, i) => {
+      label.via = label.vias?.[xs[i] ?? 0] ?? label.vias?.[0];
+    });
+  };
+
+  /**
+   * Leads number i out (`own`): below the hull, its leader from where its plank meets the
+   * underside nearest its own place, straight down the screen DROP px past the hull's lowest edge
+   * under the number, the number hung from the leader's foot (`via`); or, for a plank whose lower
+   * edge is a seam all along, aft of its stern end at its middle, a leader into its plank, as the
+   * 3D's LED_OUT are. A number the 2D already hangs below keeps the 2D's leader's place on its plank
+   * first. Whether it led the number out: under a hull with no room left below it, it doesn't.
+   */
+  const lead = (
+    i: number,
+    loft: Loft,
+    size: { w: number; h: number } | undefined,
+  ): boolean => {
+    const label = labels[i];
+    const plank = planks[i];
+    if (!label || !plank) return false;
+    // The 2D's own leader first, where the 2D hangs it below; then along the underside.
+    const hung = label.lead === "below";
+    const near = hung ? label.into[0] : label.anchor[0];
+    const xs = undersides(plank, near);
+    if (hung) xs.unshift(label.into[0]);
+    if (!xs.length) {
+      const stern = sternOf(plank);
+      label.lead = "3d";
+      label.out = [plank.x0 - LEAD_OUT, stern[1]];
+      label.into = stern;
+      return true;
+    }
+    const [w, h] = [size?.w ?? 0, size?.h ?? 0];
+    // Each station's leader, and where the stern crowds them, a row lower, a number's height and
+    // the gap between numbers further: the nearer row first, nearest the number's own place first.
+    const reach = xs.map((x, k) => {
+      const band = bandAt(plank, x);
+      const into: [number, number] =
+        hung && k === 0
+          ? label.into
+          : [x, band ? (band[0] + band[1]) / 2 : label.anchor[1]];
+      const top = nearSide(...into);
+      const [px, py] = loft.screen([top], 1)[0] ?? [0, 0];
+      return {
+        top,
+        px,
+        low: Math.max(py, lowestUnder(loft, px, w / 2 + 2, x)),
+      };
+    });
+    const vias = [DROP, DROP + h + 3].flatMap((drop) =>
+      reach.flatMap(({ top, px, low }): Via[] => {
+        const foot: Point = [px, low + drop];
+        // Inside the band: a number below its foot is clipped.
+        if (foot[1] + h > floor) return [];
+        // The number hangs centred under the foot. A span the 2D hangs below anchors on its top,
+        // one it leads aft on its right edge, and one it sets on its plank on its middle.
+        const at: Point = label.below
+          ? foot
+          : [px + (label.end ? w / 2 : 0), foot[1] + h / 2];
+        return [
+          {
+            top,
+            foot: loft.unproject(foot, top, 1),
+            at: loft.unproject(at, top, 1),
+          },
+        ];
+      }),
+    );
+    // No room under the hull: a number the 2D sets on its plank stays there.
+    if (!vias.length && !hung) return false;
+    label.lead = "below";
+    label.vias = vias.length ? vias : undefined;
+    label.via = label.vias?.[0];
+    return true;
+  };
+
   /** Every spot's settled x in hull units, clear of the lines `drawn` and of each other. */
   const solve = (
     loft: Loft,
@@ -635,7 +1002,7 @@ export function riders(
     // measured from its centre, so 1 px past the widest line's half (the outline's, 1.4 px).
     const round = 1 / devicePixelRatio;
     const gap = 2 + round;
-    const ink = 1 + 0.7;
+    const ink = INK;
     // Every line the settled frame draws, on screen, in 24 px cells: the far side's seams show
     // through the near side's vellum, so a number clears them too; and the leaders.
     const CELL = 24;
@@ -711,10 +1078,35 @@ export function riders(
         h = 0,
         inset = { l: 0, r: 0, t: 0, b: 0 },
       } = sizes[i] ?? {};
+      // An "in" number ends centred on its place, chip and all; one the 2D hangs below the hull
+      // hangs from its point.
       const boxAt = ([x, y]: Point): Box =>
-        label.end
-          ? { l: x - w, r: x, t: y - h / 2, b: y + h / 2 }
-          : { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+        label.lead === "in"
+          ? { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 }
+          : label.end
+            ? { l: x - w, r: x, t: y - h / 2, b: y + h / 2 }
+            : label.below && label.lead === "below"
+              ? { l: x - w / 2, r: x + w / 2, t: y, b: y + h }
+              : { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+      if (label.pin !== undefined) {
+        return [
+          {
+            x: label.pin,
+            box: boxAt(pointOf(label, plank, w, loft, label.pin, 1).at),
+            score: ink,
+            d: 0,
+          },
+        ];
+      }
+      // Led out below: each of its places along the underside, nearest its own first.
+      if (label.lead === "below" && label.vias?.length) {
+        return label.vias.map((via, k) => ({
+          x: k,
+          box: boxAt(loft.screen([via.at], 1)[0] ?? [0, 0]),
+          score: ink,
+          d: k,
+        }));
+      }
       if (label.lead || !plank) {
         const x = label.anchor[0];
         return [
@@ -827,7 +1219,18 @@ export function riders(
         chosen[i] = choose(i, boxes()) ?? mine;
       }
     }
-    return spots.map((spot, i) => chosen[i]?.x ?? spot.anchor[0]);
+    return {
+      xs: spots.map((spot, i) => chosen[i]?.x ?? spot.anchor[0]),
+      /** How clear each chosen place is of the lines, and none where it meets another number. */
+      scores: spots.map((_, i) => {
+        const mine = chosen[i];
+        if (!mine) return Number.NEGATIVE_INFINITY;
+        const others = chosen.filter((place, j) => place && j !== i);
+        return others.every((other) => !other || apart(mine.box, other.box))
+          ? mine.score
+          : Number.NEGATIVE_INFINITY;
+      }),
+    };
   };
 
   return {
@@ -848,12 +1251,13 @@ export function riders(
       drawn: () => Float32Array,
       /** The drawing's top left in the canvas, where the canvas holds two (the Log's ships). */
       origin: readonly [number, number] = [0, 0],
+      /** How low on the canvas a number may reach, in CSS px: past it, the page clips it. */
+      bottom = Number.POSITIVE_INFINITY,
     ) {
       if (!shown) return this.clear();
+      floor = bottom;
       targets ??= fixed
-        ? labels.map((label, i) =>
-            label.lead === "in" ? seatIn(i, loft) : label.anchor[0],
-          )
+        ? labels.map((_, i) => pinAt(i, loft))
         : settle(loft, drawn());
       const now = targets;
       // Each offset is a whole number of device pixels, in the move (so frame 1 moves nothing) and
@@ -862,6 +1266,7 @@ export function riders(
       // the device pixel this can move a box (settle's `round`).
       const step = 1 / devicePixelRatio;
       const snap = (n: number) => Math.round(n / step) * step;
+      if (e === 0) starts = labels.map(startOf);
       labels.forEach((label, i) => {
         const [ax] = label.anchor;
         const [px, py] =
@@ -873,16 +1278,24 @@ export function riders(
           origin[0] + label.share[0] * BW * k,
           origin[1] + label.share[1] * BH * k,
         ];
-        const [gx, gy] = [snap(px - x0), snap(py - y0)];
+        // A number frame 1 set elsewhere rides from there (`startOf`) once the loft moves.
+        const [sx, sy] = e > 0 ? (starts[i] ?? [0, 0]) : [0, 0];
+        const [gx, gy] = [
+          snap(px - x0 + sx * (1 - e)),
+          snap(py - y0 + sy * (1 - e)),
+        ];
         const { style } = label.span;
         style.setProperty("--ghost-x", `${gx}px`);
         style.setProperty("--ghost-y", `${gy}px`);
         // The copper dot from the number's anchor where it now stands: the chip's hole for the pen
-        // (app/globals.css, "The pen over the chip"), at the dot's exact place in every frame.
+        // (app/globals.css, "The pen over the chip"), at the dot's exact place in every frame. The
+        // hole is placed from the box's middle, but a right-aligned number's from its anchor; a
+        // hanging number's anchor is its top.
         const dot = label.dot && loft.screen([label.dot], e)[0];
         if (dot) {
+          const hang = label.below ? (heights[i] ?? 0) / 2 : 0;
           style.setProperty("--dot-x", `${dot[0] - x0 - gx}px`);
-          style.setProperty("--dot-y", `${dot[1] - y0 - gy}px`);
+          style.setProperty("--dot-y", `${dot[1] - y0 - gy - hang}px`);
         }
       });
     },

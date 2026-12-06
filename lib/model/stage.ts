@@ -37,6 +37,7 @@ import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
   DARK_LIGHT,
+  LEADER_PX,
   MARK_PX,
   OUTLINE_PX,
   SEAM_PX,
@@ -243,6 +244,15 @@ export function createStage(
   marks.line.visible = false;
   marks.line.renderOrder = 1;
   model.add(marks.line);
+  // The sheet's leaders (.crew/sprint/100/first-contract.md, E1): each led-out number's, in
+  // graphite at the 2D's weight, one batch, drawn only while a number is led out. A leader runs
+  // from outside the hull onto its plank's near side, so it never hides behind the card: it skips
+  // the depth test, as the 2D's paints over the planks it enters.
+  const leaders = lines(new Float32Array(6), false);
+  leaders.line.visible = false;
+  leaders.line.renderOrder = 1;
+  leaders.material.depthTest = false;
+  model.add(leaders.line);
   const tint = new Color();
 
   // The sprint in progress: its plank's slot,
@@ -373,6 +383,7 @@ export function createStage(
       seams.material.linewidth = SEAM_PX * ratio;
       outline.material.linewidth = OUTLINE_PX * ratio;
       marks.material.linewidth = (tally ? MARKS.width : MARK_PX) * ratio;
+      leaders.material.linewidth = LEADER_PX * ratio;
     },
 
     /**
@@ -424,6 +435,7 @@ export function createStage(
       seams.material.color.set(palette.ink);
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
+      leaders.material.color.set(palette.muted);
       const gain = palette.dark ? DARK_GAIN : 1;
       for (const light of [sky, fill, sun]) {
         light.color.set(palette.dark ? DARK_LIGHT : 0xffffff);
@@ -496,10 +508,19 @@ export function createStage(
       old.dispose();
     },
 
+    /** The sheet's leaders, as segment pairs in the model's frame; none hides them. */
+    lead(positions: Float32Array) {
+      leaders.line.visible = positions.length > 0;
+      if (!positions.length) return;
+      const old = leaders.line.geometry;
+      leaders.line.geometry = lineGeometry(positions, false);
+      old.dispose();
+    },
+
     dispose() {
       mesh.geometry.dispose();
       card.material.dispose();
-      for (const part of [seams, outline, marks, tip.run, tip.dot]) {
+      for (const part of [seams, outline, marks, leaders, tip.run, tip.dot]) {
         part.line.geometry.dispose();
         part.material.dispose();
       }
