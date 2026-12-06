@@ -36,12 +36,15 @@ import {
   captionBody,
   KEEL_WORDS,
   KEY_HEAD,
+  keyFoot,
   type Last,
   letteringRead,
   newestTime,
   recordsUpTo,
+  recordsWithNext,
   recordsWithout,
   retrosUpTo,
+  retrosWithNext,
   retrosWithout,
   SHIP_KEY,
   type Ship,
@@ -784,6 +787,37 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
             .soft(read.body?.text, `the caption's counts on ${state.where}`)
             .toBe(captionBody(98, 21));
         }
+        if (state.name === "fourth") {
+          // Four weeks hold planks aboard, so the key folds to three rows, and they and the pencil's
+          // row end above the band's foot at the windows where it is shortest (Lens's third review:
+          // [data-ship-key]'s box is the band's, so "wholly in the first window" can't see them).
+          expect
+            .soft(read.rows.length, `the week rows on ${state.where}`)
+            .toBe(3);
+          for (const [width, height] of [
+            [1024, 768],
+            [1024, 640],
+            [1366, 595],
+          ] as const) {
+            await told.setViewportSize({ width, height });
+            await told.evaluate(() => document.fonts.ready);
+            const foot = await keyFoot(told);
+            const where = `at ${width} x ${height} on ${state.where}: ${JSON.stringify(foot)}`;
+            for (const [name, bottom] of [
+              ["the last week row", foot.week],
+              ["the pencil's row", foot.pencil],
+            ] as const)
+              expect
+                .soft(
+                  bottom !== null &&
+                    foot.band !== null &&
+                    bottom <= foot.band + 0.5 &&
+                    bottom <= foot.height,
+                  `${name} ends above the band's foot and in the window ${where}`,
+                )
+                .toBe(true);
+          }
+        }
         if (state.name === "fill") {
           const newest = state.ship.undated[0];
           const lettered = await letteringRead(
@@ -849,6 +883,7 @@ function keySites(crew: Crew): Promise<KeySite>[] {
       : null;
   };
   const dropped = MERGED.filter((retro) => retro.merge).at(-1)?.sprint ?? -1;
+  const fourth = (MERGED.at(-1)?.sprint ?? 0) + 1;
   const site = (
     name: string,
     channel: string,
@@ -933,6 +968,19 @@ function keySites(crew: Crew): Promise<KeySite>[] {
       () => recordsUpTo(99),
       () =>
         shipOf(retrosUpTo(99), lastOf("key-iris"), { sprint: 100, live: true }),
+    ),
+    site(
+      "fourth",
+      "key-fourth",
+      { fixture: "live", patch: { current: { sprint: fourth + 1 } } },
+      `the live fixture with sprint ${fourth} merged the week after the newest, ${fourth + 1} in pencil`,
+      "live",
+      () => recordsWithNext(),
+      () =>
+        shipOf(retrosWithNext(), lastOf("key-fourth"), {
+          sprint: fourth + 1,
+          live: true,
+        }),
     ),
     site(
       "fill",

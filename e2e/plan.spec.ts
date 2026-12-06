@@ -52,17 +52,11 @@ const AXE_TAGS = [
  * Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E4): the half-breadth plan and the "Profile"
  * and "Half-breadth plan" captions leave /, and the band is the profile alone at every width
  * (.crew/sprint/100/plan.md, "The band, at every width"), so the body plan and its caption leave
- * 768 to 1023 too: the sheet's drawing captions no view; /read keeps its own drawing (B2.5).
+ * 768 to 1023 too (from 1024 they left in sprint 88, for the key plan): the sheet's drawing
+ * captions no view. /read keeps its own drawing (B2.5) and its captions (READ_KEEPS).
  */
-const VIEWS: string[] = [];
-/**
- * Sprint 88 (Gb, .crew/sprint/88/contract.md): from 1024 px the key plan stands in the drawing's
- * right-hand corner, where the body plan was, so the drawing keeps two views there and the body
- * plan isn't shown; at 768 it keeps all three.
- */
-const WIDE_VIEWS: string[] = [];
-const GONE_FROM_1024 = "Body plan";
-const GONE_FROM_HOME = ["Profile", "Half-breadth plan"];
+const GONE_FROM_HOME = ["Profile", "Half-breadth plan", "Body plan"];
+const READ_KEEPS = ["Profile", "Half-breadth plan"];
 /** /'s HTML on main's build (dd70259, the default server), raw bytes: E4 wants 20,000 fewer. */
 const MAIN_HOME_BYTES = 268_099;
 /** E4's windows on /. */
@@ -595,20 +589,10 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
       const words = plan.texts.map((t) => t.text);
       expect
         .soft(
-          words,
-          `the views' captions at ${where} (none on / since sprint 101)`,
-        )
-        .toEqual(expect.arrayContaining(width >= 1024 ? WIDE_VIEWS : VIEWS));
-      expect
-        .soft(
           words.filter((w) => GONE_FROM_HOME.includes(w)),
-          `the captions that left / shown at ${where}`,
+          `the views' captions shown at ${where} (none on / since sprint 101)`,
         )
         .toEqual([]);
-      if (width >= 1024)
-        expect
-          .soft(words, `"${GONE_FROM_1024}" not shown at ${where}`)
-          .not.toContain(GONE_FROM_1024);
       const unnumbered = plan.planks
         .filter((p) => p.sprint !== null)
         .filter(
@@ -785,7 +769,7 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
       .toBeLessThanOrEqual(MAIN_HOME_BYTES - 20_000);
     const read = await (await request.get("/read")).text();
     const drawing = read.slice(read.indexOf("data-plan"));
-    for (const caption of GONE_FROM_HOME)
+    for (const caption of READ_KEEPS)
       expect
         .soft(
           drawing.includes(`>${caption}</span>`),

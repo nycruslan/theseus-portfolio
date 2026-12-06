@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { LinesPlan } from "../components/lines-plan";
 import { profile } from "../content/profile";
 import { PENCIL } from "../lib/hull-layouts";
+import type { Pencil } from "../lib/live-layer";
 import {
   type Answer,
   type Crew,
@@ -53,6 +54,7 @@ import {
   EVERY_NUMBER_FROM,
   KEEL_WORDS,
   KEY_HEAD,
+  keyFoot,
   letteringBreaks,
   letteringRead,
   SHIP_KEY,
@@ -805,6 +807,17 @@ async function saysWhatItIs(page: Page, browser: Browser) {
         `${SHIP_KEY} wholly in the first window ${where}: ${JSON.stringify(key.box)}`,
       )
       .toBe(true);
+    // [data-ship-key] is laid on the band (inset 0), so its box can't overflow; its rows can (Lens's
+    // third review): the last week row ends above the band's foot.
+    const foot = await keyFoot(page);
+    expect
+      .soft(
+        foot.week !== null &&
+          foot.band !== null &&
+          foot.week <= foot.band + 0.5,
+        `the key's last week row ends above the band's foot ${where}: ${JSON.stringify(foot)}`,
+      )
+      .toBe(true);
     const parts = { title: key.title, body: key.body, keel: key.keel };
     for (const [name, part] of Object.entries(parts)) {
       expect.soft(part, `the caption's ${name} ${where}`).not.toBeNull();
@@ -1213,7 +1226,7 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
  * laid into `/`'s [data-plan] on a page loaded in Off; Full is pressed after, so the chunk lofts
  * that drawing. The guard: today's records draw exactly what `/` serves.
  */
-test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568, in Off and in Full at rest, with each of the 22 seats as the newest merged plank, its number's box top within 0.5 px of seat 4.0's and the band as tall for every seat; the box 4 px off the station figures' boxes and on no part of the hull; its leader either vertical from its own plank's underside, 4.5 px off every station line, or inclined at 45 to 75 degrees from a dot (circle.ln-dot) inside its own plank's face, 4 px from its butts; the leader crossing no butt, 2 px from each and 3 px from the figures; and no phone number carrying plan-end (Iris's ruling, sprint 101); in Full the leader and dot are the chunk's, read against the painted hull, and seat 1.0's number alone leads out vertically from its underside above Off's height, off the hull and clear of every number (.crew/sprint/101/decisions.md, 14)", async ({
+test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568, in Off and in Full at rest, with each of the 22 seats as the newest merged plank, its number's box top within 0.5 px of seat 4.0's and the band as tall for every seat; the box 4 px off the station figures' boxes and on no part of the hull; its leader either vertical from its own plank's underside, 4.5 px off every station line, or inclined at 45 to 75 degrees from a dot (circle.ln-dot) inside its own plank's face, 4 px from its butts; the leader crossing no butt, 2 px from each and 3 px from the figures; and no phone number carrying plan-end (Iris's ruling, sprint 101); in Full the leader and dot are the chunk's, read against the painted hull, and seat 1.0's number alone leads out vertically from its underside above Off's height, off the hull and clear of every number (.crew/sprint/101/decisions.md, 14); and live, with the next sprint in pencil on the next seat, no phone number carries plan-end, the newest keeps its place in Off, and none meets another (Lens's third review)", async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -1226,11 +1239,28 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
     const i = last - ORDER.length + 1 + j;
     const seats = seatsOf(MERGED.slice(0, i + 1));
     const newest = ORDER[i % ORDER.length] ?? "";
+    const sprint = MERGED[i]?.sprint ?? Number.NaN;
+    // Live, the next sprint in pencil on the next seat (Lens's nit on the third review): the pair
+    // must leave the phone with no stern-end number either.
+    const pencil: Pencil = {
+      sprint: sprint + 1,
+      seat: ORDER[(i + 1) % ORDER.length] ?? "",
+      live: true,
+      goal: null,
+      drawn: "",
+      checked: "",
+      tested: "",
+      approved: "",
+    };
     return {
       newest,
       seats: Object.fromEntries(seats),
-      sprint: MERGED[i]?.sprint ?? Number.NaN,
+      sprint,
+      pencil,
       html: renderToStaticMarkup(createElement(LinesPlan, { seats, newest })),
+      live: renderToStaticMarkup(
+        createElement(LinesPlan, { seats, newest, pencil }),
+      ),
     };
   });
   for (const [width, height] of [
@@ -1247,6 +1277,19 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
       try {
         await run.goto();
         await run.page.evaluate(() => document.fonts.ready);
+        await layDrawing(run.page, drawing.live);
+        const live = `${drawing.newest} newest (${drawing.sprint}) with ${drawing.pencil.sprint} in pencil on ${drawing.pencil.seat}, Off at ${at(width, height)}`;
+        for (const b of (
+          await phonePlace(run.page, drawing.newest, drawing.sprint)
+        ).broken.filter((b) => !b.startsWith("the number's box top")))
+          broken.push(`${live}: ${b}`);
+        for (const b of letteringBreaks(
+          await letteringRead(run.page, {
+            ...drawing.seats,
+            [drawing.pencil.seat]: drawing.pencil.sprint,
+          }),
+        ))
+          broken.push(`${live}: ${b}`);
         const same = await layDrawing(run.page, drawing.html);
         if (drawing.sprint === MERGED[last]?.sprint)
           expect

@@ -1,4 +1,13 @@
-import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -128,6 +137,68 @@ export const retrosWithout = (drop: readonly number[]) =>
 /** The checkout's retros and merge records up to sprint `n`: the record as it stood then. */
 export const recordsUpTo = (n: number) => copyRecords((sprint) => sprint <= n);
 
+/** When the next sprint merges in `nextOf`: the Tuesday noon (UTC) of the week after the newest merge's. */
+const nextAt = () => {
+  const newest = Math.max(
+    ...MERGED.flatMap((r) => (r.merge ? [Date.parse(r.merge.mergedAt)] : [])),
+  );
+  return new Date(mondayOf(newest) + WEEK + DAY + DAY / 2).toISOString();
+};
+
+/**
+ * The checkout's records and one more merged sprint after the newest, in the next week (a copy of
+ * the newest's retro, its PR one on): the key then holds a fourth week while the oldest week's
+ * planks are still aboard (Lens's third review, the rows' bound).
+ */
+export function recordsWithNext() {
+  const { dir } = copyRecords(() => true);
+  const last = MERGED.at(-1)?.sprint ?? 0;
+  const from = join(process.cwd(), ".crew", "sprint", String(last));
+  const retro = JSON.parse(readFileSync(join(from, "retro.json"), "utf8"));
+  const merge = JSON.parse(readFileSync(join(from, "merge.json"), "utf8"));
+  const to = join(dir, String(last + 1));
+  mkdirSync(to, { recursive: true });
+  writeFileSync(
+    join(to, "retro.json"),
+    JSON.stringify({ ...retro, sprint: last + 1, pr: merge.pr + 1 }),
+  );
+  writeFileSync(
+    join(to, "merge.json"),
+    JSON.stringify({ ...merge, pr: merge.pr + 1, mergedAt: nextAt() }),
+  );
+  return { dir };
+}
+
+/** MERGED as a site reading `recordsWithNext()` reads it. */
+export const retrosWithNext = (): Retro[] => {
+  const last = MERGED.at(-1);
+  if (!last?.merge) return [...MERGED];
+  return [
+    ...MERGED,
+    {
+      ...last,
+      sprint: last.sprint + 1,
+      pr: (last.pr ?? 0) + 1,
+      merge: { ...last.merge, pr: last.merge.pr + 1, mergedAt: nextAt() },
+    },
+  ];
+};
+
+/** The key's last week row and its pencil row against [data-plan]'s foot, page px (E2, E3). */
+export function keyFoot(page: Page) {
+  return page.evaluate(() => {
+    const foot = (el: Element | null | undefined) =>
+      el ? el.getBoundingClientRect().bottom : null;
+    const key = document.querySelector("[data-ship-key]");
+    return {
+      band: foot(document.querySelector("main > [data-plan]")),
+      week: foot([...(key?.querySelectorAll("[data-week]") ?? [])].at(-1)),
+      pencil: foot(key?.querySelector("[data-pencil]")),
+      height: innerHeight,
+    };
+  });
+}
+
 /** MERGED as a site reading `recordsUpTo(n)` reads it. */
 export const retrosUpTo = (n: number) =>
   MERGED.filter((retro) => retro.sprint <= n);
@@ -189,7 +260,12 @@ export type Ship = {
  *   the rest (the Monday's month too when the Sunday's differs, and a year where it isn't the
  *   newest record's), then "A of M", the week's planks aboard of its merges, or "none merged";
  *   the weeks are the merges' own, so the clock never moves them;
- * - "Drawing now · n" while live.
+ * - bounded (Lens's third review, E3 amended by Atlas, .crew/sprint/101/decisions.md): a run of
+ *   consecutive weeks with no merge is one row, "<d> to <d Mon> · none merged" from the run's
+ *   oldest Monday to its newest week's Sunday; then, past three rows, the newest two stand and every
+ *   older row folds into one, "Before <d Mon> · A of M", dated by the second row's oldest Monday,
+ *   A and M summed, its data-from the oldest folded Monday; the sums never change;
+ * - "Drawing now · n" while live, beside the three.
  */
 export function shipOf(
   retros: readonly Retro[] = MERGED,
@@ -213,7 +289,9 @@ export function shipOf(
     const t = at.get(n) ?? null;
     return t === null ? [] : [mondayOf(t)];
   });
-  const rows: KeyRow[] = [];
+  // Each week from the newest holding a dated plank aboard back to the oldest, newest first, with
+  // a run of empty weeks as one: [oldest Monday, newest Monday, aboard, merged].
+  const weeks: [number, number, number, number][] = [];
   if (held.length > 0) {
     const newest = Math.max(...held);
     const oldest = Math.min(...held);
@@ -222,23 +300,37 @@ export function shipOf(
         (s) => s.at !== null && mondayOf(s.at) === from,
       );
       const count = inWeek.filter((s) => onBoard.has(s.sprint)).length;
-      const sunday = from + 6 * DAY;
-      const sameMonth =
-        new Date(from).getUTCMonth() === new Date(sunday).getUTCMonth();
-      const span =
-        from === newest
-          ? `Since ${dayWords(from, year)}`
-          : `${sameMonth ? new Date(from).getUTCDate() : dayWords(from, year)} to ${dayWords(sunday, year)}`;
-      rows.push({
-        from,
-        text:
-          inWeek.length === 0
-            ? `${span} · none merged`
-            : `${span} · ${count} of ${inWeek.length}`,
-        aboard: count,
-        merged: inWeek.length,
-      });
+      const run = weeks.at(-1);
+      if (inWeek.length === 0 && run && run[3] === 0 && weeks.length > 1)
+        run[0] = from;
+      else weeks.push([from, from, count, inWeek.length]);
     }
+  }
+  const span = (from: number, to: number) => {
+    const sunday = to + 6 * DAY;
+    const sameMonth =
+      new Date(from).getUTCMonth() === new Date(sunday).getUTCMonth();
+    return `${sameMonth ? new Date(from).getUTCDate() : dayWords(from, year)} to ${dayWords(sunday, year)}`;
+  };
+  const rows: KeyRow[] = weeks.map(([from, to, aboard, merged], i) => {
+    const when = i === 0 ? `Since ${dayWords(from, year)}` : span(from, to);
+    return {
+      from,
+      text: `${when} · ${merged === 0 ? "none merged" : `${aboard} of ${merged}`}`,
+      aboard,
+      merged,
+    };
+  });
+  if (rows.length > 3) {
+    const folded = rows.splice(2);
+    const aboard = folded.reduce((n, r) => n + r.aboard, 0);
+    const merged = folded.reduce((n, r) => n + r.merged, 0);
+    rows.push({
+      from: Math.min(...folded.map((r) => r.from)),
+      text: `Before ${dayWords(rows[1]?.from ?? 0, year)} · ${aboard} of ${merged}`,
+      aboard,
+      merged,
+    });
   }
   return {
     lettered,
@@ -845,7 +937,7 @@ export type Lettering = Awaited<ReturnType<typeof letteringRead>>;
  * 768) a led-out number hangs under its own plank's underside on a vertical leader, or else on a
  * dotted leader, never left of its stern end (Iris's ruling on Lens's review, sprint 101): a dotted
  * number's leader, dot and angle are phonePlace's to read (e2e/phone-window.spec.ts), so here it
- * is held only to being off the hull, under the rule and clear of every other number and figure.
+ * is held only to being off the hull, clear of the rule and of every other number and figure.
  */
 export function letteringBreaks(read: Lettering) {
   const out: string[] = [];
@@ -858,9 +950,10 @@ export function letteringBreaks(read: Lettering) {
       out.push(`${n.text} (${n.seat}) is left of its stern end on the phone`);
     if (n.dotted) {
       if (n.onHull) out.push(`${n.text} (${n.seat}) is on the hull`);
-      if (!n.below || (n.rule !== "between" && n.rule !== "under"))
+      // An inclined leader can set it beyond the hull's ends, with no hull above it to be under.
+      if (n.below && n.rule !== "between" && n.rule !== "under")
         out.push(
-          `${n.text} (${n.seat}) on its dotted leader isn't under the hull and clear of the rule: ${n.rule ?? "not below"}`,
+          `${n.text} (${n.seat}) on its dotted leader isn't clear of the rule: ${n.rule ?? "no rule read"}`,
         );
       continue;
     }
