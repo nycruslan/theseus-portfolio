@@ -1,0 +1,22 @@
+{
+  "title": "Every plank a sprint (recommended), beside production at five windows, in Off, and its moment",
+  "frames": [
+    { "file": "e-1440.webp", "title": "E, Every plank a sprint (recommended), 1440 x 900: the hull fills the band, every plank lettered with its sprint and washed by the week it went in, with a caption and key", "width": 1440, "height": 900 },
+    { "file": "production-1440.webp", "title": "Production today, 1440 x 900", "width": 1440, "height": 900 },
+    { "file": "e-wake-kept-1440.webp", "title": "E with the wake kept, 1440 x 900: the dated hull at today's scale; its numbers crowd and nothing says what a plank is, so the wake retires", "width": 1440, "height": 900 },
+    { "file": "e-1366.webp", "title": "E (recommended), 1366 x 625", "width": 1366, "height": 625 },
+    { "file": "production-1366.webp", "title": "Production today, 1366 x 625", "width": 1366, "height": 625 },
+    { "file": "e-1024.webp", "title": "E (recommended), 1024 x 768: the caption's column sets the hull's scale", "width": 1024, "height": 768 },
+    { "file": "production-1024.webp", "title": "Production today, 1024 x 768", "width": 1024, "height": 768 },
+    { "file": "e-390.webp", "title": "E (recommended), 390 x 664: the line above the links, the hull across the strip, the newest plank lettered", "width": 390, "height": 664 },
+    { "file": "production-390.webp", "title": "Production today, 390 x 664", "width": 390, "height": 664 },
+    { "file": "e-320.webp", "title": "E (recommended), 320 x 568: the crew's line on one line, the hull below the window", "width": 320, "height": 568 },
+    { "file": "production-320.webp", "title": "Production today, 320 x 568", "width": 320, "height": 568 },
+    { "file": "e-off-1440.webp", "title": "E (recommended), Off, 1440 x 900: the 2D at hero scale, filled by week", "width": 1440, "height": 900 },
+    { "file": "production-off-1440.webp", "title": "Production today, Off, 1440 x 900", "width": 1440, "height": 900 },
+    { "file": "e-story-1.webp", "title": "One plank out, one plank in, 0 ms: seat 1.3 still holds 77", "width": 1440, "height": 329 },
+    { "file": "e-story-2.webp", "title": "About 400 ms: 77 lifts clear in pencil, its seat open", "width": 1440, "height": 329 },
+    { "file": "e-story-3.webp", "title": "About 800 ms: 77 drifts astern and fades; 99 comes in, in pencil", "width": 1440, "height": 329 },
+    { "file": "e-story-4.webp", "title": "1,200 ms: 99 seated and inked, the still Calm, Off and reduced motion show", "width": 1440, "height": 329 }
+  ]
+}
