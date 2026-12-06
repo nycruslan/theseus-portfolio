@@ -400,17 +400,26 @@ const WHOLE = (INK.height + 2 * AIR) / ((seamDepth(1) - seamDepth(0)) * WIDE.s);
 /**
  * Each drawing's least scale, px a viewBox unit, where a led-out number's place is set to clear
  * what it must (every distance grows with the scale, and the number doesn't): the wide drawing's
- * whole lift (no pinned window is under it), the phone's strip at 320 px for its 390 units.
+ * whole lift (no pinned window is under it), the phone's strip at 360 px for its 390 units, the
+ * narrowest phone whose strip stands in its first window (at 320 it follows the contact links,
+ * below the fold, and a number between hull and rule keeps 2.3 of its 3 px over the rule).
  */
-const LEAST = { wide: WHOLE, phone: 320 / 390 } as const;
+const LEAST = { wide: WHOLE, phone: 360 / 390 } as const;
 /**
  * A led-out number under the hull (Iris's review of the build, .crew/sprint/101/): its leader runs
- * at least 8 px past the outline, and the number hangs 1 px under it, 13 px tall, between the hull
- * and the base line with 3 px over that line; where the hull leaves no such room, under the station
- * figures' row instead, 4 px clear of their 13 px line, so it never sits on the rule or among the
- * figures, where it would read as a station.
+ * at least 8 px past the outline, and the number hangs 1 px under it, 13 px tall. Between the hull
+ * and the base line where its ink (9 px, 1.5 px under its box's top) keeps 3 px over that line,
+ * 22.5 px in all, a number's box being its ink (Atlas's ruling); where the hull leaves no such
+ * room, under the station figures' row instead, 4 px clear of their 13 px line, so it never sits
+ * on the rule or among the figures, where it would read as a station.
  */
-const LEAD = { run: 8, hang: 1, box: 13, air: 3, clear: 4 } as const;
+const LEAD = {
+  run: 8,
+  hang: 1,
+  box: 13,
+  ink: 1.5 + INK.height + AIR,
+  clear: 4,
+} as const;
 /** A number led out left of its plank ends this far aft of the plank's stern end, viewBox units. */
 const LEAD_LEFT = 4;
 /**
@@ -505,9 +514,11 @@ function ledPlace(
   avoid: boolean,
   taken: readonly (readonly [number, number])[],
   half: number,
+  roomy: (x: number) => boolean,
 ): Led {
   const middle = numberX(plank.id, false);
   let best: number | null = null;
+  let room = false;
   for (let x = plank.x0 + 4; x <= plank.x1 - 4; x += 0.5) {
     const band = bandAt(plank, x);
     if (!band || profile(x) >= plank.yBot - 0.05 || band[1] - band[0] < 3) {
@@ -519,8 +530,16 @@ function ledPlace(
       ...taken.map(([a, b]) => [a - half, b + half] as const),
     ];
     if (zones.some(([a, b]) => x > a && x < b)) continue;
-    if (best === null || Math.abs(x - middle) < Math.abs(best - middle)) {
+    // A place with room under the hull for the number wins over one without, then the nearer
+    // the body's middle.
+    const fits = roomy(x);
+    if (
+      best === null ||
+      (fits && !room) ||
+      (fits === room && Math.abs(x - middle) < Math.abs(best - middle))
+    ) {
       best = x;
+      room = fits;
     }
   }
   if (best !== null) {
@@ -577,17 +596,18 @@ function numberSheet(
   }
   const tier = phone ? undefined : TIERS.find((t) => t >= scale);
   const half = ((text.length * INK.digit) / 2 + AIR) / (WHOLE * WIDE.s);
-  const led = ledPlace(plank, !phone, quiet ? [] : taken, half);
+  // Under the hull: between it and the base line where the room holds the leader's run and the
+  // number's ink with its air at the drawing's least scale; else under the figures' line.
+  const least = phone ? LEAST.phone : LEAST.wide;
+  const rule = P(0, BASE)[1];
+  const roomy = (x: number) =>
+    (rule - P(x, profile(x))[1]) * least >= LEAD.run + LEAD.hang + LEAD.ink;
+  const led = ledPlace(plank, !phone, quiet ? [] : taken, half, roomy);
   if (!quiet && led.align === "below") {
     taken.push([led.at[0] - half, led.at[0] + half]);
   }
   const [ax, ay] = P(...led.at);
-  // Under the hull: between it and the base line where the room holds the leader's run, the
-  // number and its air at the drawing's least scale; else under the figures' line.
-  const least = phone ? LEAST.phone : LEAST.wide;
-  const rule = P(0, BASE)[1];
-  const between =
-    (rule - ay) * least >= LEAD.run + LEAD.hang + LEAD.box + LEAD.air;
+  const between = roomy(led.at[0]);
   const deep = led.align === "below" && !between;
   const at: Point =
     led.align === "end"

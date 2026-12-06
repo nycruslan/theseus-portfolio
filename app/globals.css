@@ -649,7 +649,9 @@ nav > [data-motion] {
   --chip: var(--background);
 }
 
-.sheet > [data-plan] > .plan-view > .plan-below {
+/* Led out under the hull, or left of a plank's stern end over its neighbour (an interior plank on
+   the phone's strip), a number keeps the film under it. */
+.sheet > [data-plan] > .plan-view > :is(.plan-below, .plan-end) {
   padding: 0 2px;
   background: var(--chip);
 }
@@ -2492,6 +2494,15 @@ main:has(> [data-model]) {
   }
 }
 
+/* On paper the sky is taller (the key plan at full size, no bar), and the band would fall under the
+   ship's key, which lies on it and can't size it: its row keeps 16.5rem, room for the caption and
+   five of the key's rows (E8: print shows the caption and the key). */
+@media print and (width >= 64rem) {
+  .sheet {
+    grid-template-rows: auto minmax(16.5rem, 1fr) auto auto auto auto;
+  }
+}
+
 /* From 768 to 1023 the sheet is one column and the strip runs its width: the same profile alone,
    cut the same way, from 16 px in (the text edge) to the DWL's end 28 px from the right, and as
    deep as the band is where its height sets the scale, so the stations run to its foot and are
@@ -2985,32 +2996,33 @@ main:has(> [data-model]) {
     );
   }
 
-  /* A shown number led out under the station figures' line (lib/lines-plan.ts, LEAD) hangs 11.58
+  /* A shown number led out under the station figures' line (lib/lines-plan.ts, LEAD) hangs 10.29
      units and 1 px under it, 13 px tall: the strip keeps 12 px clear under it instead of under the
-     figures (0.029692 is 11.58 / 390). */
+     figures (0.026385 is 10.29 / 390). */
   main:has(> [data-plan] > .plan-narrow > .plan-deep:not(.plan-quiet)) {
-    --narrow-trim: calc(26px - var(--narrow-w) * 0.301077);
+    --narrow-trim: calc(26px - var(--narrow-w) * 0.304384);
   }
 
   /* The percentages read the band's width wherever these are used: margins resolve against the
      containing block's width, never its height, which is why the row's offset is a margin and not
-     `top` (that would read the foot's 44 px). The drop is the drawing's own margin, and shorter
-     than the 44 px row, so the row lies over the top of the drawing's box: its head above the
-     stations, 30 to 35 px of it from 360 to 430 wide (3 px at 320), where the only lettering is
-     the Profile caption at the left, clear of the row's items. The stations' ink starts 6 px under
+     `top` (that would read the foot's 44 px). The drop is shorter than the 44 px row, so the row
+     lies over the drawing's empty head above the stations. The stations' ink starts 6 px under
      the row where the drawing reaches under the control, and 6 px inside its band where it
      doesn't, under Read as page's target padding, which has no fill (below). The drawing is
-     inert; C9's 3 x 3 grid of its box finds nothing to hit at 390 x 900 only because its top row
-     (y 101) falls 5 px under the row (y 96). The stations run on under the trimmed foot, so the
-     band clips them there. */
+     inert. Since the profile alone (sprint 101) [data-plan]'s box starts 2 px over the stations'
+     tops, and the drawing's empty head above them is pulled up out of it and clipped, so the box
+     lies under the row wherever the drawing reaches under the control: C9's 3 x 3 grid of the box
+     finds nothing to hit there, where a 165 px band put its top row under the row's links. The
+     band keeps its height. The stations run on under the trimmed foot, so the band clips them
+     there too. */
   main > [data-plan] {
-    margin-top: var(--narrow-drop);
+    margin-top: calc(var(--narrow-drop) + var(--narrow-w) * 0.105128 - 2px);
     overflow: clip;
   }
 
   main > [data-plan] > .plan-narrow {
     width: var(--narrow-w);
-    margin: 0 0 var(--narrow-trim)
+    margin: calc(2px - var(--narrow-w) * 0.105128) 0 var(--narrow-trim)
       clamp(0px, 20px - var(--narrow-w) * 0.051282, 100% - var(--narrow-w));
   }
 
