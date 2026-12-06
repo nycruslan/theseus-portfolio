@@ -115,3 +115,17 @@ phone's Full "100" standing 9 to 10 px forward of the 2D's spot (it rides its tu
 86's 3.9 px to a leader at 1280 × 800. To Eb: leaders 4 px from numbers and station lines at every
 width (2.7 px at 768 × 1024 and 792 × 575), the stern's density at 1024, "100 86" on one baseline at
 1440, ruling 7's mid-strake air, and the dark hull's luminance (ruling 6).
+
+## 13. Lens's first review: two Important bugs, fixed
+
+- Switching numbers lost their led-out move in print and in forced colours after a Full visit,
+  since `data-state` outlives the canvas there. The move now applies everywhere and is reset only
+  for the lofted states on screen; B3.14 now reads it in both (it failed on aab5504, passes after).
+- The hull-fade cache wasn't reset when the canvas crossed to the other drawing, so after a
+  phone-to-wide resize the wide outline stayed at full ink. `apply()` resets it now.
+- B3.1's hand-off at 390 read 386 px changed on CI's LCD text: the phone's number, under the figures
+  since M4, overlapped the canvas at frame 1. The canvas is clipped under the hull at frame 1.
+
+A known gap, for Eb: real paper (Letter, A4) lays `/` out under 64rem, so a printed page shows the
+crew line but not the caption, key or keel's words. E8's print read emulates a 1440 px page. The key
+needs a designed place in the one-column print, which is Iris's call.
