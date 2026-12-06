@@ -25,3 +25,11 @@ cross seams and the outline (their best places score 0.6 to −0.8 px against Ir
 or at the foot of a leader the canvas draws straight down from its own plank, off the hull, with no
 two numbers meeting. That's Iris's own e-1440 frame, which leads out 89, 97, 86 and 93. E1's Full
 clause checks the rule, not a list of planks.
+
+## 5. Half a pixel for the baseline's snap (Atlas, with Forge)
+
+At 1024 wide the scale is 0.7699, a lift is 15.0 px between its seams and the figures are 9 px, so a
+number's air is exactly 3.0 px. Chromium snaps each baseline to a whole pixel, so "92" reads 2.4 px
+above its ink and 3.6 below. Read strictly, no whole plank holds a number at 1024, and 19 led-out
+numbers can't clear each other. So E1 allows 0.5 px for the snap at every window: at least 2.5 px
+read by pixels, or 2.9 by geometry. Everywhere else the least air is 3.25 px or more.
