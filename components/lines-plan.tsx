@@ -330,6 +330,19 @@ function Drawing({
           />
         ))}
         <path className="ln-outline" d={lines.outline} />
+        {/* On the phone, a leader that starts on its plank's face starts at a dot, over the lines. */}
+        {plan.leads.map(({ seat, dot }) =>
+          dot ? (
+            <circle
+              key={seat}
+              className="ln-dot"
+              data-dot={seat}
+              cx={hundredth(dot.at[0])}
+              cy={hundredth(dot.at[1])}
+              r={hundredth(dot.r)}
+            />
+          ) : null,
+        )}
         <BodyPlan lines={plan.body} />
         {/* /crew's ticks hang from the plank's lower edge, outside the hull's clip, under the pen.
           Each slot's path is in data-slots, so the poll can show the next without geometry of
@@ -424,12 +437,26 @@ export function ReplayStamp() {
  * attributes, which mark the one plank.
  */
 const letterClass = (
-  { kind, align, minor, body, plank, profile, out, quiet, deep }: Lettering,
+  {
+    kind,
+    align,
+    minor,
+    body,
+    plank,
+    profile,
+    out,
+    quiet,
+    deep,
+    dot,
+  }: Lettering,
   current?: string,
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
 
 /** A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`. */
 const tierClass = (tier: number) => `plan-out-${Math.round(tier * 100)}`;
+
+/** A coordinate to the hundredth of a viewBox unit, as the drawing's paths carry them. */
+const hundredth = (v: number) => Math.round(v * 100) / 100;

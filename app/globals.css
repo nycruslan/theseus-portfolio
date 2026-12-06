@@ -496,6 +496,13 @@ nav > [data-motion] {
   stroke-width: 0.75px;
 }
 
+/* Where a phone number's leader starts on its plank's face: a filled ink dot (lib/lines-plan.ts,
+   dotPlace). */
+.ln-dot {
+  fill: var(--foreground);
+  stroke: none;
+}
+
 .ln-outline {
   stroke: var(--foreground);
   stroke-width: 1.6px;
@@ -801,6 +808,10 @@ nav > [data-motion] {
     stroke: CanvasText;
   }
 
+  .plan .ln-dot {
+    fill: CanvasText;
+  }
+
   .plan .plank-seated {
     fill: Canvas;
   }
@@ -1055,6 +1066,7 @@ main:has(> [data-model]) {
     }
     & .plan-plank,
     & .ln-leader,
+    & .ln-dot,
     & .plank-tip {
       visibility: hidden;
     }
@@ -2991,8 +3003,9 @@ main:has(> [data-model]) {
  * (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale (its width / 390):
  *   - 0.666667 (260 / 390): the box's height over its width.
  *   - 0.105128 (41 / 390): the stations' tops below the box's top.
- *   - 0.330769 and 18.5 px: the box under the station figures (129 at s 1, from their line to its
- *     foot), trimmed to 12 px clear of their glyphs (6.5 px under their line).
+ *   - 0.307332 and 16 px: the box under the station figures (129 at s 1, from their line to its
+ *     foot), trimmed to 3 px under the tier the phone's numbers hang in, whatever seat is newest
+ *     (below).
  *   - 0.051282 (20 / 390): the left shift that keeps station 0 at x 20.
  *   - 38 px of drop under the row less the stations' 41 s, and 12 px more where the drawing reaches
  *     under the control, so its 44 px frame clears the stations by 4.
@@ -3034,7 +3047,12 @@ main:has(> [data-model]) {
     --narrow-wrap: clamp(0px, var(--narrow-need) * 1000, 44px);
     --narrow-lift: calc(var(--narrow-step) + var(--narrow-wrap));
     --narrow-drop: calc(38px + var(--narrow-lift) - var(--narrow-w) * 0.105128);
-    --narrow-trim: calc(18.5px - var(--narrow-w) * 0.330769);
+    /* The phone's numbers (lib/lines-plan.ts, PHONE) all hang in one tier under the station
+       figures' row, whatever seat is newest (Iris's ruling, .crew/sprint/101/decisions.md): the
+       box's top 9.14 units under the figures' line, 13 px tall, so the strip keeps 3 px under that
+       tier at every phone width, and its height never turns on the record (0.307332 is
+       (129 - 9.14) / 390). */
+    --narrow-trim: calc(16px - var(--narrow-w) * 0.307332);
     --narrow-band: calc(
       var(--narrow-drop) +
       var(--narrow-h) +
@@ -3042,15 +3060,8 @@ main:has(> [data-model]) {
     );
   }
 
-  /* A shown number led out under the station figures' row (lib/lines-plan.ts, PHONE: every phone
-     number led out below the hull, Iris's E9 read) hangs 0 px from its anchor, 9.14 units under
-     the figures' line, where its leader ends 1 px over its digits, and is 13 px tall: the strip
-     keeps 3 px clear under it instead of 12 under the figures (0.307332 is (129 - 9.14) / 390),
-     about 6 px more at its foot. */
-  main:has(> [data-plan] > .plan-narrow > .plan-deep:not(.plan-quiet)) {
-    --narrow-trim: calc(16px - var(--narrow-w) * 0.307332);
-  }
-
+  /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
+     digits. */
   main > [data-plan] > .plan-narrow > .plan-below {
     translate: -50% 0;
   }
