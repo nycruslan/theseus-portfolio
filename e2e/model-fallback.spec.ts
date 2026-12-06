@@ -162,7 +162,7 @@ test("B3.14 forced colours switched on mid-visit, at 1440 and at 390 x 844, sett
   }
 });
 
-test("B3.15 a lost context, at 1440 and at 390 x 844, settled: loseContext() on the model's own context removes data-state within 2 frames, so the drawing is the Off page's, planks filled and numbers shown; restoreContext() returns the state at rest with 1 frame drawn and the drawing hollow again", async ({
+test("B3.15 a lost context, at 1440 and at 390 x 844, settled: loseContext() on the model's own context removes data-state within 2 frames, so the drawing is the Off page's, planks filled and numbers shown; restoreContext() returns the state at rest with 1 frame drawn and the drawing hollow again, its numbers those shown at rest before the loss", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -186,7 +186,7 @@ test("B3.15 a lost context, at 1440 and at 390 x 844, settled: loseContext() on 
     const frames = await run.loseCounted();
     testInfo.annotations.push({
       type: "lost context",
-      description: `${at}: data-state went ${frames} animation frames after loseContext().`,
+      description: `${at}: data-state went ${frames} animation frames after loseContext(); ${hollow.numbers.length} numbers shown at rest before it.`,
     });
     expect(frames, `a context to lose, ${at}`).not.toBeNaN();
     expect
@@ -224,9 +224,14 @@ test("B3.15 a lost context, at 1440 and at 390 x 844, settled: loseContext() on 
         `planks filled under the model after the restore, ${at}`,
       )
       .toEqual([]);
+    // Since Ea the hollow drawing in Full keeps every number it letters, riding its plank (.crew/
+    // sprint/100/first-contract.md, E1; B3.16), so "hollow again" is the rest state before the loss.
     expect
-      .soft(again.numbers, `plank numbers shown after the restore, ${at}`)
-      .toEqual([]);
+      .soft(
+        again.numbers,
+        `plank numbers shown after the restore against those at rest before the loss, ${at}`,
+      )
+      .toEqual(hollow.numbers);
     expect.soft(run.errors, `console errors, ${at}`).toEqual([]);
     await run.close();
   }
