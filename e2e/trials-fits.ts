@@ -77,10 +77,12 @@ export const FITS: readonly Fit[] = [
     n: 3,
     words:
       "A phone's drawing shrinks with the window, and its controls go to the top",
+    // Sprint 101 (Ea, E6): the strip no longer shrinks to the window's height; it is min(380 px,
+    // the band's width) (Forge's words, through Atlas).
     stamp:
-      "The drawing shrinks to the window's height, with Read as page above it.",
+      "The drawing runs the window's width, up to 380 px, with Read as page above it.",
     where: "Under 768 px wide.",
-    said: "Found a fit from sprint 44: the drawing shrinks to the window's height, with Read as page above it.",
+    said: "Found a fit from sprint 44: the drawing runs the window's width, up to 380 px, with Read as page above it.",
     query: "screen and (width < 48rem)",
     lineAtContract: 1699,
     covers: "under 768 wide (3,612; 61)",
@@ -92,10 +94,12 @@ export const FITS: readonly Fit[] = [
   {
     n: 4,
     words: "On the narrowest phones the drawing drops clear of the controls",
+    // Sprint 101 (Ea, E4): the Profile caption left /, so the rule keeps one term (Forge's words,
+    // through Atlas).
     stamp:
-      "The drawing drops a few pixels more, so its Profile label clears the row above.",
+      "The drawing drops a few pixels more, where Read as page and the motion control span the row above.",
     where: "Under 331 px wide.",
-    said: "Found a fit from sprint 44: the drawing drops a few pixels more, so its Profile label clears the row above.",
+    said: "Found a fit from sprint 44: the drawing drops a few pixels more, where Read as page and the motion control span the row above.",
     query: "screen and (width < 20.6875rem)",
     lineAtContract: 1820,
     covers: "under 331 wide (129, the 320 column; 23, 320 × 568 among them)",

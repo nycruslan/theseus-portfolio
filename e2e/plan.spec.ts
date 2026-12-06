@@ -50,10 +50,11 @@ const AXE_TAGS = [
 ];
 /**
  * Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E4): the half-breadth plan and the "Profile"
- * and "Half-breadth plan" captions leave /, so from 768 the sheet's drawing captions only its body
- * plan, and from 1024 nothing; /read keeps its own drawing (B2.5).
+ * and "Half-breadth plan" captions leave /, and the band is the profile alone at every width
+ * (.crew/sprint/100/plan.md, "The band, at every width"), so the body plan and its caption leave
+ * 768 to 1023 too: the sheet's drawing captions no view; /read keeps its own drawing (B2.5).
  */
-const VIEWS = ["Body plan"];
+const VIEWS: string[] = [];
 /**
  * Sprint 88 (Gb, .crew/sprint/88/contract.md): from 1024 px the key plan stands in the drawing's
  * right-hand corner, where the body plan was, so the drawing keeps two views there and the body
@@ -147,21 +148,54 @@ function simplified(page: Page) {
       "clipPath path",
     ) as SVGGeometryElement | null;
     const hull = clip?.getBBox();
-    const floor = hull ? hull.y + hull.height * (1 + 20 / 118) : Number.NaN;
-    const below = hull
-      ? [...(svg?.querySelectorAll("path") ?? [])]
-          .filter((p) => !p.closest("clipPath, pattern, defs") && shown(p))
-          .flatMap((p) => {
-            const b = (p as SVGGraphicsElement).getBBox();
-            return b.height > 0 || b.width > 0
-              ? b.y + b.height > floor + 0.5
-                ? [
-                    `${p.getAttribute("class") ?? "path"} to ${(b.y + b.height).toFixed(1)} (floor ${floor.toFixed(1)})`,
-                  ]
-                : []
-              : [];
-          })
-      : [];
+    const ctm = svg?.getScreenCTM();
+    const band = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    // The floor in screen px; only ink the band shows counts, and a vertical run (a station's line
+    // or a leader) isn't the half-breadth plan, whose waterlines, deck and outline run along it.
+    const floor =
+      hull && ctm
+        ? new DOMPoint(
+            0,
+            hull.y + hull.height * (1 + 20 / 118),
+          ).matrixTransform(ctm).y
+        : Number.NaN;
+    const below: string[] = [];
+    if (hull && ctm && band && svg)
+      for (const p of svg.querySelectorAll("path")) {
+        if (p.closest("clipPath, pattern, defs") || !shown(p)) continue;
+        for (const part of (p.getAttribute("d") ?? "")
+          .split(/(?=M)/)
+          .filter((d) => d.trim() !== "")) {
+          const tmp = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+          );
+          tmp.setAttribute("d", part);
+          svg.append(tmp);
+          const length = tmp.getTotalLength();
+          const pts: { x: number; y: number }[] = [];
+          for (let t = 0; t <= length; t += Math.max(length / 200, 0.5)) {
+            const q = tmp.getPointAtLength(t).matrixTransform(ctm);
+            pts.push({ x: q.x, y: q.y });
+          }
+          tmp.remove();
+          const xs = pts.map((q) => q.x);
+          const vertical = Math.max(...xs) - Math.min(...xs) <= 1;
+          const low = pts.filter(
+            (q) =>
+              q.y > floor + 0.5 &&
+              q.y <= band.bottom &&
+              q.x >= band.left &&
+              q.x <= band.right,
+          );
+          if (!vertical && low.length > 0)
+            below.push(
+              `${p.getAttribute("class") ?? "path"} at (${low[0]?.x.toFixed(1)}, ${low[0]?.y.toFixed(1)}), floor ${floor.toFixed(1)}`,
+            );
+        }
+      }
     const spans = [...(view?.querySelectorAll(":scope > span") ?? [])]
       .filter(shown)
       .map((s) => (s.textContent ?? "").trim());
@@ -288,44 +322,49 @@ async function readers(browser: Browser) {
     });
     try {
       await run.goto();
-      const read = await run.page.evaluate(() => {
-        const probe = document.createElement("span");
-        probe.style.color = "CanvasText";
-        document.body.append(probe);
-        const canvasText = getComputedStyle(probe).color;
-        probe.remove();
-        const shown = (el: Element) => el.getClientRects().length > 0;
-        const texts = (root: Element | null) =>
-          root
-            ? [root, ...root.querySelectorAll("*")]
-                .filter((el) =>
-                  [...el.childNodes].some(
-                    (c) =>
-                      c.nodeType === Node.TEXT_NODE &&
-                      (c.textContent ?? "").trim() !== "",
-                  ),
-                )
-                .filter(shown)
-            : [];
-        const key = document.querySelector("[data-ship-key]");
-        const numbers = [
-          ...document.querySelectorAll("main > [data-plan] .plan-view > span"),
-        ]
-          .filter(shown)
-          .filter((s) => /^\d{2,}$/.test((s.textContent ?? "").trim()));
-        const off = [...texts(key), ...numbers]
-          .filter((el) => getComputedStyle(el).color !== canvasText)
-          .map(
-            (el) =>
-              `"${(el.textContent ?? "").trim().slice(0, 30)}": ${getComputedStyle(el).color}`,
-          );
-        return {
-          canvasText,
-          key: texts(key).length,
-          numbers: numbers.length,
-          off,
-        };
-      });
+      const read = await run.page.evaluate(
+        (sprints) => {
+          const probe = document.createElement("span");
+          probe.style.color = "CanvasText";
+          document.body.append(probe);
+          const canvasText = getComputedStyle(probe).color;
+          probe.remove();
+          const shown = (el: Element) => el.getClientRects().length > 0;
+          const texts = (root: Element | null) =>
+            root
+              ? [root, ...root.querySelectorAll("*")]
+                  .filter((el) =>
+                    [...el.childNodes].some(
+                      (c) =>
+                        c.nodeType === Node.TEXT_NODE &&
+                        (c.textContent ?? "").trim() !== "",
+                    ),
+                  )
+                  .filter(shown)
+              : [];
+          const key = document.querySelector("[data-ship-key]");
+          const numbers = [
+            ...document.querySelectorAll(
+              "main > [data-plan] .plan-view > span",
+            ),
+          ]
+            .filter(shown)
+            .filter((s) => sprints.includes((s.textContent ?? "").trim()));
+          const off = [...texts(key), ...numbers]
+            .filter((el) => getComputedStyle(el).color !== canvasText)
+            .map(
+              (el) =>
+                `"${(el.textContent ?? "").trim().slice(0, 30)}": ${getComputedStyle(el).color}`,
+            );
+          return {
+            canvasText,
+            key: texts(key).length,
+            numbers: numbers.length,
+            off,
+          };
+        },
+        [...ship.lettered.values()].map(String),
+      );
       expect
         .soft(read.key, "[data-ship-key]'s shown text in forced colours")
         .toBeGreaterThan(0);
@@ -525,7 +564,7 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
       expect
         .soft(
           words,
-          `the ${width >= 1024 ? "two" : "three"} views' captions at ${where}`,
+          `the views' captions at ${where} (none on / since sprint 101)`,
         )
         .toEqual(expect.arrayContaining(width >= 1024 ? WIDE_VIEWS : VIEWS));
       expect

@@ -674,7 +674,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of N laid, the newest K are aboard. (13 px, --muted; N the foot's count and K the merged planks aboard, by the oracle), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px), wholly in the first window, and no [data-ship-key] shown; from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of N laid, the newest K are aboard. (13 px, --muted; N the foot's count and K the merged planks aboard, by the oracle), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print", async ({
   page,
   browser,
 }) => {
@@ -847,8 +847,19 @@ async function saysWhatItIs(page: Page, browser: Browser) {
       head: "",
       keel: "",
     });
+    const onStrip =
+      strip.shown &&
+      strip.box !== null &&
+      strip.plan !== null &&
+      strip.box.left < strip.plan.right &&
+      strip.box.right > strip.plan.left &&
+      strip.box.top < strip.plan.bottom &&
+      strip.box.bottom > strip.plan.top;
     expect
-      .soft(strip.shown, `${SHIP_KEY} shown below 1024 ${where}`)
+      .soft(
+        onStrip,
+        `${SHIP_KEY} on the strip below 1024 (the strip carries no caption) ${where}: ${JSON.stringify(strip.box)}`,
+      )
       .toBe(false);
     expect.soft(line.shown, `${CREW_LINE} shown ${where}`).toBe(true);
     expect

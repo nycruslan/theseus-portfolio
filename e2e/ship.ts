@@ -507,7 +507,7 @@ export type Number_ = {
   seat: string | null;
   box: { left: number; top: number; right: number; bottom: number };
   shown: boolean;
-  /** The box grown by 3 px lies inside its plank's visible part (its box, cut by the hull). */
+  /** The box grown by 3 px (2.9 by geometry, Atlas's decision 5) lies inside its plank's visible part (its box, cut by the hull). */
   fits: boolean;
   /** Its centre is inside the hull's outline. */
   onHull: boolean;
@@ -651,16 +651,19 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
       const cy = (box.top + box.bottom) / 2;
       // The number's box is its digits' ink: the span's width by the figures' height (9 px at
       // 13 px in the headless shell, Atlas's interface), centred on the span. Every px along it
-      // grown by 3 px lies inside the plank's box and the hull.
+      // grown by AIR lies inside the plank's box and the hull: Iris's 3 px less 0.1, since Chromium
+      // snaps each baseline to a whole pixel and a 15 px lift leaves exactly 3.0 (Atlas's decision
+      // 5: 2.5 px read by pixels, or 2.9 by geometry, as here).
+      const AIR = 2.9;
       const half =
         (9 / 13) * Number.parseFloat(getComputedStyle(span).fontSize) * 0.5;
       let fits = Boolean(plank);
       if (plank) {
         const g = {
-          left: box.left - 3,
-          top: cy - half - 3,
-          right: box.right + 3,
-          bottom: cy + half + 3,
+          left: box.left - AIR,
+          top: cy - half - AIR,
+          right: box.right + AIR,
+          bottom: cy + half + AIR,
         };
         for (let x = g.left; x <= g.right && fits; x += 1)
           for (const y of [g.top, g.bottom])
@@ -669,14 +672,19 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
           for (const x of [g.left, g.right])
             if (!inRect(plank.r, x, y) || !inHull(x, y)) fits = false;
       }
+      // It meets the underside where, down some column of its box, the hull ends inside the
+      // plank or at its lower edge: the lowest point inside has open film just under it.
       let underside = false;
       if (plank) {
-        for (let x = plank.r.left + 0.5; x < plank.r.right; x += 1) {
-          const inside = inHull(x, plank.r.bottom - 1.5);
-          if (inside && !inHull(x, plank.r.bottom + 1.5)) {
-            underside = true;
-            break;
-          }
+        for (
+          let x = plank.r.left + 0.5;
+          x < plank.r.right && !underside;
+          x += 1
+        ) {
+          let lowest: number | null = null;
+          for (let y = plank.r.top + 0.5; y <= plank.r.bottom - 0.5; y += 1)
+            if (inHull(x, y)) lowest = y;
+          if (lowest !== null && !inHull(x, lowest + 2)) underside = true;
         }
       }
       let below = false;
