@@ -22,13 +22,19 @@ through Atlas; this file is the record.
 - **Every seat is lettered in both drawings**, one span per seat that `seatPlanks` (or the pencil)
   names. A seat the records can't name has none.
 - **`.plan-narrow` carries spans now.** Below 768 the 2D shows only the newest merged plank's and
-  the pencil's. Every other narrow span carries `plan-quiet`, which hides it.
+  the pencil's. Every other narrow span carries `plan-quiet`, which hides it. Its width is
+  min(380px, the band's), and [data-plan]'s box now starts 2 px over the stations' tops, the
+  drawing's empty head pulled up out of it and clipped. `.plan-narrow`'s own box stands where it
+  did for a given width, so the canvas registers on it as before.
 - **Led-out numbers go below the hull** (Iris's rule): `plan-below`. The anchor is the leader's
   lower end, and the span hangs centred 1 px under it.
-  - The number hangs at least 8 px past the outline, between the hull and the base line, with 3 px
-    over the line, where the hull leaves room for it (5.0, 3.0). Otherwise it hangs under the
-    station figures' line, 4 px clear of the figures, and carries `plan-deep` (6.0 and 6.1). The
-    phone's strip grows at its foot to hold a shown `plan-deep` number. It never sits on the rule.
+  - The number hangs at least 8 px past the outline. Where the hull leaves room (its ink 3 px over
+    the base line at the drawing's least scale: 0.769 wide, 360/390 on the phone, preferring a
+    place along the plank with that room), it hangs between hull and line: 5.0 and 3.0 on the
+    wide, most stern and bow seats on the phone. Otherwise it hangs under the station figures'
+    line, 4 px clear of the figures, and carries `plan-deep` (6.0 and 6.1, and 5.x on the phone).
+    The phone's strip grows at its foot to hold a shown `plan-deep` number. It never sits on the
+    rule.
   - Each leader is its own `<path class="ln-leader" data-lead="k.j" d="M x y1 V y2">`. It starts
     at the number's end (the span's anchor x) and ends inside the plank, as readPlan reads it.
   - A plank led out at every scale has `plan-below` and its below place inline. None is today:
