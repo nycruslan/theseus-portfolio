@@ -1277,6 +1277,8 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
       try {
         await run.goto();
         await run.page.evaluate(() => document.fonts.ready);
+        // The guard reads the served drawing, before anything is laid over it.
+        const same = await layDrawing(run.page, drawing.html);
         await layDrawing(run.page, drawing.live);
         const live = `${drawing.newest} newest (${drawing.sprint}) with ${drawing.pencil.sprint} in pencil on ${drawing.pencil.seat}, Off at ${at(width, height)}`;
         for (const b of (
@@ -1290,7 +1292,7 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
           }),
         ))
           broken.push(`${live}: ${b}`);
-        const same = await layDrawing(run.page, drawing.html);
+        await layDrawing(run.page, drawing.html);
         if (drawing.sprint === MERGED[last]?.sprint)
           expect
             .soft(
