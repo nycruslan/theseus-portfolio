@@ -2614,10 +2614,17 @@ main:has(> [data-model]) {
  * call 1 and her frames, .crew/sprint/100/design/): from 1024, at the band's top left, a column 200
  * px wide at x 41 (fit 2 widens it), the caption in 13 px on Iris's 19 px lines, its first 12 px
  * under the band's rule: the title in ink at 600, the sentence in graphite, the key's head, then a
- * row a week on 21 px lines in two columns, its dates then its counts, as the canvas set them (the
- * counts' column takes Eb's swatches' place at 120 px), in ink, "none merged" in graphite and the
+ * row a week on 21 px lines in three columns, as the canvas set them: its swatch, 22 by 12 px with
+ * 10 px of air, then its dates, then its counts 120 px in, in ink, "none merged" in graphite and the
  * pencil's in copper. Each row's words read as one line, "Since 30 Nov · 15 of 15": the dot between
  * the columns is read, not drawn.
+ *
+ * The swatches (.crew/sprint/102/contract.md, E12): each the wash its week's planks hold, in Off
+ * and on paper the 2D's fill, in Full the planks' rendered colour at rest, which the chunk sets on
+ * the key as --wash-lit-n; a folded row whose planks hold two washes splits its one swatch, the
+ * newer left, so the dates keep their column; a week that merged nothing a dashed graphite frame;
+ * the pencil's its hatch. Each sits 4 px down its 21 px line, so no row grows. In forced colours
+ * the wash drops, as the planks' does: every swatch the system's ground in its frame.
  *
  * The keel's lettering stands on its L leader from the strip's keel at 0.53 of its length
  * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 425.46 units left of the box's
@@ -2694,7 +2701,36 @@ main:has(> [data-model]) {
 
   .band-weeks > li {
     display: grid;
-    grid-template-columns: minmax(max-content, 7.5rem) auto;
+    grid-template-columns: 32px minmax(max-content, calc(7.5rem - 32px)) auto;
+  }
+
+  /* The swatches share the first column; the dates and the count keep theirs in a row with none. */
+  .band-weeks .swatch {
+    grid-area: 1 / 1;
+    width: 22px;
+    margin-top: 4px;
+  }
+
+  .band-weeks > li > :nth-last-child(3) {
+    grid-column: 2;
+  }
+
+  .band-weeks > li > :last-child {
+    grid-column: 3;
+  }
+
+  .band-weeks .swatch:has(+ .swatch) {
+    width: 11px;
+  }
+
+  .band-weeks .swatch + .swatch {
+    width: 11px;
+    margin-left: 11px;
+    border-left: 0;
+  }
+
+  .band-weeks .swatch-none {
+    border-style: dashed;
   }
 
   .band-dot {
@@ -2711,11 +2747,6 @@ main:has(> [data-model]) {
 
   .band-weeks > .band-drawing {
     color: var(--accent);
-  }
-
-  .band-drawing .swatch {
-    margin-left: 8px;
-    vertical-align: -1px;
   }
 
   .band-keel {
@@ -2742,6 +2773,49 @@ main:has(> [data-model]) {
     height: calc(13.14 * var(--strip-s) + 13px);
     border-bottom: 1px solid var(--muted);
     border-left: 1px solid var(--muted);
+  }
+}
+
+/* The swatches' colours, outside forced colours: the 2D's fills, as Off and paper show the planks. */
+@media (forced-colors: none) {
+  .band-weeks .swatch-none {
+    border-color: var(--muted);
+  }
+
+  .band-weeks .swatch[data-wash="0"] {
+    background: var(--wash-0);
+  }
+
+  .band-weeks .swatch[data-wash="1"] {
+    background: var(--wash-1);
+  }
+
+  .band-weeks .swatch[data-wash="2"] {
+    background: var(--wash-2);
+  }
+
+  .band-weeks .swatch[data-wash="3"] {
+    background: var(--wash-3);
+  }
+}
+
+/* In Full, on screen, the planks' rendered colour once the chunk has measured it at rest; until
+   then, and for a wash it hasn't, the fill. */
+@media screen and (forced-colors: none) {
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="0"] {
+    background: var(--wash-lit-0, var(--wash-0));
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="1"] {
+    background: var(--wash-lit-1, var(--wash-1));
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="2"] {
+    background: var(--wash-lit-2, var(--wash-2));
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="3"] {
+    background: var(--wash-lit-3, var(--wash-3));
   }
 }
 

@@ -4,12 +4,14 @@ import type { ShipKey as Key } from "@/lib/ship-key";
 /**
  * Whose ship it is and what a plank is, at the band's left from 1024 (.crew/sprint/100/
  * first-contract.md, E2 and E3; Iris's call 1, direction-iris.md): the caption, its counts from the
- * records (lib/ship-key.ts), the key's rows, one a week, newest first, as text (the swatches are
- * Eb's), the drawing's pencil row while the crew is live, and the keel's lettering on its L leader
- * at the hull's lowest point, which follows the 3D keel in Full (.crew/sprint/101/interface.md).
- * Plain text, no link or Tab stop, read after the foot's record; laid on the band by the stylesheet
- * (app/globals.css, "The ship's key"), and display: none below 1024, where the title block's crew
- * line says it. Server HTML, no script.
+ * records (lib/ship-key.ts), the key's rows, one a week, newest first, each led by a swatch of the
+ * wash its planks hold (.crew/sprint/102/contract.md, E12; a dashed one for a week that merged
+ * nothing), the drawing's pencil row while the crew is live, and the keel's lettering on its L
+ * leader at the hull's lowest point, which follows the 3D keel in Full (.crew/sprint/101/
+ * interface.md). Plain text, no link or Tab stop, read after the foot's record; the swatches are
+ * marks, hidden from assistive tech. Laid on the band by the stylesheet (app/globals.css, "The
+ * ship's key"), and display: none below 1024, where the title block's crew line says it. Server
+ * HTML, no script.
  */
 export function ShipKey({ shipKey }: { shipKey: Key }) {
   const { laid, aboard, weeks, drawing } = shipKey;
@@ -29,7 +31,20 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
               data-merged={week.merged}
               className={week.merged === 0 ? "band-none" : undefined}
             >
-              <Row when={week.when} tally={week.tally} />
+              <Row when={week.when} tally={week.tally}>
+                {week.merged === 0 ? (
+                  <span aria-hidden="true" className="swatch swatch-none" />
+                ) : (
+                  week.washes.map((wash) => (
+                    <span
+                      key={wash}
+                      aria-hidden="true"
+                      className="swatch"
+                      data-wash={wash}
+                    />
+                  ))
+                )}
+              </Row>
             </li>
           ))}
           {/* The pencil's row, copper only while live, with the hatch its plank wears. */}
@@ -51,8 +66,8 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
 }
 
 /**
- * A row's two columns, its dates and its count, with the dot between them read and not drawn, so
- * the row reads "Since 30 Nov · 15 of 15" (app/globals.css, "The ship's key").
+ * A row's mark, then its two columns, its dates and its count, with the dot between them read and
+ * not drawn, so the row reads "Since 30 Nov · 15 of 15" (app/globals.css, "The ship's key").
  */
 function Row({
   when,
@@ -61,16 +76,15 @@ function Row({
 }: {
   when: string;
   tally: string;
+  /** The row's swatches, which stand in its first column. */
   children?: ReactNode;
 }) {
   return (
     <>
+      {children}
       <span>{when}</span>
       <span className="band-dot">{" · "}</span>
-      <span>
-        {tally}
-        {children}
-      </span>
+      <span>{tally}</span>
     </>
   );
 }
