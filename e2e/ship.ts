@@ -966,8 +966,12 @@ function flightElements(flight: string, marker: string) {
 
 /**
  * Ea's added markup in a served document (`html`, the raw response): [data-ship-key] and the crew
- * line as HTML, and the narrow drawing's plank numbers (new in Ea: main letters none below 768),
- * each with its RSC copy. Read in the page through DOMParser, so nothing runs.
+ * line as HTML, the narrow drawing's plank numbers (new in Ea: main letters none below 768), and
+ * the lettering Ea adds to the drawings main already lettered (Lens on sprint 101): each leader as
+ * a path of its own (`path[data-lead]`, where main drew one combined `ln-leader`), and on a
+ * switching number its tier class (` plan-out-<n>`) and its `--dx` / `--dy` offsets. Each with its
+ * RSC copy, read from the payload where it can be found there, and else counted once more. Read in
+ * the page through DOMParser, so nothing runs.
  */
 export async function addedMarkup(page: Page, html: string) {
   const parts = await page.evaluate(
@@ -976,10 +980,26 @@ export async function addedMarkup(page: Page, html: string) {
       const numbers = [
         ...doc.querySelectorAll("[data-plan] .plan-narrow > span"),
       ].filter((s) => /^\d{2,}$/.test((s.textContent ?? "").trim()));
+      const switching = [
+        ...doc.querySelectorAll(
+          '[data-plan] .plan-view > span[class*="plan-out-"]',
+        ),
+      ];
       return {
         key: [...doc.querySelectorAll(key)].map((el) => el.outerHTML),
         line: [...doc.querySelectorAll(line)].map((el) => el.outerHTML),
         numbers: numbers.map((el) => el.outerHTML),
+        leads: [...doc.querySelectorAll("[data-plan] path[data-lead]")].map(
+          (el) => el.outerHTML,
+        ),
+        // As served: the class token with its space, and each offset's declaration with its `;`.
+        switching: switching.flatMap((el) => [
+          ...(el.getAttribute("class") ?? "")
+            .split(/\s+/)
+            .filter((c) => c.startsWith("plan-out-"))
+            .map((c) => ` ${c}`),
+          ...((el.getAttribute("style") ?? "").match(/--d[xy]:[^;]*;?/g) ?? []),
+        ]),
       };
     },
     { html, key: SHIP_KEY, line: CREW_LINE },
@@ -989,16 +1009,32 @@ export async function addedMarkup(page: Page, html: string) {
     ...flightElements(flight, '"data-ship-key"'),
     ...flightElements(flight, '"data-crew-line"'),
   ];
+  const rscLeads = flightElements(flight, '"data-lead"');
+  // A leader's tier class is inside its element, counted whole above.
+  const spans = rscLeads.reduce((rest, lead) => rest.replace(lead, ""), flight);
+  const rscSwitching = [
+    ...spans.matchAll(/ plan-out-\d+|"--d[xy]":"[^"]*",?/g),
+  ].map((m) => m[0]);
   // The narrow numbers' RSC copies, by their own HTML's count: each span's RSC form is about its
   // HTML's size, counted once more.
   return {
-    html: [...parts.key, ...parts.line, ...parts.numbers],
-    rsc: [...rsc, ...parts.numbers],
+    html: [
+      ...parts.key,
+      ...parts.line,
+      ...parts.numbers,
+      ...parts.leads,
+      ...parts.switching,
+    ],
+    rsc: [...rsc, ...parts.numbers, ...rscLeads, ...rscSwitching],
     counts: {
       key: parts.key.length,
       line: parts.line.length,
       numbers: parts.numbers.length,
       rsc: rsc.length,
+      leads: parts.leads.length,
+      rscLeads: rscLeads.length,
+      switching: parts.switching.length,
+      rscSwitching: rscSwitching.length,
     },
   };
 }

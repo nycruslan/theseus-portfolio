@@ -1,5 +1,8 @@
 import { gzipSync } from "node:zlib";
 import { type Browser, expect, type Page } from "@playwright/test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LinesPlan } from "../components/lines-plan";
 import { profile } from "../content/profile";
 import { PENCIL } from "../lib/hull-layouts";
 import {
@@ -53,6 +56,7 @@ import {
   letteringBreaks,
   letteringRead,
   SHIP_KEY,
+  seatsOf,
   shipKeyRead,
   shipOf,
 } from "./ship";
@@ -962,7 +966,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank; on the phone (390 x 664 and 320 x 568) each of the 22 seats in turn as the newest merged plank keeps that rule, shows its number on no other plank's face, and leaves the band as tall (Lens on sprint 101)", async ({
   page,
   browser,
   crew,
@@ -1187,7 +1191,127 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
       )
       .toEqual([]);
   }
+  await everySeatNewest(page);
 });
+
+/**
+ * The phone's drawing with each of the 22 seats in turn as the newest merged plank (Lens on sprint
+ * 101): the records as they stood when that seat took the newest plank (the last 22 merges, each
+ * the newest of the records up to it), rendered by the sheet's own LinesPlan and laid into `/`'s
+ * [data-plan] at 390 x 664 and 320 x 568, WebGL refused. Each must keep Iris's lettering rule
+ * (letteringBreaks), show the newest's number, lay no shown number on another plank's face, and
+ * leave the band as tall as it is today, whichever seat is newest. The guard: today's records
+ * render exactly the drawing `/` serves, so the swap shows what the server would.
+ */
+async function everySeatNewest(page: Page) {
+  const render = (i: number) => {
+    const seats = seatsOf(MERGED.slice(0, i + 1));
+    return {
+      seats: Object.fromEntries(seats),
+      sprint: MERGED[i]?.sprint,
+      newest: ORDER[i % ORDER.length] ?? "",
+      html: renderToStaticMarkup(
+        createElement(LinesPlan, { seats, newest: ORDER[i % ORDER.length] }),
+      ),
+    };
+  };
+  const last = MERGED.length - 1;
+  expect(
+    MERGED.length,
+    "merged records, for every seat as the newest",
+  ).toBeGreaterThanOrEqual(ORDER.length);
+  for (const [width, height] of [
+    [390, 664],
+    [320, 568],
+  ] as const) {
+    const where = `at ${at(width, height)}, WebGL refused`;
+    await openHome(page, width, height);
+    const lay = (html: string) =>
+      page.evaluate((markup) => {
+        const plan = document.querySelector("main > [data-plan]");
+        const t = document.createElement("template");
+        t.innerHTML = markup;
+        const drawn = t.content.firstElementChild;
+        const same = plan?.innerHTML === drawn?.innerHTML;
+        if (plan && drawn) plan.innerHTML = drawn.innerHTML;
+        return {
+          same,
+          band: plan?.getBoundingClientRect().height ?? Number.NaN,
+        };
+      }, html);
+    const today = await lay(render(last).html);
+    expect
+      .soft(today.same, `today's records render the drawing / serves ${where}`)
+      .toBe(true);
+    const broken: string[] = [];
+    const bands: string[] = [];
+    for (let i = last - ORDER.length + 1; i <= last; i++) {
+      const drawing = render(i);
+      const laid = await lay(drawing.html);
+      const who = `${drawing.newest} newest (${drawing.sprint})`;
+      if (Math.abs(laid.band - today.band) > 0.5)
+        bands.push(`${who}: ${laid.band.toFixed(1)}`);
+      const read = await letteringRead(page, drawing.seats);
+      const shown = read.numbers.filter((n) => n.shown).map((n) => n.text);
+      if (!shown.includes(String(drawing.sprint)))
+        broken.push(
+          `${who}: its number isn't shown (${shown.join(", ") || "none"})`,
+        );
+      for (const b of letteringBreaks(read)) broken.push(`${who}: ${b}`);
+      for (const f of await onOtherPlanks(page)) broken.push(`${who}: ${f}`);
+    }
+    expect
+      .soft(broken, `every seat as the newest, the lettering ${where}`)
+      .toEqual([]);
+    expect
+      .soft(
+        bands,
+        `every seat as the newest, the band against today's ${today.band.toFixed(1)} ${where}`,
+      )
+      .toEqual([]);
+  }
+}
+
+/** Each shown number on the phone's drawing whose box lies on a plank not its own, inside the hull. */
+function onOtherPlanks(page: Page) {
+  return page.evaluate(() => {
+    const view = document.querySelector("main > [data-plan] > .plan-narrow");
+    const svg = view?.querySelector("svg");
+    const m = svg?.getScreenCTM()?.inverse();
+    const hull = svg?.querySelector<SVGGeometryElement>("clipPath path");
+    if (!view || !svg || !m || !hull) return ["no phone drawing"];
+    const planks = [
+      ...svg.querySelectorAll<SVGGeometryElement>("path[data-plank]"),
+    ];
+    const out: string[] = [];
+    for (const span of view.querySelectorAll(":scope > span.plan-plank")) {
+      if (span.getClientRects().length === 0) continue;
+      const text = (span.textContent ?? "").trim();
+      const own = planks
+        .find((p) => p.getAttribute("data-sprint") === text)
+        ?.getAttribute("data-plank");
+      const r = span.getBoundingClientRect();
+      const s = getComputedStyle(span);
+      const left = r.left + Number.parseFloat(s.paddingLeft);
+      const right = r.right - Number.parseFloat(s.paddingRight);
+      const met = new Set<string>();
+      for (let x = left + 0.5; x < right; x += 1)
+        for (let y = r.top + 0.5; y < r.bottom; y += 1) {
+          const p = new DOMPoint(x, y).matrixTransform(m);
+          if (!hull.isPointInFill(p)) continue;
+          for (const plank of planks) {
+            const seat = plank.getAttribute("data-plank") ?? "";
+            if (seat !== own && plank.isPointInFill(p)) met.add(seat);
+          }
+        }
+      if (met.size)
+        out.push(
+          `${text} (${own ?? "no seat"}) lies on ${[...met].join(", ")}'s face`,
+        );
+    }
+    return out;
+  });
+}
 
 /** E1's lettering windows: the canvas's five. */
 const LETTERING_WINDOWS = [
@@ -1701,7 +1825,7 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) and the narrow drawing's plank numbers come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -1839,6 +1963,15 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
               "the narrow drawing's plank numbers in /'s HTML",
             )
             .toBeGreaterThan(0);
+          expect
+            .soft(added.counts.leads, "path[data-lead]s in /'s HTML")
+            .toBeGreaterThan(0);
+          expect
+            .soft(
+              added.counts.rscLeads,
+              "path[data-lead]s in /'s RSC payload, against its HTML's",
+            )
+            .toBe(added.counts.leads);
         }
         expect
           .soft(added.counts.line, `${CREW_LINE} in ${path}'s HTML`)
