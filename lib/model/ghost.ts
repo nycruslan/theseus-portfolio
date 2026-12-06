@@ -363,6 +363,12 @@ const SNAP = 0.5;
 /** How clear of a station figure or DWL a number led out below keeps, in CSS px (Iris, 6). */
 const FIGURE_CLEAR = 4;
 
+/** How far a number's box keeps off another's leader, in CSS px (ruling 7; Iris's E9 read, M3). */
+const LEADER_CLEAR = 4;
+
+/** How far a phone's leader keeps off every station line, in CSS px (Iris's E9 read, M4). */
+const STATION_CLEAR = 4;
+
 /**
  * On `/`, the least room between two numbers' boxes on overlapping lines, in CSS px: Iris's E9
  * read of sprint 101 (M3), ruling 7's 4 px doubled, so two numbers never read as one line.
@@ -394,22 +400,19 @@ function undersides(plank: Plank, near: number): number[] {
 }
 
 /**
- * The point on `plank`'s band, at its middle, whose settled place on the canvas stands nearest x =
- * `sx` in CSS px, and that place: where a leader straight up from a number at `sx` enters it.
+ * `plank`'s band at its middle every half unit, with each point's settled place on the canvas in
+ * CSS px: where a leader straight up from a number under it enters the plank.
  */
-function overColumn(plank: Plank, loft: Loft, sx: number) {
-  let best: { top: Vec3; px: number; py: number; x: number } | null = null;
-  for (let i = 0; i <= 192; i++) {
-    const x = plank.x0 + ((plank.x1 - plank.x0) * i) / 192;
+function columns(plank: Plank, loft: Loft) {
+  const found: { top: Vec3; px: number; py: number; x: number }[] = [];
+  for (let x = plank.x0; x <= plank.x1; x += 0.5) {
     const band = bandAt(plank, x);
     if (!band || band[1] - band[0] < 0.5) continue;
     const top = nearSide(x, (band[0] + band[1]) / 2);
     const [px = 0, py = 0] = loft.screen([top], 1)[0] ?? [];
-    if (!best || Math.abs(px - sx) < Math.abs(best.px - sx)) {
-      best = { top, px, py, x };
-    }
+    found.push({ top, px, py, x });
   }
-  return best;
+  return found;
 }
 
 /**
@@ -1120,24 +1123,36 @@ export function riders(
     w: number,
     h: number,
   ): Via | null => {
-    const foot: Point = [
+    const [x0, y] = [
       corner[0] + label.share[0] * BW * scale,
       corner[1] + label.share[1] * BH * scale,
     ];
-    const over = overColumn(plank, loft, foot[0]);
-    if (!over || Math.abs(over.px - foot[0]) > 1) return null;
-    const low = Math.max(
-      over.py,
-      lowestUnder(loft, foot[0], w / 2 + 2, over.x),
+    if (y + h > floor) return null;
+    const { marks } = ruled();
+    // The station lines, on the canvas: the 2D's leader keeps STATION_CLEAR px off each.
+    const stations = Array.from(
+      { length: 11 },
+      (_, i) =>
+        corner[0] +
+        (layout.ox + ((LENGTH * i) / 10) * layout.s - layout.box[0]) * scale,
     );
-    if (foot[1] - low < DROP || foot[1] + h > floor) return null;
-    // Straight up the screen from the number, at the plank's depth there.
-    const top = loft.unproject([foot[0], over.py], over.top, 1);
-    return {
-      top,
-      foot: loft.unproject(foot, top, 1),
-      at: loft.unproject(foot, top, 1),
-    };
+    let best: Via | null = null;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const { top, px, py, x } of columns(plank, loft)) {
+      const d = Math.abs(px - x0);
+      if (d >= nearest) continue;
+      if (stations.some((sx) => Math.abs(sx - px) < STATION_CLEAR + SNAP)) {
+        continue;
+      }
+      const low = Math.max(py, lowestUnder(loft, px, w / 2 + 2, x));
+      const box = { l: px - w / 2, r: px + w / 2, t: y, b: y + h };
+      if (y - low < DROP) continue;
+      if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) continue;
+      const foot = loft.unproject([px, y], top, 1);
+      best = { top, foot, at: foot };
+      nearest = d;
+    }
+    return best;
   };
 
   /** Every spot's settled x in hull units, clear of the lines `drawn` and of each other. */
@@ -1218,7 +1233,8 @@ export function riders(
       }
       return found;
     };
-    type Place = { x: number; box: Box; score: number; d: number };
+    /** A place: its x (a via's index for one led out), its box, its leader's on the canvas. */
+    type Place = { x: number; box: Box; score: number; d: number; lead?: Box };
     /** Each number's places along its plank, with how clear each is of the plank's lines. */
     const places = spots.map((label, i): Place[] => {
       const plank = spotPlanks[i];
@@ -1249,12 +1265,24 @@ export function riders(
       }
       // Led out below: each of its places along the underside, nearest its own first.
       if (label.lead === "below" && label.vias?.length) {
-        return label.vias.map((via, k) => ({
-          x: k,
-          box: boxAt(loft.screen([via.at], 1)[0] ?? [0, 0]),
-          score: ink,
-          d: k,
-        }));
+        return label.vias.map((via, k) => {
+          const [[tx, ty] = [0, 0], [fx, fy] = [0, 0]] = loft.screen(
+            [via.top, via.foot],
+            1,
+          );
+          return {
+            x: k,
+            box: boxAt(loft.screen([via.at], 1)[0] ?? [0, 0]),
+            score: ink,
+            d: k,
+            lead: {
+              l: Math.min(tx, fx) - 0.5,
+              r: Math.max(tx, fx) + 0.5,
+              t: Math.min(ty, fy),
+              b: Math.max(ty, fy),
+            },
+          };
+        });
       }
       if (label.lead || !plank) {
         const x = label.anchor[0];
@@ -1334,18 +1362,43 @@ export function riders(
     // On `/` two numbers on overlapping lines keep NUMBER_GAP px between their boxes, read as one
     // line of text otherwise ("100 86" at 4.2 px at 1366 x 625: Iris's E9 read, M3).
     const across = own ? NUMBER_GAP + round : gap;
-    const apart = (box: Box, other: Box) =>
-      Math.max(box.l, other.l) - Math.min(box.r, other.r) >= across ||
-      Math.max(box.t, other.t) - Math.min(box.b, other.b) >= gap;
+    const sideways = (box: Box, other: Box) =>
+      Math.max(box.l, other.l) - Math.min(box.r, other.r);
+    const down = (box: Box, other: Box) =>
+      Math.max(box.t, other.t) - Math.min(box.b, other.b);
+    /**
+     * How much room a place leaves another past what each needs, in CSS px, the least of: its box
+     * against the other's, and on `/` each box against the other's leader, which keeps LEADER_CLEAR
+     * px (Iris's E9 read, M3: a leader run through a number made "90" and "86" one at 1366 x 625).
+     * Apart at 0 or more.
+     */
+    const room = (place: Place, other: Place) =>
+      Math.min(
+        Math.max(
+          sideways(place.box, other.box) - across,
+          down(place.box, other.box) - gap,
+        ),
+        ...[
+          [place.box, other.lead],
+          [other.box, place.lead],
+        ].map(([box, lead]) =>
+          box && lead
+            ? Math.max(sideways(box, lead), down(box, lead)) -
+              LEADER_CLEAR -
+              round
+            : Number.POSITIVE_INFINITY,
+        ),
+      );
+    const apart = (place: Place, other: Place) => room(place, other) >= 0;
     /**
      * Of a number's places 2 px clear of the others, nearest the 2D's place: the first clear of the
      * lines; where none is, the first, so the number keeps its plank's middle and touches a line
      * (Iris accepts the stern's and keel's touches; review-iris.md, the decision on the touches).
      * Where no place is clear of the others, the 2D's place, held so the others make way.
      */
-    const choose = (i: number, others: readonly Box[]) => {
+    const choose = (i: number, others: readonly Place[]) => {
       const open = (places[i] ?? [])
-        .filter((place) => others.every((other) => apart(place.box, other)))
+        .filter((place) => others.every((other) => apart(place, other)))
         .sort((a, b) => a.d - b.d);
       return (
         open.find((place) => place.score >= ink) ??
@@ -1359,21 +1412,11 @@ export function riders(
      * two numbers on overlapping lines stand furthest apart), so a crowded stern spreads its
      * numbers rather than setting them touching.
      */
-    const roomiest = (list: readonly Place[], others: readonly Box[]) => {
-      const room = (box: Box) =>
-        Math.min(
-          ...others.map((other) =>
-            Math.max(
-              Math.max(box.l, other.l) - Math.min(box.r, other.r),
-              (Math.max(box.t, other.t) - Math.min(box.b, other.b)) *
-                (across / gap),
-            ),
-          ),
-        );
+    const roomiest = (list: readonly Place[], others: readonly Place[]) => {
       let best: Place | undefined;
       let most = Number.NEGATIVE_INFINITY;
       for (const place of list) {
-        const r = others.length ? room(place.box) : 0;
+        const r = Math.min(0, ...others.map((other) => room(place, other)));
         if (r > most) [best, most] = [place, r];
       }
       return best;
@@ -1387,9 +1430,7 @@ export function riders(
       .sort((a, b) => hardest(a) - hardest(b));
     const chosen: (Place | undefined)[] = spots.map(() => undefined);
     const boxes = () =>
-      chosen
-        .filter((place): place is Place => Boolean(place))
-        .map((place) => place.box);
+      chosen.filter((place): place is Place => Boolean(place));
     for (const i of order) chosen[i] = choose(i, boxes());
     for (let pass = 0; pass < 2; pass++) {
       for (const i of order) {
@@ -1405,7 +1446,7 @@ export function riders(
         const mine = chosen[i];
         if (!mine) return Number.NEGATIVE_INFINITY;
         const others = chosen.filter((place, j) => place && j !== i);
-        return others.every((other) => !other || apart(mine.box, other.box))
+        return others.every((other) => !other || apart(mine, other))
           ? mine.score
           : Number.NEGATIVE_INFINITY;
       }),
