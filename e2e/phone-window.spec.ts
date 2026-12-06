@@ -966,7 +966,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank; on the phone (390 x 664 and 320 x 568) each of the 22 seats in turn as the newest merged plank keeps that rule, shows its number on no other plank's face, and leaves the band as tall (Lens on sprint 101)", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
   page,
   browser,
   crew,
@@ -1191,126 +1191,376 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
       )
       .toEqual([]);
   }
-  await everySeatNewest(page);
 });
 
 /**
- * The phone's drawing with each of the 22 seats in turn as the newest merged plank (Lens on sprint
- * 101): the records as they stood when that seat took the newest plank (the last 22 merges, each
- * the newest of the records up to it), rendered by the sheet's own LinesPlan and laid into `/`'s
- * [data-plan] at 390 x 664 and 320 x 568, WebGL refused. Each must keep Iris's lettering rule
- * (letteringBreaks), show the newest's number, lay no shown number on another plank's face, and
- * leave the band as tall as it is today, whichever seat is newest. The guard: today's records
- * render exactly the drawing `/` serves, so the swap shows what the server would.
+ * The phone's place, Iris's ruling on Lens's review (sprint 101, .crew/sprint/101/decisions.md):
+ * with each of the 22 seats in turn as the newest merged plank, at 390 x 664 and 320 x 568, in Off
+ * and in Full at rest. The records are those that stood when that seat took the newest plank (the
+ * last 22 merges, each the newest of the records up to it), drawn by the sheet's own LinesPlan and
+ * laid into `/`'s [data-plan] on a page loaded in Off; Full is pressed after, so the chunk lofts
+ * that drawing. The guard: today's records draw exactly what `/` serves.
  */
-async function everySeatNewest(page: Page) {
-  const render = (i: number) => {
-    const seats = seatsOf(MERGED.slice(0, i + 1));
-    return {
-      seats: Object.fromEntries(seats),
-      sprint: MERGED[i]?.sprint,
-      newest: ORDER[i % ORDER.length] ?? "",
-      html: renderToStaticMarkup(
-        createElement(LinesPlan, { seats, newest: ORDER[i % ORDER.length] }),
-      ),
-    };
-  };
-  const last = MERGED.length - 1;
+test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568, in Off and in Full at rest, with each of the 22 seats as the newest merged plank, its number's box top within 0.5 px of seat 4.0's and the band as tall for every seat; the box 4 px off the station figures' boxes and on no part of the hull; its leader either vertical from its own plank's underside, 4.5 px off every station line, or inclined at 45 to 75 degrees from a dot (circle.ln-dot) inside its own plank's face, 4 px from its butts; the leader crossing no butt, 2 px from each and 3 px from the figures; and no phone number carrying plan-end (Iris's ruling, sprint 101)", async ({
+  browser,
+}) => {
+  test.setTimeout(600_000);
   expect(
     MERGED.length,
     "merged records, for every seat as the newest",
   ).toBeGreaterThanOrEqual(ORDER.length);
+  const last = MERGED.length - 1;
+  const drawings = Array.from({ length: ORDER.length }, (_, j) => {
+    const i = last - ORDER.length + 1 + j;
+    const seats = seatsOf(MERGED.slice(0, i + 1));
+    const newest = ORDER[i % ORDER.length] ?? "";
+    return {
+      newest,
+      sprint: MERGED[i]?.sprint ?? Number.NaN,
+      html: renderToStaticMarkup(createElement(LinesPlan, { seats, newest })),
+    };
+  });
   for (const [width, height] of [
     [390, 664],
     [320, 568],
   ] as const) {
-    const where = `at ${at(width, height)}, WebGL refused`;
-    await openHome(page, width, height);
-    const lay = (html: string) =>
-      page.evaluate((markup) => {
-        const plan = document.querySelector("main > [data-plan]");
-        const t = document.createElement("template");
-        t.innerHTML = markup;
-        const drawn = t.content.firstElementChild;
-        const same = plan?.innerHTML === drawn?.innerHTML;
-        if (plan && drawn) plan.innerHTML = drawn.innerHTML;
-        return {
-          same,
-          band: plan?.getBoundingClientRect().height ?? Number.NaN,
-        };
-      }, html);
-    const today = await lay(render(last).html);
-    expect
-      .soft(today.same, `today's records render the drawing / serves ${where}`)
-      .toBe(true);
+    const reads: Record<"Off" | "Full", Map<string, PhonePlace>> = {
+      Off: new Map(),
+      Full: new Map(),
+    };
     const broken: string[] = [];
-    const bands: string[] = [];
-    for (let i = last - ORDER.length + 1; i <= last; i++) {
-      const drawing = render(i);
-      const laid = await lay(drawing.html);
-      const who = `${drawing.newest} newest (${drawing.sprint})`;
-      if (Math.abs(laid.band - today.band) > 0.5)
-        bands.push(`${who}: ${laid.band.toFixed(1)}`);
-      const read = await letteringRead(page, drawing.seats);
-      const shown = read.numbers.filter((n) => n.shown).map((n) => n.text);
-      if (!shown.includes(String(drawing.sprint)))
-        broken.push(
-          `${who}: its number isn't shown (${shown.join(", ") || "none"})`,
+    for (const drawing of drawings) {
+      const run = await openModel(browser, { width, height, stored: "off" });
+      try {
+        await run.goto();
+        await run.page.evaluate(() => document.fonts.ready);
+        const same = await layDrawing(run.page, drawing.html);
+        if (drawing.sprint === MERGED[last]?.sprint)
+          expect
+            .soft(
+              same,
+              `today's records draw what / serves at ${at(width, height)}`,
+            )
+            .toBe(true);
+        reads.Off.set(
+          drawing.newest,
+          await phonePlace(run.page, drawing.newest, drawing.sprint),
         );
-      for (const b of letteringBreaks(read)) broken.push(`${who}: ${b}`);
-      for (const f of await onOtherPlanks(page)) broken.push(`${who}: ${f}`);
+        await run.page
+          .getByRole("button", { name: "Full", exact: true })
+          .click();
+        const state = await run.waitFor([...REST], FIRST);
+        await pause(300);
+        const full = await phonePlace(run.page, drawing.newest, drawing.sprint);
+        reads.Full.set(
+          drawing.newest,
+          REST.includes(state)
+            ? full
+            : {
+                ...full,
+                broken: [...full.broken, `Full never came to rest (${state})`],
+              },
+        );
+      } finally {
+        await run.close();
+      }
+    }
+    for (const mode of ["Off", "Full"] as const) {
+      const where = `${mode} at ${at(width, height)}`;
+      const anchor = reads[mode].get("4.0");
+      for (const [seat, read] of reads[mode]) {
+        const who = `${seat} newest (${read.sprint}), ${where}`;
+        for (const b of read.broken) broken.push(`${who}: ${b}`);
+        if (!anchor) continue;
+        if (!(Math.abs(read.top - anchor.top) <= 0.5))
+          broken.push(
+            `${who}: the number's box top ${read.top.toFixed(2)}, seat 4.0's ${anchor.top.toFixed(2)}`,
+          );
+        if (!(Math.abs(read.band - anchor.band) <= 0.01))
+          broken.push(
+            `${who}: the band ${read.band.toFixed(2)} tall, seat 4.0's ${anchor.band.toFixed(2)}`,
+          );
+      }
+      note(
+        test.info(),
+        "phone place",
+        `${where}: ${[...reads[mode].values()].map((r) => `${r.seat} ${r.leader}`).join(", ")}`,
+      );
     }
     expect
-      .soft(broken, `every seat as the newest, the lettering ${where}`)
-      .toEqual([]);
-    expect
-      .soft(
-        bands,
-        `every seat as the newest, the band against today's ${today.band.toFixed(1)} ${where}`,
-      )
+      .soft(broken, `every seat as the newest at ${at(width, height)}`)
       .toEqual([]);
   }
+});
+
+type PhonePlace = {
+  seat: string;
+  sprint: number;
+  /** The number's box top and the band's height, CSS px. */
+  top: number;
+  band: number;
+  /** "vertical", "dotted" or what was found. */
+  leader: string;
+  broken: string[];
+};
+
+/**
+ * Lays `html` (LinesPlan's markup) into `/`'s [data-plan], and says whether it matched what was
+ * there before.
+ */
+function layDrawing(page: Page, html: string) {
+  return page.evaluate((markup) => {
+    const plan = document.querySelector("main > [data-plan]");
+    const t = document.createElement("template");
+    t.innerHTML = markup;
+    const drawn = t.content.firstElementChild;
+    const same = plan?.innerHTML === drawn?.innerHTML;
+    if (plan && drawn) plan.innerHTML = drawn.innerHTML;
+    return same;
+  }, html);
 }
 
-/** Each shown number on the phone's drawing whose box lies on a plank not its own, inside the hull. */
-function onOtherPlanks(page: Page) {
-  return page.evaluate(() => {
-    const view = document.querySelector("main > [data-plan] > .plan-narrow");
-    const svg = view?.querySelector("svg");
-    const m = svg?.getScreenCTM()?.inverse();
-    const hull = svg?.querySelector<SVGGeometryElement>("clipPath path");
-    if (!view || !svg || !m || !hull) return ["no phone drawing"];
-    const planks = [
-      ...svg.querySelectorAll<SVGGeometryElement>("path[data-plank]"),
-    ];
-    const out: string[] = [];
-    for (const span of view.querySelectorAll(":scope > span.plan-plank")) {
-      if (span.getClientRects().length === 0) continue;
-      const text = (span.textContent ?? "").trim();
-      const own = planks
-        .find((p) => p.getAttribute("data-sprint") === text)
-        ?.getAttribute("data-plank");
+/** Iris's terms for the phone's place, read on the shown narrow drawing. */
+function phonePlace(page: Page, seat: string, sprint: number) {
+  return page.evaluate(
+    ({ seat, sprint }): PhonePlace => {
+      const broken: string[] = [];
+      const plan = document.querySelector("main > [data-plan]");
+      const view = plan?.querySelector(".plan-narrow");
+      const svg = view?.querySelector("svg");
+      const m = svg?.getScreenCTM();
+      const hull = svg?.querySelector<SVGGeometryElement>("clipPath path");
+      const band = plan?.getBoundingClientRect().height ?? Number.NaN;
+      const fail = (why: string): PhonePlace => ({
+        seat,
+        sprint,
+        top: Number.NaN,
+        band,
+        leader: why,
+        broken: [why],
+      });
+      if (!view || !svg || !m || !hull) return fail("no phone drawing");
+      const inv = m.inverse();
+      const user = (x: number, y: number) =>
+        new DOMPoint(x, y).matrixTransform(inv);
+      const screen = (x: number, y: number) =>
+        new DOMPoint(x, y).matrixTransform(m);
+      const inHull = (x: number, y: number) => hull.isPointInFill(user(x, y));
+      const shown = (el: Element) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      // Each plank's box in screen px, from its unclipped geometry.
+      const planks = [
+        ...svg.querySelectorAll<SVGGraphicsElement>("path[data-plank]"),
+      ].map((p) => {
+        const b = p.getBBox();
+        const a = screen(b.x, b.y);
+        const z = screen(b.x + b.width, b.y + b.height);
+        const id = p.getAttribute("data-plank") ?? "";
+        return {
+          id,
+          lift: id.split(".")[0],
+          path: p as unknown as SVGGeometryElement,
+          left: a.x,
+          top: a.y,
+          right: z.x,
+          bottom: z.y,
+        };
+      });
+      const own = planks.find((p) => p.id === seat);
+      if (!own) return fail(`no plank ${seat}`);
+      // A butt: where two planks of one lift meet, inside the hull, sampled every half px.
+      const butts: { x: number; y: number; at: string }[] = [];
+      for (const a of planks)
+        for (const b of planks)
+          if (a.lift === b.lift && Math.abs(a.right - b.left) < 0.05)
+            for (let y = a.top; y <= a.bottom; y += 0.5)
+              if (inHull(a.right, y))
+                butts.push({ x: a.right, y, at: `${a.id}|${b.id}` });
+      const ownButts = [own.left, own.right].filter((x) =>
+        planks.some(
+          (p) =>
+            p !== own &&
+            p.lift === own.lift &&
+            (Math.abs(p.right - x) < 0.05 || Math.abs(p.left - x) < 0.05),
+        ),
+      );
+      // The station lines: each vertical subpath of the construction, as a screen x.
+      const stations = [
+        ...(svg
+          .querySelector(".ln-construction")
+          ?.getAttribute("d")
+          ?.matchAll(/M\s*(-?[\d.]+)[ ,](-?[\d.]+)\s*V/g) ?? []),
+      ].map((s) => screen(Number(s[1]), Number(s[2])).x);
+      const figures = [...view.querySelectorAll(":scope > span.plan-figure")]
+        .filter((f) => /^\d+$/.test((f.textContent ?? "").trim()) && shown(f))
+        .map((f) => f.getBoundingClientRect());
+      const ends = [...view.querySelectorAll(":scope > span.plan-end")].map(
+        (s) => (s.textContent ?? "").trim(),
+      );
+      if (ends.length)
+        broken.push(`plan-end on the phone's ${ends.join(", ")}`);
+      const span = [...view.querySelectorAll(":scope > span.plan-plank")].find(
+        (s) => (s.textContent ?? "").trim() === String(sprint) && shown(s),
+      );
+      if (!span)
+        return {
+          ...fail(`${sprint} isn't shown`),
+          broken: [...broken, `${sprint} isn't shown`],
+        };
       const r = span.getBoundingClientRect();
-      const s = getComputedStyle(span);
-      const left = r.left + Number.parseFloat(s.paddingLeft);
-      const right = r.right - Number.parseFloat(s.paddingRight);
-      const met = new Set<string>();
-      for (let x = left + 0.5; x < right; x += 1)
-        for (let y = r.top + 0.5; y < r.bottom; y += 1) {
-          const p = new DOMPoint(x, y).matrixTransform(m);
-          if (!hull.isPointInFill(p)) continue;
-          for (const plank of planks) {
-            const seat = plank.getAttribute("data-plank") ?? "";
-            if (seat !== own && plank.isPointInFill(p)) met.add(seat);
-          }
-        }
-      if (met.size)
-        out.push(
-          `${text} (${own ?? "no seat"}) lies on ${[...met].join(", ")}'s face`,
+      const cs = getComputedStyle(span);
+      const box = {
+        left: r.left + Number.parseFloat(cs.paddingLeft),
+        right: r.right - Number.parseFloat(cs.paddingRight),
+        top: r.top,
+        bottom: r.bottom,
+      };
+      const gap = (
+        a: DOMRect,
+        b: { left: number; right: number; top: number; bottom: number },
+      ) =>
+        Math.hypot(
+          Math.max(0, a.left - b.right, b.left - a.right),
+          Math.max(0, a.top - b.bottom, b.top - a.bottom),
         );
-    }
-    return out;
-  });
+      for (const f of figures)
+        if (gap(f, r) < 4)
+          broken.push(
+            `the number's box ${gap(f, r).toFixed(1)} px off a station figure`,
+          );
+      let onHull = 0;
+      for (let x = box.left + 0.5; x < box.right; x += 1)
+        for (let y = box.top + 0.5; y < box.bottom; y += 1)
+          if (inHull(x, y)) onHull++;
+      if (onHull) broken.push(`the number lies on the hull (${onHull} px)`);
+      // The leader: the one shown path.ln-leader for the seat, as two screen points.
+      const leaders = [
+        ...document.querySelectorAll(`path.ln-leader[data-lead="${seat}"]`),
+      ].filter(shown) as SVGPathElement[];
+      if (leaders.length !== 1) {
+        broken.push(`${leaders.length} leaders shown for ${seat}`);
+        return { seat, sprint, top: box.top, band, leader: "none", broken };
+      }
+      const lead = leaders[0] as SVGPathElement;
+      const lm = lead.getScreenCTM();
+      const length = lead.getTotalLength();
+      const [p, q] = [0, length].map((s) => {
+        const pt = lead.getPointAtLength(s);
+        return new DOMPoint(pt.x, pt.y).matrixTransform(lm ?? undefined);
+      }) as [DOMPoint, DOMPoint];
+      const upper = p.y < q.y ? p : q;
+      const lower = p.y < q.y ? q : p;
+      const d = (lead.getAttribute("d") ?? "").trim();
+      const nearBox =
+        lower.x >= box.left - 2 &&
+        lower.x <= box.right + 2 &&
+        Math.abs(lower.y - box.top) <= 2;
+      if (!nearBox)
+        broken.push(
+          `the leader's foot (${lower.x.toFixed(1)}, ${lower.y.toFixed(1)}) isn't at the number's box top`,
+        );
+      let kind = "";
+      const dots = [
+        ...document.querySelectorAll(`circle.ln-dot[data-dot="${seat}"]`),
+      ].filter(shown) as SVGCircleElement[];
+      if (Math.abs(upper.x - lower.x) < 0.05 && /^M[^L]*V[^L]*$/i.test(d)) {
+        kind = "vertical";
+        // From its own plank's underside: its top inside the plank, where the hull ends in it.
+        const inOwn =
+          upper.x >= own.left &&
+          upper.x <= own.right &&
+          upper.y >= own.top - 0.5 &&
+          upper.y <= own.bottom + 0.5 &&
+          own.path.isPointInFill(user(upper.x, upper.y)) &&
+          inHull(upper.x, upper.y);
+        let lowest = Number.NEGATIVE_INFINITY;
+        for (let y = own.top; y <= own.bottom + 40; y += 0.5)
+          if (inHull(upper.x, y)) lowest = y;
+        if (!inOwn || lowest > own.bottom + 0.5)
+          broken.push(
+            `the vertical leader doesn't start on ${seat}'s underside`,
+          );
+        for (const x of stations)
+          if (Math.abs(x - upper.x) < 4.5)
+            broken.push(
+              `the vertical leader ${Math.abs(x - upper.x).toFixed(1)} px off a station line`,
+            );
+        if (dots.length) broken.push(`a dot on a vertical leader`);
+      } else if (/^M[^LVHCQ]*L[^LVHCQ]*$/i.test(d)) {
+        kind = "dotted";
+        const deg =
+          (Math.atan2(
+            Math.abs(lower.y - upper.y),
+            Math.abs(lower.x - upper.x),
+          ) *
+            180) /
+          Math.PI;
+        if (deg < 45 || deg > 75)
+          broken.push(`the leader at ${deg.toFixed(1)} degrees`);
+        if (dots.length !== 1)
+          broken.push(`${dots.length} dots shown for ${seat}`);
+        const dot = dots[0];
+        if (dot) {
+          const cm = dot.getScreenCTM();
+          const c = new DOMPoint(
+            dot.cx.baseVal.value,
+            dot.cy.baseVal.value,
+          ).matrixTransform(cm ?? undefined);
+          const rad = dot.r.baseVal.value * (cm?.a ?? 1);
+          if (Math.hypot(c.x - upper.x, c.y - upper.y) > rad + 0.5)
+            broken.push("the leader doesn't start at its dot");
+          for (let a = 0; a < 360; a += 30) {
+            const x = c.x + rad * Math.cos((a * Math.PI) / 180);
+            const y = c.y + rad * Math.sin((a * Math.PI) / 180);
+            if (!(own.path.isPointInFill(user(x, y)) && inHull(x, y))) {
+              broken.push(`the dot leaves ${seat}'s face`);
+              break;
+            }
+          }
+          for (const x of ownButts)
+            if (Math.abs(c.x - x) - rad < 4)
+              broken.push(
+                `the dot ${(Math.abs(c.x - x) - rad).toFixed(1)} px from a butt`,
+              );
+        }
+      } else {
+        kind = `"${d}"`;
+        broken.push(
+          `the leader is neither vertical nor a straight incline: ${d}`,
+        );
+      }
+      // Along the leader: 2 px from every butt, 3 px from every figure's box.
+      let nearButt = Number.POSITIVE_INFINITY;
+      let nearFigure = Number.POSITIVE_INFINITY;
+      const steps = Math.max(
+        1,
+        Math.ceil(Math.hypot(lower.x - upper.x, lower.y - upper.y) * 2),
+      );
+      for (let i = 0; i <= steps; i++) {
+        const x = upper.x + ((lower.x - upper.x) * i) / steps;
+        const y = upper.y + ((lower.y - upper.y) * i) / steps;
+        for (const b of butts)
+          nearButt = Math.min(nearButt, Math.hypot(b.x - x, b.y - y));
+        for (const f of figures)
+          nearFigure = Math.min(
+            nearFigure,
+            Math.hypot(
+              Math.max(0, f.left - x, x - f.right),
+              Math.max(0, f.top - y, y - f.bottom),
+            ),
+          );
+      }
+      if (nearButt < 2)
+        broken.push(`the leader ${nearButt.toFixed(1)} px from a butt`);
+      if (nearFigure < 3)
+        broken.push(
+          `the leader ${nearFigure.toFixed(1)} px from a station figure`,
+        );
+      return { seat, sprint, top: box.top, band, leader: kind, broken };
+    },
+    { seat, sprint },
+  );
 }
 
 /** E1's lettering windows: the canvas's five. */
