@@ -271,7 +271,7 @@ async function startSiteOnce(
   const dir = mkdtempSync(join(tmpdir(), "crew-site-"));
   for (const entry of readdirSync(ROOT)) {
     if (entry === ".next") continue;
-    // A site on a folder of records of its own (Ub's fill, e2e/wake.ts): its .crew links every
+    // A site on a folder of records of its own (Ub's fill, since sprint 101 e2e/ship.ts): its .crew links every
     // entry but sprint/ to the checkout's, and sprint/ to that folder, which / reads as it
     // regenerates.
     if (entry === ".crew" && records) {
@@ -458,7 +458,7 @@ export type Crew = {
     name: string,
     answer?: Partial<Answer>,
     keep?: boolean,
-    /** A folder the site reads as its `.crew/sprint` (e2e/wake.ts, recordsWithout). */
+    /** A folder the site reads as its `.crew/sprint` (e2e/ship.ts, recordsWithout and recordsUpTo). */
     records?: string,
   ): Promise<Site>;
   /**

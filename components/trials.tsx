@@ -249,6 +249,18 @@ export function Trials({ trial }: { trial: Trial }) {
   );
   return (
     <>
+      {/* Below 1024 the drawing stands above the answer but follows it in the DOM (app/globals.css,
+        "Below 1024 the side is no box"), so a paint while the parser is inside the drawing's
+        figure showed the answer under half a figure, then pushed it down as the caption arrived
+        (T8: 66.5 px at 390 x 844, a layout shift of 0.0077). The first paint there waits until the
+        chart's heading is parsed, after the whole figure; Chromium lifts the block at the target's
+        start tag, and React hoists this link into the head, as on / (components/sheet.tsx). */}
+      <link
+        rel="expect"
+        href="#trials-chart-title"
+        blocking="render"
+        media="(width < 64rem)"
+      />
       <SkipLink />
       <Bar at="page" className={sofiaCondensed.variable} />
       {/* tabIndex -1: the skip link's landing spot, never a Tab stop. */}

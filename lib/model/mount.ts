@@ -5,6 +5,7 @@
 // and moves to the other one, settled, when a resize crosses 768 px. Its one hook for tests and CSS
 // is `[data-model]`'s data-state; nothing is put on window.
 
+import { LENGTH, profile } from "@/lib/half-model";
 import {
   CREW_NARROW,
   CREW_WIDE,
@@ -18,12 +19,18 @@ import {
 import {
   DURATION,
   ease,
+  FADE_FROM,
+  FADE_HULL,
   GHOST_OUTLINE_PX,
   HURRY,
+  KEEL_AT,
+  KEEL_DROP,
+  KEEL_FOOT,
   KNOCK_DRIVE,
   KNOCK_PACE,
   OUTLINE_PX,
   PACE_FILL,
+  SHADOW_UNDER,
   STILL,
 } from "./calls";
 import {
@@ -39,6 +46,7 @@ import {
 } from "./crew";
 import {
   type GhostPage,
+  lowestPoint,
   near as nearLine,
   pencilLabel,
   readGhost,
@@ -52,9 +60,11 @@ import {
   type Ghost,
   type Hull,
   type Level,
+  nearSide,
   PHONE,
   PICK,
   type Ship,
+  type Vec3,
   YARD_DESKTOP,
   YARD_PHONE,
 } from "./hull";
@@ -74,6 +84,10 @@ type Rest = "settled" | "still";
  */
 export type Open = "auto" | "settled" | "loft";
 type Box = NonNullable<Frame["box"]>;
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** How far under the registered hull frame 1's canvas reaches, in CSS px: the outline's ink. */
+const FRAME_ONE_INK = 4;
+
 /**
  * Where the canvas lies on the page and how big its buffer is; on the Log, where it lies over both
  * ships, `box` is the ghost's drawing in it and `theseus` the Theseus's.
@@ -301,11 +315,18 @@ function start(
           : null,
       };
     }
-    const pencil = ghost ? null : readPencil(drawing);
+    if (ghost) return { pencil: null, ride: null };
+    // On `/` every plank's number rides its plank, as the Log's do (.crew/sprint/100/
+    // first-contract.md, E1): each settles on its own plank clear of the lines and the others,
+    // around the pencil's number, which keeps its own place (pinned) on its chip.
+    const pencil = readPencil(drawing);
     const label = pencil && pencilLabel(drawing, pencil, layout);
+    const labels = readGhost(drawing, layout, []).labels.map((each) =>
+      label && each.span === label.span ? label : each,
+    );
     return {
       pencil,
-      ride: label ? riders({ labels: [label] }, layout, true) : null,
+      ride: labels.length ? riders({ labels }, layout, false, true) : null,
     };
   };
   // The level and the cap follow the drawing, not the device (.crew/sprint/26/contract.md, "The
@@ -348,6 +369,51 @@ function start(
     matchMedia(THREE_VIEWS).matches ? sheets.wide : sheets.narrow;
   const canvas = document.createElement("canvas");
   host.append(canvas);
+  /**
+   * `/`'s leaders (.crew/sprint/101/decisions.md, 4 and 6): each led-out number's, from its
+   * plank straight down to the number, drawn over the canvas as the 2D draws its own, in graphite
+   * at 0.75 px (`.model-leaders`, app/globals.css). Not in the canvas: there a leader read as hull
+   * to anything that reads the canvas's coverage (the framed height, the hull's foot over a
+   * number, a refit's rest frame), and a frame that drew it before the numbers' places were
+   * solved drew none, or the last fit's.
+   */
+  const leaderLayer =
+    crew || ghost ? null : document.createElementNS(SVG_NS, "svg");
+  const leaderPath = leaderLayer
+    ? document.createElementNS(SVG_NS, "path")
+    : null;
+  // A phone's dotted number's dot (case b), in --foreground with no stroke, as the 2D's
+  // `circle.ln-dot` (Forge's interface for Lens's round).
+  const dotPath = leaderLayer ? document.createElementNS(SVG_NS, "path") : null;
+  if (leaderLayer && leaderPath && dotPath) {
+    leaderLayer.setAttribute("class", "model-leaders");
+    leaderLayer.setAttribute("aria-hidden", "true");
+    leaderLayer.style.display = "none";
+    dotPath.style.fill = "var(--foreground)";
+    dotPath.style.stroke = "none";
+    leaderLayer.append(leaderPath, dotPath);
+    host.append(leaderLayer);
+  }
+  /**
+   * The leaders' path as last written, so a frame that keeps them writes nothing. With none the
+   * layer isn't rendered at all: an empty svg over the canvas still moved the text under its box
+   * by a level at frame 1 (B3.1's hand-off at 390 x 844, 82 px below the band).
+   */
+  let leaderD = "";
+  let dotD = "";
+  const writeLeaders = ({ lines, dots }: { lines: string; dots: string }) => {
+    if (!leaderLayer || !leaderPath || !dotPath) return;
+    if (lines === leaderD && dots === dotD) return;
+    [leaderD, dotD] = [lines, dots];
+    for (const [path, d] of [
+      [leaderPath, lines],
+      [dotPath, dots],
+    ] as const) {
+      if (d) path.setAttribute("d", d);
+      else path.removeAttribute("d");
+    }
+    leaderLayer.style.display = lines || dots ? "" : "none";
+  };
   let numbers = ghost ? riders(ghost) : null;
   /** The Theseus's numbers, riding its planks as the ghost's ride theirs. */
   let theseusNumbers = theseus ? riders(theseus) : null;
@@ -435,11 +501,11 @@ function start(
       Math.round(p.width * ratio),
       Math.round(p.height * ratio),
     ];
-    // Chromium lays a box out in 1/64 px, flooring: the ghost's CSS size and /crew's are rounded up
-    // to it, so the buffer is never more than the ratio times the size the page lays out (107 / 1.5
-    // = 71.333 reads back 71.328 at 390, over the 1.5 cap: B5.23).
-    const css = (n: number) =>
-      ghost || crew ? Math.ceil((n / ratio) * 64) / 64 : n / ratio;
+    // Chromium lays a box out in 1/64 px, flooring: every canvas's CSS size is rounded up to it, so
+    // the buffer is never more than the ratio times the size the page lays out (107 / 1.5 = 71.333
+    // reads back 71.328 at 390, over the 1.5 cap: B5.23; `/`'s 380 rows at 1.5 read 253.328 since
+    // sprint 101's 380 px narrow drawing: B3.6).
+    const css = (n: number) => Math.ceil((n / ratio) * 64) / 64;
     // On the Log each ship registers on its own drawing in the canvas, and turns inside it. Chromium
     // composites a canvas on whole device pixels, and a ship lies where it would have put a canvas
     // of its own on that drawing, so frame 1 registers as the ghost's own canvas did: drawn at its
@@ -474,6 +540,25 @@ function start(
   };
 
   /**
+   * How low on the canvas the band lets a number reach, in CSS px from its top: 2 px over the
+   * layer's foot, where the band clips it. Read once a fit (Lens: it was two layout reads a frame).
+   */
+  const footOf = (next: Fit) => box().height - next.top - 2;
+  let foot = Number.POSITIVE_INFINITY;
+
+  /**
+   * Where `/`'s phone shadow ends, in CSS px from the canvas's top: SHADOW_UNDER px under the
+   * settled hull's lowest point, so every server draws the same one, and never past the layer's
+   * foot, where the band clips it (Atlas's call, .crew/sprint/101/: the rest frame fits the band).
+   */
+  const shadowEnd = (next: Fit) => {
+    if (!loft || !hull) return null;
+    let low = Number.NEGATIVE_INFINITY;
+    for (const [, y] of loft.screen(hull.points, 1)) low = Math.max(low, y);
+    return Math.min(low + SHADOW_UNDER, footOf(next));
+  };
+
+  /**
    * Lays the canvas on the drawing and solves the loft for it, at that drawing's level; the
    * shadow too unless `keep` (a step of the ratio mid-move, on the same drawing).
    */
@@ -493,18 +578,39 @@ function start(
       width: `${next.width}px`,
       height: `${next.height}px`,
     });
+    // The leaders lie on the canvas, in its CSS px.
+    if (leaderLayer) {
+      Object.assign(leaderLayer.style, {
+        left: `${next.left}px`,
+        top: `${next.top}px`,
+        width: `${next.width}px`,
+        height: `${next.height}px`,
+      });
+    }
     stage.fit(next.buffer, [next.width, next.height]);
     loft = makeLoft(next, hull.points, sheet.layout, move);
     if (reshade) stage.shade(shadowFor(hull, loft));
+    if (!crew) stage.end(sheet === sheets.narrow ? shadowEnd(next) : null);
     stage.pencil(
       sheet.pencil && pencilMarks(sheet.pencil, sheet.layout, sheet.level),
     );
     if (crew) tally();
+    led = "";
+    lowest = null;
+    keelRoom = null;
+    frameOne = null;
+    foot = footOf(next);
+    // The fade is written anew on this drawing: after a crossing at rest the last one's value
+    // matched and the wide drawing's outline came back unfaded (Lens on aab5504).
+    faded = "";
     numbers?.reset();
     // The other drawing is hidden: its number goes back to its place, and this one's is placed anew.
     for (const other of [sheets.wide, sheets.narrow]) {
       if (other === sheet) other.ride?.reset();
-      else other.ride?.clear();
+      else {
+        other.ride?.clear();
+        (other.drawing as HTMLElement).style.removeProperty("--hull-fade");
+      }
     }
     if (changed) remark();
   };
@@ -658,21 +764,201 @@ function start(
     else placeNumbers(e);
   };
 
+  /**
+   * The lines the sheet's numbers clear at rest: the near side's seams and butts and the whole
+   * outline. The card is opaque, so the far side's seams, behind it, aren't drawn to clear.
+   */
+  const sheetLines = (level: Hull | null) => {
+    if (!level) return new Float32Array(0);
+    const near: number[] = [];
+    const { seams, outline } = level;
+    for (let i = 0; i + 5 < seams.length; i += 6) {
+      if ((seams[i + 2] ?? 0) + (seams[i + 5] ?? 0) >= 0) {
+        for (let j = 0; j < 6; j++) near.push(seams[i + j] ?? 0);
+      }
+    }
+    const all = new Float32Array(near.length + outline.length);
+    all.set(near);
+    all.set(outline, near.length);
+    return all;
+  };
+
+  /**
+   * The keel's lettering on `/` (.crew/sprint/101/interface.md, `[data-keel]`): its L leader starts
+   * at the hull's lowest point, the 2D's at frame 1, and rides with the model to the settled hull's
+   * own lowest point, which on the turned hull is on the near side's bilge, not the keel. Its
+   * offsets are whole device pixels, as the numbers' are; on the narrow drawing, none.
+   */
+  const keel =
+    crew || ghost
+      ? null
+      : (host.parentElement?.querySelector<HTMLElement>(
+          "[data-ship-key] [data-keel]",
+        ) ?? null);
+  /** The settled hull's lowest point in the model's frame, found once a loft. */
+  let lowest: Vec3 | null = null;
+  /**
+   * How far the keel's words may ride down before they come within KEEL_FOOT px of the band's
+   * foot rule, and how much of the L's drop can go while it stays KEEL_DROP long, in CSS px: read
+   * once a fit, with the ride taken out of the words' box.
+   */
+  let keelRoom: { room: number; most: number } | null = null;
+  const roomOfKeel = () => {
+    const words = keel?.querySelector("span")?.getBoundingClientRect();
+    const band = plan?.getBoundingClientRect();
+    if (!keel || !words || !band) return null;
+    // The words' box as laid out: the ride's translate (and any cut in it) taken back out.
+    const shown = getComputedStyle(keel).transform;
+    const ride = shown === "none" ? 0 : new DOMMatrixReadOnly(shown).f;
+    const drop = Number.parseFloat(getComputedStyle(keel, "::before").height);
+    return {
+      room: band.bottom - KEEL_FOOT - (words.bottom - ride),
+      most: Math.max(0, (Number.isFinite(drop) ? drop : 0) - KEEL_DROP),
+    };
+  };
+  const keelAt = (e: number) => {
+    if (!keel || !loft) return;
+    if (on !== sheets.wide) return unkeel();
+    lowest ??= lowestPoint(loft);
+    const x = KEEL_AT * LENGTH;
+    const from = nearSide(x, profile(x));
+    const to = lowest;
+    const point = from.map((v, k) => v + ((to[k] ?? v) - v) * e) as Vec3;
+    const [ax = 0, ay = 0] = loft.screen([from], 0)[0] ?? [];
+    const [bx = 0, by = 0] = loft.screen([point], e)[0] ?? [];
+    const step = 1 / devicePixelRatio;
+    const snap = (n: number) => Math.round(n / step) * step;
+    const y = snap(by - ay);
+    keelRoom ??= roomOfKeel();
+    // The L's top stays on the hull's lowest point and its drop shortens, so the words stand clear
+    // of the band's foot rule (Iris's E9 read, M1: they crossed it by up to 11.7 px at 1440 x 900).
+    // Whole device pixels, up for the room and down for the drop, so neither falls short.
+    const cut = keelRoom
+      ? Math.min(
+          Math.floor(keelRoom.most / step),
+          Math.ceil(Math.max(0, y - keelRoom.room) / step),
+        ) * step
+      : 0;
+    keel.style.setProperty("--keel-x", `${snap(bx - ax)}px`);
+    keel.style.setProperty("--keel-y", `${y}px`);
+    keel.style.setProperty("--keel-cut", `${cut}px`);
+    // The clip only where there's a cut: on at frame 1, a 0 px inset alone re-inked the L (B3.1's
+    // hand-off at 1440 x 900, 26 px).
+    keel.toggleAttribute("data-cut", cut > 0);
+  };
+  function unkeel() {
+    keel?.style.removeProperty("--keel-x");
+    keel?.style.removeProperty("--keel-y");
+    keel?.style.removeProperty("--keel-cut");
+    keel?.removeAttribute("data-cut");
+  }
+  /** Both drawings' 2D hull at full ink again: the model went, or its state did. */
+  function unfade() {
+    faded = "";
+    for (const each of [sheets.wide, sheets.narrow]) {
+      (each.drawing as HTMLElement).style.removeProperty("--hull-fade");
+    }
+  }
+
+  /**
+   * The 2D hull's lines fade as the loft settles on `/` (FADE_HULL, Iris's switch): a share of the
+   * way, over the loft's last FADE_FROM of e on a smoothstep, written on the drawing shown only when
+   * it changes. A per-frame value, not a CSS transition, so nothing outside the layer animates (W6).
+   */
+  let faded = "";
+  const fadeHull = (e: number) => {
+    if (!FADE_HULL || crew || !on) return;
+    const u = Math.min(1, Math.max(0, (e - (1 - FADE_FROM)) / FADE_FROM));
+    const value = (FADE_HULL * u * u * (3 - 2 * u)).toFixed(3);
+    if (value === faded) return;
+    faded = value;
+    (on.drawing as HTMLElement).style.setProperty("--hull-fade", value);
+  };
+
+  /**
+   * Frame 1's canvas on `/` ends FRAME_ONE_INK px under the registered hull, which is all it draws
+   * (no shadow at e 0): a number the 2D sets lower, as the phone's under the station figures,
+   * then doesn't overlap the canvas, so Chromium doesn't lift it into a layer of its own, where it
+   * loses LCD anti-aliasing and its glyphs change at the hand-off (B3.1 at 390 x 844 on CI, 386
+   * px). From the first lofting frame the canvas is whole.
+   */
+  let frameOne: string | null = null;
+  const clipFrameOne = (e: number) => {
+    if (crew || !loft || !hull || !fit) return;
+    if (e > 0) {
+      if (canvas.style.clipPath) canvas.style.clipPath = "";
+      return;
+    }
+    if (frameOne === null) {
+      let low = Number.NEGATIVE_INFINITY;
+      for (const [, y] of loft.screen(hull.points, 0)) low = Math.max(low, y);
+      const cut = Math.max(0, Math.floor(fit.height - low - FRAME_ONE_INK));
+      frameOne = `inset(0 0 ${cut}px 0)`;
+    }
+    canvas.style.clipPath = frameOne;
+  };
+
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
+    clipFrameOne(e);
+    keelAt(e);
+    fadeHull(e);
+    const rider = fit ? on?.ride : null;
     stage.draw(e, loft);
     // /crew's one test hook beside data-state: the ticks this frame drew (its contract, "At rest").
     if (crew) host.dataset.marks = String(marked);
-    if (fit && on?.ride) {
-      on.ride.place(
+    if (fit && rider) {
+      // On the sheet the band clips what runs past its foot (its 1 px rule inside the layer).
+      rider.place(
         loft,
-        fit.drawing / on.layout.box[2],
+        fit.drawing / (on?.layout ?? sheet.layout).box[2],
         e,
         true,
-        () => new Float32Array(0),
+        () => (crew ? new Float32Array(0) : sheetLines(hull)),
+        [0, 0],
+        crew ? Number.POSITIVE_INFINITY : foot,
       );
     }
+    // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
+    // where the 2D draws its own).
+    if (leaderLayer) writeLeaders(leadersAt(rider, e));
+  };
+
+  /**
+   * The sheet's leaders at e as one path in the canvas's CSS px; at rest each on a device pixel's
+   * middle, so a leader straight down the screen inks one column, as the 2D's does.
+   */
+  const leadersAt = (rider: Riders | null | undefined, e: number) => {
+    if (!rider || !loft) return { lines: "", dots: "" };
+    const at = loft;
+    const dpr = devicePixelRatio;
+    const crisp = (x: number) =>
+      e < 1 ? x : (Math.floor(x * dpr) + 0.5) / dpr;
+    const leaders = rider.leaders(e, true);
+    const lines = leaders
+      .map(({ points }) =>
+        at
+          .screen(points, e)
+          .map(
+            ([x, y], j) =>
+              `${j ? "L" : "M"}${crisp(x).toFixed(2)} ${y.toFixed(2)}`,
+          )
+          .join(""),
+      )
+      .join("");
+    // Each dot a disc at its leader's top, drawn as two arcs.
+    const dots = leaders
+      .flatMap(({ dot }) => {
+        const [x = 0, y = 0] = (dot && at.screen([dot.at], e)[0]) ?? [];
+        if (!dot) return [];
+        const [cx, r] = [crisp(x), dot.r];
+        return [
+          `M${(cx - r).toFixed(2)} ${y.toFixed(2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`,
+        ];
+      })
+      .join("");
+    return { lines, dots };
   };
 
   const listen = (active: boolean) => {
@@ -1006,6 +1292,9 @@ function start(
     theseusNumbers?.clear();
     sheets.wide.ride?.clear();
     sheets.narrow.ride?.clear();
+    writeLeaders({ lines: "", dots: "" });
+    unkeel();
+    unfade();
   }
   const moved = (event: PointerEvent) => {
     if (event.pointerType !== "touch" && !press) {
@@ -1714,6 +2003,7 @@ function start(
     stage = null;
     ships = null;
     canvas.remove();
+    leaderLayer?.remove();
     delete host.dataset.state;
     delete host.dataset.marks;
   }
@@ -1727,7 +2017,7 @@ function start(
     hull = hullAt(sheet.level);
     await pause();
     if (!alive) return;
-    stage = createStage(canvas, hull, Boolean(crew));
+    stage = createStage(canvas, hull, Boolean(crew), !crew);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     await pause();

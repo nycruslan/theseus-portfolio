@@ -19,7 +19,8 @@ export default async function Home() {
   const merged = entries.map((entry) => entry.sprint).reverse();
   const crew = await readCrew();
   const layer = layerOf(crew, merged);
-  // The wake reads the feed only while the layer is told; while it is down, the records alone.
+  // The ship's key reads the feed only while the layer is told; while it is down, the records
+  // alone.
   const feed =
     layer.state !== "down" && crew.state !== "down" ? crew.feed : null;
   return <Sheet entries={entries} layer={layer} feed={feed} />;

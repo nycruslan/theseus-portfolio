@@ -49,7 +49,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 2,
     words:
-      "The drawing's plank numbers drop a size to fit its shallower planks.",
+      "The caption beside the drawing widens, so the short band holds it in fewer lines.",
     where: "From 1280 px wide, under 712 tall.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     sprint: 43,
@@ -58,7 +58,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 3,
     words:
-      "The drawing shrinks to the window's height, with Read as page above it.",
+      "The drawing runs the window's width, up to 380 px, with Read as page above it.",
     where: "Under 768 px wide.",
     query: "screen and (width < 48rem)",
     sprint: 44,
@@ -67,7 +67,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 4,
     words:
-      "The drawing drops a few pixels more, so its Profile label clears the row above.",
+      "The drawing drops a few pixels more, where Read as page and the motion control span the row above.",
     where: "Under 331 px wide.",
     query: "screen and (width < 20.6875rem)",
     sprint: 44,

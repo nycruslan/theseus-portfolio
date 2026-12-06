@@ -43,6 +43,9 @@ import {
   SHADOW_DARK,
   SHADOW_FADE,
   SHADOW_LIGHT,
+  SHADOW_UNDER,
+  THESEUS_DARK_GAIN,
+  THESEUS_DARK_LIT,
 } from "./calls";
 import { DECK, type Hull } from "./hull";
 import type { Loft } from "./loft";
@@ -216,11 +219,15 @@ export type Stage = ReturnType<typeof createStage>;
 /**
  * The scene on `canvas`: the sheet's white card model. With `tally`, /crew's
  * card model (.crew/sprint/36/): the sheet's, whose ink marks batch is the pencil plank's ticks.
+ * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas: in
+ * the dark scheme it takes the Log's Theseus's lamp (THESEUS_DARK_LIT, THESEUS_DARK_GAIN), set by
+ * its numbers, since `/`'s × 4 put the upper strakes at 2.1:1 under the light ink.
  */
 export function createStage(
   canvas: HTMLCanvasElement,
   hull: Hull,
   tally = false,
+  numbered = false,
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0x000000, 0);
@@ -333,6 +340,8 @@ export function createStage(
   shadow.frustumCulled = false;
   scene.add(shadow);
   let darkness = SHADOW_LIGHT;
+  /** The card's lit mix at rest: 1, or THESEUS_DARK_LIT in the dark scheme where numbered. */
+  let lit = 1;
   // On /crew the canvas is a detail's box and the shadow falls past it: it fades out over the last
   // SHADOW_FADE px inside each edge, so it never ends in a ruled line where the box cuts it. The
   // buffer's size and the fade, in buffer px, set by `fit`.
@@ -350,6 +359,32 @@ export function createStage(
         );
     };
   }
+  // On `/`'s phone drawing the shadow ends SHADOW_UNDER px under the settled hull, fading out over
+  // that run (`floor`): x, its end in buffer rows from the top, y, the run, z, the buffer's rows.
+  // None (x far below) elsewhere.
+  const below = { value: new Vector3(1e6, 1, 1) };
+  if (numbered) {
+    shadowMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uBelow = below;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform vec3 uBelow;\nvoid main() {")
+        .replace(
+          "#include <alphamap_fragment>",
+          `#include <alphamap_fragment>
+          float down = uBelow.z - gl_FragCoord.y;
+          diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
+        );
+    };
+  }
+  /** Buffer rows per CSS px, and the shadow's end in CSS px from the canvas's top, if any. */
+  let rows = 1;
+  let end: number | null = null;
+  const lay = () =>
+    below.value.set(
+      end === null ? 1e6 : end * rows,
+      SHADOW_UNDER * rows,
+      below.value.z,
+    );
 
   // One camera for every frame, at the world's origin so the view is the identity. Its projection
   // is set per frame: orthographic at 1/D = 0, a dolly-zoom whose frustum at z = 0 is the canvas
@@ -368,6 +403,9 @@ export function createStage(
       // viewport is in buffer pixels here, so the weights are too: the drawing's CSS px × ratio.
       const ratio = buffer[0] / width;
       frame.value.set(buffer[0], buffer[1], SHADOW_FADE * ratio);
+      rows = buffer[1] / height;
+      below.value.z = buffer[1];
+      lay();
       tip.run.material.linewidth = PENCIL.tip.width * ratio;
       tip.dot.material.linewidth = PENCIL.tip.dot * ratio;
       seams.material.linewidth = SEAM_PX * ratio;
@@ -391,6 +429,15 @@ export function createStage(
         part.line.geometry = lineGeometry(positions, quads);
         old.dispose();
       }
+    },
+
+    /**
+     * Where the shadow ends on `/`'s phone drawing, in CSS px from the canvas's top (it fades out
+     * over the SHADOW_UNDER px above); null, nowhere.
+     */
+    end(at: number | null) {
+      end = at;
+      lay();
     },
 
     /** Lays the baked shadow on the sheet. */
@@ -424,7 +471,10 @@ export function createStage(
       seams.material.color.set(palette.ink);
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
-      const gain = palette.dark ? DARK_GAIN : 1;
+      // The sheet's numbers set its lamp in the dark scheme (`numbered`); /crew keeps × DARK_GAIN.
+      const lamp = palette.dark && numbered;
+      lit = lamp ? THESEUS_DARK_LIT : 1;
+      const gain = palette.dark ? (lamp ? THESEUS_DARK_GAIN : DARK_GAIN) : 1;
       for (const light of [sky, fill, sun]) {
         light.color.set(palette.dark ? DARK_LIGHT : 0xffffff);
       }
@@ -478,7 +528,7 @@ export function createStage(
       model.position.set(pose.x, pose.y, pose.z);
       model.rotation.set(rad(pose.pitch), rad(pose.yaw), 0, "YXZ");
       model.scale.setScalar(pose.s);
-      card.uniforms.uLit.value = Math.min(1, e * 1.25);
+      card.uniforms.uLit.value = Math.min(1, e * 1.25) * lit;
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4);
       shadow.visible = e > 0;
       renderer.render(scene, camera);

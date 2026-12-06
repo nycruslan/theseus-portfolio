@@ -496,6 +496,13 @@ nav > [data-motion] {
   stroke-width: 0.75px;
 }
 
+/* Where a phone number's leader starts on its plank's face: a filled ink dot (lib/lines-plan.ts,
+   dotPlace). */
+.ln-dot {
+  fill: var(--foreground);
+  stroke: none;
+}
+
 .ln-outline {
   stroke: var(--foreground);
   stroke-width: 1.6px;
@@ -612,13 +619,114 @@ nav > [data-motion] {
   translate: -100% -50%;
 }
 
-/* From 1024 the sheet's drawing is a strip, the profile over the half-breadth plan
-   (.crew/sprint/91/direction-iris.md, "The band, Ua"): the body plan stays from 768 to 1023, and the
-   strip letters only stations 0, 5 and 10 and the DWL. */
-@media (width >= 64rem) {
-  .plan-body,
-  main > [data-plan] .plan-minor {
-    display: none;
+/* A number led out under the hull hangs centred 1 px under its leader's lower end. */
+.plan-below {
+  translate: -50% 1px;
+}
+
+/*
+ * The lettering's tiers (lib/lines-plan.ts, "The sheet's lettering"; .crew/sprint/100/
+ * first-contract.md, E1): on `/` every plank's number is 13 px at every width, in its plank where
+ * its ink fits with 3 px of air, and otherwise led out under the hull on a leader, on a film chip
+ * that breaks any line it crosses. Most stand in from a whole lift's scale, 0.769 px a unit, which
+ * every pinned window reaches. A plank cut by the outline needs more: it carries its tier's class
+ * (plan-out-83 for 0.83) and, below that scale, --led is 1, so its number moves by the offsets the
+ * server set beside its place (--dx, --dy, in the strip's cqw) to its led-out place, hangs there,
+ * and its leader shows. The strip is a container its own width, 1408 units at the band's scale, so
+ * each tier's query reads the scale: 0.83 is 1168.64 px. The move holds only until the model lofts:
+ * from its first lofting frame the number rides the hull from its own place, where the chunk's
+ * offsets start (.crew/sprint/101/interface.md). The move is a translate, never left, top or a
+ * margin, so that frame shifts no layout (CLS 0, .crew/sprint/100/first-contract.md, E7). Below 768
+ * only the newest merged plank's number and the pencil's show, in Full too; the rest stay hidden
+ * (plan-quiet, .crew/sprint/101/decisions.md, 2). A led-out number under the station figures' line
+ * (plan-deep) gets the room it needs at the phone strip's foot ("The sheet on a phone window").
+ */
+:where(.sheet > [data-plan]) > .plan-view > .plan-plank {
+  font-size: var(--step-sm);
+}
+
+/* A number in its plank centres its figures' ink, not its line box, on the anchor: Chromium lays
+   the 13 px line's baseline a whole 10 px under its top (the face's metrics put it at 10.5, and the
+   ascent is rounded), so the 9 px figures stand 1 px under its top and 3 over its foot, 1 px above
+   its middle. At 1024 x 768 a lift then holds them with 3.0 px of air either side, as painted
+   (.crew/sprint/101/decisions.md, 5; half a pixel less put 2.48 over them). */
+:where(.sheet > [data-plan]) > .plan-view > .plan-middle {
+  translate: -50% calc(-50% + 1px);
+}
+
+.sheet > [data-plan] {
+  --chip: var(--background);
+}
+
+/* Led out under the hull, or left of a plank's stern end over its neighbour (an interior plank on
+   the phone's strip), a number keeps the film under it. */
+.sheet > [data-plan] > .plan-view > :is(.plan-below, .plan-end) {
+  padding: 0 2px;
+  background: var(--chip);
+}
+
+.sheet > [data-plan] > .plan-wide {
+  container: plan / inline-size;
+}
+
+.plan-narrow > .plan-quiet {
+  display: none;
+}
+
+@container plan (width < 1168.64px) {
+  .plan-out-83 {
+    --led: 1;
+  }
+}
+
+@container plan (width < 1281.28px) {
+  .plan-out-91 {
+    --led: 1;
+  }
+}
+
+@container plan (width < 1379.84px) {
+  .plan-out-98 {
+    --led: 1;
+  }
+}
+
+@container plan (width < 1436.16px) {
+  .plan-out-102 {
+    --led: 1;
+  }
+}
+
+@container plan (width < 2675.2px) {
+  .plan-out-190 {
+    --led: 1;
+  }
+}
+
+@container plan (width < 2984.96px) {
+  .plan-out-212 {
+    --led: 1;
+  }
+}
+
+.plan-wide .ln-leader[class*="plan-out-"] {
+  opacity: var(--led, 0);
+}
+
+/* Wherever the 2D is the drawing, on paper and in forced colours too, after a Full visit as before
+   one (the model's data-state stays): on screen the lofted model resets it (below, beside the
+   hollow rule), so the number rides from its own place. */
+.sheet > [data-plan] > .plan-wide > [class*="plan-out-"] {
+  translate: calc(var(--led, 0) * var(--dx) - 50%)
+    calc(var(--led, 0) * (50% + var(--dy)) - 50% + 1px);
+
+  &:not(.plan-pencil) {
+    padding-inline: 2px;
+    background: color-mix(
+      in srgb,
+      var(--chip) calc(var(--led, 0) * 100%),
+      transparent
+    );
   }
 }
 
@@ -700,6 +808,10 @@ nav > [data-motion] {
     stroke: CanvasText;
   }
 
+  .plan .ln-dot {
+    fill: CanvasText;
+  }
+
   .plan .plank-seated {
     fill: Canvas;
   }
@@ -737,6 +849,12 @@ nav > [data-motion] {
 
   .plan-view > .plan-pencil.plan-middle {
     background: Canvas;
+  }
+
+  /* The sheet's led-out numbers keep their chip in the system's ground ("The lettering's
+     tiers"). */
+  .sheet > [data-plan] {
+    --chip: Canvas;
   }
 
   .swatch {
@@ -906,6 +1024,22 @@ main:has(> [data-model]) {
   visibility: hidden;
 }
 
+/* On `/` the led-out numbers' leaders lie over the canvas, in its CSS px, as the 2D draws its own
+   (.ln-leader): graphite at 0.75 px, each from its plank straight down to its number
+   (lib/model/mount.ts, .crew/sprint/101/decisions.md, 4 and 6). They go with the canvas,
+   and with no leader to draw the chunk doesn't render the svg at all. */
+[data-model] > .model-leaders {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.75px;
+}
+
+[data-model]:not([data-state]) > .model-leaders {
+  visibility: hidden;
+}
+
 /* The plank numbers paint above the canvas, so frame 1 changes none of them (build note 6). */
 [data-plan]:has(+ [data-model]) .plan-plank {
   z-index: 1;
@@ -932,8 +1066,29 @@ main:has(> [data-model]) {
     }
     & .plan-plank,
     & .ln-leader,
+    & .ln-dot,
     & .plank-tip {
       visibility: hidden;
+    }
+  }
+
+  /* A switching number (the lettering's tiers) stands at its own place, chipless, under the lofted
+     model: the 3D rides it from there (.crew/sprint/101/interface.md). Only here, on screen with
+     the layer shown; on paper and in forced colours the 2D keeps its led-out move. */
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-wide
+    > [class*="plan-out-"] {
+    --led: 0;
+
+    &:not(.plan-pencil) {
+      padding-inline: 0;
     }
   }
 
@@ -952,6 +1107,55 @@ main:has(> [data-model]) {
 
   [data-plan]:has(+ [data-model][data-state]) .plan-pencil {
     transform: translate(var(--ghost-x, 0px), var(--ghost-y, 0px));
+  }
+
+  /* On `/` every plank's number stays and rides its plank, as the pencil's does (.crew/sprint/
+     100/first-contract.md, E1; .crew/sprint/101/interface.md): the 2D's leaders go with the
+     hollow drawing, and the chunk draws its own. A quiet number, the phone's, stays hidden, as in
+     Off (.crew/sprint/101/decisions.md, 2). The keel's lettering rides the 3D keel the same way. */
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    .plan-plank:not(.plan-quiet) {
+    visibility: visible;
+  }
+
+  .sheet > [data-plan]:has(+ [data-model][data-state]) .plan-plank {
+    transform: translate(var(--ghost-x, 0px), var(--ghost-y, 0px));
+  }
+
+  /* At hero scale the 2D outline above the lofted hull reads as a second one (Iris's craft note,
+     .crew/sprint/100/direction-iris.md): the chunk fades the strip's outline and planks over the
+     loft's last quarter, writing --hull-fade on the shown drawing each frame (Pixel's FADE_HULL,
+     lib/model/calls.ts). */
+  .sheet
+    > [data-plan]:has(+ [data-model][data-state])
+    .plan-view
+    :is(.ln-outline, path[data-plank]) {
+    opacity: calc(1 - var(--hull-fade, 0));
+  }
+
+  /* The words ride up by --keel-cut from the keel's point, so they keep 6 px over the band's foot
+     rule (Iris's E9 read, M1), and the L's drop is cut from its top to match: its top stays on the
+     hull's lowest point. A translate and a clip, not padding and height, so nothing shifts in
+     layout (B1.8). */
+  .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel] {
+    transform: translate(
+      var(--keel-x, 0px),
+      calc(var(--keel-y, 0px) - var(--keel-cut, 0px))
+    );
+  }
+
+  .sheet
+    > [data-model][data-state]
+    ~ [data-ship-key]
+    [data-keel][data-cut]::before {
+    clip-path: inset(var(--keel-cut) 0 0 0);
   }
 
   /* A pencil number the 2D leads out (5.0's) rides in onto its plank, so from the first lofting
@@ -1003,11 +1207,13 @@ main:has(> [data-model]) {
    (notes-iris.md, call 8; Iris's early look). Opacity isn't motion. The numbers' visibility waits
    out the fade, so it can be seen. On screen without forced colours, as the hollow rule above. */
 @media screen and (prefers-reduced-motion: reduce) and (forced-colors: none) {
-  [data-model] canvas {
+  [data-model] canvas,
+  [data-model] > .model-leaders {
     transition: opacity 240ms linear;
   }
 
-  [data-model]:not([data-state]) canvas {
+  [data-model]:not([data-state]) canvas,
+  [data-model]:not([data-state]) > .model-leaders {
     opacity: 0;
   }
 
@@ -1021,8 +1227,10 @@ main:has(> [data-model]) {
     opacity: 0;
   }
 
-  /* The pencil's number doesn't fade: it stays on its plank (above). */
-  [data-plan]:has(+ [data-model][data-state]) .plan-pencil {
+  /* The pencil's number doesn't fade: it stays on its plank (above), and on `/` so does every
+     plank's. */
+  [data-plan]:has(+ [data-model][data-state]) .plan-pencil,
+  .sheet > [data-plan]:has(+ [data-model][data-state]) .plan-plank {
     opacity: 1;
   }
 
@@ -1852,7 +2060,7 @@ main:has(> [data-model]) {
  * an ink rule), the drawing with Read as page's row at its head below 768, the key plan, the crew's
  * record, the revision block and the facts. The DOM leads with the drawing and the model, which the
  * model needs there; the grid's areas set them after the title block, which the row follows in the
- * DOM too (B3.16). The wake lies on the band from the end of the sheet's DOM ("The wake").
+ * DOM too (B3.16). The ship's key lies on the band from later in the sheet's DOM ("The ship's key").
  *
  * From 1024 a frame 16 px in, under the bar's rule, in three zones over the window's height:
  * - the sky: the name at min(150 px, 10.4vw, 16.7svh), the role and the lead on the left, and his
@@ -2113,9 +2321,9 @@ main:has(> [data-model]) {
 
 /* In a row (fit 1 shows it): under the figures, the label in the silhouette's column's stead at the
    left, the note hanging beside it, on 16.25 px lines rather than the rows' 17.55. Those 1.3 px a
-   row keep the band at 1366 x 595 large enough that the wake's dates, 16 of the strip's units
-   under its centreline, stay clear of it (sheet.spec's wake lettering; Iris's call,
-   .crew/sprint/96/decisions.md). */
+   row kept the band at 1366 x 595 large enough for the wake's dates (Iris's call,
+   .crew/sprint/96/decisions.md); the wake has left `/`, and they stay, so the sky above the band
+   doesn't move (.crew/sprint/100/first-contract.md, E5). */
 .key-note {
   display: none;
   grid-column: 1 / -1;
@@ -2298,40 +2506,29 @@ main:has(> [data-model]) {
 }
 
 /*
- * The band, from 1024 (direction-iris.md, "The band, Ua"): the lines plan as a strip, the profile
- * over the half-breadth plan, right-aligned on the frame's text edge, its scale set by the band's
- * height (or its width, or 1.34 px a unit, whichever is least), the body plan gone and its lettering
- * at fixed px. Absolute in the band's area, so its drawing never sizes the row it fills, and a size
- * container, so the drawing reads the band's height.
+ * The band, from 1024 (.crew/sprint/100/first-contract.md, E6; Iris's call 6 in its
+ * direction-iris.md): the ship at hero scale, the profile alone, right-aligned on the frame's text
+ * edge, with the ship's key at its left ("The ship's key"). Absolute in the band's area, so its
+ * drawing never sizes the row it fills, and a size container, so the drawing reads the band's size.
  *
  * The drawing keeps the three views' box and geometry (WIDE, lib/hull-layouts.ts), which the 3D
- * chunk registers on: it is placed by its negative margins, which cut the box to what the strip
- * shows, the Profile caption's line (66 of 476 units down) to the half-breadth caption's (422),
- * each 18.5 px inside the band (its 6.5 px half-line and 12 px of air), and the left edge to the DWL
- * lettering's end (931.4 units, and 28 px of "DWL"). The rest of the box, the body plan's corner,
- * runs past the band and is clipped there, and so is the model's canvas on it. s is px a unit.
+ * chunk registers on, and draws only the profile in it: its negative margins cut the box to what
+ * the strip shows, from 30 px over the stations' tops (82 of 476 units down) to the band's foot,
+ * and from the key's column to the DWL lettering's end (931.4 units, then 28 px of "DWL"). The
+ * stations run on down to the box's half-breadth line, and the band clips them, and the model's
+ * canvas on the box, at its foot. s is px a unit.
  *
- * The wake's cap (.crew/sprint/93/ruling-iris.md, 3.2.1): the stern stands at least 264 px right of
- * the text edge, so the wake astern of it has an R of 240. Station 0 is 855.4 units in from the
- * drawing's right-hand end, so s is never over (100cqw - 28px - 264px) / 855.4. It binds only on tall
- * windows from 1024 to 1279 (1100 x 900, 1024 x 1000), where the strip filled the band; there it
- * stands on the band's foot, its half-breadth caption 18.5 px over it as where it fills the band:
- * --strip-x, all the room its margin box leaves, goes on its top margin. Uncapped, x is 0 and the
- * strip is centred as before; a step written as a min(), since CSS has no conditional.
- * --strip-s0, --strip-s and --strip-x are tokens, resolved where they are used: the wake (below)
- * reads the same container sizes from a box laid out as this one is, so its apex is the strip's.
+ * Iris's scale, min((H - 66.5) / 196, (right - 53 - 269) / 891), in the band's container units:
+ * the height's fit, the stations' tops to the figures' foot (196 units) with 30 px over them and
+ * 36.5 under (the band's 2 px of rule among them), or the width's, the 891 units from the key's
+ * column, 200 px at x 41 and 28 px of air (269), to the DWL's end and its 53 px. 1.237 at 1440 x 900
+ * and 0.935 at 1366 x 625, by the height, so [data-plan]'s box is main's there; 0.770 at 1024 x 768,
+ * by the width. Where the width binds, the strip hangs from the band's top and the room is under it.
+ * --strip-s is a token resolved where it is used: the ship's key reads the same container sizes from
+ * a box laid out as this one is, so the keel's lettering stands on the strip's keel.
  */
 .sheet {
-  --strip-s0: min((100cqh - 37px) / 356, (100cqw - 28px) / 894.4, 1.34px);
-  --strip-s: min(var(--strip-s0), (100cqw - 292px) / 855.4);
-  --strip-x: min(
-    100cqh -
-    37px -
-    356 *
-    var(--strip-s),
-    (var(--strip-s0) - var(--strip-s)) *
-    100000
-  );
+  --strip-s: min((100cqh - 64.5px) / 196, (100cqw - 256px) / 891);
 }
 
 @media (width >= 64rem) {
@@ -2339,7 +2536,7 @@ main:has(> [data-model]) {
     position: absolute;
     inset: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-end;
     padding-inline: 25px;
     border-block: 1px solid var(--foreground);
@@ -2351,396 +2548,185 @@ main:has(> [data-model]) {
     --s: var(--strip-s);
     flex: none;
     width: calc(1408 * var(--s));
-    margin: calc(18.5px - 66 * var(--s) + var(--strip-x))
-      calc(28px - 476.6 * var(--s)) calc(18.5px - 54 * var(--s)) 0;
+    margin: calc(29px - 82 * var(--s)) calc(28px - 476.6 * var(--s)) 0 0;
+  }
+}
+
+/* On paper the sky is taller (the key plan at full size, no bar), and the band would fall under the
+   ship's key, which lies on it and can't size it: its row keeps 16.5rem, room for the caption and
+   five of the key's rows (E8: print shows the caption and the key). */
+@media print and (width >= 64rem) {
+  .sheet {
+    grid-template-rows: auto minmax(16.5rem, 1fr) auto auto auto auto;
+  }
+}
+
+/* From 768 to 1023 the sheet is one column and the strip runs its width: the same profile alone,
+   cut the same way, from 16 px in (the text edge) to the DWL's end 28 px from the right, and as
+   deep as the band is where its height sets the scale, so the stations run to its foot and are
+   clipped there. Margins' percentages read the width, so --s holds 100% and resolves where used. */
+@media (48rem <= width < 64rem) {
+  .sheet > [data-plan] {
+    overflow: clip;
+  }
+
+  .sheet > [data-plan] > .plan-wide {
+    --s: calc((100% - 44px) / 891);
+    width: calc(1408 * var(--s));
+    margin: calc(29px - 82 * var(--s)) calc(28px - 476.6 * var(--s))
+      calc(35.5px - 198 * var(--s)) calc(16px - 40.4 * var(--s));
   }
 }
 
 /*
- * The wake (components/wake.tsx; .crew/sprint/93/contract.md, U9 to U15; ruling-iris.md, 3): the
- * crew's record astern of the strip, from the apex, station 0's foot on the half-breadth plan's
- * centreline, on an arm at 19°28′. Each drawing is computed at a floor radius F and shown at the
- * window's R, scaled by R / F about the apex: the drawing for the largest floor at or under R, picked
- * by a container query on a box R wide (.wake-r) whose right edge is the apex. Its lines hold their
- * weights and dashes, and its lettering its size, as the strip's do.
+ * The ship's key (components/ship-key.tsx; .crew/sprint/100/first-contract.md, E2 and E3; Iris's
+ * call 1 and her frames, .crew/sprint/100/design/): from 1024, at the band's top left, a column 200
+ * px wide at x 41 (fit 2 widens it), the caption in 13 px on Iris's 19 px lines, its first 12 px
+ * under the band's rule: the title in ink at 600, the sentence in graphite, the key's head, then a
+ * row a week on 21 px lines in two columns, its dates then its counts, as the canvas set them (the
+ * counts' column takes Eb's swatches' place at 120 px), in ink, "none merged" in graphite and the
+ * pencil's in copper. Each row's words read as one line, "Since 30 Nov · 15 of 15": the dot between
+ * the columns is read, not drawn.
  *
- * It lies on the band in the band's own box, under the model's layer (z-index -1, in the root's
- * stacking context: nothing between them has a background): the canvas, transparent but for the
- * hull, never covers a mark, and the wake's text is never laid over the canvas, where Chromium would
- * composite it on its own and drop its LCD anti-aliasing at the hand-off (STATE.md, "Specs"; B3.1).
- * Hidden from 768 to 1023 (Atlas's call) and below 1024 wherever the phone's rule below doesn't
- * draw it.
+ * The keel's lettering stands on its L leader from the strip's keel at 0.53 of its length
+ * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 425.46 units left of the box's
+ * cut right-hand end and 167.26 under the stations' tops), down past the base line, 13.14 units
+ * under it, to words 5 px clear of it in the station figures' row, 34 px or more right of station
+ * 5's figure (Iris's review: never on the rule). In Full the chunk moves it onto the 3D keel
+ * (--keel-x, --keel-y, "The model").
  *
- * The sizes the band gives it are registered lengths, resolved on .wake-full and .wake-phone against
- * the wake's own box, then inherited as px, since the room's box is a container too and cq units
- * inside it would read that. --wake-ax and --wake-ay are the apex from the wake's padding box, and
- * --wake-r is R (Atlas's rulings, .crew/sprint/93/decisions.md).
+ * Its box is the band's, laid out as [data-plan] is (padding and border), so its container sizes are
+ * the strip's and --strip-s reads the same here. It paints over the model's layer, as the numbers
+ * do, so the 3D's shadow never greys a word (Iris: the keel read 3.02:1 under it in dark at 1024),
+ * and each of its words lies in an opaque film fill reaching 2 px past its glyphs, so Chromium keeps
+ * their LCD anti-aliasing when the canvas arrives under them (STATE.md, "Specs"; B3.1). The film
+ * covers nothing drawn: the strip's lines start 24 px right of the column. Below 1024 the title
+ * block's crew line says it instead.
  */
-@property --wake-s {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-@property --wake-ax {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-@property --wake-ay {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-@property --wake-r {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-.wake,
-.wake-draw {
+.band-key {
   display: none;
 }
 
-.wake-full,
-.wake-phone {
-  position: absolute;
-  inset: 0;
-}
-
-.wake-r {
-  position: absolute;
-  left: calc(var(--wake-ax) - var(--wake-r));
-  top: var(--wake-ay);
-  width: var(--wake-r);
-  container: wake-r / inline-size;
-}
-
-.wake-draw {
-  position: absolute;
-  top: 0;
-}
-
-.wake svg {
-  display: block;
-  overflow: visible;
-  fill: none;
-}
-
-.wake-draw > svg {
-  width: 100%;
-  height: auto;
-}
-
-.wake path {
-  vector-effect: non-scaling-stroke;
-}
-
-/* The strip's centreline run on astern, from where the strip's own ends to the text edge, its
-   dash-dot carried on: read from that end, it opens on the gap and dot that end the strip's first
-   dash. */
-.wake-line {
-  position: absolute;
-  height: 2px;
-}
-
-.wake-line path,
-.wake-run {
-  stroke: var(--muted);
-  stroke-width: 0.75px;
-  stroke-dasharray: 14 3 2 3;
-}
-
-.wake-line path {
-  stroke-dashoffset: 14;
-}
-
-/* Strokes and crests by their hooks, which they carry anyway (components/wake.tsx). */
-.wake-arm,
-.wake-draw [data-sprint] {
-  stroke: var(--foreground);
-  stroke-width: 1px;
-}
-
-.wake-draw [data-week] {
-  stroke: var(--foreground);
-  stroke-width: 1.25px;
-}
-
-/* A week that ended with no merge: a pencil arc, dashed, so it never depends on colour. */
-.wake-draw .wake-none {
-  stroke: var(--pencil);
-  stroke-width: 1px;
-  stroke-dasharray: 5 4;
-}
-
-/* The lettering is the strip's: its step, ink for what counts, graphite for the rest, at the
-   figures' 500, under the captions' 600. Each anchor is a point in the drawing; the offsets are px,
-   so they hold at every scale. */
-.wake-draw > span,
-.wake-caption {
-  font-size: var(--step-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.wake-draw > span {
-  position: absolute;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-/* A week's count, and the far end's when nothing folds ("9 merged, from 13 Oct"), above the arm at
-   its point, running toward the apex over the strokes they count: the arm falls away beneath them,
-   and the next count, 48 floor units on (Atlas's ruling D), sits a line lower. */
-.wake-count,
-.wake-far {
-  translate: 2px calc(-100% - 4px);
-}
-
-.wake-count:not(.wake-blank),
-.wake-far-count {
-  color: var(--foreground);
-}
-
-/* The fold's words, in addition to the oldest drawn week's count (.crew/sprint/93/review-iris.md,
-   1; Atlas's rulings C' and R3, fix round 1), placed from that count's box, which they ride in. In
-   the first that fits, by container queries on measured room (.wake-fit and .wake-deep, below):
-   - beside: where the room astern of the far crest is 184 px or more (the longest words, about
-     140, the run-on, up to 35 across, and 4 px each side), on the count's line, ending 4 px short of
-     the run-on's end, which leads from them to the crest;
-   - above: where the far end sits deep enough under the caption, from the run-on's end, a line over
-     the count and 4 px clear of it;
-   - after: otherwise, on the count's line, 13 px after its end, so the two don't read as one
-     phrase (Iris), where nothing else can stand: the next count is at least 48 floor units on (D),
-     a line lower.
-   All graphite: ink is a drawn week's count. --run is the run-on across (set on each drawing, in
-   the room's cqw). The slot is the oldest crest's count where the newest week, uncounted, is all
-   that's drawn: a line tall, empty. */
-.wake-fold {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 13px);
-  color: var(--muted);
-}
-
-@container wake-deep (width >= 7px) {
-  .wake-fold {
-    top: auto;
-    bottom: calc(100% + 4px);
-    left: calc(-1 * var(--run));
-  }
-}
-
-@container wake-fit (width >= 184px) {
-  .wake-fold {
-    top: 0;
-    bottom: auto;
-    right: calc(100% + var(--run) + 6px);
-    left: auto;
-  }
-}
-
-.wake-slot {
-  height: 1em;
-}
-
-/* A Monday under its crest's foot, centred on the line the strip's "Half-breadth plan" takes: 16 of
-   its units under the centreline. */
-.wake-date {
-  translate: -50% calc(16 * var(--wake-s) - 50%);
-}
-
-/* Lines of 16.25 px: a 13 px line's text box is 16 px tall in the face, so the two parts never meet,
-   which a tighter leading would make them do. */
-.wake-caption {
-  position: absolute;
-  line-height: 1.25;
-  color: var(--muted);
-}
-
-.wake-caption > span {
-  display: block;
-}
-
-.wake-title {
-  color: var(--foreground);
-  font-weight: 600;
-}
-
 @media (width >= 64rem) {
-  /* The band's box, laid out as [data-plan] is (padding and border), so its container sizes are
-     the strip's and --strip-s reads the same here. */
-  .sheet > .wake {
+  .sheet > .band-key {
     position: absolute;
     inset: 0;
-    z-index: -1;
     display: block;
     grid-area: band;
     padding-inline: 25px;
     border-block: 1px solid transparent;
     container-type: size;
+    color: var(--muted);
+    font-size: var(--step-sm);
+    line-height: 19px;
     pointer-events: none;
   }
 
-  .wake-phone {
-    display: none;
+  .band-caption,
+  .band-keel {
+    pointer-events: auto;
   }
 
-  /* The apex: station 0 is 855.4 units in from the drawing's right-hand end, 28 px inside the
-     content box; the centreline is 340 units under the Profile caption's line, which the margin
-     box, centred, sets 18.5 px under its top, so it lies 162 s and half the cap's x under the band's
-     middle. R is the lesser of the room astern less half a date (24 px) and three times the height
-     over the far end's 74 px (the arm rises a third of its length). */
-  .wake-full {
-    --wake-s: var(--strip-s);
-    --wake-ax: calc(100cqw - 3px - 855.4 * var(--strip-s));
-    --wake-ay: calc(50cqh + 0.5 * var(--strip-x) + 162 * var(--strip-s));
-    --wake-r: min(
-      100cqw -
-      52px -
-      855.4 *
-      var(--strip-s),
-      3 *
-      (50cqh + 0.5 * var(--strip-x) + 162 * var(--strip-s) - 73px)
-    );
+  .band-caption {
+    position: absolute;
+    top: 10px;
+    left: 23px;
+    width: 204px;
+    padding: 2px;
+    background: var(--background);
   }
 
-  .wake-full > .wake-line {
-    left: 25px;
-    top: calc(var(--wake-ay) - 1px);
-    width: calc(var(--wake-ax) - 25px - 39 * var(--wake-s));
+  .band-caption > p + p {
+    margin-top: 6px;
   }
 
-  /* At the band's top left, its first line on the strip's Profile caption's when the strip fills
-     the band, wrapped to the room astern. */
-  .wake-full > .wake-caption {
-    top: calc(18.5px - 0.625 * var(--step-sm));
-    left: 25px;
-    max-width: calc(var(--wake-ax) - 49px);
+  .band-title,
+  .band-weeks,
+  .band-keel {
+    color: var(--foreground);
   }
 
-  /* The fold's words' two measures (above), each a box at the room's origin holding the next:
-     - .wake-fit, as wide as the room from the text edge to the far crest's arm end (0.942809 of
-       R astern of the apex);
-     - .wake-deep, as wide as the room "above" leaves between the caption and the words, a line
-       over the far crest's count: the far end's depth under the band's top (the apex's, less R / 3),
-       less the 34 px from the words' top to the arm (the count, 4 px, the words, 4 px) and the
-       caption's foot. That is 43.875 px for its two lines (19.5 px to the first line's middle, then
-       16.25 a line), and a third line's 16.25 where its width, the room astern less 24, is under 400
-       px, where the sentence (about 382 px) can wrap. 7 px of it keeps the words' text 5 px
-       under the caption's (Iris), since a 13 px line's text box is 1.5 px taller than its box each
-       way. */
-  .wake-fit,
-  .wake-deep {
+  .band-title,
+  .band-keel {
+    font-weight: 600;
+  }
+
+  .band-caption > .band-head {
+    margin-top: 9px;
+  }
+
+  .band-weeks {
+    margin-top: 1px;
+    line-height: 21px;
+    white-space: nowrap;
+  }
+
+  .band-weeks > li {
+    display: grid;
+    grid-template-columns: minmax(max-content, 7.5rem) auto;
+  }
+
+  .band-dot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .band-weeks > .band-none {
+    color: var(--muted);
+  }
+
+  .band-weeks > .band-drawing {
+    color: var(--accent);
+  }
+
+  .band-drawing .swatch {
+    margin-left: 8px;
+    vertical-align: -1px;
+  }
+
+  .band-keel {
+    position: absolute;
+    top: calc(29px + 167.26 * var(--strip-s));
+    left: calc(100cqw - 3px - 425.46 * var(--strip-s));
+    padding: calc(13.14 * var(--strip-s) + 5px) 0 0 22px;
+    line-height: 16.25px;
+    white-space: nowrap;
+  }
+
+  .band-keel > span {
+    margin: 0 -2px;
+    padding: 0 2px;
+    background: var(--background);
+  }
+
+  .band-keel::before {
+    content: "";
     position: absolute;
     top: 0;
-    left: 0;
-  }
-
-  .wake-fit {
-    width: max(0px, var(--wake-ax) - 25px - 0.942809 * var(--wake-r));
-    container: wake-fit / inline-size;
-  }
-
-  .wake-deep {
-    width: max(
-      0px,
-      var(--wake-ay) +
-      1px -
-      var(--wake-r) /
-      3 -
-      34px -
-      43.875px -
-      clamp(0px, (449px - var(--wake-ax)) * 1000, 16.25px)
-    );
-    container: wake-deep / inline-size;
-  }
-
-  @container wake-r (width >= 520px) {
-    [data-wake-r="520"] {
-      display: block;
-    }
-  }
-
-  @container wake-r (360px <= width < 520px) {
-    [data-wake-r="360"] {
-      display: block;
-    }
-  }
-
-  @container wake-r (width < 360px) {
-    [data-wake-r="200"] {
-      display: block;
-    }
+    left: -0.5px;
+    width: 15px;
+    height: calc(13.14 * var(--strip-s) + 13px);
+    border-bottom: 1px solid var(--muted);
+    border-left: 1px solid var(--muted);
   }
 }
 
-/* In forced colours ink is the system's text and pencil its grey, the dashes kept (U15). Chromium
-   leaves an SVG's strokes unforced, so each names its system colour. The centreline runs on the
-   strip's own, which forced colours paint in the text colour, so it keeps that. */
-@media (forced-colors: active) {
-  .wake-arm,
-  .wake-draw [data-sprint],
-  .wake-draw [data-week],
-  .wake-line path {
-    stroke: CanvasText;
-  }
-
-  .wake-run,
-  .wake-draw .wake-none {
-    stroke: GrayText;
-  }
+/* The crew line (components/crew-line.tsx; E2): 13 px graphite on an 18 px line, 6 px under the
+   notes, so with the contact row's own 8 px the links stand 24 px lower below 1024; from 1024 the
+   ship's key says it, and the line goes. */
+.rebuilt {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--step-sm);
+  line-height: 18px;
 }
 
-/*
- * The strokes ink in (.crew/sprint/94/brief-pixel.md; .crew/sprint/91/plan.md, Uc; Iris's ruling
- * 10, .crew/sprint/93/ruling-iris.md): in Full, while the hull lofts, each stroke goes from pencil
- * to ink in merge order, the oldest first, the last inked about 1.2 s in, as the hull nears its
- * settled pose: the record is counted out as the ship lifts, a sprint a beat, whatever the weeks'
- * lengths. Keyed only to the state the 3D chunk sets on [data-model], which comes before the wake
- * in main, as the strip's hollow rule is ("The model"), so / ships no script for it.
- *
- * - Before frame 1, and wherever the state is never lofting (WebGL refused, Off, Calm, a return
- *   visit, reduced motion), the strokes are ink and still; on paper and in forced colours too.
- * - From the first lofting frame a stroke not yet inked is pencil, never gone: the record is whole
- *   in every frame, and its one step, ink to pencil, falls on the frame the strip goes hollow.
- *   At landed (frame 1) nothing changes, so the hand-off stays the profile's alone (B3.1).
- * - An input, Calm or a resize ends the loft at settled within 2 frames, or a stall at still: the
- *   rule stops matching and every stroke is ink at once, never left half-inked.
- *
- * A stroke's turn is its place among its drawing's strokes, which the server writes oldest first
- * in a group of their own (components/wake.tsx): its index over their count spreads the turns over
- * 1 s whatever the count, and each inks in 200 ms, a fifth of that, so the front reads as a pen's,
- * not a wash. Only the drawing shown animates; the others are display: none. Where sibling-index()
- * isn't supported the strokes stay ink and still.
- */
-@keyframes wake-ink {
-  from {
-    stroke: var(--pencil);
-  }
-}
-
-@supports (animation-delay: calc(sibling-index() * 1ms)) {
-  @media screen and (prefers-reduced-motion: no-preference) and (
-      forced-colors: none
-    ) {
-    .sheet > [data-model][data-state="lofting"] ~ .wake [data-sprint] {
-      animation: wake-ink 200ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
-      animation-delay: calc((sibling-index() - 1) / sibling-count() * 1s);
-    }
-
-    /* The loft repaints the strokes a few at a time, and those patches of raster don't quite match
-       a whole one where the canvas lies over the drawing (up to 12 px past U15's 16 levels at
-       1440 x 900). An effect the drawing drops when the loft ends repaints it whole, as Calm
-       paints it: 0.999 is under half a level, and changes nothing a visitor sees. */
-    .sheet > [data-model][data-state="lofting"] ~ .wake .wake-draw > svg {
-      opacity: 0.999;
-    }
+@media (width >= 64rem) {
+  .title-block .rebuilt {
+    display: none;
   }
 }
 
@@ -2787,8 +2773,8 @@ main:has(> [data-model]) {
   }
 
   /* The notes' lines are paid for at the rows' heads: 3 px over each title and around the Leads
-     row, not 4, so at 1366 x 595 [data-plan] stays over the 221.7 px where the wake would drop to
-     its 200 floor and lose three weeks (J4; .crew/sprint/96/decisions.md). A row's foot keeps 4 px,
+     row, not 4, so at 1366 x 595 [data-plan] stayed over the 221.7 px the wake needed (J4;
+     .crew/sprint/96/decisions.md), kept since the wake left so the sky doesn't move. A row's foot keeps 4 px,
      which with the rule and the next head's 3 puts 8 px between a note and the next system's link:
      their 24 px circles stay apart (WCAG 2.5.8). */
   .key-leads {
@@ -2800,27 +2786,23 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1280 under 712 tall the strip's lifts are under 13 px deep: its plank numbers drop to 11 px.
-   A query the trials quote (fit 2). */
+/* From 1280 under 712 tall the band is short: the ship's key widens to Iris's 232 px where the
+   drawing leaves it the room (1366 x 625), so its sentence takes three lines, not four ("The ship's
+   key"). A query the trials quote (fit 2), whose 11 px plank numbers left with E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
-  main > [data-plan] > .plan-wide > .plan-plank {
-    font-size: var(--step-xs);
+  .band-caption {
+    width: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
   }
 }
 
 /* From 1024 to 1279 under 960 px tall: his systems stand beside his name a size smaller (compact),
-   in one column, which is all the right-hand side holds there, and the strip's plank numbers take
-   11 px. A query the trials quote (fit 5). */
+   in one column, which is all the right-hand side holds there. A query the trials quote (fit 5). */
 @media screen and (64rem <= width < 80rem) and (height < 60rem) {
   .key-plan {
     --key-title: var(--step-sm);
     --key-value: var(--step-base);
     --key-sil: 64px;
     --key-pad: 4px;
-  }
-
-  main > [data-plan] > .plan-wide > .plan-plank {
-    font-size: var(--step-xs);
   }
 }
 
@@ -3010,40 +2992,27 @@ main:has(> [data-model]) {
  * links come first, then the drawing as a strip, then his systems, with Safari's toolbars showing,
  * 390 x 664 among them. Read as page and the motion control stay one row at the strip's head:
  * right-aligned and hanging from the title block's ink rule, as the bar holds the same pair from
- * 768. The drawing scales with the window's height from its left edge, down to the floor. In the
- * DOM the row follows the title block, so it is read and tabbed after the contact links, where it
- * is seen (.crew/sprint/93/ruling-iris.md, 2.2). `/` only: its drawing is main's, /crew's sits in
- * .crew-drawing, and only `/`'s foot follows main's title block.
- * svh, never vh or dvh: the layout holds still as the toolbars come and go. Screen only, so print
- * is untouched.
+ * 768. In the DOM the row follows the title block, so it is read and tabbed after the contact
+ * links, where it is seen (.crew/sprint/93/ruling-iris.md, 2.2). `/` only: its drawing is main's,
+ * /crew's sits in .crew-drawing, and only `/`'s foot follows main's title block. Screen only, so
+ * print is untouched.
  *
- * --phone-foot is what the window keeps besides the bar and the band: the title block, and the key
- * plan down to its second system, at their tallest near 390 px wide, so the strip grows only where
- * a tall phone has the room. In rem, so a larger default font size grows it with the text.
- * --narrow-floor is the smallest drawing Iris accepts, 224 x 149.3 px (0.574 of its 390
- * size), where the half-breadth caption and the station figures still clear their lines. The rest
- * come from NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale (its width /
- * 390):
- *   - 60 px: the bar (52) and the 8 px kept above the fold.
+ * The strip is the profile alone, 380 px wide or the band's width where that is less (Iris's
+ * "--narrow-w 380 px", .crew/sprint/100/direction-iris.md: the hull 297 px across at 390 x 664,
+ * where it was 177), clipped under its station figures. The rest come from NARROW
+ * (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale (its width / 390):
  *   - 0.666667 (260 / 390): the box's height over its width.
  *   - 0.105128 (41 / 390): the stations' tops below the box's top.
- *   - 0.1 and 19 px: the empty foot under the half-breadth caption (39 at s 1), trimmed to 12 px
- *     clear of its glyphs (7 px under its line).
- *   - 0.051282 (20 / 390): the left shift that keeps station 0 and the captions at x 20.
- *   - 57 + 180 s, 69 + 180 s: the band's height (2.166667 is 390 / 180) with the control beside
- *     the drawing, and over it: 38 px of drop under the row less the stations' 41 s, the box's
- *     260 s, less the trimmed foot (39 s - 19), and 12 px more drop where the drawing reaches under
- *     the control, so its 44 px frame clears the stations by 4.
+ *   - 0.307332 and 16 px: the box under the station figures (129 at s 1, from their line to its
+ *     foot), trimmed to 3 px under the tier the phone's numbers hang in, whatever seat is newest
+ *     (below).
+ *   - 0.051282 (20 / 390): the left shift that keeps station 0 at x 20.
+ *   - 38 px of drop under the row less the stations' 41 s, and 12 px more where the drawing reaches
+ *     under the control, so its 44 px frame clears the stations by 4.
  *   - --narrow-slot: the control's slot, 148 px at the default font size for the 142.5 px group,
  *     whose 76 px of padding and frames hold while its labels grow with the text.
  *   - --narrow-cap, (width - 40 - the slot) * 1.25: the widest drawing whose bow (x 20 + 312 s)
  *     stays 4 px clear of the slot, 16 px in from the right (1.25 is 390 / 312).
- *   - 0.843618 and 2rem: the floor, in rem, would outgrow the band, in px, at a large default font
- *     (336 px at 24 px, at 320 wide), and the DWL and Base figures, which start at 0.8949 of the
- *     drawing and run 1.71 to 1.875rem past it (the face, its fallback), with it. So the floor is
- *     never wider than keeps them in the band: 20 px - 0.051282 w + 0.8949 w + 2rem. At the
- *     default font that is 318 px against 224, so it never binds (.crew/sprint/68/contract.md).
- * --narrow-w is the larger of the two fits, never under the floor or past the band.
  */
 /* Read as page's widest, for --narrow-wrap below: 6.27em of its step in the face's fallback (5.65 in
    the face), whose step is the small one under 359 px (components/foot.tsx). */
@@ -3061,19 +3030,9 @@ main:has(> [data-model]) {
 
 @media screen and (width < 48rem) {
   main {
-    --phone-foot: 29rem;
-    --narrow-floor: min(14rem, calc((100% - 20px - 2rem) / 0.843618));
     --narrow-slot: calc(76px + 4.5rem);
-    --narrow-room: calc(100svh - 60px - var(--phone-foot));
     --narrow-cap: calc((100% - 40px - var(--narrow-slot)) * 1.25);
-    --narrow-w: clamp(
-      var(--narrow-floor),
-      max(
-        calc((var(--narrow-room) - 69px) * 2.166667),
-        min(calc((var(--narrow-room) - 57px) * 2.166667), var(--narrow-cap))
-      ),
-      100%
-    );
+    --narrow-w: min(380px, 100%);
     --narrow-h: calc(var(--narrow-w) * 0.666667);
     /* 12 px more once the bow reaches under the control: a step written as a clamp, since CSS has
        no conditional. */
@@ -3088,7 +3047,12 @@ main:has(> [data-model]) {
     --narrow-wrap: clamp(0px, var(--narrow-need) * 1000, 44px);
     --narrow-lift: calc(var(--narrow-step) + var(--narrow-wrap));
     --narrow-drop: calc(38px + var(--narrow-lift) - var(--narrow-w) * 0.105128);
-    --narrow-trim: min(0px, 19px - var(--narrow-w) * 0.1);
+    /* The phone's numbers (lib/lines-plan.ts, PHONE) all hang in one tier under the station
+       figures' row, whatever seat is newest (Iris's ruling, .crew/sprint/101/decisions.md): the
+       box's top 9.14 units under the figures' line, 13 px tall, so the strip keeps 3 px under that
+       tier at every phone width, and its height never turns on the record (0.307332 is
+       (129 - 9.14) / 390). */
+    --narrow-trim: calc(16px - var(--narrow-w) * 0.307332);
     --narrow-band: calc(
       var(--narrow-drop) +
       var(--narrow-h) +
@@ -3096,23 +3060,32 @@ main:has(> [data-model]) {
     );
   }
 
+  /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
+     digits. */
+  main > [data-plan] > .plan-narrow > .plan-below {
+    translate: -50% 0;
+  }
+
   /* The percentages read the band's width wherever these are used: margins resolve against the
      containing block's width, never its height, which is why the row's offset is a margin and not
-     `top` (that would read the foot's 44 px). The drop is the drawing's own margin, and shorter
-     than the 44 px row, so the row lies over the top of the drawing's box: its head above the
-     stations, 30 to 35 px of it from 360 to 430 wide (3 px at 320), where the only lettering is
-     the Profile caption at the left, clear of the row's items. The stations' ink starts 6 px under
+     `top` (that would read the foot's 44 px). The drop is shorter than the 44 px row, so the row
+     lies over the drawing's empty head above the stations. The stations' ink starts 6 px under
      the row where the drawing reaches under the control, and 6 px inside its band where it
      doesn't, under Read as page's target padding, which has no fill (below). The drawing is
-     inert; C9's 3 x 3 grid of its box finds nothing to hit at 390 x 900 only because its top row
-     (y 101) falls 5 px under the row (y 96). */
+     inert. Since the profile alone (sprint 101) [data-plan]'s box starts 2 px over the stations'
+     tops, and the drawing's empty head above them is pulled up out of it and clipped, so the box
+     lies under the row wherever the drawing reaches under the control: C9's 3 x 3 grid of the box
+     finds nothing to hit there, where a 165 px band put its top row under the row's links. The
+     band keeps its height. The stations run on under the trimmed foot, so the band clips them
+     there too. */
   main > [data-plan] {
-    margin-top: var(--narrow-drop);
+    margin-top: calc(var(--narrow-drop) + var(--narrow-w) * 0.105128 - 2px);
+    overflow: clip;
   }
 
   main > [data-plan] > .plan-narrow {
     width: var(--narrow-w);
-    margin: 0 0 var(--narrow-trim)
+    margin: calc(2px - var(--narrow-w) * 0.105128) 0 var(--narrow-trim)
       clamp(0px, 20px - var(--narrow-w) * 0.051282, 100% - var(--narrow-w));
   }
 
@@ -3176,106 +3149,15 @@ main:has(> [data-model]) {
   }
 }
 
-/* Below 331 px the row reaches the Profile caption's column (x 20 to 56), so the drawing drops
-   further and the caption sits under the row: 55 - 25 s sets the caption's middle (25 s down the
-   box) at y 107, its top 4.5 px under the row, and 48 - 41 s keeps the stations' tops 4 px under
-   it, whichever drops more. A large default font reaches this from wider windows, and there a
-   second row (--narrow-wrap) drops the drawing by its height too. */
+/* Below 331 px Read as page and the motion control span the row, so the drawing drops further
+   under it: 55 - 25 s, which once set the Profile caption under the row (gone with the profile
+   alone, sprint 101), now leaves the stations' tops about 24 px under the row at 320, where Iris's
+   e-320 frame drew them (.crew/sprint/100/direction-iris.md, call 7). A large default font reaches
+   this from wider windows, and there a second row (--narrow-wrap) drops the drawing by its height
+   too. A query the trials quote (fit 4). */
 @media screen and (width < 20.6875rem) {
   main {
-    --narrow-drop: max(
-      calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap)),
-      calc(48px - var(--narrow-w) * 0.105128 + var(--narrow-wrap))
-    );
-  }
-}
-
-/*
- * The wake on a phone window (.crew/sprint/93/ruling-iris.md, 3.2.2; Atlas's ruling E): the 96
- * floor's drawing, no dates or counts, one caption, astern of a strip that right-aligns on the text
- * edge. It draws only where the strip is at its floor (14rem, since the band's height leaves the
- * height's fits under it: below 220 px + 29rem of window) and the room astern holds an R of 96
- * (from 140 px + 13.69rem wide); everywhere else below 768 the strip stays as Ua built it. A
- * window's own sizes, as media queries, since CSS can't show or hide on a length it computes; the
- * region is the safe side of both bounds, so where it draws, the rules below hold.
- *
- * - The strip's lettering ends on the text edge: "Base", the widest figure, starts at 0.894872 of
- *   the drawing and runs 2.25 of its step, which leaves it 16 to 18 px in from the right.
- * - Under the control the stations stand 6 px under the row, as Ua's taller phones do: inside
- *   [data-plan]'s box the drawing drops the step it hadn't taken (12 px, less any --narrow-step
- *   already holds), and gives it back from the 12 px of air under its half-breadth caption, so the
- *   band keeps its box and the drawing its floor (W9's 149 px).
- * - The Profile caption leaves: right-aligned, it would sit under Read as page.
- * - The apex is station 0 (0.051282 of the drawing) on the centreline (0.525641 of its width under
- *   its top, the stations 0.105128); R is the lesser of the room astern less the run-on's 12 and
- *   what keeps the caption, two lines from 6 px under the row, 4 px over the run-on's end, which
- *   rises 0.375 R (the far crest's R / 3 and an eighth more).
- */
-@media screen and (width >= calc(140px + 13.69rem)) and (width < 48rem) and (
-    height < calc(220px + 29rem)
-  ) {
-  main > [data-plan] > .plan-narrow {
-    margin-top: calc(12px - var(--narrow-step));
-    margin-bottom: calc(var(--narrow-trim) - 12px + var(--narrow-step));
-    margin-left: calc(
-      100% -
-      16px -
-      2.25 *
-      var(--step-sm) -
-      0.894872 *
-      var(--narrow-w)
-    );
-  }
-
-  main > [data-plan] > .plan-narrow > .plan-profile {
-    display: none;
-  }
-
-  main > .wake {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    display: block;
-    grid-area: band;
-    container-type: size;
-    pointer-events: none;
-  }
-
-  .wake-full {
-    display: none;
-  }
-
-  .wake-phone {
-    --wake-ax: calc(100cqw - 16px - 2.25 * var(--step-sm) - 0.84359 * 14rem);
-    --wake-ay: calc(50px + 0.420513 * 14rem);
-    --wake-r: min(
-      100cqw -
-      44px -
-      2.25 *
-      var(--step-sm) -
-      0.84359 *
-      14rem,
-      (0.420513 * 14rem - 4.5px - 2.5 * var(--step-sm)) /
-      0.375
-    );
-  }
-
-  .wake-phone > .wake-line {
-    left: 16px;
-    top: calc(var(--wake-ay) - 1px);
-    width: calc(var(--wake-ax) - 16px - 0.038462 * 14rem);
-  }
-
-  .wake-phone > .wake-caption {
-    top: 50px;
-    left: 16px;
-    white-space: nowrap;
-  }
-
-  @container wake-r (width >= 96px) {
-    [data-wake-r="96"] {
-      display: block;
-    }
+    --narrow-drop: calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap));
   }
 }
 
