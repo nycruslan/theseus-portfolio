@@ -1,4 +1,4 @@
-# Sprint 101: Atlas's decisions (folded into decisions.md at the close-out)
+# Sprint 101: decisions
 
 ## 2. Phones letter the newest plank only (Atlas, a contract change)
 
@@ -63,3 +63,31 @@ at 1440 or 1366, the E1 windows. Leading them down across other strakes, or aft 
 or a smaller or different pose at 1024, each costs more. The debt goes to Eb's contract, which
 retunes the lighting and may revisit the pose: read the mid-strake air at 1024 in Full and lift it
 to 2 px, or rule on it.
+
+## 8. The phone's hull rests inside the band (Atlas, with Pixel and Forge)
+
+CI on 9848472 found the settled phone hull's shadow reaching y 670 at 390 x 844, past the band's
+foot on the default server (653) but not on the live fixtures (671, where "100" goes `plan-deep`),
+so B4.21 read 20 % of the hull as changed. Two ways out: fit the rest frame inside the band, or
+always reserve `plan-deep`'s foot below 768 (+17.7 px, another heights re-read, and the strip's foot
+out of the first window at 390 x 664). The window cuts the band at 664 anyway, so the rest frame
+fits: `SETTLE_NARROW.dy` 26 → 4 and the shadow tied to the hull (`SHADOW_UNDER`).
+
+## 9. The phone's band is 108 px, not 146 (Atlas, from Forge and Probe)
+
+W11's band heights below 768 were read at a3b98df, a build that failed C9. afeda7f took the strip's
+empty head out of the phone's `[data-plan]` box so C9's grid clears the control row; Probe confirmed
+no pixel moves (the drawing's and foot's tops within 0.016 px). The rows were re-read on the fixed
+build. At 320 x 568 the band grows to 110.3 px, because "100" sinks under the station figures there.
+
+## 10. The trials' sweep is retaken (E5)
+
+E5's crew line puts the links 24 px lower below 1024, which the contract's "Rewritten" list names.
+`lib/trials-sweep.json` was retaken on the fixed build, and T3's readings follow it (107.4 at
+320 x 568, 193.2 at 390 x 664).
+
+## 11. Checks corrected, not loosened (Probe)
+
+W7 sets the riding numbers and the keel's words aside when it compares Off's layout with Full's (they
+follow the 3D by E1), and still requires each to show in every mode. B4.3's copper allows the key's
+"Drawing now" row, which E3 makes copper, as B4.17 already did.
