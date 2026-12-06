@@ -37,12 +37,15 @@ import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
   DARK_LIGHT,
+  LEADER_PX,
   MARK_PX,
   OUTLINE_PX,
   SEAM_PX,
   SHADOW_DARK,
   SHADOW_FADE,
   SHADOW_LIGHT,
+  THESEUS_DARK_GAIN,
+  THESEUS_DARK_LIT,
 } from "./calls";
 import { DECK, type Hull } from "./hull";
 import type { Loft } from "./loft";
@@ -216,11 +219,15 @@ export type Stage = ReturnType<typeof createStage>;
 /**
  * The scene on `canvas`: the sheet's white card model. With `tally`, /crew's
  * card model (.crew/sprint/36/): the sheet's, whose ink marks batch is the pencil plank's ticks.
+ * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas: in
+ * the dark scheme it takes the Log's Theseus's lamp (THESEUS_DARK_LIT, THESEUS_DARK_GAIN), set by
+ * its numbers, since `/`'s × 4 put the upper strakes at 2.1:1 under the light ink.
  */
 export function createStage(
   canvas: HTMLCanvasElement,
   hull: Hull,
   tally = false,
+  numbered = false,
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0x000000, 0);
@@ -243,6 +250,15 @@ export function createStage(
   marks.line.visible = false;
   marks.line.renderOrder = 1;
   model.add(marks.line);
+  // The sheet's leaders (.crew/sprint/100/first-contract.md, E1): each led-out number's, in
+  // graphite at the 2D's weight, one batch, drawn only while a number is led out. A leader runs
+  // from outside the hull onto its plank's near side, so it never hides behind the card: it skips
+  // the depth test, as the 2D's paints over the planks it enters.
+  const leaders = lines(new Float32Array(6), false);
+  leaders.line.visible = false;
+  leaders.line.renderOrder = 1;
+  leaders.material.depthTest = false;
+  model.add(leaders.line);
   const tint = new Color();
 
   // The sprint in progress: its plank's slot,
@@ -333,6 +349,8 @@ export function createStage(
   shadow.frustumCulled = false;
   scene.add(shadow);
   let darkness = SHADOW_LIGHT;
+  /** The card's lit mix at rest: 1, or THESEUS_DARK_LIT in the dark scheme where numbered. */
+  let lit = 1;
   // On /crew the canvas is a detail's box and the shadow falls past it: it fades out over the last
   // SHADOW_FADE px inside each edge, so it never ends in a ruled line where the box cuts it. The
   // buffer's size and the fade, in buffer px, set by `fit`.
@@ -373,6 +391,7 @@ export function createStage(
       seams.material.linewidth = SEAM_PX * ratio;
       outline.material.linewidth = OUTLINE_PX * ratio;
       marks.material.linewidth = (tally ? MARKS.width : MARK_PX) * ratio;
+      leaders.material.linewidth = LEADER_PX * ratio;
     },
 
     /**
@@ -424,7 +443,11 @@ export function createStage(
       seams.material.color.set(palette.ink);
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
-      const gain = palette.dark ? DARK_GAIN : 1;
+      leaders.material.color.set(palette.muted);
+      // The sheet's numbers set its lamp in the dark scheme (`numbered`); /crew keeps × DARK_GAIN.
+      const lamp = palette.dark && numbered;
+      lit = lamp ? THESEUS_DARK_LIT : 1;
+      const gain = palette.dark ? (lamp ? THESEUS_DARK_GAIN : DARK_GAIN) : 1;
       for (const light of [sky, fill, sun]) {
         light.color.set(palette.dark ? DARK_LIGHT : 0xffffff);
       }
@@ -478,7 +501,7 @@ export function createStage(
       model.position.set(pose.x, pose.y, pose.z);
       model.rotation.set(rad(pose.pitch), rad(pose.yaw), 0, "YXZ");
       model.scale.setScalar(pose.s);
-      card.uniforms.uLit.value = Math.min(1, e * 1.25);
+      card.uniforms.uLit.value = Math.min(1, e * 1.25) * lit;
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4);
       shadow.visible = e > 0;
       renderer.render(scene, camera);
@@ -496,10 +519,19 @@ export function createStage(
       old.dispose();
     },
 
+    /** The sheet's leaders, as segment pairs in the model's frame; none hides them. */
+    lead(positions: Float32Array) {
+      leaders.line.visible = positions.length > 0;
+      if (!positions.length) return;
+      const old = leaders.line.geometry;
+      leaders.line.geometry = lineGeometry(positions, false);
+      old.dispose();
+    },
+
     dispose() {
       mesh.geometry.dispose();
       card.material.dispose();
-      for (const part of [seams, outline, marks, tip.run, tip.dot]) {
+      for (const part of [seams, outline, marks, leaders, tip.run, tip.dot]) {
         part.line.geometry.dispose();
         part.material.dispose();
       }

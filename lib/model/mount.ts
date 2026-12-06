@@ -5,6 +5,7 @@
 // and moves to the other one, settled, when a resize crosses 768 px. Its one hook for tests and CSS
 // is `[data-model]`'s data-state; nothing is put on window.
 
+import { LENGTH, profile } from "@/lib/half-model";
 import {
   CREW_NARROW,
   CREW_WIDE,
@@ -18,8 +19,11 @@ import {
 import {
   DURATION,
   ease,
+  FADE_FROM,
+  FADE_HULL,
   GHOST_OUTLINE_PX,
   HURRY,
+  KEEL_AT,
   KNOCK_DRIVE,
   KNOCK_PACE,
   OUTLINE_PX,
@@ -39,6 +43,7 @@ import {
 } from "./crew";
 import {
   type GhostPage,
+  lowestPoint,
   near as nearLine,
   pencilLabel,
   readGhost,
@@ -52,9 +57,11 @@ import {
   type Ghost,
   type Hull,
   type Level,
+  nearSide,
   PHONE,
   PICK,
   type Ship,
+  type Vec3,
   YARD_DESKTOP,
   YARD_PHONE,
 } from "./hull";
@@ -301,11 +308,18 @@ function start(
           : null,
       };
     }
-    const pencil = ghost ? null : readPencil(drawing);
+    if (ghost) return { pencil: null, ride: null };
+    // On `/` every plank's number rides its plank, as the Log's do (.crew/sprint/100/
+    // first-contract.md, E1): each settles on its own plank clear of the lines and the others,
+    // around the pencil's number, which keeps its own place (pinned) on its chip.
+    const pencil = readPencil(drawing);
     const label = pencil && pencilLabel(drawing, pencil, layout);
+    const labels = readGhost(drawing, layout, []).labels.map((each) =>
+      label && each.span === label.span ? label : each,
+    );
     return {
       pencil,
-      ride: label ? riders({ labels: [label] }, layout, true) : null,
+      ride: labels.length ? riders({ labels }, layout, false, true) : null,
     };
   };
   // The level and the cap follow the drawing, not the device (.crew/sprint/26/contract.md, "The
@@ -500,6 +514,8 @@ function start(
       sheet.pencil && pencilMarks(sheet.pencil, sheet.layout, sheet.level),
     );
     if (crew) tally();
+    led = "";
+    lowest = null;
     numbers?.reset();
     // The other drawing is hidden: its number goes back to its place, and this one's is placed anew.
     for (const other of [sheets.wide, sheets.narrow]) {
@@ -658,19 +674,107 @@ function start(
     else placeNumbers(e);
   };
 
+  /**
+   * The lines the sheet's numbers clear at rest: the near side's seams and butts and the whole
+   * outline. The card is opaque, so the far side's seams, behind it, aren't drawn to clear.
+   */
+  const sheetLines = (level: Hull | null) => {
+    if (!level) return new Float32Array(0);
+    const near: number[] = [];
+    const { seams, outline } = level;
+    for (let i = 0; i + 5 < seams.length; i += 6) {
+      if ((seams[i + 2] ?? 0) + (seams[i + 5] ?? 0) >= 0) {
+        for (let j = 0; j < 6; j++) near.push(seams[i + j] ?? 0);
+      }
+    }
+    const all = new Float32Array(near.length + outline.length);
+    all.set(near);
+    all.set(outline, near.length);
+    return all;
+  };
+
+  /**
+   * The keel's lettering on `/` (.crew/sprint/101/interface.md, `[data-keel]`): its L leader starts
+   * at the hull's lowest point, the 2D's at frame 1, and rides with the model to the settled hull's
+   * own lowest point, which on the turned hull is on the near side's bilge, not the keel. Its
+   * offsets are whole device pixels, as the numbers' are; on the narrow drawing, none.
+   */
+  const keel =
+    crew || ghost
+      ? null
+      : (host.parentElement?.querySelector<HTMLElement>(
+          "[data-ship-key] [data-keel]",
+        ) ?? null);
+  /** The settled hull's lowest point in the model's frame, found once a loft. */
+  let lowest: Vec3 | null = null;
+  const keelAt = (e: number) => {
+    if (!keel || !loft) return;
+    if (on !== sheets.wide) return unkeel();
+    lowest ??= lowestPoint(loft);
+    const x = KEEL_AT * LENGTH;
+    const from = nearSide(x, profile(x));
+    const to = lowest;
+    const point = from.map((v, k) => v + ((to[k] ?? v) - v) * e) as Vec3;
+    const [ax = 0, ay = 0] = loft.screen([from], 0)[0] ?? [];
+    const [bx = 0, by = 0] = loft.screen([point], e)[0] ?? [];
+    const step = 1 / devicePixelRatio;
+    const snap = (n: number) => Math.round(n / step) * step;
+    keel.style.setProperty("--keel-x", `${snap(bx - ax)}px`);
+    keel.style.setProperty("--keel-y", `${snap(by - ay)}px`);
+  };
+  function unkeel() {
+    keel?.style.removeProperty("--keel-x");
+    keel?.style.removeProperty("--keel-y");
+    faded = "";
+    for (const each of [sheets.wide, sheets.narrow]) {
+      (each.drawing as HTMLElement).style.removeProperty("--hull-fade");
+    }
+  }
+
+  /**
+   * The 2D hull's lines fade as the loft settles on `/` (FADE_HULL, Iris's switch): a share of the
+   * way, over the loft's last FADE_FROM of e on a smoothstep, written on the drawing shown only when
+   * it changes. A per-frame value, not a CSS transition, so nothing outside the layer animates (W6).
+   */
+  let faded = "";
+  const fadeHull = (e: number) => {
+    if (!FADE_HULL || crew || !on) return;
+    const u = Math.min(1, Math.max(0, (e - (1 - FADE_FROM)) / FADE_FROM));
+    const value = (FADE_HULL * u * u * (3 - 2 * u)).toFixed(3);
+    if (value === faded) return;
+    faded = value;
+    (on.drawing as HTMLElement).style.setProperty("--hull-fade", value);
+  };
+
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
+    keelAt(e);
+    fadeHull(e);
+    // The sheet's leaders follow their numbers out (none at frame 1, where the 2D draws its own).
+    const rider = fit ? on?.ride : null;
+    if (!crew) {
+      const key = `${e}:${on === sheets.wide}`;
+      if (key !== led) {
+        led = key;
+        stage.lead(pairs(rider?.leaders(e, true) ?? []));
+      }
+    }
     stage.draw(e, loft);
     // /crew's one test hook beside data-state: the ticks this frame drew (its contract, "At rest").
     if (crew) host.dataset.marks = String(marked);
-    if (fit && on?.ride) {
-      on.ride.place(
+    if (fit && rider) {
+      // On the sheet the band clips what runs past its foot (its 1 px rule inside the layer).
+      rider.place(
         loft,
-        fit.drawing / on.layout.box[2],
+        fit.drawing / (on?.layout ?? sheet.layout).box[2],
         e,
         true,
-        () => new Float32Array(0),
+        () => (crew ? new Float32Array(0) : sheetLines(hull)),
+        [0, 0],
+        crew
+          ? Number.POSITIVE_INFINITY
+          : box().bottom - canvas.getBoundingClientRect().top - 2,
       );
     }
   };
@@ -1006,6 +1110,7 @@ function start(
     theseusNumbers?.clear();
     sheets.wide.ride?.clear();
     sheets.narrow.ride?.clear();
+    unkeel();
   }
   const moved = (event: PointerEvent) => {
     if (event.pointerType !== "touch" && !press) {
@@ -1727,7 +1832,7 @@ function start(
     hull = hullAt(sheet.level);
     await pause();
     if (!alive) return;
-    stage = createStage(canvas, hull, Boolean(crew));
+    stage = createStage(canvas, hull, Boolean(crew), !crew);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     await pause();

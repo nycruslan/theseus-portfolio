@@ -252,6 +252,25 @@ export const SHADOW_FADE = 40;
 /** Line weights in CSS px, the drawing's own: the seams and the outline (call 5; SVG untouched). */
 export const SEAM_PX = 0.9;
 export const OUTLINE_PX = 1.6;
+/** A led-out number's leader on the sheet's hull: the 2D's `.ln-leader`, graphite at 0.75 px. */
+export const LEADER_PX = 0.75;
+/**
+ * Iris's switch (.crew/sprint/100/direction-iris.md, "Craft fixes"; .crew/sprint/101/): how much
+ * the 2D hull's own lines (its outline and its planks' edges) fade as the loft settles on `/`, so
+ * the drawing's outline above the lofted hull doesn't read as a second outline at hero scale. 0 is
+ * off (main's look); 0.8 leaves them at a fifth of their ink. They fade over the loft's last
+ * FADE_FROM of e, so a settled frame (Calm, a return visit) shows them faded at once. The chunk
+ * writes `--hull-fade` on the drawing shown; app/globals.css applies it only while the model has a
+ * state, on screen, without forced colours. The construction (stations, waterlines, DWL, base) and
+ * the lettering stay.
+ */
+export const FADE_HULL = 0.8;
+export const FADE_FROM = 0.75;
+/**
+ * Where the 2D sets the keel's lettering's leader, as a share of the length: the drawing's lowest
+ * point on the keel (.crew/sprint/101/interface.md, `[data-keel]`), where its ride starts.
+ */
+export const KEEL_AT = 0.52;
 
 /** Every light's intensity × DARK_GAIN in the dark scheme, so the lit card isn't darker than its
  * own token (call 6). */
