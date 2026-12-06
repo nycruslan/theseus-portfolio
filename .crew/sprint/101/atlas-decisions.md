@@ -51,3 +51,15 @@ at 0 the ink outline reads as a second hull and at 1 the waterline stubs read as
 dark lamp is accepted for Ea (numbers' worst 4.96:1), on a condition for Eb's dark gate: the hull's
 face back to production's luminance (0.15 or more on the upper strakes), with the numbers kept at
 4.5:1 by their own treatment, not by dimming the ship.
+
+## 7. Mid-strake numbers that fit nowhere stay (Iris's ruling, a known debt)
+
+In Full the turned hull's mid strakes are thinner on screen than 13 px figures plus 6 px of air, and
+a mid plank has no underside and no stern end of the hull's to lead out from. At 1366 × 625, 83 and
+84 stay on their planks with 2.2 and 2.1 px; at 1024 × 768 seven stay with 0.9 to 2.3 px. Iris
+accepts them on three conditions: the ink lies wholly inside its own plank's projected face, crosses
+no seam and not the outline, and keeps 4 px from every other number and leader. Nothing under 2 px
+at 1440 or 1366, the E1 windows. Leading them down across other strakes, or aft onto 3.0 and 4.0,
+or a smaller or different pose at 1024, each costs more. The debt goes to Eb's contract, which
+retunes the lighting and may revisit the pose: read the mid-strake air at 1024 in Full and lift it
+to 2 px, or rule on it.
