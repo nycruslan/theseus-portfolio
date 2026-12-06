@@ -101,8 +101,8 @@ function crewOf(
   const { current, last } = answer;
   if (current !== null && !isFeedRun(current)) return DOWN;
   if (last !== null && !isFeedRun(last)) return DOWN;
-  // The last merged run, numbered as the run is, in every told state: /'s wake times a sprint
-  // whose merge record the next sprint writes from it (.crew/sprint/93/contract.md).
+  // The last merged run, numbered as the run is, in every told state: /'s ship's key dates a
+  // sprint whose merge record the next sprint writes from it (lib/ship-key.ts).
   const told = last ? runOf(numbered(last, record), feed.origin) : null;
   const said: Feed = {
     asOf: answer.asOf,

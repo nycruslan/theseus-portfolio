@@ -86,10 +86,11 @@ export type Crew =
   | { state: "down"; unread?: true };
 
 /**
- * What the server's read of the feed says besides the run, for /'s wake (.crew/sprint/93/
- * contract.md, "The data rules"): the answer's clock, and its last merged run, in the live and open
- * states too, its number checked against the record as the run's is. Only the server's read sets
- * it, and /api/crew's answer names its fields and leaves it out, so a poll never carries it. /crew
+ * What the server's read of the feed says besides the run, for /'s ship's key (lib/ship-key.ts,
+ * on the wake's data rules, .crew/sprint/93/contract.md): the answer's clock, and its last merged
+ * run, in the live and open states too, its number checked against the record as the run's is.
+ * Only the server's read sets it, and /api/crew's answer names its fields and leaves it out, so a
+ * poll never carries it. /crew
  * hands its whole crew to its client panel (app/crew/page.tsx), so the first read's is in that
  * page's flight data: a clock and a merge time the feed already tells, unread there (Lens's nit).
  */

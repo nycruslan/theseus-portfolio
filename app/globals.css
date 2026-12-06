@@ -623,10 +623,10 @@ nav > [data-motion] {
  * its ink fits with 3 px of air, and otherwise led out under the hull on a leader, on a film chip
  * that breaks any line it crosses. Most stand in from a whole lift's scale, 0.769 px a unit, which
  * every pinned window reaches. A plank cut by the outline needs more: it carries its tier's class
- * (plan-out-78 for 0.78) and, below that scale, --led is 1, so its number moves by the margins the
+ * (plan-out-83 for 0.83) and, below that scale, --led is 1, so its number moves by the margins the
  * server set beside its place (--dx, --dy, % of the drawing's width) to its led-out place, hangs
  * there, and its leader shows. The strip is a container its own width, 1408 units at the band's
- * scale, so each tier's query reads the scale: 0.78 is 1098.24 px. The move holds only until the
+ * scale, so each tier's query reads the scale: 0.83 is 1168.64 px. The move holds only until the
  * model lofts: from its first lofting frame the number rides the hull from its own place, where the
  * chunk's offsets start (.crew/sprint/101/interface.md). Below 768 only the newest merged plank's
  * number and the pencil's show; the rest are the 3D's to show, riding.
@@ -635,9 +635,20 @@ nav > [data-motion] {
   font-size: var(--step-sm);
 }
 
+/* A number in its plank centres its figures' ink, not its line box, on the anchor: the face sets
+   the 9 px figures 0.5 px above the middle of a 13 px line in the headless shell (1.5 px under its
+   top, 2.5 over its foot), and at 1024 x 768 a lift holds them with 3.0 px of air either side. */
+:where(.sheet > [data-plan]) > .plan-view > .plan-middle {
+  translate: -50% calc(-50% + 0.5px);
+}
+
+.sheet > [data-plan] {
+  --chip: var(--background);
+}
+
 .sheet > [data-plan] > .plan-view > .plan-below {
   padding: 0 2px;
-  background: var(--background);
+  background: var(--chip);
 }
 
 .sheet > [data-plan] > .plan-wide {
@@ -648,38 +659,38 @@ nav > [data-motion] {
   display: none;
 }
 
-@container plan (width < 1098.24px) {
-  .plan-out-78 {
+@container plan (width < 1168.64px) {
+  .plan-out-83 {
     --led: 1;
   }
 }
 
-@container plan (width < 1224.96px) {
-  .plan-out-87 {
+@container plan (width < 1281.28px) {
+  .plan-out-91 {
     --led: 1;
   }
 }
 
-@container plan (width < 1295.36px) {
-  .plan-out-92 {
+@container plan (width < 1379.84px) {
+  .plan-out-98 {
     --led: 1;
   }
 }
 
-@container plan (width < 1351.68px) {
-  .plan-out-96 {
+@container plan (width < 1436.16px) {
+  .plan-out-102 {
     --led: 1;
   }
 }
 
-@container plan (width < 2534.4px) {
-  .plan-out-180 {
+@container plan (width < 2675.2px) {
+  .plan-out-190 {
     --led: 1;
   }
 }
 
-@container plan (width < 2886.4px) {
-  .plan-out-205 {
+@container plan (width < 2984.96px) {
+  .plan-out-212 {
     --led: 1;
   }
 }
@@ -701,17 +712,18 @@ nav > [data-motion] {
   > .plan-wide
   > [class*="plan-out-"] {
   margin: calc(var(--led, 0) * var(--dy)) 0 0 calc(var(--led, 0) * var(--dx));
-  translate: -50% calc(var(--led, 0) * (50% + 1px) - 50%);
+  translate: -50% calc(var(--led, 0) * (50% + 0.5px) - 50% + 0.5px);
 
   &:not(.plan-pencil) {
     padding-inline: calc(var(--led, 0) * 2px);
     background: color-mix(
       in srgb,
-      var(--background) calc(var(--led, 0) * 100%),
+      var(--chip) calc(var(--led, 0) * 100%),
       transparent
     );
   }
 }
+
 /* /read's one drawing (LinesPlan view="page"): its column holds a lift 14 to 15 px deep from 768 px,
    room for an 11 px number, and too shallow below that, where the numbers and the one leader go
    as on / (.crew/sprint/23/notes-iris.md, section 6). After the rules above, so it wins. */
@@ -827,6 +839,12 @@ nav > [data-motion] {
 
   .plan-view > .plan-pencil.plan-middle {
     background: Canvas;
+  }
+
+  /* The sheet's led-out numbers keep their chip in the system's ground ("The lettering's
+     tiers"). */
+  .sheet > [data-plan] {
+    --chip: Canvas;
   }
 
   .swatch {
@@ -2506,12 +2524,12 @@ main:has(> [data-model]) {
  * where Chromium would composite it on its own and drop its LCD anti-aliasing at the hand-off
  * (STATE.md, "Specs"; B3.1). Below 1024 the title block's crew line says it instead.
  */
-.ship-key {
+.band-key {
   display: none;
 }
 
 @media (width >= 64rem) {
-  .sheet > .ship-key {
+  .sheet > .band-key {
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -2525,52 +2543,52 @@ main:has(> [data-model]) {
     line-height: 19px;
   }
 
-  .ship-caption {
+  .band-caption {
     position: absolute;
     top: 12px;
     left: 25px;
     width: 200px;
   }
 
-  .ship-caption > p + p {
+  .band-caption > p + p {
     margin-top: 6px;
   }
 
-  .ship-title,
-  .ship-weeks,
-  .ship-keel {
+  .band-title,
+  .band-weeks,
+  .band-keel {
     color: var(--foreground);
   }
 
-  .ship-title,
-  .ship-keel {
+  .band-title,
+  .band-keel {
     font-weight: 600;
   }
 
-  .ship-caption > .ship-head {
+  .band-caption > .band-head {
     margin-top: 9px;
   }
 
-  .ship-weeks {
+  .band-weeks {
     margin-top: 1px;
     line-height: 21px;
     white-space: nowrap;
   }
 
-  .ship-weeks > .ship-none {
+  .band-weeks > .band-none {
     color: var(--muted);
   }
 
-  .ship-weeks > .ship-drawing {
+  .band-weeks > .band-drawing {
     color: var(--accent);
   }
 
-  .ship-drawing > .swatch {
+  .band-drawing > .swatch {
     margin-left: 8px;
     vertical-align: -1px;
   }
 
-  .ship-keel {
+  .band-keel {
     position: absolute;
     top: calc(29px + 167.34 * var(--strip-s));
     left: calc(100cqw - 3px - 433.58 * var(--strip-s));
@@ -2579,7 +2597,7 @@ main:has(> [data-model]) {
     white-space: nowrap;
   }
 
-  .ship-keel::before {
+  .band-keel::before {
     content: "";
     position: absolute;
     top: 0;
@@ -2594,7 +2612,7 @@ main:has(> [data-model]) {
 /* The crew line (components/crew-line.tsx; E2): 13 px graphite on an 18 px line, 6 px under the
    notes, so with the contact row's own 8 px the links stand 24 px lower below 1024; from 1024 the
    ship's key says it, and the line goes. */
-.crew-line {
+.rebuilt {
   margin-top: 6px;
   color: var(--muted);
   font-size: var(--step-sm);
@@ -2602,7 +2620,7 @@ main:has(> [data-model]) {
 }
 
 @media (width >= 64rem) {
-  .title-block .crew-line {
+  .title-block .rebuilt {
     display: none;
   }
 }
@@ -2667,7 +2685,7 @@ main:has(> [data-model]) {
    drawing leaves it the room (1366 x 625), so its sentence takes three lines, not four ("The ship's
    key"). A query the trials quote (fit 2), whose 11 px plank numbers left with E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
-  .ship-caption {
+  .band-caption {
     width: clamp(200px, 100cqw - 56px - 891 * var(--strip-s), 232px);
   }
 }
@@ -3013,17 +3031,15 @@ main:has(> [data-model]) {
   }
 }
 
-/* Below 331 px the row reaches the Profile caption's column (x 20 to 56), so the drawing drops
-   further and the caption sits under the row: 55 - 25 s sets the caption's middle (25 s down the
-   box) at y 107, its top 4.5 px under the row, and 48 - 41 s keeps the stations' tops 4 px under
-   it, whichever drops more. A large default font reaches this from wider windows, and there a
-   second row (--narrow-wrap) drops the drawing by its height too. */
+/* Below 331 px Read as page and the motion control span the row, so the drawing drops further
+   under it: 55 - 25 s, which once set the Profile caption under the row (gone with the profile
+   alone, sprint 101), now leaves the stations' tops about 24 px under the row at 320, where Iris's
+   e-320 frame drew them (.crew/sprint/100/direction-iris.md, call 7). A large default font reaches
+   this from wider windows, and there a second row (--narrow-wrap) drops the drawing by its height
+   too. A query the trials quote (fit 4). */
 @media screen and (width < 20.6875rem) {
   main {
-    --narrow-drop: max(
-      calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap)),
-      calc(48px - var(--narrow-w) * 0.105128 + var(--narrow-wrap))
-    );
+    --narrow-drop: calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap));
   }
 }
 

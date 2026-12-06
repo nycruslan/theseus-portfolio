@@ -17,10 +17,13 @@ type Pencil = { seat: string; sprint: number; live: boolean };
 // server-rendered SVG with every plank the crew has replaced filled and numbered. It is decoration
 // with no script: hidden from assistive tech (the revision block holds the same record as text),
 // never hit or focused (app/globals.css, "The lines plan"), and static. On the sheet, two drawings,
-// one shown per width: the three views from 768 px, the profile and half-breadth plan below it,
-// with the sprint in progress, when the crew has one, in pencil on its seat (B4b): hatched, a
-// dashed edge, its number, and a copper tip while the crew is live. The 3D chunk reads that plank's
-// data-pencil, data-sprint and data-live (.crew/sprint/34/decisions.md, 4).
+// one shown per width, each the profile alone with every seated plank lettered by Iris's rule
+// (.crew/sprint/100/first-contract.md, E1 and E4; lib/lines-plan.ts, "The sheet's lettering"): the
+// wide one from 768 px, the phone's below it, which shows only the newest plank's number and the
+// pencil's. The sprint in progress, when the crew has one, is in pencil on its seat (B4b): hatched,
+// a dashed edge, its number, and a copper tip while the crew is live. The 3D chunk reads that
+// plank's data-pencil, data-sprint and data-live (.crew/sprint/34/decisions.md, 4), and every
+// number's span, which rides its plank (.crew/sprint/101/interface.md).
 // On /read's narrow column, the profile and half-breadth plan alone, numbered from 768 px. On the
 // Log, the ghost hull (.crew/sprint/29/b5-first-contract.md; .crew/sprint/30/notes-iris.md): the
 // profile alone, with only the originals the crew has taken out, in vellum, each numbered by its

@@ -6,7 +6,7 @@
  */
 export function CrewLine() {
   return (
-    <p data-crew-line="" className="crew-line">
+    <p data-crew-line="" className="rebuilt">
       Rebuilt in public by his AI crew, a plank a sprint.
     </p>
   );

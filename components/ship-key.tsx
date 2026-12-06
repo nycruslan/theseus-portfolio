@@ -13,12 +13,12 @@ import type { ShipKey as Key } from "@/lib/ship-key";
 export function ShipKey({ shipKey }: { shipKey: Key }) {
   const { laid, aboard, weeks, drawing } = shipKey;
   return (
-    <div data-ship-key="" className="ship-key">
-      <div className="ship-caption">
-        <p className="ship-title">The Theseus is this site.</p>
+    <div data-ship-key="" className="band-key">
+      <div className="band-caption">
+        <p className="band-title">The Theseus is this site.</p>
         <p>{`His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`}</p>
-        <p className="ship-head">Aboard, by the week laid:</p>
-        <ul className="ship-weeks">
+        <p className="band-head">Aboard, by the week laid:</p>
+        <ul className="band-weeks">
           {weeks.map((week) => (
             <li
               key={week.from}
@@ -26,21 +26,21 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
               data-from={week.from}
               data-aboard={week.aboard}
               data-merged={week.merged}
-              className={week.merged === 0 ? "ship-none" : undefined}
+              className={week.merged === 0 ? "band-none" : undefined}
             >
               {week.words}
             </li>
           ))}
           {/* The pencil's row, copper only while live, with the hatch its plank wears. */}
           {drawing === null ? null : (
-            <li data-pencil="" className="ship-drawing">
+            <li data-pencil="" className="band-drawing">
               {`Drawing now · ${drawing}`}
               <span aria-hidden="true" className="swatch swatch-pencil" />
             </li>
           )}
         </ul>
       </div>
-      <p data-keel="" className="ship-keel">
+      <p data-keel="" className="band-keel">
         Keel: his rules
       </p>
     </div>

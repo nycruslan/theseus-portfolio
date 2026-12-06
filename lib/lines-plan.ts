@@ -389,7 +389,7 @@ const AIR = 3;
  * tiers"). A plank's own scale is rounded up to the next, so a number is never set in a plank that
  * can't hold it; past the last it is always led out.
  */
-export const TIERS = [0.78, 0.87, 0.92, 0.96, 1.8, 2.05] as const;
+export const TIERS = [0.83, 0.91, 0.98, 1.02, 1.9, 2.12] as const;
 /** The scale at which a whole lift holds a number: under it nothing fits, and the numbers stay in. */
 const WHOLE = (INK.height + 2 * AIR) / ((seamDepth(1) - seamDepth(0)) * WIDE.s);
 /** A led-out number's leader runs this far past the outline, in viewBox units. */
@@ -417,15 +417,15 @@ const spots = new Map<string, Spot | null>();
 /**
  * Where a number of `figures` fits `plank` from the smallest scale: for each x along it, the least
  * px a hull unit at which the box, centred there between the plank's edges across its width,
- * clears both by its air. The least wins, and of equals the nearest the body's middle
+ * clears both by `air` px. The least wins, and of equals the nearest the body's middle
  * (`numberX`), where a whole-lift plank's number has always stood. Null where it never fits.
  */
-function bestSpot(plank: Plank, figures: number): Spot | null {
-  const key = `${plank.id}|${figures}`;
+function bestSpot(plank: Plank, figures: number, air: number): Spot | null {
+  const key = `${plank.id}|${figures}|${air}`;
   const known = spots.get(key);
   if (known !== undefined) return known;
-  const half = (figures * INK.digit) / 2 + AIR;
-  const rise = INK.height / 2 + AIR;
+  const half = (figures * INK.digit) / 2 + air;
+  const rise = INK.height / 2 + air;
   /** The box's y at x and k, the middle of the plank's edges across it, where it fits. */
   const at = (x: number, k: number) => {
     const [a, b] = [x - half / k, x + half / k];
@@ -539,10 +539,19 @@ function numberSheet(
   const { s, P, letter, leads, taken } = draw;
   const text = String(sprint);
   const seat = { plank: plank.id, ...(quiet ? { quiet } : {}) };
-  const spot = phone ? null : bestSpot(plank, text.length);
+  const whole = phone ? null : bestSpot(plank, text.length, AIR);
+  // A whole lift holds its number from WHOLE exactly, as the lift's edges are straight. A plank the
+  // outline cuts is set by the drawn outline, a spline through the hull's profile, and its number
+  // by a box rounded to a hundredth of a percent: it takes its tier with half a pixel to spare.
+  const spot =
+    whole && whole.k / s <= WHOLE + 1e-4
+      ? whole
+      : phone
+        ? null
+        : bestSpot(plank, text.length, AIR + 0.5);
   const scale = spot ? spot.k / s : Number.POSITIVE_INFINITY;
   // A whole lift's number fits from WHOLE, to the search's precision.
-  if (!phone && spot && scale <= WHOLE + 1e-4) {
+  if (spot && spot === whole) {
     letter(text, P(spot.x, spot.y), "middle", "plank", seat);
     return;
   }
