@@ -1,0 +1,33 @@
+{
+  "sprint": 99,
+  "pr": 179,
+  "goal": "A visitor's read of his decisions on the first screen, at every window",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged: Quill's demo finds the milestone delivers, with the notes reading as fine print and phones losing their contact links from view",
+  "fixRounds": 0,
+  "minutes": 30,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 151544, "minutes": 10 }
+  ],
+  "lens": { "runs": 1, "tokens": 157114, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "His decisions are labelled Notes in small type, so they read as annotations",
+      "evidence": "13 px links labelled \"Notes\" under a 17 px lead at 1440 x 900 (.crew/sprint/99/demo-quill.md)"
+    },
+    {
+      "what": "On phones the decisions pushed the contact links down the first screen",
+      "evidence": "At 390 x 664 the contact links' foot moved from y 311 to 460 and the one row of figures left the window (demo-quill.md)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Iris", "what": "The notes' label (\"Decisions\" or \"How he decides\") and their size at 1440 and 1024, with the next sprint that touches components/notes.tsx" },
+    { "who": "Iris", "what": "Short system names beside the notes on phones, or the notes under the key plan's heading; with Forge" },
+    { "who": "Quill", "what": "Plain words for \"on the checks alone\" on / only (K12 binds /crew's sentence)" },
+    { "who": "Forge", "what": "Measure and fix the fallback face: the h1 painted in Liberation Sans on 1 of 10 fast cold loads and both throttled ones" },
+    { "who": "Forge", "what": "The crew's record on /read" },
+    { "who": "Quill", "what": "Plan the next milestone: this week's work, legible from / (demo-quill.md, where to start)" }
+  ]
+}

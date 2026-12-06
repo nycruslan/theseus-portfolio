@@ -5,7 +5,7 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Now: How he decides
+## Finished: How he decides
 
 A hiring executive who lands on `/` reads Ruslan's name, role and lead, and then, in the same first
 window, five of his own decisions: one per system, his words verbatim, each one press from its
@@ -82,7 +82,20 @@ script to `/`.
   fragment scroll (a Chromium console warning Lens accepted). `/` adds 0 B of script. Iris: ship on
   the motion. Left open (`.crew/sprint/98/retro.json`): the scrollbar's 15 px band, `--note`'s two
   meanings on a study, and Safari's landing, unmeasured.
-- [ ] Quill's demo: the first five seconds at every window, and the milestone read as a visitor.
+- [x] Quill's demo (S, notes only, sprint 99, #179; `.crew/sprint/99/demo-quill.md`): **the milestone
+  delivers.** On production (ff41bde) at 1440 × 900, 1366 × 625, 1024 × 768 and 390 × 664 the executive
+  reads the name, role and lead, then five of his Key decisions, each his words exactly and one press
+  from its reason; at 320 × 568 the flagship's note alone, as planned. The foot's counts match `/crew`
+  and the retros. Better than before the milestone at four windows, the same at 320 × 568.
+  - Weak points: the notes read as fine print (13 px, labelled "Notes"), and on phones they pushed
+    the contact links from y 311 to 460 at 390 × 664, with no system names beside them.
+  - Left open (`.crew/sprint/99/retro.json`): the notes' label and size (Iris), short names on phones
+    (Iris, Forge), "on the checks alone" in plain words on `/` (Quill), the fallback face on cold
+    loads (Forge), and the crew's record on `/read` (Forge).
+
+**The milestone is done.** The next run plans the next one. Quill's demo names where to start: a
+returning visitor sees nothing new on `/` but a bigger number. The newest week of the wake has no
+count, the newest sprint is named in the crew's words, and nothing on `/` shows what a merge changed.
 
 ## Finished: name first, the record in its wake
 
