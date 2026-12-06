@@ -43,6 +43,7 @@ import {
 import { deltaE, edges, hausdorff, type Image, pixel } from "./pixels";
 import { PLAN } from "./plan";
 import { MERGED } from "./retros";
+import { boxesAbove, type Quad } from "./ship";
 import { type ModelRun, openModel, refuseWebGl } from "./webgl";
 import {
   at,
@@ -378,7 +379,7 @@ test.describe("on the feed's fixtures", () => {
     await w1(page, states);
   });
 
-  test("W2 nothing moves at 1440 x 900: on the default server and the live fixture, WebGL refused, the boxes of the h1, the key plan, the three contact links, the five rows, p[data-crew-key] and [data-plan] equal main's within 0.5 px; 1920 x 1080's are reported", async ({
+  test("W2 nothing moves at 1440 x 900: on the default server and the live fixture, WebGL refused, the boxes of the h1, the key plan, the three contact links, the five rows, p[data-crew-key] and [data-plan] equal main's within 0.5 px; 1920 x 1080's are reported. E5, nothing he had moves (Ea, .crew/sprint/100/first-contract.md): on the default server at 1440 x 900 and 1366 x 625, WebGL refused, every box above [data-plan]'s top (the h1, the role, the lead, every shown note and every key-plan row) and [data-plan]'s own box equal main's within 0.5 px, the same boxes shown", async ({
     page,
     crew,
   }) => {
@@ -414,8 +415,73 @@ test.describe("on the feed's fixtures", () => {
         JSON.stringify(await w2Boxes(page)),
       );
     }
+
+    // E5: the boxes above the band, and the band's, against main's.
+    for (const [width, height] of [
+      [1440, 900],
+      [1366, 625],
+    ] as const) {
+      const k = at(width, height);
+      await openHome(page, width, height);
+      const now = await boxesAbove(page);
+      note(test.info(), `E5 boxes ${k}`, JSON.stringify(now));
+      const was = MAIN_ABOVE[k] ?? {};
+      expect
+        .soft(Object.keys(now).sort(), `the boxes shown above the band at ${k}`)
+        .toEqual(Object.keys(was).sort());
+      expect
+        .soft(
+          Object.entries(was).flatMap(([name, box]) => {
+            const got = now[name];
+            return got?.every(
+              (v, i) => Math.abs(v - (box[i] ?? Number.NaN)) <= 0.5,
+            )
+              ? []
+              : [
+                  `${name}: ${JSON.stringify(got)}, main's ${JSON.stringify(box)}`,
+                ];
+          }),
+          `boxes above the band, and [data-plan]'s, moved from main's at ${k}`,
+        )
+        .toEqual([]);
+    }
   });
 });
+
+/**
+ * E5's record of main's boxes (e2e/ship.ts, boxesAbove): read on main's product at dd70259 (the
+ * sprint's base, main at dc96ec9 with sprint 100's merge record), the default server, WebGL refused,
+ * by a scratch run of the same read. At 1366 x 625 no note shows. [left, top, width, height], CSS px.
+ */
+const MAIN_ABOVE: Record<string, Record<string, Quad>> = {
+  "1440 x 900": {
+    h1: [41, 98, 614.016, 128.797],
+    role: [41, 240.781, 614.016, 34.5],
+    lead: [41, 285.266, 614.016, 73.922],
+    "note multi-agent-platform": [87, 369.188, 568.016, 23.984],
+    "note hybrid-rag": [87, 393.172, 568.016, 23.984],
+    "note mcp-servers": [87, 417.156, 568.016, 23.984],
+    "note ai-gateway": [87, 441.141, 568.016, 23.984],
+    "note document-ai": [87, 465.125, 568.016, 23.984],
+    "row multi-agent-platform": [879, 151.547, 520, 85.031],
+    "row hybrid-rag": [879, 236.578, 520, 61.484],
+    "row mcp-servers": [879, 298.063, 520, 61.484],
+    "row ai-gateway": [879, 359.547, 520, 61.484],
+    "row document-ai": [879, 421.031, 520, 61.484],
+    plan: [16, 517.109, 1408, 308.953],
+  },
+  "1366 x 625": {
+    h1: [41, 84, 600, 89.75],
+    role: [41, 183.75, 600, 33.953],
+    lead: [41, 223.703, 600, 73.594],
+    "row multi-agent-platform": [665, 108.547, 318, 97.141],
+    "row hybrid-rag": [665, 205.688, 318, 61.344],
+    "row mcp-servers": [1007, 108.547, 318, 61.344],
+    "row ai-gateway": [1007, 169.891, 318, 61.344],
+    "row document-ai": [1007, 231.234, 318, 61.344],
+    plan: [16, 311.297, 1334, 249.703],
+  },
+};
 
 // ---------------------------------------------------------------------------------------------
 

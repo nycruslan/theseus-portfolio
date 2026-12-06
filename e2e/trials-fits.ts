@@ -59,10 +59,12 @@ export const FITS: readonly Fit[] = [
   {
     n: 2,
     words: "The facts stand beside the drawing",
+    // Sprint 101 (Ea): every plank number is 13 px (E1), so the 11 px step retires, and the fit
+    // widens the caption column to 232 px so its sentence keeps to three lines (Iris's 1366 x 625).
     stamp:
-      "The drawing's plank numbers drop a size to fit its shallower planks.",
+      "The caption beside the drawing widens, so the short band holds it in fewer lines.",
     where: "From 1280 px wide, under 712 tall.",
-    said: "Found a fit from sprint 43: the drawing's plank numbers drop a size to fit its shallower planks.",
+    said: "Found a fit from sprint 43: the caption beside the drawing widens, so the short band holds it in fewer lines.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     lineAtContract: 1528,
     covers: "1280 and up, under 712 tall (2,091; 1,141)",

@@ -512,7 +512,7 @@ const MAIN: {
   planHeight: { "1366 x 625": 249.7, "1366 x 595": 224.02 },
 };
 
-/** The contact links' bottom, [data-plan]'s box, the wake's shown weeks and dates, the systems' boxes. */
+/** The contact links' bottom, [data-plan]'s box, the key's shown weeks and rows, the systems' boxes. */
 function band(page: Page) {
   return page.evaluate(() => {
     const shown = (el: Element) =>
@@ -529,15 +529,13 @@ function band(page: Page) {
       ),
       planTop: plan?.top ?? Number.NaN,
       planHeight: plan?.height ?? Number.NaN,
-      weeks: [...document.querySelectorAll("[data-wake] [data-week]")]
+      // Sprint 101 (Ea): the wake left /, and the key's rows carry its weeks, with counts.
+      weeks: [...document.querySelectorAll("[data-ship-key] [data-week]")]
         .filter(shown)
-        .map((el) => el.getAttribute("data-week")),
-      dates: [...document.querySelectorAll("[data-wake] [data-wake-date]")]
+        .map((el) => el.getAttribute("data-from")),
+      dates: [...document.querySelectorAll("[data-ship-key] [data-week]")]
         .filter(shown)
-        .map(
-          (el) =>
-            `${el.getAttribute("data-wake-date")} ${(el.textContent ?? "").trim()}`,
-        ),
+        .map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()),
       systems: [...document.querySelectorAll("li[data-system]")].map((li) => {
         const r = li.getBoundingClientRect();
         return {
@@ -552,7 +550,7 @@ function band(page: Page) {
 /** Takes every note's placement off the page, as main draws it: the block and each row's line. */
 const WITHOUT_NOTES = `main > header [data-notes], li[data-system] > :has(a[data-note]) { display: none !important; }`;
 
-test("J4 nothing he had moves out: from 1280 wide the contact links' bottom is within 1 px of main's; at 1440 x 900 [data-plan]'s top moves at most 8 px from main's and the wake shows the same weeks and dates as without the notes; at 1366 x 625 and 1366 x 595 the band loses at most 30 px against main, the wake shows the same weeks and dates, and all five systems are wholly in view", async ({
+test("J4 nothing he had moves out: from 1280 wide the contact links' bottom is within 1 px of main's; at 1440 x 900 [data-plan]'s top moves at most 8 px from main's and the key ([data-ship-key], since sprint 101's Ea; the wake's, before) shows the same weeks and counts as without the notes; at 1366 x 625 and 1366 x 595 the band loses at most 30 px against main, the key shows the same weeks and counts, and all five systems are wholly in view", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -615,13 +613,16 @@ test("J4 nothing he had moves out: from 1280 wide the contact links' bottom is w
       );
       const without = await band(page);
       expect
-        .soft(read.weeks, `the wake's weeks at ${at(size)}, against no notes`)
+        .soft(read.weeks, `the key's weeks at ${at(size)}, against no notes`)
         .toEqual(without.weeks);
       expect
-        .soft(read.dates, `the wake's dates at ${at(size)}, against no notes`)
+        .soft(
+          read.dates,
+          `the key's rows (dates and counts) at ${at(size)}, against no notes`,
+        )
         .toEqual(without.dates);
       expect
-        .soft(read.weeks.length, `the wake's weeks shown at ${at(size)}`)
+        .soft(read.weeks.length, `the key's weeks shown at ${at(size)}`)
         .toBeGreaterThan(0);
     }
   }

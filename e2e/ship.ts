@@ -811,6 +811,47 @@ export function letteringBreaks(read: Lettering) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// E5's boxes above the band
+
+/** A box as [left, top, width, height], CSS px, to the thousandth. */
+export type Quad = [number, number, number, number];
+
+/**
+ * Every shown box above [data-plan]'s top that E5 pins, and [data-plan]'s own: the h1, the role, the
+ * lead, each shown note (its li) and each key-plan row (li[data-system]), by name.
+ */
+export function boxesAbove(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const read = (el: Element | null | undefined): Quad | null => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height].map(
+        (v) => Math.round(v * 1000) / 1000,
+      ) as Quad;
+    };
+    const header = document.querySelector("main > header");
+    const out: Record<string, Quad | null> = {
+      h1: read(header?.querySelector("h1")),
+      role: read(header?.querySelector(".title-role")),
+      lead: read(header?.querySelector(".title-lead")),
+    };
+    for (const li of [
+      ...(header?.querySelectorAll("[data-notes] li") ?? []),
+    ].filter(shown))
+      out[
+        `note ${li.querySelector("[data-note]")?.getAttribute("data-note") ?? ""}`
+      ] = read(li);
+    for (const li of [
+      ...document.querySelectorAll("main > [data-key-plan] li[data-system]"),
+    ].filter(shown))
+      out[`row ${li.getAttribute("data-system")}`] = read(li);
+    out.plan = read(document.querySelector("main > [data-plan]"));
+    return out;
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
 // The markup's weight as served (E7): each part's HTML and its copy in the RSC payload
 
 /** The RSC payload's text: every `self.__next_f.push([1, "…"])` string, decoded, in order. */
