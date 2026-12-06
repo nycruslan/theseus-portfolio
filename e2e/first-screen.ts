@@ -248,7 +248,7 @@ export const PINNED = [
  * px at 380, 37.4 at 375, 35.8 at 360, 31.6 at 320) while the drawing and the foot stay within
  * 0.02 px (Probe's read with the old margins put back gives 146.1, 144.5 and 139.4 again). Since
  * Iris's M4 (ac4c775) the phone's led-out number hangs under the station figures at every phone
- * width (plan-deep: .crew/sprint/101/interface.md; atlas-decisions.md, 6), and the strip grows at
+ * width (plan-deep: .crew/sprint/101/interface.md; decisions.md, 6), and the strip grows at
  * its foot to hold it, so the band is re-read on the sprint branch at b0bb1df: 6.4 px taller from
  * 390 to 430, 6.3 at 375 and 5.9 at 360, and at 320 x 568 11.0 shorter than where 660d163 sank it
  * alone. The band's foot stays in the window at 390 x 664 (659.9). Sky and foot hold at every
