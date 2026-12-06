@@ -149,3 +149,14 @@ Rejected: a vertical drop across other planks, narrower figure zones, and the ro
 In Off all 22 seats hold it at 390 and 320. In Full 14 of the 15 dotted seats do; seat 1.0's turned
 plank is too thin for the dot at any column, so its number leads straight out of its underside, 44 px
 above Off's tier at 390. Accepted for Ea (1.0 is the newest seat only at sprint 111) and sent to Eb.
+
+## 15. The key holds three rows (a contract change to E3, after Lens's third review)
+
+E3 wrote one key row per week, unbounded, and the band holds about one more 21 px row: at 1024 × 768
+the key's foot is 8 px over the foot rule. The first merge on or after 7 Dec opens a fourth week while
+16 to 22 Nov still holds planks aboard, which in live state puts "Drawing now" past the rule at
+1024 × 768 and 1366 × 595. Past two fix rounds, this is taken as a scope cut, not another round: the
+key shows at most three week rows. A run of empty weeks folds into one "… · none merged" row, and
+past three rows the newest two stay and every older week folds into "Before <d Mon> · A of M", so the
+counts still sum as E3's truth clause wants. B2.3 now reads the rows' foot against the band's on a
+fourth-week fixture. The words are provisional; Iris may revise them in Eb.
