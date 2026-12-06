@@ -246,10 +246,13 @@ export const PINNED = [
  * afeda7f (C9's grid clears the control row) [data-plan]'s box starts 0.105128 --narrow-w - 2 px
  * lower and the drawing's top margin pulls it back as much, so the box is that much shorter (37.95
  * px at 380, 37.4 at 375, 35.8 at 360, 31.6 at 320) while the drawing and the foot stay within
- * 0.02 px (Probe's read with the old margins put back gives 146.1, 144.5 and 139.4 again). At
- * 320 x 568 the strip also grows 16 px at its foot (660d163), where 4.0's number sinks under the
- * station figures (plan-deep: .crew/sprint/101/interface.md; atlas-decisions.md, 6). Sky and foot
- * hold at every window.
+ * 0.02 px (Probe's read with the old margins put back gives 146.1, 144.5 and 139.4 again). Since
+ * Iris's M4 (ac4c775) the phone's led-out number hangs under the station figures at every phone
+ * width (plan-deep: .crew/sprint/101/interface.md; atlas-decisions.md, 6), and the strip grows at
+ * its foot to hold it, so the band is re-read on the sprint branch at b0bb1df: 6.4 px taller from
+ * 390 to 430, 6.3 at 375 and 5.9 at 360, and at 320 x 568 11.0 shorter than where 660d163 sank it
+ * alone. The band's foot stays in the window at 390 x 664 (659.9). Sky and foot hold at every
+ * window.
  */
 export const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -269,14 +272,14 @@ export const HEIGHTS = [
   [1024, 640, 240.5, 258, 53.5],
   [792, 575, 290.9, 229, 39],
   [768, 1024, 419.3, 223.8, 39],
-  [430, 746, 426.4, 108.2, 58.5],
-  [412, 780, 426.4, 108.2, 58.5],
-  [393, 659, 445.3, 108.2, 58.5],
-  [390, 844, 445.3, 108.2, 58.5],
-  [390, 664, 445.3, 108.2, 58.5],
-  [375, 548, 319.4, 107, 58.5],
-  [360, 560, 319.4, 103.6, 58.5],
-  [320, 568, 435, 110.3, 78],
+  [430, 746, 426.4, 114.6, 58.5],
+  [412, 780, 426.4, 114.6, 58.5],
+  [393, 659, 445.3, 114.6, 58.5],
+  [390, 844, 445.3, 114.6, 58.5],
+  [390, 664, 445.3, 114.6, 58.5],
+  [375, 548, 319.4, 113.3, 58.5],
+  [360, 560, 319.4, 109.5, 58.5],
+  [320, 568, 435, 99.3, 78],
 ] as const;
 
 /**
