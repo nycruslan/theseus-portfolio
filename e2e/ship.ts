@@ -519,6 +519,14 @@ export type Number_ = {
   below: boolean;
   /** It ends left of its plank's stern end, beside the plank. */
   astern: boolean;
+  /** Its leader's length, px (the longest that reaches it), or 0. */
+  leaderLength: number;
+  /**
+   * Off the hull and under it: how its digits' ink stands to the base rule (Atlas's decision 6,
+   * Iris): "between", 3 px or more clear of the hull above and of the rule below; "under", 4 px or
+   * more below the rule and clear of every station figure by 4; or what breaks it, in words.
+   */
+  rule: string | null;
   fontSize: number;
   color: string;
 };
@@ -629,6 +637,13 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
       }
     }
     const spans = [...view.querySelectorAll(":scope > span")].filter(shown);
+    // The base rule: the profile's .ln-base, its middle in screen px.
+    const baseEl = view.querySelector(".ln-base");
+    const baseRect = baseEl?.getBoundingClientRect();
+    const baseY = baseRect ? (baseRect.top + baseRect.bottom) / 2 : null;
+    const figureBoxes = spans
+      .filter((sp) => /^(\d|10)$/.test((sp.textContent ?? "").trim()))
+      .map((sp) => sp.getBoundingClientRect());
     const numbers: Number_[] = [];
     const figures: { text: string; box: Number_["box"] }[] = [];
     for (const span of spans) {
@@ -724,11 +739,47 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
         );
       const inPlank = (p: { x: number; y: number } | undefined) =>
         Boolean(p && plank && inRect(plank.r, p.x, p.y, 1) && inHull(p.x, p.y));
-      const leader = leaders.some(
+      const reaching = leaders.filter(
         (pts) =>
           (near(pts[0]) && inPlank(pts.at(-1))) ||
           (near(pts.at(-1)) && inPlank(pts[0])),
       );
+      const leader = reaching.length > 0;
+      const leaderLength = Math.max(
+        0,
+        ...reaching.map((pts) => {
+          const [a, b] = [pts[0], pts.at(-1)];
+          return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+        }),
+      );
+      // The base rule against a number under the hull (decision 6).
+      let rule: string | null = null;
+      if (below && baseY !== null) {
+        const ink = { top: cy - half, bottom: cy + half };
+        let hullFoot = Number.NEGATIVE_INFINITY;
+        for (let x = box.left; x <= box.right; x += 1)
+          for (let y = ink.top - 1; y > ink.top - 400; y -= 1)
+            if (inHull(x, y)) {
+              hullFoot = Math.max(hullFoot, y);
+              break;
+            }
+        if (ink.top >= hullFoot + 3 - 0.1 && ink.bottom <= baseY - 3 + 0.1)
+          rule = "between";
+        else if (ink.top >= baseY + 4 - 0.1) {
+          const near4 = figureBoxes.filter(
+            (f) =>
+              f.left < box.right + 4 &&
+              f.right > box.left - 4 &&
+              f.top < ink.bottom + 4 &&
+              f.bottom > ink.top - 4,
+          );
+          rule =
+            near4.length === 0
+              ? "under"
+              : `under the rule but within 4 px of a station figure`;
+        } else
+          rule = `ink ${ink.top.toFixed(1)} to ${ink.bottom.toFixed(1)}, the hull's foot ${hullFoot.toFixed(1)}, the rule ${baseY.toFixed(1)}`;
+      }
       const cs = getComputedStyle(span);
       numbers.push({
         text,
@@ -741,6 +792,8 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
         underside,
         below,
         astern,
+        leaderLength,
+        rule,
         fontSize: Number.parseFloat(cs.fontSize),
         color: cs.color,
       });
@@ -765,6 +818,14 @@ export function letteringBreaks(read: Lettering) {
     if (!n.seat) continue;
     if (n.fontSize !== 13) out.push(`${n.text} is ${n.fontSize} px, not 13`);
     if (n.fits) continue;
+    if (n.leader && n.leaderLength < 8)
+      out.push(
+        `${n.text} (${n.seat})'s leader is ${n.leaderLength.toFixed(1)} px, under 8`,
+      );
+    if (n.below && n.rule !== "between" && n.rule !== "under")
+      out.push(
+        `${n.text} (${n.seat}) on the base rule: ${n.rule ?? "no rule read"}`,
+      );
     if (n.onHull) {
       out.push(
         `${n.text} (${n.seat}) is on the hull but its box doesn't fit its plank with 3 px of air`,

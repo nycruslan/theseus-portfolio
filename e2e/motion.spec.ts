@@ -804,6 +804,13 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
         // Atlas's ruling (.crew/sprint/101/decisions.md, 4): each number is centred on the hull the
         // canvas draws, or stands off it at the foot of a leader drawn straight up to the hull.
         const shot = decodePng(await run.page.screenshot());
+        const base = await run.page.evaluate(() => {
+          const view = [
+            ...document.querySelectorAll("main > [data-plan] .plan-view"),
+          ].find((v) => v.getClientRects().length > 0);
+          const r = view?.querySelector(".ln-base")?.getBoundingClientRect();
+          return r ? (r.top + r.bottom) / 2 : null;
+        });
         const wrong: string[] = [];
         const onHull = new Set<string>();
         const ledOut: string[] = [];
@@ -817,10 +824,29 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
             continue;
           }
           ledOut.push(`${n.text} (${n.seat})`);
-          if (!leaderUp(shot, model.alpha, n.box))
+          const lead = leaderUp(shot, model.alpha, n.box);
+          if (lead === null)
             wrong.push(
               `${n.text} (${n.seat}) off the hull (${c.toFixed(2)}) with no leader up to it`,
             );
+          else {
+            // Decision 6 (Iris): a leader 8 px at least, and the number clear of the base rule:
+            // 3 px under the hull and over the rule, or 4 px under the rule.
+            if (lead.length < 8)
+              wrong.push(
+                `${n.text} (${n.seat})'s leader is ${lead.length} px, under 8`,
+              );
+            const mid = (n.box.top + n.box.bottom) / 2;
+            const ink = { top: mid - 4.5, bottom: mid + 4.5 };
+            const between =
+              ink.top >= lead.hull + 3 - 0.1 &&
+              (base === null || ink.bottom <= base - 3 + 0.1);
+            const under = base !== null && ink.top >= base + 4 - 0.1;
+            if (!between && !under)
+              wrong.push(
+                `${n.text} (${n.seat}) on the base rule: ink ${ink.top.toFixed(1)} to ${ink.bottom.toFixed(1)}, the hull's foot ${lead.hull}, the rule ${base?.toFixed(1)}`,
+              );
+          }
         }
         note(
           testInfo,
@@ -913,16 +939,17 @@ function paintedBox(
 }
 
 /**
- * Whether ink runs straight up from a number's box to the hull the canvas draws (a leader): up the
+ * The leader over a number, if ink runs straight up from its box to the hull the canvas draws: up the
  * box's centre column, within a px each side, every row from just above the box differs by more than
  * 24 levels of luminance from the page 8 px to its left, until the canvas covers 0.5 or more, with
  * the first 6 rows (the number's own air) and single-row gaps (anti-aliasing) allowed; 300 px at most.
+ * Its length is from its lowest ink to the hull, and `hull` the row where the hull starts above it.
  */
 function leaderUp(
   shot: { width: number; height: number; data: Uint8Array },
   alpha: Float32Array | number[],
   box: { left: number; top: number; right: number; bottom: number },
-) {
+): { length: number; hull: number } | null {
   const lum = (x: number, y: number) => {
     const k = (y * shot.width + x) * 4;
     return (
@@ -932,22 +959,23 @@ function leaderUp(
     );
   };
   const cx = Math.round((box.left + box.right) / 2);
-  let started = false;
+  let started: number | null = null;
   let gap = 0;
   for (let y = Math.floor(box.top) - 1, k = 0; y >= 0 && k < 300; y--, k++) {
     const xs = [cx - 1, cx, cx + 1].filter((x) => x >= 0 && x < shot.width);
-    if (xs.some((x) => (alpha[y * shot.width + x] ?? 0) >= 0.5)) return started;
+    if (xs.some((x) => (alpha[y * shot.width + x] ?? 0) >= 0.5))
+      return started === null ? null : { length: started - y, hull: y };
     const ground = lum(Math.max(0, cx - 8), y);
     const ink = xs.some((x) => Math.abs(lum(x, y) - ground) > 24);
     if (ink) {
-      started = true;
+      started ??= y;
       gap = 0;
-    } else if (started) {
+    } else if (started !== null) {
       gap++;
-      if (gap > 1) return false;
-    } else if (k >= 6) return false;
+      if (gap > 1) return null;
+    } else if (k >= 6) return null;
   }
-  return false;
+  return null;
 }
 
 /** Numbers set inside their planks on one lift whose left-to-right order in Full isn't the 2D's. */

@@ -257,60 +257,92 @@ async function readers(browser: Browser) {
       }
     }
 
-  // The numbers over the canvas in Full, from pixels.
-  for (const scheme of SCHEMES) {
-    const run = await openModel(browser, { width: 1440, height: 900, scheme });
-    try {
-      await run.context.addInitScript(installRgba);
-      await run.goto();
-      await run.waitFor(REST, FIRST);
-      const numbers = await letteringRead(run.page, seats);
-      const inks = await run.page.evaluate(() => {
-        const rgba = (
-          window as Window & { __rgba?: (c: string) => number[] | null }
-        ).__rgba;
-        return [
-          ...document.querySelectorAll("main > [data-plan] .plan-view > span"),
-        ]
-          .filter((s) => s.getClientRects().length > 0)
-          .map((s) => {
-            const cs = getComputedStyle(s);
-            return {
-              text: (s.textContent ?? "").trim(),
-              color: rgba?.(cs.color) ?? null,
-              chip: rgba?.(cs.backgroundColor) ?? null,
-            };
-          });
-      });
-      const hide = await run.page.addStyleTag({
-        content:
-          "main > [data-plan] .plan-view > span { visibility: hidden !important; }",
-      });
-      const shot = decodePng(await run.page.screenshot());
-      await hide.evaluate((el) => (el as Element).remove());
-      const low: string[] = [];
-      for (const n of numbers.numbers) {
-        const ink = inks.find((i) => i.text === n.text);
-        const ground: Rgb =
-          ink?.chip && (ink.chip[3] ?? 0) > 0.99
-            ? rgbOf(ink.chip)
-            : medianRgb(shot, n.box);
-        const ratio = contrast(over(ink?.color ?? null, ground), ground);
-        if (!(ratio >= 4.5))
-          low.push(
-            `${n.text}: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
+  // The numbers, and the keel's words (Atlas's decision 6: 3.02 at 1024 under the canvas's
+  // shadow), over the canvas in Full, from pixels.
+  for (const scheme of SCHEMES)
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+    ] as const) {
+      const run = await openModel(browser, { width, height, scheme });
+      try {
+        await run.context.addInitScript(installRgba);
+        await run.goto();
+        await run.waitFor(REST, FIRST);
+        const numbers = await letteringRead(run.page, seats);
+        const inks = await run.page.evaluate(() => {
+          const rgba = (
+            window as Window & { __rgba?: (c: string) => number[] | null }
+          ).__rgba;
+          return [
+            ...document.querySelectorAll(
+              "main > [data-plan] .plan-view > span",
+            ),
+          ]
+            .filter((s) => s.getClientRects().length > 0)
+            .map((s) => {
+              const cs = getComputedStyle(s);
+              return {
+                text: (s.textContent ?? "").trim(),
+                color: rgba?.(cs.color) ?? null,
+                chip: rgba?.(cs.backgroundColor) ?? null,
+              };
+            });
+        });
+        const keel = (await shipKeyRead(run.page, words)).keel;
+        const keelInk = await run.page.evaluate(() => {
+          const rgba = (
+            window as Window & { __rgba?: (c: string) => number[] | null }
+          ).__rgba;
+          const el = [
+            ...document.querySelectorAll("[data-ship-key] *"),
+          ].findLast(
+            (e) =>
+              (e.textContent ?? "").replace(/\s+/g, " ").trim() ===
+              "Keel: his rules",
           );
+          return el ? (rgba?.(getComputedStyle(el).color) ?? null) : null;
+        });
+        const hide = await run.page.addStyleTag({
+          content:
+            "main > [data-plan] .plan-view > span, [data-ship-key] { visibility: hidden !important; }",
+        });
+        const shot = decodePng(await run.page.screenshot());
+        await hide.evaluate((el) => (el as Element).remove());
+        const low: string[] = [];
+        for (const n of numbers.numbers) {
+          const ink = inks.find((i) => i.text === n.text);
+          const ground: Rgb =
+            ink?.chip && (ink.chip[3] ?? 0) > 0.99
+              ? rgbOf(ink.chip)
+              : medianRgb(shot, n.box);
+          const ratio = contrast(over(ink?.color ?? null, ground), ground);
+          if (!(ratio >= 4.5))
+            low.push(
+              `${n.text}: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
+            );
+        }
+        if (keel && keelInk) {
+          const ground = medianRgb(shot, keel.box);
+          const ratio = contrast(over(keelInk, ground), ground);
+          if (!(ratio >= 4.5))
+            low.push(
+              `Keel: his rules: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
+            );
+        } else low.push("Keel: his rules not found");
+        expect
+          .soft(numbers.numbers.length, `numbers shown in Full, ${scheme}`)
+          .toBeGreaterThan(0);
+        expect
+          .soft(
+            low,
+            `numbers and the keel under 4.5:1 in Full at ${width} x ${height}, ${scheme}`,
+          )
+          .toEqual([]);
+      } finally {
+        await run.close();
       }
-      expect
-        .soft(numbers.numbers.length, `numbers shown in Full, ${scheme}`)
-        .toBeGreaterThan(0);
-      expect
-        .soft(low, `numbers under 4.5:1 in Full at 1440 x 900, ${scheme}`)
-        .toEqual([]);
-    } finally {
-      await run.close();
     }
-  }
 
   // Forced colours: the numbers and the key draw as CanvasText.
   {
@@ -822,7 +854,7 @@ async function withoutScripts(browser: Browser, width: number) {
   return seen;
 }
 
-test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 every shown plank number reaches 4.5:1 on the pixels under it (the canvas, with the lettering hidden) or its own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568", async ({
+test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568", async ({
   page,
   browser,
 }) => {
