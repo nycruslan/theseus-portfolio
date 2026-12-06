@@ -17,9 +17,9 @@ export const SHIP_KEY = "[data-ship-key]";
 /** The crew line, in main > header below 1024 and on /read. */
 export const CREW_LINE = "p[data-crew-line]";
 /** A key row: one per week, carrying data-from (its Monday, "2026-11-30"), data-aboard and data-merged. */
-export const WEEK_ROW = "[data-week]";
+const WEEK_ROW = "[data-week]";
 /** The pencil's row in the key, live only: not a [data-week] (Atlas's interface, sprint 101). */
-export const PENCIL_ROW = "[data-pencil]";
+const PENCIL_ROW = "[data-pencil]";
 /**
  * Below 768 the narrow drawing letters only the newest merged plank and the pencil, in Off and in
  * Full: its lifts are 7.3 px deep, so no number fits, and 22 led out can't clear each other
@@ -36,7 +36,7 @@ export const KEEL_WORDS = "Keel: his rules";
 export const CREW_LINE_WORDS =
   "Rebuilt in public by his AI crew, a plank a sprint.";
 /** The pencil's row, live only. */
-export const drawingNow = (n: number) => `Drawing now · ${n}`;
+const drawingNow = (n: number) => `Drawing now · ${n}`;
 /** The caption, key and keel show from this width; the crew line below it. */
 export const CAPTION_FROM = 1024;
 
@@ -78,7 +78,7 @@ export const newestTime = (strokes: readonly Stroke[]) =>
   Math.max(...strokes.flatMap((s) => (s.at === null ? [] : [s.at])));
 
 /** The UTC Monday 00:00 on or before `t`. */
-export function mondayOf(t: number) {
+function mondayOf(t: number) {
   const d = new Date(t);
   const midnight = Date.UTC(
     d.getUTCFullYear(),
@@ -89,7 +89,7 @@ export function mondayOf(t: number) {
 }
 
 /** "19 Oct", with the year when it isn't `year` (lib/log-dates.ts's dayWords, in these lines). */
-export function dayWords(t: number, year: number) {
+function dayWords(t: number, year: number) {
   const d = new Date(t);
   const words = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
   return d.getUTCFullYear() === year ? words : `${words} ${d.getUTCFullYear()}`;
@@ -149,7 +149,7 @@ export function seatsOf(retros: readonly Retro[]): Map<string, number> {
 }
 
 /** The pencil's seat: its own retro's when it has one, else the next seat. */
-export function pencilSeatIn(retros: readonly Retro[], n: number) {
+function pencilSeatIn(retros: readonly Retro[], n: number) {
   const i = retros.findIndex((retro) => retro.sprint === n);
   return ORDER[(i >= 0 ? i : retros.length) % ORDER.length] ?? "";
 }
@@ -255,33 +255,13 @@ export function shipOf(
 // ---------------------------------------------------------------------------------------------
 // The page's reads
 
-/** Squashed text, with the key's middle dot spaced one way. */
-export const squash = (text: string) =>
-  text
-    .replace(/\s+/g, " ")
-    .replace(/\s*·\s*/g, " · ")
-    .trim();
-
-export type TextRead = {
-  text: string;
-  shown: boolean;
-  /** The words' box (a Range over the element's contents). */
-  box: { left: number; top: number; right: number; bottom: number };
-  fontSize: number;
-  lineHeight: number;
-  fontWeight: number;
-  color: string;
-  /** Distinct line tops of its words' rects. */
-  lines: number;
-  /** In or under an a[href]. */
-  link: boolean;
-};
-
 /**
  * [data-ship-key]'s reads: how many, where in the DOM, its box and shown state, and each part found
- * as the deepest element whose squashed text is the part's words: the caption's title and body, the
- * key's head, the keel, every week row (a [data-week]) with its hooks, and the pencil's row by its
- * words. Colours are as computed (rgb()).
+ * as the deepest element whose squashed text (whitespace collapsed, the middle dot spaced " · ") is
+ * the part's words: the caption's title and body, the key's head and the keel, each read for its
+ * words, shown state, words' box, size, line height, weight, colour, lines and whether it is in a
+ * link; every week row (a [data-week]) with its hooks; and the pencil's row ([data-pencil]). Colours
+ * are as computed (rgb()).
  */
 export function shipKeyRead(
   page: Page,
@@ -855,7 +835,7 @@ export function boxesAbove(page: Page) {
 // The markup's weight as served (E7): each part's HTML and its copy in the RSC payload
 
 /** The RSC payload's text: every `self.__next_f.push([1, "…"])` string, decoded, in order. */
-export function flightOf(html: string) {
+function flightOf(html: string) {
   const out: string[] = [];
   for (const m of html.matchAll(
     /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g,
@@ -873,7 +853,7 @@ export function flightOf(html: string) {
  * The RSC elements whose props hold `marker` (an attribute, as `"data-ship-key"`, or a class's
  * words): from the `["$",` that opens each to its matching `]`, strings skipped.
  */
-export function flightElements(flight: string, marker: string) {
+function flightElements(flight: string, marker: string) {
   const found: string[] = [];
   let from = 0;
   for (;;) {
