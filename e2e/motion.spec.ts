@@ -31,28 +31,14 @@ import {
   whole,
 } from "./model";
 import { channelDelta, crop, decodePng, edges, hausdorff } from "./pixels";
-import { bioParts } from "./retros";
+import { PLAN } from "./plan";
+import { bioParts, MERGED } from "./retros";
 import {
-  ARM,
-  ARM_TOLERANCE,
-  CAPPED,
-  CREST_PITCH,
-  crestRead,
-  floorFor,
-  PITCH,
-  parseTime,
-  pitchBreaks,
-  polar,
-  ROOM_CAP,
-  RUN_ON,
-  rOf,
-  strokeCentre,
-  strokesOf,
-  WIDE_WINDOWS,
-  wakeGeometry,
-  wakeHooks,
-  wakePlan,
-} from "./wake";
+  type Lettering,
+  letteringBreaks,
+  letteringRead,
+  seatsOf,
+} from "./ship";
 import { type ModelOptions, type ModelRun, openModel } from "./webgl";
 
 // Sprint 27, B3.16 to B3.23 (.crew/sprint/27/contract.md, with amendment 1): the Full, Calm and
@@ -449,10 +435,10 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. U10, the wake's geometry, and U11, legible by Iris's floor: with WebGL refused at 1440 x 900, every pinned window from 1024, and 1100 x 900 and 1024 x 1000, the stern stands at least 264 px right of the text edge; the shown [data-wake-r] is the largest floor (520, 360 or 200) at or under R = min(room astern - 24, 3 x (apex y - band top - 74)), its far end at R (within 1 px) and at least 74 px under the band's top; every crest centred on station 0's foot on the half-breadth centreline (within 1 px), its foot on the centreline and its arm end at 19°28′ ± 0.25°, every stroke's centre on the arm; at 1100 x 900 and 1024 x 1000 the strip on the band's foot as at 1440 x 900; strokes 3 px apart and from each crest, crests 24 px apart; the crests, the fold and the drawn strokes the oracle's for the floor, each stroke at its least-squares place within 0.5 px, and when weeks fold the run-on 24 px past the far end in pencil dash-dot (14 3 2 3)", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w 380 px wide (the band's width where that is less) at 390 x 664 and 320 x 568; in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank, each the 2D sets inside its plank centred on the hull the canvas draws (coverage 0.5 or more) and each the 2D leads out off it, the numbers on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(360_000);
+  test.setTimeout(480_000);
   for (const width of WIDTHS) {
     const where = `at ${width}`;
     const height = width === 390 ? 844 : 900;
@@ -731,199 +717,211 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
     "B1.1's fold at 390 x 844 runs unedited in sheet.spec.ts",
   );
 
-  // U10 and U11: the wake's geometry and Iris's floor, WebGL refused.
-  const run = await openModel(browser, { refuse: true });
-  try {
-    await run.goto();
-    const strokes = strokesOf();
-    let foot1440 = Number.NaN;
-    const reports: string[] = [];
-    for (const [width, height] of [
-      [1440, 900],
-      ...WIDE_WINDOWS,
-      ...CAPPED,
-    ] as const) {
-      await run.page.setViewportSize({ width, height });
-      const where = `at ${width} x ${height}`;
-      const g = await wakeGeometry(run.page);
-      const hooks = await wakeHooks(run.page);
-      const footGap = await stripFoot(run.page);
-      if (width === 1440 && height === 900) foot1440 = footGap;
-      if (CAPPED.some(([w, h]) => w === width && h === height))
+  // E6: the scale, WebGL refused.
+  const seats = Object.fromEntries(seatsOf(MERGED)) as Record<string, number>;
+  const off = new Map<string, Lettering>();
+  {
+    const run = await openModel(browser, { refuse: true });
+    try {
+      await run.goto();
+      for (const [width, height, want] of SCALES) {
+        await run.page.setViewportSize({ width, height });
+        const where = `at ${width} x ${height}, WebGL refused`;
+        const read = await scaleRead(run.page);
+        note(testInfo, "E6 scale", `${where}: ${JSON.stringify(read)}`);
+        expect
+          .soft(read, `the shown drawing and ${PLAN} ${where}`)
+          .not.toBeNull();
+        if (!read) continue;
+        const expected =
+          width >= 768
+            ? Math.min((read.h - 66.5) / 196, (read.right - 53 - 269) / 891)
+            : Math.min(380, read.planWidth) / 390;
         expect
           .soft(
-            Math.abs(footGap - foot1440),
-            `the strip on the band's foot (its half-breadth caption line ${footGap.toFixed(1)} px above it, ${foot1440.toFixed(1)} at 1440 x 900) ${where}`,
+            Math.abs(read.scale - expected),
+            `the drawing's scale ${read.scale.toFixed(4)} against the rule's ${expected.toFixed(4)} ${where}`,
           )
-          .toBeLessThanOrEqual(1);
-      const apex = g.apex;
-      if (!apex || g.textEdge === null || !g.band) {
-        expect.soft(apex, `the strip's apex ${where}`).not.toBeNull();
-        continue;
+          .toBeLessThanOrEqual(0.005);
+        if (want !== null)
+          expect
+            .soft(
+              Math.abs(read.scale - want),
+              `the drawing's scale ${read.scale.toFixed(4)} against ${want} ${where}`,
+            )
+            .toBeLessThanOrEqual(0.005);
+        if (RIDERS.some(([w, h]) => w === width && h === height))
+          off.set(`${width} x ${height}`, await letteringRead(run.page, seats));
       }
-      expect
-        .soft(
-          apex.x - g.textEdge,
-          `the room astern (apex x ${apex.x.toFixed(1)} less the text edge ${g.textEdge.toFixed(1)}) ${where}`,
-        )
-        .toBeGreaterThanOrEqual(ROOM_CAP - 0.5);
-      const R = rOf(g);
-      const floor = floorFor(R);
-      expect
-        .soft(
-          g.drawing?.r ?? null,
-          `the shown [data-wake-r] for R ${R.toFixed(1)} ${where}`,
-        )
-        .toBe(floor === null ? null : String(floor));
-      if (!g.drawing || floor === null) continue;
-      const F = Number(g.drawing.r);
-      const plan = wakePlan(strokes, parseTime(hooks.to), F);
-      const crests = g.marks
-        .filter((m) => m.kind === "crest")
-        .map((m) => ({ key: m.key, ...crestRead(apex, m) }));
-      const centres = g.marks
-        .filter((m) => m.kind === "stroke")
-        .map((m) => ({ sprint: Number(m.key), ...strokeCentre(apex, m) }));
-      const off = (deg: number, r: number) =>
-        Math.abs(Math.sin((deg * Math.PI) / 180)) * r;
-      // The apex: every crest centred on it, its foot on the centreline, its arm end on the arm.
-      expect
-        .soft(
-          crests.flatMap((k) =>
-            k.spread > 2 ||
-            off(k.footDeg, k.r) > 1 ||
-            Math.abs(k.armDeg - ARM) > ARM_TOLERANCE
-              ? [
-                  `${k.key}: radius spread ${k.spread.toFixed(2)}, foot ${k.footDeg.toFixed(2)}°, arm end ${k.armDeg.toFixed(3)}°`,
-                ]
-              : [],
-          ),
-          `crests off the apex (station 0's foot, within 1 px) or the arm (19°28′ ± 0.25°) ${where}`,
-        )
-        .toEqual([]);
-      expect
-        .soft(
-          crests.map((k) => (k.key ?? "").slice(0, 10)).sort(),
-          `the crests drawn in [data-wake-r="${F}"] ${where}`,
-        )
-        .toEqual(
-          plan.crests
-            .map((c) => new Date(c.monday).toISOString().slice(0, 10))
-            .sort(),
-        );
-      expect
-        .soft(
-          centres.flatMap((c) =>
-            off(c.deg - ARM, c.r) > 1
-              ? [`${c.sprint} at ${c.deg.toFixed(2)}°, r ${c.r.toFixed(1)}`]
-              : [],
-          ),
-          `stroke centres more than 1 px off the arm ${where}`,
-        )
-        .toEqual([]);
-      // The scale (R / F) from the crests against the oracle's; R is the far end at F.
-      const ratios = crests.flatMap((k) => {
-        const want = plan.crests.find(
-          (c) =>
-            new Date(c.monday).toISOString().slice(0, 10) ===
-            (k.key ?? "").slice(0, 10),
-        );
-        return want && want.r > 0 ? [k.r / want.r] : [];
-      });
-      const scale = ratios.length
-        ? ratios.reduce((a, b) => a + b, 0) / ratios.length
-        : Number.NaN;
-      const farR = scale * F;
-      expect
-        .soft(
-          Math.abs(farR - R),
-          `the far end at ${farR.toFixed(1)} px, R ${R.toFixed(1)} ${where}`,
-        )
-        .toBeLessThanOrEqual(1);
-      expect
-        .soft(
-          apex.y - farR * Math.sin((ARM * Math.PI) / 180) - g.band.top,
-          `the far end's depth under the band's top ${where}`,
-        )
-        .toBeGreaterThanOrEqual(74 - 0.5);
-      // U11: Iris's floor, the fold and each stroke's place.
-      expect
-        .soft(
-          pitchBreaks(
-            centres.map((c) => c.r).sort((a, b) => a - b),
-            crests.map((k) => k.r).sort((a, b) => a - b),
-            PITCH.full,
-            CREST_PITCH.full,
-          ),
-          `Iris's floor (${PITCH.full} px between strokes and from crests, ${CREST_PITCH.full} between crests) ${where}`,
-        )
-        .toEqual([]);
-      expect
-        .soft(
-          {
-            drawn: centres.length,
-            earlier:
-              hooks.drawings.find((d) => d.r === g.drawing?.r)?.earlier[0] ??
-              "0",
-          },
-          `the fold in [data-wake-r="${F}"] ${where} (${plan.tried.join("; ") || "nothing folds"})`,
-        )
-        .toEqual({ drawn: plan.strokes.length, earlier: String(plan.earlier) });
-      const placed = new Map(plan.strokes.map((s) => [s.sprint, s.x * scale]));
-      expect
-        .soft(
-          centres.flatMap((c) => {
-            const want = placed.get(c.sprint);
-            return want !== undefined && Math.abs(c.r - want) <= 0.5
-              ? []
-              : [`${c.sprint} at ${c.r.toFixed(2)}, want ${want?.toFixed(2)}`];
-          }),
-          `strokes off their least-squares place ${where}`,
-        )
-        .toEqual([]);
-      if (plan.folded) {
-        const runOn = g.marks.filter((m) => m.kind === "earlier");
-        const reach = Math.max(
-          ...runOn.flatMap((m) => m.points.map((p) => polar(apex, p).r)),
-        );
-        expect
-          .soft(
-            Math.abs(reach - scale * (F + RUN_ON.full)),
-            `the run-on's reach (${reach.toFixed(1)} px) ${RUN_ON.full} units past the far end ${where}`,
-          )
-          .toBeLessThanOrEqual(1);
-        expect
-          .soft(runOn[0]?.dash, `the run-on's dashes ${where}`)
-          .toEqual([14, 3, 2, 3]);
-      }
-      reports.push(
-        `${width} x ${height}: R ${R.toFixed(1)}, [data-wake-r="${F}"], ${centres.length} drawn`,
-      );
+    } finally {
+      await run.close();
     }
-    note(testInfo, "wake", reports.join("; "));
-  } finally {
-    await run.close();
+  }
+
+  // E6's painted hull and E1's riders, in Full at rest.
+  for (const [width, height, floor] of HULLS) {
+    const where = `at ${width} x ${height}, Full at rest`;
+    const run = await openModel(browser, { width, height });
+    try {
+      await run.goto();
+      await run.waitFor(REST, FIRST);
+      await pause(300);
+      const model = await modelCoverage(run.page, {
+        x: 0,
+        y: 0,
+        width,
+        height,
+      });
+      const painted = paintedBox(
+        model.alpha,
+        model.image.width,
+        model.image.height,
+      );
+      note(
+        testInfo,
+        "E6 hull",
+        `${where}: ${JSON.stringify(painted)}. SwiftShader.`,
+      );
+      expect
+        .soft(
+          painted !== null &&
+            painted.width >= floor[0] &&
+            painted.height >= floor[1],
+          `the hull's painted box ${JSON.stringify(painted)} at least ${floor[0]} x ${floor[1]} ${where}`,
+        )
+        .toBe(true);
+      const twoD = off.get(`${width} x ${height}`);
+      if (twoD) {
+        const full = await letteringRead(run.page, seats);
+        const at = (x: number, y: number) =>
+          model.alpha[Math.floor(y) * model.image.width + Math.floor(x)] ?? 0;
+        expect
+          .soft(
+            full.numbers.map((n) => n.text).sort(),
+            `the numbers shown in Full ${where}, the 2D's at that window`,
+          )
+          .toEqual(twoD.numbers.map((n) => n.text).sort());
+        const wrong: string[] = [];
+        for (const n of full.numbers) {
+          const flat = twoD.numbers.find((m) => m.text === n.text);
+          const c = at(
+            (n.box.left + n.box.right) / 2,
+            (n.box.top + n.box.bottom) / 2,
+          );
+          if (flat?.fits && c < 0.5)
+            wrong.push(`${n.text} (${n.seat}) off the hull (${c.toFixed(2)})`);
+          if (flat && !flat.fits && c >= 0.5)
+            wrong.push(
+              `${n.text} (${n.seat}), led out in the 2D, on the hull (${c.toFixed(2)})`,
+            );
+        }
+        expect.soft(wrong, `riders off their place ${where}`).toEqual([]);
+        expect
+          .soft(
+            liftOrder(full, twoD),
+            `numbers out of the 2D's order along a lift ${where}`,
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            letteringBreaks(full).filter((b) => b.includes(" meets ")),
+            `numbers meeting ${where}`,
+          )
+          .toEqual([]);
+      }
+      expect.soft(run.errors, `console errors ${where}`).toEqual([]);
+    } finally {
+      await run.close();
+    }
   }
 });
 
-/**
- * How far the half-breadth caption's line (y 422 of WIDE's 476-unit box) sits above the band's
- * inner foot, px: U10's "stays on the band's foot" reads the capped windows against 1440 x 900's.
- */
-function stripFoot(page: Page) {
-  return page.evaluate(() => {
-    const plan = document.querySelector("main > [data-plan]");
+/** E6's windows, with the contract's scale where it names one. */
+const SCALES = [
+  [1440, 900, 1.237],
+  [1366, 625, 0.935],
+  [1024, 768, 0.77],
+  [390, 664, null],
+  [320, 568, null],
+] as const;
+
+/** E1's rider windows. */
+const RIDERS = [
+  [1440, 900],
+  [1366, 625],
+  [390, 664],
+] as const;
+
+/** E6's painted floors, Iris's measures less about 2%. */
+const HULLS = [
+  [1440, 900, [820, 200]],
+  [1366, 625, [610, 150]],
+  [1024, 768, [530, 125]],
+  [390, 664, [290, 68]],
+] as const;
+
+/** The shown drawing's px a unit (its svg's screen CTM), and [data-plan]'s height, right and width. */
+function scaleRead(page: Page) {
+  return page.evaluate((plan) => {
+    const host = document.querySelector(`main > ${plan}`);
     const svg = [
-      ...(plan?.querySelectorAll(".plan-wide > svg:not(.plan-pen)") ?? []),
+      ...(host?.querySelectorAll(".plan-view > svg:not(.plan-pen)") ?? []),
     ].find((el) => el.getClientRects().length > 0) as SVGSVGElement | undefined;
     const m = svg?.getScreenCTM();
-    if (!plan || !m) return Number.NaN;
-    const y = new DOMPoint(0, 422).matrixTransform(m).y;
-    const r = plan.getBoundingClientRect();
-    return (
-      r.bottom - Number.parseFloat(getComputedStyle(plan).borderBottomWidth) - y
-    );
-  });
+    if (!host || !m) return null;
+    const r = host.getBoundingClientRect();
+    return { scale: m.a, h: r.height, right: r.right, planWidth: r.width };
+  }, PLAN);
+}
+
+/** The box of the coverage at 0.5 or more, or null. */
+function paintedBox(
+  alpha: Float32Array | number[],
+  width: number,
+  height: number,
+) {
+  let [x0, y0, x1, y1] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if ((alpha[y * width + x] ?? 0) >= 0.5) {
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+  return x1 < 0
+    ? null
+    : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+/** Numbers set inside their planks on one lift whose left-to-right order in Full isn't the 2D's. */
+function liftOrder(full: Lettering, flat: Lettering) {
+  const out: string[] = [];
+  const lifts = new Map<
+    string,
+    { text: string; flat: number; full: number }[]
+  >();
+  for (const n of full.numbers) {
+    const f = flat.numbers.find((m) => m.text === n.text);
+    if (!n.seat || !f?.fits) continue;
+    const lift = n.seat.split(".")[0] ?? "";
+    const list = lifts.get(lift) ?? [];
+    list.push({
+      text: n.text,
+      flat: (f.box.left + f.box.right) / 2,
+      full: (n.box.left + n.box.right) / 2,
+    });
+    lifts.set(lift, list);
+  }
+  for (const [lift, list] of lifts) {
+    const byFlat = [...list].sort((a, b) => a.flat - b.flat).map((n) => n.text);
+    const byFull = [...list].sort((a, b) => a.full - b.full).map((n) => n.text);
+    if (byFlat.join() !== byFull.join())
+      out.push(
+        `lift ${lift}: ${byFull.join(", ")}, the 2D's ${byFlat.join(", ")}`,
+      );
+  }
+  return out;
 }
 
 test("B3.17 Full: at 1440 and 390 x 844, Calm pressed at rest then Full stores full and replays the loft from frame 1, landed registered on the drawing within B3.1's bound at DPR 1, then lofting, then settled after the duration; Off then Full plays the loft again; Full pressed while Full sets no new landed state", async ({
