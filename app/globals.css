@@ -630,9 +630,9 @@ nav > [data-motion] {
  * from its first lofting frame the number rides the hull from its own place, where the chunk's
  * offsets start (.crew/sprint/101/interface.md). The move is a translate, never left, top or a
  * margin, so that frame shifts no layout (CLS 0, .crew/sprint/100/first-contract.md, E7). Below 768
- * only the newest merged plank's number and the pencil's show; the rest are the 3D's to show,
- * riding. A led-out number under the station figures' line (plan-deep) gets the room it needs at the
- * phone strip's foot ("The sheet on a phone window").
+ * only the newest merged plank's number and the pencil's show, in Full too; the rest stay hidden
+ * (plan-quiet, .crew/sprint/101/decisions.md, 2). A led-out number under the station figures' line
+ * (plan-deep) gets the room it needs at the phone strip's foot ("The sheet on a phone window").
  */
 :where(.sheet > [data-plan]) > .plan-view > .plan-plank {
   font-size: var(--step-sm);
@@ -642,7 +642,7 @@ nav > [data-motion] {
    the 13 px line's baseline a whole 10 px under its top (the face's metrics put it at 10.5, and the
    ascent is rounded), so the 9 px figures stand 1 px under its top and 3 over its foot, 1 px above
    its middle. At 1024 x 768 a lift then holds them with 3.0 px of air either side, as painted
-   (.crew/sprint/101/atlas-decisions.md, 5; half a pixel less put 2.48 over them). */
+   (.crew/sprint/101/decisions.md, 5; half a pixel less put 2.48 over them). */
 :where(.sheet > [data-plan]) > .plan-view > .plan-middle {
   translate: -50% calc(-50% + 1px);
 }
@@ -706,18 +706,10 @@ nav > [data-motion] {
   opacity: var(--led, 0);
 }
 
-.sheet
-  > [data-plan]:not(
-    :has(
-      + [data-model]:is(
-          [data-state="lofting"],
-          [data-state="settled"],
-          [data-state="still"]
-        )
-    )
-  )
-  > .plan-wide
-  > [class*="plan-out-"] {
+/* Wherever the 2D is the drawing, on paper and in forced colours too, after a Full visit as before
+   one (the model's data-state stays): on screen the lofted model resets it (below, beside the
+   hollow rule), so the number rides from its own place. */
+.sheet > [data-plan] > .plan-wide > [class*="plan-out-"] {
   translate: calc(var(--led, 0) * var(--dx) - 50%)
     calc(var(--led, 0) * (50% + var(--dy)) - 50% + 1px);
 
@@ -1023,7 +1015,7 @@ main:has(> [data-model]) {
 
 /* On `/` the led-out numbers' leaders lie over the canvas, in its CSS px, as the 2D draws its own
    (.ln-leader): graphite at 0.75 px, each from its plank straight down to its number
-   (lib/model/mount.ts, .crew/sprint/101/atlas-decisions.md, 4 and 6). They go with the canvas,
+   (lib/model/mount.ts, .crew/sprint/101/decisions.md, 4 and 6). They go with the canvas,
    and with no leader to draw the chunk doesn't render the svg at all. */
 [data-model] > .model-leaders {
   position: absolute;
@@ -1068,6 +1060,26 @@ main:has(> [data-model]) {
     }
   }
 
+  /* A switching number (the lettering's tiers) stands at its own place, chipless, under the lofted
+     model: the 3D rides it from there (.crew/sprint/101/interface.md). Only here, on screen with
+     the layer shown; on paper and in forced colours the 2D keeps its led-out move. */
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-wide
+    > [class*="plan-out-"] {
+    --led: 0;
+
+    &:not(.plan-pencil) {
+      padding-inline: 0;
+    }
+  }
+
   /* The pencil's number stays and rides its plank on the hull, on an offset the chunk sets, as the
      Log's numbers do (.crew/sprint/34/decisions.md, 4): the hull has no lettering of its own, and
      the sprint in progress keeps its number in every state. */
@@ -1087,8 +1099,8 @@ main:has(> [data-model]) {
 
   /* On `/` every plank's number stays and rides its plank, as the pencil's does (.crew/sprint/
      100/first-contract.md, E1; .crew/sprint/101/interface.md): the 2D's leaders go with the
-     hollow drawing, and the chunk draws its own. A quiet number, the phone's, is the chunk's to
-     show or not. The keel's lettering rides the 3D keel the same way. */
+     hollow drawing, and the chunk draws its own. A quiet number, the phone's, stays hidden, as in
+     Off (.crew/sprint/101/decisions.md, 2). The keel's lettering rides the 3D keel the same way. */
   .sheet
     > [data-plan]:has(
       + [data-model]:is(

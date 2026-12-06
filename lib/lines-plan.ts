@@ -226,7 +226,11 @@ export type Lettering = {
    * lettering's tiers").
    */
   out?: { tier: number; dx: number; dy: number };
-  /** The phone's drawing: a number shown only riding the 3D, never in the 2D (decisions.md). */
+  /**
+   * The phone's drawing: a number never shown, in Off or in Full, which letters only the newest
+   * merged plank and the pencil there (.crew/sprint/101/decisions.md, 2); its span keeps the
+   * seat's record in the markup.
+   */
   quiet?: boolean;
   /** A led-out number under the station figures' line, which the phone's strip makes room for. */
   deep?: boolean;
