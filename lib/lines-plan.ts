@@ -758,7 +758,12 @@ function numberSheet(
 ) {
   const { s, P, letter, leads, taken } = draw;
   const text = String(sprint);
-  const seat = { plank: plank.id, ...(quiet ? { quiet } : {}) };
+  const seat = { plank: plank.id };
+  // A quiet number is the record's only: never shown, so it has no place, leader or dot to work out.
+  if (quiet) {
+    letter(text, [0, 0], "middle", "plank", { ...seat, quiet });
+    return;
+  }
   const whole = phone ? null : bestSpot(plank, text.length, AIR);
   // A whole lift holds its number from WHOLE exactly, as the lift's edges are straight. A plank the
   // outline cuts is set by the drawn outline, a spline through the hull's profile, and its number
@@ -790,12 +795,12 @@ function numberSheet(
   const led = ledPlace(
     plank,
     !phone,
-    quiet ? [] : taken,
+    taken,
     half,
     roomy,
     phone ? PHONE.clear : [],
   );
-  if (!quiet && led.align === "below") {
+  if (led.align === "below") {
     taken.push([led.at[0] - half, led.at[0] + half]);
   }
   // On the phone a plank that meets the underside nowhere clear of the station lines leads its
@@ -804,19 +809,17 @@ function numberSheet(
   const figuresTier = rule + FIGURE_DROP + PHONE.drop;
   const placed =
     phone && led.align === "end"
-      ? dotPlace(plank, text.length, figuresTier, quiet ? [] : taken, half)
+      ? dotPlace(plank, text.length, figuresTier, taken, half)
       : null;
   if (placed) {
-    if (!quiet) {
-      const x = (placed.at[0] - NARROW.ox) / NARROW.s;
-      taken.push([x - half, x + half]);
-      leads.push({
-        seat: plank.id,
-        d: `M${pt(placed.dot)}L${pt(placed.at)}`,
-        tier: null,
-        dot: { at: placed.dot, r: PHONE.dot },
-      });
-    }
+    const x = (placed.at[0] - NARROW.ox) / NARROW.s;
+    taken.push([x - half, x + half]);
+    leads.push({
+      seat: plank.id,
+      d: `M${pt(placed.dot)}L${pt(placed.at)}`,
+      tier: null,
+      dot: { at: placed.dot, r: PHONE.dot },
+    });
     letter(text, placed.at, "below", "plank", {
       ...seat,
       deep: true,
@@ -841,16 +844,14 @@ function numberSheet(
                 (LEAD.box / 2 + LEAD.clear - LEAD.hang) / least,
             ];
   const into = P(...led.into);
-  // A quiet number is never shown, so it has no leader to draw.
-  if (!quiet)
-    leads.push({
-      seat: plank.id,
-      d:
-        led.align === "below"
-          ? `M${pt(at)}V${num(into[1])}`
-          : `M${pt([at[0] + 1, at[1]])}H${num(into[0] + LEAD_LEFT)}`,
-      tier: tier ?? null,
-    });
+  leads.push({
+    seat: plank.id,
+    d:
+      led.align === "below"
+        ? `M${pt(at)}V${num(into[1])}`
+        : `M${pt([at[0] + 1, at[1]])}H${num(into[0] + LEAD_LEFT)}`,
+    tier: tier ?? null,
+  });
   if (tier !== undefined && spot) {
     letter(text, P(spot.x, spot.y), "middle", "plank", {
       ...seat,

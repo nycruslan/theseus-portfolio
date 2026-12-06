@@ -360,31 +360,39 @@ function Drawing({
         ) : null}
         {penOver ? null : pen}
       </svg>
-      {plan.lettering.map((letter) => (
-        <span
-          key={`${letter.kind}-${letter.text}-${letter.left}-${letter.top}`}
-          className={letterClass(
-            letter,
-            current,
-            inked ? undefined : pencil?.seat,
-            focus,
-          )}
-          style={
-            {
-              left: `${letter.left}%`,
-              top: `${letter.top}%`,
-              ...(letter.out
-                ? {
-                    "--dx": `${letter.out.dx}cqw`,
-                    "--dy": `${letter.out.dy}cqw`,
-                  }
-                : {}),
-            } as CSSProperties
-          }
-        >
-          {letter.text}
-        </span>
-      ))}
+      {plan.lettering.map((letter) =>
+        letter.quiet ? (
+          // The phone's quiet number: the record of its seat's sprint, hidden, with no place
+          // (.crew/sprint/101/decisions.md, 2).
+          <span key={`quiet-${letter.text}`} className="plan-plank plan-quiet">
+            {letter.text}
+          </span>
+        ) : (
+          <span
+            key={`${letter.kind}-${letter.text}-${letter.left}-${letter.top}`}
+            className={letterClass(
+              letter,
+              current,
+              inked ? undefined : pencil?.seat,
+              focus,
+            )}
+            style={
+              {
+                left: `${letter.left}%`,
+                top: `${letter.top}%`,
+                ...(letter.out
+                  ? {
+                      "--dx": `${letter.out.dx}cqw`,
+                      "--dy": `${letter.out.dy}cqw`,
+                    }
+                  : {}),
+              } as CSSProperties
+            }
+          >
+            {letter.text}
+          </span>
+        ),
+      )}
       {pen && penOver ? (
         <svg
           viewBox={plan.viewBox}
