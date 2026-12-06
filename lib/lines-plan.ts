@@ -230,13 +230,6 @@ export type Lettering = {
   quiet?: boolean;
   /** A led-out number under the station figures' line, which the phone's strip makes room for. */
   deep?: boolean;
-  /**
-   * The phone's number that hangs between the hull and the base line only on a strip 360 px wide or
-   * more (LEAST.phone): narrower, it drops by `sink` (in % of the drawing's width) to where `deep`
-   * would hang it, under the station figures' line, and its own leader shows (app/globals.css, "The
-   * sheet on a phone window").
-   */
-  sink?: number;
 };
 
 /** Sets one piece of lettering at a point of the drawing, in its viewBox's units. */
@@ -250,21 +243,11 @@ type Letter = (
     "minor" | "body" | "plank" | "profile" | "quiet" | "deep"
   > & {
     out?: { tier: number; at: Point };
-    sink?: Point;
   },
 ) => void;
 
-/**
- * A led-out number's leader, a path of its own, shown with its number (`tier` as `out`'s). A
- * sinking number (`Lettering["sink"]`) has two, to its place over the rule and to its place under
- * the figures, one shown at a time.
- */
-type Lead = {
-  seat: string;
-  d: string;
-  tier: number | null;
-  sink?: "over" | "under";
-};
+/** A led-out number's leader, a path of its own, shown with its number (`tier` as `out`'s). */
+type Lead = { seat: string; d: string; tier: number | null };
 
 const noLines = (): Lines => ({
   construction: "",
@@ -417,13 +400,10 @@ const WHOLE = (INK.height + 2 * AIR) / ((seamDepth(1) - seamDepth(0)) * WIDE.s);
 /**
  * Each drawing's least scale, px a viewBox unit, where a led-out number's place is set to clear
  * what it must (every distance grows with the scale, and the number doesn't): the wide drawing's
- * whole lift (no pinned window is under it), the phone's strip at 360 px for its 390 units, the
- * narrowest phone whose strip stands in its first window. The strip narrows on to 320 px (320 x
- * 568, the narrowest pinned phone, where it follows the contact links below the fold), and a
- * number that hangs between hull and rule only from 360 px drops under the figures' line there
- * (`sink`): 4.0's would keep 2.0 of its 3 px over the rule.
+ * whole lift (no pinned window is under it), and the phone's narrowest strip, 320 px for its 390
+ * units (320 x 568, the narrowest pinned phone).
  */
-const LEAST = { wide: WHOLE, phone: 360 / 390, narrowest: 320 / 390 } as const;
+const LEAST = { wide: WHOLE, phone: 320 / 390 } as const;
 /**
  * A led-out number under the hull (Iris's review of the build, .crew/sprint/101/): its leader runs
  * at least 8 px past the outline, and the number hangs 1 px under it, 13 px tall. Between the hull
@@ -455,6 +435,31 @@ const KEEP_OFF = [[KEEL_AT - 8, KEEL_AT + 140]] as const;
 const FIGURES = [0, LENGTH / 2, LENGTH].map((x) => [x - 24, x + 24] as const);
 /** The station figures' line, a viewBox unit under the base line's (drawProfile). */
 const FIGURE_DROP = 12;
+/**
+ * The phone's led-out numbers (Iris's E9 read, .crew/sprint/101/decisions.md): each hangs under the
+ * station figures' row at every phone width, never between hull and rule or in that row, where "0
+ * 100 5 10" read as a scale. Its box's top, where its leader ends, meets the foot of the figures'
+ * 13 px boxes on the narrowest strip (`drop`, viewBox units under their line; the boxes stand 1 px
+ * under its middle, which centres their ink), so its ink keeps 4 px under theirs there and more on
+ * a wider strip; it hangs 0 px from that top, so the leader stops 1 px over its digits
+ * (app/globals.css, "The sheet on a phone window"). On that strip its
+ * leader keeps 4.5 px off every station line, and its box (14 px either side of the leader at
+ * most) 4 px off the figures of stations 0, 5 and 10 (8 px either side at most): `clear`, in hull
+ * x, which ledPlace keeps off. Two shown numbers' boxes, on their 2 px chips, keep 4 px apart:
+ * `half`, each one's share in hull x.
+ */
+const PHONE = (() => {
+  const px = (n: number) => n / (NARROW.s * LEAST.phone);
+  const off = (x: number, by: number) => [x - px(by), x + px(by)] as const;
+  return {
+    half: (digits: number) => px((digits * INK.digit) / 2 + 2 + 2),
+    drop: (LEAD.box / 2 + 1) / LEAST.phone,
+    clear: [
+      ...Array.from({ length: 11 }, (_, i) => off((LENGTH * i) / 10, 4.5)),
+      ...[0, LENGTH / 2, LENGTH].map((x) => off(x, 14 + 4 + 8)),
+    ],
+  };
+})();
 
 /** A number's place in its plank, in hull units, and the least px a hull unit at which it fits. */
 type Spot = { x: number; y: number; k: number };
@@ -524,9 +529,9 @@ type Led = { align: "below" | "end"; at: Point; into: Point };
 
 /**
  * A plank's led-out place. Below the hull, for a plank that meets the underside: at the x nearest
- * its body's middle where its lower edge is the outline, keeping off what `avoid` names and the
- * stretches other led-out numbers took (`taken`, hull x, each grown by `half`); or else left of its
- * stern end, at its mid-depth there.
+ * its body's middle where its lower edge is the outline, keeping off what `avoid` names, the
+ * stretches in `clear` (hull x) and those other led-out numbers took (`taken`, hull x, each grown
+ * by `half`); or else left of its stern end, at its mid-depth there.
  */
 function ledPlace(
   plank: Plank,
@@ -534,6 +539,7 @@ function ledPlace(
   taken: readonly (readonly [number, number])[],
   half: number,
   roomy: (x: number) => boolean,
+  clear: readonly (readonly [number, number])[] = [],
 ): Led {
   const middle = numberX(plank.id, false);
   let best: number | null = null;
@@ -546,6 +552,7 @@ function ledPlace(
     const zones = [
       ...(avoid ? KEEP_OFF : []),
       ...(avoid && profile(x) > 100 ? FIGURES : []),
+      ...clear,
       ...taken.map(([a, b]) => [a - half, b + half] as const),
     ];
     if (zones.some(([a, b]) => x > a && x < b)) continue;
@@ -614,41 +621,48 @@ function numberSheet(
     return;
   }
   const tier = phone ? undefined : TIERS.find((t) => t >= scale);
-  const half = ((text.length * INK.digit) / 2 + AIR) / (WHOLE * WIDE.s);
-  // Under the hull: between it and the base line where the room holds the leader's run and the
-  // number's ink with its air at the drawing's least scale; else under the figures' line.
+  const half = phone
+    ? PHONE.half(text.length)
+    : ((text.length * INK.digit) / 2 + AIR) / (WHOLE * WIDE.s);
+  // Under the hull: on the wide drawing between it and the base line where the room holds the
+  // leader's run and the number's ink with its air at the drawing's least scale, else under the
+  // figures' line; on the phone's always under that line (PHONE).
   const least = phone ? LEAST.phone : LEAST.wide;
   const rule = P(0, BASE)[1];
-  const roomyAt = (x: number, k: number) =>
-    (rule - P(x, profile(x))[1]) * k >= LEAD.run + LEAD.hang + LEAD.ink;
-  const roomy = (x: number) => roomyAt(x, least);
-  const led = ledPlace(plank, !phone, quiet ? [] : taken, half, roomy);
+  const roomy = (x: number) =>
+    !phone &&
+    (rule - P(x, profile(x))[1]) * least >= LEAD.run + LEAD.hang + LEAD.ink;
+  const led = ledPlace(
+    plank,
+    !phone,
+    quiet ? [] : taken,
+    half,
+    roomy,
+    phone ? PHONE.clear : [],
+  );
   if (!quiet && led.align === "below") {
     taken.push([led.at[0] - half, led.at[0] + half]);
   }
   const [ax, ay] = P(...led.at);
   const between = roomy(led.at[0]);
   const deep = led.align === "below" && !between;
-  const under: Point = [
-    ax,
-    rule + FIGURE_DROP + (LEAD.box / 2 + LEAD.clear - LEAD.hang) / least,
-  ];
   const at: Point =
     led.align === "end"
       ? [ax - LEAD_LEFT, ay]
       : between
         ? [ax, ay + LEAD.run / least]
-        : under;
-  // On a phone strip under 360 px a place between hull and rule may lose the room it had: there
-  // the number hangs where `deep` would, under the figures' line, on its own leader.
-  const sink =
-    phone && !quiet && between && !roomyAt(led.at[0], LEAST.narrowest)
-      ? under
-      : null;
+        : [
+            ax,
+            rule +
+              FIGURE_DROP +
+              (phone
+                ? PHONE.drop
+                : (LEAD.box / 2 + LEAD.clear - LEAD.hang) / least),
+          ];
   const into = P(...led.into);
   // A quiet number is never shown in the 2D, so it has no leader to draw: on the hull, the 3D
   // draws its own.
-  if (!quiet) {
+  if (!quiet)
     leads.push({
       seat: plank.id,
       d:
@@ -656,16 +670,7 @@ function numberSheet(
           ? `M${pt(at)}V${num(into[1])}`
           : `M${pt([at[0] + 1, at[1]])}H${num(into[0] + LEAD_LEFT)}`,
       tier: tier ?? null,
-      ...(sink ? { sink: "over" as const } : {}),
     });
-    if (sink)
-      leads.push({
-        seat: plank.id,
-        d: `M${pt(sink)}V${num(into[1])}`,
-        tier: null,
-        sink: "under",
-      });
-  }
   if (tier !== undefined && spot) {
     letter(text, P(spot.x, spot.y), "middle", "plank", {
       ...seat,
@@ -673,11 +678,7 @@ function numberSheet(
     });
     return;
   }
-  letter(text, at, led.align, "plank", {
-    ...seat,
-    ...(deep ? { deep } : {}),
-    ...(sink ? { sink } : {}),
-  });
+  letter(text, at, led.align, "plank", { ...seat, ...(deep ? { deep } : {}) });
 }
 
 /**
@@ -737,7 +738,6 @@ function draw(
             },
           }
         : {}),
-      ...(extra?.sink ? { sink: pct((extra.sink[1] - at[1]) / box[2]) } : {}),
       ...(extra?.quiet ? { quiet: true } : {}),
       ...(extra?.deep ? { deep: true } : {}),
     });
@@ -772,6 +772,25 @@ function draw(
   // width, and the others where the layout numbers them.
   const tally = crew && pencil ? tallyOf(pencil) : null;
   const drawn = ghost ? PLANKS.filter((plank) => seats.has(plank.id)) : PLANKS;
+  const numberOnSheet = (plank: Plank, sprint: number) => {
+    if (!sheet) return;
+    const quiet =
+      sheet.phone && plank.id !== sheet.newest && plank.id !== pencil;
+    numberSheet(
+      plank,
+      sprint,
+      { phone: sheet.phone, quiet },
+      { s, P, letter, leads, taken },
+    );
+  };
+  // On the phone the newest merged plank's number takes its place first, so a pencil seated beside
+  // it yields the stretch of the underside they share (the live and open fixtures seat 31 on 3.0,
+  // whose stretch is 4.0's only one clear of the station lines). The lettering keeps plank order.
+  const first = sheet?.phone
+    ? drawn.find((plank) => plank.id === sheet.newest)
+    : undefined;
+  const firstSprint = first ? seats.get(first.id) : undefined;
+  if (first && firstSprint !== undefined) numberOnSheet(first, firstSprint);
   const planks = drawn.map((plank): PlankShape => {
     // The deck lift's box starts above the hull for the outline to cut. A ship's box hugs the
     // hull, so there it starts at the hull's top, the bow tip (y = 0): the cut plank is the same,
@@ -781,14 +800,7 @@ function draw(
     const sprint = seats.get(plank.id);
     const focused = plank.id === focus;
     if (sprint !== undefined && sheet) {
-      const quiet =
-        sheet.phone && plank.id !== sheet.newest && plank.id !== pencil;
-      numberSheet(
-        plank,
-        sprint,
-        { phone: sheet.phone, quiet },
-        { s, P, letter, leads, taken },
-      );
+      if (plank !== first) numberOnSheet(plank, sprint);
     } else if (sprint !== undefined && (layout.numbers || focused)) {
       numberPlank(plank, sprint, focused && tally !== null, {
         P,
@@ -814,6 +826,15 @@ function draw(
     }
   }
 
+  // Back in plank order, the figures first, as they were drawn (a stable sort).
+  if (first) {
+    const order = new Map(drawn.map((plank, i) => [plank.id, i]));
+    const rank = (id?: string) =>
+      id === undefined ? -1 : (order.get(id) ?? -1);
+    lettering.sort((a, b) => rank(a.plank) - rank(b.plank));
+    leads.sort((a, b) => rank(a.seat) - rank(b.seat));
+  }
+
   const inPencil = PLANKS.find((plank) => plank.id === pencil);
   return {
     viewBox: box.join(" "),
@@ -831,31 +852,31 @@ function draw(
 /**
  * The phone's drawing at its narrowest, 320 px for its 390 units: a station figure a shown led-out
  * number would meet there goes, as Iris's rule has it ("a led-out number hides a station figure it
- * would cross"). Boxes in viewBox units, as the stylesheet sets them: a number 13 px tall, hung 1 px
- * under its anchor or centred on it, its figures 8 px a digit, a sinking one where it has sunk; a
- * figure centred on its anchor.
+ * would cross", and keeps 4 px from). Boxes in viewBox units, as the stylesheet sets them: a number
+ * 13 px tall, hung from its anchor (0 px under it on the phone) or centred on it, its figures 8 px a
+ * digit; a figure centred on its anchor.
  */
 function clearFigures(
   lettering: readonly Lettering[],
   box: Layout["box"],
 ): Lettering[] {
   const m = 320 / box[2];
-  const at = ({ left, top, sink = 0 }: Lettering): Point => [
+  const at = ({ left, top }: Lettering): Point => [
     box[0] + (left / 100) * box[2],
-    box[1] + (top / 100) * box[3] + (sink / 100) * box[2],
+    box[1] + (top / 100) * box[3],
   ];
-  const rect = (l: Lettering) => {
+  const rect = (l: Lettering, grow = 0) => {
     const [x, y] = at(l);
     const w = (l.text.length * INK.digit) / m;
     const h = 13 / m;
     const left =
       l.align === "end" ? x - w : l.align === "start" ? x : x - w / 2;
-    const top = l.align === "below" ? y + 1 / m : y - h / 2;
-    return [left, top, left + w, top + h] as const;
+    const top = l.align === "below" ? y : y - h / 2;
+    return [left - grow, top - grow, left + w + grow, top + h + grow] as const;
   };
   const shown = lettering
     .filter((l) => l.kind === "plank" && !l.quiet && l.align !== "middle")
-    .map(rect);
+    .map((l) => rect(l, 4 / m));
   return lettering.filter((l) => {
     if (l.kind !== "figure") return true;
     const [a, b, c, d] = rect(l);

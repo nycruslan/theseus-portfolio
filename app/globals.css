@@ -706,12 +706,6 @@ nav > [data-motion] {
   opacity: var(--led, 0);
 }
 
-/* A sinking number's leader under the figures shows only where it has sunk ("The sheet on a phone
-   window"). */
-.plan-narrow .ln-leader.lead-under {
-  opacity: 0;
-}
-
 .sheet
   > [data-plan]:not(
     :has(
@@ -3033,11 +3027,17 @@ main:has(> [data-model]) {
     );
   }
 
-  /* A shown number led out under the station figures' line (lib/lines-plan.ts, LEAD) hangs 10.29
-     units and 1 px under it, 13 px tall: the strip keeps 12 px clear under it instead of under the
-     figures (0.026385 is 10.29 / 390). */
+  /* A shown number led out under the station figures' row (lib/lines-plan.ts, PHONE: every phone
+     number led out below the hull, Iris's E9 read) hangs 0 px from its anchor, 9.14 units under
+     the figures' line, where its leader ends 1 px over its digits, and is 13 px tall: the strip
+     keeps 3 px clear under it instead of 12 under the figures (0.307332 is (129 - 9.14) / 390),
+     about 6 px more at its foot. */
   main:has(> [data-plan] > .plan-narrow > .plan-deep:not(.plan-quiet)) {
-    --narrow-trim: calc(26px - var(--narrow-w) * 0.304384);
+    --narrow-trim: calc(16px - var(--narrow-w) * 0.307332);
+  }
+
+  main > [data-plan] > .plan-narrow > .plan-below {
+    translate: -50% 0;
   }
 
   /* The percentages read the band's width wherever these are used: margins resolve against the
@@ -3132,44 +3132,6 @@ main:has(> [data-model]) {
 @media screen and (width < 20.6875rem) {
   main {
     --narrow-drop: calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap));
-  }
-}
-
-/* Under 360 px the strip is narrower than LEAST.phone (lib/lines-plan.ts), and a number set between
-   the hull and the base line from 360 px may lose its room: at 320 x 568 4.0's would keep 2.0 px
-   over the rule, short of Iris's 3 (.crew/sprint/101/atlas-decisions.md, 6). Such a number
-   (plan-sink) drops by its --sink, in % of the strip's width, to where plan-deep hangs, under the
-   station figures' line, swaps its leader for the longer one, and the strip makes plan-deep's room
-   at its foot. The band is as wide as the window here, so the window's width is the strip's, and
-   --sink is in vw: --narrow-w carries a 100% that a translate would read as the span's own size.
-   The move is a translate, and holds only until the model lofts, as the tiers' does ("The
-   lettering's tiers"): the 3D rides each number from its own place. */
-@media screen and (width < 360px) {
-  main:has(> [data-plan] > .plan-narrow > .plan-sink:not(.plan-quiet)) {
-    --narrow-trim: calc(26px - var(--narrow-w) * 0.304384);
-  }
-
-  main
-    > [data-plan]:not(
-      :has(
-        + [data-model]:is(
-            [data-state="lofting"],
-            [data-state="settled"],
-            [data-state="still"]
-          )
-      )
-    )
-    > .plan-narrow
-    > .plan-sink {
-    translate: -50% calc(1px + var(--sink) * 1vw);
-  }
-
-  main > [data-plan] > .plan-narrow .ln-leader.lead-over {
-    opacity: 0;
-  }
-
-  main > [data-plan] > .plan-narrow .ln-leader.lead-under {
-    opacity: 1;
   }
 }
 

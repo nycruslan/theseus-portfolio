@@ -29,6 +29,10 @@ through Atlas; this file is the record.
     over the line, where the hull leaves room for it (5.0, 3.0). Otherwise it hangs under the
     station figures' line, 4 px clear of the figures, and carries `plan-deep` (6.0 and 6.1). The
     phone's strip grows at its foot to hold a shown `plan-deep` number. It never sits on the rule.
+  - On the phone (Iris's E9 read) every number led out below is `plan-deep` at every width: its
+    inline anchor is its place, the top of its box 9.14 units under the figures' line, and it
+    hangs 0 px from it (`translate: -50% 0`), so the leader ends 1 px over its digits. Its x keeps
+    the leader 4.5 px and its box 4 px off the station lines and figures, read at 320 px wide.
   - Each leader is its own `<path class="ln-leader" data-lead="k.j" d="M x y1 V y2">`. It starts
     at the number's end (the span's anchor x) and ends inside the plank, as readPlan reads it.
   - A plank led out at every scale has `plan-below` and its below place inline. None is today:
