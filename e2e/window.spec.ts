@@ -1188,9 +1188,9 @@ async function keeps(page: Page) {
  * What rides the 3D on `/` in Full and Calm (sprint 101, Ea: .crew/sprint/100/first-contract.md,
  * E1 and E2; .crew/sprint/101/interface.md): every plank's number in the band, which from the first
  * lofting frame drops the 2D's led-out move and chip and stands on its plank on the chunk's offsets
- * (atlas-decisions.md, 4), and the keel's lettering, which follows the 3D keel. Their places are the
- * 3D's, not the sheet's layout, so like `[data-model]` they're set aside: each still has to show in
- * every mode, in order, but its box isn't compared. Every other box is.
+ * (.crew/sprint/101/decisions.md, 4), and the keel's lettering, which follows the 3D keel. Their
+ * places are the 3D's, not the sheet's layout, so like `[data-model]` they're set aside: each still
+ * has to show in every mode, in order, but its box isn't compared. Every other box is.
  */
 const RIDES = ".sheet > [data-plan] .plan-plank, [data-ship-key] [data-keel]";
 
