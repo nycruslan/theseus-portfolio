@@ -179,3 +179,6 @@ Two checks failed on it, both in the check, not the product: B2.3's fourth-week 
 sprint 101 (now the next sprint past every retro, copied from the newest merged record), and B1.4's
 floor read exempted only vertical leaders, so it flagged 0.2's dotted leader, which runs under the
 figures by decision 14 (now exempt only where the seat shows a dot).
+Then CI on f3a3f58 found three more: B3.7 sampled 0.2's fill on its dot, and B3.16 knew only vertical
+leaders in Full (both now read decision 14's dotted form); and T37 found /log/101's three-line goal
+pushing its heading under the fold at 320 × 568, so the retro's goal is shorter (70 characters fit).
