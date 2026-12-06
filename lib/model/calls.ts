@@ -127,6 +127,16 @@ export const THESEUS_DARK_LIT = 0.8;
 export const THESEUS_DARK_GAIN = 1.4;
 
 /**
+ * `/`'s card at rest since the wash (.crew/sprint/102/contract.md): each seated plank's albedo is
+ * its week's `--wash-n`, and the lit share is cut so a week reads as one tone. At the whole share
+ * the shaded lower strakes read a week older (Iris, .crew/sprint/100/direction-iris.md, "The wash,
+ * measured"); the gate's table is in .crew/sprint/102/decisions.md.
+ */
+export const WASH_LIT = 0.25;
+export const WASH_DARK_LIT = 0.25;
+export const WASH_DARK_GAIN = 4;
+
+/**
  * The seats whose numbers the 3D leads out aft, as the 2D leads out 5.0's, from 768 px: 3.0's "8",
  * where the turned stern leaves its plank no place to clear the outline (Iris's decision on must 2,
  * .crew/sprint/33/early-look-iris.md). Each goes at its lift's mid-depth, LEAD_OUT units aft of its

@@ -54,6 +54,7 @@ import {
   riders,
 } from "./ghost";
 import {
+  bandAt,
   buildHull,
   buildShip,
   DESKTOP,
@@ -63,6 +64,7 @@ import {
   nearSide,
   PHONE,
   PICK,
+  plankBody,
   type Ship,
   type Vec3,
   YARD_DESKTOP,
@@ -73,7 +75,7 @@ import { type Pencil, pencilMarks, readPencil } from "./pencil";
 import { knockWindow } from "./press";
 import { bakeShadow } from "./shadow";
 import { createShips, type Plan, type Ships, type Step } from "./ships";
-import { createStage, type Palette, type Stage } from "./stage";
+import { createStage, type Palette, type Stage, type Washes } from "./stage";
 import { type MakePress, startYard } from "./yard";
 
 type State = "landed" | "lofting" | "settled" | "still";
@@ -206,9 +208,61 @@ function palette(): Palette {
     copper: token("--accent"),
     vellum: token("--vellum"),
     muted: token("--muted"),
+    washes: WEEKS.map((n) => token(`--wash-${n}`)),
     dark: matchMedia("(prefers-color-scheme: dark)").matches,
   };
 }
+
+/** The washes, newest first (.crew/sprint/102/contract.md, "The rule"): 3 is three weeks or more. */
+const WEEKS = [0, 1, 2, 3] as const;
+const NO_WASHES: Washes = new Map();
+
+/** Each seated plank's week on `/`, as the drawing's `data-wash` says (.crew/sprint/102/interface.md). */
+function readWashes(drawing: Element): Washes {
+  const washes = new Map<string, number>();
+  for (const path of drawing.querySelectorAll("path[data-plank][data-wash]")) {
+    const wash = Number(path.getAttribute("data-wash"));
+    if (WEEKS.some((n) => n === wash)) {
+      washes.set(path.getAttribute("data-plank") ?? "", wash);
+    }
+  }
+  return washes;
+}
+
+/**
+ * Where the key reads a plank's rendered colour: three points along its body's middle half, each at
+ * its band's mid-depth on the near side, so clear of its seams. In the model's frame, by seat.
+ */
+const faces = new Map<string, Vec3[]>();
+function facePoints(seat: string): Vec3[] {
+  const found = faces.get(seat);
+  if (found) return found;
+  const plank = PLANKS.find((each) => each.id === seat);
+  const body = plank && plankBody(plank);
+  const points: Vec3[] = [];
+  if (plank && body) {
+    const [middle, quarter] = [
+      (body[0] + body[1]) / 2,
+      (body[1] - body[0]) / 4,
+    ];
+    for (const x of [middle - quarter, middle, middle + quarter]) {
+      const band = bandAt(plank, x);
+      if (band) points.push(nearSide(x, (band[0] + band[1]) / 2));
+    }
+  }
+  faces.set(seat, points);
+  return points;
+}
+
+type Rgb = readonly [number, number, number];
+/** The middle colour of some, by brightness: a colour drawn, not a blend of them. */
+function middleColour(colours: readonly Rgb[]): Rgb | null {
+  const bright = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const sorted = [...colours].sort((a, b) => bright(a) - bright(b));
+  return sorted[(sorted.length - 1) >> 1] ?? null;
+}
+const hex = (rgb: Rgb) =>
+  `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 
 /** The shadow at the loft's settled pose; its texels follow the drawing's scale. */
 const shadowFor = (hull: Hull, loft: Loft) =>
@@ -668,6 +722,9 @@ function start(
 
   /** The planks the stage fills as seated card: on /crew, the drawing's now (call 3). */
   const seats = () => told?.seated ?? seated;
+  /** Each seated plank's week, on `/` only: the Log's and /crew's drawings carry none. */
+  const washes = () =>
+    crew || ghost ? NO_WASHES : readWashes(sheets.wide.drawing);
 
   /**
    * /crew's drawing changed: a told answer set `data-run`, added or took ticks, or seated planks
@@ -684,7 +741,7 @@ function start(
       Object.assign(each, pencilled(each.drawing, each.layout));
     }
     if (!stage || !on) return;
-    stage.paint(palette(), seats());
+    stage.paint(palette(), seats(), washes());
     stage.pencil(on.pencil && pencilMarks(on.pencil, on.layout, on.level));
     tally();
     redraw();
@@ -852,6 +909,44 @@ function start(
     keel?.style.removeProperty("--keel-cut");
     keel?.removeAttribute("data-cut");
   }
+
+  /**
+   * `/`'s key (components/ship-key.tsx): in Full its swatches show each week's planks as the rest
+   * frame drew them, `--wash-lit-n` (.crew/sprint/102/interface.md), read back from that frame:
+   * per plank the middle of its face points, per week the middle of its planks. Only the weeks
+   * aboard; written only when they change, and taken off with the model (teardown, Off, a lost
+   * context), when the swatches fall back to the flat `--wash-n`.
+   */
+  const shipKey =
+    crew || ghost
+      ? null
+      : (host.parentElement?.querySelector<HTMLElement>("[data-ship-key]") ??
+        null);
+  let swatched = "";
+  const swatch = () => {
+    if (!shipKey || !stage || !loft) return;
+    const weeks = new Map<number, Rgb[]>();
+    for (const [seat, wash] of washes()) {
+      const read = stage.sample(loft.screen(facePoints(seat), 1));
+      const plank = middleColour(read.filter((each) => each !== null));
+      if (plank) weeks.set(wash, [...(weeks.get(wash) ?? []), plank]);
+    }
+    const colours = WEEKS.map((n) => {
+      const week = middleColour(weeks.get(n) ?? []);
+      return week ? hex(week) : "";
+    });
+    const text = colours.join();
+    if (text === swatched) return;
+    swatched = text;
+    colours.forEach((colour, n) => {
+      if (colour) shipKey.style.setProperty(`--wash-lit-${n}`, colour);
+      else shipKey.style.removeProperty(`--wash-lit-${n}`);
+    });
+  };
+  function unswatch() {
+    swatched = "";
+    for (const n of WEEKS) shipKey?.style.removeProperty(`--wash-lit-${n}`);
+  }
   /** Both drawings' 2D hull at full ink again: the model went, or its state did. */
   function unfade() {
     faded = "";
@@ -906,6 +1001,8 @@ function start(
     fadeHull(e);
     const rider = fit ? on?.ride : null;
     stage.draw(e, loft);
+    // At rest the key takes the weeks' colours from the frame just drawn, in this task.
+    if (e === 1 && !moving()) swatch();
     // /crew's one test hook beside data-state: the ticks this frame drew (its contract, "At rest").
     if (crew) host.dataset.marks = String(marked);
     if (fit && rider) {
@@ -1119,7 +1216,9 @@ function start(
       return redraw();
     }
     if (!stage) return;
-    stage.paint(palette(), seats());
+    stage.paint(palette(), seats(), washes());
+    // The other scheme's colours go now: the redraw may wait for the model to come near.
+    unswatch();
     redraw();
   };
 
@@ -1165,6 +1264,7 @@ function start(
     pending = false;
     state = null;
     delete host.dataset.state;
+    unswatch();
     unpick();
     // The marks go with the hover now, so the restored frame inks no plank the pointer has left
     // (Lens's nit on 9b8743a).
@@ -2004,6 +2104,7 @@ function start(
     ships = null;
     canvas.remove();
     leaderLayer?.remove();
+    unswatch();
     delete host.dataset.state;
     delete host.dataset.marks;
   }
@@ -2022,7 +2123,7 @@ function start(
     canvas.addEventListener("webglcontextrestored", restored);
     await pause();
     if (!alive || !stage) return;
-    stage.paint(palette(), seats());
+    stage.paint(palette(), seats(), washes());
     apply(measure(), true);
     remark();
     await pause();
