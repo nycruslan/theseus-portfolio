@@ -819,7 +819,7 @@ function start(
     const band = box().bottom - top;
     const fold = innerHeight - scrollY - top;
     const [, foot = 0] = at.screen([lowestPoint(at)], 1)[0] ?? [];
-    return Math.min(band, foot + ROOM <= fold ? fold : band) - 2;
+    return Math.min(band, foot + ROOM <= fold ? fold : band) - 1;
   };
 
   const listen = (active: boolean) => {

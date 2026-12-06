@@ -348,6 +348,8 @@ const APART = 4;
  * before the number hangs from it: the 2D's 8 px past the outline (.crew/sprint/101/interface.md).
  */
 const DROP = 8;
+/** The shortest leader below, where the band's foot leaves no room for DROP: still one to read. */
+const DROP_MIN = 5;
 
 /**
  * How far a number led out below keeps clear of the drawing's base rule and station figures when
@@ -1067,11 +1069,16 @@ export function riders(
         ...(fits(between + h + APART) ? [between + h + APART] : []),
         under,
         under + h + APART,
+        // Where the band's foot leaves no more, the shortest leader that still reads as one.
+        Math.max(low + DROP_MIN, rule + RULE_CLEAR - inkTop),
       ].filter((top) => Number.isFinite(top) && top + h <= floor);
     };
     const tops = reach.map(({ low }) => rows(low));
     // The nearer rows first, each nearest the number's own place first.
-    const vias = [0, 1, 2, 3].flatMap((row) =>
+    const vias = Array.from(
+      { length: Math.max(0, ...tops.map((each) => each.length)) },
+      (_, row) => row,
+    ).flatMap((row) =>
       reach.flatMap(({ top, px, low }, k): Via[] => {
         const y = tops[k]?.[row];
         if (y === undefined) return [];
