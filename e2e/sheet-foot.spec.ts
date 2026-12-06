@@ -27,6 +27,8 @@ import {
 import { type Layer, layerFor } from "./live-layer";
 import { noteHref, notesOf } from "./notes";
 import { MERGED } from "./retros";
+import type { Last } from "./ship";
+import { planksRead, seatWashes } from "./wash";
 import { refuseWebGl } from "./webgl";
 import { at, FIXTURES, openHome, reachHome, shownOn } from "./window";
 
@@ -60,13 +62,31 @@ const WIDE: readonly Size[] = PINNED.filter(([w]) => w >= 1024);
 const COUNT_TEXT = `${countLine(MERGED)} All in the Log`;
 const FOLDED_TEXT = `${foldedLine(MERGED)} All in the Log`;
 
-/** A state to read: where, and the layer the oracle expects there. */
-type State = { base: string; where: string; layer: Layer };
+/** A state to read: where, the layer the oracle expects there, and the feed's `last` (E10). */
+type State = { base: string; where: string; layer: Layer; last: Last };
+
+/** The feed's `last` in an answer, as the key and the wash date a merge by it. */
+const lastOf = (body: unknown): Last => {
+  const last =
+    typeof body === "object" && body !== null
+      ? (body as { last?: unknown }).last
+      : null;
+  if (typeof last !== "object" || last === null) return null;
+  const { sprint, mergedAt } = last as { sprint?: unknown; mergedAt?: unknown };
+  return typeof sprint === "number" && typeof mergedAt === "string"
+    ? { sprint, mergedAt }
+    : null;
+};
 
 /** The default server (down), then the live, open and resting fixtures unless under a base URL. */
 async function states(): Promise<State[]> {
   const found: State[] = [
-    { base: "", where: "the default server", layer: layerFor(null, null) },
+    {
+      base: "",
+      where: "the default server",
+      layer: layerFor(null, null),
+      last: null,
+    },
   ];
   if (process.env.PLAYWRIGHT_BASE_URL) {
     test.info().annotations.push({
@@ -83,6 +103,7 @@ async function states(): Promise<State[]> {
       base: shown.base,
       where: shown.where,
       layer: layerFor(shown.body, crew.feed.origin),
+      last: lastOf(shown.body),
     });
   }
   return found;
@@ -122,7 +143,7 @@ test.describe("on the default server and the feed's fixtures", () => {
     for (const fixture of FIXTURES) void reachHome(crew, fixture, SPEC);
   });
 
-  test("K1 one record, one count: on the default server and the live, open and resting fixtures, [data-foot-count] reads N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call. All in the Log, N the Log's count and G and O the retros' Gate and Owner (e2e/retros.ts's rule), equal to /crew's [data-keel-record] and /log's Approved cells there", async ({
+  test("K1 one record, one count: on the default server and the live, open and resting fixtures, [data-foot-count] reads N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call. All in the Log, N the Log's count and G and O the retros' Gate and Owner (e2e/retros.ts's rule), equal to /crew's [data-keel-record] and /log's Approved cells there. E10, every plank carries its week, from the records (Eb, .crew/sprint/102/contract.md): in each state every path[data-plank] in both drawings seated by a merged sprint carries data-wash, the whole weeks from its merge's Monday (UTC, its merge.json's time, else the feed's last.mergedAt when last names it) to the newest merge's, capped at 3 (0 undated), and the pencil's and an original plank carry none", async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -134,6 +155,40 @@ test.describe("on the default server and the feed's fixtures", () => {
       expect(response?.status(), `status of / on ${where}`).toBe(200);
       const count = await squashedText(page, "[data-foot-count]");
       expect.soft(count.count, `[data-foot-count]s on ${where}`).toBe(1);
+      // E10: each plank's data-wash in both drawings, by the merge records.
+      {
+        const want = seatWashes(
+          state.layer.seats,
+          state.layer.seat,
+          state.last,
+        );
+        const planks = await planksRead(page);
+        expect
+          .soft(
+            planks.map((p) => p.drawing).sort(),
+            `E10: path[data-plank]s in the two drawings on ${where}`,
+          )
+          .toEqual(
+            Object.keys(want)
+              .flatMap(() => ["narrow", "wide"])
+              .sort(),
+          );
+        expect
+          .soft(
+            planks.flatMap((p) => {
+              const wash = want[p.seat];
+              const expected =
+                wash === null || wash === undefined ? null : String(wash);
+              return p.wash === expected
+                ? []
+                : [
+                    `${p.drawing} ${p.seat} (sprint ${p.sprint}): ${p.wash} for ${expected}`,
+                  ];
+            }),
+            `E10: planks whose data-wash isn't the merge records' on ${where}`,
+          )
+          .toEqual([]);
+      }
       expect.soft(count.text, `the count line on ${where}`).toBe(COUNT_TEXT);
 
       const crew = await page.request.get(`${state.base}/crew`);

@@ -87,7 +87,7 @@ export const newestTime = (strokes: readonly Stroke[]) =>
   Math.max(...strokes.flatMap((s) => (s.at === null ? [] : [s.at])));
 
 /** The UTC Monday 00:00 on or before `t`. */
-function mondayOf(t: number) {
+export function mondayOf(t: number) {
   const d = new Date(t);
   const midnight = Date.UTC(
     d.getUTCFullYear(),
@@ -1069,7 +1069,7 @@ export function boxesAbove(page: Page) {
 // The markup's weight as served (E7): each part's HTML and its copy in the RSC payload
 
 /** The RSC payload's text: every `self.__next_f.push([1, "…"])` string, decoded, in order. */
-function flightOf(html: string) {
+export function flightOf(html: string) {
   const out: string[] = [];
   for (const m of html.matchAll(
     /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g,
@@ -1087,7 +1087,7 @@ function flightOf(html: string) {
  * The RSC elements whose props hold `marker` (an attribute, as `"data-ship-key"`, or a class's
  * words): from the `["$",` that opens each to its matching `]`, strings skipped.
  */
-function flightElements(flight: string, marker: string) {
+export function flightElements(flight: string, marker: string) {
   const found: string[] = [];
   let from = 0;
   for (;;) {
