@@ -129,3 +129,23 @@ width (2.7 px at 768 × 1024 and 792 × 575), the stern's density at 1024, "100 
 A known gap, for Eb: real paper (Letter, A4) lays `/` out under 64rem, so a printed page shows the
 crew line but not the caption, key or keel's words. E8's print read emulates a 1440 px page. The key
 needs a designed place in the one-column print, which is Iris's call.
+
+## 14. The phone's dotted leader (Iris's ruling, from Lens's second review)
+
+Lens found that on phones, where only the newest plank is lettered (decision 2), 15 of the 22 seats
+have no underside stretch clear of the station lines and figures, so the number fell back to "left
+of its stern end" on a neighbour's face, the place M2 and M4 removed. The close-out's own retro makes
+0.2 the newest seat, one of the 15. Iris's rule, below 768, Off and Full:
+- The number always hangs in the tier under the station figures, so the band's height never depends
+  on which seat is newest (114.6 px at 390, 99.3 at 320).
+- Where its plank meets the underside at a clear column, the leader drops straight from there.
+- Otherwise a dot on its own plank's face (3 px at 390) and a straight leader inclined 45° to 75°,
+  which may cross strakes, the outline and station lines but never a butt, and keeps 3 px from the
+  figures. A vertical line through the planking would read as a station line or a butt; a drafting
+  leader into an area is inclined and ends in a dot.
+Rejected: a vertical drop across other planks, narrower figure zones, and the room above the sheer
+(the 3D's deck fills it in Full).
+
+In Off all 22 seats hold it at 390 and 320. In Full 14 of the 15 dotted seats do; seat 1.0's turned
+plank is too thin for the dot at any column, so its number leads straight out of its underside, 44 px
+above Off's tier at 390. Accepted for Ea (1.0 is the newest seat only at sprint 111) and sent to Eb.
