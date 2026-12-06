@@ -669,7 +669,9 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
       // grown by AIR lies inside the plank's box and the hull. The figures stand on the baseline
       // as painted (a zero-size inline-block's top), which Chromium snaps to a whole pixel, so the
       // air is read as painted: Atlas's decision 5, 2.5 px read by pixels (2.9 by geometry).
-      const AIR = 2.5;
+      // Less 1/32 px: Chromium lays out in 1/64 px, and a seam at a fractional place reads 2.48 for a
+      // painted 2.5 (Probe, sprint 101).
+      const AIR = 2.5 - 1 / 32;
       const figure =
         (9 / 13) * Number.parseFloat(getComputedStyle(span).fontSize);
       const probe = document.createElement("i");
@@ -826,7 +828,7 @@ export function letteringBreaks(read: Lettering) {
     if (!n.seat) continue;
     if (n.fontSize !== 13) out.push(`${n.text} is ${n.fontSize} px, not 13`);
     if (n.fits) continue;
-    if (n.leader && n.leaderLength < 8)
+    if (n.leader && n.leaderLength < 8 - 1 / 32)
       out.push(
         `${n.text} (${n.seat})'s leader is ${n.leaderLength.toFixed(1)} px, under 8`,
       );

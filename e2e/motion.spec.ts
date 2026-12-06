@@ -832,7 +832,7 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
           else {
             // Decision 6 (Iris): a leader 8 px at least, and the number clear of the base rule:
             // 3 px under the hull and over the rule, or 4 px under the rule.
-            if (lead.length < 8)
+            if (lead.length < 8 - 1 / 32)
               wrong.push(
                 `${n.text} (${n.seat})'s leader is ${lead.length} px, under 8`,
               );
