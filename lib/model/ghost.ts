@@ -166,10 +166,14 @@ export function pencilLabel(
     pinned: true,
   };
   const body = plank && plankBody(plank);
-  // Led out by the 2D, aft (`.plan-end`) or below (`.plan-below`, sprint 101's rule): it rides in.
+  // Led out by the 2D, aft (`.plan-end`) or below (`.plan-below`, sprint 101's rule), or below a
+  // window's scale (a switching span, `--dx`: 5.0's below 2.675 px a unit, every pinned laptop
+  // window; .crew/sprint/101/interface.md): it rides in, clear of the dot. Held at its 2D anchor,
+  // 86 on 5.0 covered the dot's centre at 1366 x 625 (Wa).
   const end = span.classList.contains("plan-end");
   const below = span.classList.contains("plan-below");
-  if (!(end || below) || !plank || !body) return label;
+  const switching = Boolean(span.style.getPropertyValue("--dx"));
+  if (!(end || below || switching) || !plank || !body) return label;
   const x = (body[0] + body[1]) / 2;
   const [top, bottom] = bandAt(plank, x) ?? [label.anchor[1], label.anchor[1]];
   return { ...label, end, below, lead: "in", into: [x, (top + bottom) / 2] };
@@ -336,9 +340,25 @@ const INK = 1 + 0.7;
 
 /**
  * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
- * before the number hangs from it: enough leader to read as one past the outline's ink.
+ * before the number hangs from it: Iris's 8 px of leader at least (.crew/sprint/101/
+ * atlas-decisions.md, 6), with the outline's half-stroke and its anti-aliasing (1 px) and the
+ * device pixel a number's snapped offset can move it (1 px at DPR 1) on top.
  */
-const DROP = 6;
+const DROP = 8 + 1 + 1;
+
+/**
+ * Iris's air around the base rule for a number led out below (.crew/sprint/101/atlas-decisions.md,
+ * 6), in CSS px from the rule's middle to the figures' ink: 3 over it, or 4 under it. The ink is
+ * read as the suite reads it, 9 px figures centred in the 13 px box (2 px under its top, 2 over its
+ * foot), and the box stands 0 to 1 px under the leader's foot by its alignment; SNAP is the half
+ * device pixel a snapped offset moves it.
+ */
+const OVER_RULE = 3;
+const UNDER_RULE = 4;
+const SNAP = 0.5;
+
+/** How clear of a station figure or DWL a number led out below keeps, in CSS px (Iris, 6). */
+const FIGURE_CLEAR = 4;
 
 /**
  * Where on `plank` its lower edge is the hull's underside (the keel's outline, not a seam), with a
@@ -429,6 +449,11 @@ const apartFrom = (box: Box, [x, y]: Point) =>
     Math.max(box.l - x, 0, x - box.r),
     Math.max(box.t - y, 0, y - box.b),
   );
+
+/** Whether two boxes stand at least `gap` apart across or down. */
+const apartBy = (box: Box, other: Box, gap: number) =>
+  Math.max(box.l, other.l) - Math.min(box.r, other.r) >= gap ||
+  Math.max(box.t, other.t) - Math.min(box.b, other.b) >= gap;
 
 /** A plank's edges on the near side as polylines in the model's frame: top, bottom and butts. */
 function edgesOf(plank: Plank) {
@@ -582,25 +607,61 @@ export function riders(
   const heights: number[] = [];
   /** How low a number may reach on the canvas at rest (`place`'s `bottom`). */
   let floor = Number.POSITIVE_INFINITY;
+  /** The drawing's top left in the canvas (`place`'s `origin`). */
+  let corner: readonly [number, number] = [0, 0];
 
   /**
-   * Where frame 1 shows each number against its own place, in CSS px, read at frame 1: a switching
-   * span (.crew/sprint/101/interface.md) stands at its led-out place below the hull at frame 1,
-   * and from the first lofting frame its box is back at its own; it rides from where it stood.
+   * What a number led out below keeps clear of on `/`'s drawing, on the canvas in CSS px: the base
+   * rule's middle, and the boxes of the station figures and DWL (`.plan-figure`), which stay
+   * through the loft (.crew/sprint/101/atlas-decisions.md, 6).
+   */
+  const ruled = () => {
+    const view = labels[0]?.span.parentElement;
+    const at = view?.getBoundingClientRect();
+    if (!view || !at) return { base: null, marks: [] };
+    const rule = view.querySelector(".ln-base")?.getBoundingClientRect();
+    const [dx, dy] = [corner[0] - at.left, corner[1] - at.top];
+    return {
+      base:
+        rule?.height || rule?.width ? (rule.top + rule.bottom) / 2 + dy : null,
+      marks: [...view.querySelectorAll(":scope > .plan-figure")]
+        .map((figure) => figure.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .map((r) => ({
+          l: r.left + dx,
+          r: r.right + dx,
+          t: r.top + dy,
+          b: r.bottom + dy,
+        })),
+    };
+  };
+
+  /**
+   * Where frame 1 shows each number against its own place, in CSS px: a span the stylesheet moves
+   * until the loft starts (.crew/sprint/101/interface.md: a switching span's `--dx` and `--dy` to
+   * its led-out place, a phone's sinking `--sink` under 360 px) stands elsewhere at frame 1, and
+   * from the first lofting frame its box is back at its own; it rides from where it stood. Its box
+   * is read at frame 1 (`firsts`) and again at the first lofting frame, once the move has gone.
    */
   let starts: (readonly [number, number] | null)[] = [];
-  const startOf = ({ span, share }: Label) => {
-    if (!span.style.getPropertyValue("--out-left")) return null;
+  let firsts: (readonly [number, number] | null)[] = [];
+  /** A span's box middle in CSS px from its drawing's top left, with no riding offset on it. */
+  const boxMiddle = ({ span }: Label) => {
     span.style.removeProperty("--ghost-x");
     span.style.removeProperty("--ghost-y");
     const view = span.parentElement?.getBoundingClientRect();
     const box = span.getBoundingClientRect();
     if (!view || !box.width) return null;
-    // Its own place is a middle-aligned anchor, the box's middle.
-    const dx = box.left + box.width / 2 - view.left - share[0] * view.width;
-    const dy = box.top + box.height / 2 - view.top - share[1] * view.height;
-    return Math.hypot(dx, dy) > 0.5 ? ([dx, dy] as const) : null;
+    return [
+      box.left + box.width / 2 - view.left,
+      box.top + box.height / 2 - view.top,
+    ] as const;
   };
+  const moved = ({ span }: Label) =>
+    Boolean(
+      span.style.getPropertyValue("--dx") ||
+        span.style.getPropertyValue("--sink"),
+    );
 
   /**
    * A number's box and its digits' ink insets by its count of digits, at the record's bold weight.
@@ -704,11 +765,13 @@ export function riders(
       e,
     )[0] ?? [0, 0];
     const [bx, by] = pointAt(i, loft, x, e).at;
-    // The anchor's offset from the box's middle: a right-aligned number's right edge, or the top of
-    // one the 2D hangs below the hull.
-    const [dx, dy] = labels[i]?.below
-      ? [0, -(heights[i] ?? 0) / 2]
-      : [(widths[i] ?? 0) / 2, 0];
+    // The anchor's offset from the box's middle: a right-aligned number's right edge, the top of
+    // one the 2D hangs below the hull, or a middle-aligned one's middle (a switching span's).
+    const [dx, dy] = labels[i]?.end
+      ? [(widths[i] ?? 0) / 2, 0]
+      : labels[i]?.below
+        ? [0, -(heights[i] ?? 0) / 2]
+        : [0, 0];
     return [ax + (bx + dx - ax) * e, ay + (by + dy - ay) * e];
   };
 
@@ -964,16 +1027,34 @@ export function riders(
         low: Math.max(py, lowestUnder(loft, px, w / 2 + 2, x)),
       };
     });
-    const vias = [DROP, DROP + h + 3].flatMap((drop) =>
+    const { base, marks } = ruled();
+    // The foot's y for a row: between the hull and the base rule, the figures' ink OVER_RULE clear
+    // of it, or else under it, UNDER_RULE clear (Iris, 6). The box stands 0 to 1 px under the foot
+    // and its ink 2 px inside it.
+    const clearOfRule = (y: number) => {
+      if (base === null) return y;
+      const over = base - OVER_RULE - SNAP - (1 + h - 2);
+      const under = base + UNDER_RULE + SNAP - 2;
+      return y <= over || y >= under ? y : under;
+    };
+    // Each station's leader in a row, then a row lower where the stern crowds them, a number's
+    // height and the gap between numbers further: nearest the number's own place first.
+    const vias = [DROP, DROP + h + 3].flatMap((drop, row) =>
       reach.flatMap(({ top, px, low }): Via[] => {
-        const foot: Point = [px, low + drop];
+        const y = clearOfRule(low + drop);
+        // The lower row pushed under the rule onto the upper one's place isn't a place of its own.
+        if (row > 0 && y === clearOfRule(low + DROP)) return [];
+        const foot: Point = [px, y];
         // Inside the band: a number below its foot is clipped.
-        if (foot[1] + h > floor) return [];
+        if (y + 1 + h > floor) return [];
+        // Clear of the station figures and DWL.
+        const box = { l: px - w / 2, r: px + w / 2, t: y, b: y + 1 + h };
+        if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) return [];
         // The number hangs centred under the foot. A span the 2D hangs below anchors on its top,
         // one it leads aft on its right edge, and one it sets on its plank on its middle.
         const at: Point = label.below
           ? foot
-          : [px + (label.end ? w / 2 : 0), foot[1] + h / 2];
+          : [px + (label.end ? w / 2 : 0), y + h / 2];
         return [
           {
             top,
@@ -1256,6 +1337,7 @@ export function riders(
     ) {
       if (!shown) return this.clear();
       floor = bottom;
+      corner = origin;
       targets ??= fixed
         ? labels.map((_, i) => pinAt(i, loft))
         : settle(loft, drawn());
@@ -1266,23 +1348,43 @@ export function riders(
       // the device pixel this can move a box (settle's `round`).
       const step = 1 / devicePixelRatio;
       const snap = (n: number) => Math.round(n / step) * step;
-      if (e === 0) starts = labels.map(startOf);
+      if (e === 0) {
+        firsts = labels.map((label) =>
+          moved(label) ? boxMiddle(label) : null,
+        );
+        starts = [];
+      } else if (firsts.length) {
+        starts = labels.map((label, i) => {
+          const [from, own] = [firsts[i], firsts[i] && boxMiddle(label)];
+          if (!from || !own) return null;
+          const [dx, dy] = [from[0] - own[0], from[1] - own[1]];
+          return Math.hypot(dx, dy) > 0.5 ? ([dx, dy] as const) : null;
+        });
+        firsts = [];
+      }
       labels.forEach((label, i) => {
         const [ax] = label.anchor;
-        const [px, py] =
+        const at = (t: number) =>
           label.lead === "in"
-            ? inAt(i, loft, now[i] ?? label.into[0], e)
-            : pointAt(i, loft, ax + ((now[i] ?? ax) - ax) * e, e).at;
+            ? inAt(i, loft, now[i] ?? label.into[0], t)
+            : pointAt(i, loft, ax + ((now[i] ?? ax) - ax) * t, t).at;
+        const [px, py] = at(e);
         // The span's own place on the canvas, which lies on the drawing's box: frame 1's point.
         const [x0, y0] = [
           origin[0] + label.share[0] * BW * k,
           origin[1] + label.share[1] * BH * k,
         ];
-        // A number frame 1 set elsewhere rides from there (`startOf`) once the loft moves.
+        // A number frame 1 set elsewhere rides from there (`starts`) once the loft moves.
         const [sx, sy] = e > 0 ? (starts[i] ?? [0, 0]) : [0, 0];
+        // On `/` every number rides, and its frame-1 point (the near side's depth under the
+        // camera, the middle of its plank's band where the 2D sets it off the middle) can stand a
+        // pixel off its span's own place: "79" rose 1 px at frame 1 at 1440 (B3.1). That miss is
+        // taken out of the move as it goes, so frame 1 moves no number and the rest frame is the
+        // settled place.
+        const [fx, fy] = own && e < 1 ? at(0) : [x0, y0];
         const [gx, gy] = [
-          snap(px - x0 + sx * (1 - e)),
-          snap(py - y0 + sy * (1 - e)),
+          snap(px - x0 + (sx - (fx - x0)) * (1 - e)),
+          snap(py - y0 + (sy - (fy - y0)) * (1 - e)),
         ];
         const { style } = label.span;
         style.setProperty("--ghost-x", `${gx}px`);

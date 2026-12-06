@@ -1019,6 +1019,22 @@ main:has(> [data-model]) {
   visibility: hidden;
 }
 
+/* On `/` the led-out numbers' leaders lie over the canvas, in its CSS px, as the 2D draws its own
+   (.ln-leader): graphite at 0.75 px, each from its plank straight down to its number
+   (lib/model/mount.ts, .crew/sprint/101/atlas-decisions.md, 4 and 6). They go with the canvas,
+   and with no leader to draw the chunk doesn't render the svg at all. */
+[data-model] > .model-leaders {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.75px;
+}
+
+[data-model]:not([data-state]) > .model-leaders {
+  visibility: hidden;
+}
+
 /* The plank numbers paint above the canvas, so frame 1 changes none of them (build note 6). */
 [data-plan]:has(+ [data-model]) .plan-plank {
   z-index: 1;
@@ -1151,11 +1167,13 @@ main:has(> [data-model]) {
    (notes-iris.md, call 8; Iris's early look). Opacity isn't motion. The numbers' visibility waits
    out the fade, so it can be seen. On screen without forced colours, as the hollow rule above. */
 @media screen and (prefers-reduced-motion: reduce) and (forced-colors: none) {
-  [data-model] canvas {
+  [data-model] canvas,
+  [data-model] > .model-leaders {
     transition: opacity 240ms linear;
   }
 
-  [data-model]:not([data-state]) canvas {
+  [data-model]:not([data-state]) canvas,
+  [data-model]:not([data-state]) > .model-leaders {
     opacity: 0;
   }
 

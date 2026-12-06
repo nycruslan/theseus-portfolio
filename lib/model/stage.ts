@@ -37,13 +37,13 @@ import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
   DARK_LIGHT,
-  LEADER_PX,
   MARK_PX,
   OUTLINE_PX,
   SEAM_PX,
   SHADOW_DARK,
   SHADOW_FADE,
   SHADOW_LIGHT,
+  SHADOW_UNDER,
   THESEUS_DARK_GAIN,
   THESEUS_DARK_LIT,
 } from "./calls";
@@ -250,15 +250,6 @@ export function createStage(
   marks.line.visible = false;
   marks.line.renderOrder = 1;
   model.add(marks.line);
-  // The sheet's leaders (.crew/sprint/100/first-contract.md, E1): each led-out number's, in
-  // graphite at the 2D's weight, one batch, drawn only while a number is led out. A leader runs
-  // from outside the hull onto its plank's near side, so it never hides behind the card: it skips
-  // the depth test, as the 2D's paints over the planks it enters.
-  const leaders = lines(new Float32Array(6), false);
-  leaders.line.visible = false;
-  leaders.line.renderOrder = 1;
-  leaders.material.depthTest = false;
-  model.add(leaders.line);
   const tint = new Color();
 
   // The sprint in progress: its plank's slot,
@@ -368,6 +359,32 @@ export function createStage(
         );
     };
   }
+  // On `/`'s phone drawing the shadow ends SHADOW_UNDER px under the settled hull, fading out over
+  // that run (`floor`): x, its end in buffer rows from the top, y, the run, z, the buffer's rows.
+  // None (x far below) elsewhere.
+  const below = { value: new Vector3(1e6, 1, 1) };
+  if (numbered) {
+    shadowMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uBelow = below;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform vec3 uBelow;\nvoid main() {")
+        .replace(
+          "#include <alphamap_fragment>",
+          `#include <alphamap_fragment>
+          float down = uBelow.z - gl_FragCoord.y;
+          diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
+        );
+    };
+  }
+  /** Buffer rows per CSS px, and the shadow's end in CSS px from the canvas's top, if any. */
+  let rows = 1;
+  let end: number | null = null;
+  const lay = () =>
+    below.value.set(
+      end === null ? 1e6 : end * rows,
+      SHADOW_UNDER * rows,
+      below.value.z,
+    );
 
   // One camera for every frame, at the world's origin so the view is the identity. Its projection
   // is set per frame: orthographic at 1/D = 0, a dolly-zoom whose frustum at z = 0 is the canvas
@@ -386,12 +403,14 @@ export function createStage(
       // viewport is in buffer pixels here, so the weights are too: the drawing's CSS px × ratio.
       const ratio = buffer[0] / width;
       frame.value.set(buffer[0], buffer[1], SHADOW_FADE * ratio);
+      rows = buffer[1] / height;
+      below.value.z = buffer[1];
+      lay();
       tip.run.material.linewidth = PENCIL.tip.width * ratio;
       tip.dot.material.linewidth = PENCIL.tip.dot * ratio;
       seams.material.linewidth = SEAM_PX * ratio;
       outline.material.linewidth = OUTLINE_PX * ratio;
       marks.material.linewidth = (tally ? MARKS.width : MARK_PX) * ratio;
-      leaders.material.linewidth = LEADER_PX * ratio;
     },
 
     /**
@@ -410,6 +429,15 @@ export function createStage(
         part.line.geometry = lineGeometry(positions, quads);
         old.dispose();
       }
+    },
+
+    /**
+     * Where the shadow ends on `/`'s phone drawing, in CSS px from the canvas's top (it fades out
+     * over the SHADOW_UNDER px above); null, nowhere.
+     */
+    end(at: number | null) {
+      end = at;
+      lay();
     },
 
     /** Lays the baked shadow on the sheet. */
@@ -443,7 +471,6 @@ export function createStage(
       seams.material.color.set(palette.ink);
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
-      leaders.material.color.set(palette.muted);
       // The sheet's numbers set its lamp in the dark scheme (`numbered`); /crew keeps × DARK_GAIN.
       const lamp = palette.dark && numbered;
       lit = lamp ? THESEUS_DARK_LIT : 1;
@@ -519,19 +546,10 @@ export function createStage(
       old.dispose();
     },
 
-    /** The sheet's leaders, as segment pairs in the model's frame; none hides them. */
-    lead(positions: Float32Array) {
-      leaders.line.visible = positions.length > 0;
-      if (!positions.length) return;
-      const old = leaders.line.geometry;
-      leaders.line.geometry = lineGeometry(positions, false);
-      old.dispose();
-    },
-
     dispose() {
       mesh.geometry.dispose();
       card.material.dispose();
-      for (const part of [seams, outline, marks, leaders, tip.run, tip.dot]) {
+      for (const part of [seams, outline, marks, tip.run, tip.dot]) {
         part.line.geometry.dispose();
         part.material.dispose();
       }

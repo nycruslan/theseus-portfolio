@@ -49,11 +49,13 @@ export const G_NARROW = 0.25;
 /**
  * The phone's settled pose: spike S5's turn (yaw −36°, pitch 16°), and an offset in the narrow
  * drawing's own units, 1 CSS px at 390 (Iris's call, notes-iris.md, 2). dx 0: the registered hull
- * is already left of centre, and the stern stays on station 0. dy 26: the deck settles 15 px below
- * the sheer, so the hollow profile's top plank shows above it, and the shadow lands on the
- * half-breadth plan's crown.
+ * is already left of centre, and the stern stays on station 0. dy 4 since sprint 101 (26 before):
+ * the band ends 27 px under a hull settled at 26 and clipped its shadow, and a number led out under
+ * the stern had no room. Raised 21 px at 390, the hull rests 8 px under the band's top and its
+ * number hangs under the base rule inside the band (Atlas's call, .crew/sprint/101/: the rest
+ * frame fits the band on every server).
  */
-export const SETTLE_NARROW = { dx: 0, dy: 26, yaw: -36, pitch: 16 };
+export const SETTLE_NARROW = { dx: 0, dy: 4, yaw: -36, pitch: 16 };
 
 /**
  * How far the settled model stands further off the sheet than the registered one, in hull units
@@ -248,12 +250,19 @@ export const SHADOW_BLUR = 2;
  * px: about two of its lobe edges (.crew/sprint/36/), so the box never rules a line across it.
  */
 export const SHADOW_FADE = 40;
+/**
+ * On `/`'s phone drawing, how far under the settled hull's lowest point its shadow ends, in CSS
+ * px, fading out over that run: the band clips the layer at its foot, 27 px under the hull at
+ * 390, while the shadow cast down the sheet runs on 52 px. Cut there, it ruled a line across
+ * itself, and lower where a deep number grows the band (B4.21; Atlas's call, .crew/sprint/101/:
+ * the rest frame fits the band on every server). Tied to the hull, not the band, so every server
+ * draws the same shadow.
+ */
+export const SHADOW_UNDER = 24;
 
 /** Line weights in CSS px, the drawing's own: the seams and the outline (call 5; SVG untouched). */
 export const SEAM_PX = 0.9;
 export const OUTLINE_PX = 1.6;
-/** A led-out number's leader on the sheet's hull: the 2D's `.ln-leader`, graphite at 0.75 px. */
-export const LEADER_PX = 0.75;
 /**
  * Iris's switch (.crew/sprint/100/direction-iris.md, "Craft fixes"; .crew/sprint/101/): how much
  * the 2D hull's own lines (its outline and its planks' edges) fade as the loft settles on `/`, so
