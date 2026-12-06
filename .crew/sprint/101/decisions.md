@@ -171,3 +171,11 @@ Lens's fourth review on 5aad60b: `ship`. Two nits ride with Eb, which retunes th
   not at 320 × 460. Eb can take a pixel back under 331 px wide and retake the sweep.
 - Comments in app/globals.css (:661) and lib/model/ghost.ts (:762, :1126, :1189) still describe
   the "left of its stern end" lead that M2 and decision 14 removed.
+
+## 17. The close-out's own retro, read by the suite (Probe)
+
+The close-out's retro made 0.2 the newest seat and sprint 101 a closed record with no merge.json yet.
+Two checks failed on it, both in the check, not the product: B2.3's fourth-week site invented a
+sprint 101 (now the next sprint past every retro, copied from the newest merged record), and B1.4's
+floor read exempted only vertical leaders, so it flagged 0.2's dotted leader, which runs under the
+figures by decision 14 (now exempt only where the seat shows a dot).
