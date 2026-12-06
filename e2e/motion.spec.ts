@@ -964,7 +964,7 @@ function leaderUp(
   for (let y = Math.floor(box.top) - 1, k = 0; y >= 0 && k < 300; y--, k++) {
     const xs = [cx - 1, cx, cx + 1].filter((x) => x >= 0 && x < shot.width);
     if (xs.some((x) => (alpha[y * shot.width + x] ?? 0) >= 0.5))
-      return started === null ? null : { length: started - y, hull: y };
+      return { length: started === null ? 0 : started - y, hull: y };
     const ground = lum(Math.max(0, cx - 8), y);
     const ink = xs.some((x) => Math.abs(lum(x, y) - ground) > 24);
     if (ink) {

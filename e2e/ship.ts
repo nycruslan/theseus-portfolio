@@ -507,7 +507,7 @@ export type Number_ = {
   seat: string | null;
   box: { left: number; top: number; right: number; bottom: number };
   shown: boolean;
-  /** The box grown by 3 px (2.9 by geometry, Atlas's decision 5) lies inside its plank's visible part (its box, cut by the hull). */
+  /** Its digits' ink, grown by 2.5 px as painted (Atlas's decision 5), lies inside its plank's visible part (its box, cut by the hull). */
   fits: boolean;
   /** Its centre is inside the hull's outline. */
   onHull: boolean;
@@ -666,19 +666,27 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
       const cy = (box.top + box.bottom) / 2;
       // The number's box is its digits' ink: the span's width by the figures' height (9 px at
       // 13 px in the headless shell, Atlas's interface), centred on the span. Every px along it
-      // grown by AIR lies inside the plank's box and the hull: Iris's 3 px less 0.1, since Chromium
-      // snaps each baseline to a whole pixel and a 15 px lift leaves exactly 3.0 (Atlas's decision
-      // 5: 2.5 px read by pixels, or 2.9 by geometry, as here).
-      const AIR = 2.9;
-      const half =
-        (9 / 13) * Number.parseFloat(getComputedStyle(span).fontSize) * 0.5;
+      // grown by AIR lies inside the plank's box and the hull. The figures stand on the baseline
+      // as painted (a zero-size inline-block's top), which Chromium snaps to a whole pixel, so the
+      // air is read as painted: Atlas's decision 5, 2.5 px read by pixels (2.9 by geometry).
+      const AIR = 2.5;
+      const figure =
+        (9 / 13) * Number.parseFloat(getComputedStyle(span).fontSize);
+      const probe = document.createElement("i");
+      probe.style.cssText =
+        "display:inline-block;width:0;height:0;vertical-align:baseline";
+      span.append(probe);
+      const baseline = probe.getBoundingClientRect().top;
+      probe.remove();
+      const half = figure / 2;
+      const inkMid = baseline - half;
       let fits = Boolean(plank);
       if (plank) {
         const g = {
           left: box.left - AIR,
-          top: cy - half - AIR,
+          top: inkMid - half - AIR,
           right: box.right + AIR,
-          bottom: cy + half + AIR,
+          bottom: inkMid + half + AIR,
         };
         for (let x = g.left; x <= g.right && fits; x += 1)
           for (const y of [g.top, g.bottom])
@@ -755,7 +763,7 @@ export function letteringRead(page: Page, seats: Record<string, number>) {
       // The base rule against a number under the hull (decision 6).
       let rule: string | null = null;
       if (below && baseY !== null) {
-        const ink = { top: cy - half, bottom: cy + half };
+        const ink = { top: inkMid - half, bottom: inkMid + half };
         let hullFoot = Number.NEGATIVE_INFINITY;
         for (let x = box.left; x <= box.right; x += 1)
           for (let y = ink.top - 1; y > ink.top - 400; y -= 1)
@@ -828,7 +836,7 @@ export function letteringBreaks(read: Lettering) {
       );
     if (n.onHull) {
       out.push(
-        `${n.text} (${n.seat}) is on the hull but its box doesn't fit its plank with 3 px of air`,
+        `${n.text} (${n.seat}) is on the hull but its figures' ink doesn't fit its plank with 2.5 px of air as painted`,
       );
       continue;
     }
