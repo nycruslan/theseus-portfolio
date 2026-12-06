@@ -1,5 +1,5 @@
 import { gzipSync } from "node:zlib";
-import { expect, type Page } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
 import { PENCIL } from "../lib/hull-layouts";
 import {
@@ -26,7 +26,7 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
-import { pencilSeat } from "./live-layer";
+import { type Layer, layerFor, pencilSeat } from "./live-layer";
 import {
   drawingAt,
   FIRST,
@@ -39,33 +39,23 @@ import {
 } from "./model";
 import { decodePng, deltaE, type Image, pixel } from "./pixels";
 import { PLAN } from "./plan";
-import { MERGED, REPO } from "./retros";
+import { MERGED, ORDER } from "./retros";
 import {
-  boxGap,
-  CREST_PITCH,
-  crestRead,
-  firstTime,
-  type Last,
-  mondayOf,
-  mondaysIn,
-  newestTime,
-  PHONE_FLOOR,
-  PITCH,
-  parseTime,
-  pitchBreaks,
-  pointGap,
-  recordsWithout,
-  retrosWithout,
-  type Stroke,
-  strokeCentre,
-  strokesOf,
-  WAKE,
-  WAKE_BYTES,
-  WAKE_GZIP,
-  WIDE_WINDOWS,
-  wakeGeometry,
-  wakeHooks,
-} from "./wake";
+  addedMarkup,
+  CAPTION_FROM,
+  CAPTION_TITLE,
+  CREW_LINE,
+  CREW_LINE_WORDS,
+  crewLineRead,
+  EVERY_NUMBER_FROM,
+  KEEL_WORDS,
+  KEY_HEAD,
+  letteringBreaks,
+  letteringRead,
+  SHIP_KEY,
+  shipKeyRead,
+  shipOf,
+} from "./ship";
 import { openModel, refuseWebGl } from "./webgl";
 import {
   at,
@@ -112,115 +102,6 @@ const UNCHANGED = [
   [320, 568],
 ] as const;
 const REPORTED_ONLY = new Set<string>();
-/**
- * U13 with Atlas's amendment E (.crew/sprint/93/oracle.md): the phone wake draws only where
- * 360 <= W < 768, H < calc(220px + 29rem) and W >= calc(140px + 13.69rem), at the default 16 px
- * rem. So at 390 x 664 (the stop rule's window, which must draw), 393 x 659, 375 x 548 and 360 x
- * 560, and nothing at 320 x 568, 390 x 844, 412 x 780 or 430 x 746.
- */
-const phoneWakeAt = (w: number, h: number) =>
-  w >= 360 && w < 768 && h < 220 + 29 * 16 && w >= 140 + 13.69 * 16;
-/**
- * U13: the phone's one caption, by its lines. Since Jb (K4, .crew/sprint/97/contract.md, call 3) it
- * names whose merges the wake draws, in Atlas's words: the contract's ran into the strip's drawing
- * at 360 x 560 (Forge's measure), so the first line is short.
- */
-const PHONE_CAPTION = ["His AI crew:", "a stroke a merge."];
-
-/**
- * U13's reads of the strip and its row: the shown narrow drawing's right edge (its planks' and
- * lettering's boxes), its stations' top (the construction lines' box), the controls row's bottom
- * and its shown targets' boxes, Read as page's text box and the Profile caption's, when shown.
- */
-function stripRead(page: Page) {
-  return page.evaluate(() => {
-    const shown = (el: Element) => el.getClientRects().length > 0;
-    const rect = (r: DOMRect) => ({
-      left: r.left,
-      top: r.top,
-      right: r.right,
-      bottom: r.bottom,
-    });
-    const view = [
-      ...document.querySelectorAll("main > [data-plan] .plan-view"),
-    ].find(shown);
-    const parts = [
-      ...(view?.querySelectorAll("[data-plank]") ?? []),
-      ...(view?.querySelectorAll(":scope > span") ?? []),
-    ].filter(shown);
-    const row = document.querySelector("main > .foot");
-    const read = row?.querySelector('a[href="/read"]');
-    const text = (el: Element | null | undefined) => {
-      if (!el) return null;
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return rect(range.getBoundingClientRect());
-    };
-    const profile = [...(view?.querySelectorAll(":scope > span") ?? [])].find(
-      (s) => shown(s) && (s.textContent ?? "").trim() === "Profile",
-    );
-    return {
-      cw: document.documentElement.clientWidth,
-      right: Math.max(...parts.map((p) => p.getBoundingClientRect().right)),
-      stations:
-        view?.querySelector(".ln-construction")?.getBoundingClientRect().top ??
-        Number.NaN,
-      row: row?.getBoundingClientRect().bottom ?? Number.NaN,
-      controls: [...(row?.querySelectorAll("a, button") ?? [])]
-        .filter(shown)
-        .map((el) => rect(el.getBoundingClientRect())),
-      read: text(read),
-      profile: text(profile),
-    };
-  });
-}
-
-/**
- * K4's clearance read: the shown phone caption's first line (its text ranges on the top line) and
- * its right edge, against the left edge of the shown narrow drawing's painted parts: its planks,
- * lettering and every svg shape in it (fill geometry, so a 1 px stroke's half is the slack).
- */
-function captionClear(page: Page) {
-  return page.evaluate(() => {
-    const shown = (el: Element) => el.getClientRects().length > 0;
-    const caption = [
-      ...document.querySelectorAll(".wake-phone [data-wake-caption]"),
-    ].find(shown);
-    const words: { top: number; right: number; text: string }[] = [];
-    if (caption) {
-      const walker = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const text = node.textContent ?? "";
-        for (const m of text.matchAll(/\S+/g)) {
-          const range = document.createRange();
-          range.setStart(node, m.index ?? 0);
-          range.setEnd(node, (m.index ?? 0) + m[0].length);
-          const r = range.getBoundingClientRect();
-          if (r.width > 0)
-            words.push({ top: r.top, right: r.right, text: m[0] });
-        }
-      }
-    }
-    const top = Math.min(...words.map((w) => w.top));
-    const first = words.filter((w) => Math.abs(w.top - top) < 4);
-    const view = [
-      ...document.querySelectorAll("main > [data-plan] .plan-view"),
-    ].find(shown);
-    const parts = [
-      ...(view?.querySelectorAll(
-        "[data-plank], :scope > span, path, line, polyline, polygon, rect, circle",
-      ) ?? []),
-    ]
-      .filter(shown)
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width > 0 || r.height > 0);
-    return {
-      line: first.map((w) => w.text).join(" "),
-      lineRight: Math.max(...first.map((w) => w.right)),
-      drawingLeft: Math.min(...parts.map((r) => r.left)),
-    };
-  });
-}
 
 /** W9's one window where the strip is read scrolled into view (sprint 92, U3). */
 const STRIP_SCROLLED = "320 x 568";
@@ -793,14 +674,13 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). U13, the wake's phone version: it draws only where 360 <= W < 768, H < 220 px + 29rem and W >= 140 px + 13.69rem (Atlas's amendment E), so at 390 x 664, 393 x 659, 375 x 548 and 360 x 560 and not at 320 x 568, 390 x 844, 412 x 780 or 430 x 746 (no shown [data-wake-r] or wake lettering there); where it draws, the shown drawing is the 96 floor with no dates or counts, one caption reading His AI crew: / a stroke a merge. in two lines, its first line ending before the strip's drawing (K4, since sprint 97), 4 px clear of every mark and of the controls row's targets, strokes 2 px apart and from each crest, crests 16 px apart, the strip's right edge on the 16 px text edge (2 px in at most), its stations 6 px (± 1) under the controls row, and no Profile caption", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of N laid, the newest K are aboard. (13 px, --muted; N the foot's count and K the merged planks aboard, by the oracle), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
   test.setTimeout(240_000);
   await page.context().addInitScript(refuseWebGl);
   const heights: string[] = [];
-  const wakes: string[] = [];
   for (const [width, height] of PHONES) {
     await openHome(page, width, height);
     const where = `at ${at(width, height)}, WebGL refused`;
@@ -831,104 +711,11 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
     heights.push(
       `${at(width, height)}: ${shown} ${read.height.toFixed(1)} (${PLAN} ${read.hostHeight.toFixed(1)})`,
     );
-
-    // U13: the phone version, read at scroll 0 (or with the strip in view at 320 x 568).
-    const k = at(width, height);
-    const g = await wakeGeometry(page);
-    const strip = await stripRead(page);
-    const drawn = g.drawing !== null;
-    wakes.push(`${k}: ${drawn ? `[data-wake-r="${g.drawing?.r}"]` : "none"}`);
-    const draws = phoneWakeAt(width, height);
-    expect.soft(drawn, `a shown [data-wake-r] ${where}`).toBe(draws);
-    if (!draws)
-      expect
-        .soft(
-          g.letters.map((l) => l.text),
-          `the wake's shown lettering ${where}`,
-        )
-        .toEqual([]);
-    if (!drawn || !g.apex) continue;
-    const apex = g.apex;
-    expect
-      .soft(g.drawing?.r, `the shown drawing's floor ${where}`)
-      .toBe(String(PHONE_FLOOR));
-    expect
-      .soft(
-        g.letters.flatMap((l) => l.lines),
-        `the wake's lettering ${where}: the one caption, in two lines`,
-      )
-      .toEqual(PHONE_CAPTION);
-    // K4's clearance (Atlas, sprint 97): the contract's words ran 18 px into the strip's drawing at
-    // 360 x 560, so the caption's first line must end before the drawing's leftmost painted part.
-    const clear = await captionClear(page);
-    expect
-      .soft(
-        clear.lineRight < clear.drawingLeft,
-        `the caption's first line ("${clear.line}", right ${clear.lineRight.toFixed(1)}) ends before the strip's drawing (left ${clear.drawingLeft.toFixed(1)}) ${where}`,
-      )
-      .toBe(true);
-    const points = g.marks.flatMap((m) => m.points);
-    expect
-      .soft(points.length, `the wake's mark points ${where}`)
-      .toBeGreaterThan(0);
-    expect
-      .soft(
-        g.letters.flatMap((l) => {
-          const mark = Math.min(...points.map((p) => pointGap(p, l.box)));
-          const control = Math.min(
-            ...strip.controls.map((c) => boxGap(c, l.box)),
-          );
-          return mark < 4 || control < 4
-            ? [
-                `"${l.text}": ${mark.toFixed(1)} px from a mark, ${control.toFixed(1)} from a control`,
-              ]
-            : [];
-        }),
-        `the caption within 4 px of a mark or the controls ${where}`,
-      )
-      .toEqual([]);
-    const strokes = g.marks
-      .filter((m) => m.kind === "stroke")
-      .map((m) => strokeCentre(apex, m).r)
-      .sort((a, b) => a - b);
-    const crests = g.marks
-      .filter((m) => m.kind === "crest")
-      .map((m) => crestRead(apex, m).r)
-      .sort((a, b) => a - b);
-    expect
-      .soft(
-        pitchBreaks(strokes, crests, PITCH.phone, CREST_PITCH.phone),
-        `the phone's pitch (${PITCH.phone} px between strokes and from crests, ${CREST_PITCH.phone} between crests) ${where}`,
-      )
-      .toEqual([]);
-    expect
-      .soft(
-        strip.right - (strip.cw - 16),
-        `the strip's right edge (${strip.right.toFixed(1)}) on the text edge (${strip.cw - 16}) ${where}`,
-      )
-      .toBeGreaterThanOrEqual(-2);
-    expect
-      .soft(
-        strip.right - (strip.cw - 16),
-        `the strip's right edge (${strip.right.toFixed(1)}) on the text edge (${strip.cw - 16}) ${where}`,
-      )
-      .toBeLessThanOrEqual(0.5);
-    expect
-      .soft(
-        Math.abs(strip.stations - strip.row - 6),
-        `the stations' top (${strip.stations.toFixed(1)}) 6 px under the controls row (${strip.row.toFixed(1)}) ${where}`,
-      )
-      .toBeLessThanOrEqual(1);
-    // Amendment E: where the wake draws, the Profile caption goes.
-    expect
-      .soft(
-        strip.profile,
-        `the Profile caption shown where the wake draws ${where}`,
-      )
-      .toBeNull();
   }
   note(test.info(), "drawing height", heights.join("; "));
-  note(test.info(), "wake", wakes.join("; "));
+
+  // E2: the caption from 1024, the crew line below it, and /read's line.
+  await saysWhatItIs(page, browser);
 
   for (const dpr of [1, 3]) {
     const where = `390 x 664 at DPR ${dpr}`;
@@ -971,16 +758,218 @@ test("W9 the narrow drawing is whole: at every window below 768 the contract nam
   }
 });
 
+/**
+ * /crew's td.crew-line on main (dd70259, the default server): padding, font size, line height and
+ * colour, as computed, by width.
+ */
+const CREW_TABLE_LINE: Record<number, string> = {
+  1440: "11px 0px / 16.9997px / 22.9496px / rgb(17, 28, 34)",
+  390: "11px 0px / 16.0001px / 21.6001px / rgb(17, 28, 34)",
+};
+
+/** E2's windows from 1024, where the caption shows. */
+const CAPTION_WINDOWS = [
+  [1440, 900],
+  [1366, 625],
+  [1024, 768],
+] as const;
+
+/** E2 on /: the caption and keel from 1024, the crew line at every pinned window; then /read's line. */
+async function saysWhatItIs(page: Page, browser: Browser) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const ship = shipOf();
+  const words = {
+    title: ship.caption[0],
+    body: ship.caption[1],
+    head: KEY_HEAD,
+    keel: KEEL_WORDS,
+  };
+  for (const [width, height] of CAPTION_WINDOWS) {
+    const where = `at ${at(width, height)}, WebGL refused`;
+    await openHome(page, width, height);
+    const key = await shipKeyRead(page, words);
+    expect.soft(key.count, `${SHIP_KEY} elements ${where}`).toBe(1);
+    expect.soft(key.inPlan, `${SHIP_KEY} inside ${PLAN} ${where}`).toBe(false);
+    expect.soft(key.shown, `${SHIP_KEY} shown ${where}`).toBe(true);
+    expect
+      .soft(
+        key.box !== null &&
+          key.box.top >= 0 &&
+          key.box.left >= 0 &&
+          key.box.bottom <= height &&
+          key.box.right <= width,
+        `${SHIP_KEY} wholly in the first window ${where}: ${JSON.stringify(key.box)}`,
+      )
+      .toBe(true);
+    const parts = { title: key.title, body: key.body, keel: key.keel };
+    for (const [name, part] of Object.entries(parts)) {
+      expect.soft(part, `the caption's ${name} ${where}`).not.toBeNull();
+      if (!part) continue;
+      expect.soft(part.fontSize, `the ${name}'s size ${where}`).toBe(13);
+      expect.soft(part.shown, `the ${name} shown ${where}`).toBe(true);
+    }
+    const left = Math.min(
+      ...Object.values(parts).flatMap((part) => (part ? [part.box.left] : [])),
+    );
+    expect
+      .soft(
+        Math.abs(left - 41),
+        `the caption's column at x 41 ${where}: ${left}`,
+      )
+      .toBeLessThanOrEqual(1);
+    expect.soft(key.title?.fontWeight, `the title's weight ${where}`).toBe(600);
+    expect
+      .soft(key.title?.color, `the title in ink ${where}`)
+      .toBe(key.tokens.ink);
+    expect
+      .soft(key.body?.color, `the body in --muted ${where}`)
+      .toBe(key.tokens.muted);
+    expect
+      .soft(key.order.bodyAfterTitle, `the body after the title ${where}`)
+      .toBe(true);
+    expect.soft(key.keel?.fontWeight, `the keel's weight ${where}`).toBe(600);
+    expect
+      .soft(key.keel?.link, `the keel's words in a link ${where}`)
+      .toBe(false);
+  }
+
+  const lines: string[] = [];
+  for (const [width, height] of PINNED) {
+    const where = `at ${at(width, height)}, WebGL refused`;
+    await openHome(page, width, height);
+    const line = await crewLineRead(page, "main > header");
+    lines.push(
+      `${at(width, height)}: ${line.shown ? `${line.box?.top.toFixed(1)} to ${line.box?.bottom.toFixed(1)}, notes ${line.notesBottom?.toFixed(1) ?? "none"}` : "hidden"}`,
+    );
+    expect.soft(line.count, `${CREW_LINE} elements on / ${where}`).toBe(1);
+    expect.soft(line.inScope, `${CREW_LINE} in main > header ${where}`).toBe(1);
+    expect
+      .soft(line.text, `${CREW_LINE}'s words ${where}`)
+      .toBe(CREW_LINE_WORDS);
+    if (width >= CAPTION_FROM) {
+      expect.soft(line.shown, `${CREW_LINE} hidden ${where}`).toBe(false);
+      continue;
+    }
+    const strip = await shipKeyRead(page, {
+      title: CAPTION_TITLE,
+      body: "",
+      head: "",
+      keel: "",
+    });
+    const onStrip =
+      strip.shown &&
+      strip.box !== null &&
+      strip.plan !== null &&
+      strip.box.left < strip.plan.right &&
+      strip.box.right > strip.plan.left &&
+      strip.box.top < strip.plan.bottom &&
+      strip.box.bottom > strip.plan.top;
+    expect
+      .soft(
+        onStrip,
+        `${SHIP_KEY} on the strip below 1024 (the strip carries no caption) ${where}: ${JSON.stringify(strip.box)}`,
+      )
+      .toBe(false);
+    expect.soft(line.shown, `${CREW_LINE} shown ${where}`).toBe(true);
+    expect
+      .soft(line.afterNotes, `${CREW_LINE} after [data-notes] ${where}`)
+      .toBe(true);
+    expect
+      .soft(
+        line.beforeContact,
+        `${CREW_LINE} before the contact links ${where}`,
+      )
+      .toBe(true);
+    expect.soft(line.fontSize, `${CREW_LINE}'s size ${where}`).toBe(13);
+    expect.soft(line.lineHeight, `${CREW_LINE}'s line ${where}`).toBe(18);
+    expect
+      .soft(line.color, `${CREW_LINE} in --muted ${where}`)
+      .toBe(line.muted);
+    expect.soft(line.lines, `${CREW_LINE}'s lines ${where}`).toBe(1);
+    if (line.notesBottom !== null && line.box)
+      expect
+        .soft(
+          Math.abs(line.box.top - line.notesBottom - 6),
+          `${CREW_LINE} 6 px under the notes ${where} (top ${line.box.top}, notes ${line.notesBottom})`,
+        )
+        .toBeLessThanOrEqual(0.5);
+    expect
+      .soft(
+        line.box !== null &&
+          line.box.top >= 0 &&
+          line.box.bottom <= height &&
+          line.box.right <= width,
+        `${CREW_LINE} wholly in the first window ${where}: ${JSON.stringify(line.box)}`,
+      )
+      .toBe(true);
+  }
+  note(test.info(), "crew line", lines.join("; "));
+
+  // /crew's td.crew-line keeps main's style: Ea's first crew line took its class and leaked into it.
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/crew");
+    const cells = await page.evaluate(() =>
+      [...document.querySelectorAll("td.crew-line")].map((el) => {
+        const cs = getComputedStyle(el);
+        return [cs.padding, cs.fontSize, cs.lineHeight, cs.color].join(" / ");
+      }),
+    );
+    const was = CREW_TABLE_LINE[width];
+    expect
+      .soft(cells.length, `/crew's td.crew-line cells at ${at(width, height)}`)
+      .toBeGreaterThan(0);
+    expect
+      .soft(
+        cells.filter((c) => c !== was),
+        `/crew's td.crew-line unlike main's (${was}) at ${at(width, height)}`,
+      )
+      .toEqual([]);
+  }
+
+  // /read: the same line after its notes, with scripts on and off, and in print.
+  for (const scripts of [true, false]) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      javaScriptEnabled: scripts,
+    });
+    const reader = await context.newPage();
+    try {
+      await reader.goto("/read");
+      for (const media of ["screen", "print"] as const) {
+        await reader.emulateMedia({ media });
+        const where = `on /read at 390 x 844, scripts ${scripts ? "on" : "off"}, ${media}`;
+        const line = await crewLineRead(reader, "main header");
+        expect
+          .soft(line.inScope, `${CREW_LINE} in /read's header ${where}`)
+          .toBe(1);
+        expect
+          .soft(line.text, `${CREW_LINE}'s words ${where}`)
+          .toBe(CREW_LINE_WORDS);
+        expect.soft(line.shown, `${CREW_LINE} shown ${where}`).toBe(true);
+        expect
+          .soft(line.afterNotes, `${CREW_LINE} after [data-notes] ${where}`)
+          .toBe(true);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. U9, the wake drawn true: on the default server (down), the live, open and resting fixtures, sprint 999 and the fill's three sites, one [data-wake], aria-hidden, no figure, outside [data-plan], after .foot and before the revisions, [data-model] still after [data-plan]; data-from the first merge, data-to the stern by the data rules; in every [data-wake-r] the strokes drawn plus data-earlier equal the Log's count and the foot's N, the drawn strokes are the newest on record, each data-at its record's (a fixture's last never moves one), the fill's last.mergedAt where a record is missing and last names it, data-untimed otherwise, the crests every Monday from the oldest drawn to the stern's with data-merged its week's records; at every pinned window from 1024 the shown drawing's strokes keep merge order and sit inside their week's crests", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
   page,
   browser,
   crew,
 }) => {
   test.setTimeout(420_000);
-  // U9's sites start first, together, so their waits overlap the phone reads.
-  const sites = process.env.PLAYWRIGHT_BASE_URL ? null : wakeSites(crew);
+  // E1's sites start first, together, so their waits overlap the phone reads.
+  const sites = process.env.PLAYWRIGHT_BASE_URL ? null : shipSites(crew);
   await page.context().addInitScript(refuseWebGl);
   for (const [width, height] of PHONES) {
     const where = `at ${at(width, height)}`;
@@ -1145,19 +1134,19 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
   }
   await tabs.close();
 
-  // U9: the wake drawn true, in every state.
-  const states: WakeState[] = [
+  // E1: every plank a sprint, in every state (the 2D).
+  const states: ShipState[] = [
     {
       base: "",
       where: "the default server (down)",
-      strokes: strokesOf(),
-      told: false,
+      layer: layerFor(null, null),
+      live: false,
     },
   ];
   if (sites) {
     for (const reached of await Promise.all(sites)) {
       test.info().annotations.push({
-        type: "wake-site",
+        type: "ship-site",
         description: `${reached.where}: / ${reached.seen} after ${reached.ms} ms`,
       });
       expect
@@ -1168,12 +1157,174 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
   } else {
     note(
       test.info(),
-      "U9",
-      "PLAYWRIGHT_BASE_URL is set: the fixture and fill states need this checkout's build (B4.22's harness); the default server's pass ran",
+      "E1",
+      "PLAYWRIGHT_BASE_URL is set: the fixture states need this checkout's build (B4.22's harness); the default server's pass ran",
     );
   }
-  for (const state of states) await wakeTrue(page, state);
+  for (const state of states) await everyPlank(page, state);
+  // Iris's lettering rule, on the default server at the canvas's windows.
+  const seats = seatNumbers(layerFor(null, null));
+  for (const [width, height] of LETTERING_WINDOWS) {
+    await openHome(page, width, height);
+    const read = await letteringRead(page, seats);
+    note(
+      test.info(),
+      "E1 lettering",
+      `${at(width, height)} ${read.view}: ${read.numbers
+        .map(
+          (n) =>
+            `${n.text}@${n.seat} ${n.fits ? "in" : n.below ? "below" : n.astern ? "astern" : "out"}${n.leader ? "+leader" : ""}`,
+        )
+        .join(", ")}`,
+    );
+    expect
+      .soft(read.numbers.length, `plank numbers shown at ${at(width, height)}`)
+      .toBeGreaterThan(0);
+    expect
+      .soft(
+        letteringBreaks(read),
+        `Iris's lettering rule at ${at(width, height)}, WebGL refused`,
+      )
+      .toEqual([]);
+  }
 });
+
+/** E1's lettering windows: the canvas's five. */
+const LETTERING_WINDOWS = [
+  [1440, 900],
+  [1366, 625],
+  [1024, 768],
+  [390, 664],
+  [320, 568],
+] as const;
+
+/** A layer's seats as numbers: seat to sprint, the original seats left out. */
+const seatNumbers = (layer: Layer) =>
+  Object.fromEntries(
+    Object.entries(layer.seats).flatMap(([seat, n]) =>
+      n === null ? [] : [[seat, Number(n)]],
+    ),
+  ) as Record<string, number>;
+
+type ShipState = {
+  base: string;
+  where: string;
+  /** B4.15's oracle for the state: every seat's data-sprint, the pencil's seat and number. */
+  layer: Layer;
+  live: boolean;
+};
+
+/**
+ * E1's sites, started together: the three fixtures' (W8's) and sprint 999's (B4.15's, the pencil on
+ * the next seat). Each resolves once / shows its state.
+ */
+function shipSites(
+  crew: Crew,
+): Promise<ShipState & { want: string; seen: string; ms: number }>[] {
+  const fixture = (name: FixtureName) =>
+    crew.once(`${SPEC} ship ${name}`, async () => {
+      const reached = await reachHome(crew, name, SPEC);
+      return {
+        base: reached.base,
+        where: `the ${name} fixture`,
+        layer: layerFor(reached.body, crew.feed.origin),
+        live: name === "live",
+        want: reached.want,
+        seen: reached.home.seen,
+        ms: reached.home.ms,
+      };
+    });
+  const nines = crew.once(`${SPEC} ship 999`, async () => {
+    const site = await crew.site("home-999", LIVE_999, true);
+    const body = crew.feed.body("home-999");
+    const layer = layerFor(body, crew.feed.origin);
+    const home = await untilHome(site.baseURL, layer.home, STATE_WAIT);
+    return {
+      base: site.baseURL,
+      where: "the live fixture with sprint 999",
+      layer,
+      live: true,
+      want: layer.home,
+      seen: home.seen,
+      ms: home.ms,
+    };
+  });
+  return [...FIXTURES.map(fixture), nines];
+}
+
+/**
+ * E1 on one state: the planks' hooks against the oracle, then the numbers shown at 1440 x 900
+ * (every seat) and 390 x 664 (the newest merged plank and the pencil).
+ */
+async function everyPlank(page: Page, state: ShipState) {
+  const { layer, where } = state;
+  const seats = seatNumbers(layer);
+  const newest = MERGED.at(-1)?.sprint;
+  const newestSeat = MERGED.length
+    ? (ORDER[(MERGED.length - 1) % ORDER.length] ?? "")
+    : "";
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 664],
+  ] as const) {
+    const on = `on ${where} at ${at(width, height)}, WebGL refused`;
+    await openHome(page, width, height, state.base);
+    const read = await letteringRead(page, seats);
+    expect
+      .soft(
+        Object.fromEntries(read.planks.map((p) => [p.seat, p.sprint])),
+        `the shown drawing's path[data-plank] data-sprint by seat ${on}`,
+      )
+      .toEqual(layer.seats);
+    expect.soft(read.planks.length, `planks drawn ${on}`).toBe(22);
+    const want =
+      width >= EVERY_NUMBER_FROM
+        ? Object.values(seats)
+        : [
+            ...(layer.n !== null ? [layer.n] : []),
+            ...(newest !== undefined && newestSeat !== layer.seat
+              ? [newest]
+              : []),
+          ];
+    expect
+      .soft(
+        read.numbers.map((n) => Number(n.text)).sort((a, b) => a - b),
+        `the plank numbers lettered ${on}, one each`,
+      )
+      .toEqual([...want].sort((a, b) => a - b));
+    expect
+      .soft(
+        read.numbers.filter((n) => n.seat === null).map((n) => n.text),
+        `numbers lettered that no seat holds ${on}`,
+      )
+      .toEqual([]);
+    if (layer.n !== null) {
+      const pencil = await page.evaluate(
+        ({ seat, plan }) => {
+          const shown = (el: Element) => el.getClientRects().length > 0;
+          const view = [
+            ...document.querySelectorAll(`${plan} .plan-view`),
+          ].find(shown);
+          const tips = [...(view?.querySelectorAll("[data-tip]") ?? [])];
+          return {
+            plank:
+              view
+                ?.querySelector(`path[data-plank="${seat}"]`)
+                ?.hasAttribute("data-pencil") ?? false,
+            tip: tips.some(shown),
+          };
+        },
+        { seat: layer.seat ?? "", plan: PLAN },
+      );
+      expect
+        .soft(pencil.plank, `the pencil on its seat ${layer.seat} ${on}`)
+        .toBe(true);
+      expect
+        .soft(pencil.tip, `a shown [data-tip], copper, ${on}`)
+        .toBe(state.live);
+    }
+  }
+}
 
 /** U14's windows: two phones, then three from 768. */
 const TAB_WINDOWS = [
@@ -1227,341 +1378,11 @@ async function tabWalk(page: Page) {
   return { ...lists, seen };
 }
 
-type WakeState = {
-  base: string;
-  where: string;
-  /** The oracle's strokes for this state's records and feed. */
-  strokes: Stroke[];
-  /** The feed tells a state (pencil or resting): the stern is its asOf or later. */
-  told: boolean;
-};
-
 /** B4.15's sprint 999 site, the same name and answer as crew-hull.spec.ts's, so a worker reuses it. */
 const LIVE_999: Partial<Answer> = {
   fixture: "live",
   patch: { current: { sprint: 999 } },
 };
-
-type Reached = WakeState & { want: string; seen: string; ms: number };
-
-/**
- * U9's sites, started together: the three fixtures' (W8's), sprint 999, and the fill's three on a
- * scratch copy of the records with the newest two merge.json left out (oracle.md, reading 8): live
- * and resting with `last` naming the newest at an hour before its record, and down. Each resolves
- * once / shows its state; the fill's down site once / shows an untimed stroke, since the build's
- * own page is down too.
- */
-function wakeSites(crew: Crew): Promise<Reached>[] {
-  const dated = MERGED.filter((retro) => retro.merge);
-  const [newest, second] = [...dated].reverse();
-  const dropped = [newest?.sprint ?? -1, second?.sprint ?? -1];
-  const at = new Date(
-    Date.parse(newest?.merge?.mergedAt ?? "") - 3_600_000,
-  ).toISOString();
-  const last = {
-    sprint: newest?.sprint,
-    pr: { number: newest?.pr, url: `${REPO}/pull/${newest?.pr}` },
-    mergedAt: at,
-  };
-  const filledRetros = retrosWithout(dropped);
-  const fill: Last = { sprint: newest?.sprint ?? -1, mergedAt: at };
-  const lastOf = (name: string): Last => {
-    const l = crew.feed.body(name).last as Record<string, unknown> | null;
-    return l && typeof l.sprint === "number" && typeof l.mergedAt === "string"
-      ? { sprint: l.sprint, mergedAt: l.mergedAt }
-      : null;
-  };
-  const fixture = (name: FixtureName) =>
-    crew.once(`${SPEC} wake ${name}`, async (): Promise<Reached> => {
-      const reached = await reachHome(crew, name, SPEC);
-      return {
-        base: reached.base,
-        where: `the ${name} fixture`,
-        strokes: strokesOf(MERGED, lastOf(`home-${name}`)),
-        told: true,
-        want: reached.want,
-        seen: reached.home.seen,
-        ms: reached.home.ms,
-      };
-    });
-  const records = crew.once(`${SPEC} wake records`, async () =>
-    recordsWithout(dropped),
-  );
-  const variant = (
-    name: string,
-    answer: Partial<Answer>,
-    want: string,
-    filled: boolean,
-  ) =>
-    crew.once(`${SPEC} wake ${name}`, async (): Promise<Reached> => {
-      const dir = filled ? (await records).dir : undefined;
-      const site = await crew.site(name, answer, true, dir);
-      const down = want === "down";
-      const strokes = filled
-        ? strokesOf(filledRetros, down ? null : fill)
-        : strokesOf(MERGED, lastOf(name));
-      const where = filled
-        ? `the fill's ${want} site (${dropped.join(" and ")} without merge.json${down ? "" : `, last naming ${fill?.sprint} at ${at}`})`
-        : `the ${name} site`;
-      if (!down) {
-        const home = await untilHome(site.baseURL, want, STATE_WAIT);
-        return {
-          base: site.baseURL,
-          where,
-          strokes,
-          told: true,
-          want,
-          seen: home.seen,
-          ms: home.ms,
-        };
-      }
-      const started = Date.now();
-      let seen = "no [data-untimed] on /";
-      while (Date.now() - started < STATE_WAIT) {
-        const html = await fetch(`${site.baseURL}/`)
-          .then((r) => r.text())
-          .catch(() => "");
-        if (/\sdata-untimed[=\s>]/.test(html)) {
-          seen = "down";
-          break;
-        }
-        await pause(1000);
-      }
-      return {
-        base: site.baseURL,
-        where,
-        strokes,
-        told: false,
-        want,
-        seen,
-        ms: Date.now() - started,
-      };
-    });
-  return [
-    ...FIXTURES.map(fixture),
-    variant("home-999", LIVE_999, "live", false),
-    variant(
-      "wake-fill-live",
-      { fixture: "live", patch: { last } },
-      "live",
-      true,
-    ),
-    variant(
-      "wake-fill-resting",
-      { fixture: "resting", patch: { last } },
-      "resting",
-      true,
-    ),
-    variant("wake-fill-down", { status: 500 }, "down", true),
-  ];
-}
-
-/** The UTC day of an attribute's instant, or the attribute itself when it doesn't parse. */
-const utcDay = (value: string | null) =>
-  value !== null && !Number.isNaN(Date.parse(value))
-    ? new Date(Date.parse(value)).toISOString().slice(0, 10)
-    : String(value);
-
-const DAY_MS = 86_400_000;
-
-/** U9 on one state: the hooks against the records, then the shown drawing at every window. */
-async function wakeTrue(page: Page, state: WakeState) {
-  const { strokes, where } = state;
-  await openHome(page, 1440, 900, state.base);
-  const loaded = Date.now();
-  const hooks = await wakeHooks(page);
-  const on = `on ${where}`;
-  expect.soft(hooks.count, `[data-wake] elements ${on}`).toBe(1);
-  expect
-    .soft(
-      {
-        ariaHidden: hooks.ariaHidden,
-        figure: hooks.tag === "figure" || hooks.inFigure,
-        inPlan: hooks.inPlan,
-        inMain: hooks.inMain,
-        afterFoot: hooks.afterFoot,
-        beforeRevisions: hooks.beforeRevisions,
-        modelAfterPlan: hooks.modelAfterPlan,
-      },
-      `${WAKE}'s place ${on}`,
-    )
-    .toEqual({
-      ariaHidden: "true",
-      figure: false,
-      inPlan: false,
-      inMain: true,
-      afterFoot: true,
-      beforeRevisions: true,
-      modelAfterPlan: true,
-    });
-  expect
-    .soft(
-      parseTime(hooks.from),
-      `data-from (${hooks.from}), the first merge, ${on}`,
-    )
-    .toBe(firstTime(strokes));
-  const to = parseTime(hooks.to);
-  const newest = newestTime(strokes);
-  if (state.told) {
-    expect
-      .soft(
-        to >= newest && to <= loaded + 60_000 && to >= loaded - 15 * 60_000,
-        `data-to (${hooks.to}) the later of the feed's asOf and the newest stroke (${new Date(newest).toISOString()}), so within 15 minutes of the load, ${on}`,
-      )
-      .toBe(true);
-  } else {
-    expect
-      .soft(to, `data-to (${hooks.to}), the newest time on record, ${on}`)
-      .toBe(newest);
-  }
-  const footN = await page.evaluate(() =>
-    Number(
-      (
-        document.querySelector("main [data-foot-count]")?.textContent ?? ""
-      ).match(/\d+/)?.[0] ?? Number.NaN,
-    ),
-  );
-  expect
-    .soft(footN, `the foot's N, the Log's count (${MERGED.length}), ${on}`)
-    .toBe(MERGED.length);
-  expect
-    .soft(
-      hooks.drawings.map((d) => d.r),
-      `the drawings' floors ${on}`,
-    )
-    .toEqual(expect.arrayContaining(["520", "360", "200", "96"]));
-  const record = new Map(strokes.map((s) => [s.sprint, s]));
-  const stern = Number.isNaN(to) ? newest : to;
-  // Merge order, newest first: time (the untimed at the stern), then sprint number.
-  const order = [...strokes]
-    .sort((a, b) => {
-      const [ta, tb] = [a.at ?? stern, b.at ?? stern];
-      if (ta !== tb) return tb - ta;
-      return b.sprint - a.sprint;
-    })
-    .map((s) => s.sprint);
-  const mondays = mondaysIn(firstTime(strokes), stern).map((m) =>
-    new Date(m).toISOString().slice(0, 10),
-  );
-  for (const drawing of hooks.drawings) {
-    const tag = `[data-wake-r="${drawing.r}"] ${on}`;
-    const earlier = drawing.earlier.length ? Number(drawing.earlier[0]) : 0;
-    expect
-      .soft(drawing.earlier.length, `[data-earlier] elements in ${tag}`)
-      .toBeLessThanOrEqual(1);
-    expect
-      .soft(
-        drawing.strokes.length + earlier,
-        `strokes drawn (${drawing.strokes.length}) plus data-earlier (${earlier}) in ${tag}, the Log's count`,
-      )
-      .toBe(MERGED.length);
-    expect
-      .soft(
-        drawing.strokes.map((s) => s.sprint).sort((a, b) => a - b),
-        `the sprints drawn in ${tag}: the newest ${drawing.strokes.length} by merge order`,
-      )
-      .toEqual(order.slice(0, drawing.strokes.length).sort((a, b) => a - b));
-    expect
-      .soft(
-        drawing.strokes.flatMap((s) => {
-          const want = record.get(s.sprint);
-          if (!want) return [`${s.sprint}: not on record`];
-          if (want.at === null)
-            return s.untimed && s.at === null
-              ? []
-              : [
-                  `${s.sprint}: want data-untimed and no data-at, got data-at ${s.at}`,
-                ];
-          return !s.untimed && parseTime(s.at) === want.at
-            ? []
-            : [
-                `${s.sprint}: want data-at ${new Date(want.at).toISOString()}, got ${s.at}${s.untimed ? " and data-untimed" : ""}`,
-              ];
-        }),
-        `strokes whose data-at isn't their record's (or the fill's) in ${tag}`,
-      )
-      .toEqual([]);
-    expect
-      .soft(
-        drawing.crests.flatMap((k) => {
-          const day = utcDay(k.week);
-          if (!mondays.includes(day))
-            return [
-              `data-week ${k.week}: not a Monday after the first merge up to the stern`,
-            ];
-          const start = Date.parse(`${day}T00:00:00Z`);
-          const want = strokes.filter((s) => {
-            const t = s.at ?? stern;
-            return t >= start && t < start + 7 * DAY_MS;
-          }).length;
-          return Number(k.merged) === want
-            ? []
-            : [`${day}: data-merged ${k.merged}, its week's records ${want}`];
-        }),
-        `crests set by hand in ${tag}`,
-      )
-      .toEqual([]);
-    const drawn = drawing.crests.map((k) => utcDay(k.week)).sort();
-    expect
-      .soft(
-        drawn,
-        `the crests in ${tag}: every Monday from its oldest to the stern's`,
-      )
-      .toEqual(mondays.filter((m) => m >= (drawn[0] ?? "9999")));
-  }
-
-  // At every pinned window from 1024: merge order along the arm, each stroke inside its week.
-  for (const [width, height] of WIDE_WINDOWS) {
-    await page.setViewportSize({ width, height });
-    const g = await wakeGeometry(page);
-    const atWindow = `${on} at ${at(width, height)}`;
-    expect.soft(g.drawing, `a shown [data-wake-r] ${atWindow}`).not.toBeNull();
-    const apex = g.apex;
-    if (!apex || !g.drawing) continue;
-    const radius = new Map(
-      g.marks
-        .filter((m) => m.kind === "stroke")
-        .map((m) => [Number(m.key), strokeCentre(apex, m).r]),
-    );
-    const crests = new Map(
-      g.marks
-        .filter((m) => m.kind === "crest")
-        .map((m) => [utcDay(m.key), crestRead(apex, m).r]),
-    );
-    const drawnOrder = order.filter((n) => radius.has(n));
-    const outOfOrder: string[] = [];
-    drawnOrder.forEach((n, i) => {
-      const next = drawnOrder[i + 1];
-      if (next === undefined) return;
-      const [a, b] = [
-        radius.get(n) ?? Number.NaN,
-        radius.get(next) ?? Number.NaN,
-      ];
-      if (!(a < b))
-        outOfOrder.push(
-          `${n} at ${a.toFixed(1)} not nearer the apex than ${next} at ${b.toFixed(1)}`,
-        );
-    });
-    expect
-      .soft(outOfOrder, `strokes out of merge order ${atWindow}`)
-      .toEqual([]);
-    const day = (t: number) => new Date(t).toISOString().slice(0, 10);
-    const outside: string[] = [];
-    for (const n of drawnOrder) {
-      const r = radius.get(n) ?? Number.NaN;
-      const monday = mondayOf(record.get(n)?.at ?? stern);
-      const near = crests.get(day(monday + 7 * DAY_MS)) ?? 0;
-      const far = crests.get(day(monday)) ?? Number.POSITIVE_INFINITY;
-      if (!(r > near && r < far))
-        outside.push(
-          `${n} at ${r.toFixed(1)}, its week ${day(monday)} between ${near.toFixed(1)} and ${far.toFixed(1)}`,
-        );
-    }
-    expect
-      .soft(outside, `strokes outside their week's crests ${atWindow}`)
-      .toEqual([]);
-  }
-}
 
 /**
  * How far the foot row keeps from the drawing's ink, in CSS px (W10's row clause). Iris's rule is
@@ -1880,7 +1701,7 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). U15, the wake inert, still and cheap: at 1440 x 900 and 390 x 664, in Full, Calm and Off, no element in [data-wake] takes focus or is a link, button or tabindex, none paints copper (light and dark), nothing in it animates, its outerHTML is at most 8,192 B in gzip at Node's default level and 49,152 B raw (K6, since sprint 97), and the model's canvas changes none of the wake's ink; in forced colours its ink marks paint CanvasText and its pencil marks GrayText with every dash kept; with scripts off its HTML and shown drawing are the scripts-on page's; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) and the narrow drawing's plank numbers come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -1963,149 +1784,88 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
     }
   }
 
-  // U15: inert, still and cheap.
-  const served = new Map<string, { html: string; shown: (string | null)[] }>();
-  for (const [width, height] of WAKE_STILL) {
-    const k = at(width, height);
-    for (const scheme of SCHEMES) {
-      const where = `at ${k}, ${scheme}`;
-      const run = await openModel(browser, { width, height, scheme });
-      try {
-        await run.goto();
-        await run.waitFor(REST, FIRST).catch(() => undefined);
-        await motionReady(run.page);
-        const page = run.page;
-        const hooks = await wakeHooks(page);
-        if (scheme === "light")
-          served.set(k, { html: await wakeHtml(page), shown: hooks.shown });
-        expect.soft(hooks.count, `[data-wake] elements ${where}`).toBe(1);
-        // K6 (.crew/sprint/97/contract.md, call 4): weighed as it's served, gzip at Node's default
-        // level, with the raw bytes a backstop on the DOM.
-        expect
-          .soft(hooks.bytes, `[data-wake]'s outerHTML in bytes ${where}`)
-          .toBeLessThanOrEqual(WAKE_BYTES);
-        expect
-          .soft(
-            gzipSync(await wakeHtml(page)).length,
-            `[data-wake]'s outerHTML in gzip bytes ${where}`,
-          )
-          .toBeLessThanOrEqual(WAKE_GZIP);
-        for (const mode of MODES) {
-          const how = `${where}, ${mode}`;
-          if (mode !== "Full") await pressMode(run, mode);
-          const inert = await wakeInert(page);
-          expect
-            .soft(
-              inert.focusable,
-              `elements in [data-wake] that take focus ${how}`,
-            )
-            .toEqual([]);
-          expect
-            .soft(inert.copper, `copper painted in [data-wake] ${how}`)
-            .toEqual([]);
-          expect
-            .soft(inert.animations, `animations in [data-wake] ${how}`)
-            .toEqual([]);
-          const cover = await canvasCover(page);
-          if (cover) {
-            expect
-              .soft(cover.ink, `the wake's ink pixels ${how}`)
-              .toBeGreaterThan(0);
-            expect
-              .soft(cover.covered, `wake ink the model's canvas changes ${how}`)
-              .toBe(0);
-          }
-        }
-        expect.soft(run.errors, `console errors ${where}`).toEqual([]);
-      } finally {
-        await run.close();
-      }
-    }
-
-    // Forced colours: ink is CanvasText and pencil GrayText, the dashes kept.
-    const marksIn = async (forcedColors: "active" | "none") => {
-      const run = await openModel(browser, {
-        width,
-        height,
-        refuse: true,
-        forcedColors,
-      });
-      try {
-        await run.goto();
-        const g = await wakeGeometry(run.page);
-        const tokens = await run.page.evaluate(() => {
-          const probe = document.createElement("span");
-          document.body.append(probe);
-          const read = (value: string) => {
-            probe.style.color = value;
-            return getComputedStyle(probe).color;
-          };
-          const out = {
-            ink: read("var(--foreground)"),
-            pencil: read("var(--pencil)"),
-            canvasText: read("CanvasText"),
-            grayText: read("GrayText"),
-          };
-          probe.remove();
-          return out;
-        });
-        return { marks: g.marks, tokens };
-      } finally {
-        await run.close();
-      }
-    };
-    const plain = await marksIn("none");
-    const forced = await marksIn("active");
-    expect
-      .soft(forced.marks.length, `the wake's marks in forced colours at ${k}`)
-      .toBe(plain.marks.length);
-    const wrong: string[] = [];
-    plain.marks.forEach((mark, i) => {
-      const f = forced.marks[i];
-      const name = `${mark.kind} ${mark.key ?? i}`;
-      if (!f) return;
-      const want =
-        mark.stroke === plain.tokens.ink
-          ? forced.tokens.canvasText
-          : mark.stroke === plain.tokens.pencil
-            ? forced.tokens.grayText
-            : null;
-      if (want !== null && f.stroke !== want)
-        wrong.push(`${name}: ${f.stroke}, want ${want}`);
-      if (JSON.stringify(f.dash) !== JSON.stringify(mark.dash))
-        wrong.push(
-          `${name}: dashes ${f.dash.join(" ")}, were ${mark.dash.join(" ")}`,
-        );
+  // E7: still over load at the contract's windows (390 x 664 is read above), and light.
+  for (const [width, height] of [
+    [1440, 900],
+    [1366, 625],
+    [320, 568],
+  ] as const) {
+    const where = `at ${at(width, height)}, the model loading`;
+    const context = await browser.newContext({
+      viewport: { width, height },
+      reducedMotion: "no-preference",
     });
-    expect
-      .soft(
-        plain.marks.filter(
-          (m) =>
-            m.stroke === plain.tokens.ink || m.stroke === plain.tokens.pencil,
-        ).length,
-        `the wake's ink and pencil marks at ${k}`,
-      )
-      .toBeGreaterThan(plain.marks.length > 0 ? 0 : -1);
-    expect.soft(wrong, `the wake in forced colours at ${k}`).toEqual([]);
-
-    // Scripts off: the same HTML and the same drawing shown.
-    const bare = await openModel(browser, { width, height, noScript: true });
     try {
-      await bare.goto();
-      const off = await wakeHooks(bare.page);
-      const on = served.get(k);
-      expect.soft(off.count, `[data-wake] with scripts off at ${k}`).toBe(1);
-      expect
-        .soft(off.shown, `the shown drawing with scripts off at ${k}`)
-        .toEqual(on?.shown);
+      const page = await context.newPage();
+      await watchLayoutShift(page);
+      await page.addInitScript(recordShifts);
+      const response = await page.goto("/");
+      expect(response?.status(), `status of / ${where}`).toBe(200);
+      await page.evaluate(() => document.fonts.ready);
+      await pause(2000);
+      const loaded = await page.evaluate(() => ({
+        cls: (window as Window & { __cls?: number }).__cls,
+        shifts: (window as Window & { __shifts?: string[] }).__shifts ?? [],
+      }));
       expect
         .soft(
-          (await wakeHtml(bare.page)) === on?.html,
-          `[data-wake]'s HTML with scripts off is the scripts-on page's at ${k}`,
+          loaded.cls,
+          `layout shift over load plus 2 s ${where}: ${loaded.shifts.join("; ")}`,
         )
-        .toBe(true);
+        .toBe(0);
     } finally {
-      await bare.close();
+      await context.close();
+    }
+  }
+  {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      const html: string[] = [];
+      const rsc: string[] = [];
+      const counts: string[] = [];
+      for (const path of ["/", "/read"]) {
+        const response = await page.request.get(path);
+        expect(response.status(), `status of ${path}`).toBe(200);
+        const added = await addedMarkup(page, await response.text());
+        html.push(...added.html);
+        rsc.push(...added.rsc);
+        counts.push(`${path}: ${JSON.stringify(added.counts)}`);
+        if (path === "/") {
+          expect.soft(added.counts.key, `${SHIP_KEY} in /'s HTML`).toBe(1);
+          expect
+            .soft(
+              added.counts.numbers,
+              "the narrow drawing's plank numbers in /'s HTML",
+            )
+            .toBeGreaterThan(0);
+        }
+        expect
+          .soft(added.counts.line, `${CREW_LINE} in ${path}'s HTML`)
+          .toBe(1);
+      }
+      const served = [...html, ...rsc].join("");
+      const raw = Buffer.byteLength(served);
+      const gzip = gzipSync(served).length;
+      note(
+        test.info(),
+        "E7 markup",
+        `${counts.join("; ")}; HTML ${Buffer.byteLength(html.join(""))} B, RSC ${Buffer.byteLength(rsc.join(""))} B; ${raw} B raw, ${gzip} B gzip`,
+      );
+      expect
+        .soft(
+          gzip,
+          "Ea's added markup as served, RSC copies included, gzip bytes",
+        )
+        .toBeLessThanOrEqual(ADDED_GZIP);
+      expect
+        .soft(
+          raw,
+          "Ea's added markup as served, RSC copies included, raw bytes",
+        )
+        .toBeLessThanOrEqual(ADDED_RAW);
+    } finally {
+      await context.close();
     }
   }
 
@@ -2143,145 +1903,6 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
   }
 });
 
-/** U15's windows: the full version's and the phone's stop-rule window. */
-const WAKE_STILL = [
-  [1440, 900],
-  [390, 664],
-] as const;
-
-/** [data-wake]'s outerHTML, or "" without one. */
-const wakeHtml = (page: Page) =>
-  page.evaluate(
-    (selector) => document.querySelector(selector)?.outerHTML ?? "",
-    WAKE,
-  );
-
-/** Presses a mode in the shown motion slot and waits for it to take: settled, or no canvas. */
-async function pressMode(
-  run: Awaited<ReturnType<typeof openModel>>,
-  mode: string,
-) {
-  await run.page
-    .locator(MOTION)
-    .filter({ visible: true })
-    .getByRole("button", { name: mode, exact: true })
-    .click({ timeout: 5000 })
-    .catch(() => undefined);
-  if (mode === "Off") {
-    await run.page
-      .waitForFunction(
-        () => !document.querySelector("[data-model] canvas"),
-        null,
-        {
-          timeout: 5000,
-        },
-      )
-      .catch(() => undefined);
-  } else {
-    await run.waitFor(REST, 10_000).catch(() => undefined);
-  }
-}
-
-/**
- * U15's inert reads: every element in [data-wake] that takes focus or is a link, button or
- * tabindex, every colour it paints equal to copper (--accent), and its animations, subtree too.
- */
-function wakeInert(page: Page) {
-  return page.evaluate((selector) => {
-    const wake = document.querySelector(selector);
-    const probe = document.createElement("span");
-    probe.style.color = "var(--accent)";
-    document.body.append(probe);
-    const copper = getComputedStyle(probe).color;
-    probe.remove();
-    const els = wake ? [wake, ...wake.querySelectorAll("*")] : [];
-    const name = (el: Element) =>
-      `<${el.tagName.toLowerCase()}${[...el.attributes]
-        .filter((a) => a.name.startsWith("data-"))
-        .map((a) => ` ${a.name}="${a.value}"`)
-        .join("")}>`;
-    const focusable = els
-      .filter((el) => {
-        if (
-          el.matches(
-            'a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable]:not([contenteditable="false"])',
-          )
-        )
-          return true;
-        const f = el as HTMLElement;
-        f.focus?.();
-        const took = document.activeElement === el;
-        if (took) f.blur();
-        return took;
-      })
-      .map(name);
-    const copperOn = els.flatMap((el) => {
-      const s = getComputedStyle(el);
-      return (
-        [
-          "color",
-          "fill",
-          "stroke",
-          "backgroundColor",
-          "borderTopColor",
-          "outlineColor",
-          "textDecorationColor",
-        ] as const
-      )
-        .filter((p) => s[p] === copper)
-        .map((p) => `${name(el)} ${p}`);
-    });
-    return {
-      focusable,
-      copper: copperOn,
-      animations: (wake?.getAnimations({ subtree: true }) ?? []).map(
-        (a) =>
-          `${a.constructor.name} ${(a as CSSAnimation).animationName ?? ""}`,
-      ),
-    };
-  }, WAKE);
-}
-
-/**
- * Whether the model's canvas changes the wake's ink (U15): three shots of the shown drawing's box,
- * as served, with the canvas hidden, and with the canvas and the wake hidden. The wake's ink is
- * where the last two differ; the canvas covers it where the first two differ there too.
- */
-async function canvasCover(page: Page) {
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  const box = await page.evaluate((selector) => {
-    const drawing = [
-      ...document.querySelectorAll(`${selector} [data-wake-r]`),
-    ].find((el) => el.getClientRects().length > 0);
-    if (!drawing) return null;
-    const r = drawing.getBoundingClientRect();
-    const left = Math.max(0, r.left);
-    const top = Math.max(0, r.top);
-    return {
-      x: left,
-      y: top,
-      width: Math.min(innerWidth, r.right) - left,
-      height: Math.min(innerHeight, r.bottom) - top,
-    };
-  }, WAKE);
-  if (!box || box.width < 1 || box.height < 1) return null;
-  const clip = whole(box);
-  const shot = async (css: string) => {
-    const style = css ? await page.addStyleTag({ content: css }) : null;
-    const image = decodePng(await page.screenshot({ clip }));
-    await style?.evaluate((el) => (el as Element).remove());
-    return image;
-  };
-  const noCanvas = "[data-model] canvas { visibility: hidden !important; }";
-  const all = await shot("");
-  const without = await shot(noCanvas);
-  const bare = await shot(
-    `${noCanvas} ${WAKE}, ${WAKE} * { visibility: hidden !important; }`,
-  );
-  const ink = changed(without, bare);
-  const moved = changed(all, without);
-  return {
-    ink: ink.filter(Boolean).length,
-    covered: ink.filter((on, k) => on && moved[k]).length,
-  };
-}
+/** E7's budget for the markup Ea adds, as served with its RSC copies. */
+const ADDED_GZIP = 2048;
+const ADDED_RAW = 8192;

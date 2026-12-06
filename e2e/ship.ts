@@ -1,0 +1,1004 @@
+import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { MERGED, ORDER, type Retro } from "./retros";
+
+// The oracle for Ea, the ship takes the band (.crew/sprint/100/first-contract.md, E1 to E8; Iris's
+// calls, .crew/sprint/100/direction-iris.md), in this suite's own lines, never the page's reader:
+// the seats from the merge records by ORDER, the caption's two counts, the key's weeks (the week
+// rule moved here from e2e/wake.ts, whose wake left / with sprint 101), and the page's reads of the
+// caption, the key, the crew line and the drawing's lettering. The reads return what they find and
+// assert nothing; the specs assert (E1 in W10 and B3.16, E2 in W9, E3 in B2.3, E4 in B1.4, E5 in
+// W2 and K7, E6 in B3.16, E7 in W11, E8 in B1.8), so the suite holds its count and its shards.
+
+/** The caption, key and keel's words: one element in the band's container, outside [data-plan]. */
+export const SHIP_KEY = "[data-ship-key]";
+/** The crew line, in main > header below 1024 and on /read. */
+export const CREW_LINE = "p[data-crew-line]";
+/** A key row: one per week, carrying data-from (its Monday, "2026-11-30"), data-aboard and data-merged. */
+const WEEK_ROW = "[data-week]";
+/** The pencil's row in the key, live only: not a [data-week] (Atlas's interface, sprint 101). */
+const PENCIL_ROW = "[data-pencil]";
+/**
+ * Below 768 the narrow drawing letters only the newest merged plank and the pencil, in Off and in
+ * Full: its lifts are 7.3 px deep, so no number fits, and 22 led out can't clear each other
+ * (.crew/sprint/101/decisions.md, 2, Atlas's call). From 768 every plank is lettered.
+ */
+export const EVERY_NUMBER_FROM = 768;
+
+export const CAPTION_TITLE = "The Theseus is this site.";
+/** The caption's body: N is the foot's count, K the planks seated by merged sprints. */
+export const captionBody = (laid: number, aboard: number) =>
+  `His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`;
+export const KEY_HEAD = "Aboard, by the week laid:";
+export const KEEL_WORDS = "Keel: his rules";
+export const CREW_LINE_WORDS =
+  "Rebuilt in public by his AI crew, a plank a sprint.";
+/** The pencil's row, live only. */
+const drawingNow = (n: number) => `Drawing now · ${n}`;
+/** The caption, key and keel show from this width; the crew line below it. */
+export const CAPTION_FROM = 1024;
+
+// ---------------------------------------------------------------------------------------------
+// The week rule (from e2e/wake.ts, sprint 93's data rules): a sprint's time is its record's
+// mergedAt, else the feed's last.mergedAt when last names it, else none (undated). Weeks run Monday
+// to Sunday in UTC.
+
+const DAY = 86_400_000;
+const WEEK = 7 * DAY;
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+/** A sprint on record: its merge time in ms, or null when it is undated. */
+export type Stroke = { sprint: number; at: number | null };
+
+/** The feed's `last`, as the site checks its number: the sprint it names and when it merged. */
+export type Last = { sprint: number; mergedAt: string } | null;
+
+/**
+ * Every sprint on record, oldest first: a record's mergedAt always wins; a sprint without one takes
+ * `last.mergedAt` when `last` names it; otherwise it is undated.
+ */
+export function strokesOf(
+  retros: readonly Retro[] = MERGED,
+  last: Last = null,
+): Stroke[] {
+  return retros.map(({ sprint, merge }) => ({
+    sprint,
+    at: merge
+      ? Date.parse(merge.mergedAt)
+      : last && last.sprint === sprint
+        ? Date.parse(last.mergedAt)
+        : null,
+  }));
+}
+
+/** The newest time among the dated strokes. */
+export const newestTime = (strokes: readonly Stroke[]) =>
+  Math.max(...strokes.flatMap((s) => (s.at === null ? [] : [s.at])));
+
+/** The UTC Monday 00:00 on or before `t`. */
+function mondayOf(t: number) {
+  const d = new Date(t);
+  const midnight = Date.UTC(
+    d.getUTCFullYear(),
+    d.getUTCMonth(),
+    d.getUTCDate(),
+  );
+  return midnight - ((d.getUTCDay() + 6) % 7) * DAY;
+}
+
+/** "19 Oct", with the year when it isn't `year` (lib/log-dates.ts's dayWords, in these lines). */
+function dayWords(t: number, year: number) {
+  const d = new Date(t);
+  const words = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return d.getUTCFullYear() === year ? words : `${words} ${d.getUTCFullYear()}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Records a told site reads as its `.crew/sprint`
+
+function copyRecords(keep: (sprint: number, file: string) => boolean) {
+  const source = join(process.cwd(), ".crew", "sprint");
+  const dir = mkdtempSync(join(tmpdir(), "ship-records-"));
+  for (const folder of readdirSync(source)) {
+    if (!/^\d+$/.test(folder)) continue;
+    for (const file of ["retro.json", "merge.json"]) {
+      if (!keep(Number(folder), file)) continue;
+      const from = join(source, folder, file);
+      if (existsSync(from)) cpSync(from, join(dir, folder, file));
+    }
+  }
+  process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
+  return { dir };
+}
+
+/** The checkout's retros and merge records with `drop`'s merge.json left out. */
+export const recordsWithout = (drop: readonly number[]) =>
+  copyRecords(
+    (sprint, file) => file !== "merge.json" || !drop.includes(sprint),
+  );
+
+/** MERGED as a site reading `recordsWithout(drop)` reads it. */
+export const retrosWithout = (drop: readonly number[]) =>
+  MERGED.map((retro) =>
+    drop.includes(retro.sprint) ? { ...retro, merge: undefined } : retro,
+  );
+
+/** The checkout's retros and merge records up to sprint `n`: the record as it stood then. */
+export const recordsUpTo = (n: number) => copyRecords((sprint) => sprint <= n);
+
+/** MERGED as a site reading `recordsUpTo(n)` reads it. */
+export const retrosUpTo = (n: number) =>
+  MERGED.filter((retro) => retro.sprint <= n);
+
+// ---------------------------------------------------------------------------------------------
+// The seats and the key
+
+/** The sprint in progress, as the layer draws it in live and open; null otherwise. */
+export type Pencil = { sprint: number; live: boolean } | null;
+
+/** Each seat's sprint, from the merged retros in ascending order (seatPlanks, in these lines). */
+export function seatsOf(retros: readonly Retro[]): Map<string, number> {
+  const seats = new Map<string, number>();
+  for (const [i, retro] of retros.entries()) {
+    const seat = ORDER[i % ORDER.length];
+    if (seat) seats.set(seat, retro.sprint);
+  }
+  return seats;
+}
+
+/** The pencil's seat: its own retro's when it has one, else the next seat. */
+function pencilSeatIn(retros: readonly Retro[], n: number) {
+  const i = retros.findIndex((retro) => retro.sprint === n);
+  return ORDER[(i >= 0 ? i : retros.length) % ORDER.length] ?? "";
+}
+
+export type KeyRow = {
+  /** The week's Monday, 00:00 UTC. */
+  from: number;
+  text: string;
+  aboard: number;
+  merged: number;
+};
+
+export type Ship = {
+  /** Every seat's number as the hull letters it: the merged planks, and the pencil on its seat. */
+  lettered: Map<string, number>;
+  /** The seats merged sprints hold (the pencil's taken out). */
+  aboard: Map<string, number>;
+  /** The foot's count of merged sprints: the caption's N. */
+  laid: number;
+  caption: [string, string];
+  /** The key's week rows, newest first. */
+  rows: KeyRow[];
+  /** The pencil's row, live only. */
+  pencil: string | null;
+  /** The merged planks aboard that the key can't date yet: lettered, not counted. */
+  undated: number[];
+  /** The newest merged sprint (the last retro), lettered on a phone's drawing with the pencil. */
+  newest: number | null;
+};
+
+/**
+ * What the band says for `retros` (the records a site reads), the feed's `last` and the pencil:
+ * - the hull letters every seat with its holder, the pencil's sprint on its seat;
+ * - the caption counts the retros laid and the merged planks aboard;
+ * - the key has a row per week (Monday to Sunday, UTC) from the newest week holding a dated plank
+ *   aboard back to the oldest, newest first: "Since <d Mon>" for the newest, "<d> to <d Mon>" for
+ *   the rest (the Monday's month too when the Sunday's differs, and a year where it isn't the
+ *   newest record's), then "A of M", the week's planks aboard of its merges, or "none merged";
+ *   the weeks are the merges' own, so the clock never moves them;
+ * - "Drawing now · n" while live.
+ */
+export function shipOf(
+  retros: readonly Retro[] = MERGED,
+  last: Last = null,
+  pencil: Pencil = null,
+): Ship {
+  const seats = seatsOf(retros);
+  const aboard = new Map(seats);
+  const lettered = new Map(seats);
+  if (pencil) {
+    const seat = pencilSeatIn(retros, pencil.sprint);
+    aboard.delete(seat);
+    lettered.set(seat, pencil.sprint);
+  }
+  const strokes = strokesOf(retros, last);
+  const at = new Map(strokes.map((s) => [s.sprint, s.at]));
+  const year = new Date(newestTime(strokes)).getUTCFullYear();
+  const onBoard = new Set(aboard.values());
+  const undated = [...onBoard].filter((n) => (at.get(n) ?? null) === null);
+  const held = [...onBoard].flatMap((n) => {
+    const t = at.get(n) ?? null;
+    return t === null ? [] : [mondayOf(t)];
+  });
+  const rows: KeyRow[] = [];
+  if (held.length > 0) {
+    const newest = Math.max(...held);
+    const oldest = Math.min(...held);
+    for (let from = newest; from >= oldest; from -= WEEK) {
+      const inWeek = strokes.filter(
+        (s) => s.at !== null && mondayOf(s.at) === from,
+      );
+      const count = inWeek.filter((s) => onBoard.has(s.sprint)).length;
+      const sunday = from + 6 * DAY;
+      const sameMonth =
+        new Date(from).getUTCMonth() === new Date(sunday).getUTCMonth();
+      const span =
+        from === newest
+          ? `Since ${dayWords(from, year)}`
+          : `${sameMonth ? new Date(from).getUTCDate() : dayWords(from, year)} to ${dayWords(sunday, year)}`;
+      rows.push({
+        from,
+        text:
+          inWeek.length === 0
+            ? `${span} · none merged`
+            : `${span} · ${count} of ${inWeek.length}`,
+        aboard: count,
+        merged: inWeek.length,
+      });
+    }
+  }
+  return {
+    lettered,
+    aboard,
+    laid: retros.length,
+    caption: [CAPTION_TITLE, captionBody(retros.length, aboard.size)],
+    rows,
+    pencil: pencil?.live ? drawingNow(pencil.sprint) : null,
+    undated,
+    newest: retros.at(-1)?.sprint ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The page's reads
+
+/**
+ * [data-ship-key]'s reads: how many, where in the DOM, its box and shown state, and each part found
+ * as the deepest element whose squashed text (whitespace collapsed, the middle dot spaced " · ") is
+ * the part's words: the caption's title and body, the key's head and the keel, each read for its
+ * words, shown state, words' box, size, line height, weight, colour, lines and whether it is in a
+ * link; every week row (a [data-week]) with its hooks; and the pencil's row ([data-pencil]). Colours
+ * are as computed (rgb()).
+ */
+export function shipKeyRead(
+  page: Page,
+  words: { title: string; body: string; head: string; keel: string },
+) {
+  return page.evaluate(
+    ({ selector, week, pencil, words }) => {
+      const squashed = (t: string) =>
+        t
+          .replace(/\s+/g, " ")
+          .replace(/\s*·\s*/g, " · ")
+          .trim();
+      const shown = (el: Element) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const all = [...document.querySelectorAll(selector)];
+      const key = all.find(shown) ?? all[0] ?? null;
+      const read = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        const tops = new Set(
+          [...range.getClientRects()]
+            .filter((x) => x.width > 0)
+            .map((x) => Math.round(x.top)),
+        );
+        const cs = getComputedStyle(el);
+        return {
+          text: squashed(el.textContent ?? ""),
+          shown: shown(el),
+          box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+          fontSize: Number.parseFloat(cs.fontSize),
+          lineHeight: Number.parseFloat(cs.lineHeight),
+          fontWeight: Number(cs.fontWeight),
+          color: cs.color,
+          lines: tops.size,
+          link: Boolean(el.closest("a[href]")),
+        };
+      };
+      const deepest = (root: Element | null, text: string) => {
+        if (!root) return null;
+        const hits = [root, ...root.querySelectorAll("*")].filter(
+          (el) => squashed(el.textContent ?? "") === text,
+        );
+        return hits.at(-1) ?? null;
+      };
+      const plan = document.querySelector("main > [data-plan]");
+      const r = key?.getBoundingClientRect();
+      const rows = [...(key?.querySelectorAll(week) ?? [])].map((el) => ({
+        ...read(el),
+        from: el.getAttribute("data-from"),
+        aboard: el.getAttribute("data-aboard"),
+        merged: el.getAttribute("data-merged"),
+      }));
+      const pencilRow = key?.querySelector(pencil) ?? null;
+      const after = (a: Element | null | undefined, b: Element | null) =>
+        Boolean(
+          a &&
+            b &&
+            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      const titleEl = deepest(key, words.title);
+      const bodyEl = deepest(key, words.body);
+      const headEl = deepest(key, words.head);
+      const keelEl = deepest(key, words.keel);
+      const weekEls = [...(key?.querySelectorAll(week) ?? [])];
+      return {
+        count: all.length,
+        inPlan: Boolean(key?.closest("[data-plan]")),
+        inMain: Boolean(key?.closest("main")),
+        shown: key ? shown(key) : false,
+        box: r
+          ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+          : null,
+        text: squashed(key?.textContent ?? ""),
+        title: read(titleEl),
+        body: read(bodyEl),
+        head: read(headEl),
+        keel: read(keelEl),
+        rows,
+        pencil: pencilRow
+          ? { ...read(pencilRow), week: pencilRow.matches(week) }
+          : null,
+        order: {
+          bodyAfterTitle: after(titleEl, bodyEl),
+          headAfterBody: after(bodyEl, headEl),
+          rowsAfterHead: weekEls.every((el) => after(headEl, el)),
+          pencilAfterRows: pencilRow
+            ? weekEls.every((el) => after(el, pencilRow))
+            : null,
+        },
+        links: key?.querySelectorAll("a[href]").length ?? 0,
+        // A swatch: a mark in a week row with no words, an element or a pseudo-element with a box
+        // or a background (none until Eb).
+        swatches: weekEls.flatMap((row) =>
+          [row, ...row.querySelectorAll("*")].flatMap((el) => {
+            const marks: string[] = [];
+            const r = el.getBoundingClientRect();
+            if (
+              el !== row &&
+              (el.textContent ?? "").trim() === "" &&
+              r.width * r.height > 0
+            )
+              marks.push(
+                `<${el.tagName.toLowerCase()}> ${r.width}x${r.height}`,
+              );
+            for (const pseudo of ["::before", "::after"]) {
+              const ps = getComputedStyle(el, pseudo);
+              if (
+                ps.content !== "none" &&
+                ps.content !== "normal" &&
+                (ps.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+                  ps.backgroundImage !== "none" ||
+                  Number.parseFloat(ps.borderTopWidth) > 0)
+              )
+                marks.push(`${el.tagName.toLowerCase()}${pseudo}`);
+            }
+            return marks;
+          }),
+        ),
+        tokens: {
+          ink: getComputedStyle(document.body).color,
+          muted: (() => {
+            const probe = document.createElement("span");
+            probe.style.color = "var(--muted)";
+            document.body.append(probe);
+            const c = getComputedStyle(probe).color;
+            probe.remove();
+            return c;
+          })(),
+          accent: (() => {
+            const probe = document.createElement("span");
+            probe.style.color = "var(--accent)";
+            document.body.append(probe);
+            const c = getComputedStyle(probe).color;
+            probe.remove();
+            return c;
+          })(),
+        },
+        plan: plan
+          ? (() => {
+              const p = plan.getBoundingClientRect();
+              return {
+                left: p.left,
+                top: p.top,
+                right: p.right,
+                bottom: p.bottom,
+              };
+            })()
+          : null,
+      };
+    },
+    { selector: SHIP_KEY, week: WEEK_ROW, pencil: PENCIL_ROW, words },
+  );
+}
+
+/**
+ * The crew line in `scope` (main > header on /, the header on /read): how many, its words, its type,
+ * its lines, its place against [data-notes] and the contact row, and its box.
+ */
+export function crewLineRead(page: Page, scope: string) {
+  return page.evaluate(
+    ({ selector, scope }) => {
+      const shown = (el: Element) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const root = document.querySelector(scope);
+      const all = [...document.querySelectorAll(selector)];
+      const inScope = [...(root?.querySelectorAll(selector) ?? [])];
+      const line = inScope[0] ?? null;
+      const notes = root?.querySelector("[data-notes]") ?? null;
+      const contact = [...(root?.querySelectorAll("a[href]") ?? [])].find((a) =>
+        /^(mailto:|https:\/\/(www\.)?(linkedin|github)\.com)/.test(
+          a.getAttribute("href") ?? "",
+        ),
+      );
+      const follows = (
+        a: Element | null | undefined,
+        b: Element | null | undefined,
+      ) =>
+        Boolean(
+          a &&
+            b &&
+            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      if (!line)
+        return {
+          count: all.length,
+          inScope: 0,
+          shown: false,
+          text: "",
+          fontSize: 0,
+          lineHeight: 0,
+          color: "",
+          lines: 0,
+          box: null,
+          notesBottom: null,
+          afterNotes: false,
+          beforeContact: false,
+          muted: "",
+        };
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const tops = new Set(
+        [...range.getClientRects()]
+          .filter((x) => x.width > 0)
+          .map((x) => Math.round(x.top)),
+      );
+      const cs = getComputedStyle(line);
+      const r = line.getBoundingClientRect();
+      const probe = document.createElement("span");
+      probe.style.color = "var(--muted)";
+      line.append(probe);
+      const muted = getComputedStyle(probe).color;
+      probe.remove();
+      const shownNotes = notes && shown(notes) ? notes : null;
+      return {
+        count: all.length,
+        inScope: inScope.length,
+        shown: shown(line),
+        text: (line.textContent ?? "").replace(/\s+/g, " ").trim(),
+        fontSize: Number.parseFloat(cs.fontSize),
+        lineHeight: Number.parseFloat(cs.lineHeight),
+        color: cs.color,
+        lines: tops.size,
+        box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        notesBottom: shownNotes
+          ? shownNotes.getBoundingClientRect().bottom
+          : null,
+        afterNotes: notes ? follows(notes, line) : true,
+        beforeContact: follows(line, contact),
+        muted,
+      };
+    },
+    { selector: CREW_LINE, scope },
+  );
+}
+
+export type Number_ = {
+  text: string;
+  /** The seat it letters: the plank whose number it is, by the oracle. */
+  seat: string | null;
+  box: { left: number; top: number; right: number; bottom: number };
+  shown: boolean;
+  /** Its digits' ink, grown by 2.5 px as painted (Atlas's decision 5), lies inside its plank's visible part (its box, cut by the hull). */
+  fits: boolean;
+  /** Its centre is inside the hull's outline. */
+  onHull: boolean;
+  /** A leader runs from within 4 px of its box to inside its own plank. */
+  leader: boolean;
+  /** Its plank meets the hull's underside. */
+  underside: boolean;
+  /** Its centre is under the hull (the hull lies straight above it). */
+  below: boolean;
+  /** It ends left of its plank's stern end, beside the plank. */
+  astern: boolean;
+  /** Its leader's length, px (the longest that reaches it), or 0. */
+  leaderLength: number;
+  /**
+   * Off the hull and under it: how its digits' ink stands to the base rule (Atlas's decision 6,
+   * Iris): "between", 3 px or more clear of the hull above and of the rule below; "under", 4 px or
+   * more below the rule and clear of every station figure by 4; or what breaks it, in words.
+   */
+  rule: string | null;
+  fontSize: number;
+  color: string;
+};
+
+/**
+ * The shown drawing's lettering in `[data-plan]`: each plank number (a lettering span whose text is
+ * a sprint the oracle seats, `seats` seat to sprint), placed against its plank and the hull, the
+ * station figures, the planks' hooks, and every leader sampled for points inside the hull but outside
+ * its own plank (a leader that crosses the outline). Geometry from the SVG through getScreenCTM, the
+ * hull from the planks' clip path.
+ */
+export function letteringRead(page: Page, seats: Record<string, number>) {
+  return page.evaluate((seats) => {
+    const shown = (el: Element) =>
+      el.getClientRects().length > 0 &&
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const plan = document.querySelector("main > [data-plan]");
+    const view = [...(plan?.querySelectorAll(".plan-view") ?? [])].find(shown);
+    const svg = view?.querySelector("svg");
+    const empty = {
+      view: null as string | null,
+      planks: [] as { seat: string; sprint: string | null }[],
+      numbers: [] as Number_[],
+      figures: [] as { text: string; box: Number_["box"] }[],
+      crossings: [] as string[],
+      spans: [] as string[],
+    };
+    if (!view || !svg) return empty;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return empty;
+    const inv = ctm.inverse();
+    const clipId = svg
+      .querySelector("g[clip-path]")
+      ?.getAttribute("clip-path")
+      ?.match(/#([^)"']+)/)?.[1];
+    const hull = clipId
+      ? (svg.querySelector(
+          `[id="${clipId}"] path`,
+        ) as SVGGeometryElement | null)
+      : null;
+    const toUser = (x: number, y: number) =>
+      new DOMPoint(x, y).matrixTransform(inv);
+    const inHull = (x: number, y: number) =>
+      hull ? hull.isPointInFill(toUser(x, y)) : false;
+    const planks = [
+      ...svg.querySelectorAll<SVGGeometryElement>("path[data-plank]"),
+    ].map((p) => {
+      const r = p.getBoundingClientRect();
+      return {
+        seat: p.getAttribute("data-plank") ?? "",
+        sprint: p.getAttribute("data-sprint"),
+        r: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+      };
+    });
+    const bySeat = new Map(planks.map((p) => [p.seat, p]));
+    const inRect = (
+      r: { left: number; top: number; right: number; bottom: number },
+      x: number,
+      y: number,
+      grow = 0,
+    ) =>
+      x >= r.left - grow &&
+      x <= r.right + grow &&
+      y >= r.top - grow &&
+      y <= r.bottom + grow;
+    const bySprint = new Map(
+      Object.entries(seats).map(([seat, n]) => [String(n), seat]),
+    );
+    // The leaders, each subpath sampled every px in screen space.
+    const leaderPaths = [
+      ...view.querySelectorAll<SVGPathElement>("path.ln-leader, [data-leader]"),
+    ];
+    const ns = "http://www.w3.org/2000/svg";
+    const leaders: { x: number; y: number }[][] = [];
+    for (const lp of leaderPaths) {
+      const d = lp.getAttribute("d") ?? "";
+      for (const part of d.split(/(?=M)/).filter((s) => s.trim() !== "")) {
+        const tmp = document.createElementNS(ns, "path");
+        tmp.setAttribute("d", part);
+        svg.append(tmp);
+        const length = tmp.getTotalLength();
+        const userStep = 1 / Math.max(ctm.a, 1e-6);
+        const pts: { x: number; y: number }[] = [];
+        for (let s = 0; s <= length; s += userStep) {
+          const p = tmp.getPointAtLength(s).matrixTransform(ctm);
+          pts.push({ x: p.x, y: p.y });
+        }
+        const end = tmp.getPointAtLength(length).matrixTransform(ctm);
+        pts.push({ x: end.x, y: end.y });
+        tmp.remove();
+        if (pts.length > 1) leaders.push(pts);
+      }
+    }
+    const crossings: string[] = [];
+    for (const pts of leaders) {
+      const ends = [pts[0], pts.at(-1)];
+      const own = planks.find((p) =>
+        ends.some((e) => e && inRect(p.r, e.x, e.y, 1) && inHull(e.x, e.y)),
+      );
+      const strays = pts.filter(
+        (p) => inHull(p.x, p.y) && !(own && inRect(own.r, p.x, p.y, 1)),
+      );
+      if (strays.length > 0) {
+        const s = strays[0];
+        crossings.push(
+          `the leader to ${own?.seat ?? "no plank"} crosses the hull at (${s?.x.toFixed(1)}, ${s?.y.toFixed(1)}), ${strays.length} px`,
+        );
+      }
+    }
+    const spans = [...view.querySelectorAll(":scope > span")].filter(shown);
+    // The base rule: the profile's .ln-base, its middle in screen px.
+    const baseEl = view.querySelector(".ln-base");
+    const baseRect = baseEl?.getBoundingClientRect();
+    const baseY = baseRect ? (baseRect.top + baseRect.bottom) / 2 : null;
+    const figureBoxes = spans
+      .filter((sp) => /^(\d|10)$/.test((sp.textContent ?? "").trim()))
+      .map((sp) => sp.getBoundingClientRect());
+    const numbers: Number_[] = [];
+    const figures: { text: string; box: Number_["box"] }[] = [];
+    for (const span of spans) {
+      const text = (span.textContent ?? "").trim();
+      const r = span.getBoundingClientRect();
+      const box = {
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+      };
+      if (/^(\d|10|DWL)$/.test(text)) {
+        figures.push({ text, box });
+        continue;
+      }
+      const seat = bySprint.get(text) ?? null;
+      if (!/^\d+$/.test(text)) continue;
+      const plank = seat ? bySeat.get(seat) : undefined;
+      const cx = (box.left + box.right) / 2;
+      const cy = (box.top + box.bottom) / 2;
+      // The number's box is its digits' ink: the span's width by the figures' height (9 px at
+      // 13 px in the headless shell, Atlas's interface), centred on the span. Every px along it
+      // grown by AIR lies inside the plank's box and the hull. The figures stand on the baseline
+      // as painted (a zero-size inline-block's top), which Chromium snaps to a whole pixel, so the
+      // air is read as painted: Atlas's decision 5, 2.5 px read by pixels (2.9 by geometry).
+      const AIR = 2.5;
+      const figure =
+        (9 / 13) * Number.parseFloat(getComputedStyle(span).fontSize);
+      const probe = document.createElement("i");
+      probe.style.cssText =
+        "display:inline-block;width:0;height:0;vertical-align:baseline";
+      span.append(probe);
+      const baseline = probe.getBoundingClientRect().top;
+      probe.remove();
+      const half = figure / 2;
+      const inkMid = baseline - half;
+      let fits = Boolean(plank);
+      if (plank) {
+        const g = {
+          left: box.left - AIR,
+          top: inkMid - half - AIR,
+          right: box.right + AIR,
+          bottom: inkMid + half + AIR,
+        };
+        for (let x = g.left; x <= g.right && fits; x += 1)
+          for (const y of [g.top, g.bottom])
+            if (!inRect(plank.r, x, y) || !inHull(x, y)) fits = false;
+        for (let y = g.top; y <= g.bottom && fits; y += 1)
+          for (const x of [g.left, g.right])
+            if (!inRect(plank.r, x, y) || !inHull(x, y)) fits = false;
+      }
+      // It meets the underside where, down some column of its box, the hull ends inside the
+      // plank or at its lower edge: the lowest point inside has open film just under it.
+      let underside = false;
+      if (plank) {
+        for (
+          let x = plank.r.left + 0.5;
+          x < plank.r.right && !underside;
+          x += 1
+        ) {
+          let lowest: number | null = null;
+          for (let y = plank.r.top + 0.5; y <= plank.r.bottom - 0.5; y += 1)
+            if (inHull(x, y)) lowest = y;
+          if (lowest !== null && !inHull(x, lowest + 2)) underside = true;
+        }
+      }
+      let below = false;
+      if (!inHull(cx, cy))
+        for (let y = box.top - 1; y > box.top - 400; y -= 1)
+          if (inHull(cx, y)) {
+            below = true;
+            break;
+          }
+      let stern = Number.POSITIVE_INFINITY;
+      if (plank)
+        for (let x = plank.r.left; x <= plank.r.right; x += 1) {
+          let any = false;
+          for (let y = plank.r.top; y <= plank.r.bottom; y += 1)
+            if (inHull(x, y)) {
+              any = true;
+              break;
+            }
+          if (any) {
+            stern = x;
+            break;
+          }
+        }
+      const astern = Boolean(
+        plank &&
+          box.right <= stern + 0.5 &&
+          cy >= plank.r.top - 4 &&
+          cy <= plank.r.bottom + 4,
+      );
+      const near = (p: { x: number; y: number } | undefined) =>
+        Boolean(
+          p &&
+            p.x >= box.left - 4 &&
+            p.x <= box.right + 4 &&
+            p.y >= box.top - 4 &&
+            p.y <= box.bottom + 4,
+        );
+      const inPlank = (p: { x: number; y: number } | undefined) =>
+        Boolean(p && plank && inRect(plank.r, p.x, p.y, 1) && inHull(p.x, p.y));
+      const reaching = leaders.filter(
+        (pts) =>
+          (near(pts[0]) && inPlank(pts.at(-1))) ||
+          (near(pts.at(-1)) && inPlank(pts[0])),
+      );
+      const leader = reaching.length > 0;
+      const leaderLength = Math.max(
+        0,
+        ...reaching.map((pts) => {
+          const [a, b] = [pts[0], pts.at(-1)];
+          return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+        }),
+      );
+      // The base rule against a number under the hull (decision 6).
+      let rule: string | null = null;
+      if (below && baseY !== null) {
+        const ink = { top: inkMid - half, bottom: inkMid + half };
+        let hullFoot = Number.NEGATIVE_INFINITY;
+        for (let x = box.left; x <= box.right; x += 1)
+          for (let y = ink.top - 1; y > ink.top - 400; y -= 1)
+            if (inHull(x, y)) {
+              hullFoot = Math.max(hullFoot, y);
+              break;
+            }
+        if (ink.top >= hullFoot + 3 - 0.1 && ink.bottom <= baseY - 3 + 0.1)
+          rule = "between";
+        else if (ink.top >= baseY + 4 - 0.1) {
+          const near4 = figureBoxes.filter(
+            (f) =>
+              f.left < box.right + 4 &&
+              f.right > box.left - 4 &&
+              f.top < ink.bottom + 4 &&
+              f.bottom > ink.top - 4,
+          );
+          rule =
+            near4.length === 0
+              ? "under"
+              : `under the rule but within 4 px of a station figure`;
+        } else
+          rule = `ink ${ink.top.toFixed(1)} to ${ink.bottom.toFixed(1)}, the hull's foot ${hullFoot.toFixed(1)}, the rule ${baseY.toFixed(1)}`;
+      }
+      const cs = getComputedStyle(span);
+      numbers.push({
+        text,
+        seat,
+        box,
+        shown: shown(span),
+        fits,
+        onHull: inHull(cx, cy),
+        leader,
+        underside,
+        below,
+        astern,
+        leaderLength,
+        rule,
+        fontSize: Number.parseFloat(cs.fontSize),
+        color: cs.color,
+      });
+    }
+    return {
+      view: view.className,
+      planks: planks.map((p) => ({ seat: p.seat, sprint: p.sprint })),
+      numbers,
+      figures,
+      crossings,
+      spans: spans.map((s) => (s.textContent ?? "").trim()),
+    };
+  }, seats);
+}
+
+export type Lettering = Awaited<ReturnType<typeof letteringRead>>;
+
+/** Iris's lettering rule against a read: what breaks it, in words. */
+export function letteringBreaks(read: Lettering) {
+  const out: string[] = [];
+  for (const n of read.numbers) {
+    if (!n.seat) continue;
+    if (n.fontSize !== 13) out.push(`${n.text} is ${n.fontSize} px, not 13`);
+    if (n.fits) continue;
+    if (n.leader && n.leaderLength < 8)
+      out.push(
+        `${n.text} (${n.seat})'s leader is ${n.leaderLength.toFixed(1)} px, under 8`,
+      );
+    if (n.below && n.rule !== "between" && n.rule !== "under")
+      out.push(
+        `${n.text} (${n.seat}) on the base rule: ${n.rule ?? "no rule read"}`,
+      );
+    if (n.onHull) {
+      out.push(
+        `${n.text} (${n.seat}) is on the hull but its figures' ink doesn't fit its plank with 2.5 px of air as painted`,
+      );
+      continue;
+    }
+    if (!n.leader)
+      out.push(`${n.text} (${n.seat}) is led out with no leader to its plank`);
+    if (n.underside && !n.below)
+      out.push(
+        `${n.text} (${n.seat}) meets the underside but isn't below the hull`,
+      );
+    if (!n.underside && !n.astern)
+      out.push(`${n.text} (${n.seat}) isn't left of its plank's stern end`);
+  }
+  const boxes = [
+    ...read.numbers.map((n) => ({ what: n.text, box: n.box })),
+    ...read.figures.map((f) => ({ what: `figure ${f.text}`, box: f.box })),
+  ];
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) {
+      if (!read.numbers.some((n) => n.text === a.what || n.text === b.what))
+        continue;
+      const w =
+        Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+      const h =
+        Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+      if (w > 0 && h > 0) out.push(`${a.what} meets ${b.what}`);
+    }
+  out.push(...read.crossings);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// E5's boxes above the band
+
+/** A box as [left, top, width, height], CSS px, to the thousandth. */
+export type Quad = [number, number, number, number];
+
+/**
+ * Every shown box above [data-plan]'s top that E5 pins, and [data-plan]'s own: the h1, the role, the
+ * lead, each shown note (its li) and each key-plan row (li[data-system]), by name.
+ */
+export function boxesAbove(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const read = (el: Element | null | undefined): Quad | null => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height].map(
+        (v) => Math.round(v * 1000) / 1000,
+      ) as Quad;
+    };
+    const header = document.querySelector("main > header");
+    const out: Record<string, Quad | null> = {
+      h1: read(header?.querySelector("h1")),
+      role: read(header?.querySelector(".title-role")),
+      lead: read(header?.querySelector(".title-lead")),
+    };
+    for (const li of [
+      ...(header?.querySelectorAll("[data-notes] li") ?? []),
+    ].filter(shown))
+      out[
+        `note ${li.querySelector("[data-note]")?.getAttribute("data-note") ?? ""}`
+      ] = read(li);
+    for (const li of [
+      ...document.querySelectorAll("main > [data-key-plan] li[data-system]"),
+    ].filter(shown))
+      out[`row ${li.getAttribute("data-system")}`] = read(li);
+    out.plan = read(document.querySelector("main > [data-plan]"));
+    return out;
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The markup's weight as served (E7): each part's HTML and its copy in the RSC payload
+
+/** The RSC payload's text: every `self.__next_f.push([1, "…"])` string, decoded, in order. */
+function flightOf(html: string) {
+  const out: string[] = [];
+  for (const m of html.matchAll(
+    /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g,
+  )) {
+    try {
+      out.push(JSON.parse(m[1] ?? '""') as string);
+    } catch {
+      // A chunk that isn't a JSON string carries no markup.
+    }
+  }
+  return out.join("");
+}
+
+/**
+ * The RSC elements whose props hold `marker` (an attribute, as `"data-ship-key"`, or a class's
+ * words): from the `["$",` that opens each to its matching `]`, strings skipped.
+ */
+function flightElements(flight: string, marker: string) {
+  const found: string[] = [];
+  let from = 0;
+  for (;;) {
+    const hit = flight.indexOf(marker, from);
+    if (hit < 0) break;
+    const start = flight.lastIndexOf('["$",', hit);
+    let depth = 0;
+    let end = -1;
+    let inString = false;
+    for (let i = Math.max(start, 0); i < flight.length; i++) {
+      const c = flight[i];
+      if (inString) {
+        if (c === "\\") i++;
+        else if (c === '"') inString = false;
+        continue;
+      }
+      if (c === '"') inString = true;
+      else if (c === "[") depth++;
+      else if (c === "]") {
+        depth--;
+        if (depth === 0) {
+          end = i + 1;
+          break;
+        }
+      }
+    }
+    if (start < 0 || end < 0) break;
+    found.push(flight.slice(start, end));
+    from = end;
+  }
+  return found;
+}
+
+/**
+ * Ea's added markup in a served document (`html`, the raw response): [data-ship-key] and the crew
+ * line as HTML, and the narrow drawing's plank numbers (new in Ea: main letters none below 768),
+ * each with its RSC copy. Read in the page through DOMParser, so nothing runs.
+ */
+export async function addedMarkup(page: Page, html: string) {
+  const parts = await page.evaluate(
+    ({ html, key, line }) => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const numbers = [
+        ...doc.querySelectorAll("[data-plan] .plan-narrow > span"),
+      ].filter((s) => /^\d{2,}$/.test((s.textContent ?? "").trim()));
+      return {
+        key: [...doc.querySelectorAll(key)].map((el) => el.outerHTML),
+        line: [...doc.querySelectorAll(line)].map((el) => el.outerHTML),
+        numbers: numbers.map((el) => el.outerHTML),
+      };
+    },
+    { html, key: SHIP_KEY, line: CREW_LINE },
+  );
+  const flight = flightOf(html);
+  const rsc = [
+    ...flightElements(flight, '"data-ship-key"'),
+    ...flightElements(flight, '"data-crew-line"'),
+  ];
+  // The narrow numbers' RSC copies, by their own HTML's count: each span's RSC form is about its
+  // HTML's size, counted once more.
+  return {
+    html: [...parts.key, ...parts.line, ...parts.numbers],
+    rsc: [...rsc, ...parts.numbers],
+    counts: {
+      key: parts.key.length,
+      line: parts.line.length,
+      numbers: parts.numbers.length,
+      rsc: rsc.length,
+    },
+  };
+}

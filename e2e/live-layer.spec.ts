@@ -732,7 +732,7 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
     .toEqual([]);
 });
 
-test("B4.17 copper only while live: on the live, open and resting fixtures and after a switch to down, in both schemes, at rest, hovering each link and focusing each stop, --accent paints only [data-drawing] and its dot, a [data-tip] or the copper swatch, and only in live; in live the shown drawing's tip, drawing now and the swatch are copper, and drawing now meets 4.5:1", async ({
+test("B4.17 copper only while live: on the live, open and resting fixtures and after a switch to down, in both schemes, at rest, hovering each link and focusing each stop, --accent paints only [data-drawing] and its dot, a [data-tip], the copper swatch or the key's pencil row ([data-ship-key] [data-pencil], since sprint 101), and only in live; in live the shown drawing's tip, drawing now and the swatch are copper, and drawing now meets 4.5:1", async ({
   browser,
   crew,
 }) => {

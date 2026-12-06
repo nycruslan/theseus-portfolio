@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import {
   type Browser,
@@ -10,15 +12,25 @@ import { BUTTS } from "../lib/half-model";
 import {
   composite,
   contrast,
+  horizontalOverflow,
   installRgba,
   measureLcp,
   type Rgb,
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
+import { FIRST, note, REST } from "./model";
+import { decodePng } from "./pixels";
 import { PLAN, readPlan } from "./plan";
 import { ORIGINAL, PLANK_IDS, REPLACED, SEATED } from "./retros";
-import { refuseWebGl } from "./webgl";
+import {
+  KEEL_WORDS,
+  KEY_HEAD,
+  letteringRead,
+  shipKeyRead,
+  shipOf,
+} from "./ship";
+import { openModel, refuseWebGl } from "./webgl";
 
 // Sprint 22, B1: the lines plan, the drawing at the top of the sheet (.crew/sprint/22/contract.md).
 // Sprint 23 adds B2.5, the same drawing at the foot of /read (.crew/sprint/23/contract.md).
@@ -36,14 +48,32 @@ const AXE_TAGS = [
   "wcag22aa",
   "best-practice",
 ];
-const VIEWS = ["Profile", "Half-breadth plan", "Body plan"];
+/**
+ * Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E4): the half-breadth plan and the "Profile"
+ * and "Half-breadth plan" captions leave /, and the band is the profile alone at every width
+ * (.crew/sprint/100/plan.md, "The band, at every width"), so the body plan and its caption leave
+ * 768 to 1023 too: the sheet's drawing captions no view; /read keeps its own drawing (B2.5).
+ */
+const VIEWS: string[] = [];
 /**
  * Sprint 88 (Gb, .crew/sprint/88/contract.md): from 1024 px the key plan stands in the drawing's
  * right-hand corner, where the body plan was, so the drawing keeps two views there and the body
  * plan isn't shown; at 768 it keeps all three.
  */
-const WIDE_VIEWS = ["Profile", "Half-breadth plan"];
+const WIDE_VIEWS: string[] = [];
 const GONE_FROM_1024 = "Body plan";
+const GONE_FROM_HOME = ["Profile", "Half-breadth plan"];
+/** /'s HTML on main's build (dd70259, the default server), raw bytes: E4 wants 20,000 fewer. */
+const MAIN_HOME_BYTES = 268_099;
+/** E4's windows on /. */
+const E4_WINDOWS = [
+  [1440, 900],
+  [1366, 625],
+  [1024, 768],
+  [768, 1024],
+  [390, 664],
+  [320, 568],
+] as const;
 /** The key plan stands in the drawing's band by design; its links aren't the drawing's (C9). */
 const KEY_PLAN = "[data-key-plan]";
 const SIZES = [
@@ -99,13 +129,357 @@ const rgbOf = (c: Rgba): Rgb => [c?.[0] ?? 0, c?.[1] ?? 0, c?.[2] ?? 0];
 const over = (c: Rgba, ground: Rgb): Rgb =>
   composite([c?.[0] ?? 0, c?.[1] ?? 0, c?.[2] ?? 0, c?.[3] ?? 1], ground);
 
+/**
+ * E4's reads of the shown drawing on /: [data-wake]s, "19°28′" in the text, the shown lettering
+ * that isn't a plank number (captions and figures), and every shown path whose ink lies further
+ * below the hull than its base line (10 of the hull's 118 units, and its stations' 4, so 20 units
+ * allowed), in the svg's own units: the half-breadth plan lies far below.
+ */
+function simplified(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) => el.getClientRects().length > 0;
+    const view = [
+      ...document.querySelectorAll("main > [data-plan] .plan-view"),
+    ].find(shown);
+    const svg = view?.querySelector(
+      "svg:not(.plan-pen)",
+    ) as SVGSVGElement | null;
+    const clip = svg?.querySelector(
+      "clipPath path",
+    ) as SVGGeometryElement | null;
+    const hull = clip?.getBBox();
+    const ctm = svg?.getScreenCTM();
+    const band = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    // The floor in screen px; only ink the band shows counts, and a vertical run (a station's line
+    // or a leader) isn't the half-breadth plan, whose waterlines, deck and outline run along it.
+    const floor =
+      hull && ctm
+        ? new DOMPoint(
+            0,
+            hull.y + hull.height * (1 + 20 / 118),
+          ).matrixTransform(ctm).y
+        : Number.NaN;
+    const below: string[] = [];
+    if (hull && ctm && band && svg)
+      for (const p of svg.querySelectorAll("path")) {
+        if (p.closest("clipPath, pattern, defs") || !shown(p)) continue;
+        for (const part of (p.getAttribute("d") ?? "")
+          .split(/(?=M)/)
+          .filter((d) => d.trim() !== "")) {
+          const tmp = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+          );
+          tmp.setAttribute("d", part);
+          svg.append(tmp);
+          const length = tmp.getTotalLength();
+          const pts: { x: number; y: number }[] = [];
+          for (let t = 0; t <= length; t += Math.max(length / 200, 0.5)) {
+            const q = tmp.getPointAtLength(t).matrixTransform(ctm);
+            pts.push({ x: q.x, y: q.y });
+          }
+          tmp.remove();
+          const xs = pts.map((q) => q.x);
+          const vertical = Math.max(...xs) - Math.min(...xs) <= 1;
+          const low = pts.filter(
+            (q) =>
+              q.y > floor + 0.5 &&
+              q.y <= band.bottom &&
+              q.x >= band.left &&
+              q.x <= band.right,
+          );
+          if (!vertical && low.length > 0)
+            below.push(
+              `${p.getAttribute("class") ?? "path"} at (${low[0]?.x.toFixed(1)}, ${low[0]?.y.toFixed(1)}), floor ${floor.toFixed(1)}`,
+            );
+        }
+      }
+    const spans = [...(view?.querySelectorAll(":scope > span") ?? [])]
+      .filter(shown)
+      .map((s) => (s.textContent ?? "").trim());
+    return {
+      wake: document.querySelectorAll("[data-wake]").length,
+      arm: (document.body.textContent ?? "").includes("19°28′"),
+      hull: Boolean(hull),
+      below,
+      words: spans.filter((t) => !/^\d+$/.test(t) && t !== "DWL"),
+      figures: spans.filter((t) => /^(\d|10|DWL)$/.test(t)),
+    };
+  });
+}
+
+/** E8's checks, each on a fresh context. */
+async function readers(browser: Browser) {
+  const ship = shipOf();
+  const seats = Object.fromEntries(ship.lettered) as Record<string, number>;
+  const words = {
+    title: ship.caption[0],
+    body: ship.caption[1],
+    head: KEY_HEAD,
+    keel: KEEL_WORDS,
+  };
+  // axe, strict, light and dark.
+  for (const scheme of SCHEMES)
+    for (const [width, height] of [
+      [1440, 900],
+      [1366, 625],
+      [390, 664],
+      [320, 568],
+    ] as const) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        colorScheme: scheme,
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        await page.evaluate(() => document.fonts.ready);
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(AXE_TAGS)
+          .analyze();
+        expect
+          .soft(
+            violations.map((v) => `${v.id}: ${v.nodes.length}`),
+            `axe on / at ${width} x ${height}, ${scheme}`,
+          )
+          .toEqual([]);
+        if (width === 320)
+          expect
+            .soft(
+              await horizontalOverflow(page),
+              `sideways scroll at 320 x 568, ${scheme}`,
+            )
+            .toBe(0);
+      } finally {
+        await context.close();
+      }
+    }
+
+  // The numbers, and the keel's words (Atlas's decision 6: 3.02 at 1024 under the canvas's
+  // shadow), over the canvas in Full, from pixels.
+  for (const scheme of SCHEMES)
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+    ] as const) {
+      const run = await openModel(browser, { width, height, scheme });
+      try {
+        await run.context.addInitScript(installRgba);
+        await run.goto();
+        await run.waitFor(REST, FIRST);
+        const numbers = await letteringRead(run.page, seats);
+        const inks = await run.page.evaluate(() => {
+          const rgba = (
+            window as Window & { __rgba?: (c: string) => number[] | null }
+          ).__rgba;
+          return [
+            ...document.querySelectorAll(
+              "main > [data-plan] .plan-view > span",
+            ),
+          ]
+            .filter((s) => s.getClientRects().length > 0)
+            .map((s) => {
+              const cs = getComputedStyle(s);
+              return {
+                text: (s.textContent ?? "").trim(),
+                color: rgba?.(cs.color) ?? null,
+                chip: rgba?.(cs.backgroundColor) ?? null,
+              };
+            });
+        });
+        const keel = (await shipKeyRead(run.page, words)).keel;
+        const keelInk = await run.page.evaluate(() => {
+          const rgba = (
+            window as Window & { __rgba?: (c: string) => number[] | null }
+          ).__rgba;
+          const el = [
+            ...document.querySelectorAll("[data-ship-key] *"),
+          ].findLast(
+            (e) =>
+              (e.textContent ?? "").replace(/\s+/g, " ").trim() ===
+              "Keel: his rules",
+          );
+          return el ? (rgba?.(getComputedStyle(el).color) ?? null) : null;
+        });
+        const hide = await run.page.addStyleTag({
+          content:
+            "main > [data-plan] .plan-view > span, [data-ship-key] { visibility: hidden !important; }",
+        });
+        const shot = decodePng(await run.page.screenshot());
+        await hide.evaluate((el) => (el as Element).remove());
+        const low: string[] = [];
+        for (const n of numbers.numbers) {
+          const ink = inks.find((i) => i.text === n.text);
+          const ground: Rgb =
+            ink?.chip && (ink.chip[3] ?? 0) > 0.99
+              ? rgbOf(ink.chip)
+              : medianRgb(shot, n.box);
+          const ratio = contrast(over(ink?.color ?? null, ground), ground);
+          if (!(ratio >= 4.5))
+            low.push(
+              `${n.text}: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
+            );
+        }
+        if (keel && keelInk) {
+          const ground = medianRgb(shot, keel.box);
+          const ratio = contrast(over(keelInk, ground), ground);
+          if (!(ratio >= 4.5))
+            low.push(
+              `Keel: his rules: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
+            );
+        } else low.push("Keel: his rules not found");
+        expect
+          .soft(numbers.numbers.length, `numbers shown in Full, ${scheme}`)
+          .toBeGreaterThan(0);
+        expect
+          .soft(
+            low,
+            `numbers and the keel under 4.5:1 in Full at ${width} x ${height}, ${scheme}`,
+          )
+          .toEqual([]);
+      } finally {
+        await run.close();
+      }
+    }
+
+  // Forced colours: the numbers and the key draw as CanvasText.
+  {
+    const run = await openModel(browser, {
+      width: 1440,
+      height: 900,
+      refuse: true,
+      forcedColors: "active",
+    });
+    try {
+      await run.goto();
+      const read = await run.page.evaluate(
+        (sprints) => {
+          const probe = document.createElement("span");
+          probe.style.color = "CanvasText";
+          document.body.append(probe);
+          const canvasText = getComputedStyle(probe).color;
+          probe.remove();
+          const shown = (el: Element) => el.getClientRects().length > 0;
+          const texts = (root: Element | null) =>
+            root
+              ? [root, ...root.querySelectorAll("*")]
+                  .filter((el) =>
+                    [...el.childNodes].some(
+                      (c) =>
+                        c.nodeType === Node.TEXT_NODE &&
+                        (c.textContent ?? "").trim() !== "",
+                    ),
+                  )
+                  .filter(shown)
+              : [];
+          const key = document.querySelector("[data-ship-key]");
+          const numbers = [
+            ...document.querySelectorAll(
+              "main > [data-plan] .plan-view > span",
+            ),
+          ]
+            .filter(shown)
+            .filter((s) => sprints.includes((s.textContent ?? "").trim()));
+          const off = [...texts(key), ...numbers]
+            .filter((el) => getComputedStyle(el).color !== canvasText)
+            .map(
+              (el) =>
+                `"${(el.textContent ?? "").trim().slice(0, 30)}": ${getComputedStyle(el).color}`,
+            );
+          return {
+            canvasText,
+            key: texts(key).length,
+            numbers: numbers.length,
+            off,
+          };
+        },
+        [...ship.lettered.values()].map(String),
+      );
+      expect
+        .soft(read.key, "[data-ship-key]'s shown text in forced colours")
+        .toBeGreaterThan(0);
+      expect
+        .soft(read.numbers, "plank numbers shown in forced colours")
+        .toBe(22);
+      expect
+        .soft(read.off, `numbers and key not CanvasText (${read.canvasText})`)
+        .toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
+
+  // Off, no WebGL, scripts off, print and reduced motion: the lettered 2D, the caption and the key.
+  for (const [how, options, print] of [
+    ["Off stored", { stored: "off" }, false],
+    ["WebGL refused", { refuse: true }, false],
+    ["scripts off", { noScript: true }, false],
+    ["print", { refuse: true }, true],
+    ["reduced motion", { reducedMotion: "reduce" }, false],
+  ] as const) {
+    const run = await openModel(browser, {
+      width: 1440,
+      height: 900,
+      ...options,
+    });
+    try {
+      await run.goto();
+      if (print) await run.page.emulateMedia({ media: "print" });
+      if (how === "reduced motion")
+        await run.waitFor(REST, FIRST).catch(() => undefined);
+      const where = `at 1440 x 900, ${how}`;
+      const numbers = await letteringRead(run.page, seats);
+      const key = await shipKeyRead(run.page, words);
+      expect
+        .soft(numbers.numbers.length, `plank numbers shown ${where}`)
+        .toBe(22);
+      expect.soft(key.title?.shown, `the caption shown ${where}`).toBe(true);
+      expect
+        .soft(
+          key.rows.filter((r) => r.shown).length,
+          `the key's rows shown ${where}`,
+        )
+        .toBe(ship.rows.length);
+    } finally {
+      await run.close();
+    }
+  }
+}
+
+/** The median colour of an image's pixels in a box (CSS px at DPR 1). */
+function medianRgb(
+  image: { width: number; height: number; data: Uint8Array },
+  b: { left: number; top: number; right: number; bottom: number },
+): Rgb {
+  const channels: number[][] = [[], [], []];
+  for (
+    let y = Math.max(0, Math.floor(b.top));
+    y < Math.min(image.height, Math.ceil(b.bottom));
+    y++
+  )
+    for (
+      let x = Math.max(0, Math.floor(b.left));
+      x < Math.min(image.width, Math.ceil(b.right));
+      x++
+    ) {
+      const k = (y * image.width + x) * 4;
+      for (let c = 0; c < 3; c++) channels[c]?.push(image.data[k + c] ?? 0);
+    }
+  return channels.map((list) => {
+    const sorted = [...list].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)] ?? 0;
+  }) as Rgb;
+}
+
 // ---------------------------------------------------------------------------------------------
 
-test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn", async ({
+test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10; /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone", async ({
   browser,
   request,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   // Sprint 25: the drawing is read on the Off path, with WebGL refused. From the model's first
   // lofting frame the drawing goes hollow (notes-iris.md call 5: no fills, numbers or leaders), so
   // with the model loading these reads race its idle import at 1024 px and up. Below 1024 the model
@@ -222,9 +596,15 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
       expect
         .soft(
           words,
-          `the ${width >= 1024 ? "two" : "three"} views' captions at ${where}`,
+          `the views' captions at ${where} (none on / since sprint 101)`,
         )
         .toEqual(expect.arrayContaining(width >= 1024 ? WIDE_VIEWS : VIEWS));
+      expect
+        .soft(
+          words.filter((w) => GONE_FROM_HOME.includes(w)),
+          `the captions that left / shown at ${where}`,
+        )
+        .toEqual([]);
       if (width >= 1024)
         expect
           .soft(words, `"${GONE_FROM_1024}" not shown at ${where}`)
@@ -343,6 +723,80 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
     )
     .toBe(true);
   await context.close();
+  // E4: the wake leaves /, and the drawing simplifies.
+  {
+    const context = await browser.newContext();
+    try {
+      await context.addInitScript(refuseWebGl);
+      const page = await context.newPage();
+      for (const [width, height] of E4_WINDOWS) {
+        const where = `on / at ${width} x ${height}, WebGL refused`;
+        await open(page, width, height);
+        const read = await simplified(page);
+        note(test.info(), "E4", `${where}: ${JSON.stringify(read)}`);
+        expect.soft(read.wake, `[data-wake] elements ${where}`).toBe(0);
+        expect
+          .soft(read.arm, `"19°28′" in the page's text ${where}`)
+          .toBe(false);
+        expect.soft(read.hull, `the shown drawing's hull ${where}`).toBe(true);
+        expect
+          .soft(
+            read.below,
+            `ink further below the hull than its base line ${where}`,
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            read.words.filter((w) => GONE_FROM_HOME.includes(w)),
+            `the captions that left / ${where}`,
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            read.figures.filter((f) => !["0", "5", "10", "DWL"].includes(f)),
+            `figures other than DWL and stations 0, 5 and 10 ${where}`,
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            [...new Set(read.figures)].sort(),
+            `DWL and stations 0, 5 and 10 ${where}`,
+          )
+          .toEqual(["0", "10", "5", "DWL"]);
+      }
+    } finally {
+      await context.close();
+    }
+    const home = await request.get("/");
+    const html = await home.text();
+    note(
+      test.info(),
+      "E4 bytes",
+      `/ ${html.length} B raw, main's ${MAIN_HOME_BYTES}`,
+    );
+    expect
+      .soft(html.includes("data-wake"), "data-wake in /'s HTML")
+      .toBe(false);
+    expect
+      .soft(
+        Buffer.byteLength(html),
+        `/'s HTML in raw bytes, at least 20,000 under main's ${MAIN_HOME_BYTES}`,
+      )
+      .toBeLessThanOrEqual(MAIN_HOME_BYTES - 20_000);
+    const read = await (await request.get("/read")).text();
+    const drawing = read.slice(read.indexOf("data-plan"));
+    for (const caption of GONE_FROM_HOME)
+      expect
+        .soft(
+          drawing.includes(`>${caption}</span>`),
+          `/read's drawing keeps "${caption}"`,
+        )
+        .toBe(true);
+    for (const file of ["lib/wake.ts", "components/wake.tsx"])
+      expect
+        .soft(existsSync(join(process.cwd(), file)), `${file} exists`)
+        .toBe(false);
+  }
 });
 
 /** What the page shows, read in one go (it works with scripts off: page.evaluate only). */
@@ -400,11 +854,11 @@ async function withoutScripts(browser: Browser, width: number) {
   return seen;
 }
 
-test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4)", async ({
+test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(360_000);
   // Layout shift is 0 over load plus 2 s, web fonts included.
   for (const [width, height] of SIZES) {
     const fresh = await page.context().newPage();
@@ -448,9 +902,7 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
 
   // With motion allowed nothing animates: at load, 2 s later, and after a scroll to the bottom and
   // back. The events catch an animation or transition too short to be running when the test looks.
-  // This tab has loaded / before, so its model opens settled and the wake's strokes never ink in
-  // (Uc, .crew/sprint/94/): a cold visit's one animation outside the model, that inking, is W6's
-  // (e2e/window.spec.ts), which admits it alone.
+  // This tab has loaded / before, so its model opens settled (Uc, .crew/sprint/94/).
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const win = window as Window & { __motion?: string[] };
@@ -649,6 +1101,9 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
       )
       .toEqual([]);
   }
+
+  // E8: for every reader.
+  await readers(browser);
 });
 
 test("B1.9 LCP is text: in the title block, not in the drawing, no url, within 2,500 ms at 4x CPU (hero C5)", async ({

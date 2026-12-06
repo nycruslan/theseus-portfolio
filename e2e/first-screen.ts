@@ -239,6 +239,10 @@ export const PINNED = [
  * it one line more on seven phones, so their foot is re-read on forge/97 at 247b842 (430 x 746,
  * 412 x 780, 393 x 659, 390 x 844, 390 x 664 and 375 x 548 from 39 to 58.5, 320 x 568 from 58.5
  * to 78); sky and band hold at every window, and the foot from 1024 (K2 reads it as served).
+ * Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E5 and E6): below 1024 the crew line grows the
+ * sky 24 px and the strip is the profile alone, --narrow-w up to 380 px, so every row below 1024 is
+ * re-read by W11 on forge/101 at a3b98df with pixel/101's 768347b (.crew/sprint/101/decisions.md);
+ * from 1024 every row is main's.
  */
 export const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -256,16 +260,16 @@ export const HEIGHTS = [
   [1180, 740, 315.3, 282.8, 53.9],
   [1024, 768, 385.2, 241.3, 53.5],
   [1024, 640, 240.5, 258, 53.5],
-  [792, 575, 266.9, 267.8, 39],
-  [768, 1024, 395.3, 259.6, 39],
-  [430, 746, 402.4, 206.9, 58.5],
-  [412, 780, 402.4, 248.6, 58.5],
-  [393, 659, 421.3, 145.9, 58.5],
-  [390, 844, 421.3, 240, 58.5],
-  [390, 664, 421.3, 145.9, 58.5],
-  [375, 548, 295.4, 145.9, 58.5],
-  [360, 560, 295.4, 145.9, 58.5],
-  [320, 568, 411, 145.9, 78],
+  [792, 575, 290.9, 229, 39],
+  [768, 1024, 419.3, 223.8, 39],
+  [430, 746, 426.4, 146.1, 58.5],
+  [412, 780, 426.4, 146.1, 58.5],
+  [393, 659, 445.3, 145.9, 58.5],
+  [390, 844, 445.3, 146.1, 58.5],
+  [390, 664, 445.3, 145.9, 58.5],
+  [375, 548, 319.4, 144.5, 58.5],
+  [360, 560, 319.4, 139.4, 58.5],
+  [320, 568, 435, 126, 78],
 ] as const;
 
 /**

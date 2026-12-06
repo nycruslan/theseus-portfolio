@@ -15,6 +15,7 @@ import { notesOf } from "./notes";
 import { calloutsOf } from "./particulars";
 import { decodePng } from "./pixels";
 import { PLANK_IDS } from "./retros";
+import { CREW_LINE_WORDS } from "./ship";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 23, B2: /read, the record as one plain, printable column (.crew/sprint/23/contract.md,
@@ -281,6 +282,8 @@ function assertStructure(found: ReadPage, where: string) {
     ...profile.links.map((link) => link.label),
     "Notes",
     ...notesOf(caseStudies).flatMap((note) => [note.lead, note.short]),
+    // Since Ea (sprint 101, E2): the crew line after the notes, the same words as /'s.
+    CREW_LINE_WORDS,
   ].sort((a, b) => b.length - a.length)) {
     rest = rest.replace(fact, " ");
   }
@@ -845,6 +848,9 @@ function printView(page: Page) {
             !el.closest("[data-plan]") &&
             !el.closest("[data-notes]") &&
             !el.matches(":has(> a[data-note])") &&
+            // Sprint 101 (Ea, E2): /'s crew line is shown below 1024 only, as on screen (W9 reads
+            // it, and /read's in print); it says how the site is made, not one of his facts.
+            !el.matches("p[data-crew-line]") &&
             !seen(el),
         )
         .map(
