@@ -32,6 +32,8 @@ As the contract lists, each because the wake and the half-breadth plan leave `/`
 - `e2e/wake.ts` is gone with `lib/wake.ts` and `components/wake.tsx`; W6's wake exemption retires.
 - U9 in W10, U10 and U11 in B3.16, U12 in B2.3, U13 in W9, U15 in W11, the wake's inking parts of
   W5, W6 and B1.8, and "Profile" / "Half-breadth plan" in B1.4's sheet views.
+- "Body plan" in B1.4's sheet views at 768 to 1023: the band draws the profile alone at every width
+  (`.crew/sprint/100/plan.md`), so the body plan's caption is gone with it.
 
 Rewritten to a new target, same assertions:
 - T3's two phone readings and `lib/trials-sweep.json`: E5's crew line puts the links 24 px lower
