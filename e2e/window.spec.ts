@@ -1184,22 +1184,39 @@ async function keeps(page: Page) {
   );
 }
 
-/** Every shown element's box outside `[data-model]`, in document order, as the page lays it out. */
+/**
+ * What rides the 3D on `/` in Full and Calm (sprint 101, Ea: .crew/sprint/100/first-contract.md,
+ * E1 and E2; .crew/sprint/101/interface.md): every plank's number in the band, which from the first
+ * lofting frame drops the 2D's led-out move and chip and stands on its plank on the chunk's offsets
+ * (atlas-decisions.md, 4), and the keel's lettering, which follows the 3D keel. Their places are the
+ * 3D's, not the sheet's layout, so like `[data-model]` they're set aside: each still has to show in
+ * every mode, in order, but its box isn't compared. Every other box is.
+ */
+const RIDES = ".sheet > [data-plan] .plan-plank, [data-ship-key] [data-keel]";
+
+/**
+ * Every shown element's box outside `[data-model]`, in document order, as the page lays it out; a
+ * rider (RIDES) and what it holds keep their place in the list with no box.
+ */
 function layout(page: Page) {
-  return page.evaluate(() =>
-    [...document.body.querySelectorAll("*")]
-      .filter(
-        (el) =>
-          !el.closest("[data-model], script, style, template, noscript") &&
-          el.getClientRects().length > 0,
-      )
-      .map((el) => {
-        const r = el.getBoundingClientRect();
-        return {
-          el: `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 20)}"`,
-          box: [r.left, r.top + scrollY, r.width, r.height],
-        };
-      }),
+  return page.evaluate(
+    (rides) =>
+      [...document.body.querySelectorAll("*")]
+        .filter(
+          (el) =>
+            !el.closest("[data-model], script, style, template, noscript") &&
+            el.getClientRects().length > 0,
+        )
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            el: `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 20)}"`,
+            box: el.closest(rides)
+              ? []
+              : [r.left, r.top + scrollY, r.width, r.height],
+          };
+        }),
+    RIDES,
   );
 }
 
@@ -1216,6 +1233,7 @@ function layoutDiff(
     if (
       !y ||
       x.el !== y.el ||
+      x.box.length !== y.box.length ||
       x.box.some((v, k) => Math.abs(v - (y.box[k] ?? Number.NaN)) > 0.5)
     )
       out.push(
@@ -1240,7 +1258,7 @@ async function inMode(
   return run;
 }
 
-test("W7 the sweeps at the new windows: at 1366 x 625 and 1536 x 715, light and dark, axe with B4.24's strict tags is clean and nothing overflows sideways (WebGL refused); in forced colours and in print the sheet keeps the drawing and every fact; Calm and Off lay the sheet out as Full does, within 0.5 px, the canvas aside", async ({
+test("W7 the sweeps at the new windows: at 1366 x 625 and 1536 x 715, light and dark, axe with B4.24's strict tags is clean and nothing overflows sideways (WebGL refused); in forced colours and in print the sheet keeps the drawing and every fact; Calm and Off lay the sheet out as Full does, within 0.5 px, the canvas aside and, since Ea, the numbers and keel lettering that ride it", async ({
   browser,
 }) => {
   test.setTimeout(300_000);

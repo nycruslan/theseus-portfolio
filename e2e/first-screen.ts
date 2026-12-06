@@ -242,7 +242,14 @@ export const PINNED = [
  * Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E5 and E6): below 1024 the crew line grows the
  * sky 24 px and the strip is the profile alone, --narrow-w up to 380 px, so every row below 1024 is
  * re-read by W11 on forge/101 at a3b98df with pixel/101's 768347b (.crew/sprint/101/decisions.md);
- * from 1024 every row is main's.
+ * from 1024 every row is main's. The phones' band is re-read on forge/101-fix at 05a8899: since
+ * afeda7f (C9's grid clears the control row) [data-plan]'s box starts 0.105128 --narrow-w - 2 px
+ * lower and the drawing's top margin pulls it back as much, so the box is that much shorter (37.95
+ * px at 380, 37.4 at 375, 35.8 at 360, 31.6 at 320) while the drawing and the foot stay within
+ * 0.02 px (Probe's read with the old margins put back gives 146.1, 144.5 and 139.4 again). At
+ * 320 x 568 the strip also grows 16 px at its foot (660d163), where 4.0's number sinks under the
+ * station figures (plan-deep: .crew/sprint/101/interface.md; atlas-decisions.md, 6). Sky and foot
+ * hold at every window.
  */
 export const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -262,14 +269,14 @@ export const HEIGHTS = [
   [1024, 640, 240.5, 258, 53.5],
   [792, 575, 290.9, 229, 39],
   [768, 1024, 419.3, 223.8, 39],
-  [430, 746, 426.4, 146.1, 58.5],
-  [412, 780, 426.4, 146.1, 58.5],
-  [393, 659, 445.3, 145.9, 58.5],
-  [390, 844, 445.3, 146.1, 58.5],
-  [390, 664, 445.3, 145.9, 58.5],
-  [375, 548, 319.4, 144.5, 58.5],
-  [360, 560, 319.4, 139.4, 58.5],
-  [320, 568, 435, 126, 78],
+  [430, 746, 426.4, 108.2, 58.5],
+  [412, 780, 426.4, 108.2, 58.5],
+  [393, 659, 445.3, 108.2, 58.5],
+  [390, 844, 445.3, 108.2, 58.5],
+  [390, 664, 445.3, 108.2, 58.5],
+  [375, 548, 319.4, 107, 58.5],
+  [360, 560, 319.4, 103.6, 58.5],
+  [320, 568, 435, 110.3, 78],
 ] as const;
 
 /**
