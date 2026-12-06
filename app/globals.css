@@ -1127,8 +1127,11 @@ main:has(> [data-model]) {
     );
   }
 
-  .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel]::before {
-    clip-path: inset(var(--keel-cut, 0px) 0 0 0);
+  .sheet
+    > [data-model][data-state]
+    ~ [data-ship-key]
+    [data-keel][data-cut]::before {
+    clip-path: inset(var(--keel-cut) 0 0 0);
   }
 
   /* A pencil number the 2D leads out (5.0's) rides in onto its plank, so from the first lofting

@@ -813,11 +813,15 @@ function start(
     keel.style.setProperty("--keel-x", `${snap(bx - ax)}px`);
     keel.style.setProperty("--keel-y", `${y}px`);
     keel.style.setProperty("--keel-cut", `${cut}px`);
+    // The clip only where there's a cut: on at frame 1, a 0 px inset alone re-inked the L (B3.1's
+    // hand-off at 1440 x 900, 26 px).
+    keel.toggleAttribute("data-cut", cut > 0);
   };
   function unkeel() {
     keel?.style.removeProperty("--keel-x");
     keel?.style.removeProperty("--keel-y");
     keel?.style.removeProperty("--keel-cut");
+    keel?.removeAttribute("data-cut");
     faded = "";
     for (const each of [sheets.wide, sheets.narrow]) {
       (each.drawing as HTMLElement).style.removeProperty("--hull-fade");
