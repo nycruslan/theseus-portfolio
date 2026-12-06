@@ -761,7 +761,7 @@ export function riders(
   /**
    * The 3D leads out what its pose can't hold (`/`, .crew/sprint/100/first-contract.md, E1): a
    * number with no place on its turned plank clear of the lines and the others goes below the hull
-   * where its plank meets the underside, else aft of its stern end, by the 2D's own rule.
+   * where its plank meets the underside; one whose plank has no underside stays on it (ruling 7).
    */
   own = false,
 ) {
@@ -1126,8 +1126,8 @@ export function riders(
   /**
    * `/`'s settle (.crew/sprint/100/first-contract.md, E1, by Iris's lettering rule): every number
    * on its turned plank where one place there is clear of the lines and the others; each that has
-   * none led out, below the hull where its plank meets the underside, or else aft of its stern
-   * end, and the rest settled again around it, until none is left without a place.
+   * none led out below the hull where its plank meets the underside (or, with none, kept on its
+   * plank: ruling 7), and the rest settled again around it, until none is left without a place.
    */
   const settleOwn = (
     loft: Loft,
@@ -1188,10 +1188,10 @@ export function riders(
   /**
    * Leads number i out (`own`): below the hull, its leader from where its plank meets the
    * underside nearest its own place, straight down the screen DROP px past the hull's lowest edge
-   * under the number, the number hung from the leader's foot (`via`); or, for a plank whose lower
-   * edge is a seam all along, aft of its stern end at its middle, a leader into its plank, as the
-   * 3D's LED_OUT are. A number the 2D already hangs below keeps the 2D's leader's place on its plank
-   * first. Whether it led the number out: under a hull with no room left below it, it doesn't.
+   * under the number, the number hung from the leader's foot (`via`). A plank whose lower edge is
+   * a seam all along leads nothing out (Iris's E9 read, M2). A number the 2D already hangs below
+   * keeps the 2D's leader's place on its plank first. Whether it led the number out: under a hull
+   * with no room left below it, or from a plank with no underside, it doesn't.
    */
   const lead = (
     i: number,
@@ -1840,6 +1840,10 @@ export function riders(
         const { style } = label.span;
         style.setProperty("--ghost-x", `${gx}px`);
         style.setProperty("--ghost-y", `${gy}px`);
+        // On `/` a number the 3D leads out stands on the film, not its plank: from the first lofting
+        // frame it says so, and keeps the film's ink where its plank's wash would give it the
+        // plank's (.crew/sprint/102/decisions.md, 4; app/globals.css). Frame 1 is the drawing's.
+        if (own) label.span.toggleAttribute("data-led", e > 0 && leads(label));
         // The copper dot from the number's anchor where it now stands: the chip's hole for the pen
         // (app/globals.css, "The pen over the chip"), at the dot's exact place in every frame. The
         // hole is placed from the box's middle, but a right-aligned number's from its anchor; a
@@ -1876,6 +1880,7 @@ export function riders(
         for (const name of ["--ghost-x", "--ghost-y", "--dot-x", "--dot-y"]) {
           span.style.removeProperty(name);
         }
+        span.removeAttribute("data-led");
       }
     },
   };

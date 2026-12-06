@@ -128,13 +128,14 @@ export const THESEUS_DARK_GAIN = 1.4;
 
 /**
  * `/`'s card at rest since the wash (.crew/sprint/102/contract.md): each seated plank's albedo is
- * its week's `--wash-n`, and the lit share is cut so a week reads as one tone. At the whole share
- * the shaded lower strakes read a week older (Iris, .crew/sprint/100/direction-iris.md, "The wash,
- * measured"); the gate's table is in .crew/sprint/102/decisions.md.
+ * its week's `--wash-n`, and the lit share is cut so a week reads as one tone, in both schemes. At
+ * the whole share the shaded lower strakes read a week older (Iris, .crew/sprint/100/
+ * direction-iris.md, "The wash, measured"), and at Iris's 0.25 seat 6.0 strayed 0.032 from its
+ * week at 390 x 664; 0.2 holds every plank within 0.027 (the gate, .crew/sprint/102/decisions.md,
+ * 4). The dark rig at x 1: the washes' own tokens set the dark hull's face (E14), not the lamp.
  */
-export const WASH_LIT = 0.25;
-export const WASH_DARK_LIT = 0.25;
-export const WASH_DARK_GAIN = 4;
+export const WASH_LIT = 0.2;
+export const WASH_DARK_GAIN = 1;
 
 /**
  * The seats whose numbers the 3D leads out aft, as the 2D leads out 5.0's, from 768 px: 3.0's "8",

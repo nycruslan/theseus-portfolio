@@ -45,7 +45,6 @@ import {
   SHADOW_LIGHT,
   SHADOW_UNDER,
   WASH_DARK_GAIN,
-  WASH_DARK_LIT,
   WASH_LIT,
 } from "./calls";
 import { DECK, type Hull } from "./hull";
@@ -228,8 +227,8 @@ export type Stage = ReturnType<typeof createStage>;
  * The scene on `canvas`: the sheet's white card model. With `tally`, /crew's
  * card model (.crew/sprint/36/): the sheet's, whose ink marks batch is the pencil plank's ticks.
  * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas and,
- * since Eb, its week's wash: each seated plank's albedo is its wash, lit at WASH_LIT (WASH_DARK_LIT
- * under WASH_DARK_GAIN in the dark scheme), so a week reads as one tone (.crew/sprint/102/).
+ * since Eb, its week's wash: each seated plank's albedo is its wash, lit at WASH_LIT (under
+ * WASH_DARK_GAIN in the dark scheme), so a week reads as one tone (.crew/sprint/102/).
  */
 export function createStage(
   canvas: HTMLCanvasElement,
@@ -354,7 +353,7 @@ export function createStage(
   shadow.frustumCulled = false;
   scene.add(shadow);
   let darkness = SHADOW_LIGHT;
-  /** The card's lit mix at rest: 1, or on `/` the wash's (WASH_LIT, WASH_DARK_LIT). */
+  /** The card's lit mix at rest: 1, or on `/` the wash's, WASH_LIT. */
   let lit = 1;
   // On /crew the canvas is a detail's box and the shadow falls past it: it fades out over the last
   // SHADOW_FADE px inside each edge, so it never ends in a ruled line where the box cuts it. The
@@ -493,7 +492,7 @@ export function createStage(
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
       // `/`'s wash sets its lit share in both schemes (`numbered`); /crew keeps 1 and × DARK_GAIN.
-      lit = numbered ? (palette.dark ? WASH_DARK_LIT : WASH_LIT) : 1;
+      lit = numbered ? WASH_LIT : 1;
       const gain = palette.dark ? (numbered ? WASH_DARK_GAIN : DARK_GAIN) : 1;
       for (const light of [sky, fill, sun]) {
         light.color.set(palette.dark ? DARK_LIGHT : 0xffffff);
