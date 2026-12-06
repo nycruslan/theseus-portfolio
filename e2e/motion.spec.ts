@@ -435,7 +435,7 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w 380 px wide (the band's width where that is less) at 390 x 664 and 320 x 568; in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank, each the 2D sets inside its plank centred on the hull the canvas draws (coverage 0.5 or more) and each the 2D leads out off it, the numbers on one lift in the 2D's order along it, and no two meeting", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w 380 px wide (the band's width where that is less) at 390 x 664 and 320 x 568; in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(480_000);
@@ -801,24 +801,42 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
             `the numbers shown in Full ${where}, the 2D's at that window`,
           )
           .toEqual(twoD.numbers.map((n) => n.text).sort());
+        // Atlas's ruling (.crew/sprint/101/decisions.md, 4): each number is centred on the hull the
+        // canvas draws, or stands off it at the foot of a leader drawn straight up to the hull.
+        const shot = decodePng(await run.page.screenshot());
         const wrong: string[] = [];
+        const onHull = new Set<string>();
+        const ledOut: string[] = [];
         for (const n of full.numbers) {
-          const flat = twoD.numbers.find((m) => m.text === n.text);
           const c = at(
             (n.box.left + n.box.right) / 2,
             (n.box.top + n.box.bottom) / 2,
           );
-          if (flat?.fits && c < 0.5)
-            wrong.push(`${n.text} (${n.seat}) off the hull (${c.toFixed(2)})`);
-          if (flat && !flat.fits && c >= 0.5)
+          if (c >= 0.5) {
+            onHull.add(n.text);
+            continue;
+          }
+          ledOut.push(`${n.text} (${n.seat})`);
+          if (!leaderUp(shot, model.alpha, n.box))
             wrong.push(
-              `${n.text} (${n.seat}), led out in the 2D, on the hull (${c.toFixed(2)})`,
+              `${n.text} (${n.seat}) off the hull (${c.toFixed(2)}) with no leader up to it`,
             );
         }
+        note(
+          testInfo,
+          "E1 led out in Full",
+          `${where}: ${ledOut.join(", ") || "none"}`,
+        );
         expect.soft(wrong, `riders off their place ${where}`).toEqual([]);
         expect
           .soft(
-            liftOrder(full, twoD),
+            liftOrder(
+              {
+                ...full,
+                numbers: full.numbers.filter((n) => onHull.has(n.text)),
+              },
+              twoD,
+            ),
             `numbers out of the 2D's order along a lift ${where}`,
           )
           .toEqual([]);
@@ -892,6 +910,44 @@ function paintedBox(
   return x1 < 0
     ? null
     : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+/**
+ * Whether ink runs straight up from a number's box to the hull the canvas draws (a leader): up the
+ * box's centre column, within a px each side, every row from just above the box differs by more than
+ * 24 levels of luminance from the page 8 px to its left, until the canvas covers 0.5 or more, with
+ * the first 6 rows (the number's own air) and single-row gaps (anti-aliasing) allowed; 300 px at most.
+ */
+function leaderUp(
+  shot: { width: number; height: number; data: Uint8Array },
+  alpha: Float32Array | number[],
+  box: { left: number; top: number; right: number; bottom: number },
+) {
+  const lum = (x: number, y: number) => {
+    const k = (y * shot.width + x) * 4;
+    return (
+      0.2126 * (shot.data[k] ?? 0) +
+      0.7152 * (shot.data[k + 1] ?? 0) +
+      0.0722 * (shot.data[k + 2] ?? 0)
+    );
+  };
+  const cx = Math.round((box.left + box.right) / 2);
+  let started = false;
+  let gap = 0;
+  for (let y = Math.floor(box.top) - 1, k = 0; y >= 0 && k < 300; y--, k++) {
+    const xs = [cx - 1, cx, cx + 1].filter((x) => x >= 0 && x < shot.width);
+    if (xs.some((x) => (alpha[y * shot.width + x] ?? 0) >= 0.5)) return started;
+    const ground = lum(Math.max(0, cx - 8), y);
+    const ink = xs.some((x) => Math.abs(lum(x, y) - ground) > 24);
+    if (ink) {
+      started = true;
+      gap = 0;
+    } else if (started) {
+      gap++;
+      if (gap > 1) return false;
+    } else if (k >= 6) return false;
+  }
+  return false;
 }
 
 /** Numbers set inside their planks on one lift whose left-to-right order in Full isn't the 2D's. */
