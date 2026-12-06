@@ -169,13 +169,14 @@
     /* The night sheet lit, between the old card and the seated one: a translucent sheet over the
        dark film would read darker, not lighter (.crew/sprint/30/notes-iris.md, section 1.4). */
     --vellum: #3f4d52;
-    /* The wash in dark waits on its gate (.crew/sprint/102/contract.md): until it sets dark's
-       values, every week takes the seated card, the contract's "dark ruled out" state, and the
-       numbers carry the record. */
-    --wash-0: var(--card);
-    --wash-1: var(--card);
-    --wash-2: var(--card);
-    --wash-3: var(--card);
+    /* The wash in dark, from its gate (.crew/sprint/102/decisions.md, 4): light's mirror, the
+       newest the card lit toward the ink (--card with 30 % --foreground), then the card, then
+       half way to the old card (50 % --card-old), then the old card, mixed in linear light. The
+       newest is too light for the light ink, so its numbers take the film's ("The wash's ink"). */
+    --wash-0: #949d9f;
+    --wash-1: #58646a;
+    --wash-2: #434e53;
+    --wash-3: #222d31;
   }
 }
 
@@ -714,36 +715,42 @@ nav > [data-motion] {
 @container plan (width < 1168.64px) {
   .plan-out-83 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 1281.28px) {
   .plan-out-91 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 1379.84px) {
   .plan-out-98 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 1436.16px) {
   .plan-out-102 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 2675.2px) {
   .plan-out-190 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 2984.96px) {
   .plan-out-212 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
@@ -765,6 +772,36 @@ nav > [data-motion] {
       var(--chip) calc(var(--led, 0) * 100%),
       transparent
     );
+  }
+}
+
+/* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
+   the light ink, so a number standing inside a wash-0 plank takes the film's, --background (6.44:1
+   on the flat fill, 5.30 rendered); washes 1 to 3, and every number led out onto the film, keep
+   --foreground, and light keeps it everywhere. On screen only, since paper is light, and never in
+   forced colours. Where the 2D sets the numbers, a number stands inside while it is .plan-middle
+   and its tier hasn't led it out (--led-ink, set beside --led above); under the lofted model,
+   while the 3D doesn't lead it out (data-led, which the chunk sets on each number it leads out). */
+@media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
+  .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
+    color: var(--led-ink, var(--background));
+  }
+
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-view
+    > .plan-plank[data-wash="0"] {
+    color: var(--background);
+
+    &[data-led] {
+      color: var(--foreground);
+    }
   }
 }
 
