@@ -435,7 +435,7 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w 380 px wide (the band's width where that is less) at 390 x 664 and 320 x 568; in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w 380 px wide (the band's width where that is less) at 390 x 664 and 320 x 568; in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 under the rule on a leader inclined 45 to 75 degrees from a dot on the painted hull (decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(480_000);
@@ -802,7 +802,8 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
           )
           .toEqual(twoD.numbers.map((n) => n.text).sort());
         // Atlas's ruling (.crew/sprint/101/decisions.md, 4): each number is centred on the hull the
-        // canvas draws, or stands off it at the foot of a leader drawn straight up to the hull.
+        // canvas draws, or stands off it at the foot of a leader drawn straight up to the hull, or
+        // below 768 on the chunk's dotted leader (decisions.md, 14).
         const shot = decodePng(await run.page.screenshot());
         const base = await run.page.evaluate(() => {
           const view = [
@@ -825,7 +826,35 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
           }
           ledOut.push(`${n.text} (${n.seat})`);
           const lead = leaderUp(shot, model.alpha, n.box);
-          if (lead === null)
+          // Below 768 a number with no clear underside hangs on the chunk's dotted leader
+          // (decision 14): inclined 45 to 75 degrees from a dot on the painted hull, the number
+          // under the station figures' rule.
+          const dotted =
+            lead === null
+              ? await dottedLeader(
+                  run.page,
+                  n.box,
+                  model.alpha,
+                  model.image.width,
+                )
+              : null;
+          if (dotted !== null) {
+            if (dotted.deg < 45 || dotted.deg > 75)
+              wrong.push(
+                `${n.text} (${n.seat})'s dotted leader at ${dotted.deg.toFixed(1)} degrees`,
+              );
+            if (!dotted.dotOnHull)
+              wrong.push(`${n.text} (${n.seat})'s dot off the painted hull`);
+            if (dotted.length < 8)
+              wrong.push(
+                `${n.text} (${n.seat})'s leader is ${dotted.length.toFixed(1)} px, under 8`,
+              );
+            const mid = (n.box.top + n.box.bottom) / 2;
+            if (base === null || mid - 4.5 < base + 4 - 0.1)
+              wrong.push(
+                `${n.text} (${n.seat}) on its dotted leader isn't 4 px under the rule: ink from ${(mid - 4.5).toFixed(1)}, the rule ${base?.toFixed(1)}`,
+              );
+          } else if (lead === null)
             wrong.push(
               `${n.text} (${n.seat}) off the hull (${c.toFixed(2)}) with no leader up to it`,
             );
@@ -945,6 +974,76 @@ function paintedBox(
  * the first 6 rows (the number's own air) and single-row gaps (anti-aliasing) allowed; 300 px at most.
  * Its length is from its lowest ink to the hull, and `hull` the row where the hull starts above it.
  */
+/**
+ * The chunk's dotted leader to a number (decision 14, `.model-leaders`: its first path the leaders,
+ * its second the dots), when one's foot is the number's top centre (2 px): its lean from the
+ * horizontal, its length, and whether the dot at its top lies on the painted hull (`alpha`, a row
+ * `width` px), viewport px. Null without one.
+ */
+async function dottedLeader(
+  page: Page,
+  box: { left: number; top: number; right: number; bottom: number },
+  alpha: Float32Array | number[],
+  width: number,
+) {
+  const read = await page.evaluate(() => {
+    const [lp, dp] = [
+      ...(document.querySelector(".model-leaders")?.querySelectorAll("path") ??
+        []),
+    ];
+    const lm = lp?.getScreenCTM() ?? undefined;
+    const segments = [
+      ...(lp
+        ?.getAttribute("d")
+        ?.matchAll(
+          /M\s*(-?[\d.]+)[ ,](-?[\d.]+)\s*L\s*(-?[\d.]+)[ ,](-?[\d.]+)/g,
+        ) ?? []),
+    ].map((g) => {
+      const a = new DOMPoint(Number(g[1]), Number(g[2])).matrixTransform(lm);
+      const b = new DOMPoint(Number(g[3]), Number(g[4])).matrixTransform(lm);
+      return [a.x, a.y, b.x, b.y];
+    });
+    const dm = dp?.getScreenCTM() ?? undefined;
+    const host = dp?.ownerSVGElement;
+    const dots = (dp?.getAttribute("d") ?? "")
+      .split(/(?=M)/)
+      .filter((part) => part.trim() !== "")
+      .map((part) => {
+        const tmp = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "path",
+        );
+        tmp.setAttribute("d", part);
+        host?.append(tmp);
+        const b = tmp.getBBox();
+        tmp.remove();
+        const c = new DOMPoint(
+          b.x + b.width / 2,
+          b.y + b.height / 2,
+        ).matrixTransform(dm);
+        return [c.x, c.y, (b.width / 2) * (dm?.a ?? 1)];
+      });
+    return { segments, dots };
+  });
+  const foot = [(box.left + box.right) / 2, box.top];
+  for (const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] of read.segments) {
+    const [ux, uy, lx, ly] = y1 < y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+    if (Math.abs(lx - (foot[0] ?? 0)) > 2 || Math.abs(ly - (foot[1] ?? 0)) > 2)
+      continue;
+    const dot = read.dots.find(
+      ([x = 0, y = 0, r = 0]) => Math.hypot(x - ux, y - uy) <= r + 0.5,
+    );
+    if (!dot) continue;
+    const [dx = 0, dy = 0] = dot;
+    return {
+      deg: (Math.atan2(ly - uy, Math.abs(lx - ux)) * 180) / Math.PI,
+      length: Math.hypot(lx - ux, ly - uy),
+      dotOnHull: (alpha[Math.floor(dy) * width + Math.floor(dx)] ?? 0) >= 0.5,
+    };
+  }
+  return null;
+}
+
 function leaderUp(
   shot: { width: number; height: number; data: Uint8Array },
   alpha: Float32Array | number[],

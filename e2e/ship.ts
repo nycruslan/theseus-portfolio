@@ -138,31 +138,36 @@ export const retrosWithout = (drop: readonly number[]) =>
 export const recordsUpTo = (n: number) => copyRecords((sprint) => sprint <= n);
 
 /**
- * The fourth-week site's sprint (Lens's third review, the rows' bound): the one after every sprint
- * on record, merged or not, so it never meets a real record. A sprint that closed out has a retro
- * before its merge.json is written (sprint 101's close-out), so it counts here but isn't merged.
+ * The bounded key's site (Lens's third review, the rows' bound): NEXT_WEEKS sprints merged one a
+ * week in the weeks after the newest merge, from NEXT_SPRINT, the one after every sprint on record,
+ * merged or not, so none meets a real record (a sprint that closed out has a retro before its
+ * merge.json, as sprint 101's did). Four new weeks each holding a plank aboard, beside at least one
+ * week of the records', give five rows before the bound, so the "Before" fold always occurs
+ * however the records' weeks roll (Lens's nit on the fourth-week site).
  */
 export const NEXT_SPRINT = Math.max(0, ...MERGED.map((r) => r.sprint)) + 1;
+export const NEXT_WEEKS = 4;
 
-/** The newest merged record: the template the next sprint's retro and merge are copied from. */
+/** The newest merged record: the template the new sprints' retros and merges are copied from. */
 const merged = () => MERGED.filter((r) => r.merge).at(-1);
 
-/** The next sprint's PR, after every PR on record. */
-const nextPr = () =>
-  Math.max(0, ...MERGED.flatMap((r) => [r.pr ?? 0, r.merge?.pr ?? 0])) + 1;
+/** The k-th new sprint's PR, after every PR on record. */
+const nextPr = (k: number) =>
+  Math.max(0, ...MERGED.flatMap((r) => [r.pr ?? 0, r.merge?.pr ?? 0])) + 1 + k;
 
-/** When the next sprint merges: the Tuesday noon (UTC) of the week after the newest merge's. */
-const nextAt = () => {
+/** When the k-th new sprint merges: Tuesday noon (UTC), k + 1 weeks after the newest merge's. */
+const nextAt = (k: number) => {
   const newest = Math.max(
     ...MERGED.flatMap((r) => (r.merge ? [Date.parse(r.merge.mergedAt)] : [])),
   );
-  return new Date(mondayOf(newest) + WEEK + DAY + DAY / 2).toISOString();
+  return new Date(
+    mondayOf(newest) + (k + 1) * WEEK + DAY + DAY / 2,
+  ).toISOString();
 };
 
 /**
- * The checkout's records and NEXT_SPRINT merged in the week after the newest merge (a copy of the
- * newest merged record's retro and merge, never an unmerged sprint's): the key then holds a fourth
- * week while the oldest week's planks are still aboard.
+ * The checkout's records and the new sprints, each a copy of the newest merged record's retro and
+ * merge (never an unmerged sprint's).
  */
 export function recordsWithNext() {
   const { dir } = copyRecords(() => true);
@@ -170,16 +175,18 @@ export function recordsWithNext() {
   const from = join(process.cwd(), ".crew", "sprint", String(template));
   const retro = JSON.parse(readFileSync(join(from, "retro.json"), "utf8"));
   const merge = JSON.parse(readFileSync(join(from, "merge.json"), "utf8"));
-  const to = join(dir, String(NEXT_SPRINT));
-  mkdirSync(to, { recursive: true });
-  writeFileSync(
-    join(to, "retro.json"),
-    JSON.stringify({ ...retro, sprint: NEXT_SPRINT, pr: nextPr() }),
-  );
-  writeFileSync(
-    join(to, "merge.json"),
-    JSON.stringify({ ...merge, pr: nextPr(), mergedAt: nextAt() }),
-  );
+  for (let k = 0; k < NEXT_WEEKS; k++) {
+    const to = join(dir, String(NEXT_SPRINT + k));
+    mkdirSync(to, { recursive: true });
+    writeFileSync(
+      join(to, "retro.json"),
+      JSON.stringify({ ...retro, sprint: NEXT_SPRINT + k, pr: nextPr(k) }),
+    );
+    writeFileSync(
+      join(to, "merge.json"),
+      JSON.stringify({ ...merge, pr: nextPr(k), mergedAt: nextAt(k) }),
+    );
+  }
   return { dir };
 }
 
@@ -187,14 +194,15 @@ export function recordsWithNext() {
 export const retrosWithNext = (): Retro[] => {
   const template = merged();
   if (!template?.merge) return [...MERGED];
+  const base = template.merge;
   return [
     ...MERGED,
-    {
+    ...Array.from({ length: NEXT_WEEKS }, (_, k) => ({
       ...template,
-      sprint: NEXT_SPRINT,
-      pr: nextPr(),
-      merge: { ...template.merge, pr: nextPr(), mergedAt: nextAt() },
-    },
+      sprint: NEXT_SPRINT + k,
+      pr: nextPr(k),
+      merge: { ...base, pr: nextPr(k), mergedAt: nextAt(k) },
+    })),
   ];
 };
 
