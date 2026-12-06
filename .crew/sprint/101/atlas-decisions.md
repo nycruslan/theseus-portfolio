@@ -33,3 +33,21 @@ number's air is exactly 3.0 px. Chromium snaps each baseline to a whole pixel, s
 above its ink and 3.6 below. Read strictly, no whole plank holds a number at 1024, and 19 led-out
 numbers can't clear each other. So E1 allows 0.5 px for the snap at every window: at least 2.5 px
 read by pixels, or 2.9 by geometry. Everywhere else the least air is 3.25 px or more.
+
+## 6. Iris's early look: what the lettering must also hold (Atlas, from Iris)
+
+Iris looked at forge/101 with pixel/101 merged (verdict changes: better at 1440, level at 1366,
+worse at 1024, 390 and 320). Her rules, now part of E1 and E8:
+- No number on the base rule: a led-out number hangs between the hull and the rule with at least
+  3 px of air on both sides, or below the rule, at least 4 px clear of it and of the station figures.
+- A leader is at least 8 px long.
+- In Full a number may stand anywhere on its own plank: the 3D slides it along toward amidships
+  before leading it out, and an inside number's ink plus 3 px lies within its plank's projected face.
+  E1's "the 3D's own place for its seat" means its own plank, not the seat's centre.
+- "Keel: his rules" reaches 4.5:1 in Full, dark included.
+
+Her rulings: the 2D hull fades to 0.8 as the 3D settles (`FADE_HULL` 0.8, `FADE_FROM` 0.75), since
+at 0 the ink outline reads as a second hull and at 1 the waterline stubs read as stray marks. Pixel's
+dark lamp is accepted for Ea (numbers' worst 4.96:1), on a condition for Eb's dark gate: the hull's
+face back to production's luminance (0.15 or more on the upper strakes), with the numbers kept at
+4.5:1 by their own treatment, not by dimming the ship.
