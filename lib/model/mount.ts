@@ -24,6 +24,7 @@ import {
   GHOST_OUTLINE_PX,
   HURRY,
   KEEL_AT,
+  KEEL_OVER,
   KNOCK_DRIVE,
   KNOCK_PACE,
   OUTLINE_PX,
@@ -124,6 +125,8 @@ const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
 const SLOW_MS = 22;
 const STALL_MS = 33.4;
+/** What a number led out below needs under the hull, in CSS px: its leader's 8 px and a 13 px line. */
+const ROOM = 24;
 
 /**
  * Each level's hull, built once a visit: a resize back across 768 px or a Back reuses it. A page
@@ -712,7 +715,7 @@ function start(
     if (on !== sheets.wide) return unkeel();
     lowest ??= lowestPoint(loft);
     const x = KEEL_AT * LENGTH;
-    const from = nearSide(x, profile(x));
+    const from = nearSide(x, profile(x) - KEEL_OVER);
     const to = lowest;
     const point = from.map((v, k) => v + ((to[k] ?? v) - v) * e) as Vec3;
     const [ax = 0, ay = 0] = loft.screen([from], 0)[0] ?? [];
@@ -721,6 +724,31 @@ function start(
     const snap = (n: number) => Math.round(n / step) * step;
     keel.style.setProperty("--keel-x", `${snap(bx - ax)}px`);
     keel.style.setProperty("--keel-y", `${snap(by - ay)}px`);
+  };
+  /**
+   * Where the keel's lettering stands at rest, in the canvas's CSS px: its box (the L leader and
+   * the words) at the 2D's place moved by its settled offsets, which the numbers led out below the
+   * hull keep clear of.
+   */
+  const keelRest = () => {
+    if (!keel || !loft || on !== sheets.wide) return [];
+    const r = keel.getBoundingClientRect();
+    if (!r.width) return [];
+    const transform = getComputedStyle(keel).transform;
+    const now = new DOMMatrixReadOnly(
+      transform === "none" ? undefined : transform,
+    );
+    lowest ??= lowestPoint(loft);
+    const x = KEEL_AT * LENGTH;
+    const [ax = 0, ay = 0] =
+      loft.screen([nearSide(x, profile(x) - KEEL_OVER)], 0)[0] ?? [];
+    const [bx = 0, by = 0] = loft.screen([lowest], 1)[0] ?? [];
+    const c = canvas.getBoundingClientRect();
+    const [left, top] = [
+      r.left - now.e + bx - ax - c.left,
+      r.top - now.f + by - ay - c.top,
+    ];
+    return [{ l: left, r: left + r.width, t: top, b: top + r.height }];
   };
   function unkeel() {
     keel?.style.removeProperty("--keel-x");
@@ -764,7 +792,7 @@ function start(
     // /crew's one test hook beside data-state: the ticks this frame drew (its contract, "At rest").
     if (crew) host.dataset.marks = String(marked);
     if (fit && rider) {
-      // On the sheet the band clips what runs past its foot (its 1 px rule inside the layer).
+      const at = loft;
       rider.place(
         loft,
         fit.drawing / (on?.layout ?? sheet.layout).box[2],
@@ -772,11 +800,26 @@ function start(
         true,
         () => (crew ? new Float32Array(0) : sheetLines(hull)),
         [0, 0],
-        crew
-          ? Number.POSITIVE_INFINITY
-          : box().bottom - canvas.getBoundingClientRect().top - 2,
+        () => (crew ? Number.POSITIVE_INFINITY : floorOf(at)),
+        keelRest,
       );
     }
+  };
+
+  /**
+   * How low on the canvas the sheet's numbers may reach at rest, in CSS px: the band clips what
+   * runs past its foot (its 1 px rule inside the layer), and where the settled hull and a number
+   * hung under it fit the first window, a number led out below stays in it, where Iris's stop
+   * rule reads the newest's (.crew/sprint/100/direction-iris.md); the window's foot in page terms,
+   * whatever the scroll. Where the hull itself runs past it (320 x 568, her accepted trade), only
+   * the band's foot.
+   */
+  const floorOf = (at: Loft) => {
+    const top = canvas.getBoundingClientRect().top;
+    const band = box().bottom - top;
+    const fold = innerHeight - scrollY - top;
+    const [, foot = 0] = at.screen([lowestPoint(at)], 1)[0] ?? [];
+    return Math.min(band, foot + ROOM <= fold ? fold : band) - 2;
   };
 
   const listen = (active: boolean) => {

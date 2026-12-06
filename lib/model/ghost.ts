@@ -72,7 +72,7 @@ type Label = {
  * A number led out below at rest, in the model's frame: its leader's top on its plank and its foot
  * under the hull, and the number's anchor.
  */
-type Via = { top: Vec3; foot: Vec3; at: Vec3 };
+type Via = { top: Vec3; foot: Vec3; at: Vec3; low: number };
 
 /**
  * A number's place on its plank, drawn or not: what `riders` places, without the span; `pin`, a
@@ -335,10 +335,25 @@ const KEEL = 3;
 const INK = 1 + 0.7;
 
 /**
- * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
- * before the number hangs from it: enough leader to read as one past the outline's ink.
+ * On `/`, Iris's air (her early look on sprint 101, must 3; E1's lettering rule): a number stays on
+ * its plank only where its digits' ink and 3 px more lie inside its plank's face as the turned hull
+ * draws it, measured from the lines' centres (half the outline's ink more, and half a device pixel
+ * for the snap); and numbers keep APART px between their boxes.
  */
-const DROP = 6;
+const AIR = 3;
+const APART = 4;
+
+/**
+ * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
+ * before the number hangs from it: the 2D's 8 px past the outline (.crew/sprint/101/interface.md).
+ */
+const DROP = 8;
+
+/**
+ * How far a number led out below keeps clear of the drawing's base rule and station figures when
+ * it hangs below them, in CSS px (Iris's must 4); between the hull and the rule it keeps AIR.
+ */
+const RULE_CLEAR = 4;
 
 /**
  * Where on `plank` its lower edge is the hull's underside (the keel's outline, not a seam), with a
@@ -582,15 +597,71 @@ export function riders(
   const heights: number[] = [];
   /** How low a number may reach on the canvas at rest (`place`'s `bottom`). */
   let floor = Number.POSITIVE_INFINITY;
+  /** What else on the canvas the numbers keep clear of at rest (`place`'s `avoid`). */
+  let blocks: readonly Box[] = [];
+  /** The drawing's base rule on the canvas, in CSS px, and its station figures' boxes (`/`). */
+  let rule = Number.POSITIVE_INFINITY;
+  let figures: readonly Box[] = [];
+  /** The drawing's horizontal rules on the canvas (the base rule and the DWL), in CSS px. */
+  let rules: readonly number[] = [];
+  /** How clear of the lines a number on its plank must be: Iris's air on `/`, INK elsewhere. */
+  const airOf = () => (own ? AIR + 0.5 / devicePixelRatio : INK);
+
+  /**
+   * The drawing's furniture a number led out below keeps clear of (`/`): the base rule, read off
+   * the drawing's own `.ln-base` path ("M x y H x"), and the station figures shown, as boxes on the
+   * canvas, which lies on the drawing's box. `k` is CSS px a viewBox unit.
+   */
+  const furnish = (k: number) => {
+    const view = labels[0]?.span.parentElement;
+    const d =
+      view?.querySelector(":scope > svg > path.ln-base")?.getAttribute("d") ??
+      "";
+    const y = /M(-?[\d.]+)[ ,](-?[\d.]+)/.exec(d)?.[2];
+    rule =
+      y === undefined
+        ? Number.POSITIVE_INFINITY
+        : (Number(y) - layout.box[1]) * k;
+    // The DWL, the profile's one horizontal centreline, which a number led aft keeps clear of too.
+    const centre =
+      view
+        ?.querySelector(":scope > svg > path.ln-centreline")
+        ?.getAttribute("d") ?? "";
+    rules = [
+      rule,
+      ...[...centre.matchAll(/M(-?[\d.]+)[ ,](-?[\d.]+)H/g)].map(
+        ([, , at]) => (Number(at) - layout.box[1]) * k,
+      ),
+    ].filter(Number.isFinite);
+    // The numbers keep APART px from them, which is RULE_CLEAR.
+    const frame = view?.getBoundingClientRect();
+    figures = frame
+      ? [...(view?.querySelectorAll(":scope > .plan-figure") ?? [])]
+          .filter((figure) => figure.getClientRects().length > 0)
+          .filter((figure) => getComputedStyle(figure).visibility === "visible")
+          .map((figure) => {
+            const r = figure.getBoundingClientRect();
+            return {
+              l: r.left - frame.left,
+              r: r.right - frame.left,
+              t: r.top - frame.top,
+              b: r.bottom - frame.top,
+            };
+          })
+      : [];
+  };
 
   /**
    * Where frame 1 shows each number against its own place, in CSS px, read at frame 1: a switching
-   * span (.crew/sprint/101/interface.md) stands at its led-out place below the hull at frame 1,
-   * and from the first lofting frame its box is back at its own; it rides from where it stood.
+   * span (`plan-out-<tier>`, .crew/sprint/101/interface.md) stands at its led-out place below the
+   * hull at frame 1 where the drawing is small enough, and from the first lofting frame its box is
+   * back at its own; it rides from where it stood.
    */
   let starts: (readonly [number, number] | null)[] = [];
   const startOf = ({ span, share }: Label) => {
-    if (!span.style.getPropertyValue("--out-left")) return null;
+    if (![...span.classList].some((name) => name.startsWith("plan-out-"))) {
+      return null;
+    }
     span.style.removeProperty("--ghost-x");
     span.style.removeProperty("--ghost-y");
     const view = span.parentElement?.getBoundingClientRect();
@@ -884,8 +955,8 @@ export function riders(
     });
     /** The numbers with no room under the hull, which stay on their planks. */
     const stays = new Set<number>();
-    let { xs, scores } = solve(loft, drawn, spots, sizes);
-    for (let pass = 0; pass < 4; pass++) {
+    let { xs, lines } = solve(loft, drawn, spots, sizes);
+    for (let pass = 0; pass < labels.length; pass++) {
       const cramped = labels
         .map((_, i) => i)
         .filter(
@@ -894,15 +965,15 @@ export function riders(
             labels[i]?.lead === undefined &&
             !stays.has(i) &&
             planks[i] &&
-            (scores[i] ?? 0) < INK,
+            (lines[i] ?? 0) < airOf(),
         );
       if (!cramped.length) break;
       // The most cramped first, a few at a time: once one leaves, its neighbour may have room.
-      cramped.sort((a, b) => (scores[a] ?? 0) - (scores[b] ?? 0));
+      cramped.sort((a, b) => (lines[a] ?? 0) - (lines[b] ?? 0));
       for (const i of cramped.slice(0, 3)) {
         if (!lead(i, loft, sizes[i])) stays.add(i);
       }
-      ({ xs, scores } = solve(loft, drawn, spots, sizes));
+      ({ xs, lines } = solve(loft, drawn, spots, sizes));
       chosen(xs);
     }
     chosen(xs);
@@ -930,7 +1001,7 @@ export function riders(
   const lead = (
     i: number,
     loft: Loft,
-    size: { w: number; h: number } | undefined,
+    size: { w: number; h: number; inset: Box } | undefined,
   ): boolean => {
     const label = labels[i];
     const plank = planks[i];
@@ -940,13 +1011,27 @@ export function riders(
     const near = hung ? label.into[0] : label.anchor[0];
     const xs = undersides(plank, near);
     if (hung) xs.unshift(label.into[0]);
-    if (!xs.length) {
+    // Aft at its stern end's middle, unless its digits would come within AIR of a rule there (the
+    // DWL runs past the stern), where it stays on its plank.
+    const aft = () => {
       const stern = sternOf(plank);
+      const out: [number, number] = [plank.x0 - LEAD_OUT, stern[1]];
+      const [, py = 0] = loft.screen([nearSide(...out)], 1)[0] ?? [];
+      const ink = size?.inset ?? { l: 0, r: 0, t: 0, b: 0 };
+      const [top, foot] = [
+        py - (size?.h ?? 0) / 2 + ink.t,
+        py + (size?.h ?? 0) / 2 - ink.b,
+      ];
+      if (rules.some((y) => y > top - AIR && y < foot + AIR)) return false;
       label.lead = "3d";
-      label.out = [plank.x0 - LEAD_OUT, stern[1]];
+      label.out = out;
       label.into = stern;
       return true;
-    }
+    };
+    // Aft only from a plank whose stern end is the hull's: from one further forward the number
+    // would stand on its neighbour, so it stays on its own plank.
+    const stern = plank.id.endsWith(".0");
+    if (!xs.length) return stern ? aft() : false;
     const [w, h] = [size?.w ?? 0, size?.h ?? 0];
     // Each station's leader, and where the stern crowds them, a row lower, a number's height and
     // the gap between numbers further: the nearer row first, nearest the number's own place first.
@@ -964,11 +1049,33 @@ export function riders(
         low: Math.max(py, lowestUnder(loft, px, w / 2 + 2, x)),
       };
     });
-    const vias = [DROP, DROP + h + 3].flatMap((drop) =>
-      reach.flatMap(({ top, px, low }): Via[] => {
-        const foot: Point = [px, low + drop];
-        // Inside the band: a number below its foot is clipped.
-        if (foot[1] + h > floor) return [];
+    const [inkTop, inkFoot] = [size?.inset.t ?? 0, size?.inset.b ?? 0];
+    /**
+     * Where a number may hang under the hull's edge `low` (its box's top): between the hull and the
+     * base rule with AIR from each to its ink, or under the rule RULE_CLEAR from it and from the
+     * station figures, which are `blocks` (Iris's must 4), each with a row under it where the
+     * stern crowds them; never past `floor`, the band's foot and the first window's, where a
+     * number is clipped or unseen.
+     */
+    const rows = (low: number) => {
+      const start = low + DROP;
+      const between = Math.max(start, low + AIR - inkTop);
+      const fits = (top: number) => top + h - inkFoot <= rule - AIR;
+      const under = Math.max(start, rule + RULE_CLEAR - inkTop);
+      return [
+        ...(fits(between) ? [between] : []),
+        ...(fits(between + h + APART) ? [between + h + APART] : []),
+        under,
+        under + h + APART,
+      ].filter((top) => Number.isFinite(top) && top + h <= floor);
+    };
+    const tops = reach.map(({ low }) => rows(low));
+    // The nearer rows first, each nearest the number's own place first.
+    const vias = [0, 1, 2, 3].flatMap((row) =>
+      reach.flatMap(({ top, px, low }, k): Via[] => {
+        const y = tops[k]?.[row];
+        if (y === undefined) return [];
+        const foot: Point = [px, y];
         // The number hangs centred under the foot. A span the 2D hangs below anchors on its top,
         // one it leads aft on its right edge, and one it sets on its plank on its middle.
         const at: Point = label.below
@@ -979,15 +1086,17 @@ export function riders(
             top,
             foot: loft.unproject(foot, top, 1),
             at: loft.unproject(at, top, 1),
+            low,
           },
         ];
       }),
     );
-    // No room under the hull: a number the 2D sets on its plank stays there.
-    if (!vias.length && !hung) return false;
+    // No room under the hull: a number the 2D sets on its plank stays there, and one the 2D leads
+    // out goes aft of its plank's stern end, the rule's other way out.
+    if (!vias.length) return hung && stern ? aft() : false;
     label.lead = "below";
-    label.vias = vias.length ? vias : undefined;
-    label.via = label.vias?.[0];
+    label.vias = vias;
+    label.via = vias[0];
     return true;
   };
 
@@ -999,10 +1108,56 @@ export function riders(
     sizes: readonly { w: number; h: number; inset: Box }[],
   ) => {
     // The clearances hold after each box is rounded to the device's pixels; a line's ink is
-    // measured from its centre, so 1 px past the widest line's half (the outline's, 1.4 px).
+    // measured from its centre, so 1 px past the widest line's half (the outline's, 1.4 px). On
+    // `/`, Iris's air (`fit`, AIR) and 4 px between numbers.
     const round = 1 / devicePixelRatio;
-    const gap = 2 + round;
-    const ink = INK;
+    const gap = (own ? APART : 2) + round;
+    const ink = airOf();
+    // `/`'s numbers stay inside the hull's lower edge as the turned hull draws it, which past the
+    // turn of the bilge is its near side's silhouette, not a line: traced by each section's lowest
+    // point on the canvas, stern to bow (a section slants across columns, so a column's own points
+    // are no edge).
+    const silhouette: Point[] = [];
+    if (own) {
+      const points = loft.screen(sections(0, LENGTH), 1);
+      for (let i = 0; i + 12 < points.length; i += 13) {
+        const section = points.slice(i, i + 13);
+        const lowest = section.reduce((a, b) => (b[1] > a[1] ? b : a));
+        silhouette.push(lowest);
+      }
+      silhouette.sort((a, b) => a[0] - b[0]);
+    }
+    /** The silhouette's height at x on the canvas, between its two nearest sections. */
+    const edgeAt = (x: number) => {
+      let [lo, hi] = [0, silhouette.length - 1];
+      if (
+        hi < 1 ||
+        x < (silhouette[0]?.[0] ?? 0) ||
+        x > (silhouette[hi]?.[0] ?? 0)
+      ) {
+        return Number.NEGATIVE_INFINITY;
+      }
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if ((silhouette[mid]?.[0] ?? 0) <= x) lo = mid;
+        else hi = mid;
+      }
+      const [ax, ay] = silhouette[lo] ?? [0, 0];
+      const [bx, by] = silhouette[hi] ?? [0, 0];
+      return bx > ax
+        ? ay + ((by - ay) * (x - ax)) / (bx - ax)
+        : Math.max(ay, by);
+    };
+    /** The silhouette's slack under a box: how far above the hull's lower edge its foot is. */
+    const inside = (box: Box) => {
+      let slack = Number.POSITIVE_INFINITY;
+      for (let x = box.l; x <= box.r + 0.5; x += 1) {
+        const low = edgeAt(Math.min(x, box.r));
+        if (low > Number.NEGATIVE_INFINITY)
+          slack = Math.min(slack, low - box.b);
+      }
+      return slack;
+    };
     // Every line the settled frame draws, on screen, in 24 px cells: the far side's seams show
     // through the near side's vellum, so a number clears them too; and the leaders.
     const CELL = 24;
@@ -1069,7 +1224,14 @@ export function riders(
       }
       return found;
     };
-    type Place = { x: number; box: Box; score: number; d: number };
+    type Place = {
+      x: number;
+      box: Box;
+      /** A number led out below: its leader's run under the hull. */
+      leader?: Box;
+      score: number;
+      d: number;
+    };
     /** Each number's places along its plank, with how clear each is of the plank's lines. */
     const places = spots.map((label, i): Place[] => {
       const plank = spotPlanks[i];
@@ -1098,14 +1260,19 @@ export function riders(
           },
         ];
       }
-      // Led out below: each of its places along the underside, nearest its own first.
+      // Led out below: each of its places under the hull, nearest its own first, with its leader's
+      // run from the hull's edge, a strip no other number or leader comes near.
       if (label.lead === "below" && label.vias?.length) {
-        return label.vias.map((via, k) => ({
-          x: k,
-          box: boxAt(loft.screen([via.at], 1)[0] ?? [0, 0]),
-          score: ink,
-          d: k,
-        }));
+        return label.vias.map((via, k) => {
+          const [fx = 0, fy = 0] = loft.screen([via.foot], 1)[0] ?? [];
+          return {
+            x: k,
+            box: boxAt(loft.screen([via.at], 1)[0] ?? [0, 0]),
+            leader: { l: fx - 0.5, r: fx + 0.5, t: via.low + 2, b: fy },
+            score: ink,
+            d: k,
+          };
+        });
       }
       if (label.lead || !plank) {
         const x = label.anchor[0];
@@ -1164,12 +1331,24 @@ export function riders(
         for (const [a, b] of nearBox(box)) {
           score = Math.min(score, reach(box, a, b));
         }
-        return score;
+        return own ? Math.min(score, inside(box)) : score;
       };
-      // The 2D's place, then every place a unit apart in the middle half of the plank's body.
+      // The 2D's place, then every place a unit apart in the middle half of the plank's body. On
+      // `/` (Iris's ruling: anywhere on its own plank), then on along the plank toward amidships
+      // to its end, the first place that fits taken before the number is led out.
       const [lo, hi] = middleOf(plank) ?? [label.anchor[0], label.anchor[0]];
       const xs = [label.anchor[0]];
       for (let x = Math.ceil(lo); x <= hi; x += 1) xs.push(x);
+      if (own) {
+        const forward = plank.x0 + plank.x1 < LENGTH;
+        for (
+          let x = forward ? Math.floor(hi) + 1 : Math.ceil(lo) - 1;
+          forward ? x <= plank.x1 : x >= plank.x0;
+          x += forward ? 1 : -1
+        ) {
+          if (bandAt(plank, x)) xs.push(x);
+        }
+      }
       const found: Place[] = [];
       for (const x of xs) {
         const box = boxAt(pointOf(label, plank, w, loft, x, 1).at);
@@ -1191,12 +1370,26 @@ export function riders(
      * (Iris accepts the stern's and keel's touches; review-iris.md, the decision on the touches).
      * Where no place is clear of the others, the 2D's place, held so the others make way.
      */
+    /** A place's boxes: its number's, and a leader's run where it has one. */
+    const of = (place: Place) =>
+      place.leader ? [place.box, place.leader] : [place.box];
+    /** Whether a place keeps apart from every box of the others. */
+    const clear = (place: Place, others: readonly Box[]) =>
+      of(place).every((box) => others.every((other) => apart(box, other)));
     const choose = (i: number, others: readonly Box[]) => {
       const open = (places[i] ?? [])
-        .filter((place) => others.every((other) => apart(place.box, other)))
+        .filter((place) => clear(place, others))
         .sort((a, b) => a.d - b.d);
+      // On `/` a number that fits nowhere on its plank and can't be led out takes its clearest
+      // place; elsewhere the nearest, as the Log's always has.
+      const fallback = own
+        ? open.reduce<Place | undefined>(
+            (best, place) => (!best || place.score > best.score ? place : best),
+            undefined,
+          )
+        : open[0];
       return (
-        open.find((place) => place.score >= ink) ?? open[0] ?? places[i]?.[0]
+        open.find((place) => place.score >= ink) ?? fallback ?? places[i]?.[0]
       );
     };
     // The hardest first, the planks whose clearest place is least clear (the keel's and the
@@ -1207,10 +1400,10 @@ export function riders(
       .map((_, i) => i)
       .sort((a, b) => hardest(a) - hardest(b));
     const chosen: (Place | undefined)[] = spots.map(() => undefined);
-    const boxes = () =>
-      chosen
-        .filter((place): place is Place => Boolean(place))
-        .map((place) => place.box);
+    const boxes = () => [
+      ...blocks,
+      ...chosen.filter((place): place is Place => Boolean(place)).flatMap(of),
+    ];
     for (const i of order) chosen[i] = choose(i, boxes());
     for (let pass = 0; pass < 2; pass++) {
       for (const i of order) {
@@ -1221,15 +1414,11 @@ export function riders(
     }
     return {
       xs: spots.map((spot, i) => chosen[i]?.x ?? spot.anchor[0]),
-      /** How clear each chosen place is of the lines, and none where it meets another number. */
-      scores: spots.map((_, i) => {
-        const mine = chosen[i];
-        if (!mine) return Number.NEGATIVE_INFINITY;
-        const others = chosen.filter((place, j) => place && j !== i);
-        return others.every((other) => !other || apart(mine.box, other.box))
-          ? mine.score
-          : Number.NEGATIVE_INFINITY;
-      }),
+      /**
+       * How clear of the lines each chosen place is: a number with no place that fits leaves its
+       * plank (`settleOwn`); one that meets another moves along its own in the next solve.
+       */
+      lines: spots.map((_, i) => chosen[i]?.score ?? Number.NEGATIVE_INFINITY),
     };
   };
 
@@ -1251,11 +1440,18 @@ export function riders(
       drawn: () => Float32Array,
       /** The drawing's top left in the canvas, where the canvas holds two (the Log's ships). */
       origin: readonly [number, number] = [0, 0],
-      /** How low on the canvas a number may reach, in CSS px: past it, the page clips it. */
-      bottom = Number.POSITIVE_INFINITY,
+      /** How low on the canvas a number may reach, in CSS px, read once a settle: past it, the
+       * page clips it or the first window ends. */
+      bottom: () => number = () => Number.POSITIVE_INFINITY,
+      /** Other lettering on the canvas at rest that the numbers keep clear of (`/`'s keel's). */
+      avoid: () => readonly Box[] = () => [],
     ) {
       if (!shown) return this.clear();
-      floor = bottom;
+      if (!targets && own) {
+        floor = bottom();
+        furnish(k);
+        blocks = [...avoid(), ...figures];
+      }
       targets ??= fixed
         ? labels.map((_, i) => pinAt(i, loft))
         : settle(loft, drawn());

@@ -54,6 +54,14 @@ export const G_NARROW = 0.25;
  * half-breadth plan's crown.
  */
 export const SETTLE_NARROW = { dx: 0, dy: 26, yaw: -36, pitch: 16 };
+/**
+ * The fallback for `/`'s phone hull (.crew/sprint/101/, Atlas's call (a) with this as (b)), off
+ * while the narrow drawing sits where Iris's e-390 frame puts it: if it can't, the hull settles
+ * `dy` units under its drawing instead of SETTLE_NARROW's 26 and grows by `grow` instead of
+ * G_NARROW, so at 390 x 664 its keel and a number led out below it stay in the first window (Iris
+ * measured 297 x 71). The half-breadth plan whose crown dy 26 put the shadow on is gone from `/`.
+ */
+export const PHONE_IN_WINDOW: { dy: number; grow: number } | null = null;
 
 /**
  * How far the settled model stands further off the sheet than the registered one, in hull units
@@ -270,7 +278,9 @@ export const FADE_FROM = 0.75;
  * Where the 2D sets the keel's lettering's leader, as a share of the length: the drawing's lowest
  * point on the keel (.crew/sprint/101/interface.md, `[data-keel]`), where its ride starts.
  */
-export const KEEL_AT = 0.52;
+export const KEEL_AT = 0.53;
+/** How far over the keel the 2D starts that leader, in hull units (the same interface). */
+export const KEEL_OVER = 0.1;
 
 /** Every light's intensity × DARK_GAIN in the dark scheme, so the lit card isn't darker than its
  * own token (call 6). */

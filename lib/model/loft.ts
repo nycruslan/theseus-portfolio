@@ -19,6 +19,7 @@ import {
   GROW,
   HOLD,
   LIFT,
+  PHONE_IN_WINDOW,
   SETTLE,
   SETTLE_CREW,
   SETTLE_GHOST,
@@ -167,7 +168,13 @@ const settleOn = (layout: Layout): Settle =>
         duration: GHOST_DURATION,
       }
     : layout === NARROW
-      ? { ...SETTLE_NARROW, ...sheet, grow: G_NARROW, curve: (e) => e * e }
+      ? {
+          ...SETTLE_NARROW,
+          ...sheet,
+          grow: G_NARROW,
+          ...PHONE_IN_WINDOW,
+          curve: (e) => e * e,
+        }
       : { ...SETTLE, ...sheet, grow: GROW, curve: (e) => e };
 
 /**
