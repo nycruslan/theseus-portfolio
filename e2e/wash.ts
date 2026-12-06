@@ -56,7 +56,7 @@ const WEEK = 7 * DAY;
  * (Forge's washOf, sprint 102, read as "the rule lib/ship-key.ts already keys by"), so a plank
  * takes the wash of the key row it is counted in.
  */
-function washesOf(
+export function washesOf(
   retros: readonly Retro[] = MERGED,
   last: Last = null,
 ): Map<number, Wash> {
@@ -641,15 +641,20 @@ export function gateOf(
 
 /**
  * Eb's added markup in a served document (`html`, the raw response), read through DOMParser so
- * nothing runs: each plank's ` data-wash="n"` attribute in the drawings and each key swatch
- * (`.swatch[data-wash]`, `.swatch-none`) whole, and their RSC copies: each swatch's element and each
- * other element's `"data-wash"` prop (a bare number or a string) with its comma. The pencil's hatch swatch is Ea's.
+ * nothing runs: each ` data-wash="n"` attribute in the drawings (on a plank's path, and since
+ * Forge's 282b4b9 on a seated plank's number span) and each key swatch (`.swatch[data-wash]`,
+ * `.swatch-none`) whole, and their RSC copies: each swatch's element and each other element's
+ * `"data-wash"` prop (React writes it a bare number) with its comma. The pencil's hatch swatch is
+ * Ea's.
  */
 export async function washMarkup(page: Page, html: string) {
   const parts = await page.evaluate((html) => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const planks = [
       ...doc.querySelectorAll("[data-plan] path[data-plank][data-wash]"),
+    ];
+    const spans = [
+      ...doc.querySelectorAll("[data-plan] span[data-wash]:not(.swatch)"),
     ];
     const swatches = [
       ...doc.querySelectorAll(
@@ -658,14 +663,15 @@ export async function washMarkup(page: Page, html: string) {
     ];
     return {
       planks: planks.map((p) => ` data-wash="${p.getAttribute("data-wash")}"`),
+      spans: spans.map((p) => ` data-wash="${p.getAttribute("data-wash")}"`),
       swatches: swatches.map((el) => el.outerHTML),
     };
   }, html);
   const flight = flightOf(html);
   const rscSwatches = [
     ...new Set([
-      ...flightElements(flight, '"data-wash"').filter((e) =>
-        e.startsWith('["$","span"'),
+      ...flightElements(flight, '"data-wash"').filter(
+        (e) => e.startsWith('["$","span"') && /"className":"swatch/.test(e),
       ),
       ...flightElements(flight, "swatch-none"),
     ]),
@@ -677,6 +683,7 @@ export async function washMarkup(page: Page, html: string) {
   );
   const served = [
     ...parts.planks,
+    ...parts.spans,
     ...parts.swatches,
     ...rscSwatches,
     ...rscProps,
@@ -684,6 +691,7 @@ export async function washMarkup(page: Page, html: string) {
   return {
     counts: {
       planks: parts.planks.length,
+      spans: parts.spans.length,
       swatches: parts.swatches.length,
       rscSwatches: rscSwatches.length,
       rscProps: rscProps.length,

@@ -62,7 +62,7 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
-import { homeWashes, washMarkup } from "./wash";
+import { homeWashes, washesOf, washMarkup } from "./wash";
 import { openModel, refuseWebGl } from "./webgl";
 import {
   at,
@@ -1253,14 +1253,19 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
       tested: "",
       approved: "",
     };
+    // Since Eb (sprint 102) the sheet's planks carry their washes, by the records that stood then
+    // (e2e/wash.ts's washesOf): passed as LinesPlan's `washes`, so today's records draw what `/`
+    // serves. A variable, not a literal, so the prop type-checks before and after it lands.
+    const washes = washesOf(MERGED.slice(0, i + 1));
+    const props = { seats, newest, washes };
     return {
       newest,
       seats: Object.fromEntries(seats),
       sprint,
       pencil,
-      html: renderToStaticMarkup(createElement(LinesPlan, { seats, newest })),
+      html: renderToStaticMarkup(createElement(LinesPlan, props)),
       live: renderToStaticMarkup(
-        createElement(LinesPlan, { seats, newest, pencil }),
+        createElement(LinesPlan, { ...props, pencil }),
       ),
     };
   });
@@ -2547,7 +2552,9 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
           wash.counts.rscProps + wash.counts.rscSwatches,
           "E16: the wash's copies in /'s RSC payload, against its HTML's",
         )
-        .toBeGreaterThanOrEqual(wash.counts.planks + wash.counts.swatches);
+        .toBeGreaterThanOrEqual(
+          wash.counts.planks + wash.counts.spans + wash.counts.swatches,
+        );
       expect
         .soft(wash.counts.swatches, "E16: the key's swatches in /'s HTML")
         .toBeGreaterThan(0);
