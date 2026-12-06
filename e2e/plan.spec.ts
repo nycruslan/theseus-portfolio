@@ -147,7 +147,14 @@ function simplified(page: Page) {
       .querySelector("main > [data-plan]")
       ?.getBoundingClientRect();
     // The floor in screen px; only ink the band shows counts, and a vertical run (a station's line
-    // or a leader) isn't the half-breadth plan, whose waterlines, deck and outline run along it.
+    // or a leader) isn't the half-breadth plan, whose waterlines, deck and outline run along it. Nor
+    // is the phone's inclined leader from a dot to its number under the figures (Iris's ruling,
+    // .crew/sprint/101/decisions.md, 14): a leader whose seat has a circle.ln-dot.
+    const dotted = new Set(
+      [...(svg?.querySelectorAll("circle.ln-dot[data-dot]") ?? [])].map(
+        (c) => c.getAttribute("data-dot") ?? "",
+      ),
+    );
     const floor =
       hull && ctm
         ? new DOMPoint(
@@ -159,6 +166,11 @@ function simplified(page: Page) {
     if (hull && ctm && band && svg)
       for (const p of svg.querySelectorAll("path")) {
         if (p.closest("clipPath, pattern, defs") || !shown(p)) continue;
+        if (
+          p.matches("path.ln-leader[data-lead]") &&
+          dotted.has(p.getAttribute("data-lead") ?? "")
+        )
+          continue;
         for (const part of (p.getAttribute("d") ?? "")
           .split(/(?=M)/)
           .filter((d) => d.trim() !== "")) {

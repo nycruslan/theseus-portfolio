@@ -137,7 +137,21 @@ export const retrosWithout = (drop: readonly number[]) =>
 /** The checkout's retros and merge records up to sprint `n`: the record as it stood then. */
 export const recordsUpTo = (n: number) => copyRecords((sprint) => sprint <= n);
 
-/** When the next sprint merges in `nextOf`: the Tuesday noon (UTC) of the week after the newest merge's. */
+/**
+ * The fourth-week site's sprint (Lens's third review, the rows' bound): the one after every sprint
+ * on record, merged or not, so it never meets a real record. A sprint that closed out has a retro
+ * before its merge.json is written (sprint 101's close-out), so it counts here but isn't merged.
+ */
+export const NEXT_SPRINT = Math.max(0, ...MERGED.map((r) => r.sprint)) + 1;
+
+/** The newest merged record: the template the next sprint's retro and merge are copied from. */
+const merged = () => MERGED.filter((r) => r.merge).at(-1);
+
+/** The next sprint's PR, after every PR on record. */
+const nextPr = () =>
+  Math.max(0, ...MERGED.flatMap((r) => [r.pr ?? 0, r.merge?.pr ?? 0])) + 1;
+
+/** When the next sprint merges: the Tuesday noon (UTC) of the week after the newest merge's. */
 const nextAt = () => {
   const newest = Math.max(
     ...MERGED.flatMap((r) => (r.merge ? [Date.parse(r.merge.mergedAt)] : [])),
@@ -146,40 +160,40 @@ const nextAt = () => {
 };
 
 /**
- * The checkout's records and one more merged sprint after the newest, in the next week (a copy of
- * the newest's retro, its PR one on): the key then holds a fourth week while the oldest week's
- * planks are still aboard (Lens's third review, the rows' bound).
+ * The checkout's records and NEXT_SPRINT merged in the week after the newest merge (a copy of the
+ * newest merged record's retro and merge, never an unmerged sprint's): the key then holds a fourth
+ * week while the oldest week's planks are still aboard.
  */
 export function recordsWithNext() {
   const { dir } = copyRecords(() => true);
-  const last = MERGED.at(-1)?.sprint ?? 0;
-  const from = join(process.cwd(), ".crew", "sprint", String(last));
+  const template = merged()?.sprint ?? 0;
+  const from = join(process.cwd(), ".crew", "sprint", String(template));
   const retro = JSON.parse(readFileSync(join(from, "retro.json"), "utf8"));
   const merge = JSON.parse(readFileSync(join(from, "merge.json"), "utf8"));
-  const to = join(dir, String(last + 1));
+  const to = join(dir, String(NEXT_SPRINT));
   mkdirSync(to, { recursive: true });
   writeFileSync(
     join(to, "retro.json"),
-    JSON.stringify({ ...retro, sprint: last + 1, pr: merge.pr + 1 }),
+    JSON.stringify({ ...retro, sprint: NEXT_SPRINT, pr: nextPr() }),
   );
   writeFileSync(
     join(to, "merge.json"),
-    JSON.stringify({ ...merge, pr: merge.pr + 1, mergedAt: nextAt() }),
+    JSON.stringify({ ...merge, pr: nextPr(), mergedAt: nextAt() }),
   );
   return { dir };
 }
 
 /** MERGED as a site reading `recordsWithNext()` reads it. */
 export const retrosWithNext = (): Retro[] => {
-  const last = MERGED.at(-1);
-  if (!last?.merge) return [...MERGED];
+  const template = merged();
+  if (!template?.merge) return [...MERGED];
   return [
     ...MERGED,
     {
-      ...last,
-      sprint: last.sprint + 1,
-      pr: (last.pr ?? 0) + 1,
-      merge: { ...last.merge, pr: last.merge.pr + 1, mergedAt: nextAt() },
+      ...template,
+      sprint: NEXT_SPRINT,
+      pr: nextPr(),
+      merge: { ...template.merge, pr: nextPr(), mergedAt: nextAt() },
     },
   ];
 };

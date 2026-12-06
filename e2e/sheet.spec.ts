@@ -39,6 +39,7 @@ import {
   keyFoot,
   type Last,
   letteringRead,
+  NEXT_SPRINT,
   newestTime,
   recordsUpTo,
   recordsWithNext,
@@ -819,17 +820,20 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
           }
         }
         if (state.name === "fill") {
-          const newest = state.ship.undated[0];
+          // The plank the fill leaves undated: the newest merged sprint's.
+          const newest = MERGED.filter((r) => r.merge).at(-1)?.sprint ?? -1;
           const lettered = await letteringRead(
             told,
             Object.fromEntries(state.ship.lettered),
           );
+          // The newest merge's plank undated, beside any sprint that has closed out unmerged (its
+          // retro written before its merge.json, as sprint 101's close-out was).
           expect
             .soft(
-              state.ship.undated,
-              `the undated plank on ${state.where}, by the oracle`,
+              [...state.ship.undated].sort((a, b) => a - b),
+              `the undated planks on ${state.where}, by the oracle`,
             )
-            .toHaveLength(1);
+            .toEqual([...shipOf().undated, newest].sort((a, b) => a - b));
           expect
             .soft(
               lettered.numbers.map((n) => n.text),
@@ -883,7 +887,7 @@ function keySites(crew: Crew): Promise<KeySite>[] {
       : null;
   };
   const dropped = MERGED.filter((retro) => retro.merge).at(-1)?.sprint ?? -1;
-  const fourth = (MERGED.at(-1)?.sprint ?? 0) + 1;
+  const fourth = NEXT_SPRINT;
   const site = (
     name: string,
     channel: string,
