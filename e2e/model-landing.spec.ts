@@ -528,7 +528,7 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
  * clear of the plank numbers, so it reads the fill alone. On the narrow drawing, whose planks are 8
  * units deep (CSS px at 390) and whose lowest boxes run past the keel, the point is also inside the
  * plank itself, 1.5 units clear of its seams and 1.5 more clear of the outline (its half-stroke and
- * anti-aliasing), on a half-unit grid; a plank with no such point (5.0, a sliver above the keel)
+ * anti-aliasing), vetted at the centre of each CSS pixel pixel() reads; a plank with no such point (5.0, a sliver above the keel)
  * takes 1 unit from its seams, and says so in `margin`. The wide drawing's 4-unit margin keeps the
  * point off both.
  */
@@ -540,7 +540,6 @@ function plankPoints(page: Page, drawing = ".plan-wide") {
     const m = svg?.getScreenCTM();
     if (!svg || !hull || !m) return [];
     const narrow = shown === ".plan-narrow";
-    const grid = narrow ? 0.5 : 1;
     const numbers = [...document.querySelectorAll(`${shown} .plan-plank`)].map(
       (n) => n.getBoundingClientRect(),
     );
@@ -583,22 +582,41 @@ function plankPoints(page: Page, drawing = ".plan-wide") {
       (plank) => {
         const b = plank.getBBox();
         const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
-        let best: { x: number; y: number; d: number; margin: number } | null =
-          null;
+        let best: {
+          x: number;
+          y: number;
+          d: number;
+          margin: number;
+          read?: { x: number; y: number };
+        } | null = null;
         for (const margin of narrow ? [1.5, 1] : [4]) {
-          for (let x = b.x + margin; x <= b.x + b.width - margin; x += grid)
-            for (
-              let y = b.y + margin;
-              y <= b.y + b.height - margin;
-              y += grid
-            ) {
-              const d = Math.hypot(x - cx, y - cy);
-              if ((!best || d < best.d) && clear(plank, x, y, margin))
-                best = { x, y, d, margin };
-            }
+          if (narrow) {
+            // A unit's margin is under a CSS px, so the point is vetted where pixel() reads it: the
+            // centre of the CSS pixel it rounds to. Sprint 101's 380 px strip left 5.0 a 3 px sliver
+            // between its seam and the outline, and a point vetted at y .75 read the next pixel
+            // down, the outline's anti-aliasing (.crew/sprint/101).
+            const [from, to] = [
+              css(b.x, b.y),
+              css(b.x + b.width, b.y + b.height),
+            ];
+            for (let i = Math.floor(from.x); i <= Math.ceil(to.x); i++)
+              for (let j = Math.floor(from.y); j <= Math.ceil(to.y); j++) {
+                const x = (i + 0.5 - m.e) / m.a;
+                const y = (j + 0.5 - m.f) / m.d;
+                const d = Math.hypot(x - cx, y - cy);
+                if ((!best || d < best.d) && clear(plank, x, y, margin))
+                  best = { x, y, d, margin, read: { x: i, y: j } };
+              }
+          } else
+            for (let x = b.x + margin; x <= b.x + b.width - margin; x += 1)
+              for (let y = b.y + margin; y <= b.y + b.height - margin; y += 1) {
+                const d = Math.hypot(x - cx, y - cy);
+                if ((!best || d < best.d) && clear(plank, x, y, margin))
+                  best = { x, y, d, margin };
+              }
           if (best) break;
         }
-        const at = best ? css(best.x, best.y) : null;
+        const at = best ? (best.read ?? css(best.x, best.y)) : null;
         return {
           id: plank.getAttribute("data-plank") ?? "",
           at,
