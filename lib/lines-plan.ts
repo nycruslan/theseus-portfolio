@@ -221,13 +221,15 @@ export type Lettering = {
   profile?: boolean;
   /**
    * The sheet's number that stands in its plank only from a scale on (`tier`, px a viewBox unit):
-   * under it, the number is led out, moved by `dx` and `dy` (in % of the drawing's width, as a
-   * margin reads them) to where "below" would set it, and its leader shows (app/globals.css, "The
+   * under it, the number is led out, moved by `dx` and `dy` (in % of the drawing's width, the
+   * strip's cqw) to where "below" would set it, and its leader shows (app/globals.css, "The
    * lettering's tiers").
    */
   out?: { tier: number; dx: number; dy: number };
   /** The phone's drawing: a number shown only riding the 3D, never in the 2D (decisions.md). */
   quiet?: boolean;
+  /** A led-out number under the station figures' line, which the phone's strip makes room for. */
+  deep?: boolean;
 };
 
 /** Sets one piece of lettering at a point of the drawing, in its viewBox's units. */
@@ -236,7 +238,10 @@ type Letter = (
   at: Point,
   align: Lettering["align"],
   kind: Lettering["kind"],
-  extra?: Pick<Lettering, "minor" | "body" | "plank" | "profile" | "quiet"> & {
+  extra?: Pick<
+    Lettering,
+    "minor" | "body" | "plank" | "profile" | "quiet" | "deep"
+  > & {
     out?: { tier: number; at: Point };
   },
 ) => void;
@@ -389,24 +394,39 @@ const AIR = 3;
  * tiers"). A plank's own scale is rounded up to the next, so a number is never set in a plank that
  * can't hold it; past the last it is always led out.
  */
-export const TIERS = [0.83, 0.91, 0.98, 1.02, 1.9, 2.12] as const;
+const TIERS = [0.83, 0.91, 0.98, 1.02, 1.9, 2.12] as const;
 /** The scale at which a whole lift holds a number: under it nothing fits, and the numbers stay in. */
 const WHOLE = (INK.height + 2 * AIR) / ((seamDepth(1) - seamDepth(0)) * WIDE.s);
-/** A led-out number's leader runs this far past the outline, in viewBox units. */
-const LEAD_DROP = 6;
+/**
+ * Each drawing's least scale, px a viewBox unit, where a led-out number's place is set to clear
+ * what it must (every distance grows with the scale, and the number doesn't): the wide drawing's
+ * whole lift (no pinned window is under it), the phone's strip at 320 px for its 390 units.
+ */
+const LEAST = { wide: WHOLE, phone: 320 / 390 } as const;
+/**
+ * A led-out number under the hull (Iris's review of the build, .crew/sprint/101/): its leader runs
+ * at least 8 px past the outline, and the number hangs 1 px under it, 13 px tall, between the hull
+ * and the base line with 3 px over that line; where the hull leaves no such room, under the station
+ * figures' row instead, 4 px clear of their 13 px line, so it never sits on the rule or among the
+ * figures, where it would read as a station.
+ */
+const LEAD = { run: 8, hang: 1, box: 13, air: 3, clear: 4 } as const;
 /** A number led out left of its plank ends this far aft of the plank's stern end, viewBox units. */
 const LEAD_LEFT = 4;
 /**
- * The keel's lettering stands at the keel here, its lowest point to a tenth of a unit, 20 px clear
- * of station 5's line at 1440 (components/ship-key.tsx; app/globals.css, "The ship's key").
+ * The keel's lettering stands at the keel here, 0.1 units over its lowest point, and its L leader
+ * 18.7 units clear of station 5's line and figure (components/ship-key.tsx; app/globals.css, "The
+ * ship's key"). Its words run under the base line, about 110 px at 1024 (a px a unit).
  */
-export const KEEL_AT = 0.52 * LENGTH;
+const KEEL_AT = 0.53 * LENGTH;
 /**
- * Where the wide drawing's led-out numbers keep off, in hull x: the keel's lettering, about 110 px
- * long at 1024 (a px a unit), and stations 0, 5 and 10's figures where the hull reaches them.
+ * Where the wide drawing's led-out numbers and their leaders keep off, in hull x: the keel's
+ * lettering, and stations 0, 5 and 10's figures where the hull comes down near them.
  */
-const KEEP_OFF = [[KEEL_AT - 8, KEEL_AT + 130]] as const;
+const KEEP_OFF = [[KEEL_AT - 8, KEEL_AT + 140]] as const;
 const FIGURES = [0, LENGTH / 2, LENGTH].map((x) => [x - 24, x + 24] as const);
+/** The station figures' line, a viewBox unit under the base line's (drawProfile). */
+const FIGURE_DROP = 12;
 
 /** A number's place in its plank, in hull units, and the least px a hull unit at which it fits. */
 type Spot = { x: number; y: number; k: number };
@@ -562,8 +582,24 @@ function numberSheet(
     taken.push([led.at[0] - half, led.at[0] + half]);
   }
   const [ax, ay] = P(...led.at);
+  // Under the hull: between it and the base line where the room holds the leader's run, the
+  // number and its air at the drawing's least scale; else under the figures' line.
+  const least = phone ? LEAST.phone : LEAST.wide;
+  const rule = P(0, BASE)[1];
+  const between =
+    (rule - ay) * least >= LEAD.run + LEAD.hang + LEAD.box + LEAD.air;
+  const deep = led.align === "below" && !between;
   const at: Point =
-    led.align === "below" ? [ax, ay + LEAD_DROP] : [ax - LEAD_LEFT, ay];
+    led.align === "end"
+      ? [ax - LEAD_LEFT, ay]
+      : between
+        ? [ax, ay + LEAD.run / least]
+        : [
+            ax,
+            rule +
+              FIGURE_DROP +
+              (LEAD.box / 2 + LEAD.clear - LEAD.hang) / least,
+          ];
   const into = P(...led.into);
   // A quiet number is never shown in the 2D, so it has no leader to draw: on the hull, the 3D
   // draws its own.
@@ -583,7 +619,7 @@ function numberSheet(
     });
     return;
   }
-  letter(text, at, led.align, "plank", seat);
+  letter(text, at, led.align, "plank", { ...seat, ...(deep ? { deep } : {}) });
 }
 
 /**
@@ -644,6 +680,7 @@ function draw(
           }
         : {}),
       ...(extra?.quiet ? { quiet: true } : {}),
+      ...(extra?.deep ? { deep: true } : {}),
     });
   };
 
@@ -787,7 +824,7 @@ function drawProfile(
     if (sheet && i % 5 !== 0) continue;
     letter(
       String(i),
-      [x, oy + BASE * s + 12],
+      [x, oy + BASE * s + FIGURE_DROP],
       "middle",
       "figure",
       i % 5 === 0 ? undefined : { minor: true },

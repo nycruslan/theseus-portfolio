@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ShipKey as Key } from "@/lib/ship-key";
 
 /**
@@ -28,21 +29,48 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
               data-merged={week.merged}
               className={week.merged === 0 ? "band-none" : undefined}
             >
-              {week.words}
+              <Row when={week.when} tally={week.tally} />
             </li>
           ))}
           {/* The pencil's row, copper only while live, with the hatch its plank wears. */}
           {drawing === null ? null : (
             <li data-pencil="" className="band-drawing">
-              {`Drawing now · ${drawing}`}
-              <span aria-hidden="true" className="swatch swatch-pencil" />
+              <Row when="Drawing now" tally={String(drawing)}>
+                <span aria-hidden="true" className="swatch swatch-pencil" />
+              </Row>
             </li>
           )}
         </ul>
       </div>
+      {/* The words in a span of their own, which carries their film fill over the canvas. */}
       <p data-keel="" className="band-keel">
-        Keel: his rules
+        <span>Keel: his rules</span>
       </p>
     </div>
+  );
+}
+
+/**
+ * A row's two columns, its dates and its count, with the dot between them read and not drawn, so
+ * the row reads "Since 30 Nov · 15 of 15" (app/globals.css, "The ship's key").
+ */
+function Row({
+  when,
+  tally,
+  children,
+}: {
+  when: string;
+  tally: string;
+  children?: ReactNode;
+}) {
+  return (
+    <>
+      <span>{when}</span>
+      <span className="band-dot">{" · "}</span>
+      <span>
+        {tally}
+        {children}
+      </span>
+    </>
   );
 }

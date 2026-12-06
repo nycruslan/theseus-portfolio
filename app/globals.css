@@ -623,13 +623,16 @@ nav > [data-motion] {
  * its ink fits with 3 px of air, and otherwise led out under the hull on a leader, on a film chip
  * that breaks any line it crosses. Most stand in from a whole lift's scale, 0.769 px a unit, which
  * every pinned window reaches. A plank cut by the outline needs more: it carries its tier's class
- * (plan-out-83 for 0.83) and, below that scale, --led is 1, so its number moves by the margins the
- * server set beside its place (--dx, --dy, % of the drawing's width) to its led-out place, hangs
- * there, and its leader shows. The strip is a container its own width, 1408 units at the band's
- * scale, so each tier's query reads the scale: 0.83 is 1168.64 px. The move holds only until the
- * model lofts: from its first lofting frame the number rides the hull from its own place, where the
- * chunk's offsets start (.crew/sprint/101/interface.md). Below 768 only the newest merged plank's
- * number and the pencil's show; the rest are the 3D's to show, riding.
+ * (plan-out-83 for 0.83) and, below that scale, --led is 1, so its number moves by the offsets the
+ * server set beside its place (--dx, --dy, in the strip's cqw) to its led-out place, hangs there,
+ * and its leader shows. The strip is a container its own width, 1408 units at the band's scale, so
+ * each tier's query reads the scale: 0.83 is 1168.64 px. The move holds only until the model lofts:
+ * from its first lofting frame the number rides the hull from its own place, where the chunk's
+ * offsets start (.crew/sprint/101/interface.md). The move is a translate, never left, top or a
+ * margin, so that frame shifts no layout (CLS 0, .crew/sprint/100/first-contract.md, E7). Below 768
+ * only the newest merged plank's number and the pencil's show; the rest are the 3D's to show,
+ * riding. A led-out number under the station figures' line (plan-deep) gets the room it needs at the
+ * phone strip's foot ("The sheet on a phone window").
  */
 :where(.sheet > [data-plan]) > .plan-view > .plan-plank {
   font-size: var(--step-sm);
@@ -711,11 +714,11 @@ nav > [data-motion] {
   )
   > .plan-wide
   > [class*="plan-out-"] {
-  margin: calc(var(--led, 0) * var(--dy)) 0 0 calc(var(--led, 0) * var(--dx));
-  translate: -50% calc(var(--led, 0) * (50% + 0.5px) - 50% + 0.5px);
+  translate: calc(var(--led, 0) * var(--dx) - 50%)
+    calc(var(--led, 0) * (50% + 0.5px + var(--dy)) - 50% + 0.5px);
 
   &:not(.plan-pencil) {
-    padding-inline: calc(var(--led, 0) * 2px);
+    padding-inline: 2px;
     background: color-mix(
       in srgb,
       var(--chip) calc(var(--led, 0) * 100%),
@@ -2511,18 +2514,25 @@ main:has(> [data-model]) {
  * call 1 and her frames, .crew/sprint/100/design/): from 1024, at the band's top left, a column 200
  * px wide at x 41 (fit 2 widens it), the caption in 13 px on Iris's 19 px lines, its first 12 px
  * under the band's rule: the title in ink at 600, the sentence in graphite, the key's head, then a
- * row a week on 21 px lines, ink, "none merged" in graphite and the pencil's in copper. The keel's
- * lettering stands on its L leader from the strip's keel at 0.52 of its length (lib/lines-plan.ts,
- * KEEL_AT: 497.82 by 249.34 of WIDE's units, so 433.58 units left of the box's cut right-hand end
- * and 167.34 under the stations' tops), and in Full the chunk moves it onto the 3D keel (--keel-x,
- * --keel-y, "The model").
+ * row a week on 21 px lines in two columns, its dates then its counts, as the canvas set them (the
+ * counts' column takes Eb's swatches' place at 120 px), in ink, "none merged" in graphite and the
+ * pencil's in copper. Each row's words read as one line, "Since 30 Nov · 15 of 15": the dot between
+ * the columns is read, not drawn.
+ *
+ * The keel's lettering stands on its L leader from the strip's keel at 0.53 of its length
+ * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 425.46 units left of the box's
+ * cut right-hand end and 167.26 under the stations' tops), down past the base line, 13.14 units
+ * under it, to words 5 px clear of it in the station figures' row, 34 px or more right of station
+ * 5's figure (Iris's review: never on the rule). In Full the chunk moves it onto the 3D keel
+ * (--keel-x, --keel-y, "The model").
  *
  * Its box is the band's, laid out as [data-plan] is (padding and border), so its container sizes are
- * the strip's and --strip-s reads the same here. It lies under the model's layer, as the wake did
- * (z-index -1, in the root's stacking context: nothing between them has a background), so the
- * canvas, transparent but for the hull, never covers a word, and no word is laid over the canvas,
- * where Chromium would composite it on its own and drop its LCD anti-aliasing at the hand-off
- * (STATE.md, "Specs"; B3.1). Below 1024 the title block's crew line says it instead.
+ * the strip's and --strip-s reads the same here. It paints over the model's layer, as the numbers
+ * do, so the 3D's shadow never greys a word (Iris: the keel read 3.02:1 under it in dark at 1024),
+ * and each of its words lies in an opaque film fill reaching 2 px past its glyphs, so Chromium keeps
+ * their LCD anti-aliasing when the canvas arrives under them (STATE.md, "Specs"; B3.1). The film
+ * covers nothing drawn: the strip's lines start 24 px right of the column. Below 1024 the title
+ * block's crew line says it instead.
  */
 .band-key {
   display: none;
@@ -2532,7 +2542,6 @@ main:has(> [data-model]) {
   .sheet > .band-key {
     position: absolute;
     inset: 0;
-    z-index: -1;
     display: block;
     grid-area: band;
     padding-inline: 25px;
@@ -2541,13 +2550,21 @@ main:has(> [data-model]) {
     color: var(--muted);
     font-size: var(--step-sm);
     line-height: 19px;
+    pointer-events: none;
+  }
+
+  .band-caption,
+  .band-keel {
+    pointer-events: auto;
   }
 
   .band-caption {
     position: absolute;
-    top: 12px;
-    left: 25px;
-    width: 200px;
+    top: 10px;
+    left: 23px;
+    width: 204px;
+    padding: 2px;
+    background: var(--background);
   }
 
   .band-caption > p + p {
@@ -2575,6 +2592,19 @@ main:has(> [data-model]) {
     white-space: nowrap;
   }
 
+  .band-weeks > li {
+    display: grid;
+    grid-template-columns: minmax(max-content, 7.5rem) auto;
+  }
+
+  .band-dot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .band-weeks > .band-none {
     color: var(--muted);
   }
@@ -2583,18 +2613,24 @@ main:has(> [data-model]) {
     color: var(--accent);
   }
 
-  .band-drawing > .swatch {
+  .band-drawing .swatch {
     margin-left: 8px;
     vertical-align: -1px;
   }
 
   .band-keel {
     position: absolute;
-    top: calc(29px + 167.34 * var(--strip-s));
-    left: calc(100cqw - 3px - 433.58 * var(--strip-s));
-    padding: 3px 0 0 22px;
+    top: calc(29px + 167.26 * var(--strip-s));
+    left: calc(100cqw - 3px - 425.46 * var(--strip-s));
+    padding: calc(13.14 * var(--strip-s) + 5px) 0 0 22px;
     line-height: 16.25px;
     white-space: nowrap;
+  }
+
+  .band-keel > span {
+    margin: 0 -2px;
+    padding: 0 2px;
+    background: var(--background);
   }
 
   .band-keel::before {
@@ -2603,7 +2639,7 @@ main:has(> [data-model]) {
     top: 0;
     left: -0.5px;
     width: 15px;
-    height: 11px;
+    height: calc(13.14 * var(--strip-s) + 13px);
     border-bottom: 1px solid var(--muted);
     border-left: 1px solid var(--muted);
   }
@@ -2686,7 +2722,7 @@ main:has(> [data-model]) {
    key"). A query the trials quote (fit 2), whose 11 px plank numbers left with E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
   .band-caption {
-    width: clamp(200px, 100cqw - 56px - 891 * var(--strip-s), 232px);
+    width: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
   }
 }
 
@@ -2947,6 +2983,13 @@ main:has(> [data-model]) {
       var(--narrow-h) +
       var(--narrow-trim)
     );
+  }
+
+  /* A shown number led out under the station figures' line (lib/lines-plan.ts, LEAD) hangs 11.58
+     units and 1 px under it, 13 px tall: the strip keeps 12 px clear under it instead of under the
+     figures (0.029692 is 11.58 / 390). */
+  main:has(> [data-plan] > .plan-narrow > .plan-deep:not(.plan-quiet)) {
+    --narrow-trim: calc(26px - var(--narrow-w) * 0.301077);
   }
 
   /* The percentages read the band's width wherever these are used: margins resolve against the

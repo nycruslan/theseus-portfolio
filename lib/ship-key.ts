@@ -29,8 +29,10 @@ const isInstant = (value: string | null | undefined): value is string =>
 export type WeekRow = {
   /** Its Monday, "2026-11-30". */
   from: string;
-  /** "Since 30 Nov · 15 of 15", "23 to 29 Nov · none merged". */
-  words: string;
+  /** "Since 30 Nov", "23 to 29 Nov": the row's dates. */
+  when: string;
+  /** "15 of 15", "none merged": its count. The row reads "Since 30 Nov · 15 of 15". */
+  tally: string;
   /** Its planks aboard, and its merges. */
   aboard: number;
   merged: number;
@@ -112,7 +114,8 @@ export function shipKey(
           : weekWords(monday, year);
       weeks.push({
         from: new Date(monday).toISOString().slice(0, 10),
-        words: `${when} · ${all === 0 ? "none merged" : `${aboard} of ${all}`}`,
+        when,
+        tally: all === 0 ? "none merged" : `${aboard} of ${all}`,
         aboard,
         merged: all,
       });

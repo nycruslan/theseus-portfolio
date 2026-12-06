@@ -361,7 +361,10 @@ function Drawing({
               left: `${letter.left}%`,
               top: `${letter.top}%`,
               ...(letter.out
-                ? { "--dx": `${letter.out.dx}%`, "--dy": `${letter.out.dy}%` }
+                ? {
+                    "--dx": `${letter.out.dx}cqw`,
+                    "--dy": `${letter.out.dy}cqw`,
+                  }
                 : {}),
             } as CSSProperties
           }
@@ -421,12 +424,12 @@ export function ReplayStamp() {
  * attributes, which mark the one plank.
  */
 const letterClass = (
-  { kind, align, minor, body, plank, profile, out, quiet }: Lettering,
+  { kind, align, minor, body, plank, profile, out, quiet, deep }: Lettering,
   current?: string,
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier)}` : ""}${quiet ? " plan-quiet" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
 
 /** A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`. */
 const tierClass = (tier: number) => `plan-out-${Math.round(tier * 100)}`;
