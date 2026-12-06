@@ -327,9 +327,11 @@ const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
 
 /**
  * How far an "in" number's centre stays above its plank's lower edge, in CSS px: inside the hull's
- * outline by more than the outline's half width and a device pixel's rounding of the offset.
+ * outline by more than the outline's half width and a device pixel's rounding of the offset, and
+ * the 1 px a middle-aligned span's box stands under its anchor since sprint 101 (its ink centred as
+ * painted, app/globals.css): at 3, 86 on 5.0's wedge read 0.37 of the hull at 1536 x 715 (Wa).
  */
-const KEEL = 3;
+const KEEL = 4;
 
 /**
  * How clear of every line a number's digits must be to stay on its plank, in CSS px: 1 px past the
