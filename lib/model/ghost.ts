@@ -344,13 +344,13 @@ const INK = 1 + 0.7;
 /**
  * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
  * before the number hangs from it: Iris's 8 px of leader at least (.crew/sprint/101/
- * atlas-decisions.md, 6), with the outline's half-stroke and its anti-aliasing (1 px) and the
+ * decisions.md, 6), with the outline's half-stroke and its anti-aliasing (1 px) and the
  * device pixel a number's snapped offset can move it (1 px at DPR 1) on top.
  */
 const DROP = 8 + 1 + 1;
 
 /**
- * Iris's air around the base rule for a number led out below (.crew/sprint/101/atlas-decisions.md,
+ * Iris's air around the base rule for a number led out below (.crew/sprint/101/decisions.md,
  * 6), in CSS px from the rule's middle to the figures' ink: 3 over it, or 4 under it. The ink is
  * read as the suite reads it, 9 px figures centred in the 13 px box (2 px under its top, 2 over its
  * foot), and the box stands 0 to 1 px under the leader's foot by its alignment; SNAP is the half
@@ -632,7 +632,7 @@ export function riders(
   /**
    * What a number led out below keeps clear of on `/`'s drawing, on the canvas in CSS px: the base
    * rule's middle, and the boxes of the station figures and DWL (`.plan-figure`), which stay
-   * through the loft (.crew/sprint/101/atlas-decisions.md, 6).
+   * through the loft (.crew/sprint/101/decisions.md, 6).
    */
   const ruled = () => {
     const view = labels[0]?.span.parentElement;
@@ -658,7 +658,7 @@ export function riders(
   /**
    * Where frame 1 shows each number against its own place, in CSS px: a span the stylesheet moves
    * until the loft starts (.crew/sprint/101/interface.md: a switching span's `--dx` and `--dy` to
-   * its led-out place, a phone's sinking `--sink` under 360 px) stands elsewhere at frame 1, and
+   * its led-out place) stands elsewhere at frame 1, and
    * from the first lofting frame its box is back at its own; it rides from where it stood. Its box
    * is read at frame 1 (`firsts`) and again at the first lofting frame, once the move has gone.
    */
@@ -677,10 +677,7 @@ export function riders(
     ] as const;
   };
   const moved = ({ span }: Label) =>
-    Boolean(
-      span.style.getPropertyValue("--dx") ||
-        span.style.getPropertyValue("--sink"),
-    );
+    Boolean(span.style.getPropertyValue("--dx"));
 
   /**
    * A number's box and its digits' ink insets by its count of digits, at the record's bold weight.
