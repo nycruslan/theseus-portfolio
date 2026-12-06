@@ -91,3 +91,27 @@ E5's crew line puts the links 24 px lower below 1024, which the contract's "Rewr
 W7 sets the riding numbers and the keel's words aside when it compares Off's layout with Full's (they
 follow the 3D by E1), and still requires each to show in every mode. B4.3's copper allows the key's
 "Drawing now" row, which E3 makes copper, as B4.17 already did.
+B3.15 compares the numbers after a restored context with those shown at rest before the loss (E1 has
+every number ride in Full), and B3.7 reads plank fills at the centre of the pixel it samples, so the
+narrow drawing's 5.0 is read on its fill, not the outline's anti-aliasing. Neither bound moved.
+
+## 12. Iris's read, E9 (the stop rule): ship after four fixes
+
+Her first read of the fixed build was `changes` (8.6): better at 1440 and 390, level at 1366, level
+to worse at 1024. Four fixes followed:
+- M1: the keel's words crossed the band's foot rule in Full (by up to 11.7 px). The L's drop now
+  shortens by `--keel-cut`, so the words end 6 px over the rule, the leader at least 8 px.
+- M2: a number led out "left of its stern end" stood on another plank's face (84 at 1024). That
+  option is gone: a number stands on its own plank or hangs below the hull on film.
+- M3: numbers on overlapping lines keep 8 px between their boxes, not 4 (ruling 7 raised), and keep
+  4 px off other numbers' leaders.
+- M4: on phones every led-out number hangs under the station figures, in Off and Full, never in the
+  figures' row; its leader stays 4 px off the station lines. The phone's band is 114.6 px at 390.
+
+Her second read: `ship`, 8.7 fresh (8.9 on her chain). Better than production at 1440 × 900 (8.95
+against 8.7), 1366 × 625 (8.8 against 8.75), 1024 × 768 (8.7 against 8.67) and 390 × 664 (8.45
+against 8.3); Off at 1440 reads 9.0 against the 8.75 bar. FADE_HULL stays 0.8. She accepts the
+phone's Full "100" standing 9 to 10 px forward of the 2D's spot (it rides its turned plank) and
+86's 3.9 px to a leader at 1280 × 800. To Eb: leaders 4 px from numbers and station lines at every
+width (2.7 px at 768 × 1024 and 792 × 575), the stern's density at 1024, "100 86" on one baseline at
+1440, ruling 7's mid-strake air, and the dark hull's luminance (ruling 6).
