@@ -79,7 +79,13 @@ type Label = {
  * A number led out below at rest, in the model's frame: its leader's top on its plank and its foot
  * under the hull, and the number's anchor.
  */
-type Via = { top: Vec3; foot: Vec3; at: Vec3 };
+type Via = {
+  top: Vec3;
+  foot: Vec3;
+  at: Vec3;
+  /** Its top is a dot on the plank's face, its leader inclined (a phone's case b). */
+  dotted?: boolean;
+};
 
 /**
  * A number's place on its plank, drawn or not: what `riders` places, without the span; `pin`, a
@@ -1303,8 +1309,9 @@ export function riders(
         : [DOT_ANGLE.best]) {
         if (angle < DOT_ANGLE.least || angle > DOT_ANGLE.most) continue;
         for (const face of faces) {
-          if (face.room < r + DOT_EDGE || face.fromButt < r + DOT_BUTT)
+          if (face.room < r + DOT_EDGE || face.fromButt < r + DOT_BUTT) {
             continue;
+          }
           const run = (y - face.py) / Math.tan((angle * Math.PI) / 180);
           for (const aft of [true, false]) {
             const xn = face.px + (aft ? -run : run);
@@ -1327,7 +1334,7 @@ export function riders(
             }
             const foot = loft.unproject([xn, y], face.top, 1);
             found.push({
-              via: { top: face.top, foot, at: foot },
+              via: { top: face.top, foot, at: foot, dotted: true },
               aft,
               d: Math.abs(xn - x0),
             });
@@ -1750,7 +1757,7 @@ export function riders(
           points: leaderAt(label, e),
           // A dotted number's dot, its leader's top, at its size in CSS px.
           dot:
-            label.disc && label.via
+            label.disc && label.via?.dotted
               ? { at: label.via.top, r: label.disc * scale }
               : null,
         }));
