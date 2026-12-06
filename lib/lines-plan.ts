@@ -44,6 +44,7 @@ import {
   tallyOf,
   WIDE,
 } from "./hull-layouts";
+import { KEEL_AT } from "./model/calls";
 
 type Point = readonly [number, number];
 
@@ -201,8 +202,11 @@ export type Lettering = {
   /** The anchor, in % of the drawing's box. */
   left: number;
   top: number;
-  /** Which part of the text sits on the anchor; it is always centred on it vertically. */
-  align: "start" | "middle" | "end";
+  /**
+   * Which part of the text sits on the anchor; it is centred on it vertically, but for "below": a
+   * number led out under the hull hangs centred under its anchor, its leader's lower end.
+   */
+  align: "start" | "middle" | "end" | "below";
   /** Captions in ink, figures in graphite, plank numbers in ink. */
   kind: "caption" | "figure" | "plank";
   /**
@@ -214,11 +218,25 @@ export type Lettering = {
   body?: boolean;
   /** A plank number's seat, "k.j". */
   plank?: string;
-  /**
-   * The profile's caption, which leaves the phone's strip where the wake draws: right-aligned
-   * there, it would sit under Read as page (.crew/sprint/93/ruling-iris.md, 3.2.2).
-   */
+  /** /read's Profile caption. */
   profile?: boolean;
+  /**
+   * The sheet's number that stands in its plank only from a scale on (`tier`, px a viewBox unit):
+   * under it, the number is led out, moved by `dx` and `dy` (in % of the drawing's width, the
+   * strip's cqw) to where "below" would set it, and its leader shows (app/globals.css, "The
+   * lettering's tiers").
+   */
+  out?: { tier: number; dx: number; dy: number };
+  /**
+   * The phone's drawing: a number never shown, in Off or in Full, which letters only the newest
+   * merged plank and the pencil there (.crew/sprint/101/decisions.md, 2); its span keeps the
+   * seat's record in the markup.
+   */
+  quiet?: boolean;
+  /** A led-out number under the station figures' line, which the phone's strip makes room for. */
+  deep?: boolean;
+  /** The phone's number whose plank doesn't meet the underside: its leader runs from a dot (PHONE). */
+  dot?: boolean;
 };
 
 /** Sets one piece of lettering at a point of the drawing, in its viewBox's units. */
@@ -227,8 +245,24 @@ type Letter = (
   at: Point,
   align: Lettering["align"],
   kind: Lettering["kind"],
-  extra?: Pick<Lettering, "minor" | "body" | "plank" | "profile">,
+  extra?: Pick<
+    Lettering,
+    "minor" | "body" | "plank" | "profile" | "quiet" | "deep" | "dot"
+  > & {
+    out?: { tier: number; at: Point };
+  },
 ) => void;
+
+/**
+ * A led-out number's leader, a path of its own, shown with its number (`tier` as `out`'s), and on
+ * the phone, where it starts on its plank's face, the dot's centre and radius (viewBox units).
+ */
+type Lead = {
+  seat: string;
+  d: string;
+  tier: number | null;
+  dot?: { at: Point; r: number };
+};
 
 const noLines = (): Lines => ({
   construction: "",
@@ -256,6 +290,8 @@ export type LinesPlan = {
    */
   body: Lines | null;
   lettering: Lettering[];
+  /** The sheet's leaders, one path each; elsewhere they are `lines.leaders`. */
+  leads: Lead[];
   /** The plank in pencil's copper tip, drawn only while the crew is live; null without one. */
   tip: Tip | null;
   /** /crew's tally: its ten tick slots on the plank in pencil, 0 the newest; null without one. */
@@ -299,6 +335,12 @@ const SEAMS = Array.from({ length: BUTTS.length - 1 }, (_, i) =>
 
 /** What one pass draws beside the layout and the seats. */
 type Pass = {
+  /**
+   * `/`'s sheet (.crew/sprint/100/first-contract.md, E1 and E4): the profile alone, every seated
+   * plank lettered by Iris's rule, with stations 0, 5 and 10 and the DWL its only figures. On the
+   * phone's drawing every number but `newest`'s and the pencil's is quiet.
+   */
+  sheet?: { phone: boolean; newest?: string };
   /**
    * One of the Log's two ships, each the profile alone: the ghost draws only the planks in
    * `seats`, the Theseus every plank, an original where `seats` has none.
@@ -346,6 +388,489 @@ function numberPlank(
   }
 }
 
+// --- The sheet's lettering (.crew/sprint/100/direction-iris.md, call 5; first-contract.md, E1) ---
+//
+// Each seated plank's sprint in 13 px ink inside the plank where its box fits with 3 px of air,
+// otherwise led out: below the hull if the plank meets the underside, else left of its own stern
+// end. The box is the number's ink, its figures' height by its advance (Atlas's reading,
+// .crew/sprint/101/decisions.md): a lift is 15 px deep at 1024 x 768, which holds the figures'
+// 9 px with 3 px over and under, and no 13 px line box. The lettering is HTML at a fixed size over
+// a drawing that scales with the window, so whether a number fits turns on the scale: the server
+// sets each number in its plank, and where it fits only from some scale on, its led-out place as
+// well, which the stylesheet takes below that scale.
+
+/** A plank number's ink at 13 px, Sofia Sans 600 with tabular figures, in px: a digit's advance and the figures' height. */
+const INK = { digit: 8, height: 9 } as const;
+/** Iris's air round a number in its plank, px. */
+const AIR = 3;
+/**
+ * The scales (px a viewBox unit of WIDE, the band's --s) from which a number that needs more than
+ * a whole lift stands in its plank, one container query each (app/globals.css, "The lettering's
+ * tiers"). A plank's own scale is rounded up to the next, so a number is never set in a plank that
+ * can't hold it; past the last it is always led out.
+ */
+const TIERS = [0.83, 0.91, 0.98, 1.02, 1.9, 2.12] as const;
+/** The scale at which a whole lift holds a number: under it nothing fits, and the numbers stay in. */
+const WHOLE = (INK.height + 2 * AIR) / ((seamDepth(1) - seamDepth(0)) * WIDE.s);
+/**
+ * Each drawing's least scale, px a viewBox unit, where a led-out number's place is set to clear
+ * what it must (every distance grows with the scale, and the number doesn't): the wide drawing's
+ * whole lift (no pinned window is under it), and the phone's narrowest strip, 320 px for its 390
+ * units (320 x 568, the narrowest pinned phone).
+ */
+const LEAST = { wide: WHOLE, phone: 320 / 390 } as const;
+/**
+ * A led-out number under the hull (Iris's review of the build, .crew/sprint/101/): its leader runs
+ * at least 8 px past the outline, and the number hangs 1 px under it, 13 px tall. Between the hull
+ * and the base line where its ink (9 px, 1.5 px under its box's top) keeps 3 px over that line,
+ * 22.5 px in all, a number's box being its ink (Atlas's ruling); where the hull leaves no such
+ * room, under the station figures' row instead, 4 px clear of their 13 px line, so it never sits
+ * on the rule or among the figures, where it would read as a station.
+ */
+const LEAD = {
+  run: 8,
+  hang: 1,
+  box: 13,
+  ink: 1.5 + INK.height + AIR,
+  clear: 4,
+} as const;
+/** A number led out left of its plank ends this far aft of the plank's stern end, viewBox units. */
+const LEAD_LEFT = 4;
+/**
+ * The keel's lettering stands at the keel here, 0.1 units over its lowest point, and its L leader
+ * 18.7 units clear of station 5's line and figure (components/ship-key.tsx; app/globals.css, "The
+ * ship's key"). Its words run under the base line, about 110 px at 1024 (a px a unit). The share
+ * is the 3D's own (lib/model/calls.ts), so the keel's ride starts where its L stands.
+ */
+const KEEL_X = KEEL_AT * LENGTH;
+/**
+ * Where the wide drawing's led-out numbers and their leaders keep off, in hull x: the keel's
+ * lettering, and stations 0, 5 and 10's figures where the hull comes down near them.
+ */
+const KEEP_OFF = [[KEEL_X - 8, KEEL_X + 140]] as const;
+const FIGURES = [0, LENGTH / 2, LENGTH].map((x) => [x - 24, x + 24] as const);
+/** The station figures' line, a viewBox unit under the base line's (drawProfile). */
+const FIGURE_DROP = 12;
+/**
+ * The phone's led-out numbers (Iris's E9 read, .crew/sprint/101/decisions.md): each hangs under the
+ * station figures' row at every phone width, never between hull and rule or in that row, where "0
+ * 100 5 10" read as a scale. Its box's top, where its leader ends, meets the foot of the figures'
+ * 13 px boxes on the narrowest strip (`drop`, viewBox units under their line; the boxes stand 1 px
+ * under its middle, which centres their ink), so its ink keeps 4 px under theirs there and more on
+ * a wider strip; it hangs 0 px from that top, so the leader stops 1 px over its digits
+ * (app/globals.css, "The sheet on a phone window"). On that strip its
+ * leader keeps 4.5 px off every station line, and its box (14 px either side of the leader at
+ * most) 4 px off the figures of stations 0, 5 and 10 (8 px either side at most): `clear`, in hull
+ * x, which ledPlace keeps off. Two shown numbers' boxes, on their 2 px chips, keep 4 px apart:
+ * `half`, each one's share in hull x.
+ */
+const PHONE = (() => {
+  const px = (n: number) => n / (NARROW.s * LEAST.phone);
+  const off = (x: number, by: number) => [x - px(by), x + px(by)] as const;
+  return {
+    half: (digits: number) => px((digits * INK.digit) / 2 + 2 + 2),
+    drop: (LEAD.box / 2 + 1) / LEAST.phone,
+    clear: [
+      ...Array.from({ length: 11 }, (_, i) => off((LENGTH * i) / 10, 4.5)),
+      ...[0, LENGTH / 2, LENGTH].map((x) => off(x, 14 + 4 + 8)),
+    ],
+    /** A dot's radius, viewBox units: 2.5 px across on the narrowest strip, scaling with it. */
+    dot: 1.25 / LEAST.phone,
+  };
+})();
+
+/** Each lift's butts, in hull units: where one of its planks ends and the next begins. */
+const BUTT_LINES = PLANKS.flatMap((a) =>
+  PLANKS.some(
+    (b) =>
+      b !== a &&
+      b.id.split(".")[0] === a.id.split(".")[0] &&
+      Math.abs(b.x0 - a.x1) < 0.01,
+  )
+    ? [{ x: a.x1, top: a.yTop, bottom: a.yBot }]
+    : [],
+);
+
+/** Whether a point (hull units) lies on the hull's side, between the sheer and the outline. */
+const onHull = (x: number, y: number) =>
+  x >= 0 && x <= LENGTH && y >= sheer(x) && y <= profile(x);
+
+/** The phone's dot places with no other number shown, by seat and count of figures. */
+const dots = new Map<string, { dot: Point; at: Point } | null>();
+
+/**
+ * The phone's place for a number whose plank meets the underside nowhere clear of the station lines
+ * (Iris's ruling on Lens's review, .crew/sprint/101/decisions.md): a dot on the plank's own face,
+ * at its mid-depth nearest the plank's middle where the dot keeps 1.25 px to the seam and outline
+ * lines and 4 px to its butts, and a straight leader from the dot's centre to the number's box top
+ * in the figures' tier, `tier`. The leader leans 45 to 75 degrees from the horizontal, nearest 60,
+ * the aft one of two; it may cross strakes, the outline, the DWL and the station lines, but never
+ * comes within 2 px of a butt in any strake or 3 px of a figure's box, and the number's box keeps
+ * 4 px off the figures, inside the drawing and off `taken`. All read on the narrowest strip, 320 px,
+ * where the px rules take the most of the drawing; where the dot nearest the middle has no such
+ * leader, the next one along does. Viewbox units out (NARROW).
+ */
+function dotPlace(
+  plank: Plank,
+  digits: number,
+  tier: number,
+  taken: readonly (readonly [number, number])[],
+  half: number,
+): { dot: Point; at: Point } | null {
+  const key = `${plank.id}|${digits}`;
+  if (taken.length === 0 && dots.has(key)) return dots.get(key) ?? null;
+  const { ox, oy, s, box } = NARROW;
+  const k = LEAST.phone;
+  const hullPx = s * k;
+  const P = (x: number, y: number): Point => [ox + x * s, oy + y * s];
+  const R = PHONE.dot * k;
+  // The dots, nearest the plank's middle first.
+  const spots: Point[] = [];
+  const reach = R / hullPx;
+  for (let x = plank.x0; x <= plank.x1; x += 0.25) {
+    if (Math.min(x - plank.x0, plank.x1 - x) * hullPx < 4 + R) continue;
+    const bands = [x - reach, x, x + reach].map((at) => bandAt(plank, at));
+    if (bands.some((band) => band === null)) continue;
+    const top = Math.max(...bands.map((band) => band?.[0] ?? 0));
+    const bottom = Math.min(...bands.map((band) => band?.[1] ?? 0));
+    if ((bottom - top) * hullPx < 4 * R) continue;
+    spots.push([x, (top + bottom) / 2]);
+  }
+  const middle = (plank.x0 + plank.x1) / 2;
+  spots.sort((a, b) => Math.abs(a[0] - middle) - Math.abs(b[0] - middle));
+  // The station figures' boxes, as the stylesheet sets them: centred 1 px under their line.
+  const line = P(0, BASE)[1] + FIGURE_DROP;
+  const figures = [0, 5, 10].map((i) => {
+    const [x] = P((LENGTH * i) / 10, 0);
+    const w = (String(i).length * INK.digit) / 2 / k;
+    const [top, bottom] = [line + (1 - 6.5) / k, line + (1 + 6.5) / k];
+    return { left: x - w, right: x + w, top, bottom };
+  });
+  const near = (
+    f: (typeof figures)[number],
+    l: number,
+    t: number,
+    r: number,
+    b: number,
+    by: number,
+  ) =>
+    l < f.right + by / k &&
+    r > f.left - by / k &&
+    t < f.bottom + by / k &&
+    b > f.top - by / k;
+  const boxHalf = ((digits * INK.digit) / 2 + 2) / k;
+  // The drawing's paths carry tenths (num): the dot and the number's x are tenths too, so the
+  // circle, the leader's ends and the span all name the same points.
+  const tenth = (v: number) => Math.round(v * 10) / 10;
+  let found: { dot: Point; at: Point } | null = null;
+  for (const spot of spots) {
+    const [dx, dy] = P(...spot);
+    const dot: Point = [tenth(dx), tenth(dy)];
+    const candidates: { x: number; off: number }[] = [];
+    const [from, to] = [box[0] + boxHalf, box[0] + box[2] - boxHalf];
+    for (let x = Math.ceil(from * 10) / 10; x <= to; x = tenth(x + 0.1)) {
+      const deg =
+        (Math.atan2(tier - dot[1], Math.abs(x - dot[0])) * 180) / Math.PI;
+      if (deg < 45 || deg > 75) continue;
+      candidates.push({ x, off: Math.round(Math.abs(deg - 60) * 100) });
+    }
+    candidates.sort((a, b) => a.off - b.off || a.x - b.x);
+    for (const { x } of candidates) {
+      const [l, r] = [x - boxHalf, x + boxHalf];
+      const b = tier + LEAD.box / k;
+      if (figures.some((f) => near(f, l, tier, r, b, 4.1))) continue;
+      const hx = (x - ox) / s;
+      if (taken.some(([a, z]) => hx > a - half && hx < z + half)) continue;
+      // Read every tenth of a px, each clearance with a tenth to spare for the drawn outline and
+      // the tenths the paths round to.
+      const steps = Math.ceil(
+        (Math.hypot(x - dot[0], tier - dot[1]) * k) / 0.1,
+      );
+      let clear = true;
+      for (let i = 0; i <= steps && clear; i++) {
+        const [vx, vy] = [
+          dot[0] + ((x - dot[0]) * i) / steps,
+          dot[1] + ((tier - dot[1]) * i) / steps,
+        ];
+        const [ux, uy] = [(vx - ox) / s, (vy - oy) / s];
+        if (
+          onHull(ux, uy) &&
+          BUTT_LINES.some(
+            (butt) =>
+              uy >= butt.top &&
+              uy <= butt.bottom &&
+              Math.abs(ux - butt.x) * hullPx < 2.1,
+          )
+        )
+          clear = false;
+        if (figures.some((f) => near(f, vx, vy, vx, vy, 3.1))) clear = false;
+      }
+      if (clear) {
+        found = { dot, at: [x, tier] };
+        break;
+      }
+    }
+    if (found) break;
+  }
+  if (taken.length === 0) dots.set(key, found);
+  return found;
+}
+
+/** A number's place in its plank, in hull units, and the least px a hull unit at which it fits. */
+type Spot = { x: number; y: number; k: number };
+
+/** Each plank's best spot by its number's count of figures: the geometry never changes. */
+const spots = new Map<string, Spot | null>();
+
+/**
+ * Where a number of `figures` fits `plank` from the smallest scale: for each x along it, the least
+ * px a hull unit at which the box, centred there between the plank's edges across its width,
+ * clears both by `air` px. The least wins, and of equals the nearest the body's middle
+ * (`numberX`), where a whole-lift plank's number has always stood. Null where it never fits.
+ */
+function bestSpot(plank: Plank, figures: number, air: number): Spot | null {
+  const key = `${plank.id}|${figures}|${air}`;
+  const known = spots.get(key);
+  if (known !== undefined) return known;
+  const half = (figures * INK.digit) / 2 + air;
+  const rise = INK.height / 2 + air;
+  /** The box's y at x and k, the middle of the plank's edges across it, where it fits. */
+  const at = (x: number, k: number) => {
+    const [a, b] = [x - half / k, x + half / k];
+    if (a < plank.x0 || b > plank.x1) return null;
+    let [top, bottom] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+    for (let i = 0; i <= 24; i++) {
+      const band = bandAt(plank, a + ((b - a) * i) / 24);
+      if (!band) return null;
+      top = Math.max(top, band[0]);
+      bottom = Math.min(bottom, band[1]);
+    }
+    return bottom - top >= (2 * rise) / k ? (top + bottom) / 2 : null;
+  };
+  const middle = numberX(plank.id, false);
+  const found: Spot[] = [];
+  const step = Math.min(0.25, (plank.x1 - plank.x0) / 80);
+  for (let x = plank.x0 + step; x < plank.x1; x += step) {
+    let [lo, hi] = [0.2, 20];
+    if (at(x, hi) === null) continue;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(x, mid) === null) lo = mid;
+      else hi = mid;
+    }
+    const y = at(x, hi);
+    if (y !== null) found.push({ x, y, k: hi });
+  }
+  // Where the number fits from a whole lift's scale, which is all a tier ever needs, it stands as
+  // near the middle as that allows; a plank that needs more takes its least.
+  const least = Math.max(
+    Math.min(...found.map((spot) => spot.k)),
+    WHOLE * WIDE.s,
+  );
+  const best =
+    found
+      .filter((spot) => spot.k <= least + 1e-4)
+      .reduce<Spot | null>(
+        (a, b) =>
+          a && Math.abs(a.x - middle) <= Math.abs(b.x - middle) ? a : b,
+        null,
+      ) ?? null;
+  spots.set(key, best);
+  return best;
+}
+
+/** Where a plank's number is led out, in hull units: its anchor, its leader's end in the plank. */
+type Led = { align: "below" | "end"; at: Point; into: Point };
+
+/**
+ * A plank's led-out place. Below the hull, for a plank that meets the underside: at the x nearest
+ * its body's middle where its lower edge is the outline, keeping off what `avoid` names, the
+ * stretches in `clear` (hull x) and those other led-out numbers took (`taken`, hull x, each grown
+ * by `half`); or else left of its stern end, at its mid-depth there.
+ */
+function ledPlace(
+  plank: Plank,
+  avoid: boolean,
+  taken: readonly (readonly [number, number])[],
+  half: number,
+  roomy: (x: number) => boolean,
+  clear: readonly (readonly [number, number])[] = [],
+): Led {
+  const middle = numberX(plank.id, false);
+  let best: number | null = null;
+  let room = false;
+  for (let x = plank.x0 + 4; x <= plank.x1 - 4; x += 0.5) {
+    const band = bandAt(plank, x);
+    if (!band || profile(x) >= plank.yBot - 0.05 || band[1] - band[0] < 3) {
+      continue;
+    }
+    const zones = [
+      ...(avoid ? KEEP_OFF : []),
+      ...(avoid && profile(x) > 100 ? FIGURES : []),
+      ...clear,
+      ...taken.map(([a, b]) => [a - half, b + half] as const),
+    ];
+    if (zones.some(([a, b]) => x > a && x < b)) continue;
+    // A place with room under the hull for the number wins over one without, then the nearer
+    // the body's middle.
+    const fits = roomy(x);
+    if (
+      best === null ||
+      (fits && !room) ||
+      (fits === room && Math.abs(x - middle) < Math.abs(best - middle))
+    ) {
+      best = x;
+      room = fits;
+    }
+  }
+  if (best !== null) {
+    const [top, bottom] = bandAt(plank, best) ?? [plank.yTop, plank.yBot];
+    return {
+      align: "below",
+      at: [best, profile(best)],
+      into: [best, (top + bottom) / 2],
+    };
+  }
+  const x = plank.x0 + 1;
+  const [top, bottom] = bandAt(plank, x) ?? [plank.yTop, plank.yBot];
+  const y = (top + bottom) / 2;
+  return { align: "end", at: [plank.x0, y], into: [x, y] };
+}
+
+/**
+ * A sheet plank's number and, where it is led out at some scale, its leader. On the wide drawing
+ * the number stands in its plank from its tier on; on the phone's it is always led out, since no
+ * lift there holds one (7.3 px at 380 px wide). `taken` gathers the shown led-out numbers'
+ * stretches of the hull, as wide as each is at a whole lift's scale, the smallest a tier is shown
+ * at and where every one may be led out at once, so they stand 6 px apart.
+ */
+function numberSheet(
+  plank: Plank,
+  sprint: number,
+  { phone, quiet }: { phone: boolean; quiet: boolean },
+  draw: {
+    s: number;
+    P: (x: number, y: number) => Point;
+    letter: Letter;
+    leads: Lead[];
+    taken: [number, number][];
+  },
+) {
+  const { s, P, letter, leads, taken } = draw;
+  const text = String(sprint);
+  const seat = { plank: plank.id };
+  // A quiet number is the record's only: never shown, so it has no place, leader or dot to work out.
+  if (quiet) {
+    letter(text, [0, 0], "middle", "plank", { ...seat, quiet });
+    return;
+  }
+  const whole = phone ? null : bestSpot(plank, text.length, AIR);
+  // A whole lift holds its number from WHOLE exactly, as the lift's edges are straight. A plank the
+  // outline cuts is set by the drawn outline, a spline through the hull's profile, and its number
+  // by a box rounded to a hundredth of a percent: it takes its tier with half a pixel to spare.
+  const spot =
+    whole && whole.k / s <= WHOLE + 1e-4
+      ? whole
+      : phone
+        ? null
+        : bestSpot(plank, text.length, AIR + 0.5);
+  const scale = spot ? spot.k / s : Number.POSITIVE_INFINITY;
+  // A whole lift's number fits from WHOLE, to the search's precision.
+  if (spot && spot === whole) {
+    letter(text, P(spot.x, spot.y), "middle", "plank", seat);
+    return;
+  }
+  const tier = phone ? undefined : TIERS.find((t) => t >= scale);
+  const half = phone
+    ? PHONE.half(text.length)
+    : ((text.length * INK.digit) / 2 + AIR) / (WHOLE * WIDE.s);
+  // Under the hull: on the wide drawing between it and the base line where the room holds the
+  // leader's run and the number's ink with its air at the drawing's least scale, else under the
+  // figures' line; on the phone's always under that line (PHONE).
+  const least = phone ? LEAST.phone : LEAST.wide;
+  const rule = P(0, BASE)[1];
+  const roomy = (x: number) =>
+    !phone &&
+    (rule - P(x, profile(x))[1]) * least >= LEAD.run + LEAD.hang + LEAD.ink;
+  let led = ledPlace(
+    plank,
+    !phone,
+    taken,
+    half,
+    roomy,
+    phone ? PHONE.clear : [],
+  );
+  // On the phone a plank that meets the underside nowhere clear of the station lines leads its
+  // number out from a dot on its face (dotPlace), to the same tier under the figures; no number
+  // there stands aft of its plank, on the hull. The newest is numbered first, so only the pencil
+  // finds `taken`; where the newest's stretch leaves it no place, its leader takes the place it
+  // would alone, the dot's and else the underside's, which every seat has (Lens's third review,
+  // .crew/sprint/101/decisions.md): no fixture pairs on the live site's order (the pencil is the
+  // seat after the newest), but 5.0 or 6.0 as a pencil under another newest can, and their numbers
+  // may then stand near each other.
+  const figuresTier = rule + FIGURE_DROP + PHONE.drop;
+  let placed =
+    phone && led.align === "end"
+      ? dotPlace(plank, text.length, figuresTier, taken, half)
+      : null;
+  if (phone && led.align === "end" && !placed && taken.length > 0) {
+    placed = dotPlace(plank, text.length, figuresTier, [], half);
+    if (!placed) led = ledPlace(plank, false, [], half, roomy, PHONE.clear);
+  }
+  if (!placed && led.align === "below") {
+    taken.push([led.at[0] - half, led.at[0] + half]);
+  }
+  if (placed) {
+    const x = (placed.at[0] - NARROW.ox) / NARROW.s;
+    taken.push([x - half, x + half]);
+    leads.push({
+      seat: plank.id,
+      d: `M${pt(placed.dot)}L${pt(placed.at)}`,
+      tier: null,
+      dot: { at: placed.dot, r: PHONE.dot },
+    });
+    letter(text, placed.at, "below", "plank", {
+      ...seat,
+      deep: true,
+      dot: true,
+    });
+    return;
+  }
+  const [ax, ay] = P(...led.at);
+  const between = roomy(led.at[0]);
+  const deep = led.align === "below" && !between;
+  const at: Point =
+    led.align === "end"
+      ? [ax - LEAD_LEFT, ay]
+      : between
+        ? [ax, ay + LEAD.run / least]
+        : phone
+          ? [ax, figuresTier]
+          : [
+              ax,
+              rule +
+                FIGURE_DROP +
+                (LEAD.box / 2 + LEAD.clear - LEAD.hang) / least,
+            ];
+  const into = P(...led.into);
+  leads.push({
+    seat: plank.id,
+    d:
+      led.align === "below"
+        ? `M${pt(at)}V${num(into[1])}`
+        : `M${pt([at[0] + 1, at[1]])}H${num(into[0] + LEAD_LEFT)}`,
+    tier: tier ?? null,
+  });
+  if (tier !== undefined && spot) {
+    letter(text, P(spot.x, spot.y), "middle", "plank", {
+      ...seat,
+      out: { tier, at },
+    });
+    return;
+  }
+  letter(text, at, led.align, "plank", { ...seat, ...(deep ? { deep } : {}) });
+}
+
 /**
  * The tally's ten tick slots on the plank in pencil, 0 the newest, nearest the pen: each a vertical
  * stroke hanging MARKS.length from the plank's lower edge (the seam, or the keel's outline).
@@ -370,7 +895,7 @@ function marksOf(
 function draw(
   layout: Layout,
   seats: ReadonlyMap<string, number>,
-  { ship, pencil, focus }: Pass = {},
+  { ship, pencil, focus, sheet }: Pass = {},
 ): LinesPlan {
   const { box, ox, oy, s, hbY, body } = layout;
   const alone = ship !== undefined;
@@ -379,28 +904,51 @@ function draw(
   const P = (x: number, y: number): Point => [ox + x * s, oy + y * s];
   const outside = ([x, y]: Point) =>
     x < box[0] || x > box[0] + box[2] || y < box[1] || y > box[1] + box[3];
+  const pct = (v: number) => Math.round(v * 10000) / 100;
   const lettering: Lettering[] = [];
   const letter: Letter = (text, at, align, kind, extra) => {
     if (crew && outside(at)) return;
+    const out = extra?.out;
     lettering.push({
       text,
-      left: Math.round(((at[0] - box[0]) / box[2]) * 10000) / 100,
-      top: Math.round(((at[1] - box[1]) / box[3]) * 10000) / 100,
+      left: pct((at[0] - box[0]) / box[2]),
+      top: pct((at[1] - box[1]) / box[3]),
       align,
       kind,
       ...(extra?.minor ? { minor: true } : {}),
       ...(extra?.body ? { body: true } : {}),
       ...(extra?.plank ? { plank: extra.plank } : {}),
       ...(extra?.profile ? { profile: true } : {}),
+      ...(out
+        ? {
+            out: {
+              tier: out.tier,
+              dx: pct((out.at[0] - at[0]) / box[2]),
+              dy: pct((out.at[1] - at[1]) / box[2]),
+            },
+          }
+        : {}),
+      ...(extra?.quiet ? { quiet: true } : {}),
+      ...(extra?.deep ? { deep: true } : {}),
+      ...(extra?.dot ? { dot: true } : {}),
     });
   };
 
   const lines = noLines();
+  const leads: Lead[] = [];
+  const taken: [number, number][] = [];
 
   // The profile's construction. Stations 0 to 10 run down through the half-breadth plan too, or,
-  // on /crew's detail, which has none, to just past the base line.
+  // on /crew's detail, which has none, to just past the base line; on the sheet, whose band clips
+  // them, to its foot as before.
   if (!alone) {
-    drawProfile(layout, crew ? oy + BASE * s + 4 : hbY + 6, lines, letter);
+    drawProfile(
+      layout,
+      crew ? oy + BASE * s + 4 : hbY + 6,
+      lines,
+      letter,
+      sheet !== undefined,
+    );
   }
 
   // The outline: the sheer from the transom to the bow tip, then the stem and keel back, and the
@@ -415,6 +963,25 @@ function draw(
   // width, and the others where the layout numbers them.
   const tally = crew && pencil ? tallyOf(pencil) : null;
   const drawn = ghost ? PLANKS.filter((plank) => seats.has(plank.id)) : PLANKS;
+  const numberOnSheet = (plank: Plank, sprint: number) => {
+    if (!sheet) return;
+    const quiet =
+      sheet.phone && plank.id !== sheet.newest && plank.id !== pencil;
+    numberSheet(
+      plank,
+      sprint,
+      { phone: sheet.phone, quiet },
+      { s, P, letter, leads, taken },
+    );
+  };
+  // On the phone the newest merged plank's number takes its place first, so a pencil seated beside
+  // it yields the stretch of the underside they share (the live and open fixtures seat 31 on 3.0,
+  // whose stretch is 4.0's only one clear of the station lines). The lettering keeps plank order.
+  const first = sheet?.phone
+    ? drawn.find((plank) => plank.id === sheet.newest)
+    : undefined;
+  const firstSprint = first ? seats.get(first.id) : undefined;
+  if (first && firstSprint !== undefined) numberOnSheet(first, firstSprint);
   const planks = drawn.map((plank): PlankShape => {
     // The deck lift's box starts above the hull for the outline to cut. A ship's box hugs the
     // hull, so there it starts at the hull's top, the bow tip (y = 0): the cut plank is the same,
@@ -423,7 +990,9 @@ function draw(
     const [x1, y1] = P(plank.x1, plank.yBot);
     const sprint = seats.get(plank.id);
     const focused = plank.id === focus;
-    if (sprint !== undefined && (layout.numbers || focused)) {
+    if (sprint !== undefined && sheet) {
+      if (plank !== first) numberOnSheet(plank, sprint);
+    } else if (sprint !== undefined && (layout.numbers || focused)) {
       numberPlank(plank, sprint, focused && tally !== null, {
         P,
         letter,
@@ -438,7 +1007,7 @@ function draw(
   });
 
   let bodyLines: Lines | null = null;
-  if (!alone && !crew) {
+  if (!alone && !crew && !sheet) {
     drawHalfBreadth(layout, lines, letter);
     if (body) {
       bodyLines = noLines();
@@ -448,6 +1017,15 @@ function draw(
     }
   }
 
+  // Back in plank order, the figures first, as they were drawn (a stable sort).
+  if (first) {
+    const order = new Map(drawn.map((plank, i) => [plank.id, i]));
+    const rank = (id?: string) =>
+      id === undefined ? -1 : (order.get(id) ?? -1);
+    lettering.sort((a, b) => rank(a.plank) - rank(b.plank));
+    leads.sort((a, b) => rank(a.seat) - rank(b.seat));
+  }
+
   const inPencil = PLANKS.find((plank) => plank.id === pencil);
   return {
     viewBox: box.join(" "),
@@ -455,30 +1033,70 @@ function draw(
     planks,
     lines,
     body: bodyLines,
-    lettering,
+    lettering: sheet?.phone ? clearFigures(lettering, box) : lettering,
+    leads,
     tip: pencil ? tipOf(inPencil, P, s) : null,
     marks: inPencil && tally ? marksOf(inPencil, tally, P) : null,
   };
 }
 
 /**
+ * The phone's drawing at its narrowest, 320 px for its 390 units: a station figure a shown led-out
+ * number would meet there goes, as Iris's rule has it ("a led-out number hides a station figure it
+ * would cross", and keeps 4 px from). Boxes in viewBox units, as the stylesheet sets them: a number
+ * 13 px tall, hung from its anchor (0 px under it on the phone) or centred on it, its figures 8 px a
+ * digit; a figure centred on its anchor.
+ */
+function clearFigures(
+  lettering: readonly Lettering[],
+  box: Layout["box"],
+): Lettering[] {
+  const m = 320 / box[2];
+  const at = ({ left, top }: Lettering): Point => [
+    box[0] + (left / 100) * box[2],
+    box[1] + (top / 100) * box[3],
+  ];
+  const rect = (l: Lettering, grow = 0) => {
+    const [x, y] = at(l);
+    const w = (l.text.length * INK.digit) / m;
+    const h = 13 / m;
+    const left =
+      l.align === "end" ? x - w : l.align === "start" ? x : x - w / 2;
+    const top = l.align === "below" ? y : y - h / 2;
+    return [left - grow, top - grow, left + w + grow, top + h + grow] as const;
+  };
+  const shown = lettering
+    .filter((l) => l.kind === "plank" && !l.quiet && l.align !== "middle")
+    .map((l) => rect(l, 4 / m));
+  return lettering.filter((l) => {
+    if (l.kind !== "figure") return true;
+    const [a, b, c, d] = rect(l);
+    return !shown.some(([e, f, g, h]) => a < g && e < c && b < h && f < d);
+  });
+}
+
+/**
  * The profile's construction: the stations, from above the sheer down to `foot`, numbered under
- * the base line; the seams' waterlines; the base line and the designed waterline.
+ * the base line; the seams' waterlines; the base line and the designed waterline. On the sheet
+ * only stations 0, 5 and 10 are numbered, and the DWL is the only other figure: no Base, and no
+ * Profile caption, where the drawing is the profile alone (.crew/sprint/100/first-contract.md, E4).
  */
 function drawProfile(
   { ox, oy, s }: Layout,
   foot: number,
   lines: Lines,
   letter: Letter,
+  sheet: boolean,
 ) {
   const P = (x: number, y: number): Point => [ox + x * s, oy + y * s];
   const X = (x: number) => num(ox + x * s);
   for (let i = 0; i <= 10; i++) {
     const [x] = P((LENGTH * i) / 10, 0);
     lines.construction += `M${num(x)} ${num(oy - 14)}V${num(foot)}`;
+    if (sheet && i % 5 !== 0) continue;
     letter(
       String(i),
-      [x, oy + BASE * s + 12],
+      [x, oy + BASE * s + FIGURE_DROP],
       "middle",
       "figure",
       i % 5 === 0 ? undefined : { minor: true },
@@ -491,6 +1109,7 @@ function drawProfile(
   lines.base += `M${pt(P(-30, BASE))}H${X(LENGTH + 30)}`;
   lines.centrelines += `M${pt(P(-30, DWL))}H${X(LENGTH + 30)}`;
   letter("DWL", P(LENGTH + 34, DWL), "start", "figure");
+  if (sheet) return;
   letter("Base", P(LENGTH + 34, BASE), "start", "figure", { minor: true });
   letter("Profile", [ox, oy - 30], "start", "caption", { profile: true });
 }
@@ -557,10 +1176,11 @@ function drawBody(
 export function linesPlans(
   seats: ReadonlyMap<string, number>,
   pencil?: string,
+  newest?: string,
 ) {
   return {
-    wide: draw(WIDE, seats, { pencil }),
-    narrow: draw(NARROW, seats, { pencil }),
+    wide: draw(WIDE, seats, { pencil, sheet: { phone: false, newest } }),
+    narrow: draw(NARROW, seats, { pencil, sheet: { phone: true, newest } }),
   };
 }
 

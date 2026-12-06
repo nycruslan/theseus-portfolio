@@ -704,7 +704,7 @@ const MAIN_LINKS: Record<string, readonly [number, number]> = {
   "320 x 568": [406.03125, 450.03125],
 };
 
-/** The contact links' extent, and the wake's shown weeks and dates. */
+/** The contact links' extent, and the key's shown weeks and rows. */
 function linksAndWake(page: Page) {
   return page.evaluate(
     (hrefs) => {
@@ -719,22 +719,20 @@ function linksAndWake(page: Page) {
         links: links.length,
         top: Math.min(...links.map((r) => r.top)),
         bottom: Math.max(...links.map((r) => r.bottom)),
-        weeks: [...document.querySelectorAll("[data-wake] [data-week]")]
+        // Sprint 101 (Ea): the wake left /, and the key's rows carry its weeks, with counts.
+        weeks: [...document.querySelectorAll("[data-ship-key] [data-week]")]
           .filter(shown)
-          .map((el) => el.getAttribute("data-week")),
-        dates: [...document.querySelectorAll("[data-wake] [data-wake-date]")]
+          .map((el) => el.getAttribute("data-from")),
+        dates: [...document.querySelectorAll("[data-ship-key] [data-week]")]
           .filter(shown)
-          .map(
-            (el) =>
-              `${el.getAttribute("data-wake-date")} ${(el.textContent ?? "").trim()}`,
-          ),
+          .map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()),
       };
     },
     profile.links.map((link) => link.href),
   );
 }
 
-test("K7 nothing on the first screen moves: at every pinned window the contact links' top and bottom are within 1 px of main's, and at 1440 x 900 and 1366 x 595 the wake shows the same weeks and dates as with main's foot (its count line N sprints merged by AI agents Ruslan directs., its lead one word); the sky, band and foot heights are W11's (HEIGHTS, phone-window.spec.ts) and K2's", async ({
+test("K7 nothing on the first screen moves: at every pinned window from 1024 the contact links' top and bottom are within 1 px of main's, and below 1024 they are 24 px lower within 2 px (E5, Ea: the crew line's 18 px line and 6 px gap; their foot 484 at 390 x 664, 390 x 844 and 393 x 659, 465 at 412 x 780, 358 at 375 x 548 and 360 x 560, 474 at 320 x 568), and at 1440 x 900 and 1366 x 595 the key ([data-ship-key], since sprint 101's Ea; the wake's, before) shows the same weeks and counts as with main's foot (its count line N sprints merged by AI agents Ruslan directs., its lead one word); the sky, band and foot heights are W11's (HEIGHTS, phone-window.spec.ts) and K2's", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -749,10 +747,13 @@ test("K7 nothing on the first screen moves: at every pinned window the contact l
       description: `${k}: [${read.top}, ${read.bottom}]`,
     });
     const was = MAIN_LINKS[k];
+    // Sprint 101 (Ea, E5): below 1024 the crew line above the links moves them 24 px, 2 px allowed.
+    const drop = size[0] < 1024 ? 24 : 0;
+    const slack = size[0] < 1024 ? 2 : 1;
     if (
       !was ||
-      Math.abs(read.top - was[0]) > 1 ||
-      Math.abs(read.bottom - was[1]) > 1
+      Math.abs(read.top - was[0] - drop) > slack ||
+      Math.abs(read.bottom - was[1] - drop) > slack
     )
       moved.push(
         `${k}: [${read.top}, ${read.bottom}], main's ${JSON.stringify(was ?? "unread")}`,
@@ -778,13 +779,16 @@ test("K7 nothing on the first screen moves: at every pinned window the contact l
       );
       const main = await linksAndWake(page);
       expect
-        .soft(read.weeks, `the wake's weeks at ${k}, against main's foot`)
+        .soft(read.weeks, `the key's weeks at ${k}, against main's foot`)
         .toEqual(main.weeks);
       expect
-        .soft(read.dates, `the wake's dates at ${k}, against main's foot`)
+        .soft(
+          read.dates,
+          `the key's rows (dates and counts) at ${k}, against main's foot`,
+        )
         .toEqual(main.dates);
       expect
-        .soft(read.weeks.length, `the wake's weeks shown at ${k}`)
+        .soft(read.weeks.length, `the key's weeks shown at ${k}`)
         .toBeGreaterThan(0);
     }
   }
@@ -795,7 +799,10 @@ test("K7 nothing on the first screen moves: at every pinned window the contact l
     )
     .toBe(PINNED.length);
   expect
-    .soft(moved, "contact links moved against main's, 1 px allowed")
+    .soft(
+      moved,
+      "contact links moved against main's (24 px lower below 1024), 1 px allowed from 1024 and 2 px below",
+    )
     .toEqual([]);
 });
 

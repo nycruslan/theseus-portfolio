@@ -239,6 +239,20 @@ export const PINNED = [
  * it one line more on seven phones, so their foot is re-read on forge/97 at 247b842 (430 x 746,
  * 412 x 780, 393 x 659, 390 x 844, 390 x 664 and 375 x 548 from 39 to 58.5, 320 x 568 from 58.5
  * to 78); sky and band hold at every window, and the foot from 1024 (K2 reads it as served).
+ * Sprint 101 (Ea, .crew/sprint/100/first-contract.md, E5 and E6): below 1024 the crew line grows the
+ * sky 24 px and the strip is the profile alone, --narrow-w up to 380 px, so every row below 1024 is
+ * re-read by W11 on forge/101 at a3b98df with pixel/101's 768347b (.crew/sprint/101/decisions.md);
+ * from 1024 every row is main's. The phones' band is re-read on forge/101-fix at 05a8899: since
+ * afeda7f (C9's grid clears the control row) [data-plan]'s box starts 0.105128 --narrow-w - 2 px
+ * lower and the drawing's top margin pulls it back as much, so the box is that much shorter (37.95
+ * px at 380, 37.4 at 375, 35.8 at 360, 31.6 at 320) while the drawing and the foot stay within
+ * 0.02 px (Probe's read with the old margins put back gives 146.1, 144.5 and 139.4 again). Since
+ * Iris's M4 (ac4c775) the phone's led-out number hangs under the station figures at every phone
+ * width (plan-deep: .crew/sprint/101/interface.md; decisions.md, 6), and the strip grows at
+ * its foot to hold it, so the band is re-read on the sprint branch at b0bb1df: 6.4 px taller from
+ * 390 to 430, 6.3 at 375 and 5.9 at 360, and at 320 x 568 11.0 shorter than where 660d163 sank it
+ * alone. The band's foot stays in the window at 390 x 664 (659.9). Sky and foot hold at every
+ * window.
  */
 export const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -256,16 +270,16 @@ export const HEIGHTS = [
   [1180, 740, 315.3, 282.8, 53.9],
   [1024, 768, 385.2, 241.3, 53.5],
   [1024, 640, 240.5, 258, 53.5],
-  [792, 575, 266.9, 267.8, 39],
-  [768, 1024, 395.3, 259.6, 39],
-  [430, 746, 402.4, 206.9, 58.5],
-  [412, 780, 402.4, 248.6, 58.5],
-  [393, 659, 421.3, 145.9, 58.5],
-  [390, 844, 421.3, 240, 58.5],
-  [390, 664, 421.3, 145.9, 58.5],
-  [375, 548, 295.4, 145.9, 58.5],
-  [360, 560, 295.4, 145.9, 58.5],
-  [320, 568, 411, 145.9, 78],
+  [792, 575, 290.9, 229, 39],
+  [768, 1024, 419.3, 223.8, 39],
+  [430, 746, 426.4, 114.6, 58.5],
+  [412, 780, 426.4, 114.6, 58.5],
+  [393, 659, 445.3, 114.6, 58.5],
+  [390, 844, 445.3, 114.6, 58.5],
+  [390, 664, 445.3, 114.6, 58.5],
+  [375, 548, 319.4, 113.3, 58.5],
+  [360, 560, 319.4, 109.5, 58.5],
+  [320, 568, 435, 99.3, 78],
 ] as const;
 
 /**

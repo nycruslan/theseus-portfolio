@@ -339,8 +339,11 @@ export function revisionBlock(page: Page) {
 
 export type Hit = {
   zone: "layer" | "other";
-  /** The layer's part it sits in: the tip, "drawing now" (and its dot) or the copper swatch. */
-  part: "tip" | "drawing" | "swatch" | null;
+  /**
+   * The layer's part it sits in: the tip, "drawing now" (and its dot), the copper swatch, or, since
+   * sprint 101 (Ea, E3), the key's pencil row, [data-ship-key] [data-pencil], copper while live.
+   */
+  part: "tip" | "drawing" | "swatch" | "key" | null;
   where: string;
   property: string;
   text: string;
@@ -349,9 +352,10 @@ export type Hit = {
 /**
  * Every element on `/` painted in `accent` ([r, g, b, a]; B1.6's properties: text colour where it
  * shows text, background, borders, outline, decoration, fill and stroke, pseudo-elements included),
- * and whether it is the layer's copper: `[data-drawing]` and its dot, a `[data-tip]` or the copper
- * swatch, `.swatch-tip` (not the legend's words beside it: Lens on 415b4c0). Needs installRgba as an
- * init script.
+ * and whether it is the layer's copper: `[data-drawing]` and its dot, a `[data-tip]`, the copper
+ * swatch, `.swatch-tip` (not the legend's words beside it: Lens on 415b4c0), or the key's pencil row
+ * (sprint 101, Ea's E3: "Drawing now · n" in copper, live only). Needs installRgba as an init
+ * script.
  */
 export function copperOnHome(page: Page, accent: number[]) {
   return page.evaluate((target) => {
@@ -394,7 +398,9 @@ export function copperOnHome(page: Page, accent: number[]) {
           ? "drawing"
           : el.closest('li[data-key="copper"] .swatch-tip')
             ? "swatch"
-            : null;
+            : el.closest("[data-ship-key] [data-pencil]")
+              ? "key"
+              : null;
       const layer = part !== null;
       const name = `<${el.tagName.toLowerCase()}${el.hasAttribute("data-plank") ? ` data-plank="${el.getAttribute("data-plank")}"` : ""}> "${(el.textContent ?? "").trim().slice(0, 24)}"`;
       for (const pseudo of [null, "::before", "::after"] as const) {

@@ -68,6 +68,19 @@ export function place([x, y, z]: Vec3, pose: Pose): Vec3 {
   return [pose.x + pose.s * x2, pose.y + pose.s * y1, pose.z + pose.s * z2];
 }
 
+/** `place` undone: the model's-frame point a world point is the pose's image of. */
+function unplace([wx, wy, wz]: Vec3, pose: Pose): Vec3 {
+  const [cp, sp] = [Math.cos(rad(pose.pitch)), Math.sin(rad(pose.pitch))];
+  const [cy, sy] = [Math.cos(rad(pose.yaw)), Math.sin(rad(pose.yaw))];
+  const [x2, y1, z2] = [
+    (wx - pose.x) / pose.s,
+    (wy - pose.y) / pose.s,
+    (wz - pose.z) / pose.s,
+  ];
+  const [x, z1] = [x2 * cy - z2 * sy, x2 * sy + z2 * cy];
+  return [x, y1 * cp + z1 * sp, -y1 * sp + z1 * cp];
+}
+
 /**
  * A world point on the canvas, in CSS px from its top left, with the camera at 1/D = invD, looking
  * from (cx, cy): the canvas's centre, or on the Log a ship's own drawing's (makeLoft).
@@ -339,6 +352,21 @@ export function makeLoft(
     screen: (points: readonly Vec3[], e: number) => {
       const { pose, invD } = at(e);
       return points.map((p) => project(place(p, pose), cx, cy, invD));
+    },
+    /**
+     * The point in the model's frame that lies at `[sx, sy]` on the canvas at eased progress e, at
+     * the depth `beside`, a point in the model's frame, stands at: what a line drawn in the model's
+     * frame needs to run straight down the screen (a number led out below the hull).
+     */
+    unproject: (
+      [sx, sy]: readonly [number, number],
+      beside: Vec3,
+      e: number,
+    ) => {
+      const { pose, invD } = at(e);
+      const z = place(beside, pose)[2];
+      const k = 1 / (1 - z * invD);
+      return unplace([cx + (sx - cx) / k, (cy - sy) / k - cy, z], pose);
     },
     /** The move's length in ms. */
     duration: crew ? CREW_DURATION : settle.duration,

@@ -84,7 +84,11 @@ script to `/` outside the 3D chunk.
 - [x] Sprint 100 (L, notes only, #180): the two proposals and Atlas's choice; Iris's canvas
   (https://claude.ai/artifact/79QbB9iY9ejMg5XHZFysKM, frames in `.crew/sprint/100/design/`); Quill's
   plan and Ea's contract (E1 to E9).
-- [ ] Ea (M; Forge, with Pixel on the riders and the refit): the ship takes the band.
+- [x] Ea, sprint 101 (M, #181; Forge, with Pixel on the riders and the refit): the ship takes the band.
+  Left open for Eb (`.crew/sprint/101/decisions.md` 7, 12 to 16): leaders 4 px from numbers and
+  station lines at every width, the stern's density at 1024, the mid-strake air, the dark hull's
+  luminance, seat 1.0's dot in Full, the key on real paper, the folded key rows' words, and
+  320 × 460, sunk by 0.6 px.
   - The profile alone, at Iris's scale: 1.237 px a unit at 1440 × 900, 0.935 at 1366 × 625 and 0.770
     at 1024 × 768, so the band's box holds at 1440 and 1366.
   - The wake, the half-breadth plan and the minor station figures leave `/`.

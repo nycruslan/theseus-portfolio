@@ -438,13 +438,15 @@ const STILL: Record<string, Record<string, number[]>> = {
     work: [0, 1630.94, 390, 1500.27],
     "case studies h2's words": [16, 3144.2, 201, 63],
     // Sprint 96 (Ja): the notes stand above the contact links on a phone, so the links are re-read
-    // by this G4 on forge/96 at 0d7c4e1; main's top was 267.25.
-    "header link Case studies": [16, 416.25, 84, 44],
-    "header link Ask AI": [118, 416.25, 39, 44],
+    // by this G4 on forge/96 at 0d7c4e1; main's top was 267.25. Sprint 101 (Ea, E5): the crew line
+    // above them moves them 24 px, its 18 px line and 6 px gap, from 416.25 (the contract's foot,
+    // 484 at 390 x 844).
+    "header link Case studies": [16, 440.25, 84, 44],
+    "header link Ask AI": [118, 440.25, 39, 44],
     "header link Live Studio": [0, 0, 0, 0],
-    "header link Email": [175, 416.25, 36, 44],
-    "header link LinkedIn": [229, 416.25, 54, 44],
-    "header link GitHub": [301, 416.25, 47, 44],
+    "header link Email": [175, 440.25, 36, 44],
+    "header link LinkedIn": [229, 440.25, 54, 44],
+    "header link GitHub": [301, 440.25, 47, 44],
   },
 };
 
