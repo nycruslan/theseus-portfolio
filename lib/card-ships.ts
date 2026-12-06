@@ -17,8 +17,12 @@ import { LIGHT, LIGHT_LINES } from "./site";
 
 type Ship = "ghost" | "theseus";
 
-/** A plank number, at its anchor in the drawing's pixels. */
-type CardLetter = Pick<Lettering, "text" | "align"> & {
+/**
+ * A plank number, at its anchor in the drawing's pixels. The Log's ships lead nothing out under
+ * the hull, which only `/`'s sheet does, so their numbers align three ways.
+ */
+type CardLetter = Pick<Lettering, "text"> & {
+  align: Exclude<Lettering["align"], "below">;
   x: number;
   y: number;
   /** The step's own seat: bolder, as on the page. */
@@ -108,7 +112,7 @@ function draw(
     height,
     letters: plan.lettering.map(({ text, align, left, top, plank }) => ({
       text,
-      align,
+      align: align === "below" ? "middle" : align,
       x: (left / 100) * width,
       y: (top / 100) * height,
       current: plank !== undefined && plank === current,

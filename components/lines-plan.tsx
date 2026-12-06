@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { type CSSProperties, Fragment } from "react";
 import { MARKS, PENCIL } from "@/lib/hull-layouts";
 import {
   crewPlans,
@@ -34,6 +34,7 @@ export function LinesPlan({
   view = "sheet",
   current,
   pencil,
+  newest,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -42,6 +43,8 @@ export function LinesPlan({
   current?: string;
   /** The sheet's sprint in progress. */
   pencil?: Pencil | null;
+  /** The sheet's newest merged plank, the one the phone's drawing letters (with the pencil). */
+  newest?: string;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -67,7 +70,11 @@ export function LinesPlan({
       {view === "page" ? (
         <Drawing plan={pagePlan(seats)} id="plan-page" />
       ) : (
-        <SheetDrawings seats={seats} pencil={pencil ?? undefined} />
+        <SheetDrawings
+          seats={seats}
+          pencil={pencil ?? undefined}
+          newest={newest}
+        />
       )}
     </div>
   );
@@ -76,14 +83,20 @@ export function LinesPlan({
 function SheetDrawings({
   seats,
   pencil,
+  newest,
 }: {
   seats: ReadonlyMap<string, number>;
   pencil?: Pencil;
+  newest?: string;
 }) {
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
   const { wide, narrow } = pencil
-    ? linesPlans(new Map(seats).set(pencil.seat, pencil.sprint), pencil.seat)
-    : linesPlans(seats);
+    ? linesPlans(
+        new Map(seats).set(pencil.seat, pencil.sprint),
+        pencil.seat,
+        newest,
+      )
+    : linesPlans(seats, undefined, newest);
   return (
     <>
       <Drawing plan={wide} id="plan-wide" pencil={pencil} />
@@ -187,6 +200,8 @@ function Drawing({
 }) {
   const { lines } = plan;
   const ghost = id === "plan-ghost";
+  // `/`'s two drawings: the profile alone, its leaders one path each.
+  const sheet = id === "plan-wide" || id === "plan-narrow";
   // The Log's ships are the profile alone.
   const alone = ghost || id === "plan-theseus";
   // The current plank, or the one in pencil, goes last, so its edge paints over its neighbours'
@@ -293,13 +308,24 @@ function Drawing({
             );
           })}
         </g>
-        {alone ? null : (
+        {/* The sheet is the profile alone: no sections or deck line to draw. */}
+        {alone || sheet ? null : (
           <>
             <path className="ln-section" d={lines.sections} />
             <path className="ln-deck" d={lines.deck} />
           </>
         )}
-        <path className="ln-leader" d={lines.leaders} />
+        {sheet ? null : <path className="ln-leader" d={lines.leaders} />}
+        {/* The sheet's leaders, each with its number: a tier's shows only while its number is led
+          out (app/globals.css, "The lettering's tiers"). */}
+        {plan.leads.map((lead) => (
+          <path
+            key={lead.seat}
+            data-lead={lead.seat}
+            className={`ln-leader${lead.tier === null ? "" : ` ${tierClass(lead.tier)}`}`}
+            d={lead.d}
+          />
+        ))}
         <path className="ln-outline" d={lines.outline} />
         <BodyPlan lines={plan.body} />
         {/* /crew's ticks hang from the plank's lower edge, outside the hull's clip, under the pen.
@@ -327,7 +353,15 @@ function Drawing({
             inked ? undefined : pencil?.seat,
             focus,
           )}
-          style={{ left: `${letter.left}%`, top: `${letter.top}%` }}
+          style={
+            {
+              left: `${letter.left}%`,
+              top: `${letter.top}%`,
+              ...(letter.out
+                ? { "--dx": `${letter.out.dx}%`, "--dy": `${letter.out.dy}%` }
+                : {}),
+            } as CSSProperties
+          }
         >
           {letter.text}
         </span>
@@ -384,9 +418,12 @@ export function ReplayStamp() {
  * attributes, which mark the one plank.
  */
 const letterClass = (
-  { kind, align, minor, body, plank, profile }: Lettering,
+  { kind, align, minor, body, plank, profile, out, quiet }: Lettering,
   current?: string,
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier)}` : ""}${quiet ? " plan-quiet" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+
+/** A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`. */
+const tierClass = (tier: number) => `plan-out-${Math.round(tier * 100)}`;

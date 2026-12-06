@@ -8,16 +8,17 @@ import { LinesPlan } from "@/components/lines-plan";
 import { Model, MotionControl } from "@/components/model";
 import { Particulars } from "@/components/particulars";
 import { Revisions } from "@/components/revisions";
+import { ShipKey } from "@/components/ship-key";
 import { SkipLink } from "@/components/skip-link";
 import { TitleBlock } from "@/components/title-block";
-import { Wake } from "@/components/wake";
 import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
 import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
-import { seatPlanks } from "@/lib/lines-plan";
+import { seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
 import { OWNER_EMAIL } from "@/lib/portfolio";
+import { shipKey } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
 import type { SprintEntry } from "@/lib/sprint-log";
 
@@ -41,7 +42,7 @@ const person = {
  * (pages/trials/frame.tsx, in the feed's down state). One component, so the frame is / as the
  * site builds it, never a copy that drifts. `entries` is the sprint log, newest first; the planks
  * are seated oldest first. The layer decides only pencil, copper and the rest line; `feed`, what the
- * feed says while the layer is told, only the wake's stern and the merge times the records lack.
+ * feed says while the layer is told, only the merge time the records lack, for the ship's key.
  */
 export function Sheet({
   entries,
@@ -56,6 +57,7 @@ export function Sheet({
   const seats = seatPlanks(merged);
   const replaced = Math.min(entries.length, PLANKS.length);
   const pencil = layer.state === "pencil" ? layer.pencil : null;
+  const newest = merged.at(-1);
 
   return (
     <>
@@ -91,7 +93,11 @@ export function Sheet({
             __html: JSON.stringify(person).replace(/</g, "\\u003c"),
           }}
         />
-        <LinesPlan seats={seats} pencil={pencil} />
+        <LinesPlan
+          seats={seats}
+          pencil={pencil}
+          newest={newest === undefined ? undefined : seatOf(merged, newest)}
+        />
         <Model seated={[...seats.keys()]} />
         <TitleBlock />
         {/* Below 768 px Read as page and the motion control, drawn at the drawing's head
@@ -109,10 +115,11 @@ export function Sheet({
         <Particulars />
         <KeyPlan />
         <FootRecord entries={entries} layer={layer} />
-        {/* The record drawn: the wake astern of the strip, on the band (components/wake.tsx). After
-          everything that sets the band's place and before the revisions, whose heading the first
-          paint waits for, so it is in the first paint. */}
-        <Wake entries={entries} feed={feed} />
+        {/* Whose ship it is, at the band's left from 1024 (components/ship-key.tsx): read after the
+          record. After everything that sets the band's place and before the revisions, whose
+          heading the first paint waits for, so it is in the first paint; after the model's layer,
+          whose state moves the keel's lettering onto the 3D keel. */}
+        <ShipKey shipKey={shipKey(entries, pencil, feed)} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}

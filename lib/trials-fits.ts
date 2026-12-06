@@ -49,7 +49,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 2,
     words:
-      "The drawing's plank numbers drop a size to fit its shallower planks.",
+      "The caption beside the drawing widens, so the short band holds it in fewer lines.",
     where: "From 1280 px wide, under 712 tall.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     sprint: 43,
