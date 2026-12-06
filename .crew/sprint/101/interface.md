@@ -33,6 +33,13 @@ through Atlas; this file is the record.
     inline anchor is its place, the top of its box 9.14 units under the figures' line, and it
     hangs 0 px from it (`translate: -50% 0`), so the leader ends 1 px over its digits. Its x keeps
     the leader 4.5 px and its box 4 px off the station lines and figures, read at 320 px wide.
+  - On the phone a plank that meets the underside nowhere clear of the station lines (Iris's ruling
+    on Lens's review) letters its number in that same tier from a dot on its own face:
+    `<circle class="ln-dot" data-dot="k.j" cx cy r>` (r 1.52 units, 2.5 px across at 320, filled
+    `--foreground`), and its leader `path.ln-leader[data-lead="k.j"]` is `M dot L top`, from the
+    dot's centre to the number's box top centre, leaning 45 to 75 degrees. The span is
+    `plan-plank plan-below plan-deep plan-dot`; no phone span is `plan-end`. The strip keeps the
+    tier's room at every phone width, so the band's height never turns on the newest seat.
   - Each leader is its own `<path class="ln-leader" data-lead="k.j" d="M x y1 V y2">`. It starts
     at the number's end (the span's anchor x) and ends inside the plank, as readPlan reads it.
   - A plank led out at every scale has `plan-below` and its below place inline. None is today:
