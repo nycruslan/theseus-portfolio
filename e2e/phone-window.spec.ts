@@ -1213,7 +1213,7 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
  * laid into `/`'s [data-plan] on a page loaded in Off; Full is pressed after, so the chunk lofts
  * that drawing. The guard: today's records draw exactly what `/` serves.
  */
-test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568, in Off and in Full at rest, with each of the 22 seats as the newest merged plank, its number's box top within 0.5 px of seat 4.0's and the band as tall for every seat; the box 4 px off the station figures' boxes and on no part of the hull; its leader either vertical from its own plank's underside, 4.5 px off every station line, or inclined at 45 to 75 degrees from a dot (circle.ln-dot) inside its own plank's face, 4 px from its butts; the leader crossing no butt, 2 px from each and 3 px from the figures; and no phone number carrying plan-end (Iris's ruling, sprint 101)", async ({
+test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568, in Off and in Full at rest, with each of the 22 seats as the newest merged plank, its number's box top within 0.5 px of seat 4.0's and the band as tall for every seat; the box 4 px off the station figures' boxes and on no part of the hull; its leader either vertical from its own plank's underside, 4.5 px off every station line, or inclined at 45 to 75 degrees from a dot (circle.ln-dot) inside its own plank's face, 4 px from its butts; the leader crossing no butt, 2 px from each and 3 px from the figures; and no phone number carrying plan-end (Iris's ruling, sprint 101); in Full the leader and dot are the chunk's, read against the painted hull, and seat 1.0's number alone leads out vertically from its underside above Off's height, off the hull and clear of every number (.crew/sprint/101/decisions.md, 14)", async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -1269,17 +1269,37 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
           .getByRole("button", { name: "Full", exact: true })
           .click();
         const state = await run.waitFor([...REST], FIRST);
+        // The band wholly in the window, so the canvas's coverage covers it.
+        const origin = await run.page.evaluate(() => {
+          const r = document
+            .querySelector("main > [data-plan]")
+            ?.getBoundingClientRect();
+          if (r) scrollBy(0, Math.max(0, r.bottom + 2 - innerHeight));
+          return scrollY;
+        });
         await pause(300);
-        const full = await phonePlace(run.page, drawing.newest, drawing.sprint);
-        reads.Full.set(
+        const full = await phonePlace(
+          run.page,
           drawing.newest,
-          REST.includes(state)
-            ? full
-            : {
-                ...full,
-                broken: [...full.broken, `Full never came to rest (${state})`],
-              },
+          drawing.sprint,
+          true,
         );
+        const model = await modelCoverage(run.page, {
+          x: 0,
+          y: 0,
+          width,
+          height,
+        });
+        reads.Full.set(drawing.newest, {
+          ...full,
+          broken: [
+            ...full.broken,
+            ...fullBreaks(full, model.alpha, model.image.width, origin),
+            ...(REST.includes(state)
+              ? []
+              : [`Full never came to rest (${state})`]),
+          ],
+        });
       } finally {
         await run.close();
       }
@@ -1291,7 +1311,10 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
         const who = `${seat} newest (${read.sprint}), ${where}`;
         for (const b of read.broken) broken.push(`${who}: ${b}`);
         if (!anchor) continue;
-        if (!(Math.abs(read.top - anchor.top) <= 0.5))
+        // Seat 1.0's turned plank holds no dot in Full, so its number leads out vertically from its
+        // underside, above Off's height: accepted for Ea, Eb's to fix (decisions.md, 14).
+        const exempt = mode === "Full" && seat === "1.0";
+        if (!exempt && !(Math.abs(read.top - anchor.top) <= 0.5))
           broken.push(
             `${who}: the number's box top ${read.top.toFixed(2)}, seat 4.0's ${anchor.top.toFixed(2)}`,
           );
@@ -1321,7 +1344,104 @@ type PhonePlace = {
   /** "vertical", "dotted" or what was found. */
   leader: string;
   broken: string[];
+  /** In Full, page px: the number's box and the figures' as [l, t, r, b], leaders as [x1, y1, x2, y2], dots as [x, y, r]; the stations' x. */
+  full?: {
+    box: number[];
+    segments: number[][];
+    dots: number[][];
+    stations: number[];
+    figures: number[][];
+  };
 };
+
+/**
+ * Iris's terms in Full against the canvas's coverage (`alpha`, page px from `origin`, `width` a
+ * row): the number off the painted hull; one leader whose foot is the number's top centre (2 px),
+ * either vertical from the painted hull's underside 4.5 px off every station line, or at 45 to 75
+ * degrees from a dot on the painted hull; 3 px off the figures. The 3D's planks and butts aren't
+ * in the page, so a dot's own plank and its butts are the chunk's to keep (Pixel's read). Seat 1.0
+ * may only lead out vertically, not at Off's height (decisions.md, 14).
+ */
+function fullBreaks(
+  read: PhonePlace,
+  alpha: Float32Array | number[],
+  width: number,
+  origin: number,
+) {
+  const f = read.full;
+  if (!f) return [];
+  const out: string[] = [];
+  const cov = (x: number, y: number) =>
+    alpha[Math.floor(y - origin) * width + Math.floor(x)] ?? 0;
+  const [l = 0, t = 0, r = 0, b = 0] = f.box;
+  let onHull = 0;
+  for (let x = l + 0.5; x < r; x += 1)
+    for (let y = t + 0.5; y < b; y += 1) if (cov(x, y) >= 0.5) onHull++;
+  if (onHull) out.push(`the number lies on the painted hull (${onHull} px)`);
+  const foot = [(l + r) / 2, t];
+  const reaching = f.segments.filter((g) => {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = g;
+    const [lx, ly] = y1 > y2 ? [x1, y1] : [x2, y2];
+    return (
+      Math.abs(lx - (foot[0] ?? 0)) <= 2 && Math.abs(ly - (foot[1] ?? 0)) <= 2
+    );
+  });
+  if (reaching.length !== 1) {
+    out.push(`${reaching.length} leaders reach the number's top centre`);
+    return out;
+  }
+  const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = reaching[0] ?? [];
+  const [ux, uy, lx, ly] = y1 < y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+  const deg = (Math.atan2(ly - uy, Math.abs(lx - ux)) * 180) / Math.PI;
+  const dot = f.dots.find(
+    ([x = 0, y = 0, rad = 0]) => Math.hypot(x - ux, y - uy) <= rad + 0.5,
+  );
+  // The painted hull's lowest point in the leader's column, near its top.
+  let lowest = Number.NEGATIVE_INFINITY;
+  for (let y = uy - 40; y <= uy + 40; y += 0.5)
+    if (cov(ux, y) >= 0.5) lowest = y;
+  if (dot && read.seat !== "1.0") {
+    if (deg < 45 || deg > 75)
+      out.push(`the leader at ${deg.toFixed(1)} degrees`);
+    const [x = 0, y = 0, rad = 0] = dot;
+    for (let a = 0; a < 360; a += 30) {
+      const px = x + rad * Math.cos((a * Math.PI) / 180);
+      const py = y + rad * Math.sin((a * Math.PI) / 180);
+      if (cov(px, py) < 0.5) {
+        out.push("the dot leaves the painted hull");
+        break;
+      }
+    }
+  } else {
+    if (deg < 89.5)
+      out.push(
+        `the leader at ${deg.toFixed(1)} degrees, not vertical, with no dot`,
+      );
+    if (!(Math.abs(lowest - uy) <= 2))
+      out.push(
+        `the leader starts at ${uy.toFixed(1)}, the painted hull's underside ${lowest.toFixed(1)}`,
+      );
+    for (const x of f.stations)
+      if (Math.abs(x - ux) < 4.5)
+        out.push(
+          `the vertical leader ${Math.abs(x - ux).toFixed(1)} px off a station line`,
+        );
+  }
+  const steps = Math.max(1, Math.ceil(Math.hypot(lx - ux, ly - uy) * 2));
+  let nearFigure = Number.POSITIVE_INFINITY;
+  for (let i = 0; i <= steps; i++) {
+    const x = ux + ((lx - ux) * i) / steps;
+    const y = uy + ((ly - uy) * i) / steps;
+    for (const [fl = 0, ft = 0, fr = 0, fb = 0] of f.figures)
+      nearFigure = Math.min(
+        nearFigure,
+        Math.hypot(Math.max(0, fl - x, x - fr), Math.max(0, ft - y, y - fb)),
+      );
+  }
+  if (nearFigure < 3)
+    out.push(`the leader ${nearFigure.toFixed(1)} px from a station figure`);
+  return out;
+}
 
 /**
  * Lays `html` (LinesPlan's markup) into `/`'s [data-plan], and says whether it matched what was
@@ -1339,10 +1459,14 @@ function layDrawing(page: Page, html: string) {
   }, html);
 }
 
-/** Iris's terms for the phone's place, read on the shown narrow drawing. */
-function phonePlace(page: Page, seat: string, sprint: number) {
+/**
+ * Iris's terms for the phone's place, read on the shown narrow drawing. In Off the 2D's own leader
+ * and dot; in Full (`full`) the chunk draws them (`.model-leaders`: its first path the leaders, its
+ * second the dots), so their geometry is returned for fullBreaks to read against the canvas.
+ */
+function phonePlace(page: Page, seat: string, sprint: number, full = false) {
   return page.evaluate(
-    ({ seat, sprint }): PhonePlace => {
+    ({ seat, sprint, full }): PhonePlace => {
       const broken: string[] = [];
       const plan = document.querySelector("main > [data-plan]");
       const view = plan?.querySelector(".plan-narrow");
@@ -1448,6 +1572,73 @@ function phonePlace(page: Page, seat: string, sprint: number) {
           broken.push(
             `the number's box ${gap(f, r).toFixed(1)} px off a station figure`,
           );
+      const others = [...view.querySelectorAll(":scope > span.plan-plank")]
+        .filter((s) => s !== span && shown(s))
+        .filter((s) => gap(s.getBoundingClientRect(), r) <= 0);
+      if (others.length)
+        broken.push(
+          `the number meets ${others.map((s) => s.textContent).join(", ")}`,
+        );
+      if (full) {
+        const layer = document.querySelector(".model-leaders");
+        const [lp, dp] = [...(layer?.querySelectorAll("path") ?? [])];
+        const lm = lp?.getScreenCTM() ?? undefined;
+        const segments = [
+          ...(lp
+            ?.getAttribute("d")
+            ?.matchAll(
+              /M\s*(-?[\d.]+)[ ,](-?[\d.]+)\s*L\s*(-?[\d.]+)[ ,](-?[\d.]+)/g,
+            ) ?? []),
+        ].map((g) => {
+          const a = new DOMPoint(Number(g[1]), Number(g[2])).matrixTransform(
+            lm,
+          );
+          const b = new DOMPoint(Number(g[3]), Number(g[4])).matrixTransform(
+            lm,
+          );
+          return [a.x, a.y + scrollY, b.x, b.y + scrollY];
+        });
+        const dm = dp?.getScreenCTM() ?? undefined;
+        const host = dp?.ownerSVGElement;
+        const dots = (dp?.getAttribute("d") ?? "")
+          .split(/(?=M)/)
+          .filter((part) => part.trim() !== "")
+          .map((part) => {
+            const tmp = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "path",
+            );
+            tmp.setAttribute("d", part);
+            host?.append(tmp);
+            const b = tmp.getBBox();
+            tmp.remove();
+            const c = new DOMPoint(
+              b.x + b.width / 2,
+              b.y + b.height / 2,
+            ).matrixTransform(dm);
+            return [c.x, c.y + scrollY, (b.width / 2) * (dm?.a ?? 1)];
+          });
+        return {
+          seat,
+          sprint,
+          top: box.top + scrollY,
+          band,
+          leader: `${segments.length} leaders, ${dots.length} dots`,
+          broken,
+          full: {
+            box: [box.left, box.top + scrollY, box.right, box.bottom + scrollY],
+            segments,
+            dots,
+            stations,
+            figures: figures.map((f) => [
+              f.left,
+              f.top + scrollY,
+              f.right,
+              f.bottom + scrollY,
+            ]),
+          },
+        };
+      }
       let onHull = 0;
       for (let x = box.left + 0.5; x < box.right; x += 1)
         for (let y = box.top + 0.5; y < box.bottom; y += 1)
@@ -1459,7 +1650,14 @@ function phonePlace(page: Page, seat: string, sprint: number) {
       ].filter(shown) as SVGPathElement[];
       if (leaders.length !== 1) {
         broken.push(`${leaders.length} leaders shown for ${seat}`);
-        return { seat, sprint, top: box.top, band, leader: "none", broken };
+        return {
+          seat,
+          sprint,
+          top: box.top + scrollY,
+          band,
+          leader: "none",
+          broken,
+        };
       }
       const lead = leaders[0] as SVGPathElement;
       const lm = lead.getScreenCTM();
@@ -1580,9 +1778,16 @@ function phonePlace(page: Page, seat: string, sprint: number) {
         broken.push(
           `the leader ${nearFigure.toFixed(1)} px from a station figure`,
         );
-      return { seat, sprint, top: box.top, band, leader: kind, broken };
+      return {
+        seat,
+        sprint,
+        top: box.top + scrollY,
+        band,
+        leader: kind,
+        broken,
+      };
     },
-    { seat, sprint },
+    { seat, sprint, full },
   );
 }
 
