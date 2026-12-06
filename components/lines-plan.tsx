@@ -290,6 +290,7 @@ function Drawing({
             const tallied = plank.id === pencil?.seat;
             const inPencil = tallied && !inked;
             const sprint = ghost || inPencil ? undefined : plank.sprint;
+            const wash = sprint === undefined ? undefined : washes?.get(sprint);
             const plankPath = (
               <path
                 key={plank.id}
@@ -298,9 +299,9 @@ function Drawing({
                 data-current={plank.id === current ? "" : undefined}
                 data-pencil={inPencil ? "" : undefined}
                 data-live={inPencil && pencil?.live ? "" : undefined}
-                data-wash={
-                  sprint === undefined ? undefined : washes?.get(sprint)
-                }
+                // Spread, not set to undefined, so a plank with no wash (every plank off `/`) adds
+                // nothing to the page's flight data either.
+                {...(wash === undefined ? {} : { "data-wash": wash })}
                 className={
                   ghost
                     ? "plank-ghost"
