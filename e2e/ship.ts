@@ -375,6 +375,34 @@ export function shipKeyRead(
             : null,
         },
         links: key?.querySelectorAll("a[href]").length ?? 0,
+        // A swatch: a mark in a week row with no words, an element or a pseudo-element with a box
+        // or a background (none until Eb).
+        swatches: weekEls.flatMap((row) =>
+          [row, ...row.querySelectorAll("*")].flatMap((el) => {
+            const marks: string[] = [];
+            const r = el.getBoundingClientRect();
+            if (
+              el !== row &&
+              (el.textContent ?? "").trim() === "" &&
+              r.width * r.height > 0
+            )
+              marks.push(
+                `<${el.tagName.toLowerCase()}> ${r.width}x${r.height}`,
+              );
+            for (const pseudo of ["::before", "::after"]) {
+              const ps = getComputedStyle(el, pseudo);
+              if (
+                ps.content !== "none" &&
+                ps.content !== "normal" &&
+                (ps.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+                  ps.backgroundImage !== "none" ||
+                  Number.parseFloat(ps.borderTopWidth) > 0)
+              )
+                marks.push(`${el.tagName.toLowerCase()}${pseudo}`);
+            }
+            return marks;
+          }),
+        ),
         tokens: {
           ink: getComputedStyle(document.body).color,
           muted: (() => {

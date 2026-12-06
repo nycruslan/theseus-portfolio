@@ -20,41 +20,35 @@ import {
   textSizes,
 } from "./first-screen";
 import {
-  composite,
-  contrast,
   hexToRgb,
   horizontalOverflow,
   installRgba,
   MODES,
   MOTION,
   motionReady,
-  parseColor,
   resolveColors,
   rootTokens,
   SCHEMES,
 } from "./helpers";
-import { bioParts, MERGED, REPO, ROWS, STEPS } from "./retros";
+import { bioParts, MERGED, ROWS, STEPS } from "./retros";
 import {
-  crestRead,
-  dayWords,
-  farWords,
-  foldPoint,
-  mondayOf,
-  neighbours,
+  CAPTION_FROM,
+  captionBody,
+  KEEL_WORDS,
+  KEY_HEAD,
+  type Last,
+  letteringRead,
   newestTime,
-  overlaps,
-  parseTime,
-  pointGap,
+  recordsUpTo,
   recordsWithout,
+  retrosUpTo,
   retrosWithout,
-  type Stroke,
+  SHIP_KEY,
+  type Ship,
+  shipKeyRead,
+  shipOf,
   strokesOf,
-  WIDE_WINDOWS,
-  wakeGeometry,
-  wakeHooks,
-  wakePlan,
-  yearOf,
-} from "./wake";
+} from "./ship";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 22, B1: the sheet in 2D (.crew/sprint/22/contract.md). The page's checks B1.1 to B1.3,
@@ -379,14 +373,14 @@ test("B1.2 the title block is the owner's words, verbatim, and the bio's last pa
     .toBe(true);
 });
 
-test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. U12, the wake's lettering is the strip's: WebGL refused, at 1440 x 900 in light and dark and at every pinned window from 1024 in light, the caption at the band's top left, wrapped to the room astern, Wake, in plan, at 19°28′ in 600 ink over One crest a week, one stroke per merged sprint at its merge time. in graphite, and 19°28′ lettered nowhere else; N merged at each counted week's arm end and none merged at each no-merge week's, whose crest is a dashed pencil arc (5 4), by the oracle's counts; the far end's words (N earlier, from 13 Oct when weeks fold, else the oldest week's N merged, from 13 Oct); the counts lettered, the far end's number and the newest week's strokes sum to the foot's N; the Mondays' dates by the oracle's drop rule, each centred under its crest's foot below the centreline; every letter in --step-sm, ink or graphite at 4.5:1; no wake letter meets another, the strip's lettering, a plank's box or the key plan, and every wake box lies inside the band's; each drawing's fold the oracle's; and the same at 1440 x 900 and 1440 x 700 on two told live fixtures, one an hour past the 520 drawing's fold point and one at 01:00 UTC on the Monday after the newest record with two merges that week (Atlas's rulings R1, R2 and R4)", async ({
+test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. E3, the key is the record (Ea, .crew/sprint/100/first-contract.md): WebGL refused, at every pinned window from 1024 in light and at 1440 x 900 in dark, in [data-ship-key] after the caption the head Aboard, by the week laid:, then one [data-week] row per Monday-to-Sunday week (UTC) from the newest week holding a dated merged plank aboard back to the oldest, newest first, each with data-from its Monday (2026-11-30), data-aboard and data-merged, reading Since <d Mon> for the newest and <d> to <d Mon> for the rest, then A of M (the week's planks aboard, of its merges) or none merged, by the oracle; no swatch in a row; the rows' A values sum to the planks aboard less the pencil and less an undated plank; with the live fixture as Iris drew it (the records up to 99, sprint 100 in pencil) the rows read exactly Since 30 Nov · 14 of 14, 23 to 29 Nov · none merged and 16 to 22 Nov · 7 of 17, then [data-pencil] Drawing now · 100 in copper, and the caption counts of 98 laid, the newest 21; the rows are identical on live fixtures told 1 day and 8 days past the newest merge (max of that and now, a week apart at least); and with the newest merge.json gone and the feed down, its plank is lettered on the hull and counted in no row", async ({
   page,
   browser,
   crew,
 }) => {
   test.setTimeout(300_000);
-  // R4's sites start first, together, so their waits overlap the bar's checks.
-  const sites = process.env.PLAYWRIGHT_BASE_URL ? null : wakeSites(crew);
+  // E3's sites start first, together, so their waits overlap the bar's checks.
+  const sites = process.env.PLAYWRIGHT_BASE_URL ? null : keySites(crew);
   const readBar = () =>
     page.evaluate((slot) => {
       const squashed = (el: Element | null) =>
@@ -723,10 +717,8 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
     ).toHaveText(profile.name);
   }
 
-  // U12: the lettering is the strip's, WebGL refused, at 1440 x 900 in both schemes and at every
-  // pinned window from 1024 in light.
-  const strokes = strokesOf();
-  const year = yearOf(strokes);
+  // E3: the key on the default server (down), at every pinned window from 1024 in light and at
+  // 1440 x 900 in dark.
   for (const scheme of SCHEMES) {
     const context = await browser.newContext({ colorScheme: scheme });
     try {
@@ -735,27 +727,28 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
       await open(wide, 1440, 900);
       const windows =
         scheme === "light"
-          ? [[1440, 900] as const, ...WIDE_WINDOWS]
+          ? PINNED.filter(([width]) => width >= CAPTION_FROM)
           : [[1440, 900] as const];
       for (const [width, height] of windows) {
         await wide.setViewportSize({ width, height });
-        const where = `at ${width} x ${height}, ${scheme}`;
-        await wakeLettering(wide, where, strokes, year);
+        await keyTrue(wide, `at ${width} x ${height}, ${scheme}`, shipOf());
       }
     } finally {
       await context.close();
     }
   }
 
-  // Ruling R4: the 520 drawing folded, and R1's Monday at 01:00 UTC, at 1440 x 900 and 1440 x 700
-  // on told fixtures (sites of this checkout's build, so not under PLAYWRIGHT_BASE_URL).
+  // The told sites (this checkout's build, so not under PLAYWRIGHT_BASE_URL).
   if (sites) {
+    const rows = new Map<string, string[]>();
     for (const state of await Promise.all(sites)) {
       test.info().annotations.push({
-        type: "wake-site",
+        type: "key-site",
         description: `${state.where}: / ${state.seen} after ${state.ms} ms`,
       });
-      expect.soft(state.seen, `${state.where} shows live on /`).toBe("live");
+      expect
+        .soft(state.seen, `${state.where} shows ${state.want} on /`)
+        .toBe(state.want);
       const context = await browser.newContext();
       try {
         await context.addInitScript(refuseWebGl);
@@ -764,348 +757,269 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
         const response = await told.goto(`${state.base}/`);
         expect(response?.status(), `status of / on ${state.where}`).toBe(200);
         await told.evaluate(() => document.fonts.ready);
-        for (const [width, height] of [
-          [1440, 900],
-          [1440, 700],
-        ] as const) {
-          await told.setViewportSize({ width, height });
-          await wakeLettering(
+        const read = await keyTrue(
+          told,
+          `at 1440 x 900 on ${state.where}`,
+          state.ship,
+        );
+        rows.set(
+          state.name,
+          read.rows.map((r) => r.text ?? ""),
+        );
+        if (state.name === "iris") {
+          expect
+            .soft(
+              read.rows.map((r) => r.text),
+              `the rows on ${state.where}, as Iris drew them`,
+            )
+            .toEqual([
+              "Since 30 Nov · 14 of 14",
+              "23 to 29 Nov · none merged",
+              "16 to 22 Nov · 7 of 17",
+            ]);
+          expect
+            .soft(read.pencil?.text, `the pencil's row on ${state.where}`)
+            .toBe("Drawing now · 100");
+          expect
+            .soft(read.body?.text, `the caption's counts on ${state.where}`)
+            .toBe(captionBody(98, 21));
+        }
+        if (state.name === "fill") {
+          const newest = state.ship.undated[0];
+          const lettered = await letteringRead(
             told,
-            `at ${width} x ${height} on ${state.where}`,
-            state.strokes,
-            yearOf(state.strokes),
+            Object.fromEntries(state.ship.lettered),
           );
+          expect
+            .soft(
+              state.ship.undated,
+              `the undated plank on ${state.where}, by the oracle`,
+            )
+            .toHaveLength(1);
+          expect
+            .soft(
+              lettered.numbers.map((n) => n.text),
+              `${newest} lettered on the hull on ${state.where}`,
+            )
+            .toContain(String(newest));
         }
       } finally {
         await context.close();
       }
     }
+    expect
+      .soft(
+        rows.get("told-8"),
+        "the key's rows told 8 days past the newest merge, against 1 day past",
+      )
+      .toEqual(rows.get("told-1"));
   }
 });
 
-type ToldWake = {
+type KeySite = {
+  name: string;
   base: string;
   where: string;
-  strokes: Stroke[];
+  /** The oracle for the site's records and feed. */
+  ship: Ship;
+  want: string;
   seen: string;
   ms: number;
 };
 
 /**
- * R4's two told sites, started together: the live fixture told an hour past the 520 drawing's fold
- * point (foldPoint on the checkout's records) or past now, whichever is later, and R1's case, the
- * live fixture told at 01:00 UTC on the first Monday after the newest record or now, whichever is
- * later, on a copy of the records without the newest two merge.json, its `last` naming the newest
- * at 00:30 (filled) and the second untimed, so two merges that week. Both instants lie ahead of the
- * site's own clock, which judges an asOf more than 10 minutes old as down (lib/crew-feed.ts; Lens
- * on ca15345), so the sites stay told on every later run.
+ * E3's told sites, started together: the live fixture told 1 day and 8 days past the newest merge
+ * (each instant the later of that and now, the second a week past the first at least, so the clock's
+ * week moves between them; ahead of the site's own clock, which judges an asOf more than 10 minutes
+ * old as down, so they stay told on every later run); the live fixture as Iris drew it, on the
+ * records up to sprint 99 with sprint 100 in pencil; and the fill, the records without the newest
+ * merge.json and the feed down.
  */
-function wakeSites(crew: Crew): Promise<ToldWake>[] {
-  const strokes = strokesOf();
+function keySites(crew: Crew): Promise<KeySite>[] {
   const hour = 3_600_000;
-  const now = Date.now();
-  const folded = new Date(
-    Math.max(foldPoint(strokes, 520), now) + hour,
-  ).toISOString();
-  const dated = MERGED.filter((retro) => retro.merge);
-  const [newest, second] = [...dated].reverse();
-  const dropped = [newest?.sprint ?? -1, second?.sprint ?? -1];
-  const monday = mondayOf(Math.max(newestTime(strokes), now)) + 7 * 24 * hour;
-  const filledAt = new Date(monday + hour / 2).toISOString();
+  const day = 24 * hour;
+  const newest = newestTime(strokesOf());
+  const one = Math.max(newest + day, Date.now()) + hour;
+  const eight = Math.max(newest + 8 * day, one + 7 * day);
+  const live = { sprint: 31, live: true };
+  const lastOf = (name: string): Last => {
+    const l = crew.feed.body(name).last as Record<string, unknown> | null;
+    return l && typeof l.sprint === "number" && typeof l.mergedAt === "string"
+      ? { sprint: l.sprint, mergedAt: l.mergedAt }
+      : null;
+  };
+  const dropped = MERGED.filter((retro) => retro.merge).at(-1)?.sprint ?? -1;
   const site = (
     name: string,
+    channel: string,
     answer: Partial<Answer>,
     where: string,
-    told: Stroke[],
-    filled = false,
+    want: string,
+    records: () => { dir: string } | undefined,
+    ship: () => Ship,
   ) =>
-    crew.once(`sheet ${name}`, async (): Promise<ToldWake> => {
-      const dir = filled ? recordsWithout(dropped).dir : undefined;
-      const started = await crew.site(name, answer, true, dir);
-      const home = await untilHome(started.baseURL, "live", STATE_WAIT);
+    crew.once(`sheet key ${name}`, async (): Promise<KeySite> => {
+      const started = await crew.site(channel, answer, true, records()?.dir);
+      if (want !== "down") {
+        const home = await untilHome(started.baseURL, want, STATE_WAIT);
+        return {
+          name,
+          base: started.baseURL,
+          where,
+          ship: ship(),
+          want,
+          ...home,
+        };
+      }
+      // Down is the build's own state too, so wait for the records' change: the plank unrecorded.
+      const t = Date.now();
+      let seen = "the build's prerender";
+      while (Date.now() - t < STATE_WAIT) {
+        const html = await fetch(`${started.baseURL}/`)
+          .then((r) => r.text())
+          .catch(() => "");
+        const rows = html.match(/data-merged="\d+"/g) ?? [];
+        const sum = rows.reduce((n, m) => n + Number(m.replace(/\D/g, "")), 0);
+        if (
+          rows.length > 0 &&
+          sum < shipOf().rows.reduce((n, r) => n + r.merged, 0)
+        ) {
+          seen = "down";
+          break;
+        }
+        await new Promise((done) => setTimeout(done, 1000));
+      }
       return {
+        name,
         base: started.baseURL,
         where,
-        strokes: told,
-        seen: home.seen,
-        ms: home.ms,
+        ship: ship(),
+        want,
+        seen,
+        ms: Date.now() - t,
       };
     });
   return [
     site(
-      "wake-folded",
-      { fixture: "live", patch: { top: { asOf: folded } } },
-      `the live fixture told at ${folded}, an hour past 520's fold`,
-      strokes,
-    ),
-    site(
-      "wake-monday",
+      "told-1",
+      "key-told-1",
       {
         fixture: "live",
-        patch: {
-          top: { asOf: new Date(monday + hour).toISOString() },
-          last: {
-            sprint: newest?.sprint,
-            pr: { number: newest?.pr, url: `${REPO}/pull/${newest?.pr}` },
-            mergedAt: filledAt,
-          },
-        },
+        patch: { top: { asOf: new Date(one).toISOString() } },
       },
-      `the live fixture told at ${new Date(monday + hour).toISOString()}, ${dropped.join(" and ")} without merge.json and last naming ${newest?.sprint} at ${filledAt}`,
-      strokesOf(retrosWithout(dropped), {
-        sprint: newest?.sprint ?? -1,
-        mergedAt: filledAt,
-      }),
-      true,
+      `the live fixture told at ${new Date(one).toISOString()}, a day past the newest merge`,
+      "live",
+      () => undefined,
+      () => shipOf(MERGED, lastOf("key-told-1"), live),
+    ),
+    site(
+      "told-8",
+      "key-told-8",
+      {
+        fixture: "live",
+        patch: { top: { asOf: new Date(eight).toISOString() } },
+      },
+      `the live fixture told at ${new Date(eight).toISOString()}, 8 days past the newest merge`,
+      "live",
+      () => undefined,
+      () => shipOf(MERGED, lastOf("key-told-8"), live),
+    ),
+    site(
+      "iris",
+      "key-iris",
+      { fixture: "live", patch: { current: { sprint: 100 } } },
+      "the live fixture as Iris drew it (the records up to 99, 100 in pencil)",
+      "live",
+      () => recordsUpTo(99),
+      () =>
+        shipOf(retrosUpTo(99), lastOf("key-iris"), { sprint: 100, live: true }),
+    ),
+    site(
+      "fill",
+      "key-fill",
+      { status: 500 },
+      `the default state on the records without ${dropped}'s merge.json`,
+      "down",
+      () => recordsWithout([dropped]),
+      () => shipOf(retrosWithout([dropped])),
     ),
   ];
 }
 
-/**
- * U12 at the page's window: the caption, the counts, the far end's words, the sum, the dates,
- * the type and colour, and the boxes, against the oracle's drawing for `strokes` at the page's
- * stern (data-to).
- */
-async function wakeLettering(
-  wide: Page,
-  where: string,
-  strokes: Stroke[],
-  year: number,
-) {
-  const g = await wakeGeometry(wide);
-  const hooks = await wakeHooks(wide);
-  const near = await neighbours(wide);
-  expect.soft(g.drawing, `a shown [data-wake-r] ${where}`).not.toBeNull();
-  const apex = g.apex;
-  if (!g.drawing || !apex || !g.band || g.textEdge === null) return;
-  const F = Number(g.drawing.r);
-  const plan = wakePlan(strokes, parseTime(hooks.to), F);
+/** E3 at the page's window against `ship`: the head, the rows, their hooks, the sum and the pencil. */
+async function keyTrue(page: Page, where: string, ship: Ship) {
+  const read = await shipKeyRead(page, {
+    title: ship.caption[0],
+    body: ship.caption[1],
+    head: KEY_HEAD,
+    keel: KEEL_WORDS,
+  });
+  expect.soft(read.count, `${SHIP_KEY} elements ${where}`).toBe(1);
+  expect.soft(read.head?.shown, `the key's head shown ${where}`).toBe(true);
+  expect
+    .soft(read.order.headAfterBody, `the key's head after the caption ${where}`)
+    .toBe(true);
+  expect
+    .soft(read.order.rowsAfterHead, `the rows after the key's head ${where}`)
+    .toBe(true);
   expect
     .soft(
-      hooks.drawings.find((d) => d.r === g.drawing?.r)?.earlier[0] ?? "0",
-      `[data-wake-r="${F}"]'s data-earlier, the oracle's fold (${plan.tried.join("; ") || "nothing folds"}) ${where}`,
+      read.rows.map((r) => r.text),
+      `the key's rows ${where}, newest first, by the oracle`,
     )
-    .toBe(String(plan.earlier));
-  const letters = g.letters;
-  const find = (text: string) => letters.filter((l) => l.text === text);
-  // The caption, at the band's top left, wrapped to the room astern.
-  const [title] = find(WAKE_CAPTION[0]);
-  const [line] = find(WAKE_CAPTION[1]);
+    .toEqual(ship.rows.map((r) => r.text));
   expect
     .soft(
-      {
-        title: title
-          ? {
-              weight: title.fontWeight,
-              ink: title.color === near.tokens.ink,
-            }
-          : null,
-        line: line ? { graphite: line.color === near.tokens.muted } : null,
-      },
-      `the caption's two parts ${where}`,
+      read.rows.map((r) => [r.from, r.aboard, r.merged]),
+      `the rows' data-from, data-aboard and data-merged ${where}`,
     )
-    .toEqual({
-      title: { weight: "600", ink: true },
-      line: { graphite: true },
-    });
-  if (title && line) {
-    const left = Math.min(title.box.left, line.box.left);
+    .toEqual(
+      ship.rows.map((r) => [
+        new Date(r.from).toISOString().slice(0, 10),
+        String(r.aboard),
+        String(r.merged),
+      ]),
+    );
+  expect
+    .soft(
+      read.rows.filter((r) => !r.shown).map((r) => r.text),
+      `rows not shown ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      read.rows.reduce((n, r) => n + Number(r.aboard), 0),
+      `the rows' A values summed ${where}: the planks aboard (${ship.aboard.size}) less undated ${JSON.stringify(ship.undated)}`,
+    )
+    .toBe(ship.aboard.size - ship.undated.length);
+  expect.soft(read.swatches, `swatches in the key's rows ${where}`).toEqual([]);
+  if (ship.pencil === null) {
+    expect.soft(read.pencil, `a [data-pencil] row ${where}`).toBeNull();
+  } else {
+    expect
+      .soft(read.pencil?.text, `the pencil's row ${where}`)
+      .toBe(ship.pencil);
+    expect
+      .soft(read.pencil?.shown, `the pencil's row shown ${where}`)
+      .toBe(true);
+    expect
+      .soft(read.pencil?.week, `the pencil's row a [data-week] ${where}`)
+      .toBe(false);
     expect
       .soft(
-        {
-          left: Math.abs(left - g.textEdge) <= 1,
-          top: Math.min(title.box.top, line.box.top) >= g.band.top - 0.5,
-          aboveLine: title.box.bottom <= line.box.top + 0.5,
-          astern: Math.max(title.box.right, line.box.right) <= apex.x + 0.5,
-        },
-        `the caption at the band's top left (left ${left.toFixed(1)}, text edge ${g.textEdge.toFixed(1)}), wrapped to the room astern (apex x ${apex.x.toFixed(1)}) ${where}`,
+        read.order.pencilAfterRows,
+        `the pencil's row after the weeks ${where}`,
       )
-      .toEqual({ left: true, top: true, aboveLine: true, astern: true });
+      .toBe(true);
+    expect
+      .soft(read.pencil?.color, `the pencil's row in copper ${where}`)
+      .toBe(read.tokens.accent);
   }
-  // Counts at their crests' arm ends, and "none merged" on a dashed pencil arc.
-  const crests = g.marks
-    .filter((m) => m.kind === "crest")
-    .map((m) => ({
-      mark: m,
-      read: crestRead(apex, m),
-      day: (m.key ?? "").slice(0, 10),
-    }));
-  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
-  // The far end's words may be set in two parts, its number in ink and ", from 13 Oct" in
-  // graphite (Iris, via Forge): read them whole, or as that pair side by side on one line.
-  const far = farWords(plan, strokes);
-  const [farCount = "", farFrom = ""] = far.split(/(?=, from )/);
-  const fromPart = find(farFrom)[0];
-  const countPart = fromPart
-    ? find(farCount).find(
-        (l) =>
-          Math.abs(l.box.top - fromPart.box.top) <= 2 &&
-          Math.abs(l.box.right - fromPart.box.left) <= 2,
-      )
-    : undefined;
   expect
-    .soft(
-      find(far).length + (countPart ? 1 : 0),
-      `"${far}" at the far end, whole or as "${farCount}" then "${farFrom}" ${where}`,
-    )
-    .toBe(1);
-  const counted = letters
-    .filter((l) => l !== countPart && /^(\d+|none) merged$/.test(l.text))
-    .map((l) => {
-      const nearest = crests.reduce<(typeof crests)[number] | null>(
-        (best, k) =>
-          !best ||
-          pointGap(k.read.armEnd, l.box) < pointGap(best.read.armEnd, l.box)
-            ? k
-            : best,
-        null,
-      );
-      return `${nearest?.day ?? "no crest"}: ${l.text}`;
-    })
-    .sort();
-  expect
-    .soft(counted, `the counts, each by its nearest crest's arm end, ${where}`)
-    .toEqual(plan.counts.map((c) => `${day(c.monday)}: ${c.words}`).sort());
-  expect
-    .soft(
-      plan.crests
-        .filter((c) => c.none)
-        .flatMap((c) => {
-          const k = crests.find((x) => x.day === day(c.monday));
-          if (!k) return [`${day(c.monday)}: no crest`];
-          return JSON.stringify(k.mark.dash) === "[5,4]" &&
-            k.mark.stroke === near.tokens.pencil
-            ? []
-            : [
-                `${day(c.monday)}: dashes ${k.mark.dash.join(" ")}, stroke ${k.mark.stroke}`,
-              ];
-        }),
-      `no-merge crests not dashed pencil arcs (5 4) ${where}`,
-    )
-    .toEqual([]);
-  // The far end's words, and the Mondays' dates centred under their crests' feet.
-  // Amendment F': the angle is the caption head's alone, never lettered in the drawing.
-  expect
-    .soft(
-      letters.filter((l) => l.text.includes("19°28′")).map((l) => l.text),
-      `"19°28′" lettered ${where}`,
-    )
-    .toEqual([WAKE_CAPTION[0]]);
-  // Iris's sum: the counts lettered, the far end's number and the newest week's strokes
-  // make the foot's N (Atlas's ruling R2: the sum wins over D, so it holds at every drawing).
-  const footN = await wide.evaluate(() =>
-    Number(
-      (
-        document.querySelector("main [data-foot-count]")?.textContent ?? ""
-      ).match(/\d+/)?.[0] ?? Number.NaN,
-    ),
-  );
-  const shownHooks = hooks.drawings.find((d) => d.r === g.drawing?.r);
-  const stern = parseTime(hooks.to);
-  const newestMonday = Math.max(
-    ...(shownHooks?.crests ?? []).map((k) => Date.parse(k.week ?? "")),
-  );
-  const newestWeek = (shownHooks?.strokes ?? []).filter(
-    (s) => (s.at === null ? stern : parseTime(s.at)) >= newestMonday,
-  ).length;
-  const lettered = letters.reduce((sum, l) => {
-    const m = l.text.match(/^(\d+) (merged|earlier)\b/);
-    return sum + (m ? Number(m[1]) : 0);
-  }, 0);
-  // Ruling R2: the sum wins over D, at every drawing.
-  expect
-    .soft(
-      lettered + newestWeek,
-      `the counts and the far end's number (${lettered}) plus the newest week's strokes (${newestWeek}), the foot's N ${where}`,
-    )
-    .toBe(footN);
-  const dates = letters.filter(
-    (l) => l.text !== far && /^\d{1,2} [A-Z][a-z]{2}( \d{4})?$/.test(l.text),
-  );
-  expect
-    .soft(dates.map((l) => l.text).sort(), `the dates lettered ${where}`)
-    .toEqual(plan.dates.map((m) => dayWords(m, year)).sort());
-  expect
-    .soft(
-      dates.flatMap((l) => {
-        const k = crests.find(
-          (x) => dayWords(Date.parse(`${x.day}T00:00:00Z`), year) === l.text,
-        );
-        if (!k) return [`"${l.text}": no crest`];
-        const centre = (l.box.left + l.box.right) / 2;
-        return Math.abs(centre - k.read.foot[0]) <= 1.5 &&
-          l.box.top >= apex.y - 0.5
-          ? []
-          : [
-              `"${l.text}" centred at ${centre.toFixed(1)}, top ${l.box.top.toFixed(1)}; its foot at ${k.read.foot[0].toFixed(1)}, the centreline at ${apex.y.toFixed(1)}`,
-            ];
-      }),
-      `dates not centred under their crest's foot ${where}`,
-    )
-    .toEqual([]);
-  // Type and colour: --step-sm, ink or graphite, at 4.5:1.
-  const bg = parseColor(near.tokens.background);
-  expect
-    .soft(
-      letters.flatMap((l) => {
-        const c = parseColor(l.color);
-        const ratio =
-          c && bg
-            ? contrast(composite(c, [bg[0] ?? 0, bg[1] ?? 0, bg[2] ?? 0]), [
-                bg[0] ?? 0,
-                bg[1] ?? 0,
-                bg[2] ?? 0,
-              ])
-            : 0;
-        const bad: string[] = [];
-        if (Math.abs(l.fontSize - g.stepSm) > 0.05)
-          bad.push(`${l.fontSize} px`);
-        if (l.color !== near.tokens.ink && l.color !== near.tokens.muted)
-          bad.push(l.color);
-        if (ratio < 4.5) bad.push(`${ratio.toFixed(2)}:1`);
-        return bad.length ? [`"${l.text}": ${bad.join(", ")}`] : [];
-      }),
-      `wake lettering off --step-sm (${g.stepSm} px), ink or graphite at 4.5:1 ${where}`,
-    )
-    .toEqual([]);
-  // No overlaps, and everything inside the band.
-  const clash: string[] = [];
-  letters.forEach((a, i) => {
-    for (const b of letters.slice(i + 1))
-      if (overlaps(a.box, b.box)) clash.push(`"${a.text}" meets "${b.text}"`);
-    for (const n of [...near.lettering, ...near.planks, ...near.corner])
-      if (overlaps(a.box, n.box)) clash.push(`"${a.text}" meets ${n.what}`);
-  });
-  expect.soft(clash, `wake boxes meeting ${where}`).toEqual([]);
-  const inside = (b: {
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-  }) =>
-    g.band !== null &&
-    b.left >= g.band.left - 0.5 &&
-    b.top >= g.band.top - 0.5 &&
-    b.right <= g.band.right + 0.5 &&
-    b.bottom <= g.band.bottom + 0.5;
-  expect
-    .soft(
-      [
-        ...letters.filter((l) => !inside(l.box)).map((l) => `"${l.text}"`),
-        ...g.marks
-          .filter((m) => !inside(m.box))
-          .map((m) => `${m.kind} ${m.key ?? ""}`),
-      ],
-      `wake boxes outside the band's box ${where}`,
-    )
-    .toEqual([]);
+    .soft(read.body?.text, `the caption's counts ${where}`)
+    .toBe(ship.caption[1]);
+  return read;
 }
-
-/** U12's caption, word for word (.crew/sprint/93/contract.md). */
-const WAKE_CAPTION = [
-  "Wake, in plan, at 19°28′",
-  "One crest a week, one stroke per merged sprint at its merge time.",
-] as const;
 
 test("B2.3 the bar stays above the facts (B1.3, sprints 27 and 31): at 1024, with each fact section or Detail A under the bar and hovered, the element at every bar link's and motion button's centre is in the bar, and each link lands", async ({
   page,
