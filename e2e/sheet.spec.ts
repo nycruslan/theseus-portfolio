@@ -40,6 +40,7 @@ import {
   type Last,
   letteringRead,
   NEXT_SPRINT,
+  NEXT_WEEKS,
   newestTime,
   recordsUpTo,
   recordsWithNext,
@@ -789,12 +790,16 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
             .toBe(captionBody(98, 21));
         }
         if (state.name === "fourth") {
-          // Four weeks hold planks aboard, so the key folds to three rows, and they and the pencil's
-          // row end above the band's foot at the windows where it is shortest (Lens's third review:
-          // [data-ship-key]'s box is the band's, so "wholly in the first window" can't see them).
+          // Five weeks at least hold planks aboard, so the key folds to three rows, the third the
+          // "Before" fold, and they and the pencil's row end above the band's foot at the windows
+          // where it is shortest (Lens's third review: [data-ship-key]'s box is the band's, so
+          // "wholly in the first window" can't see them).
           expect
             .soft(read.rows.length, `the week rows on ${state.where}`)
             .toBe(3);
+          expect
+            .soft(read.rows.at(-1)?.text, `the folded row on ${state.where}`)
+            .toMatch(/^Before \d+ [A-Z][a-z]{2}( \d{4})? · \d+ of \d+$/);
           for (const [width, height] of [
             [1024, 768],
             [1024, 640],
@@ -887,7 +892,7 @@ function keySites(crew: Crew): Promise<KeySite>[] {
       : null;
   };
   const dropped = MERGED.filter((retro) => retro.merge).at(-1)?.sprint ?? -1;
-  const fourth = NEXT_SPRINT;
+  const fourth = NEXT_SPRINT + NEXT_WEEKS;
   const site = (
     name: string,
     channel: string,
@@ -976,13 +981,13 @@ function keySites(crew: Crew): Promise<KeySite>[] {
     site(
       "fourth",
       "key-fourth",
-      { fixture: "live", patch: { current: { sprint: fourth + 1 } } },
-      `the live fixture with sprint ${fourth} merged the week after the newest, ${fourth + 1} in pencil`,
+      { fixture: "live", patch: { current: { sprint: fourth } } },
+      `the live fixture with sprints ${NEXT_SPRINT} to ${fourth - 1} merged one a week after the newest, ${fourth} in pencil`,
       "live",
       () => recordsWithNext(),
       () =>
         shipOf(retrosWithNext(), lastOf("key-fourth"), {
-          sprint: fourth + 1,
+          sprint: fourth,
           live: true,
         }),
     ),

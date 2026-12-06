@@ -536,9 +536,20 @@ function plankPoints(page: Page, drawing = ".plan-wide") {
   return page.evaluate((shown) => {
     const svg = document.querySelector<SVGSVGElement>(`${shown} svg`);
     const hull = svg?.querySelector<SVGPathElement>("clipPath path");
-    const leader = svg?.querySelector<SVGPathElement>(".ln-leader");
+    // Every leader, and since decision 14 the phone's dots (circle.ln-dot) with their own inclined
+    // leaders, which lie on a plank's face: the point keeps a pixel clear of each dot's disc.
+    const leaders = [
+      ...(svg?.querySelectorAll<SVGPathElement>(".ln-leader") ?? []),
+    ];
     const m = svg?.getScreenCTM();
     if (!svg || !hull || !m) return [];
+    const dots = [
+      ...svg.querySelectorAll<SVGCircleElement>("circle.ln-dot"),
+    ].map((c) => ({
+      x: m.a * c.cx.baseVal.value + m.e,
+      y: m.d * c.cy.baseVal.value + m.f,
+      r: c.r.baseVal.value * m.a,
+    }));
     const narrow = shown === ".plan-narrow";
     const numbers = [...document.querySelectorAll(`${shown} .plan-plank`)].map(
       (n) => n.getBoundingClientRect(),
@@ -564,12 +575,15 @@ function plankPoints(page: Page, drawing = ".plan-wide") {
       const outline = narrow ? margin + 1.5 : margin;
       for (const [dx, dy] of around(outline)) {
         const p = new DOMPoint(x + dx, y + dy);
-        if (!hull.isPointInFill(p) || leader?.isPointInStroke(p)) return false;
+        if (!hull.isPointInFill(p) || leaders.some((l) => l.isPointInStroke(p)))
+          return false;
       }
       if (narrow)
         for (const [dx, dy] of around(margin))
           if (!plank.isPointInFill(new DOMPoint(x + dx, y + dy))) return false;
       const c = css(x, y);
+      if (dots.some((d) => Math.hypot(c.x - d.x, c.y - d.y) < d.r + 1))
+        return false;
       return !numbers.some(
         (r) =>
           c.x > r.left - 3 &&
