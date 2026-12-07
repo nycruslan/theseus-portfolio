@@ -277,4 +277,28 @@ graphite.
 - keyboard.spec.ts's "the skip link moves focus to main" and "Tab visits every link in DOM order";
 - sheet.spec.ts's B1.6 on `/`.
 
-Each enumerates every `a[href]` on `/` as a Tab stop or an underlined link.
+Each enumerates every `a[href]` on `/` as a Tab stop or an underlined link. The wider run (21
+specs that read `/`'s links and markup, 163 of 167 green) added two more:
+- live-layer's B4.17, which hovers every link;
+- invariants' B2.9 target size: the narrow drawing's planks are 7.3 px tall at 390.
+
+Atlas ruled B2.9 under its "essential" exception (option a): the plank is the drawing, each press
+link sits outside the a11y tree and the Tab order, and every sprint keeps a full-size link in the
+Log. Probe rewrote all five on probe/103 (8b282d3, 0afdee0).
+
+**Read on the head (50991f2), prebuilt, PLAYWRIGHT_PORT=3323:**
+- E18 to E23, B3.8 (with the hand cursor's canvas), B3.13, C9, B1.4, keyboard's walks and B2.3 all
+  pass.
+- E21's late-frames loft ended `settled` once under 3 workers. The moment held there (never
+  played, ended done), but the harness's own precondition failed: real frames over 600 ms let u
+  reach 1 before the ladder's sixth slow frame. Alone it passes twice (`still`). The two B2.9 axe
+  runs time out at 90 s under 4 workers for the same reason and pass alone. Both are for CI to
+  watch.
+
+**The moment's frame cost, SwiftShader only (CDP's TaskDuration per 16 ms clock frame):**
+- 1440 × 900: 61.3 ms waiting, 67.8 ms playing.
+- 390 × 664: 16.4 ms waiting, 20.1 ms playing.
+
+That's the one extra transparent draw, which writes `gl_FragDepth` and so loses early-z, rasterised
+on the CPU. The moment's own script per frame is a handful of uniforms and one span's offset. A
+real GPU and phone are unmeasured.
