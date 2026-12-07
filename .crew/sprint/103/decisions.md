@@ -197,7 +197,43 @@ The new checks on the mutant show they bite and can pass:
 **What I couldn't check before the build:** Pixel's own moment. On his seat (6.1, the keel strake),
 the leaving plank drifts astern over 6.0 and the 5.x planks. E20's map drops a pencil plank's
 pixels from a neighbour's, but a fading blend can still shift a neighbour's median. If it does on
-his build, the frames go to Atlas before any tolerance moves.
+his build, the frames go to Atlas before any tolerance moves. (It didn't: 0 planks off at every
+frame on b1f27b3 and on cdef3ab.)
+
+**E20's numbers, for Iris's 3.1 and 3.5 (the contract as amended, section 4).** At rest only "its
+number keeps its ink" was read. Now each number is read both ways.
+- **3.1 at 1440 × 900** (at 390 only the newest is lettered, so the old clause stays there):
+  - **What is read:** every other frame of the moment, 37 in all. Three painted loads give a seat
+    map of each frame, as for the planks.
+  - **Which numbers:** every number that stands on its own plank at rest, other than N and R:
+    16 of them on today's ship.
+  - **Hidden:** a number is covered when, on two frames running during the lift, its plank shows
+    none of its own pixels in the 5 × 5 px round its middle and the canvas there is opaque. The
+    second frame is a frame's slack between the painted edge this reads and the outline the build
+    tests. From then until the new plank is home (0.8 of the moment, Pixel's measure of "home")
+    it must be hidden.
+  - **Kept:** a number whose plank shows round its middle at every frame so far keeps its settled
+    colour, opacity and shown state.
+  - **Left to the build:** a number in between, partly under a fading plank or held hidden past
+    its cover.
+  - **Why only the lift:** there the leaving plank is off its seat at full alpha. Later its alpha
+    falls through 0.5, the contract's line, and a painted edge can't tell 0.45 from 0.55.
+  - **The leaving plank's own pixels:** the paint passes set the drawing's `data-out-wash` to 3,
+    which reads as code 63, no seat's. So the leaving plank in its own wash is never taken for a
+    seated plank.
+- **3.5 at both windows:** N's lettering place is the drawing's span that letters N at rest. It is
+  the same element at every frame, by its place in the DOM.
+  - From the loft's first frame to done, N's number and R's never show together, whichever element
+    carries them.
+  - From the rewind's end (240 ms, plus two frames) to 0.92, R's number shows with its middle
+    inside that span's box, 1 px out allowed. That holds whether the build letters R in N's span,
+    as Pixel does, or lays a copy over it.
+- **Red on cdef3ab, as Atlas asked:**
+  - **3.1:** 98 is covered 224 ms into the lift and still shown.
+  - **Shown together:** "80" and "102" at every frame from 16 to 224 ms, at both windows.
+  - **3.5:** "80" stands right of 102's span box by 16 px through the wait at 1440 (x 832 against
+    792 to 816). At 390 it sits at the keel plank's middle, 22 px above 102's led-out span.
+  - **Still green:** every plank's fill, the newest seat's 32.5 ΔE, and done (0 px off).
 
 ## 2. The moment as built, and where it differs from the storyboard's words (Pixel)
 
