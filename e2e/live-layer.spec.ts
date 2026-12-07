@@ -823,7 +823,16 @@ async function copperPass(page: Page, shown: Shown, scheme: string) {
   for (let i = 0; i < count; i++) {
     const link = page.locator("a[href]").nth(i);
     const href = (await link.getAttribute("href")) ?? "";
-    if (href === "#main" || !(await link.isVisible())) continue;
+    // Off's press links (sprint 103, Ec: tabindex -1 in the aria-hidden drawing, to /log/<n>) take
+    // no pointer while the model has a state, so a hover on one waits out the test; the plank under
+    // a pointer is E22's (e2e/ship-moment.spec.ts, .crew/sprint/103/decisions.md).
+    const press = await link.evaluate(
+      (a) =>
+        a.matches('a[tabindex="-1"]') &&
+        a.closest('[aria-hidden="true"]') !== null &&
+        /^\/log\/\d+$/.test(a.getAttribute("href") ?? ""),
+    );
+    if (href === "#main" || press || !(await link.isVisible())) continue;
     await link.hover();
     await settled(page);
     note_(`hovering ${href}`, await copperOnHome(page, accent));

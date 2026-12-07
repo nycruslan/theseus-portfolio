@@ -174,7 +174,7 @@ test.describe("on a 320 px wide phone", () => {
   });
 });
 
-test("B2.9 every link and button is a target of at least 24 x 24 px on a phone, the skip link and the project links included, on /, /read, /crew, /log, /log/13, /ask, /evals, a case study and the 404", async ({
+test("B2.9 every link and button is a target of at least 24 x 24 px on a phone, the skip link and the project links included (since sprint 103 but for Off's press links on /'s planks, under WCAG 2.5.8's essential exception), on /, /read, /crew, /log, /log/13, /ask, /evals, a case study and the 404", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -183,21 +183,46 @@ test("B2.9 every link and button is a target of at least 24 x 24 px on a phone, 
     expect(response?.status(), `status of ${route}`).toBe(STATUS[route]);
     // Focused, so the skip link shows. Since sprint 23 a project's target is its own link.
     await page.keyboard.press("Tab");
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll("a, button")]
-        .filter((el) => el.getClientRects().length > 0)
-        .flatMap((el) => {
-          const r = el.getBoundingClientRect();
-          return r.width >= 24 && r.height >= 24
-            ? []
-            : [
-                `${el.getAttribute("href") ?? `<${el.tagName.toLowerCase()}> ${el.textContent}`}: ${r.width} x ${r.height}`,
-              ];
-        }),
-    );
+    // Since sprint 103 (Ec), Off's press links are exempt, and only they: each an
+    // a[href=/log/n][tabindex=-1] inside an aria-hidden ancestor wrapping the plank n seats, as
+    // drawn (Atlas's decision under WCAG 2.5.8's essential exception: the plank is the drawing,
+    // out of the accessibility tree and the Tab order, and every sprint keeps a full-size link in
+    // the Log; .crew/sprint/103/decisions.md). They are drawn on / alone.
+    const read = await page.evaluate(() => {
+      const press = (el: Element) => {
+        const n = el.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+        return Boolean(
+          n &&
+            el.matches('a[tabindex="-1"]') &&
+            el.closest('[aria-hidden="true"]') &&
+            el.querySelector(`path[data-plank][data-sprint="${n}"]`),
+        );
+      };
+      const shown = [...document.querySelectorAll("a, button")].filter(
+        (el) => el.getClientRects().length > 0,
+      );
+      return {
+        press: shown.filter(press).length,
+        small: shown
+          .filter((el) => !press(el))
+          .flatMap((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width >= 24 && r.height >= 24
+              ? []
+              : [
+                  `${el.getAttribute("href") ?? `<${el.tagName.toLowerCase()}> ${el.textContent}`}: ${r.width} x ${r.height}`,
+                ];
+          }),
+      };
+    });
+    const small = read.small;
     expect
       .soft(small, `links and buttons smaller than 24 x 24 px on ${route}`)
       .toEqual([]);
+    if (route !== "/")
+      expect
+        .soft(read.press, `press links exempted on ${route}, drawn on / alone`)
+        .toBe(0);
   }
 });
 

@@ -122,6 +122,23 @@ aria-hidden ancestor.
 
 On the base the five rewrites stay green, and E21 stays red.
 
+**Two more, from Pixel's wider run (21 specs that read `/`'s links, 163 of 167 green):**
+- **`invariants.spec.ts`, B2.9's 24 × 24 targets at 390:** Atlas's decision under WCAG 2.5.8's
+  essential exception. The plank is the drawing, it is out of the accessibility tree and the Tab
+  order, and every sprint keeps a full-size link in the Log.
+  - It exempts exactly the press shape: `a[href=/log/n][tabindex=-1]` inside an aria-hidden
+    ancestor, wrapping the plank n seats. The narrow drawing's planks are 7.3 to 23.4 px tall.
+  - Every other link and button keeps the rule.
+  - A new clause holds that no route but `/` has a press link to exempt.
+- **`live-layer.spec.ts`, B4.17's hover over every link:** skips the press links, as B1.6 does.
+  `nth(6)` was `/log/88`, which main intercepts in Full, so `hover()` waited out the test.
+
+Both pass on Pixel's b1f27b3 and on the base.
+
+**Pixel's note on B2.9's axe tests (`invariants.spec.ts:92`, light and dark):** they timed out at
+90 s with 4 workers on his machine and pass alone in 1.6 minutes. That is load, not a violation,
+but it is close to their limit. I didn't change them. Watch CI's shard for them.
+
 **Red on the base (71ae241), `PLAYWRIGHT_PREBUILT=1 PLAYWRIGHT_PORT=3321 pnpm exec playwright test
 e2e/ship-moment.spec.ts`, final run with B1.4, B2.5 and C9:** 6 failed, each on its own clause,
 and the three kept checks passed.
