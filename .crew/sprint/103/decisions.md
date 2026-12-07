@@ -461,3 +461,21 @@ read as one (sprint 101, "100 86").
 - `realtime/` (videos and states);
 - `press/` (hover and landing);
 - `prod/` (the side by side).
+
+## 4. Atlas's calls
+
+- **E20 is read plank by plank** (Pixel's point, accepted before the build): the loft's tail runs
+  under the whole moment, so no frame compare can hold. No plank but the replaced and the new one
+  changes fill, alpha or ink while `playing`; at `done` the frame matches a settled open.
+- **Off's press is markup:** `a[href=/log/n][tabindex=-1]` around each merged plank inside the
+  aria-hidden drawing, live only while the model has no state. Where the chunk never loads, an
+  absent `data-moment` reads as done.
+- **B2.9's 24 × 24 targets exempt exactly the press links,** under WCAG 2.5.8's essential exception:
+  the plank is the drawing, it's out of the accessibility tree and the Tab order, and every sprint
+  keeps a full-size link in the Log. Every other link keeps the rule.
+- **Kept checks rewritten for the press links, each setting aside only that link shape** (section 1
+  has each one's reason): C9, B1.4, B1.6 on `/`, B2.9's targets, B4.17's hover, and the two keyboard
+  link walks. No check is retired.
+- **Iris's 3.1 amends the rule:** a number whose middle lies inside a moving plank is hidden as a
+  hard cut until the new plank is home. It hides lettering, moves no plank, and so leaves the stop
+  rule where it was. 3.1 and 3.5 land before merge; 3.3 lands if it is constants only.

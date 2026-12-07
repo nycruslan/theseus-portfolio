@@ -21,7 +21,9 @@ to reuse rather than rewrite.
   lettered with its own number, lifts clear of its seat by about 400 ms; it drifts astern and fades
   while the new plank comes in from outside the hull in pencil, by about 800 ms; the new plank is
   seated, washed (wash 0) and inked with its number at 1,200 ms. No other plank moves, fades or
-  changes ink at any frame.
+  changes ink at any frame. Another plank's number is hidden, as a hard cut, while its middle is
+  inside either moving plank's outline (off its seat, alpha 0.5 or more), and stays hidden until
+  the new plank is home (Iris, `decisions.md` 3.1; amended by Atlas, section 4).
 - **When:** in Full, once per page load that lofts, starting when the loft's eased progress
   reaches 0.92 (never before). Calm, Off, reduced motion, a settled open (bfcache, a resize across
   768, no WebGL) and print show the last frame only: the ship as it stands. No storage is read or
