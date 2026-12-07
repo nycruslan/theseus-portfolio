@@ -100,9 +100,12 @@ script to `/` outside the 3D chunk.
     shows above the band's foot; and the 2D outline above the lofted hull is tried faded once the
     loft settles.
   - `/` adds 0 B of script.
-- [ ] Eb (M; Pixel, with Forge on the 2D): the wash.
-  - Its first gate: the dark scheme's wash, measured at 1440 and 390 before the build.
-  - The card's lit share at 0.25 of today's.
+- [x] Eb, sprint 102 (M, #182; Pixel, with Forge on the 2D): the wash. Left open
+  (`.crew/sprint/102/decisions.md` 1, 5, 6): Iris's 12 px before the key's counts and a 1 px seam
+  shade for the flatter light hull, the cross-month empty run's 5 px, the loft's ink switch felt on
+  a real GPU, Lens's chipped-number ink on a wash-0 plank in dark, and Ea's geometry list for Ec.
+  - Its first gate held in both schemes, at a lit share of 0.2 (0.25 failed at 390 by 0.002).
+  - The card's lit share at 0.2 of today's.
   - One wash per plank by its merge week, counted back from the newest merge (`--card`,
     `--card-old`, then 18% and 28% ink), in the 3D's state lookup with no new draw.
   - The same washes as server classes in Off, no WebGL and print.

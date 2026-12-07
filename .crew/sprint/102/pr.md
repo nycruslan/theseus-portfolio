@@ -50,6 +50,18 @@ Decisions: `.crew/sprint/102/decisions.md` (4 is the gate, 5 Iris's read, 6 the 
   interface sets them as opaque hex for the chunk to read.
 - **E1's reference drawing** (`e2e/phone-window.spec.ts`) draws today's records with their washes.
 
+### Screenshots
+
+Kept out of git (the crew's rule), in the run's scratchpad: Pixel's PR windows at 1440 × 900,
+1366 × 625, 1024 × 768 and 390 × 664, light and dark, Full and Off (the wash and the key's swatches
+at every pinned window); the gate's frames at 1440 and 390 with their per-plank readouts; Iris's
+pairs of production and this head at 1440, light and dark, Full and Off, her stand-in for the ship
+after this merge, and the loft's frames in dark; Forge's key with next week's and a cross-month
+row's words. Lens's nit asked for them here; the gate's table above is their measured summary.
+
+- **Lens:** `ship` on d40b432, first review, no Important findings. Two nits ride along with the
+  next sprint that touches the code: chipped numbers on a wash-0 plank in dark, and these shots.
+
 ### Owner's view
 
 Nothing here needs the owner: no owner path, no facts changed.
