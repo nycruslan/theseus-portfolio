@@ -539,3 +539,42 @@ about 117 ms) until the lift. That's inside the plank at 1440 and led out on the
   from its way out, whole by 90%.
 - That leaves 52 ms of open seat with nothing over it (3 frames at 60 Hz).
 - The thirds hold: lifted by 400 ms, crossed by 800, inked at 1,200.
+
+## 6. B3.7's red at 390 after the close-out: frame 1 hid the phone's dotted lead (Pixel)
+
+**The cause is the records, not the fix round.** The close-out (5b958b5) adds 103's `retro.json`, so
+the drawing seats 103 as the newest, on 2.1 (replacing 81, wash 3).
+- **What the 2D draws there:** at 390 the newest is the only lettered plank, as a dotted lead
+  (sprint 101's case b), and its dot and inclined leader lie on 2.1's face.
+- **What frame 1 drew:** the canvas's opaque card over the 2D, and nothing in the leaders' layer,
+  which stays empty at e 0 because "the 2D draws its own".
+- **So:** frame 1 hid the dot and the leader's start on every phone landing since sprint 101. It
+  showed only now because B3.7's point for 2.1, (167, 587), sits on the painted leader.
+- **Why B3.7 vets that point clear:** it reads the stroke in svg units, but Chromium paints the
+  drawing's svg root at whole CSS px (x 0.5 to 1, y 507.31 to 507). The drawing reads 145 there and
+  frame 1 read the wash, 251.
+- **Proof:** 5c8134d's code with the close-out's records fails B3.7 the same way.
+
+**The fix, in `lib/model/mount.ts` (`frameOneLeaders`), B3.7 unedited.** At frame 1 only, an svg
+of its own, styled as `.model-leaders` and placed after that layer, draws a copy of the drawing's
+shown leaders and dots. It uses the drawing's own units and ink, clipped to the hull path, so it
+covers only what the canvas covers. The first lofting frame removes it.
+- **The svg takes the hull's box and `will-change: transform`.** Without its own compositing
+  layer, the svg over the canvas took the key plan's glyphs below the hull into its layer. They
+  changed at the hand-off: B3.1 at 390, DPR 2, 116 px outside the profile.
+- **Its corner keeps the drawing svg's sub-pixel phase,** whole CSS px from the svg's own, since
+  both svg roots snap alike. At whole px the copy sat 0.5 px off and read 175 against 145.
+- **It comes and goes but never moves.** A first build reused the leaders' layer and moved it from
+  the hull's box back to the canvas's at the first lofting frame. E23 counted that as layout shift
+  through the moment: CLS 0.024 at 1440 x 900, 0.018 at 1366 x 625.
+- **Tried and dropped:** a CSS mask on the canvas under the marks. B3.1's registration then saw edges
+  inside the hull (Hausdorff 3.16 px at 1440, 12 at 390).
+- **Measured at 390:**
+  - at DPR 1, 2.1's point reads 146,149,152 against 145,149,151 in light and the same 157,167,171
+    in dark;
+  - at DPR 2 the dot's device pixels are within 1 level of the drawing's;
+  - the key plan has 0 changed px.
+- **Costs:** E23's CLS is 0 at both windows. B3.6 reads the chunk at 178,394 B gzip -9, under its
+  250,000 B budget.
+- **Not verified:** WebKit and Gecko may snap an svg root differently. There the copy could sit up
+  to half a pixel off the 2D's leader for the one frame.

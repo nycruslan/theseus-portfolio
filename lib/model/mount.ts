@@ -803,6 +803,7 @@ function start(
     lowest = null;
     keelRoom = null;
     frameOne = null;
+    unfirstLeads();
     foot = footOf(next);
     // The fade is written anew on this drawing: after a crossing at rest the last one's value
     // matched and the wide drawing's outline came back unfaded (Lens on aab5504).
@@ -1147,6 +1148,105 @@ function start(
     canvas.style.clipPath = frameOne;
   };
 
+  /**
+   * Frame 1 is the drawing (B3.1, B3.7), but the drawing's leaders and the phone's dots are svg
+   * under the canvas, and on the hull's face frame 1's opaque card covered them: a dotted number's
+   * dot and its inclined leader at 390 (sprint 101's case b; the newest's since 103 took seat 2.1,
+   * where B3.7 reads 2.1's fill on the leader's ink), and a led-out leader where it leaves its
+   * plank. So at frame 1 an svg of its own over the canvas, styled as the leaders' layer, draws the
+   * drawing's own leaders and dots in the drawing's own units and ink, clipped to the hull, where
+   * the canvas covers them: outside the hull the drawing's own show. The canvas stays whole, so the
+   * model's silhouette is its own (B3.1's registration; a canvas masked under the marks had edges
+   * inside the hull). From the first lofting frame the copy goes, the 2D's leaders go with the
+   * hollow drawing, and the chunk draws its own. It comes and goes but never moves: the leaders'
+   * layer moved from the hull's box back to the canvas's was a layout shift through the moment
+   * (E23, CLS 0.024 at 1440) (.crew/sprint/103/decisions.md).
+   */
+  let firstLeads: SVGSVGElement | null = null;
+  const unfirstLeads = () => {
+    firstLeads?.remove();
+    firstLeads = null;
+  };
+  const frameOneLeaders = (e: number) => {
+    if (!leaderLayer || !frameOne || e > 0) return unfirstLeads();
+    if (firstLeads) return;
+    const svg = on?.drawing.querySelector("svg");
+    const m = svg?.getScreenCTM();
+    const hullD = svg?.querySelector("clipPath path")?.getAttribute("d");
+    // The hull's clip path is never rendered, so its drawn outline gives the box.
+    const hullBox = svg?.querySelector(".ln-outline")?.getBoundingClientRect();
+    if (!svg || !m || !hullD || !hullBox?.width) return;
+    const shown = (element: Element) => {
+      const style = getComputedStyle(element);
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        Number(style.opacity) > 0
+      );
+    };
+    const marks: Element[] = [];
+    for (const path of svg.querySelectorAll("path.ln-leader")) {
+      const d = path.getAttribute("d");
+      if (!d || !shown(path)) continue;
+      const copy = document.createElementNS(SVG_NS, "path");
+      copy.setAttribute("d", d);
+      copy.style.vectorEffect = "non-scaling-stroke";
+      marks.push(copy);
+    }
+    for (const dot of svg.querySelectorAll("circle.ln-dot")) {
+      if (!shown(dot)) continue;
+      const copy = document.createElementNS(SVG_NS, "circle");
+      for (const name of ["cx", "cy", "r"]) {
+        copy.setAttribute(name, dot.getAttribute(name) ?? "0");
+      }
+      copy.style.fill = "var(--foreground)";
+      copy.style.stroke = "none";
+      marks.push(copy);
+    }
+    if (!marks.length) return;
+    // The copy takes the hull's box, not the canvas's, and a compositing layer of its own: an svg
+    // over the canvas otherwise took the key plan's glyphs below the hull into its layer, and they
+    // changed at the hand-off (B3.1 at 390 x 844, DPR 2: 116 px outside the profile). Its corner
+    // keeps the drawing svg's sub-pixel phase, whole CSS px from the svg's, as Chromium snaps each
+    // svg root's offset alike: the copy then lands on the 2D's pixels (a leader 0.5 px off read 175
+    // against the drawing's 145 at B3.7's point on 2.1).
+    const page = svg.getBoundingClientRect();
+    const layer = host.getBoundingClientRect();
+    const [x, y] = [
+      page.left + Math.floor(hullBox.left - page.left),
+      page.top + Math.floor(hullBox.top - page.top),
+    ];
+    const tracing = document.createElementNS(SVG_NS, "svg");
+    tracing.setAttribute("class", "model-leaders");
+    tracing.setAttribute("aria-hidden", "true");
+    Object.assign(tracing.style, {
+      left: `${x - layer.left}px`,
+      top: `${y - layer.top}px`,
+      width: `${Math.ceil(hullBox.right - x)}px`,
+      height: `${Math.ceil(hullBox.bottom - y)}px`,
+      willChange: "transform",
+    });
+    const group = document.createElementNS(SVG_NS, "g");
+    // The drawing's own units on the layer's CSS px.
+    group.setAttribute(
+      "transform",
+      `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e - x} ${m.f - y})`,
+    );
+    const clip = document.createElementNS(SVG_NS, "clipPath");
+    clip.id = "model-frame-one";
+    const hullPath = document.createElementNS(SVG_NS, "path");
+    hullPath.setAttribute("d", hullD);
+    clip.append(hullPath);
+    const clipped = document.createElementNS(SVG_NS, "g");
+    clipped.setAttribute("clip-path", "url(#model-frame-one)");
+    clipped.append(...marks);
+    group.append(clip, clipped);
+    tracing.append(group);
+    // Over the leaders' layer, which draws none at frame 1.
+    leaderLayer.after(tracing);
+    firstLeads = tracing;
+  };
+
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
@@ -1174,8 +1274,9 @@ function start(
     }
     numberMoment(e);
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
-    // where the 2D draws its own).
+    // where the 2D draws its own, and frame 1's own svg copies what of it the canvas covers).
     if (leaderLayer) writeLeaders(leadersAt(rider, e));
+    frameOneLeaders(e);
   };
 
   /**
@@ -1783,6 +1884,7 @@ function start(
     sheets.wide.ride?.clear();
     sheets.narrow.ride?.clear();
     writeLeaders({ lines: "", dots: "" });
+    unfirstLeads();
     unkeel();
     unfade();
   }
@@ -2619,6 +2721,7 @@ function start(
     ships = null;
     canvas.remove();
     leaderLayer?.remove();
+    unfirstLeads();
     unswatch();
     delete host.dataset.state;
     delete host.dataset.marks;
