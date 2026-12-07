@@ -302,3 +302,162 @@ Log. Probe rewrote all five on probe/103 (8b282d3, 0afdee0).
 That's the one extra transparent draw, which writes `gl_FragDepth` and so loses early-z, rasterised
 on the CPU. The moment's own script per frame is a handful of uniforms and one span's offset. A
 real GPU and phone are unmeasured.
+
+## 3. E24, Iris's read of the moment and the press (Iris)
+
+**Verdict: changes, 8.4/10** (design quality 8.5, originality 9, craft 7, functionality 8.5; a
+fresh read against the owner's calibration gives about 8.3). Better than production. The moment is
+the record, not decoration, once 3.1 lands. Before that, at 1440 it reads a false record for about
+650 ms: the plank that moves carries sprint 98's number in ink. That's a fix, not a cut. The flight,
+the beats, the grammar (ink to pencil to gone, then pencil to wash to ink) and the real merge are
+right. 3.1 and 3.5 must land before the merge. 3.3 should ride with them if it's only constants.
+With 3.1 and 3.5 in, I'd expect 9.0.
+
+**What I read.** The head (5c8134d) built in my worktree, `next start` on 3331:
+- SwiftShader at DPR 2 on Playwright's clock, at 1440 × 900 and 390 × 664, light and dark:
+  - every other frame of the moment;
+  - each of the loft's first 18 frames (the rewind);
+  - the full window on the beats.
+- A real-time pass with video at both windows.
+- The press in Full at rest and in Off, at both windows and in both schemes (8 of 8 opened
+  `/log/91` at 1440 and `/log/102` at 390, each landing on its record).
+- Production (theseus-portfolio.vercel.app) on the same clock.
+- E21 and E22 rerun on the head: 2 passed.
+
+At rest the head matches production except for production's live pencil, 103 on seat 1.x. So the
+side by side is the moment and the press, and the press alone already makes the band better: every
+lettered plank now opens its sprint, with no Tab stop added.
+
+**In real time.** At 390 the moment plays (dark: playing at 1,670 ms of the page's clock, done at
+2,787; light: 1,710 and 2,827). The video's frames read as the record: 80 lifts in pencil on its
+chip, fades, a pencil plank comes in and seats, and 102 inks on its leader. At 1440 SwiftShader
+stalls the loft to `still` at 1.5 s, so the moment is skipped, as Probe found. Its feel at 1440
+waits for a GPU (Quill's Ed).
+
+### 3.1 Other planks' numbers over the risen plank (84, 98): must. Pixel, Atlas, Probe
+
+**What the frames show.** At 1440, from frame 12 of the moment to about frame 52 (200 to 870 ms):
+- 98 sits wholly on the leaving plank, then on the new plank while it stands proud. 98's box
+  (x 933.6, y 769) and 80's (x 800.5, y 770.1) share one baseline, 113 px apart.
+- 84 straddles the plank's top edge, and 90 sits at its stern end.
+- 98 is ink (6.96:1 in dark, 8.80:1 in light), and 80 is graphite. So the clearest number on the
+  thing that moves is 98's.
+- Until 102 inks, the new plank carries no number but 98.
+
+A visitor reads "98 out", which names the wrong sprint. At 390 nothing changes, since only the
+newest is lettered below 768.
+
+**The ruling: the yard's rule, applied to the moment.** It is my sprint 55 rule for the flying
+plank (`.crew/sprint/55/press-iris.md`, call 5), which `occlude()` in `lib/model/mount.ts` already
+applies.
+- A drawing's number whose middle lies inside the leaving or the new plank's projected outline is
+  hidden: a hard cut, as occlusion is, with no fade. It applies while that plank is off its seat
+  and drawn at alpha 0.5 or more.
+- Once hidden in the moment, a number stays hidden until the new plank is home or no longer covers
+  it, so nothing blinks between the two planks.
+- **The prototype:** my composites, with 98 hidden on the frames its middle is on pencil, read as
+  "80, lifted out of the keel" in both schemes.
+
+**The contract.** This is occlusion, not another plank fading or changing ink. 98's plank is
+untouched, and its number returns when the plank in front of it leaves, so the plan's stop rule
+(no plank but R and N shown) is unaffected.
+- **Atlas** amends the beats line ("No other plank moves, fades or changes ink") to say that a
+  number under a plank off its seat is hidden, as in the yard.
+- **Probe** narrows E20's numbers clause in the same way: a number whose middle is on a pencil
+  plank's pixels in that frame's map must be hidden, and every other number keeps its ink and
+  opacity. That checks the rule both ways.
+
+### 3.2 "80" in pencil reading faint in dark at 1440: keep. Pixel, no change
+
+**Measured from pixels at frame 18:**
+- In dark, 80 is graphite (#a3adb1) on its film chip at 7.79:1.
+- In light it is #555c61 at 5.93:1.
+
+Both clear 4.5:1. It reads faint only beside 98 and 84 in ink on the same plank. Graphite under ink
+is the sheet's grammar: pencil means not aboard. Ink would say it's still aboard. Once 3.1 hides the
+neighbours, 80 is the plank's only number, and it reads.
+
+### 3.3 80 and 102 overlapping in the crossing: should. Pixel, constants in `lib/model/moment.ts`
+
+**What the frames show.** In frames 26 to 36 (about 170 ms), both hatched planks lie over the same
+strake at comparable alpha, so the crossing reads as one plank dissolving into another with a shear,
+not one plank out and one in.
+- **Why:** the leaving plank's alpha is `1 − smoothstep(0, 0.75, cross)` and the new plank's is
+  `smoothstep(0.15, 0.6, cross)`, so both pass 0.5 at cross 0.375.
+- **How far apart they are then:** 15 px astern and 18 px forward, 33 px of a 340 px plank at 1440.
+  It's the same at 390.
+
+**The ruling: sequence them.**
+- The leaving plank finishes most of its drift and falls under 0.2 alpha before the new one passes
+  0.2.
+- The open seat with nothing over it for 2 to 4 frames is the storyboard's "its seat is open", and
+  the plainest proof of "out".
+- Keep the thirds: lifted by 400 ms, crossed by 800, inked at 1,200.
+- 3.1's hold keeps 98 hidden through the gap.
+
+**Should, not must:** with 3.1 the record already reads (80 out, 102 where 80 was), and this makes
+it read as two planks. It lands with 3.1 if it's only the constants. Otherwise it goes to the sprint
+after Ed.
+
+### 3.4 The newest seat's 240 ms cross-fade at the loft's start: staging, not the moment starting. Atlas: keep
+
+The stop rule protects the loft's lead, since a secondary act inside the move competes with it
+(sprint 94). The rewind passes that test:
+- **It moves nothing.** No plank leaves its seat, and nothing changes between 240 ms and ease 0.92.
+- **It plays while every plank moves** (ease 0 to 0.39), as the hull leaves the paper and every tone
+  already turns from the 2D fills to the lit card.
+- **It honestly sets the replay's first frame:** the seat as it stood one merge back. The moment
+  itself, a plank off its seat, starts at 0.92, and E19 holds that.
+
+**One condition: the swap happens in place (3.5).** As built at 1440, "102" and "80" stand side by
+side on one baseline for frames 3 to 12 (50 to 200 ms), and read as "102 80". Two numbers that close
+read as one (sprint 101, "100 86").
+
+### 3.5 The replaced number takes the newest's place while seated: must. Pixel, `lib/model/mount.ts`
+
+**What the frames show:**
+- At 390, from 240 ms to the lift (about 1.2 s of the visitor's first look, in the real-time video
+  too), "80" sits at the keel plank's middle and straddles the hull's outline. At rest, 102 on the
+  same plank is led out below on a leader.
+- At 1440 there is the "102 80" pair from 3.4.
+
+**The ruling: one rule for both windows.**
+- While its plank is seated (the rewind and the wait), R letters where N letters: inside the plank
+  at 1440, and led out on N's leader at 390.
+- R swaps with N in one frame, when `rewound` passes 0.5. No cross-fade: two numbers dissolving in
+  one box is a smear.
+- From the lift, R rides its plank as built. It crosses the outline only in passing and never rests
+  on it.
+
+### 3.6 Anything else, cheapest first (none before the merge)
+
+- **No hover mark on `/`:** in Full, a mouse over a plank gets the hand cursor and `data-pick`, with
+  no mark drawn; the Log inks the plank's edges. That would cost frames at rest (B3.6, W11), so
+  it's a contract question for the sprint after Ed. For Quill.
+- **Nothing on `/` says a plank opens its sprint.** Quill's demo (Ed) says whether visitors find the
+  press. If not, the caption could say so in its own words, if the key's fit allows. For Quill.
+- **With the feed live,** production's pencil (103 on seat 1.x, with its copper tip) and the
+  moment's pencils share the hull for 1.2 s. They are on different seats and use one grammar (pencil
+  means not aboard, yet or anymore). Quill sees it on production in Ed.
+- **Off's mouse drag** that starts and ends on one plank opens it (Pixel's note): accepted, since
+  it's the browser's own link.
+- **The 72 px drift** on a 1,741 px drawing reads as astern on frames. Whether it reads at speed
+  waits for a GPU (Ed).
+
+### Gates and evidence
+
+**The gates:**
+- **Placeholders:** none added.
+- **The detector:** one warning, the same side-tab rule on main (`app/globals.css:7871`) and the
+  head (`:7918`); nothing added, nothing at error level.
+- **Reduced motion:** E21 passes on the head (my run, with E22: 2 passed).
+- **320 px reflow:** the layout is untouched.
+- **axe:** Probe's B2.9 runs. I didn't rerun them.
+- **CLS:** 0 (Pixel's E23).
+
+**My scratch** is in `/tmp/claude-0/-home-user-theseus-portfolio/7b000f57-13b3-58c3-b63c-13a0a4251312/scratchpad/iris103/`:
+- `frames/` and the `seq-*`, `rw-*`, `z80-1440` and `cross-1440-light` grids;
+- `occ/` (3.1's composites);
+- `realtime/` (videos and states);
+- `press/` (hover and landing);
+- `prod/` (the side by side).
