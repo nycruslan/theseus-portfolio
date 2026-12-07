@@ -37,9 +37,15 @@ const PENCIL_ROW = "[data-pencil]";
 export const EVERY_NUMBER_FROM = 768;
 
 export const CAPTION_TITLE = "The Theseus is this site.";
-/** The caption's body: N is the foot's count, K the planks seated by merged sprints. */
+/**
+ * The caption's body until Fa (sprint 106): N is the foot's count, K the planks seated by merged
+ * sprints. Fa's caption is `captionOf` (below), its second sentence the dated one.
+ */
 export const captionBody = (laid: number, aboard: number) =>
   `His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`;
+/** Fa's caption's first sentence, muted as the old one (.crew/sprint/106/contract.md, "The words"). */
+export const CAPTION_FIRST =
+  "His AI crew rebuilds it a plank a sprint, each numbered for its sprint.";
 export const KEY_HEAD = "Aboard, by the week laid:";
 export const KEEL_WORDS = "Keel: his rules";
 export const CREW_LINE_WORDS =
@@ -227,6 +233,55 @@ export function keyFoot(page: Page) {
 export const retrosUpTo = (n: number) =>
   MERGED.filter((retro) => retro.sprint <= n);
 
+/**
+ * F6's records (.crew/sprint/106/contract.md): the checkout's retros with their merge times moved
+ * so the key's base is one week holding the newest `n` merges, whatever the records hold. The
+ * newest n merged sprints merge in that week (W, four weeks before the newest merge's, so every
+ * time is past and no clock matters: the key never reads it), one a minute from its Monday 12:00
+ * UTC in sprint order; the week before it, W − 1, merges none; the rest alternate, newest first,
+ * between W − 2 and W − 3, so their planks aboard hold both weeks. So the spans are W, W − 1's run
+ * and two more,
+ * past the key's three rows: it folds to "Since W · A of n", "<W − 1> · none merged" and
+ * "Before <W − 1>", the base is W and the count the planks aboard among the n, at most the 22.
+ * With `undatedNewest` the newest of the n has no merge.json, so only Fa's amendment counts it.
+ */
+export function recordsSince(n: number, undatedNewest = false) {
+  const dated = MERGED.filter((r) => r.merge);
+  const newest = newestTime(strokesOf());
+  const w = mondayOf(newest) - 4 * WEEK;
+  const since = dated.slice(-n);
+  const rest = dated.slice(0, dated.length - since.length);
+  const at = new Map<number, string>();
+  for (const [i, r] of rest.entries())
+    at.set(
+      r.sprint,
+      new Date(
+        w - ((rest.length - i) % 2 === 1 ? 2 : 3) * WEEK + DAY / 2 + i * 60_000,
+      ).toISOString(),
+    );
+  for (const [i, r] of since.entries())
+    at.set(r.sprint, new Date(w + DAY / 2 + i * 60_000).toISOString());
+  const dropped = undatedNewest ? since.at(-1)?.sprint : undefined;
+  const { dir } = copyRecords(
+    (sprint, file) => file !== "merge.json" || sprint !== dropped,
+  );
+  for (const [sprint, mergedAt] of at) {
+    if (sprint === dropped) continue;
+    const file = join(dir, String(sprint), "merge.json");
+    if (!existsSync(file)) continue;
+    const merge = JSON.parse(readFileSync(file, "utf8"));
+    writeFileSync(file, JSON.stringify({ ...merge, mergedAt }));
+  }
+  const retros: Retro[] = MERGED.map((r) => {
+    const t = at.get(r.sprint);
+    if (!r.merge || t === undefined) return r;
+    return r.sprint === dropped
+      ? { ...r, merge: undefined }
+      : { ...r, merge: { ...r.merge, mergedAt: t } };
+  });
+  return { dir, retros };
+}
+
 // ---------------------------------------------------------------------------------------------
 // The seats and the key
 
@@ -269,10 +324,15 @@ export type Ship = {
   rows: KeyRow[];
   /** The pencil's row, live only. */
   pencil: string | null;
-  /** The merged planks aboard that the key can't date yet: lettered, not counted. */
+  /**
+   * The merged planks aboard that have no merge time yet: lettered, and since Fa counted in the
+   * newest row (.crew/sprint/106/contract.md, "The rows"), where until Fa they were counted in none.
+   */
   undated: number[];
-  /** The sprints on record with a merge time (a record's, or the feed's `last`): what the rows' M sum to once the key folds. */
+  /** The sprints on record with a merge time (a record's, or the feed's `last`). */
   dated: number;
+  /** Fa's dated sentence, by the contract's rule (`sinceOf`); null with no row to date it by. */
+  since: Since | null;
   /** The newest merged sprint (the last retro), lettered on a phone's drawing with the pencil. */
   newest: number | null;
 };
@@ -295,6 +355,11 @@ export type Ship = {
  *   decisions.md, in place of sprint 101's decision 15 "A and M summed" for M), so once folded the
  *   rows' A sum to the planks aboard less the pencil and the undated, and their M to every dated
  *   merge, the caption's laid less the undated;
+ * - Fa's amendment (.crew/sprint/106/contract.md, "The rows"; .crew/sprint/105/decisions.md 5): a
+ *   merged sprint with no merge time counts in the newest row, in its A (if aboard) and its M,
+ *   instead of in no row, and the newest row exists even when only an undated sprint would fill it
+ *   ("Since <the Monday of the newest dated merge>"); so the rows' A sum to the planks aboard less
+ *   the pencil, and once folded their M to every sprint laid;
  * - "Drawing now · n" while live, beside the three.
  */
 export function shipOf(
@@ -321,6 +386,11 @@ export function shipOf(
   // Each week from the newest holding a dated plank aboard back to the oldest, newest first, with
   // a run of empty weeks as one: [oldest Monday, newest Monday, aboard, merged].
   const weeks: [number, number, number, number][] = [];
+  // Fa's amendment: the undated merges (every sprint laid with no merge time) and their planks
+  // aboard count in the newest row, which then starts no later than the newest dated merge's week.
+  const unmerged = strokes.filter((s) => s.at === null).length;
+  const dates = strokes.flatMap((s) => (s.at === null ? [] : [s.at]));
+  if (unmerged > 0 && dates.length > 0) held.push(mondayOf(Math.max(...dates)));
   if (held.length > 0) {
     const newest = Math.max(...held);
     const oldest = Math.min(...held);
@@ -333,6 +403,11 @@ export function shipOf(
       if (inWeek.length === 0 && run && run[3] === 0 && weeks.length > 1)
         run[0] = from;
       else weeks.push([from, from, count, inWeek.length]);
+    }
+    const top = weeks[0];
+    if (top) {
+      top[2] += undated.length;
+      top[3] += unmerged;
     }
   }
   const span = (from: number, to: number) => {
@@ -364,16 +439,71 @@ export function shipOf(
       merged,
     });
   }
+  const since = sinceOf(rows, aboard.size);
   return {
     lettered,
     aboard,
     laid: retros.length,
-    caption: [CAPTION_TITLE, captionBody(retros.length, aboard.size)],
+    caption: [
+      CAPTION_TITLE,
+      since === null
+        ? captionBody(retros.length, aboard.size)
+        : `${CAPTION_FIRST} ${since.desk}`,
+    ],
     rows,
     pencil: pencil?.live ? drawingNow(pencil.sprint) : null,
     undated,
-    dated: strokes.filter((s) => s.at !== null).length,
+    dated: dates.length,
+    since,
     newest: retros.at(-1)?.sprint ?? null,
+  };
+}
+
+/** Fa's sentence (.crew/sprint/106/contract.md, "The rule" and "The words"). */
+export type Since = {
+  /** The base: the Monday that starts the oldest row neither folded ("Before …") nor "none merged". */
+  base: number;
+  /** The base in the key's words, "30 Nov". */
+  date: string;
+  /** The rows' A summed from the newest to the base's row. */
+  count: number;
+  /** The caption's aboard: the planks merged sprints hold, less the pencil's seat while it holds one. */
+  total: number;
+  /** How many rows, from the newest, the count sums. */
+  rows: number;
+  /** "19 of the 22", or "all 22" when the count is the total. */
+  tally: string;
+  /** Below 1024 and on /read, the crew line's second line. */
+  phone: string;
+  /** From 1024, the caption's second sentence, in ink. */
+  desk: string;
+};
+
+/**
+ * The rule, word for word from the contract: the base is the Monday that starts the oldest row that
+ * is neither the folded "Before …" row nor a "none merged" row; the count is the sum of `aboard`
+ * over the rows from the newest to the base's row (the undated newest included, by the amendment);
+ * the total is the caption's aboard; "all <total>" when the count equals it; the date is the base
+ * in the key's own words, no year. Null when no row qualifies (no dated merge on record).
+ */
+export function sinceOf(rows: readonly KeyRow[], total: number): Since | null {
+  let at = -1;
+  for (const [i, row] of rows.entries())
+    if (!row.text.startsWith("Before ") && row.merged > 0) at = i;
+  const base = rows[at];
+  if (!base) return null;
+  const count = rows.slice(0, at + 1).reduce((n, r) => n + r.aboard, 0);
+  const date = dayWords(base.from);
+  const tally = count === total ? `all ${total}` : `${count} of the ${total}`;
+  return {
+    base: base.from,
+    date,
+    count,
+    total,
+    rows: at + 1,
+    tally,
+    phone: `Since ${date} his crew has replaced ${tally}.`,
+    desk: `Since ${date} it has replaced ${tally}.`,
   };
 }
 
