@@ -1990,29 +1990,42 @@ function start(
     if (!stage || !loft || !on || !resting() || forced.matches) return null;
     const r = canvas.getBoundingClientRect();
     if (!r.width) return null;
-    // A number led out of its plank picks it: its box, and 4 px round its leader.
-    const shown = on.ride?.leaders(1, true) ?? [];
-    for (const leader of shown) {
-      const box = on.labels
+    const [sheet, at] = [on, loft];
+    const ours = (seat: string | undefined) =>
+      seat && lettered.has(seat) ? seat : null;
+    const shown = sheet.ride?.leaders(1, true) ?? [];
+    // A led-out number's box is ink over the canvas: it picks its plank first.
+    const boxed = shown.find((leader) => {
+      const box = sheet.labels
         .find((label) => label.seat === leader.seat)
         ?.span.getBoundingClientRect();
-      const inBox =
+      return Boolean(
         box?.width &&
-        x >= box.left &&
-        x <= box.right &&
-        y >= box.top &&
-        y <= box.bottom;
-      const line = loft
-        .screen(leader.points, 1)
-        .map(([px, py]) => [px + r.left, py + r.top] as const);
-      if (inBox || nearLine(line, x, y, 4)) {
-        return lettered.has(leader.seat) ? leader.seat : null;
-      }
-    }
-    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
-    const slot = stage.pick(x - r.left, y - r.top, exact);
-    const seat = slot === null ? undefined : PLANKS[slot]?.id;
-    return seat && lettered.has(seat) ? seat : null;
+          x >= box.left &&
+          x <= box.right &&
+          y >= box.top &&
+          y <= box.bottom,
+      );
+    });
+    if (boxed) return ours(boxed.seat);
+    // Then a plank under the point decides, lettered or not. A leader runs from its plank across
+    // the planks below it to its number under the hull, and its band took presses on their faces:
+    // 104's, led out of 1.2 at 390, opened 104 from 2.2's middle (.crew/sprint/104/).
+    const within = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const slot = within ? stage.pick(x - r.left, y - r.top, exact) : null;
+    if (slot !== null) return ours(PLANKS[slot]?.id);
+    // Off the planks, 4 px round a leader picks its number.
+    const led = shown.find((leader) =>
+      nearLine(
+        at
+          .screen(leader.points, 1)
+          .map(([px, py]) => [px + r.left, py + r.top] as const),
+        x,
+        y,
+        4,
+      ),
+    );
+    return ours(led?.seat);
   };
   /** The plank under the mouse: the hook, and the canvas takes the pointer for the hand. */
   const sheetHover = (seat: string | null) => {
