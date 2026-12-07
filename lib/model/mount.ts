@@ -70,6 +70,7 @@ import {
   PHONE,
   PICK,
   plankBody,
+  plankOutline,
   type Ship,
   seatFrame,
   seatPiece,
@@ -81,6 +82,7 @@ import { EDGE, type Frame, type Loft, makeLoft } from "./loft";
 import {
   beatAt,
   MOMENT_U,
+  movePoint,
   movesAt,
   rewound,
   type Units,
@@ -195,6 +197,15 @@ const pieceAt = (level: Level, seat: string) => {
   const piece = pieces.get(key) ?? seatPiece(level, seat);
   pieces.set(key, piece);
   return piece;
+};
+
+/** The moment's seat's near-side outline at each level, for the numbers its planks hide. */
+const outlines = new Map<string, Vec3[]>();
+const outlineAt = (level: Level, seat: string) => {
+  const key = `${level.stations}:${level.rows}:${seat}`;
+  const outline = outlines.get(key) ?? plankOutline(level, seat);
+  outlines.set(key, outline);
+  return outline;
 };
 
 /** The ghost's pick hull has every seat; a pick takes the first plank the step shows. */
@@ -1168,61 +1179,189 @@ function start(
   };
 
   /**
-   * The new plank's number while the moment hides it: from the drawing's ink to none as the seat
-   * rewinds to the plank it replaced, then inked as the moment ends. 1 is the number as it stands.
+   * The new plank's number on the drawing: 1 as it stands; while the moment plays, none until it
+   * inks as the moment ends. Before the moment its span letters the plank the seat holds (`swap`).
    */
   const intoInk = () => {
     const frame = momentFrame;
-    if (!frame) return 1;
-    return "rewind" in frame ? 1 - frame.rewind : frame.beat.numbers.into;
+    return frame && "beat" in frame ? frame.beat.numbers.into : 1;
   };
 
   /**
-   * The moment's numbers at e: the new plank's span on the drawing shown, faded by `intoInk`, and
-   * the replaced plank's, riding its plank's middle as the stage moves it, in pencil on a film chip
-   * once the plank has turned (app/globals.css, `.model-number`). Each offset is whole device
-   * pixels, as the riding numbers' are.
+   * While the replaced plank holds the seat, from the rewind's midpoint until it lifts, the new
+   * plank's own span letters it in its place: inside the plank at 1440, led out on the newest's
+   * leader at 390, the replaced sprint's number and wash in the span's own text and ink, swapped in
+   * one frame (Iris's E24 read, .crew/sprint/103/decisions.md 3.5: two numbers in one box are a
+   * smear, and two side by side read as one). An original has no number: the span is blank then.
+   */
+  const holding = new Map<HTMLElement, { text: string; wash: string | null }>();
+  const swap = (span: HTMLElement, held: boolean) => {
+    const own = holding.get(span);
+    if (held && !own && moment) {
+      holding.set(span, {
+        text: span.textContent ?? "",
+        wash: span.getAttribute("data-wash"),
+      });
+      if (moment.out === "original") span.style.opacity = "0";
+      else span.textContent = moment.out;
+      if (moment.was === null) span.removeAttribute("data-wash");
+      else span.setAttribute("data-wash", String(moment.was));
+    } else if (!held && own) {
+      holding.delete(span);
+      span.textContent = own.text;
+      if (own.wash === null) span.removeAttribute("data-wash");
+      else span.setAttribute("data-wash", own.wash);
+      span.style.removeProperty("opacity");
+    }
+  };
+
+  /** The leaving number's first place in the moment, the newest's lettering place, in the layer. */
+  let outFrom: readonly [number, number] | null = null;
+
+  /**
+   * The moment's numbers at e. The new plank's span letters the plank its seat holds (`swap`), and
+   * while the moment plays waits for its ink. The replaced plank's own span (`.model-number`, in
+   * the layer) takes over at the lift from where the swapped span stood and rides to its plank's
+   * middle as it lifts, then rides it, in pencil on a film chip once the plank has turned
+   * (app/globals.css). The drawing's other numbers under a moving plank are hidden (`occludeMoment`).
+   * Each offset is whole device pixels, as the riding numbers' are.
    */
   const numberMoment = (e: number) => {
     if (!moment || !loft || !fit || !on) return;
     const frame = momentFrame;
+    const held = Boolean(frame && "rewind" in frame && frame.rewind >= 0.5);
     const ink = intoInk();
     for (const label of on.labels) {
       if (label.seat !== moment.seat) continue;
+      // The swapped span's place, read the frame the moment starts, before it gives its text back.
+      if (frame && "beat" in frame && !outFrom) {
+        const box = label.span.getBoundingClientRect();
+        const layer = host.getBoundingClientRect();
+        outFrom = box.width
+          ? [
+              box.left + box.width / 2 - layer.left,
+              box.top + box.height / 2 - layer.top,
+            ]
+          : null;
+      }
+      swap(label.span, held);
+      if (held) continue;
       if (ink < 1) label.span.style.opacity = ink.toFixed(3);
       else label.span.style.removeProperty("opacity");
     }
+    occludeMoment(e);
     if (!outNumber) return;
-    const alpha = !frame
-      ? 0
-      : "rewind" in frame
-        ? frame.rewind
-        : frame.beat.numbers.out;
+    const beat = frame && "beat" in frame ? frame.beat : null;
+    const alpha = beat?.numbers.out ?? 0;
     outNumber.hidden = alpha <= 0;
-    if (alpha <= 0) return;
+    if (!beat || alpha <= 0) return;
     // The plank turns about its middle, so its number rides the middle's shift alone.
-    const shift =
-      frame && "beat" in frame
-        ? movesAt(frame.beat, moment.normal, units, MOMENT_TURN).out.shift
-        : ([0, 0, 0] as const);
+    const shift = movesAt(beat, moment.normal, units, MOMENT_TURN).out.shift;
     const point = moment.centre.map((v, k) => v + (shift[k] ?? 0)) as Vec3;
-    const [x = 0, y = 0] = loft.screen([point], e)[0] ?? [];
+    const [px = 0, py = 0] = loft.screen([point], e)[0] ?? [];
+    const [rx, ry] = [fit.left + px, fit.top + py];
+    // From the newest's lettering place to its plank's middle as it lifts.
+    const t = beat.out?.lift ?? 1;
+    const [x, y] = outFrom
+      ? [outFrom[0] + (rx - outFrom[0]) * t, outFrom[1] + (ry - outFrom[1]) * t]
+      : [rx, ry];
     const step = 1 / devicePixelRatio;
     const snap = (n: number) => Math.round(n / step) * step;
     outNumber.style.opacity = alpha.toFixed(3);
-    outNumber.style.transform = `translate(${snap(fit.left + x)}px, ${snap(fit.top + y)}px)`;
-    const pencil = frame && "beat" in frame ? (frame.beat.out?.pencil ?? 1) : 0;
-    outNumber.toggleAttribute("data-pencil", pencil >= 0.5);
+    outNumber.style.transform = `translate(${snap(x)}px, ${snap(y)}px)`;
+    outNumber.toggleAttribute("data-pencil", (beat.out?.pencil ?? 1) >= 0.5);
   };
+
+  /**
+   * The drawing's numbers a moving plank passes over (Iris's E24 read, decisions.md 3.1; the yard's
+   * rule, `occlude`): a number whose middle lies inside the leaving or the new plank's outline on
+   * screen, while that plank is off its seat and drawn at alpha 0.5 or more, is hidden, a hard cut;
+   * once hidden it stays hidden until the new plank is home, so nothing blinks between the two. The
+   * numbers paint above the canvas. Each one's middle is read once, at the moment's first frame,
+   * and follows its riding offset after, so no frame reads the layout.
+   */
+  type Under = {
+    span: HTMLElement;
+    x: number;
+    y: number;
+    gx: number;
+    gy: number;
+    hidden: boolean;
+  };
+  let under: Under[] | null = null;
+  const offsetOf = (span: HTMLElement, name: string) =>
+    Number.parseFloat(span.style.getPropertyValue(name)) || 0;
+  const occludeMoment = (e: number) => {
+    const frame = momentFrame;
+    if (!moment || !loft || !on || !frame || !("beat" in frame)) {
+      return unocclude();
+    }
+    const { beat } = frame;
+    if (beat.home) return unocclude();
+    const r = canvas.getBoundingClientRect();
+    under ??= on.labels
+      .filter((label) => label.seat !== moment.seat)
+      .flatMap(({ span }): Under[] => {
+        const box = span.getBoundingClientRect();
+        if (!box.width) return [];
+        return [
+          {
+            span,
+            x: box.left + box.width / 2 - r.left,
+            y: box.top + box.height / 2 - r.top,
+            gx: offsetOf(span, "--ghost-x"),
+            gy: offsetOf(span, "--ghost-y"),
+            hidden: false,
+          },
+        ];
+      });
+    const outline = outlineAt(on.level, moment.seat);
+    const moves = movesAt(beat, moment.normal, units, MOMENT_TURN);
+    const at = loft;
+    const shapes = [
+      beat.out && beat.out.lift > 0 && beat.out.alpha >= 0.5 ? moves.out : null,
+      beat.into && beat.into.proud > 0 && beat.into.alpha >= 0.5
+        ? moves.into
+        : null,
+    ]
+      .filter((move) => move !== null)
+      .map((move) =>
+        at
+          .screen(
+            outline.map((p) => movePoint(p, move, moment.centre)),
+            e,
+          )
+          .map(([x, y]) => [x, y] as [number, number]),
+      );
+    if (!shapes.length) return;
+    for (const each of under) {
+      if (each.hidden) continue;
+      const x = each.x + offsetOf(each.span, "--ghost-x") - each.gx;
+      const y = each.y + offsetOf(each.span, "--ghost-y") - each.gy;
+      if (shapes.some((shape) => inside(shape, x, y))) {
+        each.hidden = true;
+        each.span.style.visibility = "hidden";
+      }
+    }
+  };
+  function unocclude() {
+    for (const each of under ?? []) {
+      if (each.hidden) each.span.style.removeProperty("visibility");
+    }
+    under = null;
+  }
 
   /** The moment's numbers back as the drawing has them: the new one inked, the old one gone. */
   function unmoment() {
     momentFrame = null;
+    outFrom = null;
+    unocclude();
     if (outNumber) outNumber.hidden = true;
     for (const each of [sheets.wide, sheets.narrow]) {
       for (const label of each.labels) {
-        if (label.seat === moment?.seat)
-          label.span.style.removeProperty("opacity");
+        if (label.seat !== moment?.seat) continue;
+        swap(label.span, false);
+        label.span.style.removeProperty("opacity");
       }
     }
   }

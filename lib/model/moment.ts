@@ -27,6 +27,8 @@ export type Beat = {
   into: { proud: number; alpha: number; edge: number; wash: number } | null;
   /** The seat is open between the two: it shows the hull's inside, in shade. */
   open: boolean;
+  /** The new plank is home on its seat: the numbers it or the old one hid come back. */
+  home: boolean;
   /** The leaving number's alpha, and the new plank's own number's, inked at the end. */
   numbers: { out: number; into: number };
 };
@@ -67,6 +69,15 @@ const INKED = 0.88;
  * the crossing ends; the knock drives it home from there (the yard's L, press.ts).
  */
 const PROUD = 0.25;
+/**
+ * The crossing in sequence (Iris's E24 read, .crew/sprint/103/decisions.md 3.3): the leaving
+ * plank drifts astern and is gone by GONE of the crossing; the seat then stands open with nothing
+ * over it until COMES (52 ms, three frames at 60 Hz), when the new plank fades in from its way
+ * out, whole by CAME (760 ms of the moment), so the two read as two planks, one out and one in.
+ */
+const GONE = 0.45;
+const COMES = 0.58;
+const CAME = 0.9;
 
 /**
  * As the loft leaves the paper, the seat's share of the way from the drawing's plank to the one it
@@ -78,31 +89,32 @@ export const rewound = (ms: number) => smoothstep(0, MOMENT_REWIND, ms);
 export function beatAt(s: number): Beat {
   const lift = inOut(clamp(s / LIFTED));
   const cross = clamp((s - LIFTED) / (CROSSED - LIFTED));
+  const leaving = clamp(cross / GONE);
   const out =
-    s >= CROSSED
+    cross >= GONE
       ? null
       : {
           lift,
-          drift: inOut(cross),
+          drift: inOut(leaving),
           pencil: smoothstep(0.08, 0.9, s / LIFTED),
           // Inked from the start: on its seat it covers the inner half of the seams round it.
           edge: 1,
-          // Gone before the crossing ends, so the two planks never read as one.
-          alpha: 1 - smoothstep(0, 0.75, cross),
+          alpha: 1 - smoothstep(0, 1, leaving),
         };
-  // In from its whole way out to PROUD while the leaving plank crosses, then driven home and
-  // stopped dead, as the yard's knock: no bounce.
+  // In from its whole way out to PROUD while it fades in, then driven home and stopped dead, as
+  // the yard's knock: no bounce.
+  const coming = clamp((cross - COMES) / (1 - COMES));
   const drive = clamp((s - CROSSED) / (HOME - CROSSED));
   const proud =
     s < CROSSED
-      ? PROUD + (1 - PROUD) * (1 - outCubic(cross))
+      ? PROUD + (1 - PROUD) * (1 - outCubic(coming))
       : PROUD * (1 - drive * drive * drive);
   const into =
-    s < LIFTED
+    cross <= COMES
       ? null
       : {
           proud,
-          alpha: smoothstep(0.15, 0.6, cross),
+          alpha: smoothstep(COMES, CAME, cross),
           edge: 1,
           wash: smoothstep(HOME, WASHED, s),
         };
@@ -110,11 +122,28 @@ export function beatAt(s: number): Beat {
     out,
     into,
     open: s < HOME,
+    home: s >= HOME,
     numbers: {
       out: out ? out.alpha : 0,
       into: smoothstep(INKED, 1, s),
     },
   };
+}
+
+/** A point in the model's frame where a plank's move puts it (`movesAt`): turned about the hull's
+ * long axis through `centre`, then shifted, as the stage's `rigid` moves the plank. */
+export function movePoint(
+  [x, y, z]: Vec,
+  { shift, angle }: Move,
+  [, cy, cz]: Vec,
+): [number, number, number] {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const [dy, dz] = [y - cy, z - cz];
+  return [
+    x + shift[0],
+    cy + dy * c - dz * s + shift[1],
+    cz + dy * s + dz * c + shift[2],
+  ];
 }
 
 type Vec = readonly [number, number, number];
