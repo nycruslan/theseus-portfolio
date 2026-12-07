@@ -17,7 +17,7 @@ import {
   PENCIL,
   PLANKS,
 } from "@/lib/hull-layouts";
-import { LEAD_GAP, LEAD_OUT, LED_OUT } from "./calls";
+import { LEAD_GAP, LEAD_OUT, LED_INK, LED_OUT } from "./calls";
 import { bandAt, type Ghost, nearSide, plankBody, type Vec3 } from "./hull";
 import type { Loft } from "./loft";
 import { dotOf, type Pencil } from "./pencil";
@@ -1840,10 +1840,18 @@ export function riders(
         const { style } = label.span;
         style.setProperty("--ghost-x", `${gx}px`);
         style.setProperty("--ghost-y", `${gy}px`);
-        // On `/` a number the 3D leads out stands on the film, not its plank: from the first lofting
-        // frame it says so, and keeps the film's ink where its plank's wash would give it the
-        // plank's (.crew/sprint/102/decisions.md, 4; app/globals.css). Frame 1 is the drawing's.
-        if (own) label.span.toggleAttribute("data-led", e > 0 && leads(label));
+        // On `/` a number on the film says so (data-led), and keeps the film's ink where its
+        // plank's wash would give it the plank's (.crew/sprint/102/decisions.md, 4; app/globals.css).
+        // Frame 1 is the drawing's own. In the loft it stands where frame 1 set it, on the film if
+        // the 2D led it out (below, aft, or a switching span moved out), until LED_INK of the move,
+        // when it has crossed the outline toward its own place (ruling 5.3).
+        if (own) {
+          const film =
+            e >= LED_INK
+              ? leads(label)
+              : label.below || label.end || Boolean(starts[i]);
+          label.span.toggleAttribute("data-led", e > 0 && film);
+        }
         // The copper dot from the number's anchor where it now stands: the chip's hole for the pen
         // (app/globals.css, "The pen over the chip"), at the dot's exact place in every frame. The
         // hole is placed from the box's middle, but a right-aligned number's from its anchor; a
