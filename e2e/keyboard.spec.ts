@@ -216,17 +216,26 @@ test("the skip link moves focus to main, and the next Tab goes on from there", a
 
   await page.keyboard.press("Tab");
   // The first shown one: from 768 px main's Read as page (the phone's, at the drawing's foot) is
-  // display: none and takes no focus (sprint 31, .crew/sprint/31/contract.md).
-  expect(
-    await page.evaluate(
-      () =>
-        document.activeElement ===
-        [...document.querySelectorAll("main a")].find(
-          (a) => a.getClientRects().length > 0,
-        ),
-    ),
-    "the next Tab focuses the first link inside main",
-  ).toBe(true);
+  // display: none and takes no focus (sprint 31, .crew/sprint/31/contract.md). Since sprint 103
+  // (Ec) the drawing that leads main wraps its merged planks in Off's press links, tabindex -1 in
+  // the aria-hidden drawing: no Tab stop, so not the next one (.crew/sprint/103/decisions.md).
+  const next = await page.evaluate(() => {
+    const press = (a: Element) =>
+      a.matches('a[tabindex="-1"]') &&
+      a.closest('[aria-hidden="true"]') !== null &&
+      /^\/log\/\d+$/.test(a.getAttribute("href") ?? "");
+    const first = [...document.querySelectorAll("main a")].find(
+      (a) => a.getClientRects().length > 0 && !press(a),
+    );
+    return {
+      focused: document.activeElement === first,
+      inDrawing: Boolean(document.activeElement?.closest("[data-plan]")),
+    };
+  });
+  expect(next.focused, "the next Tab focuses the first link inside main").toBe(
+    true,
+  );
+  expect(next.inDrawing, "the next Tab stop is inside the drawing").toBe(false);
 
   // Any page with a skip link has a main for it to land on, the 404 included.
   const missing = await page.goto("/no-such-page");
@@ -249,9 +258,19 @@ test("Tab visits every link in DOM order, each seen with one clear ring, in both
     await page.goto("/");
     await motionReady(page);
     // The order the DOM gives, skip link first: a positive tabindex would jump the queue. A
-    // button is named by its text, as `<button> Full`.
+    // button is named by its text, as `<button> Full`. Off's press links (sprint 103, Ec) are no
+    // stops by design: tabindex -1, inside the aria-hidden drawing, each to /log/<its plank's
+    // number> (.crew/sprint/103/decisions.md); the walk below would find any that took focus.
     const expectedStops = await page.evaluate(() =>
       [...document.querySelectorAll("a[href], button:not([disabled])")]
+        .filter(
+          (a) =>
+            !(
+              a.matches('a[tabindex="-1"]') &&
+              a.closest('[aria-hidden="true"]') !== null &&
+              /^\/log\/\d+$/.test(a.getAttribute("href") ?? "")
+            ),
+        )
         .filter((a) => a.checkVisibility())
         .map((a) =>
           a.tagName === "BUTTON"
@@ -380,10 +399,21 @@ test("Tab visits every link in DOM order, each seen with one clear ring, in both
       `stops not seen, or without a clear ring (${scheme})`,
     ).toEqual([]);
 
-    // Order comes from the DOM: no positive tabindex, and only main is focusable off the Tab order.
+    // Order comes from the DOM: no positive tabindex, and only main is focusable off the Tab order,
+    // but for Off's press links (sprint 103, Ec, Atlas's amendment): tabindex -1 inside the
+    // aria-hidden drawing, each wrapping the plank its /log/<n> seats (.crew/sprint/103/decisions.md).
     const offOrder = await page.evaluate(() =>
       [...document.querySelectorAll("[tabindex]")]
         .filter((el) => el.getAttribute("tabindex") !== "0")
+        .filter((el) => {
+          const n = el.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+          return !(
+            n &&
+            el.matches('a[tabindex="-1"]') &&
+            el.closest('[aria-hidden="true"]') &&
+            el.querySelector(`path[data-plank][data-sprint="${n}"]`)
+          );
+        })
         .map(
           (el) =>
             `<${el.tagName.toLowerCase()}> tabindex="${el.getAttribute("tabindex")}"`,

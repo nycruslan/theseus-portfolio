@@ -109,14 +109,20 @@ export function recordMoment() {
  */
 export function lateFrames(ms: number) {
   const original = window.requestAnimationFrame.bind(window);
-  // Every callback of one frame shares its timestamp, so the frame, not the callback, is late.
+  const now = performance.now.bind(performance);
+  // Every callback of one frame shares its timestamp, so the frame, not the callback, is late;
+  // performance.now() runs as late, so a loft timed by either clock sees the same slow frames.
   let real = Number.NaN;
+  let lag = 0;
   let late = Number.NEGATIVE_INFINITY;
+  performance.now = () => now() + lag;
   window.requestAnimationFrame = (callback) =>
     original((timestamp) => {
       if (timestamp !== real) {
         real = timestamp;
-        late = Math.max(timestamp, late + ms);
+        const next = Math.max(timestamp + lag, late + ms);
+        lag = next - timestamp;
+        late = next;
       }
       callback(late);
     });
