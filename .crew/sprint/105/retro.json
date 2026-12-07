@@ -1,7 +1,7 @@
 {
   "sprint": 105,
   "pr": 186,
-  "goal": "Plan the next change: the ship on phones, and what changed since a visit",
+  "goal": "Plan the ship on phones, and what changed since your last visit",
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: the next milestone planned, Rebuilt since you looked, with a canvas of 27 frames and two owner picks built as recommended",
