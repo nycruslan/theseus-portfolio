@@ -50,7 +50,7 @@ import {
   watchScripts,
 } from "./moment";
 import { channelDelta, deltaE, type Image } from "./pixels";
-import { MERGED, ORDER, type Retro } from "./retros";
+import { MERGED, ORDER, PLANK_IDS, type Retro } from "./retros";
 import { recordsUpTo, retrosUpTo } from "./ship";
 import { homeWashes, oklabL } from "./wash";
 import { type ModelRun, openModel, refuseWebGl } from "./webgl";
@@ -365,32 +365,55 @@ test(`E19 it starts on the loft's 92% and plays once: in Full on Playwright's cl
 // ---------------------------------------------------------------------------------------------
 // E20
 
-/** E20's frames after landed: one before the moment, five through it. */
+/** E20's frame before the moment, and five through it (the per-plank read at 390 x 664). */
 const BEFORE = START_MS - 4 * CLOCK_FRAME;
 const DURING = [0.1, 0.3, 0.5, 0.7, 0.9].map(
   (k) => START_MS + Math.round((k * MOMENT_MS) / CLOCK_FRAME) * CLOCK_FRAME,
 );
-const SAMPLES = [BEFORE, ...DURING];
+/** At 1440 x 900, every other frame of the moment, so a number covered is seen as it's covered. */
+const DENSE = Array.from(
+  { length: 37 },
+  (_, k) => START_MS + 2 * CLOCK_FRAME * k,
+);
+/**
+ * Iris's 3.5: the loft's first 18 frames (the seat rewinds to the replaced plank over its first
+ * 240 ms) and three in the wait before 0.92, where only the numbers are read.
+ */
+const REWIND = [
+  ...Array.from({ length: 18 }, (_, k) => (k + 1) * CLOCK_FRAME),
+  480,
+  800,
+  1104,
+];
+/** The rewind is over, with a frame's slack: from here R letters in N's place. */
+const REWOUND = 240 + 2 * CLOCK_FRAME;
+/** The moment's lift: its first third, where the leaving plank is off its seat at full alpha. */
+const LIFT_MS = MOMENT_MS / 3;
 
 type Frames = {
   clip: Box | null;
-  shots: Image[];
+  /** The offsets after landed, as stepped. */
+  offsets: number[];
+  /** The canvas alone at each offset from BEFORE on (none earlier). */
+  shots: Map<number, Image>;
   rest: Image | null;
-  ink: Awaited<ReturnType<typeof inkRead>>[];
+  ink: Map<number, Awaited<ReturnType<typeof inkRead>>>;
   restInk: Awaited<ReturnType<typeof inkRead>>;
-  moment: (string | null)[];
+  moment: Map<number, string | null>;
   states: string;
 };
 
 /**
- * One load of / on the clock, stepped from its landed frame to each of SAMPLES and shot there
- * (the canvas alone), then to rest; `pass` paints the seats for a map pass, or null for the page
- * as it is. Every load is stepped alike, so frame k of each is the same instant of the loft.
+ * One load of / on the clock, stepped from its landed frame to each offset and read there: the
+ * hooks and (for the plain page) the numbers at every offset, the canvas alone from BEFORE on; then
+ * to rest. `pass` paints the seats for a map pass, or null for the page as it is. Every load is
+ * stepped alike, so a frame of each is the same instant of the loft.
  */
 async function clockFrames(
   browser: Browser,
   size: { width: number; height: number },
   pass: number | null,
+  offsets: number[],
 ): Promise<Frames> {
   const run = await openModel(browser, { ...size, clock: true });
   try {
@@ -400,19 +423,21 @@ async function clockFrames(
     const clip = await canvasClip(run.page);
     const out: Frames = {
       clip,
-      shots: [],
+      offsets,
+      shots: new Map(),
       rest: null,
-      ink: [],
+      ink: new Map(),
       restInk: [],
-      moment: [],
+      moment: new Map(),
       states: "",
     };
     if (!clip || Number.isNaN(t)) return out;
-    for (const offset of SAMPLES) {
+    for (const offset of offsets) {
       await runTo(run, t + offset);
-      out.moment.push((await hooksNow(run.page)).moment);
-      if (pass === null) out.ink.push(await inkRead(run.page));
-      out.shots.push(await canvasAlone(run.page, clip));
+      out.moment.set(offset, (await hooksNow(run.page)).moment);
+      if (pass === null) out.ink.set(offset, await inkRead(run.page));
+      if (offset >= BEFORE)
+        out.shots.set(offset, await canvasAlone(run.page, clip));
     }
     await runTo(run, t + START_MS + MOMENT_MS + 4 * CLOCK_FRAME);
     await run.until(REST, CLOCK_FRAME, 20_000);
@@ -428,18 +453,173 @@ async function clockFrames(
   }
 }
 
-test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md): in Full on the clock at 1440 x 900 and 390 x 664, at a frame before the moment and five through it, every plank but the newest's seat keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame) while the loft's tail may move it, and its number keeps its ink and opacity; the newest's seat shows the moment (its settled pixels change past the tolerance while playing); at done the canvas is within ${LEVELS} levels of a settled open on all but ${OFF_SETTLED * 100}% of its covered pixels`, async ({
+/** The share of the 5 x 5 px round a viewport point that a map gives to `seat`. */
+function shareAt(map: SeatMap, seat: string, x: number, y: number) {
+  const own = ORDER.includes(seat) ? PLANK_IDS.indexOf(seat) : -1;
+  let n = 0;
+  let mine = 0;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const px = Math.floor(x - map.clip.x) + dx;
+      const py = Math.floor(y - map.clip.y) + dy;
+      if (px < 0 || py < 0 || px >= map.clip.width || py >= map.clip.height)
+        continue;
+      n++;
+      if (map.index[py * map.clip.width + px] === own) mine++;
+    }
+  return n ? mine / n : 0;
+}
+
+/** A canvas pixel's alpha at a viewport point, in an image of `clip`. */
+const alphaAt = (image: Image, clip: Box, x: number, y: number) =>
+  image.data[
+    (Math.floor(y - clip.y) * clip.width + Math.floor(x - clip.x)) * 4 + 3
+  ] ?? 0;
+
+/**
+ * The new plank is home at 0.8 of the moment (Pixel's rule, interface.md): until then a number
+ * once hidden stays hidden (the contract, amended for Iris's 3.1), after it each may show again.
+ */
+const HOME_MS = 0.8 * MOMENT_MS;
+
+/**
+ * Iris's 3.1, both ways, at one window (1440 x 900, where every plank is lettered): each drawing
+ * number that stands on its own plank at rest (other than N's and R's) is read at every other frame
+ * of the moment against that frame's seat map round its middle. During the lift, where the leaving
+ * plank is off its seat at full alpha, a number whose plank shows none of its own pixels round its
+ * middle (opaque, so a plank is over it) on two frames running is covered, and must be hidden from
+ * then until the new plank is home. The second frame is a frame's slack between the painted edge
+ * this reads and the outline the build tests. A number whose plank shows round its middle at every
+ * frame so far keeps its settled ink. A number between the two (a fading plank partly over it, or
+ * one held hidden past its cover) is left to the build either way.
+ */
+function coverRead(
+  plain: Frames,
+  maps: Map<number, SeatMap>,
+  restMap: SeatMap,
+  seats: Map<string, number>,
+  moment: Moment,
+) {
+  const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
+  const skip = new Set([String(moment.in), String(moment.out)]);
+  const onPlank = plain.restInk.filter((n) => {
+    const seat = seatOfText.get(n.text);
+    return (
+      n.from === "drawing" &&
+      n.shown &&
+      !skip.has(n.text) &&
+      seat !== undefined &&
+      seat !== moment.seat &&
+      shareAt(restMap, seat, n.x, n.y) >= 0.6
+    );
+  });
+  const shouldHide: string[] = [];
+  const shouldKeep: string[] = [];
+  const once = new Set<string>();
+  const covered = new Set<string>();
+  const clouded = new Set<string>();
+  const seen: string[] = [];
+  for (const offset of DENSE) {
+    const map = maps.get(offset);
+    const shot = plain.shots.get(offset);
+    const ink = plain.ink.get(offset) ?? [];
+    if (!map || !shot) continue;
+    const s = offset - START_MS;
+    for (const rest of onPlank) {
+      const now = ink.find((n) => n.key === rest.key);
+      if (!now) continue;
+      const seat = seatOfText.get(rest.text) ?? "";
+      const share = shareAt(map, seat, now.x, now.y);
+      const opaque = alphaAt(shot, map.clip, now.x, now.y) >= 250;
+      const over = share === 0 && opaque && s > 0 && s < LIFT_MS;
+      if (over && once.has(rest.text) && !covered.has(rest.text)) {
+        covered.add(rest.text);
+        seen.push(`${rest.text} covered at ${s} ms`);
+      }
+      if (over) once.add(rest.text);
+      else once.delete(rest.text);
+      if (share < 0.6) clouded.add(rest.text);
+      const hidden = !now.shown || now.opacity < 0.01;
+      if (covered.has(rest.text) && s < HOME_MS && !hidden)
+        shouldHide.push(
+          `${rest.text} at ${s} ms into the moment (opacity ${now.opacity})`,
+        );
+      if (
+        !clouded.has(rest.text) &&
+        `${now.color} ${now.opacity} ${now.shown}` !==
+          `${rest.color} ${rest.opacity} ${rest.shown}`
+      )
+        shouldKeep.push(
+          `${rest.text} at ${s} ms: ${now.color} ${now.opacity} ${now.shown}, at rest ${rest.color} ${rest.opacity}`,
+        );
+    }
+  }
+  return {
+    onPlank: onPlank.map((n) => n.text),
+    seen,
+    shouldHide,
+    shouldKeep,
+  };
+}
+
+/**
+ * Iris's 3.5 at one window. N's lettering place is the drawing's span that letters N at rest (the
+ * same element at every frame, by its place in the DOM). At no frame read do R's number and N's
+ * both show, whichever element carries them; and once the seat has rewound, before 0.92, R's number
+ * shows with its middle inside N's span's box (1 px out allowed), whether the build letters R in
+ * that span or lays a copy over it.
+ */
+function swapRead(plain: Frames, moment: Moment) {
+  const together: string[] = [];
+  const misplaced: string[] = [];
+  let read = 0;
+  const place = plain.restInk.find(
+    (n) => n.from === "drawing" && n.text === String(moment.in) && n.shown,
+  )?.key;
+  if (moment.out === "original" || place === undefined)
+    return { together, misplaced, read, place };
+  const shown = (n: { shown: boolean; opacity: number }) =>
+    n.shown && n.opacity > 0;
+  for (const offset of plain.offsets) {
+    const ink = plain.ink.get(offset) ?? [];
+    const outs = ink.filter((n) => n.text === String(moment.out) && shown(n));
+    const ins = ink.filter((n) => n.text === String(moment.in) && shown(n));
+    if (outs.length && ins.length) together.push(`${offset} ms`);
+    if (offset >= REWOUND && offset < START_MS) {
+      read++;
+      const at = ink.find((n) => n.key === place)?.box;
+      const inside = outs.some(
+        (n) =>
+          at &&
+          n.x >= at.left - 1 &&
+          n.x <= at.right + 1 &&
+          n.y >= at.top - 1 &&
+          n.y <= at.bottom + 1,
+      );
+      if (!inside)
+        misplaced.push(
+          `${offset} ms: ${outs.length ? `${moment.out} at ${outs.map((n) => `${n.x.toFixed(1)},${n.y.toFixed(1)}`).join(" ")}, ${moment.in}'s box ${JSON.stringify(at)}` : `${moment.out} not shown`}`,
+        );
+    }
+  }
+  return { together, misplaced, read, place };
+}
+
+test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md): in Full on the clock at 1440 x 900 and 390 x 664, at a frame before the moment and through it, every plank but the newest's seat keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame) while the loft's tail may move it; the newest's seat shows the moment (its settled pixels change past the tolerance while playing); at done the canvas is within ${LEVELS} levels of a settled open on all but ${OFF_SETTLED * 100}% of its covered pixels. The numbers (Iris's 3.1 and 3.5, the contract as amended): at 1440 x 900, on every other frame of the moment, a number on its own plank that the lifted plank covers on two frames running is hidden from then until the new plank is home (0.8 of the moment), and one its plank never stops showing round keeps its ink; at 390 x 664 every number but N's and R's keeps its ink; at both, R's number and N's never show together from the loft's first frame, and once the seat has rewound R's stands in N's lettering place (inside the box of the span that letters N) until 0.92`, async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const moment = momentOf() as Moment;
   const seats = seatsFor(MERGED);
   for (const size of [DESK, PHONE]) {
     const where = at(size.width, size.height);
-    const plain = await clockFrames(browser, size, null);
+    const wide = size.width >= 768;
+    const during = wide ? DENSE : DURING;
+    const offsets = [...REWIND, BEFORE, ...during];
+    const plain = await clockFrames(browser, size, null, offsets);
     const passes: Frames[] = [];
     for (let pass = 0; pass < 3; pass++)
-      passes.push(await clockFrames(browser, size, pass));
+      passes.push(await clockFrames(browser, size, pass, offsets));
     expect(plain.clip, `the canvas's clip, ${where}`).not.toBeNull();
     for (const p of passes)
       expect
@@ -448,23 +628,25 @@ test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md
     const clip = plain.clip as Box;
     expect
       .soft(
-        plain.moment,
-        `data-moment at the frames ${SAMPLES.join(", ")} ms after landed, ${where}`,
+        [BEFORE, ...during].map((o) => `${o} ${plain.moment.get(o)}`),
+        `data-moment at frames before and through the moment (ms after landed), ${where}`,
       )
-      .toEqual(["waiting", ...DURING.map(() => "playing")]);
+      .toEqual([`${BEFORE} waiting`, ...during.map((o) => `${o} playing`)]);
     const restMapAt = mapOf(
       passes.map((p) => p.rest as Image),
       clip,
     );
+    const maps = new Map<number, SeatMap>();
     const rows: string[] = [];
     let worst = { dL: 0, dE: 0, at: "" };
     let seatMoved = 0;
-    for (const [k, offset] of SAMPLES.entries()) {
-      const shot = plain.shots[k];
+    for (const offset of [BEFORE, ...during]) {
+      const shot = plain.shots.get(offset);
       const frameMap = mapOf(
-        passes.map((p) => p.shots[k] as Image),
+        passes.map((p) => p.shots.get(offset) as Image),
         clip,
       );
+      maps.set(offset, frameMap);
       if (!shot || !plain.rest) continue;
       const changed: string[] = [];
       for (const seat of ORDER) {
@@ -482,7 +664,7 @@ test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md
             `${seat} (${seats.get(seat)}): ΔL ${dL.toFixed(3)}, ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}`,
           );
       }
-      rows.push(`${offset} ms: ${changed.length} planks off`);
+      if (changed.length) rows.push(`${offset} ms: ${changed.length} off`);
       expect
         .soft(
           changed,
@@ -490,7 +672,7 @@ test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md
         )
         .toEqual([]);
       // The newest's seat: its settled pixels, read in this frame, while playing.
-      if (k > 0) {
+      if (offset >= START_MS) {
         const own = seatMedian(shot, restMapAt, moment.seat);
         const settled = seatMedian(plain.rest, restMapAt, moment.seat);
         if (own && settled)
@@ -499,27 +681,31 @@ test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md
             deltaE(own.rgba.slice(0, 3), settled.rgba.slice(0, 3)),
           );
       }
-      // The ink: every number but the moment's two keeps its colour, opacity and shown state.
-      const skip = new Set([String(moment.in), String(moment.out)]);
-      const ink = (plain.ink[k] ?? [])
-        .filter((n) => !skip.has(n.text))
-        .map((n) => `${n.text} ${n.color} ${n.opacity} ${n.shown}`)
-        .sort();
-      const restInk = plain.restInk
-        .filter((n) => !skip.has(n.text))
-        .map((n) => `${n.text} ${n.color} ${n.opacity} ${n.shown}`)
-        .sort();
-      expect
-        .soft(
-          ink,
-          `the numbers' ink but ${[...skip].join(" and ")}'s, ${offset} ms after landed, against at rest, ${where}`,
-        )
-        .toEqual(restInk);
+      if (!wide) {
+        // The ink at 390: every number but the moment's two keeps its colour, opacity and shown state.
+        const skip = new Set([String(moment.in), String(moment.out)]);
+        const line = (n: Awaited<ReturnType<typeof inkRead>>[number]) =>
+          `${n.text} ${n.color} ${n.opacity} ${n.shown}`;
+        expect
+          .soft(
+            (plain.ink.get(offset) ?? [])
+              .filter((n) => n.from === "drawing" && !skip.has(n.text))
+              .map(line)
+              .sort(),
+            `the numbers' ink but ${[...skip].join(" and ")}'s, ${offset} ms after landed, against at rest, ${where}`,
+          )
+          .toEqual(
+            plain.restInk
+              .filter((n) => n.from === "drawing" && !skip.has(n.text))
+              .map(line)
+              .sort(),
+          );
+      }
     }
     note(
       testInfo,
       "E20",
-      `${where}: ${rows.join("; ")}; worst untouched plank ΔE ${worst.dE.toFixed(2)} (ΔL ${worst.dL.toFixed(3)}) at ${worst.at}; seat ${moment.seat}'s largest ΔE while playing ${seatMoved.toFixed(1)}; states ${plain.states}. ${SWIFTSHADER}.`,
+      `${where}: ${rows.join("; ") || "no plank off at any frame"}; worst untouched plank ΔE ${worst.dE.toFixed(2)} (ΔL ${worst.dL.toFixed(3)}) at ${worst.at}; seat ${moment.seat}'s largest ΔE while playing ${seatMoved.toFixed(1)}; states ${plain.states}. ${SWIFTSHADER}.`,
     );
     expect
       .soft(
@@ -527,6 +713,46 @@ test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md
         `seat ${moment.seat}'s largest ΔE from its settled fill while playing (the moment shows), ${where}`,
       )
       .toBeGreaterThan(PLANK_DE);
+    if (wide) {
+      // Iris's 3.1, both ways.
+      const cover = coverRead(plain, maps, restMapAt, seats, moment);
+      note(
+        testInfo,
+        "E20 cover",
+        `${where}: numbers on their own planks ${cover.onPlank.join(" ")}; ${cover.seen.join(", ") || "none covered in the lift"}`,
+      );
+      expect
+        .soft(
+          cover.shouldHide,
+          `numbers shown though the lifted plank covered them, until done, ${where}`,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          cover.shouldKeep,
+          `numbers whose plank showed round them at every frame, off their settled ink, ${where}`,
+        )
+        .toEqual([]);
+    }
+    // Iris's 3.5.
+    const swap = swapRead(plain, moment);
+    note(
+      testInfo,
+      "E20 swap",
+      `${where}: ${swap.read} frames read in the wait; together at ${swap.together.join(", ") || "none"}; ${swap.misplaced.join("; ") || "R in N's place at each"}`,
+    );
+    expect
+      .soft(
+        swap.together,
+        `frames showing ${moment.out} and ${moment.in} together, ${where}`,
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        swap.misplaced,
+        `frames after the rewind and before 0.92 where ${moment.out} isn't in ${moment.in}'s lettering place, ${where}`,
+      )
+      .toEqual([]);
     // Done: the frame a settled open draws.
     const calm = await openModel(browser, { ...size, stored: "calm" });
     await calm.goto();

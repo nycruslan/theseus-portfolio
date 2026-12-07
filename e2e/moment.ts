@@ -203,6 +203,12 @@ export function paintSeats({
       const digit = digits[p.getAttribute("data-plank") ?? ""];
       if (digit !== undefined) p.setAttribute("data-wash", String(digit));
     }
+    // The moment's leaving plank takes its wash from the drawing's data-out-wash (interface.md):
+    // 3 in every pass gives it code 63, no seat's, so it never reads as a seated plank.
+    for (const holder of document.querySelectorAll(
+      "main > [data-plan][data-out-wash], main > [data-plan] [data-out-wash]",
+    ))
+      holder.setAttribute("data-out-wash", "3");
     let style = document.getElementById("probe-paint");
     if (!style) {
       style = document.createElement("style");
@@ -476,29 +482,54 @@ export function inkRead(page: Page) {
     const plan = document.querySelector("main > [data-plan]");
     const out: {
       text: string;
+      /** The drawing's own lettering, or the chunk's copy for the leaving plank (.model-number). */
+      from: "drawing" | "model";
       color: string;
       opacity: number;
       shown: boolean;
+      /** The digits' box middle and box, viewport px. */
+      x: number;
+      y: number;
+      box: { left: number; top: number; right: number; bottom: number };
+      /** The span's place among the drawing's spans in DOM order (one element across frames), -1 for the chunk's. */
+      key: number;
     }[] = [];
-    for (const span of plan?.querySelectorAll(".plan-view span") ?? []) {
+    const spans = [
+      ...[...(plan?.querySelectorAll(".plan-view span") ?? [])].map(
+        (span, i) => [span, "drawing", i] as const,
+      ),
+      ...[...document.querySelectorAll("[data-model] .model-number")].map(
+        (span) => [span, "model", -1] as const,
+      ),
+    ];
+    for (const [span, from, key] of spans) {
       const text = (span.textContent ?? "").trim();
       if (!/^\d+$/.test(text) || span.querySelector("span")) continue;
       let opacity = 1;
       for (
         let el: Element | null = span;
-        el && el !== plan;
+        el && el !== document.body;
         el = el.parentElement
       )
         opacity *= Number(getComputedStyle(el).opacity);
       const style = getComputedStyle(span);
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const r = range.getBoundingClientRect();
       out.push({
         text,
+        from,
         color: style.color,
         opacity: +opacity.toFixed(3),
         shown:
           span.getClientRects().length > 0 &&
           style.visibility !== "hidden" &&
+          !(span as HTMLElement).hidden &&
           opacity > 0,
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        key,
       });
     }
     return out;
