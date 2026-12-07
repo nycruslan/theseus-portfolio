@@ -431,6 +431,36 @@ export function seatFrame(id: string): { centre: Vec3; normal: Vec3 } {
   return { centre: p, normal: n };
 }
 
+/**
+ * One seat's near-side plank as the card draws it at a level, alone (.crew/sprint/103/contract.md,
+ * "The moment's beats"): its positions and normals, its triangles, and for each vertex its distance
+ * in hull units from the plank's stern and bow ends and its top and bottom seams, so a shader can
+ * ink its edges at a constant width on screen wherever it flies, in its own draw.
+ */
+export function seatPiece({ stations: count, rows }: Level, id: string) {
+  const plank = PLANKS.find((candidate) => candidate.id === id);
+  const card = new Card();
+  const edge: number[] = [];
+  if (plank) {
+    plankMesh(card, plank, 0, stationsAt(count), rows, [1]);
+    // The vertices go station by station, rows + 1 a station, top to bottom (plankMesh).
+    const { band, xs } = plankStations(plank, stationsAt(count));
+    for (const x of xs) {
+      const [top, bottom] = band(x) ?? [0, 0];
+      for (let j = 0; j <= rows; j++) {
+        const y = top + ((bottom - top) * j) / rows;
+        edge.push(x - plank.x0, plank.x1 - x, y - top, bottom - y);
+      }
+    }
+  }
+  return {
+    position: new Float32Array(card.position),
+    normal: new Float32Array(card.normal),
+    edge: new Float32Array(edge),
+    index: new Uint16Array(card.index),
+  };
+}
+
 /** The ghost's seats: the planks the crew took out. */
 export type Ghost = { seats: ReadonlySet<string> };
 

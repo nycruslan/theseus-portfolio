@@ -124,9 +124,25 @@ function tipOf(plank: Plank, s: number, level: Level): PencilMarks["tip"] {
 }
 
 /**
- * The pencil's marks on `layout`'s drawing, at `level`: its hatch tiled from the drawing's origin
- * (it scales with the drawing, as the 2D's fill does), its edge, and while live its tip, all where
- * the 2D draws them, so frame 1 lies on the drawing.
+ * The pencil's hatch on `layout`'s drawing, in the model's frame: tiled from the drawing's origin,
+ * so it scales with the drawing, as the 2D's fill does. The moment's planks in pencil take it too
+ * (lib/model/stage.ts), so they are hatched as the sprint in progress is.
+ */
+export function hatchOf({ ox, oy, s }: Layout): PencilMarks["hatch"] {
+  const { period, width } = PENCIL.hatch;
+  // The pattern turned 45°: a point's offset across the strokes is (x + y) / √2 in the drawing's
+  // units, with y down; in the model's frame, y is up and the origin the profile's centre.
+  const across = Math.SQRT2 * period;
+  return {
+    scale: s / across,
+    phase: (ox + oy + (s * (LENGTH + HEIGHT)) / 2) / across,
+    half: width / (2 * period),
+  };
+}
+
+/**
+ * The pencil's marks on `layout`'s drawing, at `level`: its hatch (`hatchOf`), its edge, and while
+ * live its tip, all where the 2D draws them, so frame 1 lies on the drawing.
  */
 export function pencilMarks(
   pencil: Pencil,
@@ -134,19 +150,11 @@ export function pencilMarks(
   level: Level,
 ): PencilMarks {
   const plank = PLANKS[pencil.slot] ?? PLANKS[0];
-  const { ox, oy, s } = layout;
-  const { period, width } = PENCIL.hatch;
-  // The pattern turned 45°: a point's offset across the strokes is (x + y) / √2 in the drawing's
-  // units, with y down; in the model's frame, y is up and the origin the profile's centre.
-  const across = Math.SQRT2 * period;
+  const { s } = layout;
   const [x0, x1] = [plank?.x0 ?? 0, plank?.x1 ?? 0];
   return {
     slot: pencil.slot,
-    hatch: {
-      scale: s / across,
-      phase: (ox + oy + (s * (LENGTH + HEIGHT)) / 2) / across,
-      half: width / (2 * period),
-    },
+    hatch: hatchOf(layout),
     edge: {
       x0: local(x0, 0)[0],
       x1: local(x1, 0)[0],

@@ -447,6 +447,23 @@ nav > [data-motion] {
   pointer-events: none;
 }
 
+/* `/`'s press with no model (.crew/sprint/103/contract.md, "The press"): each merged plank is an
+   svg link to its sprint's page in the Log, the pointer's only while the 3D has no state (Off, no
+   WebGL, the moments before the chunk lands, forced colours). With a state the chunk picks the
+   plank it draws, which no longer lies on the drawing's. Never a Tab stop, and hidden from
+   assistive tech with the drawing: the keyboard's way to each sprint is the Log. */
+.sheet > [data-plan]:not(:has(+ [data-model][data-state])) [href] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .sheet > [data-plan] [href] {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+}
+
 .plan-view {
   position: relative;
 }
@@ -1113,6 +1130,36 @@ main:has(> [data-model]) {
 
 [data-model]:not([data-state]) > .model-leaders {
   visibility: hidden;
+}
+
+/* The moment's leaving number (lib/model/mount.ts, .crew/sprint/103/): the plank the newest merge
+   replaced, lettered as the drawing letters a plank and riding its middle on the chunk's offset,
+   then in pencil on a film chip once its plank has turned to pencil, as the sprint in progress's
+   number is. Its own span in the layer, since the drawing has no number for a plank no longer
+   aboard; shown only while the moment draws it. */
+[data-model] > .model-number {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 2px;
+  color: var(--foreground);
+  font-size: var(--step-sm);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -50% calc(-50% + 1px);
+}
+
+[data-model] > .model-number[data-pencil] {
+  color: var(--muted);
+  background: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-model] > .model-number[data-wash="0"]:not([data-pencil]) {
+    color: var(--background);
+  }
 }
 
 /* The plank numbers paint above the canvas, so frame 1 changes none of them (build note 6). */

@@ -15,7 +15,7 @@ import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
 import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
-import { seatOf, seatPlanks } from "@/lib/lines-plan";
+import { seatHolders, seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
@@ -59,6 +59,12 @@ export function Sheet({
   const replaced = Math.min(entries.length, PLANKS.length);
   const pencil = layer.state === "pencil" ? layer.pencil : null;
   const newest = merged.at(-1);
+  const seat = newest === undefined ? undefined : seatOf(merged, newest);
+  // The newest merge's seat's holder before it, or its original: the 3D's moment plays that merge
+  // (.crew/sprint/103/contract.md, "The rule").
+  const holders =
+    seat === undefined ? undefined : seatHolders(merged).get(seat);
+  const out = holders === undefined ? undefined : (holders.at(-2) ?? null);
 
   return (
     <>
@@ -97,7 +103,8 @@ export function Sheet({
         <LinesPlan
           seats={seats}
           pencil={pencil}
-          newest={newest === undefined ? undefined : seatOf(merged, newest)}
+          newest={seat}
+          replaced={out}
           washes={washOf(entries, feed)}
         />
         <Model seated={[...seats.keys()]} />

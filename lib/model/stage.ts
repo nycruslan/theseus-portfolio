@@ -3,8 +3,10 @@
 // and the transom, one merged mesh), the seams and the outline (two fat-line batches), and the
 // shadow once the model lifts; while the crew is live, two more, the pencil plank's copper tip
 // (.crew/sprint/34/notes-iris.md, 4.3). On /crew, one more while a tick is shown: the tally's ticks
-// in the marks batch (.crew/sprint/36/), so 7 while live. Nothing loops here: `draw` draws one
-// frame. The Log's two ships are lib/model/ships.ts's (.crew/sprint/55/contract.md).
+// in the marks batch (.crew/sprint/36/), so 7 while live. On `/`, one more while the moment plays,
+// its two planks in one mesh with their own edges (.crew/sprint/103/): 5, or 7 while live. Nothing
+// loops here: `draw` draws one frame. The Log's two ships are lib/model/ships.ts's
+// (.crew/sprint/55/contract.md).
 
 import {
   BufferAttribute,
@@ -13,9 +15,11 @@ import {
   CustomBlending,
   DataTexture,
   DirectionalLight,
+  DoubleSide,
   Group,
   HemisphereLight,
   LinearFilter,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -23,6 +27,7 @@ import {
   OneMinusSrcAlphaFactor,
   OrthographicCamera,
   PlaneGeometry,
+  Raycaster,
   RGBAFormat,
   Scene,
   SrcAlphaFactor,
@@ -37,7 +42,10 @@ import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
   DARK_LIGHT,
+  INSIDE_DARK,
+  INSIDE_LIGHT,
   MARK_PX,
+  MOMENT_TURN,
   OUTLINE_PX,
   SEAM_PX,
   SHADOW_DARK,
@@ -47,8 +55,16 @@ import {
   WASH_DARK_GAIN,
   WASH_LIT,
 } from "./calls";
-import { DECK, type Hull } from "./hull";
+import {
+  buildHull,
+  DECK,
+  type Hull,
+  PICK,
+  type seatPiece,
+  type Vec3,
+} from "./hull";
 import type { Loft } from "./loft";
+import { type Beat, type Move, movesAt, type Units } from "./moment";
 import type { PencilMarks } from "./pencil";
 import { LIGHT, type Shadow } from "./shadow";
 
@@ -134,18 +150,20 @@ function cardMaterial(uniforms = cardUniforms()) {
         "#include <color_fragment>",
         `#include <color_fragment>
         diffuseColor.rgb = vState.rgb;
-        // Alpha below 0.75 flags the pencil hatch: the 2D's 45° strokes, tiled from the drawing's
-        // origin, rising to the bow; each stroke's cover is filtered over a pixel.
+        // Alpha at or below 0.25 flags the moment's open seat: the hull's inside, in shade, unlit
+        // (.crew/sprint/103/). Below 0.75 the pencil hatch: the 2D's 45° strokes, tiled from the
+        // drawing's origin, rising to the bow; each stroke's cover is filtered over a pixel.
+        float openSeat = step(vState.a, 0.25);
         float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
         float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
         float off = abs(fract(d + 0.5) - 0.5);
         float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uPencil, step(vState.a, 0.75) * stroke);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uPencil, step(vState.a, 0.75) * (1.0 - openSeat) * stroke);
         vec3 flatColor = diffuseColor.rgb;`,
       )
       .replace(
         "#include <opaque_fragment>",
-        "outgoingLight = mix(flatColor, outgoingLight, uLit);\n#include <opaque_fragment>",
+        "outgoingLight = mix(flatColor, outgoingLight, uLit * (1.0 - openSeat));\n#include <opaque_fragment>",
       );
   };
   return { material, uniforms };
@@ -219,6 +237,164 @@ function pencilSeams(material: LineMaterial) {
       );
   };
   return uniforms;
+}
+
+/** A seat's near-side plank, alone, at the level drawn (lib/model/hull.ts, `seatPiece`). */
+export type Piece = ReturnType<typeof seatPiece>;
+
+/**
+ * The moment's two planks in one draw (.crew/sprint/103/contract.md): the seat's near-side plank
+ * twice, the leaving one (which 0) and the new one (which 1), each moved by its own shift in the
+ * model's frame, coloured as card, pencil or between, and inked at its own edges by the distances
+ * each vertex carries, so their edges cost no line batch.
+ */
+function momentGeometry(piece: Piece) {
+  const n = piece.position.length / 3;
+  const twice = (values: Float32Array) => {
+    const out = new Float32Array(values.length * 2);
+    out.set(values);
+    out.set(values, values.length);
+    return out;
+  };
+  const which = new Float32Array(2 * n).fill(1, n);
+  const index = new Uint16Array(piece.index.length * 2);
+  index.set(piece.index);
+  index.set(
+    piece.index.map((i) => i + n),
+    piece.index.length,
+  );
+  const geometry = new BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new BufferAttribute(twice(piece.position), 3),
+  );
+  geometry.setAttribute("normal", new BufferAttribute(twice(piece.normal), 3));
+  geometry.setAttribute("edge", new BufferAttribute(twice(piece.edge), 4));
+  geometry.setAttribute("which", new BufferAttribute(which, 1));
+  geometry.setIndex(new BufferAttribute(index, 1));
+  return geometry;
+}
+
+/**
+ * The moment's planks' material: the card's, lit as the card is, blended at each plank's alpha
+ * over the hull. A plank's look runs from its card colour to the pencil's (the film with the
+ * hatch), and its edges from ink to graphite with it; flush on its seat it lies at the card's own
+ * depth and offset, so it draws over the card there and under the seams.
+ */
+function momentMaterial() {
+  const uniforms = {
+    uLit: { value: 0 },
+    uGround: { value: new Color() },
+    uPencil: { value: new Color() },
+    uInk: { value: new Color() },
+    uGraphite: { value: new Color() },
+    uHatch: { value: new Vector3() },
+    /** The edges' width in buffer px. */
+    uEdge: { value: 1 },
+    uMove: { value: [new Matrix4(), new Matrix4()] },
+    uColour: { value: [new Color(), new Color()] },
+    /** Each plank's pencil share, edge share and alpha. */
+    uLook: { value: [new Vector4(), new Vector4()] },
+  };
+  const material = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    // Each plank moves rigidly (a turn about its middle and a shift), so its normal turns with it.
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "attribute float which;\nattribute vec4 edge;\nuniform mat4 uMove[2];\nvarying float vWhich;\nvarying vec4 vEdge;\nvarying vec2 vHull;\nvoid main() {",
+      )
+      .replace(
+        "#include <beginnormal_vertex>",
+        "#include <beginnormal_vertex>\nmat4 move = which < 0.5 ? uMove[0] : uMove[1];\nobjectNormal = mat3(move) * objectNormal;",
+      )
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvWhich = which;\nvEdge = edge;\nvHull = position.xy;\ntransformed = (move * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform float uLit;\nuniform vec3 uGround;\nuniform vec3 uPencil;\nuniform vec3 uInk;\nuniform vec3 uGraphite;\nuniform vec3 uHatch;\nuniform float uEdge;\nuniform vec3 uColour[2];\nuniform vec4 uLook[2];\nvarying float vWhich;\nvarying vec4 vEdge;\nvarying vec2 vHull;\nvoid main() {",
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        bool second = vWhich > 0.5;
+        vec4 look = second ? uLook[1] : uLook[0];
+        // The pencil's look: the film with the hatch, as the card draws the sprint in progress.
+        float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
+        float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
+        float off = abs(fract(d + 0.5) - 0.5);
+        float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
+        diffuseColor.rgb = mix(second ? uColour[1] : uColour[0], mix(uGround, uPencil, stroke), look.x);
+        diffuseColor.a = look.z;
+        vec3 flatColor = diffuseColor.rgb;`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `outgoingLight = mix(flatColor, outgoingLight, uLit);
+        // Its own edges, uEdge buffer px inside it: each distance in hull units over its screen
+        // gradient is a distance in px, wherever the plank flies.
+        vec4 px = vEdge / max(vec4(
+          length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
+          length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
+          length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
+          length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
+        float inner = min(min(px.x, px.y), min(px.z, px.w));
+        float cover = clamp(uEdge - inner + 0.5, 0.0, 1.0) * look.y;
+        outgoingLight = mix(outgoingLight, mix(uInk, uGraphite, look.x), cover);
+        // Off its seat a plank stands in front of the hull, which its flare would otherwise cut
+        // into: it takes the near depth. Flush on its seat it tests as the card does, so the
+        // seams stay over it.
+        gl_FragDepth = look.w > 0.5 ? 0.0 : gl_FragCoord.z;
+        #include <opaque_fragment>`,
+      );
+  };
+  return { material, uniforms };
+}
+
+/**
+ * The moment's frame on the stage (lib/model/moment.ts): before it, the seat's share of the way
+ * from the drawing's plank to the one it replaced; in it, the beat, with the leaving plank's lift
+ * and drift and the yard's L in the model's units.
+ */
+export type MomentFrame = { rewind: number } | ({ beat: Beat } & Units);
+
+/**
+ * The moment's seat on the drawing shown: its slot, its near side alone at the level drawn, its
+ * outward normal, the replaced plank's wash (null for the seat's original), and the drawing's
+ * pencil hatch.
+ */
+export type MomentSeat = {
+  slot: number;
+  piece: Piece;
+  centre: Vec3;
+  normal: Vec3;
+  was: number | null;
+  hatch: PencilMarks["hatch"];
+};
+
+const turnAxis = new Vector3();
+const about = new Matrix4();
+
+/** A plank's move as a matrix: turned about its middle `centre`, then shifted (`movesAt`). */
+function rigid(out: Matrix4, { shift, axis, angle }: Move, centre: Vec3) {
+  const [cx, cy, cz] = centre;
+  out.makeTranslation(-cx, -cy, -cz);
+  about.makeRotationAxis(turnAxis.set(...axis), angle);
+  out.premultiply(about);
+  about.makeTranslation(cx + shift[0], cy + shift[1], cz + shift[2]);
+  return out.premultiply(about);
 }
 
 export type Stage = ReturnType<typeof createStage>;
@@ -307,10 +483,32 @@ export function createStage(
     seated: ReadonlySet<string>;
     washes: Washes;
   } | null = null;
+  // The moment (.crew/sprint/103/): its seat, and the frame being drawn, if any. Its two planks are
+  // one draw, shown only while it plays.
+  let seat: MomentSeat | null = null;
+  let playing: MomentFrame | null = null;
+  /** `/`'s press picks against a coarse hull, built at the first pick (`pick`). */
+  let proxy: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
+  const ray = new Raycaster();
+  const moving = momentMaterial();
+  const flight = new Mesh(new BufferGeometry(), moving.material);
+  flight.frustumCulled = false;
+  flight.visible = false;
+  model.add(flight);
+  /** The hull's inside, in shade, which the open seat shows: the yard's (ships.ts, `paint`). */
+  const inside = new Color();
+  /** The plank the newest merge replaced, as its seat held it: its week's wash, or the original's. */
+  const was = new Color();
+  const old = new Color();
+  /** A seated plank's colour: its week's wash on `/`, else the card. */
+  const seatedColour = (palette: Palette, wash: number | undefined) =>
+    (wash === undefined ? "" : palette.washes[wash]) || palette.card;
   /**
    * Each plank's state: card where the record seats it (on `/`, its week's wash), a greyer card
    * where it is original, and the pencil's hatch on the film where the sprint in progress is drawn,
-   * as the 2D fills it.
+   * as the 2D fills it. The moment's seat holds the plank it replaced as the loft leaves the paper,
+   * is open (the inside, unlit) while its planks are off it, and is its own again once the new one
+   * is home.
    */
   const fillStates = () => {
     if (!painted) return;
@@ -323,11 +521,54 @@ export function createStage(
         pencil
           ? palette.ground
           : i === DECK || seated.has(id)
-            ? (wash === undefined ? "" : palette.washes[wash]) || palette.card
+            ? seatedColour(palette, wash)
             : palette.old,
       );
+      if (seat && i === seat.slot && playing) {
+        if ("rewind" in playing) tint.lerp(was, playing.rewind);
+        else if (playing.beat.open) {
+          state.set(inside.r, inside.g, inside.b, 0);
+          return;
+        }
+      }
       state.set(tint.r, tint.g, tint.b, pencil ? HATCHED : 1);
     });
+  };
+  /** The moment's colours from the tokens: the replaced plank's, the new one's, the inside's. */
+  const seatColours = () => {
+    if (!painted || !seat) return;
+    const { palette, washes } = painted;
+    was.set(seat.was === null ? palette.old : seatedColour(palette, seat.was));
+    const [colourOut, colourIn] = moving.uniforms.uColour.value;
+    colourOut?.copy(was);
+    colourIn?.set(
+      seatedColour(palette, washes.get(PLANKS[seat.slot]?.id ?? "")),
+    );
+    if (palette.dark) {
+      inside.set(palette.ground).lerp(old.set(palette.old), INSIDE_DARK);
+    } else inside.set(INSIDE_LIGHT);
+    moving.uniforms.uGround.value.set(palette.ground);
+    moving.uniforms.uPencil.value.set(palette.pencil);
+    moving.uniforms.uInk.value.set(palette.ink);
+    moving.uniforms.uGraphite.value.set(palette.muted);
+  };
+  /** The moment's two planks at the frame's beat: their shifts, looks and alphas. */
+  const fly = () => {
+    const frame = playing && "beat" in playing ? playing : null;
+    const { out, into } = frame?.beat ?? { out: null, into: null };
+    flight.visible = Boolean(seat && (out || into));
+    if (!seat || !frame) return;
+    const moves = movesAt(frame.beat, seat.normal, frame, MOMENT_TURN);
+    const [moveOut, moveIn] = moving.uniforms.uMove.value;
+    const [lookOut, lookIn] = moving.uniforms.uLook.value;
+    if (moveOut) rigid(moveOut, moves.out, seat.centre);
+    if (moveIn) rigid(moveIn, moves.into, seat.centre);
+    if (out)
+      lookOut?.set(out.pencil, out.edge, out.alpha, out.lift > 0 ? 1 : 0);
+    else lookOut?.set(1, 0, 0, 0);
+    if (into) {
+      lookIn?.set(1 - into.wash, into.edge, into.alpha, into.proud > 0 ? 1 : 0);
+    } else lookIn?.set(1, 0, 0, 0);
   };
 
   const sky = new HemisphereLight(0xffffff, GROUND_LIGHT, SKY);
@@ -422,6 +663,7 @@ export function createStage(
       tip.run.material.linewidth = PENCIL.tip.width * ratio;
       tip.dot.material.linewidth = PENCIL.tip.dot * ratio;
       seams.material.linewidth = SEAM_PX * ratio;
+      moving.uniforms.uEdge.value = SEAM_PX * ratio;
       outline.material.linewidth = OUTLINE_PX * ratio;
       marks.material.linewidth = (tally ? MARKS.width : MARK_PX) * ratio;
     },
@@ -482,6 +724,7 @@ export function createStage(
       washes: Washes = NO_WASH,
     ) {
       painted = { palette, seated, washes };
+      seatColours();
       fillStates();
       card.uniforms.uPencil.value.set(palette.pencil);
       // The edge in graphite and the tip in copper, as the 2D's: tokens, never lit.
@@ -534,11 +777,72 @@ export function createStage(
       }
     },
 
+    /**
+     * The moment's seat on the drawing shown (.crew/sprint/103/): its planks' buffers at the level
+     * drawn, its normal, the plank it replaced and the drawing's hatch; null, none.
+     */
+    seat(next: MomentSeat | null) {
+      seat = next;
+      const old = flight.geometry;
+      flight.geometry = next
+        ? momentGeometry(next.piece)
+        : new BufferGeometry();
+      old.dispose();
+      const { hatch } = next ?? {};
+      moving.uniforms.uHatch.value.set(
+        hatch?.scale ?? 0,
+        hatch?.phase ?? 0,
+        hatch?.half ?? 0,
+      );
+      seatColours();
+      fillStates();
+    },
+
+    /** The moment's frame the next draw shows; null, the hull as it stands. */
+    moment(frame: MomentFrame | null) {
+      playing = frame;
+      fillStates();
+      fly();
+    },
+
+    /**
+     * The plank under a point of the canvas, in CSS px from its top left, as the last frame drew
+     * it: its slot, or null off the planks (the deck, the transom, the sheet). A coarse hull no
+     * frame draws, with the drawn one's plank edges (.crew/sprint/33/spike-pixel.md, section 3).
+     */
+    pick(x: number, y: number) {
+      proxy ??= (() => {
+        const made = new Mesh(
+          cardGeometry(buildHull(PICK)),
+          new MeshBasicMaterial({ side: DoubleSide }),
+        );
+        made.visible = false;
+        model.add(made);
+        model.updateMatrixWorld(true);
+        return made;
+      })();
+      const at = (z: number) =>
+        new Vector3(2 * (x / width) - 1, 1 - 2 * (y / height), z).applyMatrix4(
+          camera.projectionMatrixInverse,
+        );
+      const start = at(-1);
+      ray.ray.origin.copy(start);
+      ray.ray.direction.copy(at(1).sub(start).normalize());
+      const [hit] = ray.intersectObject(proxy, false);
+      if (!hit?.face) return null;
+      const slot = Math.round(
+        proxy.geometry.getAttribute("slot").getX(hit.face.a),
+      );
+      return slot < PLANKS.length ? slot : null;
+    },
+
     /** Compiles every program, the shadow's too, before frame 1 (S6; build note 5). */
     async compile(loft: Loft) {
       project(loft, 1);
       shadow.visible = true;
+      flight.visible = Boolean(seat);
       await renderer.compileAsync(scene, camera);
+      flight.visible = false;
     },
 
     /** Draws one frame at eased progress e. */
@@ -548,6 +852,7 @@ export function createStage(
       model.rotation.set(rad(pose.pitch), rad(pose.yaw), 0, "YXZ");
       model.scale.setScalar(pose.s);
       card.uniforms.uLit.value = Math.min(1, e * 1.25) * lit;
+      moving.uniforms.uLit.value = card.uniforms.uLit.value;
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4);
       shadow.visible = e > 0;
       renderer.render(scene, camera);
@@ -588,6 +893,10 @@ export function createStage(
     dispose() {
       mesh.geometry.dispose();
       card.material.dispose();
+      flight.geometry.dispose();
+      moving.material.dispose();
+      proxy?.geometry.dispose();
+      proxy?.material.dispose();
       for (const part of [seams, outline, marks, tip.run, tip.dot]) {
         part.line.geometry.dispose();
         part.material.dispose();

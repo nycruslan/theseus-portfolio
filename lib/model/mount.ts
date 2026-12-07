@@ -17,6 +17,7 @@ import {
   WIDE,
 } from "@/lib/hull-layouts";
 import {
+  byScale,
   DURATION,
   ease,
   FADE_FROM,
@@ -28,6 +29,10 @@ import {
   KEEL_FOOT,
   KNOCK_DRIVE,
   KNOCK_PACE,
+  MOMENT_DRIFT,
+  MOMENT_IN,
+  MOMENT_LIFT,
+  MOMENT_TURN,
   OUTLINE_PX,
   PACE_FILL,
   SHADOW_UNDER,
@@ -66,16 +71,32 @@ import {
   PICK,
   plankBody,
   type Ship,
+  seatFrame,
+  seatPiece,
   type Vec3,
   YARD_DESKTOP,
   YARD_PHONE,
 } from "./hull";
 import { EDGE, type Frame, type Loft, makeLoft } from "./loft";
-import { type Pencil, pencilMarks, readPencil } from "./pencil";
+import {
+  beatAt,
+  MOMENT_U,
+  movesAt,
+  rewound,
+  type Units,
+  viewOf,
+} from "./moment";
+import { hatchOf, type Pencil, pencilMarks, readPencil } from "./pencil";
 import { knockWindow } from "./press";
 import { bakeShadow } from "./shadow";
 import { createShips, type Plan, type Ships, type Step } from "./ships";
-import { createStage, type Palette, type Stage, type Washes } from "./stage";
+import {
+  createStage,
+  type MomentFrame,
+  type Palette,
+  type Stage,
+  type Washes,
+} from "./stage";
 import { type MakePress, startYard } from "./yard";
 
 type State = "landed" | "lofting" | "settled" | "still";
@@ -102,11 +123,12 @@ type Fit = Frame & {
 };
 
 type Riders = ReturnType<typeof riders>;
+type Label = GhostPage["labels"][number];
 
 /**
  * One of the sheet's two drawings, and what the model is on it: its layout, level and ratio cap;
- * on `/`, the sprint in progress it draws in pencil and that plank's number, riding it
- * (.crew/sprint/34/; the narrow drawing has no numbers).
+ * on `/`, the sprint in progress it draws in pencil, and its numbers riding their planks
+ * (.crew/sprint/34/; .crew/sprint/101/), each label with its span.
  */
 type Sheet = {
   drawing: Element;
@@ -115,6 +137,7 @@ type Sheet = {
   cap: number;
   pencil: Pencil | null;
   ride: Riders | null;
+  labels: readonly Label[];
 };
 
 /**
@@ -126,6 +149,10 @@ const PLAYED_GHOST = "theseus:ghost";
 const PLAYED_CREW = "theseus:crew";
 /** A style write of ours on a riding number: its offsets, which the observer leaves alone. */
 const OFFSETS = /--ghost-[xy]:[^;]*;?\s*/g;
+/** How far a press may travel, in CSS px, and still open its plank: further is a drag or a scroll. */
+const PRESS_SLOP = 10;
+/** What keeps its own press wherever it lies, over the hull or not. */
+const CONTROLS = "a[href], button, input, select, textarea, label, summary";
 /** The inputs that end the loft at its settled frame; each still does its own work. */
 const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
@@ -161,6 +188,15 @@ const yardAt = (level: Level) => {
   yards.set(level, found);
   return found;
 };
+/** The moment's seat alone at each level, built once a visit (lib/model/hull.ts, `seatPiece`). */
+const pieces = new Map<string, ReturnType<typeof seatPiece>>();
+const pieceAt = (level: Level, seat: string) => {
+  const key = `${level.stations}:${level.rows}:${seat}`;
+  const piece = pieces.get(key) ?? seatPiece(level, seat);
+  pieces.set(key, piece);
+  return piece;
+};
+
 /** The ghost's pick hull has every seat; a pick takes the first plank the step shows. */
 const EVERY: Ghost = { seats: new Set(PLANKS.map((plank) => plank.id)) };
 
@@ -367,9 +403,10 @@ function start(
               true,
             )
           : null,
+        labels: [],
       };
     }
-    if (ghost) return { pencil: null, ride: null };
+    if (ghost) return { pencil: null, ride: null, labels: [] };
     // On `/` every plank's number rides its plank, as the Log's do (.crew/sprint/100/
     // first-contract.md, E1): each settles on its own plank clear of the lines and the others,
     // around the pencil's number, which keeps its own place (pinned) on its chip.
@@ -381,6 +418,7 @@ function start(
     return {
       pencil,
       ride: labels.length ? riders({ labels }, layout, false, true) : null,
+      labels,
     };
   };
   // The level and the cap follow the drawing, not the device (.crew/sprint/26/contract.md, "The
@@ -468,6 +506,74 @@ function start(
     }
     leaderLayer.style.display = lines || dots ? "" : "none";
   };
+  /**
+   * The moment (.crew/sprint/103/contract.md): on `/`, once a loft, the plank the newest merge
+   * replaced lifts out of its seat in pencil and drifts astern, and the newest comes in, is seated,
+   * washed and inked. The drawing names both: its newest merged plank carries the sprint it
+   * replaced, or "original", and that sprint's wash (data-out, data-out-wash; interface.md).
+   */
+  const outPath =
+    crew || ghost
+      ? null
+      : wide.querySelector("path[data-plank][data-sprint][data-out]");
+  const moment = (() => {
+    const seat = outPath?.getAttribute("data-plank") ?? "";
+    const slot = PLANKS.findIndex((plank) => plank.id === seat);
+    if (!outPath || slot < 0) return null;
+    const out = outPath.getAttribute("data-out") ?? "original";
+    const wash = outPath.getAttribute("data-out-wash");
+    const { centre, normal } = seatFrame(seat);
+    return {
+      seat,
+      slot,
+      into: outPath.getAttribute("data-sprint") ?? "",
+      out,
+      was: out === "original" || wash === null ? null : Number(wash),
+      centre,
+      normal,
+    };
+  })();
+  /** Where the moment is: waiting for the loft's MOMENT_FROM, playing, or done. */
+  type MomentState = "waiting" | "playing" | "done";
+  let momentState: MomentState =
+    moment && open !== "settled" && !back ? "waiting" : "done";
+  const setMoment = (next: MomentState) => {
+    momentState = next;
+    if (!crew && !ghost) host.dataset.moment = next;
+  };
+  if (!crew && !ghost) {
+    // Absent where nothing is merged; the hooks are the records', never the clock's.
+    if (moment) {
+      host.dataset.momentOut = moment.out;
+      host.dataset.momentIn = moment.into;
+    }
+    setMoment(momentState);
+  }
+  /** The frame the next draw shows of it, and its lengths on the drawing shown. */
+  let momentFrame: MomentFrame | null = null;
+  let units: Units = {
+    lift: 0,
+    drift: 0,
+    into: 0,
+    view: [0, 0, 1],
+    up: [0, 1, 0],
+  };
+  /** The drawing the stage's seat was laid for, and at which level. */
+  let seatedOn: { sheet: Sheet; level: Level } | null = null;
+  /**
+   * The replaced plank's number, which rides it out, as the drawing letters a plank: the chunk's
+   * own span in the layer, since the drawing has no number for a plank no longer aboard. An
+   * original has none.
+   */
+  const outNumber =
+    moment && moment.out !== "original" ? document.createElement("span") : null;
+  if (moment && outNumber) {
+    outNumber.className = "model-number";
+    outNumber.textContent = moment.out;
+    if (moment.was !== null) outNumber.dataset.wash = String(moment.was);
+    outNumber.hidden = true;
+    host.append(outNumber);
+  }
   let numbers = ghost ? riders(ghost) : null;
   /** The Theseus's numbers, riding its planks as the ghost's ride theirs. */
   let theseusNumbers = theseus ? riders(theseus) : null;
@@ -643,6 +749,28 @@ function start(
     }
     stage.fit(next.buffer, [next.width, next.height]);
     loft = makeLoft(next, hull.points, sheet.layout, move);
+    if (moment) {
+      // The moment's lengths in the model's units at the settled scale, by the hull's own scale
+      // (calls.ts, `byScale`), and the view's direction at the settled pose.
+      const { s, yaw, pitch } = loft.at(1).pose;
+      units = {
+        lift: byScale(MOMENT_LIFT, s),
+        drift: byScale(MOMENT_DRIFT, s),
+        into: byScale(MOMENT_IN, s),
+        ...viewOf(yaw, pitch),
+      };
+      if (seatedOn?.sheet !== sheet) {
+        seatedOn = { sheet, level: sheet.level };
+        stage.seat({
+          slot: moment.slot,
+          piece: pieceAt(sheet.level, moment.seat),
+          centre: moment.centre,
+          normal: moment.normal,
+          was: moment.was,
+          hatch: hatchOf(sheet.layout),
+        });
+      }
+    }
     if (reshade) stage.shade(shadowFor(hull, loft));
     if (!crew) stage.end(sheet === sheets.narrow ? shadowEnd(next) : null);
     stage.pencil(
@@ -1004,6 +1132,7 @@ function start(
     keelAt(e);
     fadeHull(e);
     const rider = fit ? on?.ride : null;
+    if (moment) stage.moment(momentFrame);
     stage.draw(e, loft);
     // At rest the key takes the weeks' colours from the frame just drawn, in this task.
     if (e === 1 && !moving()) swatch();
@@ -1021,9 +1150,76 @@ function start(
         crew ? Number.POSITIVE_INFINITY : foot,
       );
     }
+    numberMoment(e);
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
     // where the 2D draws its own).
     if (leaderLayer) writeLeaders(leadersAt(rider, e));
+  };
+
+  /**
+   * The new plank's number while the moment hides it: from the drawing's ink to none as the seat
+   * rewinds to the plank it replaced, then inked as the moment ends. 1 is the number as it stands.
+   */
+  const intoInk = () => {
+    const frame = momentFrame;
+    if (!frame) return 1;
+    return "rewind" in frame ? 1 - frame.rewind : frame.beat.numbers.into;
+  };
+
+  /**
+   * The moment's numbers at e: the new plank's span on the drawing shown, faded by `intoInk`, and
+   * the replaced plank's, riding its plank's middle as the stage moves it, in pencil on a film chip
+   * once the plank has turned (app/globals.css, `.model-number`). Each offset is whole device
+   * pixels, as the riding numbers' are.
+   */
+  const numberMoment = (e: number) => {
+    if (!moment || !loft || !fit || !on) return;
+    const frame = momentFrame;
+    const ink = intoInk();
+    for (const label of on.labels) {
+      if (label.seat !== moment.seat) continue;
+      if (ink < 1) label.span.style.opacity = ink.toFixed(3);
+      else label.span.style.removeProperty("opacity");
+    }
+    if (!outNumber) return;
+    const alpha = !frame
+      ? 0
+      : "rewind" in frame
+        ? frame.rewind
+        : frame.beat.numbers.out;
+    outNumber.hidden = alpha <= 0;
+    if (alpha <= 0) return;
+    // The plank turns about its middle, so its number rides the middle's shift alone.
+    const shift =
+      frame && "beat" in frame
+        ? movesAt(frame.beat, moment.normal, units, MOMENT_TURN).out.shift
+        : ([0, 0, 0] as const);
+    const point = moment.centre.map((v, k) => v + (shift[k] ?? 0)) as Vec3;
+    const [x = 0, y = 0] = loft.screen([point], e)[0] ?? [];
+    const step = 1 / devicePixelRatio;
+    const snap = (n: number) => Math.round(n / step) * step;
+    outNumber.style.opacity = alpha.toFixed(3);
+    outNumber.style.transform = `translate(${snap(fit.left + x)}px, ${snap(fit.top + y)}px)`;
+    const pencil = frame && "beat" in frame ? (frame.beat.out?.pencil ?? 1) : 0;
+    outNumber.toggleAttribute("data-pencil", pencil >= 0.5);
+  };
+
+  /** The moment's numbers back as the drawing has them: the new one inked, the old one gone. */
+  function unmoment() {
+    momentFrame = null;
+    if (outNumber) outNumber.hidden = true;
+    for (const each of [sheets.wide, sheets.narrow]) {
+      for (const label of each.labels) {
+        if (label.seat === moment?.seat)
+          label.span.style.removeProperty("opacity");
+      }
+    }
+  }
+
+  /** The moment ends where the loft does, on its settled frame, or never starts (Calm). */
+  const endMoment = () => {
+    unmoment();
+    if (moment && momentState !== "done") setMoment("done");
   };
 
   /**
@@ -1036,7 +1232,11 @@ function start(
     const dpr = devicePixelRatio;
     const crisp = (x: number) =>
       e < 1 ? x : (Math.floor(x * dpr) + 0.5) / dpr;
-    const leaders = rider.leaders(e, true);
+    // The new plank's leader goes with its number while the moment hides it.
+    const hidden = intoInk() < 0.5 ? moment?.seat : undefined;
+    const leaders = rider
+      .leaders(e, true)
+      .filter((leader) => leader.seat !== hidden);
     const lines = leaders
       .map(({ points }) =>
         at
@@ -1086,8 +1286,31 @@ function start(
     cancelAnimationFrame(raf);
     raf = 0;
     if (ratio < cap) step(cap);
+    endMoment();
     set(kind);
     draw(1);
+  };
+
+  /**
+   * The moment's frame for the loft's frame at u, `ms` into it: as the hull leaves the paper its
+   * newest seat rewinds to the plank it replaced; from the eased MOMENT_FROM the moment plays to
+   * the loft's end, on the loft's own clock, so it never starts before it and ends on its settled
+   * frame. Once only: a moment done stays done.
+   */
+  const momentAt = (u: number, ms: number) => {
+    if (!moment || momentState === "done") {
+      momentFrame = null;
+      return;
+    }
+    if (u < MOMENT_U) {
+      momentFrame = { rewind: rewound(ms) };
+      return;
+    }
+    if (momentState === "waiting") setMoment("playing");
+    momentFrame = {
+      beat: beatAt((u - MOMENT_U) / (1 - MOMENT_U)),
+      ...units,
+    };
   };
 
   const tick = (now: number) => {
@@ -1109,6 +1332,7 @@ function start(
       return rest("still");
     }
     if (state === "landed") set("lofting");
+    momentAt(u, now - begin);
     draw(ease(u));
     raf = requestAnimationFrame(tick);
   };
@@ -1268,6 +1492,8 @@ function start(
     pending = false;
     state = null;
     delete host.dataset.state;
+    // The drawing is the page again, as it stands: a moment cut short is done.
+    endMoment();
     unswatch();
     unpick();
     // The marks go with the hover now, so the restored frame inks no plank the pointer has left
@@ -1390,8 +1616,11 @@ function start(
   function unpick() {
     press = null;
     hovered = null;
+    sheetPress = null;
+    sheetOver = null;
     delete host.dataset.pick;
     canvas.style.cursor = "";
+    canvas.style.pointerEvents = "";
     numbers?.clear();
     theseusNumbers?.clear();
     sheets.wide.ride?.clear();
@@ -1466,6 +1695,121 @@ function start(
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", cancel);
   }
+
+  // `/`'s press (.crew/sprint/103/contract.md, "The press"): at rest, a primary press and release
+  // within PRESS_SLOP px on a lettered merged plank, as the 3D draws it, opens its sprint's page in
+  // the Log, as the drawing's own links do with no model. The layer stays out of hit testing, so
+  // a finger's drag scrolls the page through it and nothing in it takes a Tab stop: the window
+  // hears the pointer, and the canvas takes it only while a mouse is over such a plank, for the
+  // hand cursor. A drag or a scroll opens nothing.
+  /** The lettered merged planks, seat to sprint, read off the drawing: not the pencil's or the
+   * originals'. */
+  const lettered = new Map<string, number>();
+  if (!crew && !ghost) {
+    for (const path of wide.querySelectorAll(
+      "path[data-plank][data-sprint]:not([data-pencil])",
+    )) {
+      lettered.set(
+        path.getAttribute("data-plank") ?? "",
+        Number(path.getAttribute("data-sprint")),
+      );
+    }
+  }
+  let sheetPress: {
+    id: number;
+    x: number;
+    y: number;
+    button: number;
+    seat: string;
+  } | null = null;
+  let sheetOver: string | null = null;
+  /** The lettered merged plank under a point of the viewport at rest, by its seat. */
+  const sheetPick = (x: number, y: number): string | null => {
+    if (!stage || !loft || !on || !resting() || forced.matches) return null;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width) return null;
+    // A number led out of its plank picks it: its box, and 4 px round its leader.
+    const shown = on.ride?.leaders(1, true) ?? [];
+    for (const leader of shown) {
+      const box = on.labels
+        .find((label) => label.seat === leader.seat)
+        ?.span.getBoundingClientRect();
+      const inBox =
+        box?.width &&
+        x >= box.left &&
+        x <= box.right &&
+        y >= box.top &&
+        y <= box.bottom;
+      const line = loft
+        .screen(leader.points, 1)
+        .map(([px, py]) => [px + r.left, py + r.top] as const);
+      if (inBox || nearLine(line, x, y, 4)) {
+        return lettered.has(leader.seat) ? leader.seat : null;
+      }
+    }
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+    const slot = stage.pick(x - r.left, y - r.top);
+    const seat = slot === null ? undefined : PLANKS[slot]?.id;
+    return seat && lettered.has(seat) ? seat : null;
+  };
+  /** The plank under the mouse: the hook, and the canvas takes the pointer for the hand. */
+  const sheetHover = (seat: string | null) => {
+    if (seat === sheetOver) return;
+    sheetOver = seat;
+    if (seat) host.dataset.pick = seat;
+    else delete host.dataset.pick;
+    canvas.style.pointerEvents = seat ? "auto" : "";
+    canvas.style.cursor = seat ? "pointer" : "";
+  };
+  const sheetMoved = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || sheetPress) return;
+    sheetHover(sheetPick(event.clientX, event.clientY));
+  };
+  const sheetDown = (event: PointerEvent) => {
+    sheetPress = null;
+    if ((event.button !== 0 && event.button !== 1) || !event.isPrimary) return;
+    // A control that happens to lie over the hull keeps its own press.
+    const target = event.target;
+    if (target instanceof Element && target.closest(CONTROLS)) return;
+    const seat = sheetPick(event.clientX, event.clientY);
+    if (!seat) return;
+    sheetPress = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      button: event.button,
+      seat,
+    };
+  };
+  const sheetUp = (event: PointerEvent) => {
+    const done = sheetPress;
+    sheetPress = null;
+    if (!done || done.id !== event.pointerId) return;
+    const travel = Math.hypot(event.clientX - done.x, event.clientY - done.y);
+    if (travel > PRESS_SLOP) return;
+    const href = `/log/${lettered.get(done.seat)}`;
+    // As the drawing's links: the middle button, Cmd, Ctrl and Shift open it in a new tab.
+    if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
+      window.open(href, "_blank", "noopener");
+    } else location.assign(href);
+  };
+  const sheetCancel = () => {
+    sheetPress = null;
+  };
+  const sheetInputs = [
+    ["pointermove", sheetMoved],
+    ["pointerdown", sheetDown],
+    ["pointerup", sheetUp],
+    ["pointercancel", sheetCancel],
+  ] as const;
+  const sheetListen = (active: boolean) => {
+    if (crew || ghost) return;
+    for (const [type, handler] of sheetInputs) {
+      if (active) addEventListener(type, handler, { passive: true });
+      else removeEventListener(type, handler);
+    }
+  };
+  sheetListen(true);
   const sized = new ResizeObserver(refit);
   for (const element of [wide, narrow, host, crew, theseusDrawing]) {
     if (element) sized.observe(element);
@@ -2096,7 +2440,14 @@ function start(
     scheme.removeEventListener("change", recolour);
     forced.removeEventListener("change", unforced);
     document.removeEventListener("visibilitychange", shown);
+    sheetListen(false);
     unpick();
+    unmoment();
+    outNumber?.remove();
+    // Off and a teardown leave no moment: the drawing is the ship as it stands.
+    delete host.dataset.moment;
+    delete host.dataset.momentOut;
+    delete host.dataset.momentIn;
     canvas.removeEventListener("webglcontextlost", lost);
     canvas.removeEventListener("webglcontextrestored", restored);
     // three's compile polls the programs on a timer: disposing under it is left until it settles.
