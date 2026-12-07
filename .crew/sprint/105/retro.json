@@ -11,7 +11,7 @@
     { "role": "product-owner", "model": "opus", "tokens": 289737, "minutes": 12 },
     { "role": "design-director", "model": "opus", "tokens": 776106, "minutes": 75 }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": { "runs": 1, "tokens": 349792, "important": 0, "actedOn": 3, "nits": 3 },
   "wentWrong": [
     {
       "what": "Atlas settled a question on the undated newest plank before the drawings answered it, and had to reverse it",

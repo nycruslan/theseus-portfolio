@@ -9,19 +9,19 @@ fixes and follow-ups ride along with the sprint that touches the same code.
 
 A visitor who lands on `/` watches the crew's recent work happen to the ship, once a visit, after
 the loft settles:
-- The planks laid since the base lift out together in pencil and drift astern.
-- For a beat the hull stands open, its inside showing through the gaps.
+- The planks laid since the base lift out in pencil in a ripple, oldest first, and drift astern.
+- For a beat of about 300 ms the hull stands open, its inside face showing through the gaps.
 - The new planks go back in merge order, each number inking as it seats, in about 2.5 s.
 
-The caption's second sentence says it in words. A first visit reads "Since 30 Nov his crew has
-replaced 19 of these 22 planks." It counts the key's dated weeks, so the sentence and the key's
-rows agree. A returning visitor counts from the newest plank they were shown: "The newest plank you
-saw was 98. His crew has replaced 7 of the 22 since." After 22 merges, "Every plank you saw has been
-replaced." Iris words both on the canvas. Calm, reduced motion, Off and a stalled loft don't skip
+The caption's second sentence says it in words. A first visit reads "Since 30 Nov it has
+replaced 19 of the 22." It sums the key's dated rows, the undated newest merge counted in the
+newest, so the sentence and the key agree. A returning visitor reads "Since your last visit it has
+replaced 6 of the 22", and "all 22" from 22 merges (`direction-iris.md`, calls 1 and 2). Calm, reduced motion, Off and a stalled loft don't skip
 the change: they end on the still hull, with the replaced planks marked and the sentence shown.
 
-On a phone, the ship enters the first window under the lead, full bleed. At 390 × 664 it's 349 × 88
-px at y 274, and at 320 × 568 it's 287 × 72 at y 307. The replay plays where the eye already is, and
+On a phone, the ship enters the first window, full bleed. At 390 × 664 all five notes stay above
+it, the hull paints 328 × 83 at y 420 and the links end at y 622; at 320 × 568 the notes give way
+and it's 263 × 66 at y 303 (`decisions.md` 3 and 5). The replay plays where the eye already is, and
 every contact link stays in the window. The crew line under the ship becomes its caption, at most
 51 characters at 320 × 568.
 
@@ -91,7 +91,7 @@ script to `/` outside the 3D chunk.
   - **`/read`:** the same sentence.
   - 0 B of script.
 - [ ] Fb (M, Pixel): the week, replayed.
-  - Out together, open about 400 ms, then in by merge order, with the refit capped at 1.6 s
+  - Out in a ripple, oldest first, open about 300 ms, then in by merge order, with the refit capped at 1.6 s
     whatever the count. Ec's swap is its case of one.
   - It runs on the settled frame, never the loft's clock, so a stalled loft still plays it or ends
     on the marked still.

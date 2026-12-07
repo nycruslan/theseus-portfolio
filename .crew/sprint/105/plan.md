@@ -12,9 +12,9 @@ https://claude.ai/artifact/BqrwiwAP9vFdbmSVHCYR21, and Fa's contract is written 
 - **The base for a first visit** is the Monday of the key's oldest dated row (`lib/ship-key.ts`,
   `ROWS = 3`), never the "Before …" row and never the clock.
   - The planks that move are those merged since that Monday.
-  - The count is the sum of the dated rows' merged sprints: 18 on production's records today ("Since
-    7 Dec · 2", "30 Nov to 6 Dec · 16"), so the sentence and the key agree.
-  - From 22 merges the sentence reads "every plank".
+  - The count is the sum of the dated rows' merged sprints: 19 with this branch's records, since the undated
+    newest merge counts in the open newest row (`decisions.md` 5), so the sentence and the key agree.
+  - From 22 merges the sentence reads "all 22".
   - `/`'s down state still equals the default server's HTML (B4.20).
 - **The base for a returning visit** (Fd only) is `theseus:seen`, the newest merged sprint this
   browser was shown, written once the replay ends or the still shows. The planks that move are the
@@ -94,8 +94,8 @@ mutant.
 ### Fb (M, Pixel): the week, replayed
 
 **Ships:**
-- The beats: the planks since the base lift out together in pencil and drift astern, the hull
-  stands open about 400 ms with its inside shaded, and they go back in merge order, each inking as
+- The beats: the planks since the base lift out in pencil in a ripple, oldest first, and drift
+  astern, the hull stands open about 300 ms with its inside shaded, and they go back in merge order, each inking as
   it seats.
 - The refit is capped at 1.6 s whatever the count. Ec's swap is its case of one.
 - It runs on the settled frame, not the loft's clock.
