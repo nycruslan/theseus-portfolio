@@ -10,6 +10,7 @@ import type { SprintEntry } from "./sprint-log";
 // `/`: Monday to Sunday in UTC, each merge in the week its time falls in, counted back from the
 // newest merge's week and never from the clock, so a prerender never ages and the rows are the
 // same a day or a week after the newest merge. Probe's oracle (e2e/ship.ts) reads the same rules.
+// Since sprint 102 (Eb) the same weeks set each plank's wash and each row's swatches (`washOf`).
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -26,6 +27,57 @@ const isInstant = (value: string | null | undefined): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 /**
+ * Each dated sprint's merge instant: its record's, or else the feed's `last.mergedAt` when `last`
+ * names it. A sprint with neither is undated.
+ */
+function mergeTimes(
+  entries: readonly SprintEntry[],
+  feed: Feed | null,
+): Map<number, number> {
+  const last = feed?.last;
+  const times = new Map<number, number>();
+  for (const { sprint, merge } of entries) {
+    const at =
+      merge?.mergedAt ??
+      (last?.sprint === sprint && isInstant(last.mergedAt)
+        ? last.mergedAt
+        : null);
+    if (isInstant(at)) times.set(sprint, Date.parse(at));
+  }
+  return times;
+}
+
+/** A plank's wash, 0 the newest week's fill to 3 the oldest's (app/globals.css, `--wash-n`). */
+export type Wash = 0 | 1 | 2 | 3;
+
+const washAt = (weeks: number): Wash =>
+  weeks <= 0 ? 0 : weeks === 1 ? 1 : weeks === 2 ? 2 : 3;
+
+/**
+ * Each sprint's wash (.crew/sprint/102/contract.md, "The rule"; Iris's call 4 in .crew/sprint/100/
+ * direction-iris.md): the whole calendar weeks from its merge's Monday to the newest merge's,
+ * capped at 3, so an empty week still ages the planks behind it (.crew/sprint/102/decisions.md,
+ * 2). Dated as the key dates its rows, so a row's swatch is its planks' wash; never counted from
+ * the clock, so a prerender never ages. An undated sprint is newer than every dated one: 0.
+ */
+export function washOf(
+  entries: readonly SprintEntry[],
+  feed: Feed | null = null,
+): Map<number, Wash> {
+  const times = mergeTimes(entries, feed);
+  const newest = mondayOf(Math.max(...times.values()));
+  return new Map(
+    entries.map(({ sprint }): [number, Wash] => {
+      const t = times.get(sprint);
+      return [
+        sprint,
+        t === undefined ? 0 : washAt(Math.round((newest - mondayOf(t)) / WEEK)),
+      ];
+    }),
+  );
+}
+
+/**
  * One row of the key: a week with planks aboard, a run of empty weeks between two, or every week
  * older than the newest two rows, folded (`ROWS`).
  */
@@ -39,6 +91,8 @@ export type WeekRow = {
   /** Its planks aboard, and its merges, summed over a folded row's weeks. */
   aboard: number;
   merged: number;
+  /** The washes its planks aboard hold, newest first: one, or two on a folded row, or none. */
+  washes: Wash[];
 };
 
 /**
@@ -91,16 +145,7 @@ export function shipKey(
   const held = [...seatPlanks(merged)]
     .filter(([seat]) => seat !== pencil?.seat)
     .map(([, sprint]) => sprint);
-  const last = feed?.last;
-  const times = new Map<number, number>();
-  for (const { sprint, merge } of entries) {
-    const at =
-      merge?.mergedAt ??
-      (last?.sprint === sprint && isInstant(last.mergedAt)
-        ? last.mergedAt
-        : null);
-    if (isInstant(at)) times.set(sprint, Date.parse(at));
-  }
+  const times = mergeTimes(entries, feed);
   const weekOf = (sprint: number) => {
     const t = times.get(sprint);
     return t === undefined ? null : mondayOf(t);
@@ -115,6 +160,15 @@ export function shipKey(
   };
   const aboardBy = count(held);
   const mergedBy = count(merged);
+  // The washes each week's planks aboard hold: one a week, as the week sets the wash.
+  const wash = washOf(entries, feed);
+  const washesBy = new Map<number, Set<Wash>>();
+  for (const sprint of held) {
+    const week = weekOf(sprint);
+    if (week === null) continue;
+    const washes = washesBy.get(week) ?? new Set<Wash>();
+    washesBy.set(week, washes.add(wash.get(sprint) ?? 0));
+  }
   const year = new Date(Math.max(...times.values())).getUTCFullYear();
   // Each week from the newest with planks aboard back to the oldest, newest first: a run of empty
   // weeks one span (`last`, its newest Monday), then everything past the newest two spans one.
@@ -123,6 +177,7 @@ export function shipKey(
     last: number;
     aboard: number;
     merged: number;
+    washes: Wash[];
     before?: number;
   };
   const spans: Span[] = [];
@@ -132,9 +187,10 @@ export function shipKey(
     for (let monday = newest; monday >= oldest; monday -= WEEK) {
       const aboard = aboardBy.get(monday) ?? 0;
       const merged = mergedBy.get(monday) ?? 0;
+      const washes = [...(washesBy.get(monday) ?? [])];
       const run = spans.at(-1);
       if (merged === 0 && run && run.merged === 0) run.monday = monday;
-      else spans.push({ monday, last: monday, aboard, merged });
+      else spans.push({ monday, last: monday, aboard, merged, washes });
     }
   }
   const kept = spans.length > ROWS ? spans.slice(0, ROWS - 1) : spans;
@@ -147,6 +203,10 @@ export function shipKey(
       last: Math.max(...older.map((span) => span.last)),
       aboard: older.reduce((sum, span) => sum + span.aboard, 0),
       merged: older.reduce((sum, span) => sum + span.merged, 0),
+      // Newest first, as the spans run: a wash's number grows with its age.
+      washes: [...new Set(older.flatMap((span) => span.washes))].sort(
+        (a, b) => a - b,
+      ),
       before: opening.monday,
     });
   }
@@ -162,6 +222,7 @@ export function shipKey(
       span.merged === 0 ? "none merged" : `${span.aboard} of ${span.merged}`,
     aboard: span.aboard,
     merged: span.merged,
+    washes: span.washes,
   }));
   return {
     laid: entries.length,

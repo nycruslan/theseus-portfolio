@@ -9,6 +9,7 @@ import {
   pagePlan,
   theseusPlan,
 } from "@/lib/lines-plan";
+import type { Wash } from "@/lib/ship-key";
 
 /** The sprint in progress on the sheet's drawing (lib/live-layer.ts). */
 type Pencil = { seat: string; sprint: number; live: boolean };
@@ -23,7 +24,10 @@ type Pencil = { seat: string; sprint: number; live: boolean };
 // pencil's. The sprint in progress, when the crew has one, is in pencil on its seat (B4b): hatched,
 // a dashed edge, its number, and a copper tip while the crew is live. The 3D chunk reads that
 // plank's data-pencil, data-sprint and data-live (.crew/sprint/34/decisions.md, 4), and every
-// number's span, which rides its plank (.crew/sprint/101/interface.md).
+// number's span, which rides its plank (.crew/sprint/101/interface.md). Each seated plank there,
+// and its number, carries its week's wash, data-wash (.crew/sprint/102/interface.md), which the
+// stylesheet fills and inks and the chunk reads; the pencil's plank and an original keep their own
+// faces.
 // On /read's narrow column, the profile and half-breadth plan alone, numbered from 768 px. On the
 // Log, the ghost hull (.crew/sprint/29/b5-first-contract.md; .crew/sprint/30/notes-iris.md): the
 // profile alone, with only the originals the crew has taken out, in vellum, each numbered by its
@@ -38,6 +42,7 @@ export function LinesPlan({
   current,
   pencil,
   newest,
+  washes,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -48,6 +53,8 @@ export function LinesPlan({
   pencil?: Pencil | null;
   /** The sheet's newest merged plank, the one the phone's drawing letters (with the pencil). */
   newest?: string;
+  /** The sheet's washes, sprint to wash (lib/ship-key.ts, `washOf`). */
+  washes?: ReadonlyMap<number, Wash>;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -77,6 +84,7 @@ export function LinesPlan({
           seats={seats}
           pencil={pencil ?? undefined}
           newest={newest}
+          washes={washes}
         />
       )}
     </div>
@@ -87,10 +95,12 @@ function SheetDrawings({
   seats,
   pencil,
   newest,
+  washes,
 }: {
   seats: ReadonlyMap<string, number>;
   pencil?: Pencil;
   newest?: string;
+  washes?: ReadonlyMap<number, Wash>;
 }) {
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
   const { wide, narrow } = pencil
@@ -100,13 +110,26 @@ function SheetDrawings({
         newest,
       )
     : linesPlans(seats, undefined, newest);
+  // Each seated plank's wash by its seat, for its path and its number; the pencil's plank has none.
+  const washed = new Map<string, Wash>();
+  for (const [seat, sprint] of seats) {
+    const wash = washes?.get(sprint);
+    if (seat !== pencil?.seat && wash !== undefined) washed.set(seat, wash);
+  }
   return (
     <>
-      <Drawing plan={wide} id="plan-wide" pencil={pencil} />
-      <Drawing plan={narrow} id="plan-narrow" pencil={pencil} />
+      <Drawing plan={wide} id="plan-wide" pencil={pencil} washes={washed} />
+      <Drawing plan={narrow} id="plan-narrow" pencil={pencil} washes={washed} />
     </>
   );
 }
+
+/**
+ * A plank's or its number's `data-wash`, spread in only where it has one: a prop set to undefined
+ * still ships in the page's flight data, on every plank of every route.
+ */
+const washAttr = (wash: Wash | undefined) =>
+  wash === undefined ? {} : { "data-wash": wash };
 
 /** The drawing's run on /crew (.crew/sprint/36/contract.md, call 3): the server draws all but none. */
 type Run = "live" | "open" | "inked" | "record";
@@ -184,6 +207,7 @@ function Drawing({
   inked = false,
   focus,
   marks = 0,
+  washes,
 }: {
   plan: Plan;
   id: string;
@@ -200,6 +224,8 @@ function Drawing({
   focus?: string;
   /** /crew's shown ticks. */
   marks?: number;
+  /** `/`'s washes, seat to wash: each seated plank's, never the pencil's. */
+  washes?: ReadonlyMap<string, Wash>;
 }) {
   const { lines } = plan;
   const ghost = id === "plan-ghost";
@@ -285,6 +311,7 @@ function Drawing({
                 data-current={plank.id === current ? "" : undefined}
                 data-pencil={inPencil ? "" : undefined}
                 data-live={inPencil && pencil?.live ? "" : undefined}
+                {...washAttr(washes?.get(plank.id))}
                 className={
                   ghost
                     ? "plank-ghost"
@@ -375,6 +402,13 @@ function Drawing({
               current,
               inked ? undefined : pencil?.seat,
               focus,
+            )}
+            // A number takes its plank's wash, which sets its ink in dark (app/globals.css, "The
+            // wash's ink").
+            {...washAttr(
+              letter.plank === undefined
+                ? undefined
+                : washes?.get(letter.plank),
             )}
             style={
               {
