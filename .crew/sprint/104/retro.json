@@ -6,7 +6,7 @@
   "size": "S",
   "outcome": "merged: the demo holds for a visitor on a laptop, with eight gaps ranked for the next plan; a phone press that opened the wrong sprint fixed on the way",
   "fixRounds": 1,
-  "minutes": 20,
+  "minutes": 65,
   "agents": [
     {
       "role": "product-owner",
@@ -17,16 +17,16 @@
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 0,
-      "minutes": 0
+      "tokens": 166698,
+      "minutes": 29
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 127077,
+    "runs": 2,
+    "tokens": 303427,
     "important": 0,
     "actedOn": 0,
-    "nits": 0
+    "nits": 2
   },
   "wentWrong": [
     {
@@ -59,6 +59,10 @@
     {
       "who": "Pixel",
       "what": "Check whether the Log's own press lets a leader catch another plank"
+    },
+    {
+      "who": "Pixel",
+      "what": "Hover may use a coarser hull than the press just under the hull; use the same hull for both"
     }
   ]
 }
