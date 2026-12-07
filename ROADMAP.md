@@ -110,10 +110,18 @@ script to `/` outside the 3D chunk.
     `--card-old`, then 18% and 28% ink), in the 3D's state lookup with no new draw.
   - The same washes as server classes in Off, no WebGL and print.
   - The key gains its swatches.
-- [ ] Ec (M; Pixel): one plank out, one plank in.
-  - The moment, once a visit in Full, from the loft's 92%: the replaced plank lifts out in pencil and
-    the new one is seated and inked by 1,200 ms.
-  - A pointer press on a plank opens its `/log/n`, with no new Tab stop.
+- [x] Ec, sprint 103 (M, #184; Pixel, with Probe's checks and Iris's read): one plank out, one plank
+  in. Left open (`.crew/sprint/103/decisions.md` 3 and 5, Lens's review): the feel on a real GPU and
+  phone, Safari and Firefox; a hover mark in Full and how a visitor learns a plank opens its sprint
+  (Quill's demo); Off's same-plank mouse drag still opens it; Lens's three nits (reduced motion with
+  Full stored fades the moment's hard cuts through `app/globals.css`'s 240 ms transition,
+  `occludeMoment`'s per-frame layout read, E23's exact script pin).
+  - The moment, once a visit in Full, from the loft's 92%: 80 lifts out of seat 6.1 in pencil and
+    drifts astern, the seat stands open three frames, and 102 is seated, washed and inked by
+    1,200 ms; a number the moving plank covers is hidden until it's home.
+  - A press on a merged plank opens its `/log/n`: in Full through the canvas, in Off through
+    `tabindex="-1"` links in the hidden drawing, with no new Tab stop.
+  - The chunk grows 3,955 B gzip (177,058); `/`'s HTML shrinks 483 B; 0 B of script.
 - [ ] Ed (S, notes only): Quill's demo. It covers the five-second read at five windows, and the
   returning visit: the planks renumbered since Ea, by name, read against Ea's PR frames.
 

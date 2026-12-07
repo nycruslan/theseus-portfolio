@@ -256,3 +256,6 @@ makes stale.
   the review run (sprint 31: cancelled in a second, re-run by hand, `.crew/sprint/31/retro.json`).
   Twenty seconds after the push wasn't enough in sprint 66 (cancelled 40 s later), so read the head's
   `lens` check run once and, if it's missing, remove and re-add the label.
+- **E23 pins `/`'s whole HTML** (`e2e/ship-moment.spec.ts`, sprint 103): the early site's `/` at
+  28,410 B gzip plus 256 B. Any later markup on `/` past that, or an owner edit in `content/`,
+  trips it. The sprint that does re-records the pin with its reason; it isn't a moment failure.
