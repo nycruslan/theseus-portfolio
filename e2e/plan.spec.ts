@@ -1488,7 +1488,7 @@ test("C6. Weight: the drawing is at most 32,768 bytes, and it is in the HTML res
   );
 });
 
-test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no console error", async ({
+test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no console error; since sprint 103 (Ec) the drawing's only hittable things are its press links, each an a[href=/log/n] with tabindex -1 inside the aria-hidden drawing wrapping the plank n seats, and their planks, and it holds no other link", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -1536,6 +1536,25 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
       ({ plan, interactive, keyPlan }) => {
         const box = document.querySelector(plan);
         if (!box) return null;
+        // Ec's press in Off (sprint 103, Atlas's amendment, .crew/sprint/103/decisions.md): an SVG
+        // link to /log/<n>, out of the Tab order, inside the aria-hidden drawing, wrapping the
+        // plank its number seats; it and its plank are the drawing's only things a pointer may hit.
+        const press = (el: Element | null) => {
+          const n = el?.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+          return Boolean(
+            el &&
+              n &&
+              el.matches('a[tabindex="-1"]') &&
+              el.closest('[aria-hidden="true"]') &&
+              el.querySelector(`path[data-plank][data-sprint="${n}"]`),
+          );
+        };
+        const allowed = (el: Element) =>
+          press(el) ||
+          (el.matches("path[data-plank]") && press(el.parentElement));
+        const links = [...box.querySelectorAll("a")]
+          .filter((a) => !press(a))
+          .map((a) => a.outerHTML.slice(0, 120));
         const r = box.getBoundingClientRect();
         const out: {
           point: string;
@@ -1557,15 +1576,26 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
             out.push({
               point: `${Math.round(x)},${Math.round(y)}`,
               inPlan: stack
-                .filter((el) => box === el || box.contains(el))
+                .filter(
+                  (el) => (box === el || box.contains(el)) && !allowed(el),
+                )
                 .map((el) => el.tagName.toLowerCase()),
               interactive: stack
-                .filter((el) => el.matches(interactive) && !el.closest(keyPlan))
+                .filter(
+                  (el) =>
+                    el.matches(interactive) &&
+                    !el.closest(keyPlan) &&
+                    !allowed(el),
+                )
                 .map((el) => el.tagName.toLowerCase()),
             });
           }
         }
-        return { onScreen: r.top >= 0 && r.bottom <= innerHeight, points: out };
+        return {
+          onScreen: r.top >= 0 && r.bottom <= innerHeight,
+          points: out,
+          links,
+        };
       },
       {
         plan: PLAN,
@@ -1579,6 +1609,12 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
       hits?.onScreen,
       `the drawing is on screen to be hit-tested at ${width}`,
     ).toBe(true);
+    expect
+      .soft(
+        hits?.links,
+        `links in the drawing other than Ec's press links (tabindex -1, aria-hidden, each wrapping its number's plank), ${width} px`,
+      )
+      .toEqual([]);
     for (const point of hits?.points ?? []) {
       expect
         .soft(
