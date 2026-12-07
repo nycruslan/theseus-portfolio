@@ -45,7 +45,8 @@ they add about 10 test-minutes there. They read the contract's three hooks and n
 - **E21 reads absent as done** where the chunk never loads (Off, WebGL refused), by Atlas's third
   amendment. It adds two last-frame opens from the rule:
   - a loft the quality ladder gives up, which must never play. Every frame's timestamp comes
-    40 ms after the last (`lateFrames`), so it ends `still` before 0.92 however loaded the machine
+    40 ms after the last, and `performance.now()` runs as late (`lateFrames`), so it ends `still`
+    before 0.92 however loaded the machine
     is. B3.12's real hog let a loaded run reach u = 1 in four frames and end `settled`.
   - a reload of that tab, which opens settled.
 - **E22 reads "lettered" as "seated by a merged sprint".** Below 768 the drawing letters only the
@@ -90,6 +91,36 @@ it.
 - **B2.5 (`/read`) gains a check:** no press link there, where Pixel draws none.
 
 Both pass on the base and on the mutant.
+
+**Three more rewrites, which Pixel's build (b1f27b3) found:** each fails on the same press links,
+and each now excludes only the press shape: an `a[href=/log/n][tabindex=-1]` inside an
+aria-hidden ancestor.
+- **`keyboard.spec.ts`, "the skip link moves focus to main…":** the first link in main is now a
+  press link, since the drawing leads main. It reads the first shown link that isn't one, and it
+  adds that the next stop isn't in the drawing.
+- **`keyboard.spec.ts`, "Tab visits every link in DOM order…":**
+  - The expected stops leave the press links out. The real walk would still list any of them that
+    took focus.
+  - "Only main is focusable off the Tab order" now also allows each press link that wraps its own
+    number's plank. That is the contract's "no focusable element" in the form Atlas accepted.
+- **`sheet.spec.ts`, B1.6 on /:**
+  - The underline rule reads word links only, and a new assertion holds that no press link
+    carries words.
+  - Ink is still read on every link.
+  - The hover loop skips the press links. They take no pointer while the model has a state, so
+    `hover()` waited out the test's 180 s. The plank under a pointer is E22's.
+
+**E21's late frames move `performance.now()` with the frames.** On Pixel's build a loft timed by
+`performance.now()` saw real intervals and ended `settled`, not `still`.
+
+**On Pixel's build (b1f27b3) with these specs overlaid:**
+- E18 to E23 pass:
+  - E20: 0 planks off at every frame; the seat moves 32.5 ΔE at 1440 and 32.4 at 390; 0 px off a
+    settled open at done.
+  - E21: the late-frames loft ends `still` and never plays.
+- B1.4, C9, both keyboard tests and B1.6 on / (light and dark) pass. Content's TODO check passes.
+
+On the base the five rewrites stay green, and E21 stays red.
 
 **Red on the base (71ae241), `PLAYWRIGHT_PREBUILT=1 PLAYWRIGHT_PORT=3321 pnpm exec playwright test
 e2e/ship-moment.spec.ts`, final run with B1.4, B2.5 and C9:** 6 failed, each on its own clause,
