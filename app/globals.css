@@ -25,6 +25,14 @@
   /* The ghost hull's planks on the Log: #cfdcdc at 0.7 over the film (.crew/sprint/22/notes-iris.md,
      section 5), composited so it is one colour. */
   --vellum: #d7e2e1;
+  /* The wash on `/` (.crew/sprint/102/contract.md, "The rule"; Iris's call 4): a seated plank's fill
+     by the weeks since its merge, the newest palest. 0 is --card, 1 --card-old, 2 and 3 --card-old
+     with 18 and 28 % --foreground mixed in linear light, precomputed so each is one opaque colour
+     the 3D's albedo reads (OKLab L 0.985, 0.900, 0.843, 0.808; ink on each 16.6 to 9.6:1). */
+  --wash-0: #fbfaf7;
+  --wash-1: #d9e0dc;
+  --wash-2: #c7cdca;
+  --wash-3: #bcc2bf;
 
   /* Both schemes are supported, so native scrollbars and form controls follow the system. It sits
      here, not in the dark block, so that block stays the color tokens. */
@@ -161,6 +169,14 @@
     /* The night sheet lit, between the old card and the seated one: a translucent sheet over the
        dark film would read darker, not lighter (.crew/sprint/30/notes-iris.md, section 1.4). */
     --vellum: #3f4d52;
+    /* The wash in dark, from its gate (.crew/sprint/102/decisions.md, 4): light's mirror, the
+       newest the card lit toward the ink (--card with 30 % --foreground), then the card, then
+       half way to the old card (50 % --card-old), then the old card, mixed in linear light. The
+       newest is too light for the light ink, so its numbers take the film's ("The wash's ink"). */
+    --wash-0: #949d9f;
+    --wash-1: #58646a;
+    --wash-2: #434e53;
+    --wash-3: #222d31;
   }
 }
 
@@ -523,6 +539,27 @@ nav > [data-motion] {
   fill: var(--card-old);
 }
 
+/* The wash: on `/` each seated plank takes its week's fill (data-wash, lib/ship-key.ts), on screen
+   and on paper. Forced colours keep one system fill for every seated plank (below), and the numbers
+   carry the record there. */
+@media (forced-colors: none) {
+  .plank-seated[data-wash="0"] {
+    fill: var(--wash-0);
+  }
+
+  .plank-seated[data-wash="1"] {
+    fill: var(--wash-1);
+  }
+
+  .plank-seated[data-wash="2"] {
+    fill: var(--wash-2);
+  }
+
+  .plank-seated[data-wash="3"] {
+    fill: var(--wash-3);
+  }
+}
+
 /* The sprint in progress (.crew/sprint/34/contract.md, "The drawing"; notes-iris.md, 3.1 to 3.4):
    the pencil's hatch on the film inside a dashed graphite edge, its number in graphite on a film
    chip, and, while the crew is live and only then, the copper pen on its lower edge, a run and a
@@ -658,8 +695,10 @@ nav > [data-motion] {
   --chip: var(--background);
 }
 
-/* Led out under the hull, or left of a plank's stern end over its neighbour (an interior plank on
-   the phone's strip), a number keeps the film under it. */
+/* A led-out number keeps the film under it: under the hull, where the phone's strip hangs every
+   number, from a dot on its own plank's face where it can't drop straight (.crew/sprint/101/
+   decisions.md, 14), or, on the wide strip only, left of the stern end of a plank with no clear
+   stretch of underside (lib/lines-plan.ts, ledPlace's fallback). */
 .sheet > [data-plan] > .plan-view > :is(.plan-below, .plan-end) {
   padding: 0 2px;
   background: var(--chip);
@@ -676,36 +715,42 @@ nav > [data-motion] {
 @container plan (width < 1168.64px) {
   .plan-out-83 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 1281.28px) {
   .plan-out-91 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 1379.84px) {
   .plan-out-98 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 1436.16px) {
   .plan-out-102 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 2675.2px) {
   .plan-out-190 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
 @container plan (width < 2984.96px) {
   .plan-out-212 {
     --led: 1;
+    --led-ink: var(--foreground);
   }
 }
 
@@ -727,6 +772,36 @@ nav > [data-motion] {
       var(--chip) calc(var(--led, 0) * 100%),
       transparent
     );
+  }
+}
+
+/* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
+   the light ink, so a number standing inside a wash-0 plank takes the film's, --background (6.44:1
+   on the flat fill, 5.30 rendered); washes 1 to 3, and every number led out onto the film, keep
+   --foreground, and light keeps it everywhere. On screen only, since paper is light, and never in
+   forced colours. Where the 2D sets the numbers, a number stands inside while it is .plan-middle
+   and its tier hasn't led it out (--led-ink, set beside --led above); under the lofted model,
+   while the 3D doesn't lead it out (data-led, which the chunk sets on each number it leads out). */
+@media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
+  .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
+    color: var(--led-ink, var(--background));
+  }
+
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-view
+    > .plan-plank[data-wash="0"] {
+    color: var(--background);
+
+    &[data-led] {
+      color: var(--foreground);
+    }
   }
 }
 
@@ -2583,10 +2658,17 @@ main:has(> [data-model]) {
  * call 1 and her frames, .crew/sprint/100/design/): from 1024, at the band's top left, a column 200
  * px wide at x 41 (fit 2 widens it), the caption in 13 px on Iris's 19 px lines, its first 12 px
  * under the band's rule: the title in ink at 600, the sentence in graphite, the key's head, then a
- * row a week on 21 px lines in two columns, its dates then its counts, as the canvas set them (the
- * counts' column takes Eb's swatches' place at 120 px), in ink, "none merged" in graphite and the
+ * row a week on 21 px lines in three columns, as the canvas set them: its swatch, 22 by 12 px with
+ * 10 px of air, then its dates, then its counts 120 px in, in ink, "none merged" in graphite and the
  * pencil's in copper. Each row's words read as one line, "Since 30 Nov · 15 of 15": the dot between
  * the columns is read, not drawn.
+ *
+ * The swatches (.crew/sprint/102/contract.md, E12): each the wash its week's planks hold, in Off
+ * and on paper the 2D's fill, in Full the planks' rendered colour at rest, which the chunk sets on
+ * the key as --wash-lit-n; a folded row whose planks hold two washes splits its one swatch, the
+ * newer left, so the dates keep their column; a week that merged nothing a dashed graphite frame;
+ * the pencil's its hatch. Each sits 4 px down its 21 px line, so no row grows. In forced colours
+ * the wash drops, as the planks' does: every swatch the system's ground in its frame.
  *
  * The keel's lettering stands on its L leader from the strip's keel at 0.53 of its length
  * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 425.46 units left of the box's
@@ -2655,15 +2737,50 @@ main:has(> [data-model]) {
     margin-top: 9px;
   }
 
+  /* One table, so each column is every row's: a date wider than the 88 px the swatches leave ("30
+     Nov to 6 Dec" sets 88.5) widens the dates for every row, the counts moving together and kept
+     8 px clear, where a grid a row would run that row's count into its date. */
   .band-weeks {
+    display: table;
     margin-top: 1px;
     line-height: 21px;
     white-space: nowrap;
   }
 
   .band-weeks > li {
-    display: grid;
-    grid-template-columns: minmax(max-content, 7.5rem) auto;
+    display: table-row;
+  }
+
+  .band-weeks > li > :not(.band-dot) {
+    display: table-cell;
+  }
+
+  .band-mark {
+    width: 32px;
+  }
+
+  .band-mark + span {
+    width: calc(7.5rem - 32px);
+    padding-right: 8px;
+  }
+
+  .band-weeks .swatch {
+    width: 22px;
+    margin-top: 4px;
+    vertical-align: top;
+  }
+
+  .band-weeks .swatch:has(+ .swatch),
+  .band-weeks .swatch + .swatch {
+    width: 11px;
+  }
+
+  .band-weeks .swatch + .swatch {
+    border-left: 0;
+  }
+
+  .band-weeks .swatch-none {
+    border-style: dashed;
   }
 
   .band-dot {
@@ -2680,11 +2797,6 @@ main:has(> [data-model]) {
 
   .band-weeks > .band-drawing {
     color: var(--accent);
-  }
-
-  .band-drawing .swatch {
-    margin-left: 8px;
-    vertical-align: -1px;
   }
 
   .band-keel {
@@ -2711,6 +2823,49 @@ main:has(> [data-model]) {
     height: calc(13.14 * var(--strip-s) + 13px);
     border-bottom: 1px solid var(--muted);
     border-left: 1px solid var(--muted);
+  }
+}
+
+/* The swatches' colours, outside forced colours: the 2D's fills, as Off and paper show the planks. */
+@media (forced-colors: none) {
+  .band-weeks .swatch-none {
+    border-color: var(--muted);
+  }
+
+  .band-weeks .swatch[data-wash="0"] {
+    background: var(--wash-0);
+  }
+
+  .band-weeks .swatch[data-wash="1"] {
+    background: var(--wash-1);
+  }
+
+  .band-weeks .swatch[data-wash="2"] {
+    background: var(--wash-2);
+  }
+
+  .band-weeks .swatch[data-wash="3"] {
+    background: var(--wash-3);
+  }
+}
+
+/* In Full, on screen, the planks' rendered colour once the chunk has measured it at rest; until
+   then, and for a wash it hasn't, the fill. */
+@media screen and (forced-colors: none) {
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="0"] {
+    background: var(--wash-lit-0, var(--wash-0));
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="1"] {
+    background: var(--wash-lit-1, var(--wash-1));
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="2"] {
+    background: var(--wash-lit-2, var(--wash-2));
+  }
+
+  .sheet > [data-model][data-state] ~ [data-ship-key] .swatch[data-wash="3"] {
+    background: var(--wash-lit-3, var(--wash-3));
   }
 }
 
@@ -5880,6 +6035,10 @@ a[data-replay]:not([data-ready]) {
     --card: #fbfaf7;
     --card-old: #d9e0dc;
     --vellum: #d7e2e1;
+    --wash-0: #fbfaf7;
+    --wash-1: #d9e0dc;
+    --wash-2: #c7cdca;
+    --wash-3: #bcc2bf;
   }
 
   .entry,

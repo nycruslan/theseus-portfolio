@@ -305,9 +305,10 @@ test("app/ and components/ use the tokens: no color literal or palette utility",
   ];
   // The color tokens' own declarations in app/globals.css are the one place literals live; code
   // that needs a color outside CSS takes it from lib/site.ts. Sprint 22 adds the line and fill
-  // tokens --pencil, --card and --card-old, and sprint 30 the ghost hull's --vellum.
+  // tokens --pencil, --card and --card-old, sprint 30 the ghost hull's --vellum, and sprint 102 the
+  // wash's --wash-0 to --wash-3 (opaque hex on :root, the dark block and print: interface.md).
   const declaration =
-    /--(?:background|foreground|muted|accent|rule|pencil|card|card-old|vellum)\s*:[^;]*;/g;
+    /--(?:background|foreground|muted|accent|rule|pencil|card|card-old|vellum|wash-[0-3])\s*:[^;]*;/g;
   // A CSS named colour is a literal too (Lens on sprint 79): in a CSS declaration, a word not
   // joined to a name by "-" or called as a function (tan()), with quoted strings left out; in a TSX
   // file, the value of a colour prop or style key. The one record is the trials ring's mask, whose

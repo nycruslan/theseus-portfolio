@@ -44,8 +44,8 @@ import {
   SHADOW_FADE,
   SHADOW_LIGHT,
   SHADOW_UNDER,
-  THESEUS_DARK_GAIN,
-  THESEUS_DARK_LIT,
+  WASH_DARK_GAIN,
+  WASH_LIT,
 } from "./calls";
 import { DECK, type Hull } from "./hull";
 import type { Loft } from "./loft";
@@ -64,8 +64,13 @@ export type Palette = {
   /** The ghost's tokens (.crew/sprint/33/): the planks' vellum and the outline's graphite. */
   vellum: string;
   muted: string;
+  /** `/`'s weeks, newest first: `--wash-0` to `--wash-3` (.crew/sprint/102/interface.md). */
+  washes: readonly string[];
   dark: boolean;
 };
+
+/** Each seated plank's week on `/`, by seat: 0 the newest, 3 three weeks back or more. */
+export type Washes = ReadonlyMap<string, number>;
 
 /** One slot per plank and one for the deck: the state lookup (contract, build note 1). */
 const SLOTS = PLANKS.length + 1;
@@ -77,6 +82,8 @@ export const FILL = 0.9;
 export const SUN = 1.4;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
+
+const NO_WASH: Washes = new Map();
 
 /** A state's alpha for the pencil plank: below 0.75, the card shader hatches it. */
 const HATCHED = 0.5;
@@ -219,9 +226,9 @@ export type Stage = ReturnType<typeof createStage>;
 /**
  * The scene on `canvas`: the sheet's white card model. With `tally`, /crew's
  * card model (.crew/sprint/36/): the sheet's, whose ink marks batch is the pencil plank's ticks.
- * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas: in
- * the dark scheme it takes the Log's Theseus's lamp (THESEUS_DARK_LIT, THESEUS_DARK_GAIN), set by
- * its numbers, since `/`'s × 4 put the upper strakes at 2.1:1 under the light ink.
+ * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas and,
+ * since Eb, its week's wash: each seated plank's albedo is its wash, lit at WASH_LIT (under
+ * WASH_DARK_GAIN in the dark scheme), so a week reads as one tone (.crew/sprint/102/).
  */
 export function createStage(
   canvas: HTMLCanvasElement,
@@ -295,22 +302,28 @@ export function createStage(
     tip.dot.line.renderOrder = 2;
   }
   let pencilled: PencilMarks | null = null;
-  let painted: { palette: Palette; seated: ReadonlySet<string> } | null = null;
+  let painted: {
+    palette: Palette;
+    seated: ReadonlySet<string>;
+    washes: Washes;
+  } | null = null;
   /**
-   * Each plank's state: card where the record seats it, a greyer card where it is original, and the
-   * pencil's hatch on the film where the sprint in progress is drawn, as the 2D fills it.
+   * Each plank's state: card where the record seats it (on `/`, its week's wash), a greyer card
+   * where it is original, and the pencil's hatch on the film where the sprint in progress is drawn,
+   * as the 2D fills it.
    */
   const fillStates = () => {
     if (!painted) return;
-    const { palette, seated } = painted;
+    const { palette, seated, washes } = painted;
     card.uniforms.uStates.value.forEach((state, i) => {
       const id = PLANKS[i]?.id ?? "";
       const pencil = i === pencilled?.slot;
+      const wash = washes.get(id);
       tint.set(
         pencil
           ? palette.ground
           : i === DECK || seated.has(id)
-            ? palette.card
+            ? (wash === undefined ? "" : palette.washes[wash]) || palette.card
             : palette.old,
       );
       state.set(tint.r, tint.g, tint.b, pencil ? HATCHED : 1);
@@ -340,7 +353,7 @@ export function createStage(
   shadow.frustumCulled = false;
   scene.add(shadow);
   let darkness = SHADOW_LIGHT;
-  /** The card's lit mix at rest: 1, or THESEUS_DARK_LIT in the dark scheme where numbered. */
+  /** The card's lit mix at rest: 1, or on `/` the wash's, WASH_LIT. */
   let lit = 1;
   // On /crew the canvas is a detail's box and the shadow falls past it: it fades out over the last
   // SHADOW_FADE px inside each edge, so it never ends in a ruled line where the box cuts it. The
@@ -459,9 +472,16 @@ export function createStage(
       shadow.position.set(baked.x, baked.y, 0);
     },
 
-    /** The tokens and the record: each plank's state, the ink, the rig and the shadow's darkness. */
-    paint(palette: Palette, seated: ReadonlySet<string>) {
-      painted = { palette, seated };
+    /**
+     * The tokens and the record: each plank's state (on `/` its week's wash), the ink, the rig and
+     * the shadow's darkness.
+     */
+    paint(
+      palette: Palette,
+      seated: ReadonlySet<string>,
+      washes: Washes = NO_WASH,
+    ) {
+      painted = { palette, seated, washes };
       fillStates();
       card.uniforms.uPencil.value.set(palette.pencil);
       // The edge in graphite and the tip in copper, as the 2D's: tokens, never lit.
@@ -471,10 +491,9 @@ export function createStage(
       seams.material.color.set(palette.ink);
       outline.material.color.set(palette.ink);
       marks.material.color.set(tally ? palette.muted : palette.ink);
-      // The sheet's numbers set its lamp in the dark scheme (`numbered`); /crew keeps × DARK_GAIN.
-      const lamp = palette.dark && numbered;
-      lit = lamp ? THESEUS_DARK_LIT : 1;
-      const gain = palette.dark ? (lamp ? THESEUS_DARK_GAIN : DARK_GAIN) : 1;
+      // `/`'s wash sets its lit share in both schemes (`numbered`); /crew keeps 1 and × DARK_GAIN.
+      lit = numbered ? WASH_LIT : 1;
+      const gain = palette.dark ? (numbered ? WASH_DARK_GAIN : DARK_GAIN) : 1;
       for (const light of [sky, fill, sun]) {
         light.color.set(palette.dark ? DARK_LIGHT : 0xffffff);
       }
@@ -532,6 +551,26 @@ export function createStage(
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4);
       shadow.visible = e > 0;
       renderer.render(scene, camera);
+    },
+
+    /**
+     * The colours the last frame drew at `points` (the canvas's CSS px), read back in the task that
+     * drew it, since the buffer isn't kept past the page's next composite: `/`'s key shows each
+     * week's rendered colour (.crew/sprint/102/interface.md, `--wash-lit-n`). A point off the
+     * buffer, or where the card isn't opaque (an edge), reads null.
+     */
+    sample(points: readonly (readonly [number, number])[]) {
+      const gl = renderer.getContext();
+      const { width: across, height: down } = canvas;
+      const out = new Uint8Array(4);
+      return points.map(([x, y]) => {
+        const px = Math.floor((x / width) * across);
+        const py = Math.floor((y / height) * down);
+        if (px < 0 || py < 0 || px >= across || py >= down) return null;
+        gl.readPixels(px, down - 1 - py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+        const [r = 0, g = 0, b = 0, a = 0] = out;
+        return a === 255 ? ([r, g, b] as const) : null;
+      });
     },
 
     /**

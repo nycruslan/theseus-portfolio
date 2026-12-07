@@ -18,7 +18,7 @@ import { PLANKS } from "@/lib/hull-layouts";
 import { seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
 import { OWNER_EMAIL } from "@/lib/portfolio";
-import { shipKey } from "@/lib/ship-key";
+import { shipKey, washOf } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
 import type { SprintEntry } from "@/lib/sprint-log";
 
@@ -42,7 +42,8 @@ const person = {
  * (pages/trials/frame.tsx, in the feed's down state). One component, so the frame is / as the
  * site builds it, never a copy that drifts. `entries` is the sprint log, newest first; the planks
  * are seated oldest first. The layer decides only pencil, copper and the rest line; `feed`, what the
- * feed says while the layer is told, only the merge time the records lack, for the ship's key.
+ * feed says while the layer is told, only the merge time the records lack, for the ship's key and
+ * the planks' wash, which date a sprint alike.
  */
 export function Sheet({
   entries,
@@ -97,6 +98,7 @@ export function Sheet({
           seats={seats}
           pencil={pencil}
           newest={newest === undefined ? undefined : seatOf(merged, newest)}
+          washes={washOf(entries, feed)}
         />
         <Model seated={[...seats.keys()]} />
         <TitleBlock />

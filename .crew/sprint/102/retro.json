@@ -1,0 +1,43 @@
+{
+  "sprint": 102,
+  "pr": 182,
+  "goal": "The ship's planks washed by the week they went in, newest palest",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: every plank washed by its week in Full, Off and print, with swatches in the key; Iris's one must fixed in a fix round, Lens passed it first time",
+  "fixRounds": 1,
+  "minutes": 300,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 373319, "minutes": 75 },
+    { "role": "engineer", "model": "opus", "tokens": 359239, "minutes": 88 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 318836, "minutes": 35 },
+    { "role": "design-director", "model": "opus", "tokens": 230102, "minutes": 18 }
+  ],
+  "lens": { "runs": 1, "tokens": 7410796, "important": 0, "actedOn": 0, "nits": 2 },
+  "wentWrong": [
+    {
+      "what": "The ship's key would have miscounted the older sprints the moment this sprint merged",
+      "evidence": "Iris's stand-in for 102 merged on 7 Dec read 'Before 30 Nov · 5 of 17' beside 'of 101 laid'; decision 5.4"
+    },
+    {
+      "what": "The resumed run briefed the team as if nothing was built, and three roles spent their first turns finding the previous run's work",
+      "evidence": "forge/102, pixel/102 and probe/102 already held 6 Dec commits; each role's report opens on the stale brief"
+    },
+    {
+      "what": "A single switch point for the numbers' ink during the ship's arrival couldn't work at every width",
+      "evidence": "e >= 0.4 left 1 violation at 1440 and 17 at 1024; each number's own crossing leaves 0; decision 6"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "The sprint skill's pre-flight lists each in-flight sprint's role branches (`<role>/<n>`) and their heads beside the open PR, so a resumed run briefs from them",
+      "moves": "Turns roles spent rediscovering earlier work on a resumed sprint: three roles in sprint 102"
+    }
+  ],
+  "followUps": [
+    { "who": "Forge", "what": "Lens's nit: leave chipped numbers (.plan-below, .plan-end) out of the dark wash-0 ink rule in app/globals.css" },
+    { "who": "Iris", "what": "12 px before the key's counts, a 1 px seam shade for the flatter light hull, and the cross-month empty run's 5 px (decisions 5, 6)" },
+    { "who": "Iris", "what": "Feel the loft's per-number ink switch on a real GPU (decision 6)" },
+    { "who": "Pixel", "what": "Ec: leaders at 768 x 1024 and 792 x 575, the stern at 1024, the mid-strake air, seat 1.0's dot in Full (decision 1)" }
+  ]
+}

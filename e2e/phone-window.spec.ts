@@ -62,6 +62,7 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
+import { homeWashes, washesOf, washMarkup } from "./wash";
 import { openModel, refuseWebGl } from "./webgl";
 import {
   at,
@@ -1252,14 +1253,19 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
       tested: "",
       approved: "",
     };
+    // Since Eb (sprint 102) the sheet's planks carry their washes, by the records that stood then
+    // (e2e/wash.ts's washesOf): passed as LinesPlan's `washes`, so today's records draw what `/`
+    // serves. A variable, not a literal, so the prop type-checks before and after it lands.
+    const washes = washesOf(MERGED.slice(0, i + 1));
+    const props = { seats, newest, washes };
     return {
       newest,
       seats: Object.fromEntries(seats),
       sprint,
       pencil,
-      html: renderToStaticMarkup(createElement(LinesPlan, { seats, newest })),
+      html: renderToStaticMarkup(createElement(LinesPlan, props)),
       live: renderToStaticMarkup(
-        createElement(LinesPlan, { seats, newest, pencil }),
+        createElement(LinesPlan, { ...props, pencil }),
       ),
     };
   });
@@ -2352,7 +2358,7 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word). E16, the wash costs nothing new (Eb, .crew/sprint/102/contract.md): the planks' data-wash in both drawings and the key's swatches, their RSC copies included, come to at most 512 B gzip on / as served (B3.6, B2.10, W2's E5 boxes and B1.8's CLS hold the rest unedited)", async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -2524,6 +2530,40 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
           "Ea's added markup as served, RSC copies included, raw bytes",
         )
         .toBeLessThanOrEqual(ADDED_RAW);
+      // E16 (Eb, .crew/sprint/102/contract.md): the wash's markup, the planks' data-wash and the
+      // key's swatches with their RSC copies, adds at most 512 B gzip to /'s HTML as served.
+      const home = await page.request.get("/");
+      expect(home.status(), "status of /").toBe(200);
+      const wash = await washMarkup(page, await home.text());
+      const seated = Object.values(homeWashes()).filter((w) => w !== null);
+      note(
+        test.info(),
+        "E16 markup",
+        `${JSON.stringify(wash.counts)}; ${wash.raw} B raw, ${wash.gzip} B gzip`,
+      );
+      expect
+        .soft(
+          wash.counts.planks,
+          "E16: path[data-plank]s carrying data-wash in /'s HTML, both drawings",
+        )
+        .toBe(seated.length * 2);
+      expect
+        .soft(
+          wash.counts.rscProps + wash.counts.rscSwatches,
+          "E16: the wash's copies in /'s RSC payload, against its HTML's",
+        )
+        .toBeGreaterThanOrEqual(
+          wash.counts.planks + wash.counts.spans + wash.counts.swatches,
+        );
+      expect
+        .soft(wash.counts.swatches, "E16: the key's swatches in /'s HTML")
+        .toBeGreaterThan(0);
+      expect
+        .soft(
+          wash.gzip,
+          "E16: the wash's markup on / as served, RSC copies included, gzip bytes",
+        )
+        .toBeLessThanOrEqual(512);
     } finally {
       await context.close();
     }

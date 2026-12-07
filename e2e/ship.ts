@@ -87,7 +87,7 @@ export const newestTime = (strokes: readonly Stroke[]) =>
   Math.max(...strokes.flatMap((s) => (s.at === null ? [] : [s.at])));
 
 /** The UTC Monday 00:00 on or before `t`. */
-function mondayOf(t: number) {
+export function mondayOf(t: number) {
   const d = new Date(t);
   const midnight = Date.UTC(
     d.getUTCFullYear(),
@@ -97,11 +97,13 @@ function mondayOf(t: number) {
   return midnight - ((d.getUTCDay() + 6) % 7) * DAY;
 }
 
-/** "19 Oct", with the year when it isn't `year` (lib/log-dates.ts's dayWords, in these lines). */
-function dayWords(t: number, year: number) {
+/**
+ * "19 Oct", never with a year: the key's rows run back a few weeks from the newest merge, so none
+ * can be read as another year (Iris, .crew/sprint/102/decisions.md, 5.5).
+ */
+function dayWords(t: number) {
   const d = new Date(t);
-  const words = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-  return d.getUTCFullYear() === year ? words : `${words} ${d.getUTCFullYear()}`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -269,6 +271,8 @@ export type Ship = {
   pencil: string | null;
   /** The merged planks aboard that the key can't date yet: lettered, not counted. */
   undated: number[];
+  /** The sprints on record with a merge time (a record's, or the feed's `last`): what the rows' M sum to once the key folds. */
+  dated: number;
   /** The newest merged sprint (the last retro), lettered on a phone's drawing with the pencil. */
   newest: number | null;
 };
@@ -279,14 +283,18 @@ export type Ship = {
  * - the caption counts the retros laid and the merged planks aboard;
  * - the key has a row per week (Monday to Sunday, UTC) from the newest week holding a dated plank
  *   aboard back to the oldest, newest first: "Since <d Mon>" for the newest, "<d> to <d Mon>" for
- *   the rest (the Monday's month too when the Sunday's differs, and a year where it isn't the
- *   newest record's), then "A of M", the week's planks aboard of its merges, or "none merged";
+ *   the rest (the Monday's month too when the Sunday's differs, and never a year: Iris's 5.5,
+ *   .crew/sprint/102/decisions.md), then "A of M", the week's planks aboard of its merges, or "none merged";
  *   the weeks are the merges' own, so the clock never moves them;
  * - bounded (Lens's third review, E3 amended by Atlas, .crew/sprint/101/decisions.md): a run of
  *   consecutive weeks with no merge is one row, "<d> to <d Mon> · none merged" from the run's
  *   oldest Monday to its newest week's Sunday; then, past three rows, the newest two stand and every
  *   older row folds into one, "Before <d Mon> · A of M", dated by the second row's oldest Monday,
- *   A and M summed, its data-from the oldest folded Monday; the sums never change;
+ *   its data-from the oldest folded Monday, A the folded weeks' planks aboard summed, and M every
+ *   merge dated before that Monday, not only the folded weeks' (Iris's 5.4, .crew/sprint/102/
+ *   decisions.md, in place of sprint 101's decision 15 "A and M summed" for M), so once folded the
+ *   rows' A sum to the planks aboard less the pencil and the undated, and their M to every dated
+ *   merge, the caption's laid less the undated;
  * - "Drawing now · n" while live, beside the three.
  */
 export function shipOf(
@@ -304,7 +312,6 @@ export function shipOf(
   }
   const strokes = strokesOf(retros, last);
   const at = new Map(strokes.map((s) => [s.sprint, s.at]));
-  const year = new Date(newestTime(strokes)).getUTCFullYear();
   const onBoard = new Set(aboard.values());
   const undated = [...onBoard].filter((n) => (at.get(n) ?? null) === null);
   const held = [...onBoard].flatMap((n) => {
@@ -332,10 +339,10 @@ export function shipOf(
     const sunday = to + 6 * DAY;
     const sameMonth =
       new Date(from).getUTCMonth() === new Date(sunday).getUTCMonth();
-    return `${sameMonth ? new Date(from).getUTCDate() : dayWords(from, year)} to ${dayWords(sunday, year)}`;
+    return `${sameMonth ? new Date(from).getUTCDate() : dayWords(from)} to ${dayWords(sunday)}`;
   };
   const rows: KeyRow[] = weeks.map(([from, to, aboard, merged], i) => {
-    const when = i === 0 ? `Since ${dayWords(from, year)}` : span(from, to);
+    const when = i === 0 ? `Since ${dayWords(from)}` : span(from, to);
     return {
       from,
       text: `${when} · ${merged === 0 ? "none merged" : `${aboard} of ${merged}`}`,
@@ -346,10 +353,13 @@ export function shipOf(
   if (rows.length > 3) {
     const folded = rows.splice(2);
     const aboard = folded.reduce((n, r) => n + r.aboard, 0);
-    const merged = folded.reduce((n, r) => n + r.merged, 0);
+    const before = rows[1]?.from ?? 0;
+    const merged = strokes.filter(
+      (s) => s.at !== null && mondayOf(s.at) < before,
+    ).length;
     rows.push({
       from: Math.min(...folded.map((r) => r.from)),
-      text: `Before ${dayWords(rows[1]?.from ?? 0, year)} · ${aboard} of ${merged}`,
+      text: `Before ${dayWords(before)} · ${aboard} of ${merged}`,
       aboard,
       merged,
     });
@@ -362,6 +372,7 @@ export function shipOf(
     rows,
     pencil: pencil?.live ? drawingNow(pencil.sprint) : null,
     undated,
+    dated: strokes.filter((s) => s.at !== null).length,
     newest: retros.at(-1)?.sprint ?? null,
   };
 }
@@ -1069,7 +1080,7 @@ export function boxesAbove(page: Page) {
 // The markup's weight as served (E7): each part's HTML and its copy in the RSC payload
 
 /** The RSC payload's text: every `self.__next_f.push([1, "…"])` string, decoded, in order. */
-function flightOf(html: string) {
+export function flightOf(html: string) {
   const out: string[] = [];
   for (const m of html.matchAll(
     /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g,
@@ -1087,7 +1098,7 @@ function flightOf(html: string) {
  * The RSC elements whose props hold `marker` (an attribute, as `"data-ship-key"`, or a class's
  * words): from the `["$",` that opens each to its matching `]`, strings skipped.
  */
-function flightElements(flight: string, marker: string) {
+export function flightElements(flight: string, marker: string) {
   const found: string[] = [];
   let from = 0;
   for (;;) {

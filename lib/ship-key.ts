@@ -10,6 +10,7 @@ import type { SprintEntry } from "./sprint-log";
 // `/`: Monday to Sunday in UTC, each merge in the week its time falls in, counted back from the
 // newest merge's week and never from the clock, so a prerender never ages and the rows are the
 // same a day or a week after the newest merge. Probe's oracle (e2e/ship.ts) reads the same rules.
+// Since sprint 102 (Eb) the same weeks set each plank's wash and each row's swatches (`washOf`).
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -26,6 +27,57 @@ const isInstant = (value: string | null | undefined): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 /**
+ * Each dated sprint's merge instant: its record's, or else the feed's `last.mergedAt` when `last`
+ * names it. A sprint with neither is undated.
+ */
+function mergeTimes(
+  entries: readonly SprintEntry[],
+  feed: Feed | null,
+): Map<number, number> {
+  const last = feed?.last;
+  const times = new Map<number, number>();
+  for (const { sprint, merge } of entries) {
+    const at =
+      merge?.mergedAt ??
+      (last?.sprint === sprint && isInstant(last.mergedAt)
+        ? last.mergedAt
+        : null);
+    if (isInstant(at)) times.set(sprint, Date.parse(at));
+  }
+  return times;
+}
+
+/** A plank's wash, 0 the newest week's fill to 3 the oldest's (app/globals.css, `--wash-n`). */
+export type Wash = 0 | 1 | 2 | 3;
+
+const washAt = (weeks: number): Wash =>
+  weeks <= 0 ? 0 : weeks === 1 ? 1 : weeks === 2 ? 2 : 3;
+
+/**
+ * Each sprint's wash (.crew/sprint/102/contract.md, "The rule"; Iris's call 4 in .crew/sprint/100/
+ * direction-iris.md): the whole calendar weeks from its merge's Monday to the newest merge's,
+ * capped at 3, so an empty week still ages the planks behind it (.crew/sprint/102/decisions.md,
+ * 2). Dated as the key dates its rows, so a row's swatch is its planks' wash; never counted from
+ * the clock, so a prerender never ages. An undated sprint is newer than every dated one: 0.
+ */
+export function washOf(
+  entries: readonly SprintEntry[],
+  feed: Feed | null = null,
+): Map<number, Wash> {
+  const times = mergeTimes(entries, feed);
+  const newest = mondayOf(Math.max(...times.values()));
+  return new Map(
+    entries.map(({ sprint }): [number, Wash] => {
+      const t = times.get(sprint);
+      return [
+        sprint,
+        t === undefined ? 0 : washAt(Math.round((newest - mondayOf(t)) / WEEK)),
+      ];
+    }),
+  );
+}
+
+/**
  * One row of the key: a week with planks aboard, a run of empty weeks between two, or every week
  * older than the newest two rows, folded (`ROWS`).
  */
@@ -36,17 +88,20 @@ export type WeekRow = {
   when: string;
   /** "15 of 15", "none merged": its count. The row reads "Since 30 Nov · 15 of 15". */
   tally: string;
-  /** Its planks aboard, and its merges, summed over a folded row's weeks. */
+  /** Its planks aboard and its merges; a folded row's, every one dated before its Monday. */
   aboard: number;
   merged: number;
+  /** The washes its planks aboard hold, newest first: one, or two on a folded row, or none. */
+  washes: Wash[];
 };
 
 /**
  * The most rows the key shows (E3 as amended, .crew/sprint/101/decisions.md; Lens on db367b9): the
  * band holds about one more 21 px row than three, with the pencil's, before the foot's rule at
  * 1024 x 768. A run of empty weeks is one row, and past three rows every week older than the
- * newest two folds into one "Before" row, its counts summed, so the rows' planks aboard still sum
- * to the caption's. The words are provisional (Iris, Eb).
+ * newest two folds into one "Before <d Mon>" row, counting everything its words cover: the planks
+ * aboard and the merges dated before that Monday (Iris, .crew/sprint/102/decisions.md 5.4), so a
+ * folded key's rows sum to the caption's aboard and laid ("Before 30 Nov · 5 of 84").
  */
 const ROWS = 3;
 
@@ -62,18 +117,29 @@ export type ShipKey = {
 };
 
 /**
- * "16 to 22 Nov", or "26 Oct to 1 Nov" across a month, each with its year when it isn't `year`: the
- * week of `monday`, or the weeks from it to the week of `last`.
+ * "30 Nov", never with its year (Iris, .crew/sprint/102/decisions.md 5.5): the rows reach back a
+ * few weeks from the newest merge, so "28 Dec to 3 Jan" under "Since 4 Jan" reads as no other year,
+ * and no date sets wider than this year's widest week. `dayWords` adds a year unlike the one given,
+ * so it is given the date's own.
  */
-function weekWords(monday: number, year: number, last = monday): string {
-  const sunday = new Date(last + 6 * DAY).toISOString();
-  const start = new Date(monday);
-  const end = new Date(sunday);
+function dateWords(t: number): string {
+  const date = new Date(t);
+  return dayWords(date.toISOString(), date.getUTCFullYear());
+}
+
+/**
+ * "16 to 22 Nov", or "26 Oct to 1 Nov" across a month: the week of `monday`, or the weeks from it to
+ * the week of `last`.
+ */
+function weekWords(monday: number, last = monday): string {
+  const sunday = last + 6 * DAY;
+  const [start, end] = [new Date(monday), new Date(sunday)];
   const from =
-    start.getUTCMonth() === end.getUTCMonth()
+    start.getUTCMonth() === end.getUTCMonth() &&
+    start.getUTCFullYear() === end.getUTCFullYear()
       ? String(start.getUTCDate())
-      : dayWords(start.toISOString(), year);
-  return `${from} to ${dayWords(sunday, year)}`;
+      : dateWords(monday);
+  return `${from} to ${dateWords(sunday)}`;
 }
 
 /**
@@ -91,16 +157,7 @@ export function shipKey(
   const held = [...seatPlanks(merged)]
     .filter(([seat]) => seat !== pencil?.seat)
     .map(([, sprint]) => sprint);
-  const last = feed?.last;
-  const times = new Map<number, number>();
-  for (const { sprint, merge } of entries) {
-    const at =
-      merge?.mergedAt ??
-      (last?.sprint === sprint && isInstant(last.mergedAt)
-        ? last.mergedAt
-        : null);
-    if (isInstant(at)) times.set(sprint, Date.parse(at));
-  }
+  const times = mergeTimes(entries, feed);
   const weekOf = (sprint: number) => {
     const t = times.get(sprint);
     return t === undefined ? null : mondayOf(t);
@@ -115,7 +172,15 @@ export function shipKey(
   };
   const aboardBy = count(held);
   const mergedBy = count(merged);
-  const year = new Date(Math.max(...times.values())).getUTCFullYear();
+  // The washes each week's planks aboard hold: one a week, as the week sets the wash.
+  const wash = washOf(entries, feed);
+  const washesBy = new Map<number, Set<Wash>>();
+  for (const sprint of held) {
+    const week = weekOf(sprint);
+    if (week === null) continue;
+    const washes = washesBy.get(week) ?? new Set<Wash>();
+    washesBy.set(week, washes.add(wash.get(sprint) ?? 0));
+  }
   // Each week from the newest with planks aboard back to the oldest, newest first: a run of empty
   // weeks one span (`last`, its newest Monday), then everything past the newest two spans one.
   type Span = {
@@ -123,6 +188,7 @@ export function shipKey(
     last: number;
     aboard: number;
     merged: number;
+    washes: Wash[];
     before?: number;
   };
   const spans: Span[] = [];
@@ -132,21 +198,29 @@ export function shipKey(
     for (let monday = newest; monday >= oldest; monday -= WEEK) {
       const aboard = aboardBy.get(monday) ?? 0;
       const merged = mergedBy.get(monday) ?? 0;
+      const washes = [...(washesBy.get(monday) ?? [])];
       const run = spans.at(-1);
       if (merged === 0 && run && run.merged === 0) run.monday = monday;
-      else spans.push({ monday, last: monday, aboard, merged });
+      else spans.push({ monday, last: monday, aboard, merged, washes });
     }
   }
   const kept = spans.length > ROWS ? spans.slice(0, ROWS - 1) : spans;
   const older = spans.slice(kept.length);
   const iso = (t: number) => new Date(t).toISOString();
+  // A week map's count over every week before `monday`, the older weeks with no plank aboard too.
+  const before = (weeks: ReadonlyMap<number, number>, monday: number) =>
+    [...weeks].reduce((sum, [week, n]) => (week < monday ? sum + n : sum), 0);
   const opening = kept.at(-1);
   if (older.length > 0 && opening) {
     kept.push({
       monday: Math.min(...older.map((span) => span.monday)),
       last: Math.max(...older.map((span) => span.last)),
-      aboard: older.reduce((sum, span) => sum + span.aboard, 0),
-      merged: older.reduce((sum, span) => sum + span.merged, 0),
+      aboard: before(aboardBy, opening.monday),
+      merged: before(mergedBy, opening.monday),
+      // Newest first, as the spans run: a wash's number grows with its age.
+      washes: [...new Set(older.flatMap((span) => span.washes))].sort(
+        (a, b) => a - b,
+      ),
       before: opening.monday,
     });
   }
@@ -154,14 +228,15 @@ export function shipKey(
     from: iso(span.monday).slice(0, 10),
     when:
       span.before !== undefined
-        ? `Before ${dayWords(iso(span.before), year)}`
+        ? `Before ${dateWords(span.before)}`
         : i === 0
-          ? `Since ${dayWords(iso(span.monday), year)}`
-          : weekWords(span.monday, year, span.last),
+          ? `Since ${dateWords(span.monday)}`
+          : weekWords(span.monday, span.last),
     tally:
       span.merged === 0 ? "none merged" : `${span.aboard} of ${span.merged}`,
     aboard: span.aboard,
     merged: span.merged,
+    washes: span.washes,
   }));
   return {
     laid: entries.length,
