@@ -1741,8 +1741,11 @@ function start(
     seat: string;
   } | null = null;
   let sheetOver: string | null = null;
-  /** The lettered merged plank under a point of the viewport at rest, by its seat. */
-  const sheetPick = (x: number, y: number): string | null => {
+  /**
+   * The lettered merged plank under a point of the viewport at rest, by its seat: for a press
+   * (`exact`) against the hull as drawn, for hover against the coarse one.
+   */
+  const sheetPick = (x: number, y: number, exact = false): string | null => {
     if (!stage || !loft || !on || !resting() || forced.matches) return null;
     const r = canvas.getBoundingClientRect();
     if (!r.width) return null;
@@ -1766,7 +1769,7 @@ function start(
       }
     }
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
-    const slot = stage.pick(x - r.left, y - r.top);
+    const slot = stage.pick(x - r.left, y - r.top, exact);
     const seat = slot === null ? undefined : PLANKS[slot]?.id;
     return seat && lettered.has(seat) ? seat : null;
   };
@@ -1789,7 +1792,7 @@ function start(
     // A control that happens to lie over the hull keeps its own press.
     const target = event.target;
     if (target instanceof Element && target.closest(CONTROLS)) return;
-    const seat = sheetPick(event.clientX, event.clientY);
+    const seat = sheetPick(event.clientX, event.clientY, true);
     if (!seat) return;
     sheetPress = {
       id: event.pointerId,

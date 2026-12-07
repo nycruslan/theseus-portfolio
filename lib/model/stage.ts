@@ -807,10 +807,12 @@ export function createStage(
 
     /**
      * The plank under a point of the canvas, in CSS px from its top left, as the last frame drew
-     * it: its slot, or null off the planks (the deck, the transom, the sheet). A coarse hull no
-     * frame draws, with the drawn one's plank edges (.crew/sprint/33/spike-pixel.md, section 3).
+     * it: its slot, or null off the planks (the deck, the transom, the sheet). Hover asks a coarse
+     * hull no frame draws, with the drawn one's plank edges (.crew/sprint/33/spike-pixel.md,
+     * section 3), a tenth of the cost a move; a press (`exact`) asks the drawn card itself, whose
+     * front faces are what the canvas shows, so a thin keel strake picks as it is painted.
      */
-    pick(x: number, y: number) {
+    pick(x: number, y: number, exact = false) {
       proxy ??= (() => {
         const made = new Mesh(
           cardGeometry(buildHull(PICK)),
@@ -821,6 +823,7 @@ export function createStage(
         model.updateMatrixWorld(true);
         return made;
       })();
+      const target = exact ? mesh : proxy;
       const at = (z: number) =>
         new Vector3(2 * (x / width) - 1, 1 - 2 * (y / height), z).applyMatrix4(
           camera.projectionMatrixInverse,
@@ -828,10 +831,10 @@ export function createStage(
       const start = at(-1);
       ray.ray.origin.copy(start);
       ray.ray.direction.copy(at(1).sub(start).normalize());
-      const [hit] = ray.intersectObject(proxy, false);
+      const [hit] = ray.intersectObject(target, false);
       if (!hit?.face) return null;
       const slot = Math.round(
-        proxy.geometry.getAttribute("slot").getX(hit.face.a),
+        target.geometry.getAttribute("slot").getX(hit.face.a),
       );
       return slot < PLANKS.length ? slot : null;
     },

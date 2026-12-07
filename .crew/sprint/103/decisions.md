@@ -150,3 +150,83 @@ The new checks on the mutant show they bite and can pass:
 the leaving plank drifts astern over 6.0 and the 5.x planks. E20's map drops a pencil plank's
 pixels from a neighbour's, but a fading blend can still shift a neighbour's median. If it does on
 his build, the frames go to Atlas before any tolerance moves.
+
+## 2. The moment as built, and where it differs from the storyboard's words (Pixel)
+
+**The seat holds the replaced plank before the moment.** Iris's frame 0 is "the seat holds 77 in
+its week's wash". But frame 1 must be the drawing as it stands (B3.1's hand-off, B3.7's fills
+within 8 levels), and the drawing seats the newest.
+- So as the hull leaves the paper, over the loft's first 240 ms (`MOMENT_REWIND`), the newest seat
+  cross-fades to the replaced plank in its own wash. Its number cross-fades too: N's span to 0, and
+  a span of the chunk's own (`.model-number`) with R's number to 1.
+- Every plank is moving fast then (e runs 0 to 0.39), so one plank's tone change reads as part of
+  the lift. The moment then plays forward from the ship as it stood one merge back.
+- **The server's hook:** the replaced sprint and its wash come from the server, on `[data-plan]`
+  (`data-out`, `data-out-wash`; interface.md). The chunk can't know a plank no longer aboard.
+  - It sits on the wrapper because phone-window's E1 guard renders LinesPlan from the records and
+    compares the drawing's innerHTML.
+
+**Its clock is the loft's.** `playing` comes on the first frame whose u reaches 0.5028 (ease 0.92,
+1,207 ms), and the beats are thirds of the loft's remaining 1,193 ms. So `done` comes with the loft's
+settled frame, never after it, and B3.2 and B3.17's settled times hold unedited.
+- E19 reads playing at landed + 1,216 and done at + 2,400 on the 16 ms clock.
+
+**The flight, changed from "lifts clear of its seat" along the normal.** The real newest seat is
+6.1, the keel strake, which the settled pose shows edge-on: its normal lies in the screen plane,
+pointing down.
+- **Along the normal (first build):** the plank fell under the hull into the band's foot, 15 px
+  below the keel at 1440, and was clipped. It read as nothing.
+- **As built:** a plank leaves its seat up the screen and half as far toward the viewer, and rolls
+  about the hull's long axis to turn half of the way to face the viewer (`MOMENT_TURN`, the yard's
+  carry also rolls). Every seat's plank then shows its face and its number inside the band. The
+  leaving plank drifts astern (−x) as it fades, and the new one comes down from forward (+x) into
+  its seat, so the two cross apart, out at the stern and in from the bow.
+- **The lengths:** they follow the hull's own rest scale (`byScale`: 14 px up and 72 px astern at
+  1440, 6 and 30 at 390), not the drawing's width. The drawing's width is 1,741 px at 1440 since
+  the hull took the band, and Iris's yard lengths (`byWidth`, set at 358 to 900) extrapolated to
+  79 px.
+- **Depth:** off its seat a plank takes the near depth (`gl_FragDepth`). The hull's flare above the
+  keel otherwise cut it off, since a plank risen up the screen is behind the planks above it in
+  depth. Flush on its seat it tests as the card does, so the seams stay over it.
+
+**Its look.** Pencil is the sprint in progress's own: the film with the 45° hatch, edges in
+graphite.
+- The open seat shows the hull's inside unlit: the yard's `INSIDE_LIGHT`, and its dark mix.
+- The new plank washes from pencil to wash 0 over 0.8 to 0.96 of the moment, and its number inks
+  over the last 12%, ending on the settled frame.
+- Both planks are one draw with their own edges in the shader, so the moment adds 1 draw: 5 a
+  frame, 7 while live.
+
+**A stalling loft skips it.** If the frame that crosses 0.92 is slower than the ladder's stall
+(33.4 ms), the moment is done unplayed and the seat goes back to the ship as it stands.
+- Such a device would stutter through it, and the loft is on its way to giving up.
+- Probe's late-frames E21 needs it in real time: the cloud's SwiftShader frames run 100 to 300 ms,
+  so u passed 0.92 before the ladder's sixth slow frame.
+
+**The press.**
+- **Full and Calm:** the window hears the pointer, so the layer stays out of hit testing (B3.8,
+  B3.13). At rest a plank picks against the drawn hull for a press and a coarse one for hover. A
+  led-out number picks by its box and 4 px round its leader, as on the Log. A release within 10 px
+  opens `/log/n` with `location.assign`, and a middle press, Cmd, Ctrl or Shift opens a new tab.
+  The canvas takes the pointer only while a mouse is over a lettered plank, for the hand cursor.
+- **Off and no WebGL:** svg links with `tabindex="-1"` inside the aria-hidden drawing, live only
+  with no `data-state` (Atlas's amendment 2).
+- **What Off can't do:** a mouse drag that starts and ends on the same plank still opens it, since
+  a link's click is the browser's and no script runs there to cancel it. A touch scroll opens
+  nothing.
+
+**The cost, measured on this build (prebuilt, SwiftShader, Probe's E23 and B3.6):**
+- **3D chunk:** 177,058 B gzip -9, one file, against Eb's 173,103 (+3,955; budget 250,000).
+- **Script outside the chunk:** 0 B (2,039 over a 404's, the base's).
+- **`/`'s HTML:** smaller. The early site is 27,922 B gzip against the base's 28,410 (−488). The
+  links cost about +317 B gzip, and dropping the plank paths' `$undefined` props from the flight
+  data, and the inner path's duplicate key, paid for them and more.
+- **Draws:** at most 5 and 26,259 triangles in any frame while playing (75 frames at 1440 × 900 and
+  1366 × 625), 4 at rest.
+- **CLS:** 0, and no box above the band moves.
+
+**Kept checks the press links turn red, for Probe's rewrite with the C9 reason:**
+- keyboard.spec.ts's "the skip link moves focus to main" and "Tab visits every link in DOM order";
+- sheet.spec.ts's B1.6 on `/`.
+
+Each enumerates every `a[href]` on `/` as a Tab stop or an underlined link.
