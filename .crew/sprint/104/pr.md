@@ -3,8 +3,8 @@
 **Goal** (from the roadmap): the last sprint of "Every plank a sprint". Quill reads the finished
 band on production as a visitor would, and checks it against what the milestone promised.
 
-**Size:** S, notes only. No product code, no tests, no owner paths, nothing in `content/`. It
-changes `.crew/sprint/104/`, `ROADMAP.md` and Quill's memory (three lines).
+**Size:** S, notes, plus the press fix below. No tests changed, no owner paths, nothing in `content/`. It
+changes `.crew/sprint/104/`, `ROADMAP.md`, Quill's and Pixel's memory, and `lib/model/mount.ts`.
 
 **Verdict** (`.crew/sprint/104/demo.md`): it holds for a visitor, with gaps.
 - On a laptop every promise measured true on production (#184's build): the hull paints 839 × 211
@@ -26,6 +26,15 @@ changes `.crew/sprint/104/`, `ROADMAP.md` and Quill's memory (three lines).
 6. The key's "3 of 84" is set quietest.
 7. The fallback face on cold loads.
 8. The dark key's oldest swatch disappears into the background.
+
+**A fix rode along (Pixel, `lib/model/mount.ts`).** The close-out's retro added 104 to the
+records, and CI's E22 caught a real bug: at 390 × 664, a press on plank 85 opened `/log/104`,
+because a led-out number's leader caught presses on the planks it crosses. It was already there at
+sprint 103, on a seat E22 doesn't press. Now the plank under the pointer decides, and a leader
+picks only off the planks. Sprint 103's `interface.md` line "a led-out number picks by its box or
+4 px round its leader" now holds only off the planks. E18 to E23 pass, and a scratch sweep of every
+seat over three record sets finds 0 wrong presses. The chunk grows 33 B (178,427 B gzip -9). The
+details are in `.crew/sprint/104/decisions.md`.
 
 **Next:** the milestone is finished, so the next run plans the next one from these gaps.
 

@@ -4,13 +4,30 @@
   "goal": "Read the finished ship as a visitor would, at five windows",
   "goalFrom": "roadmap",
   "size": "S",
-  "outcome": "merged: the demo holds for a visitor on a laptop, with eight gaps ranked for the next plan, phones first",
-  "fixRounds": 0,
+  "outcome": "merged: the demo holds for a visitor on a laptop, with eight gaps ranked for the next plan; a phone press that opened the wrong sprint fixed on the way",
+  "fixRounds": 1,
   "minutes": 20,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 198655, "minutes": 10 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 198655,
+      "minutes": 10
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 0,
+      "minutes": 0
+    }
   ],
-  "lens": { "runs": 1, "tokens": 127077, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 127077,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
   "wentWrong": [
     {
       "what": "The returning visit came 11 hours after the first ship, not the few days planned, so only two planks had changed",
@@ -19,12 +36,29 @@
     {
       "what": "The first ship's screenshots were never kept, so its planks had to be rebuilt from an old version of the site",
       "evidence": "Sprint 101's PR keeps its shots in a scratchpad; Quill rebuilt 05f0c98 on a local port and kept the seat table as text"
+    },
+    {
+      "what": "A tap on an older plank on a phone could open the newest sprint, because a number's pointer line ran across it",
+      "evidence": "CI's E22 on 42fddb4: a press on 2.2 at 390 opened /log/104, not /log/85; decisions.md 2"
     }
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Quill", "what": "Rerun the returning visit on or after 13 Dec 20:58 UTC against demo.md's seat table" },
-    { "who": "Quill and Iris", "what": "Plan the next milestone from demo.md's gaps, phones first" },
-    { "who": "Pixel", "what": "The moment skipped where the loft stalls; read it on a real GPU and phone" }
+    {
+      "who": "Quill",
+      "what": "Rerun the returning visit on or after 13 Dec 20:58 UTC against demo.md's seat table"
+    },
+    {
+      "who": "Quill and Iris",
+      "what": "Plan the next milestone from demo.md's gaps, phones first"
+    },
+    {
+      "who": "Pixel",
+      "what": "The moment skipped where the loft stalls; read it on a real GPU and phone"
+    },
+    {
+      "who": "Pixel",
+      "what": "Check whether the Log's own press lets a leader catch another plank"
+    }
   ]
 }
