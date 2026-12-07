@@ -30,6 +30,24 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
+import {
+  DARK,
+  DARK_WASHES,
+  gateOf,
+  homeWashes,
+  lightWashes,
+  measurePlanks,
+  near,
+  oklabL,
+  type PlankMap,
+  plankMap,
+  planksRead,
+  swatchesRead,
+  tokenColors,
+  WASHES,
+  type Wash,
+  washTokens,
+} from "./wash";
 import { openModel, refuseWebGl } from "./webgl";
 
 // Sprint 22, B1: the lines plan, the drawing at the top of the sheet (.crew/sprint/22/contract.md).
@@ -263,8 +281,15 @@ async function readers(browser: Browser) {
       }
     }
 
+  // Eb's plank maps (E11), one per window: the geometry is the same in both schemes.
+  const maps = new Map<string, PlankMap | null>();
+  for (const [width, height] of WASH_WINDOWS)
+    maps.set(`${width} x ${height}`, await plankMap(browser, width, height));
+
   // The numbers, and the keel's words (Atlas's decision 6: 3.02 at 1024 under the canvas's
-  // shadow), over the canvas in Full, from pixels.
+  // shadow), over the canvas in Full, from pixels. Eb (E13's Full half): the numbers stand on
+  // every wash the hull holds; at 1440 x 900 E11's gate, E14's face in dark and E12's swatches in
+  // Full read on the same view.
   for (const scheme of SCHEMES)
     for (const [width, height] of [
       [1440, 900],
@@ -309,12 +334,67 @@ async function readers(browser: Browser) {
           );
           return el ? (rgba?.(getComputedStyle(el).color) ?? null) : null;
         });
+        const swatches = await swatchesRead(run.page);
+        const hooks = new Map(
+          (await planksRead(run.page))
+            .filter((p) => p.shown)
+            .map((p) => [p.seat, p.wash]),
+        );
         const hide = await run.page.addStyleTag({
           content:
             "main > [data-plan] .plan-view > span, [data-ship-key] { visibility: hidden !important; }",
         });
         const shot = decodePng(await run.page.screenshot());
         await hide.evaluate((el) => (el as Element).remove());
+        const where = `in Full at rest at ${width} x ${height}, ${scheme}`;
+        expect
+          .soft(
+            [
+              ...new Set(
+                numbers.numbers.map((n) => hooks.get(n.seat ?? "") ?? "none"),
+              ),
+            ].sort(),
+            `E13: the washes (data-wash) of the planks the numbers stand on ${where}, against the hull's by the merge records`,
+          )
+          .toEqual(
+            [
+              ...new Set(
+                Object.values(homeWashes()).flatMap((w) =>
+                  w === null ? [] : [String(w)],
+                ),
+              ),
+            ].sort(),
+          );
+        const map = maps.get(`${width} x ${height}`);
+        if (map !== undefined) {
+          const gate = washGate(shot, map, scheme, where);
+          // E12 in Full: each swatch the planks' rendered colour at rest, within 0.03 in L of its
+          // wash's measured swatch.
+          const off = swatches.rows.flat().flatMap((s) => {
+            if (s.none) return [];
+            const measured = gate?.washes.find(
+              (w) => String(w.wash) === s.wash,
+            );
+            const L = s.background ? oklabL(s.background) : Number.NaN;
+            return measured && Math.abs(L - measured.swatch) <= 0.03
+              ? []
+              : [
+                  `wash ${s.wash}: ${s.backgroundRaw} (L ${L.toFixed(3)}) against ${measured ? measured.swatch.toFixed(3) : "no measured swatch"}`,
+                ];
+          });
+          expect
+            .soft(
+              swatches.rows.flat().filter((s) => !s.none).length,
+              `E12: the key's wash swatches ${where}`,
+            )
+            .toBeGreaterThan(0);
+          expect
+            .soft(
+              off,
+              `E12: key swatches more than 0.03 in L off their wash's measured swatch ${where}`,
+            )
+            .toEqual([]);
+        }
         const low: string[] = [];
         for (const n of numbers.numbers) {
           const ink = inks.find((i) => i.text === n.text);
@@ -345,6 +425,24 @@ async function readers(browser: Browser) {
             `numbers and the keel under 4.5:1 in Full at ${width} x ${height}, ${scheme}`,
           )
           .toEqual([]);
+      } finally {
+        await run.close();
+      }
+    }
+
+  // E11 and E14 at the phone's window, where the key isn't shown.
+  for (const [width, height] of WASH_WINDOWS.filter(([w]) => w < 1024))
+    for (const scheme of SCHEMES) {
+      const run = await openModel(browser, { width, height, scheme });
+      try {
+        await run.goto();
+        await run.waitFor(REST, FIRST);
+        washGate(
+          await bareShot(run.page),
+          maps.get(`${width} x ${height}`) ?? null,
+          scheme,
+          `in Full at rest at ${width} x ${height}, ${scheme}`,
+        );
       } finally {
         await run.close();
       }
@@ -481,7 +579,7 @@ function medianRgb(
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10; /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone", async ({
+test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10; /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 28 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
   browser,
   request,
 }) => {
@@ -637,6 +735,32 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
     expect(numbers.length, `plank numbers at 1440 (${scheme})`).toBeGreaterThan(
       0,
     );
+    // E13's Off half: the numbers read here stand on every wash the hull holds (the planks'
+    // data-wash), so the floor below is read on each wash.
+    {
+      const hooks = new Map(
+        (await planksRead(page))
+          .filter((p) => p.shown)
+          .map((p) => [p.seat, p.wash]),
+      );
+      const want = homeWashes();
+      expect
+        .soft(
+          [
+            ...new Set(numbers.map((n) => hooks.get(n.on ?? "") ?? "none")),
+          ].sort(),
+          `E13: the washes (data-wash) of the planks the numbers stand on at 1440 (${scheme}), against the hull's by the merge records`,
+        )
+        .toEqual(
+          [
+            ...new Set(
+              Object.values(want).flatMap((w) =>
+                w === null ? [] : [String(w)],
+              ),
+            ),
+          ].sort(),
+        );
+    }
     for (const number of numbers) {
       const plank = plan?.planks.find((p) => p.id === number.on);
       const fill = plank?.fill ?? null;
@@ -719,6 +843,8 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
     )
     .toBe(true);
   await context.close();
+  // E10 (and E15's print half): each seated plank's fill is its wash's colour.
+  await washFills(browser);
   // E4: the wake leaves /, and the drawing simplifies.
   {
     const context = await browser.newContext();
@@ -795,6 +921,176 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
   }
 });
 
+/**
+ * E10's fills (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off (stored), with WebGL refused
+ * and in print, light and dark, every shown seated plank carries the oracle's data-wash and fills
+ * with its wash's colour: in light and in print (paper takes the light tokens) Iris's call 4 from
+ * the page's own --card, --card-old and --foreground; in dark the --wash-n tokens, each older wash
+ * darker than the one before (or the dark --card alone if the gate ruled dark out: e2e/wash.ts's
+ * DARK).
+ */
+async function washFills(browser: Browser) {
+  const want = homeWashes();
+  for (const scheme of SCHEMES)
+    for (const how of ["Off stored", "WebGL refused", "print"] as const) {
+      const run = await openModel(browser, {
+        width: 1440,
+        height: 900,
+        scheme,
+        ...(how === "Off stored" ? { stored: "off" } : { refuse: true }),
+      });
+      try {
+        if (how === "print") await run.page.emulateMedia({ media: "print" });
+        await run.goto();
+        const where = `at 1440 x 900, ${how}, ${scheme}`;
+        const tokens = await tokenColors(run.page, [
+          "--card",
+          "--card-old",
+          "--foreground",
+        ]);
+        const washes = await washTokens(run.page);
+        const [card, cardOld, ink] = [
+          tokens["--card"] ?? null,
+          tokens["--card-old"] ?? null,
+          tokens["--foreground"] ?? null,
+        ];
+        const light =
+          card && cardOld && ink ? lightWashes(card, cardOld, ink) : null;
+        const paper = scheme === "light" || how === "print";
+        const colour = (wash: Wash) =>
+          paper
+            ? (light?.[wash] ?? null)
+            : DARK === "one fill"
+              ? card
+              : DARK_WASHES[wash];
+        const planks = (await planksRead(run.page)).filter(
+          (p) => p.shown && want[p.seat] !== undefined,
+        );
+        expect
+          .soft(
+            planks.filter((p) => want[p.seat] !== null).length,
+            `shown seated planks ${where}`,
+          )
+          .toBe(Object.values(want).filter((w) => w !== null).length);
+        const wrong = planks.flatMap((p) => {
+          const wash = want[p.seat] ?? null;
+          if (wash === null) return [];
+          const fill = colour(wash);
+          return p.wash === String(wash) && near(p.fill, fill)
+            ? []
+            : [
+                `${p.seat}: data-wash ${p.wash}, fill ${p.fillRaw}; wants ${wash}, ${fill ? `rgb(${fill.join(", ")})` : "unresolved"}`,
+              ];
+        });
+        expect
+          .soft(wrong, `E10: planks off their wash's hook or colour ${where}`)
+          .toEqual([]);
+        if (!paper && DARK === "washed") {
+          const Ls = WASHES.map((w) => {
+            const c = washes[w];
+            return c ? oklabL(c) : Number.NaN;
+          });
+          expect
+            .soft(
+              Ls.every((L, i) => i === 0 || L < (Ls[i - 1] ?? Number.NaN)),
+              `E10: the dark washes 0 to 3 each darker than the one before (OKLab L ${Ls.map((L) => L.toFixed(3)).join(", ")}) ${where}`,
+            )
+            .toBe(true);
+        }
+      } finally {
+        await run.close();
+      }
+    }
+}
+
+/** E11's windows: Iris's two, where the gate is measured. */
+const WASH_WINDOWS = [
+  [1440, 900],
+  [390, 664],
+] as const;
+
+/**
+ * E11 and E14 on one view at rest (a viewport shot with the lettering and the key hidden): the
+ * gate's three over the shown planks the map finds (light, and dark unless the gate ruled it out),
+ * and in dark the newest week's planks' median relative luminance at least 0.15. Returns the gate,
+ * for E12's swatches.
+ */
+function washGate(
+  shot: { width: number; height: number; data: Uint8Array },
+  map: PlankMap | null,
+  scheme: "light" | "dark",
+  where: string,
+) {
+  const want = homeWashes();
+  const washed = Object.values(want).filter((w) => w !== null).length;
+  expect
+    .soft(
+      map,
+      `the plank map ${where} (each seated plank's data-wash read as its albedo)`,
+    )
+    .not.toBeNull();
+  if (!map) return null;
+  const measured = measurePlanks(map, shot);
+  const gate = gateOf(measured, want);
+  note(
+    test.info(),
+    "E11 gate",
+    `${where}: ${gate.washes.map((w) => `wash ${w.wash}: ${w.planks} planks, swatch L ${w.swatch.toFixed(3)}, spread ${w.spread.toFixed(3)}, gap ${w.gap.toFixed(3)}, luminance ${w.Y.toFixed(3)}`).join("; ")}; skipped ${gate.skipped.join(", ") || "none"}; the map's rest ${map.states.join(", ")}`,
+  );
+  expect
+    .soft(
+      measured.length,
+      `E11: planks the 1 px inset map measures ${where}, of ${washed} (skipped: ${gate.skipped.join(", ")})`,
+    )
+    .toBeGreaterThanOrEqual(Math.ceil((washed * 2) / 3));
+  if (scheme === "light" || DARK === "washed") {
+    expect
+      .soft(
+        gate.washes
+          .filter((w) => !(w.spread < w.gap))
+          .map(
+            (w) =>
+              `wash ${w.wash}: spread ${w.spread.toFixed(3)}, gap ${w.gap.toFixed(3)}`,
+          ),
+        `E11: washes whose spread isn't under the gap to the next wash's swatch ${where}`,
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        gate.off,
+        `E11: planks more than 0.03 in L off their wash's swatch ${where}`,
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        gate.newestLightest,
+        `E11: the newest wash's swatch the lightest ${where}`,
+      )
+      .toBe(true);
+  }
+  if (scheme === "dark") {
+    const newest = gate.washes.find((w) => w.wash === 0);
+    expect
+      .soft(
+        newest?.Y ?? 0,
+        `E14: the newest week's planks' median relative luminance ${where}`,
+      )
+      .toBeGreaterThanOrEqual(0.15);
+  }
+  return gate;
+}
+
+/** A view shot at rest with the drawing's lettering and the key hidden: the planks' own pixels. */
+async function bareShot(page: Page) {
+  const hide = await page.addStyleTag({
+    content:
+      "main > [data-plan] .plan-view > span, [data-ship-key] { visibility: hidden !important; }",
+  });
+  const shot = decodePng(await page.screenshot());
+  await hide.evaluate((el) => (el as Element).remove());
+  return shot;
+}
+
 /** What the page shows, read in one go (it works with scripts off: page.evaluate only). */
 function sheet(page: Page) {
   return page.evaluate((selector) => {
@@ -850,11 +1146,11 @@ async function withoutScripts(browser: Browser, width: number) {
   return seen;
 }
 
-test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568", async ({
+test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(540_000);
   // Layout shift is 0 over load plus 2 s, web fonts included.
   for (const [width, height] of SIZES) {
     const fresh = await page.context().newPage();
@@ -1073,6 +1369,15 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
         ),
         page: getComputedStyle(document.body).backgroundColor,
         strokes,
+        // E15: the seated planks' hooks and fills in forced colours.
+        seated: [
+          ...(plan?.querySelectorAll("path[data-plank].plank-seated") ?? []),
+        ]
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => ({
+            wash: el.getAttribute("data-wash"),
+            fill: getComputedStyle(el).fill,
+          })),
       };
     }, PLAN);
     const where = `forced colors at ${width}`;
@@ -1096,6 +1401,19 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
         `strokes that vanish into the page (${forced.page}), ${where}`,
       )
       .toEqual([]);
+    // E15 (Eb): the wash drops, every seated plank (each carrying its data-wash) one system fill.
+    expect
+      .soft(
+        forced.seated.filter((p) => p.wash === null).length,
+        `E15: seated planks with no data-wash, ${where}`,
+      )
+      .toBe(0);
+    expect
+      .soft(
+        [...new Set(forced.seated.map((p) => p.fill))],
+        `E15: the seated planks' fills, one system colour, ${where}`,
+      )
+      .toHaveLength(1);
   }
 
   // E8: for every reader.
