@@ -1,0 +1,75 @@
+{
+  "sprint": 103,
+  "pr": 184,
+  "goal": "The replaced plank lifts out and the newest is seated",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the moment on the newest real merge in Full, and a press on any merged plank opens its sprint; Iris's two musts fixed in one round, a phone landing's first frame fixed in a second, Lens passed it",
+  "fixRounds": 2,
+  "minutes": 260,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 713457,
+      "minutes": 187
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 444089,
+      "minutes": 61
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 246380,
+      "minutes": 22
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 9834315,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 3
+  },
+  "wentWrong": [
+    {
+      "what": "For two-thirds of a second the moving plank carried a neighbour's number, so the moment named the wrong sprint",
+      "evidence": "Iris's read on 5c8134d: 98 in ink sat on the leaving plank from 200 to 870 ms at 1440; decisions 3.1, fixed in 5"
+    },
+    {
+      "what": "The contract asked for a frame-perfect check the loft's own settling made impossible",
+      "evidence": "e 0.92 is 1,207 ms into a 2,400 ms loft, so every plank still moves up to 10 px during the moment; E20 became per-plank (decisions 4)"
+    },
+    {
+      "what": "Recording this sprint as merged moved the newest plank, and the phone's first frame then hid that plank's lead",
+      "evidence": "B3.7 at 390 red on 5b958b5 (seat 2.1, 251,250,247 against 145,149,151), green on 5c8134d; decisions 6"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Contracts for motion that overlaps the loft name per-element checks, not frame compares, from the start",
+      "moves": "Contract amendments mid-build: one in sprint 103"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "Lens's nits: open the moment as done under reduced motion; move occludeMoment's layout read into its initializer"
+    },
+    {
+      "who": "Probe",
+      "what": "Lens's nit: E23's script pin to at most the base, not exact"
+    },
+    {
+      "who": "Quill",
+      "what": "Ed's demo: whether visitors find the press, the moment beside the live pencil, the drift astern on a real GPU"
+    },
+    {
+      "who": "Iris",
+      "what": "Feel the moment and the crossing on a real GPU, Safari and Firefox"
+    }
+  ]
+}

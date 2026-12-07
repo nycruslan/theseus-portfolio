@@ -300,6 +300,53 @@ export const KEEL_AT = 0.53;
 export const KEEL_FOOT = 6;
 export const KEEL_DROP = 8;
 
+// The moment (.crew/sprint/103/contract.md, "The moment's beats"; Iris's storyboard,
+// .crew/sprint/100/direction-iris.md, 8): one plank out, one plank in, on the newest merge, once a
+// loft. One constant a call, as the loft's are.
+
+/** The loft's eased progress the moment starts at: it plays over the loft's tail, to its end. */
+export const MOMENT_FROM = 0.92;
+/**
+ * As the hull leaves the paper, its newest seat cross-fades from the drawing's plank to the one it
+ * replaced, over this many ms of the loft, while every plank moves: the moment then plays forward
+ * from the ship as it stood one merge back. Frame 1 is the drawing (B3.1, B3.7).
+ */
+export const MOMENT_REWIND = 240;
+/**
+ * The moment's lengths are CSS px at the hull's rest scale at 390 × 664 and 1440 × 900 (0.525 and
+ * 1.356 px a unit), and follow the hull's own scale between: the drawing's width, which Iris's
+ * yard lengths follow (`byWidth`), is 1,741 px at 1440 since the hull took the band, past any
+ * width those lengths were set at.
+ */
+const MOMENT_SCALES: readonly [number, number] = [0.525, 1.356];
+
+/** A length given at 390 and 1440 (MOMENT_SCALES), in the model's units at rest scale `s`. */
+export const byScale = (
+  [at390, at1440]: readonly [number, number],
+  s: number,
+) => {
+  const [lo, hi] = MOMENT_SCALES;
+  const t = Math.min(1, Math.max(0, (s - lo) / (hi - lo)));
+  return (at390 + (at1440 - at390) * t) / s;
+};
+
+/**
+ * The leaving plank's lift off its seat, halfway between its outward normal and the viewer
+ * (lib/model/moment.ts, `movesAt`): clear of its seat, so the seat reads open, and inside the band
+ * whatever the seat (the keel's strake drops 15 px at 1440, 28 over the band's foot).
+ */
+export const MOMENT_LIFT: readonly [number, number] = [6, 14];
+/**
+ * How far a plank off its seat rolls its face toward the viewer about the hull's long axis, a share
+ * of the angle between its seat's normal and the view: the keel's strake, which the pose shows
+ * edge-on, then shows its face and its number as it lifts.
+ */
+export const MOMENT_TURN = 0.5;
+/** The leaving plank's drift astern, toward the transom, as it fades. */
+export const MOMENT_DRIFT: readonly [number, number] = [30, 72];
+/** How far out the new plank comes in from, the way the old one left. */
+export const MOMENT_IN: readonly [number, number] = [8, 18];
+
 /** Every light's intensity × DARK_GAIN in the dark scheme, so the lit card isn't darker than its
  * own token (call 6). */
 export const DARK_GAIN = 4;

@@ -1817,6 +1817,13 @@ for (const scheme of SCHEMES) {
         const rgba = (
           window as Window & { __rgba?: (c: string) => number[] | null }
         ).__rgba;
+        // Off's press links (sprint 103, Ec): a plank, not words, wrapped in a link to /log/<n>
+        // with tabindex -1 inside the aria-hidden drawing (.crew/sprint/103/decisions.md). Ink and
+        // an underline are a word link's marks; these carry no words, which `pressWords` holds.
+        const press = (a: Element) =>
+          a.matches('a[tabindex="-1"]') &&
+          a.closest('[aria-hidden="true"]') !== null &&
+          /^\/log\/\d+$/.test(a.getAttribute("href") ?? "");
         return [...document.querySelectorAll("a[href]")]
           .filter(
             (a) =>
@@ -1831,10 +1838,19 @@ for (const scheme of SCHEMES) {
               underlined: s.textDecorationLine.includes("underline"),
               inBar:
                 a.closest("header:has(nav)") !== null && !a.closest("main"),
+              press: press(a),
+              words: (a.textContent ?? "").trim(),
             };
           });
       });
       expect(links.length, "links on the page").toBeGreaterThan(0);
+      expect
+        .soft(
+          links.filter((link) => link.press && link.words !== ""),
+          "press links in the drawing that carry words",
+        )
+        .toEqual([]);
+      const wordLinks = links.filter((link) => !link.press);
       expect
         .soft(
           links
@@ -1845,7 +1861,7 @@ for (const scheme of SCHEMES) {
         .toEqual([]);
       expect
         .soft(
-          links
+          wordLinks
             .filter((link) => !link.inBar && !link.underlined)
             .map((link) => link.href),
           "links outside the bar that aren't underlined",
@@ -1857,8 +1873,20 @@ for (const scheme of SCHEMES) {
       for (let i = 0; i < count; i++) {
         const link = page.locator("a[href]").nth(i);
         const href = (await link.getAttribute("href")) ?? "";
-        // The skip link is a 1 px box until focused; the Tab walk below covers it.
-        if (href === "#main" || !(await link.isVisible())) continue;
+        // The skip link is a 1 px box until focused; the Tab walk below covers it. Off's press
+        // links (sprint 103) take no pointer while the model has a state, so a hover on one waits
+        // out the test; the plank under the mouse is E22's (e2e/ship-moment.spec.ts).
+        if (
+          href === "#main" ||
+          (await link.evaluate(
+            (a) =>
+              a.matches('a[tabindex="-1"]') &&
+              a.closest('[aria-hidden="true"]') !== null &&
+              /^\/log\/\d+$/.test(a.getAttribute("href") ?? ""),
+          )) ||
+          !(await link.isVisible())
+        )
+          continue;
         await link.hover();
         await settled(page);
         note(`hovering ${href}`, await accentPaint(page, accent));

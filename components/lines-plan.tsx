@@ -42,6 +42,7 @@ export function LinesPlan({
   current,
   pencil,
   newest,
+  replaced,
   washes,
   className = "",
 }: {
@@ -53,6 +54,11 @@ export function LinesPlan({
   pencil?: Pencil | null;
   /** The sheet's newest merged plank, the one the phone's drawing letters (with the pencil). */
   newest?: string;
+  /**
+   * The sprint the newest merged plank replaced on its seat, or null where it replaced the seat's
+   * original (.crew/sprint/103/contract.md, "The rule"): the 3D's moment plays that merge.
+   */
+  replaced?: number | null;
   /** The sheet's washes, sprint to wash (lib/ship-key.ts, `washOf`). */
   washes?: ReadonlyMap<number, Wash>;
   className?: string;
@@ -75,8 +81,24 @@ export function LinesPlan({
       </div>
     );
   }
+  // The moment's hook (.crew/sprint/103/interface.md): on the sheet's drawing, the sprint its
+  // newest merged plank replaced, or "original", and that sprint's wash, which the 3D reads at
+  // mount. On the wrapper, so the drawings inside it are the record's as they were.
+  const was = replaced == null ? undefined : washes?.get(replaced);
+  const out =
+    view === "sheet" && newest !== undefined && replaced !== undefined
+      ? {
+          "data-out": replaced ?? "original",
+          ...(was === undefined ? {} : { "data-out-wash": was }),
+        }
+      : {};
   return (
-    <div data-plan="" aria-hidden="true" className={`plan ${className}`}>
+    <div
+      data-plan=""
+      {...out}
+      aria-hidden="true"
+      className={`plan ${className}`}
+    >
       {view === "page" ? (
         <Drawing plan={pagePlan(seats)} id="plan-page" />
       ) : (
@@ -303,14 +325,23 @@ function Drawing({
           {planks.map((plank) => {
             const tallied = plank.id === pencil?.seat;
             const inPencil = tallied && !inked;
+            // `/`'s press with no model (.crew/sprint/103/contract.md, "The press"): each merged
+            // plank opens its sprint's page in the Log. The drawing stays hidden from assistive tech
+            // and the link takes no Tab stop, so the keyboard's way to each sprint stays the Log;
+            // app/globals.css lets it take the pointer only while the 3D has no state.
+            const linked = sheet && !tallied && plank.sprint !== undefined;
+            // Each attribute only where it is set, as `washAttr`: an undefined prop still ships in
+            // the flight data, and the links' key is the path's.
             const plankPath = (
               <path
-                key={plank.id}
+                key={linked ? undefined : plank.id}
                 data-plank={plank.id}
-                data-sprint={plank.sprint}
-                data-current={plank.id === current ? "" : undefined}
-                data-pencil={inPencil ? "" : undefined}
-                data-live={inPencil && pencil?.live ? "" : undefined}
+                {...(plank.sprint === undefined
+                  ? {}
+                  : { "data-sprint": plank.sprint })}
+                {...(plank.id === current ? { "data-current": "" } : {})}
+                {...(inPencil ? { "data-pencil": "" } : {})}
+                {...(inPencil && pencil?.live ? { "data-live": "" } : {})}
                 {...washAttr(washes?.get(plank.id))}
                 className={
                   ghost
@@ -321,18 +352,29 @@ function Drawing({
                         ? "plank-original"
                         : "plank-seated"
                 }
-                fill={tallied ? `url(#${id}-hatch)` : undefined}
-                strokeDasharray={tallied ? PENCIL.dash.join(" ") : undefined}
+                {...(tallied
+                  ? {
+                      fill: `url(#${id}-hatch)`,
+                      strokeDasharray: PENCIL.dash.join(" "),
+                    }
+                  : {})}
                 d={plank.d}
               />
             );
             // The neighbours' ink seams would show through the dash's gaps, so a card-coloured
             // stroke erases them first (notes-iris.md, 3.2).
-            return tallied ? (
-              <Fragment key={plank.id}>
-                <path className="plank-erase" d={plank.d} />
+            if (tallied) {
+              return (
+                <Fragment key={plank.id}>
+                  <path className="plank-erase" d={plank.d} />
+                  {plankPath}
+                </Fragment>
+              );
+            }
+            return linked ? (
+              <a key={plank.id} href={`/log/${plank.sprint}`} tabIndex={-1}>
                 {plankPath}
-              </Fragment>
+              </a>
             ) : (
               plankPath
             );
