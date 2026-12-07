@@ -1,0 +1,30 @@
+{
+  "sprint": 104,
+  "pr": 185,
+  "goal": "Read the finished ship as a visitor would, at five windows",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged: the demo holds for a visitor on a laptop, with eight gaps ranked for the next plan, phones first",
+  "fixRounds": 0,
+  "minutes": 20,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 198655, "minutes": 10 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The returning visit came 11 hours after the first ship, not the few days planned, so only two planks had changed",
+      "evidence": "demo.md, the returning visit: Ea merged 20:57 UTC on 6 Dec and Ec 07:36 on 7 Dec; seats 6.1 and 2.1 renumbered"
+    },
+    {
+      "what": "The first ship's screenshots were never kept, so its planks had to be rebuilt from an old version of the site",
+      "evidence": "Sprint 101's PR keeps its shots in a scratchpad; Quill rebuilt 05f0c98 on a local port and kept the seat table as text"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Quill", "what": "Rerun the returning visit on or after 13 Dec 20:58 UTC against demo.md's seat table" },
+    { "who": "Quill and Iris", "what": "Plan the next milestone from demo.md's gaps, phones first" },
+    { "who": "Pixel", "what": "The moment skipped where the loft stalls; read it on a real GPU and phone" }
+  ]
+}

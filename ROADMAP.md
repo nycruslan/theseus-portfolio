@@ -5,7 +5,12 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Now: Every plank a sprint
+## Now: plan the next milestone
+
+Every plank a sprint is finished. The next run plans the next milestone: Quill and Iris each bring
+the boldest change they believe in, starting from Ed's gaps (`.crew/sprint/104/demo.md`).
+
+## Finished: Every plank a sprint
 
 A visitor who lands on `/` sees the Theseus fill the band under Ruslan's name, platform and calls,
 painted 835 × 208 px at 1440 × 900. Every one of its 22 planks is lettered with the sprint his AI
@@ -123,8 +128,21 @@ script to `/` outside the 3D chunk.
     `tabindex="-1"` links in the hidden drawing, with no new Tab stop.
   - The chunk grows 5,291 B gzip (178,394); `/`'s HTML shrinks 484 B; 0 B of script. A phone
     landing's frame 1 now keeps the newest plank's dotted lead (decisions 6).
-- [ ] Ed (S, notes only): Quill's demo. It covers the five-second read at five windows, and the
-  returning visit: the planks renumbered since Ea, by name, read against Ea's PR frames.
+- [x] Ed, sprint 104 (S, notes only, #185; Quill): the demo (`.crew/sprint/104/demo.md`). It holds
+  for a visitor, with gaps. On a laptop every promise measured true on production: the hull paints
+  839 × 211 at 1440 × 900 (9.46% of the window), all 22 planks are lettered in Full and Off, and the
+  caption's and key's counts are computed right. Left open, ranked by what a visitor notices:
+  - Phones don't get the picture: at 390 × 664 the ship carries two numbers, and at 320 × 568 it
+    sits below the first window. Quill names this the next milestone's strongest candidate.
+  - Nothing tells a returning visitor what changed since they last came.
+  - The moment is skipped wherever the loft stalls (all four windows above 320 on SwiftShader), and
+    is unread on a real GPU, phone, Safari or Firefox.
+  - Nothing marks that a plank opens its sprint; the stern's numbers scatter at 1366 and 1024; the
+    key's "3 of 84" is set quietest; the fallback face on cold loads (1 of 12); the dark key's
+    oldest swatch disappears into the paper.
+  - The returning visit, 10 h 39 min after Ea: 2 of 22 seats renumbered by name (6.1 80 → 102, 2.1
+    81 → 103). The plan's read after a few days waits for 13 Dec, against the seat table kept in
+    demo.md (Quill).
 
 ## Finished: How he decides
 
