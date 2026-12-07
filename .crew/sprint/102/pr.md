@@ -34,8 +34,9 @@ Decisions: `.crew/sprint/102/decisions.md` (4 is the gate, 5 Iris's read, 6 the 
 - **E17, Iris:** `changes`, 8.8 fresh against production's 8.75 at 1440: better at 1440, 1366 and
   1024, the same at 390, better Off and in print. Her one must (5.4) and two riders (5.3, 5.5) are
   fixed in this PR (decision 6). Her rulings 5.1 and 5.2 keep Pixel's dark ink and the deck's card.
-- **Suite:** the whole suite, 533 of 533, on 05b06d9 (the first integrated head, 51.8 min). The fix
-  round (Iris's 5.3 to 5.5) is re-run on the specs it touches; `pnpm verify` passes on the head.
+- **Suite:** the whole suite, 533 of 533, on 05b06d9 (the first integrated head, 51.8 min). After the fix
+  round (Iris's 5.3 to 5.5), the eight spec files it touches (sheet, sheet-foot, plan, phone-window,
+  window, model-loft, motion, invariants) passed 80 of 80 on f9c3f0b, and `pnpm verify` passes.
 
 ### Checks retired or rewritten (for Lens)
 
