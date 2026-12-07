@@ -509,24 +509,31 @@ function start(
   /**
    * The moment (.crew/sprint/103/contract.md): on `/`, once a loft, the plank the newest merge
    * replaced lifts out of its seat in pencil and drifts astern, and the newest comes in, is seated,
-   * washed and inked. The drawing names both: its newest merged plank carries the sprint it
-   * replaced, or "original", and that sprint's wash (data-out, data-out-wash; interface.md).
+   * washed and inked. The drawing names both: the newest merge is its highest merged sprint, and
+   * the drawing's wrapper carries the sprint that plank replaced, or "original", and that sprint's
+   * wash (data-out, data-out-wash; interface.md).
    */
-  const outPath =
-    crew || ghost
-      ? null
-      : wide.querySelector("path[data-plank][data-sprint][data-out]");
   const moment = (() => {
-    const seat = outPath?.getAttribute("data-plank") ?? "";
+    const out = crew || ghost ? null : (plan?.getAttribute("data-out") ?? null);
+    if (out === null) return null;
+    let newest: Element | null = null;
+    for (const path of wide.querySelectorAll(
+      "path[data-plank][data-sprint]:not([data-pencil])",
+    )) {
+      const sprint = Number(path.getAttribute("data-sprint"));
+      if (!newest || sprint > Number(newest.getAttribute("data-sprint"))) {
+        newest = path;
+      }
+    }
+    const seat = newest?.getAttribute("data-plank") ?? "";
     const slot = PLANKS.findIndex((plank) => plank.id === seat);
-    if (!outPath || slot < 0) return null;
-    const out = outPath.getAttribute("data-out") ?? "original";
-    const wash = outPath.getAttribute("data-out-wash");
+    if (!newest || slot < 0) return null;
+    const wash = plan?.getAttribute("data-out-wash") ?? null;
     const { centre, normal } = seatFrame(seat);
     return {
       seat,
       slot,
-      into: outPath.getAttribute("data-sprint") ?? "",
+      into: newest.getAttribute("data-sprint") ?? "",
       out,
       was: out === "original" || wash === null ? null : Number(wash),
       centre,
@@ -535,8 +542,12 @@ function start(
   })();
   /** Where the moment is: waiting for the loft's MOMENT_FROM, playing, or done. */
   type MomentState = "waiting" | "playing" | "done";
+  // A settled open is known at mount (Calm, a Back, this visit's loft already played): done from
+  // the first value. A loft that frame 1 finds unseen rests then, and is done with that frame.
   let momentState: MomentState =
-    moment && open !== "settled" && !back ? "waiting" : "done";
+    moment && open !== "settled" && !back && !(open === "auto" && played(key))
+      ? "waiting"
+      : "done";
   const setMoment = (next: MomentState) => {
     momentState = next;
     if (!crew && !ghost) host.dataset.moment = next;
@@ -1295,15 +1306,22 @@ function start(
    * The moment's frame for the loft's frame at u, `ms` into it: as the hull leaves the paper its
    * newest seat rewinds to the plank it replaced; from the eased MOMENT_FROM the moment plays to
    * the loft's end, on the loft's own clock, so it never starts before it and ends on its settled
-   * frame. Once only: a moment done stays done.
+   * frame. Once only: a moment done stays done. It starts only on a frame the loft keeps up on: a
+   * crossing frame slower than the ladder's stall (STALL_MS) is a device the moment would stutter
+   * on, and a loft on its way to giving up (`still`), so the seat goes back to the ship as it
+   * stands and the moment is done unplayed.
    */
-  const momentAt = (u: number, ms: number) => {
+  const momentAt = (u: number, ms: number, interval: number) => {
     if (!moment || momentState === "done") {
       momentFrame = null;
       return;
     }
     if (u < MOMENT_U) {
       momentFrame = { rewind: rewound(ms) };
+      return;
+    }
+    if (momentState === "waiting" && interval > STALL_MS) {
+      endMoment();
       return;
     }
     if (momentState === "waiting") setMoment("playing");
@@ -1332,7 +1350,7 @@ function start(
       return rest("still");
     }
     if (state === "landed") set("lofting");
-    momentAt(u, now - begin);
+    momentAt(u, now - begin, interval);
     draw(ease(u));
     raf = requestAnimationFrame(tick);
   };

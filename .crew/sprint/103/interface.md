@@ -30,12 +30,15 @@ call). Pressing Off after a Full or Calm visit tears the model down and removes 
 
 ## What the server adds (components/lines-plan.tsx, components/sheet.tsx)
 
-- **The moment's source:** on `/`'s wide drawing only, the newest merged plank's path carries
-  - `data-out`: the sprint it replaced on its seat (`seatHolders(merged).get(seat)`'s previous
-    entry), or `original`;
+- **The moment's source:** on `/`'s `[data-plan]` wrapper (not inside it, so the drawings are the
+  markup E1's guard renders from the records):
+  - `data-out`: the sprint the newest merged plank replaced on its seat
+    (`seatHolders(merged).get(seat)`'s previous entry), or `original`;
   - `data-out-wash`: that sprint's wash, by `washOf`, when it is a sprint.
 
-  The chunk reads both at mount, and the hooks above copy them.
+  The chunk reads both at mount, and the hooks above copy them. It finds the newest seat itself:
+  the plank with the highest `data-sprint` that isn't in pencil (the contract's "highest merged
+  sprint").
 - **Off's press:** each merged plank's path in both of `/`'s drawings (`.plan-wide` and
   `.plan-narrow`) is wrapped in `<a href="/log/<data-sprint>" tabindex="-1">`. The pencil's plank
   and the originals are not wrapped. The links sit inside the aria-hidden `[data-plan]`, so they

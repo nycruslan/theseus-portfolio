@@ -81,8 +81,24 @@ export function LinesPlan({
       </div>
     );
   }
+  // The moment's hook (.crew/sprint/103/interface.md): on the sheet's drawing, the sprint its
+  // newest merged plank replaced, or "original", and that sprint's wash, which the 3D reads at
+  // mount. On the wrapper, so the drawings inside it are the record's as they were.
+  const was = replaced == null ? undefined : washes?.get(replaced);
+  const out =
+    view === "sheet" && newest !== undefined && replaced !== undefined
+      ? {
+          "data-out": replaced ?? "original",
+          ...(was === undefined ? {} : { "data-out-wash": was }),
+        }
+      : {};
   return (
-    <div data-plan="" aria-hidden="true" className={`plan ${className}`}>
+    <div
+      data-plan=""
+      {...out}
+      aria-hidden="true"
+      className={`plan ${className}`}
+    >
       {view === "page" ? (
         <Drawing plan={pagePlan(seats)} id="plan-page" />
       ) : (
@@ -90,7 +106,6 @@ export function LinesPlan({
           seats={seats}
           pencil={pencil ?? undefined}
           newest={newest}
-          replaced={replaced}
           washes={washes}
         />
       )}
@@ -102,13 +117,11 @@ function SheetDrawings({
   seats,
   pencil,
   newest,
-  replaced,
   washes,
 }: {
   seats: ReadonlyMap<string, number>;
   pencil?: Pencil;
   newest?: string;
-  replaced?: number | null;
   washes?: ReadonlyMap<number, Wash>;
 }) {
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
@@ -125,28 +138,9 @@ function SheetDrawings({
     const wash = washes?.get(sprint);
     if (seat !== pencil?.seat && wash !== undefined) washed.set(seat, wash);
   }
-  // The moment's hook (.crew/sprint/103/interface.md): on the wide drawing's newest plank, the
-  // sprint it replaced, or "original", and that sprint's wash, which the 3D reads at mount.
-  const was = replaced == null ? undefined : washes?.get(replaced);
-  const out =
-    newest === undefined || replaced === undefined
-      ? undefined
-      : {
-          seat: newest,
-          attrs: {
-            "data-out": replaced ?? "original",
-            ...(was === undefined ? {} : { "data-out-wash": was }),
-          },
-        };
   return (
     <>
-      <Drawing
-        plan={wide}
-        id="plan-wide"
-        pencil={pencil}
-        washes={washed}
-        out={out}
-      />
+      <Drawing plan={wide} id="plan-wide" pencil={pencil} washes={washed} />
       <Drawing plan={narrow} id="plan-narrow" pencil={pencil} washes={washed} />
     </>
   );
@@ -236,7 +230,6 @@ function Drawing({
   focus,
   marks = 0,
   washes,
-  out,
 }: {
   plan: Plan;
   id: string;
@@ -244,8 +237,6 @@ function Drawing({
   view?: string;
   current?: string;
   pencil?: Pencil;
-  /** `/`'s newest merged seat and the moment's hook on its path (SheetDrawings). */
-  out?: { seat: string; attrs: Record<string, string | number> };
   /**
    * /crew at rest with a replay: `pencil`'s plank carries the tally inked, seated with its hatch
    * and dash as attributes the stylesheet overrides until the replay sets it in pencil.
@@ -352,7 +343,6 @@ function Drawing({
                 {...(inPencil ? { "data-pencil": "" } : {})}
                 {...(inPencil && pencil?.live ? { "data-live": "" } : {})}
                 {...washAttr(washes?.get(plank.id))}
-                {...(plank.id === out?.seat ? out.attrs : {})}
                 className={
                   ghost
                     ? "plank-ghost"
