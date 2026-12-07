@@ -99,3 +99,59 @@ The four-week stand-in holds as before: light gaps 0.081, 0.049 and 0.044 at 144
 key's rendered swatches (`--wash-lit-n`, read back by the chunk) come within 0.007 in L of their
 measured swatches in light and 0.004 in dark at 1440 (E12 allows 0.03). The ruling stands: both
 schemes wash, lit at 0.2.
+
+## 5. E17, Iris's read, and the builders' four questions (Iris)
+
+**Read.** On 05b06d9 against production, SwiftShader at DPR 1, light and dark, Full at rest and
+Off: better at 1440 × 900 and 1366 × 625 (the week reads from the hull before a number is read:
+two tones, newest palest, and the key's swatches match them); a little better at 1024 × 768; the
+same at 390 × 664, where the tones read as new and weathered timber with no key to name them. The
+light hull at lit 0.2 is flatter than production's (the bilge's shading is gone), which is the
+gate's price and worth paying. Off and print carry the wash cleanly; forced colours drop it. axe
+finds nothing serious at 1440 or 390 in either scheme, Full or Off; the detector reports the same
+warnings as production and no error; 320 × 460 doesn't scroll sideways.
+
+I also built the head with stand-in records for #182 merging on 7 Dec (it is the first merge on or
+after 7 Dec, so production shows this state from the merge on): one wash-0 plank (102, at the
+keel), 16 at wash 1, 5 at wash 3. The gate holds on it (light gaps 0.067 and 0.084 against a 0.037
+spread, dark 0.173 and 0.192 against 0.021, at 1440 and 390, no plank off), but its key reads
+"Before 30 Nov · 5 of 17", which is false: 84 sprints merged before 30 Nov, and the caption above
+says "of 101 laid". So the verdict is changes: 5.4 must land before the merge, and 5.3 and 5.5,
+a line or two each in the same files, should ride with it.
+
+**5.1 Dark ink on the newest planks, in dark (Pixel): keep.** The ink follows the ground under the
+number, as a chart letters a pale fill dark; it reads as print, holds E13 and dims nothing.
+
+**5.2 The deck stays `--card` (Pixel): keep.** In dark it reads as the hull's inside in shade, a
+step under the newest planks; lit to the newest wash it would be the band's brightest mass. It
+carries no number, so no visitor reads it as a week.
+
+**5.3 The led numbers' ink during the loft (Pixel, `lib/model/ghost.ts`, the `data-led` toggle):
+switch on the eased progress, not the first frame and not the time midpoint.** Frames on the clock
+at 1440 × 900 in dark: from frame 1 to about 12, 89, 97, 100 and 93 sit wholly on their wash-0
+planks in light ink (light on light); they straddle the outline at frames 12 to 18 (e 0.34 to
+0.46) and stand on the film from frame 20 (e 0.49). The time midpoint (1.2 s) is e 0.92, so
+switching there leaves dark ink on the film for most of a second, worse than today. Make it
+`e >= 0.4`, and check by frames at 1440 × 900 and 1024 × 768 that no led number shows light ink
+wholly inside a wash-0 plank, or dark ink wholly on the film, on any frame.
+
+**5.4 The folded row (Forge, `lib/ship-key.ts`; Probe, `e2e/ship.ts`'s oracle): "Before <d Mon> ·
+A of M", with M every merge dated before that Monday, not only the folded weeks'.** "Before 30 Nov
+· 5 of 17" says 17 merged before 30 Nov. Counted over everything its words cover, the row reads
+"Before 30 Nov · 5 of 84": five planks still aboard of the 84 laid before, the ship of Theseus in
+one row. The rows then sum to the caption, A to its 22 aboard and M to its 101 laid. The dates stay
+as they are, so no row is wider than today's. This replaces decision 15's "A and M summed" for M;
+`data-merged` on the row carries the new M.
+
+**5.5 No year in the key (Forge, `lib/ship-key.ts`; Probe, the oracle): drop it, in every row.**
+The rows run newest first from the newest merge and reach back a few weeks, so "28 Dec to 3 Jan"
+under "Since 4 Jan" can't be read as any other year, and the Log dates every merge in full. With no
+year, the widest one-week dates of the whole year are this week's own, "30 Nov to 6 Dec" (91 px in
+the shell, measured over every Monday of 2026), so no week sets wider than the key does today.
+Forge confirms in the shell that a cross-month run of empty weeks ("23 Nov to 6 Dec · none
+merged") stays left of the drawing's first line at 1024 × 768 and 1366 × 595.
+
+**Kept for later.** At 1440, "30 Nov to 6 Dec" sets the dates column so its count stands 8 px off
+("6 Dec 16 of 16" nearly reads as one date); 12 px would be calmer if the widest rows allow it.
+The flatter light hull could get its form back without moving any plank's tone: a 1 px shade
+under each seam, lapstrake fashion, so the hull reads clinker-built and every plank keeps one wash.
