@@ -579,7 +579,7 @@ function medianRgb(
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10; /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 28 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
+test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10; /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 28 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
   browser,
   request,
 }) => {
@@ -657,9 +657,22 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
         .toEqual([]);
     }
 
-    // Nothing in the drawing is hit at any plank's centre.
+    // Nothing in the drawing is hit at any plank's centre, but Ec's press (sprint 103): a merged
+    // plank inside its link to /log/<its number>, tabindex -1, in the aria-hidden drawing.
     const hit = await page.evaluate((selector) => {
       const plan = document.querySelector(selector);
+      const press = (el: Element) => {
+        const a = el.closest("a");
+        const n = a?.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+        return Boolean(
+          a &&
+            n &&
+            a.matches('a[tabindex="-1"]') &&
+            a.closest('[aria-hidden="true"]') &&
+            (el === a || el.parentElement === a) &&
+            a.querySelector(`path[data-plank][data-sprint="${n}"]`),
+        );
+      };
       return [...(plan?.querySelectorAll("[data-plank]") ?? [])]
         .filter((p) => p.getClientRects().length > 0)
         .flatMap((p) => {
@@ -669,7 +682,9 @@ test("B1.4 the lines plan: one inert drawing in the HTML, 22 planks seated by th
             r.left + r.width / 2,
             r.top + r.height / 2,
           );
-          return el && plan?.contains(el) ? [p.getAttribute("data-plank")] : [];
+          return el && plan?.contains(el) && !press(el)
+            ? [p.getAttribute("data-plank")]
+            : [];
         });
     }, PLAN);
     expect.soft(hit, `planks hit by elementFromPoint at ${where}`).toEqual([]);
@@ -1729,6 +1744,7 @@ test("B2.5 the ship on /read: one inert drawing from the same component, 22 plan
     expect.soft(plan.ariaHidden, `aria-hidden on ${where}`).toBe("true");
     expect.soft(plan.svgs, `rendered svg on ${where}`).toBeGreaterThan(0);
     expect.soft(plan.focusable, `focusable elements on ${where}`).toBe(0);
+    expect.soft(plan.press, `press links (/'s alone) on ${where}`).toBe(0);
     expect
       .soft(plan.planks.map((p) => p.id).sort(), `rendered planks on ${where}`)
       .toEqual(expectedIds);

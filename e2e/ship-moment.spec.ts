@@ -28,6 +28,7 @@ import {
   hooksNow,
   inertRead,
   inkRead,
+  lateFrames,
   MOMENT_MS,
   type Moment,
   mapOf,
@@ -564,7 +565,7 @@ test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md
 // ---------------------------------------------------------------------------------------------
 // E21
 
-test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900, with Calm stored, with reduced motion, with Off stored and with WebGL refused, data-moment is done from its first value (absent where the chunk never loads, which reads as done: Atlas's amendment) and never waiting or playing, and Calm and reduced motion draw no frame after their rest frame; so do the rule's other last-frame opens: a loft that gives up for the still frame (B3.12's 40 ms frame hog) never plays and ends done, and a reload of that tab opens done", async ({
+test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900, with Calm stored, with reduced motion, with Off stored and with WebGL refused, data-moment is done from its first value (absent where the chunk never loads, which reads as done: Atlas's amendment) and never waiting or playing, and Calm and reduced motion draw no frame after their rest frame; so do the rule's other last-frame opens: a loft that gives up for the still frame (each frame's time 40 ms after the last, so the ladder's six slow frames end it still) never plays and ends done, and a reload of that tab opens done", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(240_000);
@@ -606,8 +607,11 @@ test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900
     expect.soft(run.errors, `console errors, ${c.name}`).toEqual([]);
     await run.close();
   }
-  // A loft that gives up: six frames over 33.4 ms at DPR 1 end it still, long before 0.92.
-  const hog = await openModel(browser, { ...DESK, hog: 40 });
+  // A loft that gives up: six frames over 33.4 ms at DPR 1 end it still, long before 0.92. Each
+  // frame's time comes 40 ms later than the last whatever the machine's load, where a real hog's
+  // spins could let a loaded run reach u = 1 in four frames and end settled (Probe's mutant run).
+  const hog = await openModel(browser, DESK);
+  await hog.context.addInitScript(lateFrames, 40);
   await hog.context.addInitScript(recordMoment);
   await hog.goto();
   const rest = await hog.waitFor(REST, FIRST);
@@ -615,10 +619,12 @@ test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900
   const given = valuesOf(await momentLog(hog.page), "data-moment");
   note(
     testInfo,
-    "E21 hog",
-    `${rest}; data-moment ${JSON.stringify(given)}; hog spins ${(await hog.hogged()).length}`,
+    "E21 late frames",
+    `${rest}; data-moment ${JSON.stringify(given)}; states ${(await hog.states()).map((s) => s.state).join(" > ")}`,
   );
-  expect.soft(rest, "the hogged loft's rest state").toBe("still");
+  expect
+    .soft(rest, "the rest state of a loft whose frames come 40 ms late")
+    .toBe("still");
   expect
     .soft(given.includes("playing"), "a loft that gave up played the moment")
     .toBe(false);

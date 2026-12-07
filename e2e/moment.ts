@@ -102,6 +102,26 @@ export function recordMoment() {
   });
 }
 
+/**
+ * An init script: every animation-frame callback gets a timestamp `ms` later than the one before
+ * it at least, as a phone that can't keep up would, whatever this machine's load. A loft reads its
+ * intervals from these, so at DPR 1 its quality ladder sees six slow frames and gives up.
+ */
+export function lateFrames(ms: number) {
+  const original = window.requestAnimationFrame.bind(window);
+  // Every callback of one frame shares its timestamp, so the frame, not the callback, is late.
+  let real = Number.NaN;
+  let late = Number.NEGATIVE_INFINITY;
+  window.requestAnimationFrame = (callback) =>
+    original((timestamp) => {
+      if (timestamp !== real) {
+        real = timestamp;
+        late = Math.max(timestamp, late + ms);
+      }
+      callback(late);
+    });
+}
+
 /** The recorder's log. */
 export function momentLog(page: Page): Promise<MomentEntry[]> {
   return page.evaluate(() =>
