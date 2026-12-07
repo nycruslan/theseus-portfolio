@@ -78,3 +78,24 @@ numbers' own treatment ruling 6 asks for; the hull isn't dimmed for it.
 can measure against their own plank, E13), and the deck (the hull's inside, not a plank), which
 stays `--card` in both schemes: in dark it reads a step darker than the newest planks, as the
 inside in shade.
+
+**Retaken on the integrated head (Pixel, resumed run).** The table above was read with the tokens
+set in the page. It is retaken on pixel/102 with forge/102 (282b4b9, the tokens in
+`app/globals.css`) and probe/102 merged, by Probe's plank map (`e2e/wash.ts`) with the numbers,
+the key and the leaders hidden, SwiftShader at DPR 1, each frame at rest (`still`, the cloud's
+stall):
+
+| Scheme, window | Week 0: planks, L range, swatch | Week 2: planks, L range, swatch | Gap | Largest spread | Worst plank | Newest lightest | Newest week's luminance |
+|---|---|---|---|---|---|---|---|
+| Light, 1440 × 900 | 14, 0.936 to 0.976, 0.954 | 6, 0.805 to 0.830, 0.821 | 0.133 | 0.040 | 0.022 | yes | 0.870 |
+| Light, 390 × 664 | 14, 0.936 to 0.975, 0.951 | 6, 0.802 to 0.826, 0.818 | 0.133 | 0.039 | 0.024 | yes | 0.861 |
+| Dark, 1440 × 900 | 14, 0.646 to 0.673, 0.660 | 6, 0.391 to 0.405, 0.402 | 0.259 | 0.027 | 0.014 | yes | 0.289 |
+| Dark, 390 × 664 | 14, 0.644 to 0.673, 0.657 | 6, 0.391 to 0.405, 0.402 | 0.255 | 0.029 | 0.016 | yes | 0.285 |
+
+The four-week stand-in holds as before: light gaps 0.081, 0.049 and 0.044 at 1440 (0.079, 0.049,
+0.042 at 390) against a largest spread of 0.034 (0.036), worst plank 0.023 (0.027); dark gaps
+0.183, 0.072 and 0.124 (0.180, 0.073, 0.124) against 0.023 (0.026), worst 0.016 (0.019). 3.0 and
+5.0 leave no pixel after the inset at either window and are skipped, so 20 of 22 are read. The
+key's rendered swatches (`--wash-lit-n`, read back by the chunk) come within 0.007 in L of their
+measured swatches in light and 0.004 in dark at 1440 (E12 allows 0.03). The ruling stands: both
+schemes wash, lit at 0.2.

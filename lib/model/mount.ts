@@ -915,7 +915,10 @@ function start(
    * frame drew them, `--wash-lit-n` (.crew/sprint/102/interface.md), read back from that frame:
    * per plank the middle of its face points, per week the middle of its planks. Only the weeks
    * aboard; written only when they change, and taken off with the model (teardown, Off, a lost
-   * context), when the swatches fall back to the flat `--wash-n`.
+   * context), when the swatches fall back to the flat `--wash-n`. Each point read back is a sync
+   * round trip to the GPU (three a plank, 66 in all: 14 ms in the cloud's SwiftShader past the
+   * frame's own), so none is read while the key isn't drawn: below 1024, where the phones are.
+   * Crossing 1024 moves the drawing, whose refit draws the rest frame again and reads it then.
    */
   const shipKey =
     crew || ghost
@@ -925,6 +928,7 @@ function start(
   let swatched = "";
   const swatch = () => {
     if (!shipKey || !stage || !loft) return;
+    if (shipKey.getClientRects().length === 0) return unswatch();
     const weeks = new Map<number, Rgb[]>();
     for (const [seat, wash] of washes()) {
       const read = stage.sample(loft.screen(facePoints(seat), 1));
