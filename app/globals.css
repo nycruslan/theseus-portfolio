@@ -2737,39 +2737,45 @@ main:has(> [data-model]) {
     margin-top: 9px;
   }
 
+  /* One table, so each column is every row's: a date wider than the 88 px the swatches leave ("30
+     Nov to 6 Dec" sets 88.5) widens the dates for every row, the counts moving together and kept
+     8 px clear, where a grid a row would run that row's count into its date. */
   .band-weeks {
+    display: table;
     margin-top: 1px;
     line-height: 21px;
     white-space: nowrap;
   }
 
   .band-weeks > li {
-    display: grid;
-    grid-template-columns: 32px minmax(max-content, calc(7.5rem - 32px)) auto;
+    display: table-row;
   }
 
-  /* The swatches share the first column; the dates and the count keep theirs in a row with none. */
+  .band-weeks > li > :not(.band-dot) {
+    display: table-cell;
+  }
+
+  .band-mark {
+    width: 32px;
+  }
+
+  .band-mark + span {
+    width: calc(7.5rem - 32px);
+    padding-right: 8px;
+  }
+
   .band-weeks .swatch {
-    grid-area: 1 / 1;
     width: 22px;
     margin-top: 4px;
+    vertical-align: top;
   }
 
-  .band-weeks > li > :nth-last-child(3) {
-    grid-column: 2;
-  }
-
-  .band-weeks > li > :last-child {
-    grid-column: 3;
-  }
-
-  .band-weeks .swatch:has(+ .swatch) {
+  .band-weeks .swatch:has(+ .swatch),
+  .band-weeks .swatch + .swatch {
     width: 11px;
   }
 
   .band-weeks .swatch + .swatch {
-    width: 11px;
-    margin-left: 11px;
     border-left: 0;
   }
 

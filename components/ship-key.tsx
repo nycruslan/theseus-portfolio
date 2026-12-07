@@ -81,7 +81,8 @@ function Row({
 }) {
   return (
     <>
-      {children}
+      {/* Every row has this cell, swatches or none, so its dates never take the swatches' column. */}
+      <span className="band-mark">{children}</span>
       <span>{when}</span>
       <span className="band-dot">{" · "}</span>
       <span>{tally}</span>
