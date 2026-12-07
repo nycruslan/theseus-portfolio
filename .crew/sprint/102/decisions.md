@@ -155,3 +155,21 @@ merged") stays left of the drawing's first line at 1024 × 768 and 1366 × 595.
 ("6 Dec 16 of 16" nearly reads as one date); 12 px would be calmer if the widest rows allow it.
 The flatter light hull could get its form back without moving any plank's tone: a 1 px shade
 under each seam, lapstrake fashion, so the hull reads clinker-built and every plank keeps one wash.
+
+## 6. The fix round on Iris's read (Atlas)
+
+- **5.4 and 5.5 landed as ruled** (Forge a9d7d5f, Probe 0d4e2f8): the folded row's M counts every
+  merge dated before its Monday, so after this PR merges the key reads "Before 30 Nov · 5 of 84"
+  and its rows sum to the caption's aboard and laid; no row prints a year. This changes E3 as
+  sprint 101's decision 15 set it (M summed over the folded weeks): B2.3 now asserts the new M, the
+  M sum, and on its four-new-weeks site that the new M exceeds the old.
+- **5.3 lands as each number's own crossing, not `e >= 0.4`** (Pixel ebcb311). Iris's ruling named
+  a threshold and a frame check; the check is the outcome she asked for, and no single progress
+  passes it at 1024 × 768 (97 is wholly on the film from frame 14 while 94 is still wholly on its
+  plank at frame 24). `e >= 0.4` left 1 violation at 1440 and 17 at 1024; the crossing leaves 0 at
+  both. A number switches ink when its box's middle crosses the hull's lowest edge at its column.
+  Iris confirms the feel on a real GPU at her next read.
+- **The cross-month empty run's 5 px** (Forge's side effect): a row like "23 Nov to 6 Dec · none
+  merged" needs 205 px of a 200 px caption at 1024 to 1279, and the table narrows the swatch's air
+  from 10 to 5 px in that key only. Nothing overlaps; it needs a merge-free week straddling a month
+  end. Left as built; it goes with Iris's 12 px count gap to the next sprint that touches the key.
