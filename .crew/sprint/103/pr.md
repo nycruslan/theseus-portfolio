@@ -25,7 +25,7 @@ rewrites, 2 Pixel's build, 3 Iris's read, 4 Atlas's calls, 5 the fix round).
 - **E18 to E23:** red on the base (6 of 6), green on the integrated head. E20 reads plank by plank
   (decision 4): no plank but 80's seat leaves its settled fill (worst 0.71 ΔE, as the base), the
   seat moves 32.5 ΔE, and the done frame is 0 px off a settled open.
-- **Budgets (E23):** 3D chunk 177,058 B gzip -9 (+3,955; cap 250,000); 0 B of script on `/`
+- **Budgets (E23):** 3D chunk 178,394 B gzip -9 (+5,291; cap 250,000); 0 B of script on `/`
   outside it; `/`'s HTML 27,927 B gzip, 483 B under the base (the press links cost about 317 B,
   paid by dropping the plank paths' `$undefined` props); at most 5 draws a frame while playing, 4
   at rest (cap 8); CLS 0.
@@ -33,6 +33,7 @@ rewrites, 2 Pixel's build, 3 Iris's read, 4 Atlas's calls, 5 the fix round).
   number stops riding the moving plank. Her two musts (3.1 the covered number hidden, 3.5 "80" in
   102's lettering place before the lift) and her should (3.3 the crossing sequenced) landed in the
   fix round, with E20 clauses for each that were red on cdef3ab.
+- **CI's B3.7 at 390, fixed (decision 6):** the close-out's retro seats 103 on 2.1, whose dotted lead the opaque hull hid at frame 1 on every phone landing since sprint 101. Frame 1 now draws a copy of the drawing's leaders and dots on the hull, removed on the first lofting frame.
 - `pnpm verify` passes on the head.
 
 ### Kept checks rewritten, for Lens (none retired)

@@ -121,7 +121,8 @@ script to `/` outside the 3D chunk.
     1,200 ms; a number the moving plank covers is hidden until it's home.
   - A press on a merged plank opens its `/log/n`: in Full through the canvas, in Off through
     `tabindex="-1"` links in the hidden drawing, with no new Tab stop.
-  - The chunk grows 3,955 B gzip (177,058); `/`'s HTML shrinks 483 B; 0 B of script.
+  - The chunk grows 5,291 B gzip (178,394); `/`'s HTML shrinks 484 B; 0 B of script. A phone
+    landing's frame 1 now keeps the newest plank's dotted lead (decisions 6).
 - [ ] Ed (S, notes only): Quill's demo. It covers the five-second read at five windows, and the
   returning visit: the planks renumbered since Ea, by name, read against Ea's PR frames.
 
