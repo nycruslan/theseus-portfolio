@@ -53,7 +53,7 @@ hers were open (`decisions.md` 1):
 
 Quill's Log marks and a skip control were cut (`decisions.md` 4).
 
-**Iris's canvas:** to follow. The plan is `.crew/sprint/105/plan.md`.
+**Iris's canvas:** https://claude.ai/artifact/BqrwiwAP9vFdbmSVHCYR21 (`direction-iris.md`, frames in `.crew/sprint/105/design/`). The plan is `.crew/sprint/105/plan.md`.
 
 **The stop rules:**
 - **On the canvas, before Fa:**
@@ -81,8 +81,8 @@ first-visit sentence, which is true and complete on its own.
 No sprint needs an owner answer to start, touches an owner path or edits `content/`. No sprint adds
 script to `/` outside the 3D chunk.
 
-- [ ] Sprint 105 (notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
-  Fa's contract follows the canvas.
+- [x] Sprint 105 (#186, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
+  Fa's contract follows the canvas, with Iris's seven notes for it (`direction-iris.md`).
 - [ ] Fa (M, Forge; Probe's contract mutant first): the ship in the phone's first window, and the
   first visit's dated sentence.
   - **Below 768:** the band stands between the lead and the crew line, full bleed. The line becomes

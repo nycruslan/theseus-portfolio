@@ -3,8 +3,9 @@
 The milestone is Iris's, with Quill's rules where hers were open (`decisions.md` 1). The outcome,
 what it serves, the stop rules and the sprint list are in `ROADMAP.md` ("Now: Rebuilt since you
 looked"). This file gives each sprint's contents, the checks it touches by spec file, the Owner's
-pick on storage, and what Fa's contract must settle. Iris's canvas is to follow, and Fa's contract
-is written against its frames (`decisions.md` 3).
+pick on storage, and what Fa's contract must settle. Iris's canvas is
+https://claude.ai/artifact/BqrwiwAP9vFdbmSVHCYR21, and Fa's contract is written against its frames
+(`decisions.md` 3). Questions 1 to 3 below are settled in `decisions.md` 5 and `direction-iris.md`.
 
 ## The rules every sprint shares
 
@@ -180,7 +181,8 @@ in Fd and asks:
 2. **An undated newest merge.** 104 is lettered on production but in no week. The wash calls it the
    newest, while the key counts it nowhere. My recommendation: the replay seats it and the sentence
    counts it only once it's dated, so the sentence still equals the key's rows. Iris decides whether
-   the gap of one reads as an error.
+   the gap of one reads as an error. **Settled (`decisions.md` 5):** it does, so the newest
+   merge counts in the key's open newest row and in the sentence.
 3. **The phone notes (`decisions.md` 3):** which notes show, and where, at 390 × 664, 390 × 844,
    375 × 548, 360 × 560 and 320 × 568, from the canvas's frames. That settles whether J1, J3 and J5
    are rewritten or narrowed.

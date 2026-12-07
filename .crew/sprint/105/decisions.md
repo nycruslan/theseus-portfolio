@@ -61,5 +61,11 @@ beside the ship, or say in numbers why it can't. Quill writes Fa's contract agai
 
 - **The base** is the key's oldest dated row, not its "Before …" row, so the sentence and the key's
   rows count the same planks (18 on production's records today).
-- **An undated newest merge** is seated by the replay, and the sentence counts it only once its week
-  is dated. The sentence never claims a plank the key doesn't.
+- **An undated newest merge counts** in the key's open-ended newest row and in the sentence, as
+  Iris's canvas argues (`direction-iris.md`): it certainly belongs to that row, and a sentence of 18
+  over a replay that moves 19 planks would read as wrong. This amends sprint 100's truth rule for that
+  one row only. (An earlier line here said it counts only once dated; the canvas settled it.)
+- **The planks leave in a ripple, oldest first** (Iris's canvas): lifted together, 19 hatched planks
+  read as one blanket. This amends Fb's plan.
+- **At 320 × 568 the flagship note gives way** to the ship, with numbers in `direction-iris.md`; at
+  390 × 664 all five notes stay above it, so decision 3 holds where it was asked.
