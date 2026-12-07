@@ -386,7 +386,7 @@ test("B1.2 the title block is the owner's words, verbatim, and the bio's last pa
     .toBe(true);
 });
 
-test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. E3, the key is the record (Ea, .crew/sprint/100/first-contract.md): WebGL refused, at every pinned window from 1024 in light and at 1440 x 900 in dark, in [data-ship-key] after the caption the head Aboard, by the week laid:, then one [data-week] row per Monday-to-Sunday week (UTC) from the newest week holding a dated merged plank aboard back to the oldest, newest first, each with data-from its Monday (2026-11-30), data-aboard and data-merged, reading Since <d Mon> for the newest and <d> to <d Mon> for the rest, then A of M (the week's planks aboard, of its merges) or none merged, by the oracle; (E12, Eb, .crew/sprint/102/contract.md, in place of Ea's no swatch in a row) in each row one span.swatch[data-wash] per wash its planks aboard hold by the merge records, newest first, each the fill of the planks carrying that wash, a none merged row one dashed .swatch-none in --muted, every swatch aria-hidden with no text and no Tab stop, and the pencil's row its hatch alone; the rows' A values sum to the planks aboard less the pencil and less an undated plank; with the live fixture as Iris drew it (the records up to 99, sprint 100 in pencil) the rows read exactly Since 30 Nov · 14 of 14, 23 to 29 Nov · none merged and 16 to 22 Nov · 7 of 17, then [data-pencil] Drawing now · 100 in copper, and the caption counts of 98 laid, the newest 21; the rows are identical on live fixtures told 1 day and 8 days past the newest merge (max of that and now, a week apart at least); and with the newest merge.json gone and the feed down, its plank is lettered on the hull and counted in no row", async ({
+test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, Crew, Log, Contact and Read as page, then at 1440 the buttons Full, Calm and Off right of Read as page, at 320 and 390 Work, Crew, Log and Contact alone with Read as page and the group in main between the title block and the particulars (since sprint 93), Read as page before the group's slot, in its row and a 44 px target; each a target inside the viewport at 320, 390 and 1440 (24 px; 44 px for the buttons below 1024), Read as page the right-most link at 1440, each link landing on its target. E3, the key is the record (Ea, .crew/sprint/100/first-contract.md): WebGL refused, at every pinned window from 1024 in light and at 1440 x 900 in dark, in [data-ship-key] after the caption the head Aboard, by the week laid:, then one [data-week] row per Monday-to-Sunday week (UTC) from the newest week holding a dated merged plank aboard back to the oldest, newest first, each with data-from its Monday (2026-11-30), data-aboard and data-merged, reading Since <d Mon> for the newest and <d> to <d Mon> for the rest, then A of M (the week's planks aboard, of its merges) or none merged, by the oracle, no row's dates with a year (Iris's 5.5, .crew/sprint/102/decisions.md); a folded Before <d Mon> row's M every merge dated before that Monday (Iris's 5.4, in place of sprint 101's summed M), so once folded the rows' M sum to the dated merges; (E12, Eb, .crew/sprint/102/contract.md, in place of Ea's no swatch in a row) in each row one span.swatch[data-wash] per wash its planks aboard hold by the merge records, newest first, each the fill of the planks carrying that wash, a none merged row one dashed .swatch-none in --muted, every swatch aria-hidden with no text and no Tab stop, and the pencil's row its hatch alone; the rows' A values sum to the planks aboard less the pencil and less an undated plank; with the live fixture as Iris drew it (the records up to 99, sprint 100 in pencil) the rows read exactly Since 30 Nov · 14 of 14, 23 to 29 Nov · none merged and 16 to 22 Nov · 7 of 17, then [data-pencil] Drawing now · 100 in copper, and the caption counts of 98 laid, the newest 21; the rows are identical on live fixtures told 1 day and 8 days past the newest merge (max of that and now, a week apart at least); and with the newest merge.json gone and the feed down, its plank is lettered on the hull and counted in no row", async ({
   page,
   browser,
   crew,
@@ -813,7 +813,25 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
             .toBe(3);
           expect
             .soft(read.rows.at(-1)?.text, `the folded row on ${state.where}`)
-            .toMatch(/^Before \d+ [A-Z][a-z]{2}( \d{4})? · \d+ of \d+$/);
+            .toMatch(/^Before \d+ [A-Z][a-z]{2} · \d+ of \d+$/);
+          // Iris's 5.4 (.crew/sprint/102/decisions.md): the fold's M is every merge dated before its
+          // Monday, here more than its own weeks' merges (decision 15's summed M), so this state
+          // tells the two rules apart; keyTrue pins its data-merged and the rows' M sum.
+          {
+            const rows = state.ship.rows;
+            const before = rows[1]?.from ?? 0;
+            const folded = rows.at(-1);
+            const own = strokesOf(retrosWithNext()).filter(
+              (s) =>
+                s.at !== null && s.at >= (folded?.from ?? 0) && s.at < before,
+            ).length;
+            expect
+              .soft(
+                folded?.merged ?? 0,
+                `the oracle's folded M on ${state.where}, against the folded weeks' own ${own} merges (decision 15's)`,
+              )
+              .toBeGreaterThan(own);
+          }
           for (const [width, height] of [
             [1024, 768],
             [1024, 640],
@@ -1143,6 +1161,15 @@ async function keyTrue(
       `the rows' A values summed ${where}: the planks aboard (${ship.aboard.size}) less undated ${JSON.stringify(ship.undated)}`,
     )
     .toBe(ship.aboard.size - ship.undated.length);
+  // Iris's 5.4: once the key folds, its rows' M (data-merged) sum to every dated merge, the
+  // caption's laid less the undated.
+  if (ship.rows.at(-1)?.text.startsWith("Before"))
+    expect
+      .soft(
+        read.rows.reduce((n, r) => n + Number(r.merged), 0),
+        `the rows' M values summed ${where}: the dated merges (${ship.dated} of ${ship.laid} laid)`,
+      )
+      .toBe(ship.dated);
   await swatchesTrue(page, where, swatches, ship.pencil !== null);
   if (ship.pencil === null) {
     expect.soft(read.pencil, `a [data-pencil] row ${where}`).toBeNull();
