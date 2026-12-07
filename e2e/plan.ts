@@ -157,14 +157,31 @@ export async function readPlan(page: Page) {
           led,
         };
       });
-    const focusable = plan.querySelectorAll(
-      'a[href], button, input, select, textarea, [tabindex], [contenteditable=""], [contenteditable="true"]',
-    ).length;
+    // Ec's press in Off (sprint 103, .crew/sprint/103/decisions.md): an SVG link to /log/<n> with
+    // tabindex -1 inside the aria-hidden drawing, wrapping the plank n seats. It is no Tab stop and
+    // not in the accessibility tree, so it is counted apart from the focusable elements.
+    const isPress = (el: Element) => {
+      const n = el.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+      return Boolean(
+        n &&
+          el.matches('a[tabindex="-1"]') &&
+          el.closest('[aria-hidden="true"]') &&
+          el.querySelector(`path[data-plank][data-sprint="${n}"]`),
+      );
+    };
+    const candidates = [
+      ...plan.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex], [contenteditable=""], [contenteditable="true"]',
+      ),
+    ];
+    const press = candidates.filter(isPress).length;
+    const focusable = candidates.length - press;
     return {
       count: plans.length,
       ariaHidden: plan.getAttribute("aria-hidden"),
       svgs: svgs.length,
       focusable,
+      press,
       planks,
       texts,
       rect: box(plan),
