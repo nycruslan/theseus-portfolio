@@ -17,7 +17,7 @@ import {
   PENCIL,
   PLANKS,
 } from "@/lib/hull-layouts";
-import { LEAD_GAP, LEAD_OUT, LED_INK, LED_OUT } from "./calls";
+import { LEAD_GAP, LEAD_OUT, LED_OUT } from "./calls";
 import { bandAt, type Ghost, nearSide, plankBody, type Vec3 } from "./hull";
 import type { Loft } from "./loft";
 import { dotOf, type Pencil } from "./pencil";
@@ -557,6 +557,28 @@ function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
   }
   return low;
 }
+
+/**
+ * The hull's lowest edge on the canvas at eased progress e, by whole CSS px column: its near side's
+ * sections every 2 units, as `lowestUnder` reads the settled hull's.
+ */
+function soleOf(loft: Loft, e: number) {
+  const sole = new Map<number, number>();
+  for (const [px, py] of loft.screen(sections(0, LENGTH), e)) {
+    const column = Math.round(px);
+    sole.set(
+      column,
+      Math.max(sole.get(column) ?? Number.NEGATIVE_INFINITY, py),
+    );
+  }
+  return sole;
+}
+
+/**
+ * Where a number crossing the outline in the loft reads the hull's edge: within 2 px of its box's
+ * middle column (the sections are 2 units apart, 2.5 px at 1440 and closer toward the stern).
+ */
+const CROSS = 2;
 
 /**
  * The near side's lowest point on the canvas at rest, in the model's frame: where the keel's
@@ -1804,6 +1826,8 @@ export function riders(
         });
         firsts = [];
       }
+      // The hull's lowest edge at this frame, read once and only for a number crossing it (data-led).
+      let sole: Map<number, number> | undefined;
       labels.forEach((label, i) => {
         const [ax] = label.anchor;
         // A span the 2D hangs below that stays on its plank (no place under the hull) is centred
@@ -1842,15 +1866,27 @@ export function riders(
         style.setProperty("--ghost-y", `${gy}px`);
         // On `/` a number on the film says so (data-led), and keeps the film's ink where its
         // plank's wash would give it the plank's (.crew/sprint/102/decisions.md, 4; app/globals.css).
-        // Frame 1 is the drawing's own. In the loft it stands where frame 1 set it, on the film if
-        // the 2D led it out (below, aft, or a switching span moved out), until LED_INK of the move,
-        // when it has crossed the outline toward its own place (ruling 5.3).
+        // Frame 1 is the drawing's own. A number frame 1 and the rest set on the same ground keeps
+        // it; one that crosses the hull's outline in the loft takes the film's ink while its box's
+        // middle is under the hull's lowest edge at its column, as the pose sets it, so its ink
+        // changes as it crosses (Iris's ruling 5.3, read by frames: no one progress of the move
+        // does, since at 1024 x 768 97 is wholly on the film before 94 leaves its plank).
         if (own) {
-          const film =
-            e >= LED_INK
-              ? leads(label)
-              : label.below || label.end || Boolean(starts[i]);
-          label.span.toggleAttribute("data-led", e > 0 && film);
+          const film = leads(label);
+          const first = label.below || label.end || Boolean(starts[i]);
+          let led = film;
+          if (e < 1 && film !== first) {
+            const [w, h] = [widths[i] ?? 0, heights[i] ?? 0];
+            const cx = Math.round(x0 + gx - (label.end ? w / 2 : 0));
+            const cy = y0 + gy + (label.below ? h / 2 : 0);
+            sole ??= soleOf(loft, e);
+            let low = Number.NEGATIVE_INFINITY;
+            for (let column = cx - CROSS; column <= cx + CROSS; column++) {
+              low = Math.max(low, sole.get(column) ?? low);
+            }
+            led = cy > low;
+          }
+          label.span.toggleAttribute("data-led", e > 0 && led);
         }
         // The copper dot from the number's anchor where it now stands: the chip's hole for the pen
         // (app/globals.css, "The pen over the chip"), at the dot's exact place in every frame. The

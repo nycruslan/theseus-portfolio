@@ -138,16 +138,6 @@ export const WASH_LIT = 0.2;
 export const WASH_DARK_GAIN = 1;
 
 /**
- * Where, in the loft's eased progress, a number that changes ground on `/` takes its new ground's
- * ink in dark (`data-led`, app/globals.css, "The wash's ink"). By frames at 1440 x 900, the numbers
- * the 3D leads out (89, 97, 100, 93) stand wholly on their newest planks to e 0.34, straddle the
- * outline to 0.46 and stand on the film from 0.49: so the ink changes as they cross, not at the
- * first lofting frame (light on light) or the time's midpoint (e 0.92, dark on the film). Iris's
- * ruling 5.3, .crew/sprint/102/decisions.md.
- */
-export const LED_INK = 0.4;
-
-/**
  * The seats whose numbers the 3D leads out aft, as the 2D leads out 5.0's, from 768 px: 3.0's "8",
  * where the turned stern leaves its plank no place to clear the outline (Iris's decision on must 2,
  * .crew/sprint/33/early-look-iris.md). Each goes at its lift's mid-depth, LEAD_OUT units aft of its
