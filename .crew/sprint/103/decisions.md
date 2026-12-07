@@ -515,3 +515,27 @@ read as one (sprint 101, "100 86").
 - **Iris's 3.1 amends the rule:** a number whose middle lies inside a moving plank is hidden as a
   hard cut until the new plank is home. It hides lettering, moves no plank, and so leaves the stop
   rule where it was. 3.1 and 3.5 land before merge; 3.3 lands if it is constants only.
+
+## 5. The fix round on Iris's read (Pixel)
+
+**3.1, landed as ruled.** The drawing's other numbers under a moving plank are hidden: middle
+inside the leaving or new plank's projected outline, the plank off its seat at alpha 0.5 or more.
+- **How:** a hard cut (`visibility`, as the yard's `occlude`), held until the new plank is home.
+  Each number's middle is read once at the moment's first frame and follows its riding offset after.
+- **At 1440:** only 98 is ever covered, hidden from landed + about 1,367 ms to + about 2,150. Probe's
+  E20 reads it covered at 224 ms of the moment and hidden.
+- **At 390:** nothing is covered, since only the newest is lettered.
+
+**3.5, landed as ruled.** While the replaced plank holds the seat, the newest's own span letters
+it: its text and its data-wash become the replaced sprint's from the rewind's midpoint (frame 7,
+about 117 ms) until the lift. That's inside the plank at 1440 and led out on the newest's leader at
+390. The swap is one frame with no fade.
+- **At the lift** the span gives back its own number, hidden until it inks. The replaced number's
+  own span takes over from that place and rides up to its plank's middle as the plank lifts.
+- **The pair is gone:** "102" and "80" never show together at either window (E20's swap clause).
+
+**3.3, landed, beat schedule only** (`lib/model/moment.ts`, no new mechanism).
+- The leaving plank drifts and fades out by 45% of the crossing; the new one fades in from 58%,
+  from its way out, whole by 90%.
+- That leaves 52 ms of open seat with nothing over it (3 frames at 60 Hz).
+- The thirds hold: lifted by 400 ms, crossed by 800, inked at 1,200.
