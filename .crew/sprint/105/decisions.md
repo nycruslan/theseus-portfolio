@@ -56,3 +56,10 @@ beside the ship, or say in numbers why it can't. Quill writes Fa's contract agai
   visitor lands, and the milestone is about `/`. It is a follow-up if Fd ships.
 - **A skip control for the replay.** It plays once a visit and lasts about 2.5 s, and Calm and Off
   already give a still. Iris may add one on the canvas if her frames need it.
+
+## 5. Fa's first two questions (Atlas, on Quill's plan)
+
+- **The base** is the key's oldest dated row, not its "Before …" row, so the sentence and the key's
+  rows count the same planks (18 on production's records today).
+- **An undated newest merge** is seated by the replay, and the sentence counts it only once its week
+  is dated. The sentence never claims a plank the key doesn't.
