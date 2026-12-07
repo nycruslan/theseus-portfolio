@@ -5,10 +5,108 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Now: plan the next milestone
+## Now: Rebuilt since you looked
 
-Every plank a sprint is finished. The next run plans the next milestone: Quill and Iris each bring
-the boldest change they believe in, starting from Ed's gaps (`.crew/sprint/104/demo.md`).
+A visitor who lands on `/` watches the crew's recent work happen to the ship, once a visit, after
+the loft settles:
+- The planks laid since the base lift out in pencil in a ripple, oldest first, and drift astern.
+- For a beat of about 300 ms the hull stands open, its inside face showing through the gaps.
+- The new planks go back in merge order, each number inking as it seats, in about 2.5 s.
+
+The caption's second sentence says it in words. A first visit reads "Since 30 Nov it has
+replaced 19 of the 22." It sums the key's dated rows, the undated newest merge counted in the
+newest, so the sentence and the key agree. A returning visitor reads "Since your last visit it has
+replaced 6 of the 22", and "all 22" from 22 merges (`direction-iris.md`, calls 1 and 2). Calm, reduced motion, Off and a stalled loft don't skip
+the change: they end on the still hull, with the replaced planks marked and the sentence shown.
+
+On a phone, the ship enters the first window, full bleed. At 390 × 664 all five notes stay above
+it, the hull paints 328 × 83 at y 420 and the links end at y 622; at 320 × 568 the notes give way
+and it's 263 × 66 at y 303 (`decisions.md` 3 and 5). The replay plays where the eye already is, and
+every contact link stays in the window. The crew line under the ship becomes its caption, at most
+51 characters at 320 × 568.
+
+Today the moment shows one plank and is skipped wherever the loft stalls: at 4 of 5 windows in Ed's
+demo. Nothing on `/` is relative to the visitor. At 390 × 664 the hull is 295 × 74 at the window's
+foot with two numbers, and at 320 × 568 the first window holds 8 px of it. Yet in the 7 days to
+7 Dec the crew replaced 19 of the ship's 22 planks, and a visitor from 20 Nov would come back to a
+ship with no plank they saw (25 merges since).
+
+**What it serves:**
+- **Belief 2, as an event:** a week of his agents' merged work rebuilds the ship in front of you.
+- **Belief 3, spectacle first, on phones too:** the picture enters the phone's first window, and the
+  one new moment acts out the paradox the site is named for.
+- **Principles 2 and 3:** only planks the records replaced move, and every count comes from
+  `merge.json` and `seatPlanks`.
+- **Principle 4:** one new moment, the rebuild. Ec's one-plank swap becomes its case of one.
+- **Belief 1:**
+  - At 1440 × 900 and 1366 × 625 nothing above the band moves.
+  - On phones the lead stays above the ship. The canvas must keep at least the first note in the
+    first window at 390 × 664, or say in numbers why it can't (`decisions.md` 3).
+
+**Where it came from:** Atlas chose Iris's "Rebuilt since you looked" (`.crew/sprint/105/
+proposal-iris.md`) over Quill's "Since you were here" (`proposal-quill.md`), with Quill's rules where
+hers were open (`decisions.md` 1):
+- the count replaces the caption's second sentence;
+- the marked still for anyone who doesn't see motion;
+- the 51-character phone line;
+- the key's weeks as the first visit's base.
+
+Quill's Log marks and a skip control were cut (`decisions.md` 4).
+
+**Iris's canvas:** https://claude.ai/artifact/BqrwiwAP9vFdbmSVHCYR21 (`direction-iris.md`, frames in `.crew/sprint/105/design/`). The plan is `.crew/sprint/105/plan.md`.
+
+**The stop rules:**
+- **On the canvas, before Fa:**
+  - better than production at 390 × 664 (8.0) and 320 × 568 (7.5);
+  - no worse at 375 × 548, 360 × 560 and 390 × 844;
+  - nothing above the band moves at 1440 × 900 or 1366 × 625;
+  - a 390 × 664 frame keeps the first note in view, or gives the numbers.
+
+  Otherwise the milestone doesn't start.
+- **After Fa:** every contact link stays in every pinned phone window, the LCP element stays text,
+  CLS is 0 and no script is added. Otherwise the band goes back under the links.
+- **Fb and Fc are cut if:**
+  - a plank not laid since the base moves;
+  - the open beat reads as a wreck rather than a refit;
+  - they cost a byte on `/` outside the 3D chunk;
+  - they delay a fact or a contact link;
+  - anyone who doesn't see the motion ends without the marked still and the sentence.
+- **Fd is cut if** the sentence's swap shifts layout, or if the owner declines the storage.
+
+**The owner's pick (sprint 105, `decisions.md` 2).** "Since you looked" keeps one integer in the
+browser: `theseus:seen`, the newest sprint the visitor was shown. It holds no identity and sends
+nothing. The crew builds it in Fd. If the owner declines, Fd drops, and every visit gets the dated
+first-visit sentence, which is true and complete on its own.
+
+No sprint needs an owner answer to start, touches an owner path or edits `content/`. No sprint adds
+script to `/` outside the 3D chunk.
+
+- [x] Sprint 105 (#186, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
+  Fa's contract follows the canvas, with Iris's seven notes for it (`direction-iris.md`).
+- [ ] Fa (M, Forge; Probe's contract mutant first): the ship in the phone's first window, and the
+  first visit's dated sentence.
+  - **Below 768:** the band stands between the lead and the crew line, full bleed. The line becomes
+    the ship's caption. The notes take the place the canvas gives them.
+  - **From 1024:** the dated sentence replaces the caption's second sentence.
+  - **`/read`:** the same sentence.
+  - 0 B of script.
+- [ ] Fb (M, Pixel): the week, replayed.
+  - Out in a ripple, oldest first, open about 300 ms, then in by merge order, with the refit capped at 1.6 s
+    whatever the count. Ec's swap is its case of one.
+  - It runs on the settled frame, never the loft's clock, so a stalled loft still plays it or ends
+    on the marked still.
+- [ ] Fc (S, Pixel with Forge): seen without WebGL. Where the 3D is absent or refused, the 2D
+  drawing plays the same beats on its server-drawn planks. Off and reduced motion stay still and
+  marked.
+- [ ] Fd (M, Pixel, with Forge on the line): since your visit. The chunk reads and writes
+  `theseus:seen`. The caption's box holds its height through the swap (CLS 0), and Off and Read as
+  page keep the server's sentence.
+- [ ] Fe (S, Quill, notes only): the demo as a returning visitor, over two visits days apart.
+  - **Its baseline is Quill's read on or after 13 Dec 20:58 UTC,** seven days after Ea. It reads
+    production against Ea's seat table in `.crew/sprint/104/demo.md`, which stays the kept
+    baseline.
+  - If Fd has shipped, the read starts with `theseus:seen` at 101 (Ea's newest merge), and the
+    sentence's count must equal the seats renumbered since that table.
 
 ## Finished: Every plank a sprint
 

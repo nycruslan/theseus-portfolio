@@ -66,3 +66,8 @@ Ua (sprint 91's direction) recomposes the first screen into sky, band and foot, 
 - Measure a row's slack, not only whether it wraps, and re-measure the first window on main's newest head before a verdict, since owner PRs land mid-sprint (sprint 43 review; `sheet-fits.md`).
 - Stop unlabelled lines well short of a lettering column: the half-breadth centreline ending beside the particulars' terms read as their label (sprint 43 review).
 - `/`'s count line runs full in every state at some width, so anything added to it moves the contact links somewhere: measure an addition at its worst width and face, and judge a door against the lowest state at that width (sprints 57 and 60; `sheet-fits.md`, "Moved from MEMORY.md (sprint 88)").
+
+## Moved from MEMORY.md (sprint 105, for room)
+
+- Ua's calls (sprint 92): the name 60 px below 768 and `--step-3xl` to 1023, so it stays the largest; Forge's key plan columns, 13:8 clause kept (the strip caps at 1.34 px a unit, so a second column pays only at short wide windows); the trio's own row under 360; one system at 390 × 664; the band's left stays empty for Ub, since a lone centreline astern read as a doubled foot rule (`.crew/sprint/92/review-iris.md`).
+- The headless shell sets `/`'s lead in 4 lines at 390 where Chrome sets 5 (both with Sofia loaded), so my canvas promised a second system Chrome can't show: quote a phone fit in both renderers before naming a count (`.crew/sprint/92/review-iris.md`).

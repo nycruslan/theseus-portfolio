@@ -1,0 +1,32 @@
+{
+  "title": "Rebuilt since you looked (recommended F), beside production: at rest at five windows, the week replayed, the still, dark, and since your last visit",
+  "frames": [
+    { "file": "f-1440.webp", "title": "F (recommended), 1440 x 900 at rest: the caption's second sentence is the count, \"Since 30 Nov it has replaced 19 of the 22.\"", "width": 1440, "height": 900 },
+    { "file": "production-1440.webp", "title": "Production today, 1440 x 900", "width": 1440, "height": 900 },
+    { "file": "f-story-1.webp", "title": "The week, replayed, 1: landed, the ship as it stood on 30 Nov (planks 64 to 85)", "width": 1440, "height": 329 },
+    { "file": "f-story-2.webp", "title": "2: the ripple out, oldest first, in pencil, drifting astern", "width": 1440, "height": 329 },
+    { "file": "f-story-3.webp", "title": "3: the hull stands open, its inside in shade; 84, 85 and the live 105 stay", "width": 1440, "height": 329 },
+    { "file": "f-story-4.webp", "title": "4: the refit in merge order, 86 to 94 seated and inked", "width": 1440, "height": 329 },
+    { "file": "f-story-5.webp", "title": "5: settled, today's ship and the sentence", "width": 1440, "height": 329 },
+    { "file": "f-390.webp", "title": "F (recommended), 390 x 664: five notes, the ship above its caption and the links (links end at 622)", "width": 390, "height": 664 },
+    { "file": "production-390.webp", "title": "Production today, 390 x 664", "width": 390, "height": 664 },
+    { "file": "f-390-ship-first.webp", "title": "F, ship first (not recommended), 390 x 664: the flagship note alone, the ship at y 311", "width": 390, "height": 664 },
+    { "file": "f-390-open.webp", "title": "F, 390 x 664: the replay's open beat in the phone's first window", "width": 390, "height": 664 },
+    { "file": "f-320.webp", "title": "F, 320 x 568: the ship in the window, links ending at 527; the flagship note gives way", "width": 320, "height": 568 },
+    { "file": "production-320.webp", "title": "Production today, 320 x 568", "width": 320, "height": 568 },
+    { "file": "f-1366.webp", "title": "F, 1366 x 625: the count replaces a sentence, so the key ends where it does today", "width": 1366, "height": 625 },
+    { "file": "production-1366.webp", "title": "Production today, 1366 x 625", "width": 1366, "height": 625 },
+    { "file": "f-1024.webp", "title": "F, 1024 x 768", "width": 1024, "height": 768 },
+    { "file": "production-1024.webp", "title": "Production today, 1024 x 768", "width": 1024, "height": 768 },
+    { "file": "f-still-calm-1440.webp", "title": "The still, Calm (also a stalled loft and reduced motion): the 19 replaced planks rimmed in pencil, the rim inline before the count", "width": 1440, "height": 900 },
+    { "file": "f-still-off-1440.webp", "title": "The still, Off (also no WebGL and print): the same rim in the 2D", "width": 1440, "height": 900 },
+    { "file": "production-off-1440.webp", "title": "Production today, Off, 1440 x 900", "width": 1440, "height": 900 },
+    { "file": "f-dark-1440.webp", "title": "F, dark, 1440 x 900 at rest", "width": 1440, "height": 900 },
+    { "file": "production-dark-1440.webp", "title": "Production today, dark, 1440 x 900", "width": 1440, "height": 900 },
+    { "file": "f-dark-story-3.webp", "title": "The open beat, dark", "width": 1440, "height": 329 },
+    { "file": "f-back98-1440.webp", "title": "Since your last visit (newest shown: 98), 1440 x 900: \"Since your last visit it has replaced 6 of the 22.\"", "width": 1440, "height": 900 },
+    { "file": "f-back98-story-3.webp", "title": "Since your last visit, the open beat: only 99 to 104's seats", "width": 1440, "height": 329 },
+    { "file": "f-back98-still-1440.webp", "title": "Since your last visit, the still: the six rimmed", "width": 1440, "height": 900 },
+    { "file": "f-back98-390.webp", "title": "Since your last visit, 390 x 664: \"Since your last visit his crew replaced 6 of 22.\"", "width": 390, "height": 664 }
+  ]
+}

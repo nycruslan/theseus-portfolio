@@ -1,0 +1,31 @@
+{
+  "sprint": 105,
+  "pr": 186,
+  "goal": "Plan the ship on phones, and what changed since your last visit",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: the next milestone planned, Rebuilt since you looked, with a canvas of 27 frames and two owner picks built as recommended",
+  "fixRounds": 0,
+  "minutes": 95,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 289737, "minutes": 12 },
+    { "role": "design-director", "model": "opus", "tokens": 776106, "minutes": 75 }
+  ],
+  "lens": { "runs": 1, "tokens": 349792, "important": 0, "actedOn": 3, "nits": 3 },
+  "wentWrong": [
+    {
+      "what": "Atlas settled a question on the undated newest plank before the drawings answered it, and had to reverse it",
+      "evidence": "decisions.md 5: the first line said it counts only once dated; Iris's canvas showed a sentence of 18 over a replay of 19"
+    },
+    {
+      "what": "Both proposals ran past the length asked, about 130 lines against 120",
+      "evidence": "proposal-quill.md and proposal-iris.md"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Quill", "what": "Write Fa's contract against the canvas, with CI's phone fits measured first" },
+    { "who": "Quill", "what": "Read the returning visit on or after 13 Dec 20:58 UTC against Ea's seat table" },
+    { "who": "Pixel", "what": "Keep a lifting plank to its outer face; the canvas's stern plank shows a dark slab" }
+  ]
+}
