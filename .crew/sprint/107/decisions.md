@@ -38,7 +38,10 @@
      Gzip over the same rows in another order isn't comparable.
    - **The rule lives in `lib/ship-key.ts`** (`replayOf`, returned as `shipKey(...).replay`), beside
      `sinceOf`, so the sentence's `data-count` and `data-in` count the same planks by construction.
-     The leaving plank is `seatPlanks` over the merged sprints dated before the base.
+     The leaving plank is the last sprint `seatPlanks` puts in the seat, over every merged sprint,
+     that is dated before the base. Filtering the merged sprints first re-indexed them and filed a
+     sprint that merged out of order across the base Monday under the wrong seat (Lens on
+     `1a9da83`; it can't happen on today's records).
    - **One edit outside my files:** `components/sheet.tsx` passes `replay={key.replay}` to
      `LinesPlan` instead of `replaced`. The rule needs the merge times, and only the sheet has
      them.
@@ -201,3 +204,17 @@
     skips its untouched-plank map passes where no plank is untouched (the default server since
     107); the one-since fixture still reads them. Measured locally as CI runs it: shard 4 19.8 min,
     shard 1 19.6 min (`probe.md`, "Fix round 1").
+
+11. **Fix round 2: Lens on `1a9da83` (Pixel).**
+    - **Blocked storage no longer rims a played replay.** With sessionStorage blocked, `remember`
+      couldn't keep "the replay played", so a visitor who had just watched all the planks refit
+      ended on the marked still, against beat 6 and G5. The chunk now also keeps that in memory for
+      the page (`replayedHere` in `lib/model/mount.ts`, which outlives a mount, so a Back reads
+      it), and `markNow` needs both it and storage to say "not played". The only other reader of
+      "2", `played`, gates the loft: with storage blocked the loft plays again on a reload, as
+      before.
+    - **Leaving planks across an out-of-order merge.** `replayOf` (`lib/ship-key.ts`) walks every
+      merged sprint in sprint order, setting `ORDER[i % 22]`, and keeps only those dated before the
+      base, instead of re-indexing the filtered list. Probe's oracle takes the same rule.
+    - **The comment** in `lib/model/moment.ts` reads "about seven in the air (ten started)", as
+      decision 3's table says.

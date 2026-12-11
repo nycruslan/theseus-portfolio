@@ -252,6 +252,13 @@ const played = (key: string) => {
   return value === LOFTED || value === REPLAYED;
 };
 
+/**
+ * The replay played to its last ink on this page: kept here too, since with storage blocked
+ * `remember` can't keep it, and a replay just watched must still end with no rim (Lens on
+ * 1a9da83). It outlives a mount, so a Back that builds the model again reads it.
+ */
+let replayedHere = false;
+
 const remember = (key: string, value = LOFTED) => {
   try {
     if (value === REPLAYED || sessionStorage.getItem(key) !== REPLAYED) {
@@ -1620,6 +1627,7 @@ function start(
       momentState === "done" &&
       !blank &&
       !forced.matches &&
+      !replayedHere &&
       stored(key) !== REPLAYED;
     stage?.rim(shown);
     if (shown && replay) host.dataset.marked = replay.into;
@@ -1633,7 +1641,10 @@ function start(
   const endMoment = (played = false) => {
     unmoment();
     if (replay && momentState !== "done") setMoment("done");
-    if (played) remember(key, REPLAYED);
+    if (played) {
+      replayedHere = true;
+      remember(key, REPLAYED);
+    }
     markNow();
   };
 

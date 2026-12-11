@@ -19,8 +19,8 @@ const REFIT = 1600;
  * One leaving plank's own time, longest with few to ripple, and the most between two starts: with
  * many, the starts close up and each plank's own time shortens to its least, so the ripple still
  * ends by OUT. Twenty-two planks start 29 ms apart, past a 60 Hz frame, so each leaves on a frame
- * of its own, and about ten are in the air at once at the out's peak, each reading as a plank, not
- * a blanket of hatch (Iris's early read, .crew/sprint/107/iris.md, change 3). The new planks' the
+ * of its own, and about seven are in the air at once at the out's peak (ten started, the rest still
+ * turning pencil in their seats), each reading as a plank, not a blanket of hatch (Iris's early read, .crew/sprint/107/iris.md, change 3). The new planks' the
  * same way, by REFIT.
  */
 const OUT_PLANK: readonly [number, number] = [300, 700];

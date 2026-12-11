@@ -1,5 +1,5 @@
 import type { Feed } from "./crew-run";
-import { PLANKS } from "./hull-layouts";
+import { ORDER, PLANKS } from "./hull-layouts";
 import { seatPlanks } from "./lines-plan";
 import type { Pencil } from "./live-layer";
 import { dayWords } from "./log-dates";
@@ -341,8 +341,8 @@ export function shipKey(
 /**
  * The replay from the base (`Replay`): every plank aboard merged on or after the base Monday, the
  * undated ones too, by merge time with the undated last (a tie by sprint number); each seat's
- * leaving plank is its holder in `seatPlanks` over the merged sprints dated before the base, so
- * `into` is `since.count` long by the same rows.
+ * leaving plank is the last sprint seated there, as `seatPlanks` seats every merged sprint, that
+ * is dated before the base, so `into` is `since.count` long by the same rows.
  */
 function replayOf(
   merged: readonly number[],
@@ -351,7 +351,14 @@ function replayOf(
   base: number,
 ): Replay {
   const at = (sprint: number) => times.get(sprint) ?? Number.POSITIVE_INFINITY;
-  const before = seatPlanks(merged.filter((sprint) => at(sprint) < base));
+  // Each seat's holder at the base: walked over every merged sprint in sprint order, as
+  // `seatPlanks` seats them, keeping only the ones dated before the base, so a sprint that merged
+  // out of order across the base Monday leaves the seats as they stood (Lens on 1a9da83).
+  const before = new Map<string, number>();
+  for (const [i, sprint] of merged.entries()) {
+    const seat = ORDER[i % ORDER.length];
+    if (seat && at(sprint) < base) before.set(seat, sprint);
+  }
   const going = seated
     .filter(([, sprint]) => at(sprint) >= base)
     .sort(([, a], [, b]) => at(a) - at(b) || a - b);
