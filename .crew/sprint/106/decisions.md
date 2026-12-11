@@ -98,8 +98,44 @@
    - **/trials' fits 3 and 4** say what their queries now do, in Iris's words (decision 4): "The
      drawing runs the window's full width between his bio and his contact links." and "The drawing
      stands a few pixels closer to the words above it, so his contact links keep their room."
-     `lib/trials-sweep.json` is measured again on this build (b40ac29: 13,106 windows, 1,097 sink,
-     none scrolls sideways).
+     `lib/trials-sweep.json` is measured again on this build (749fa2a, after decision 6: 13,106
+     windows, 748 sink against main's 749, none scrolls sideways; b40ac29's first sweep had 1,097).
    - **The total is the hull's 22 seats** (decision 3): `PLANKS.length`, pencil or not.
    - **The date and the count each hold together** (decision 4), in `whitespace-nowrap` spans
      inside the `[data-since]` element, which keeps the hooks; the words between them wrap.
+
+6. **The ship stands above the links only where the links still fit (Forge, on Lens's finding on
+   618e79f).** Lens decoded b40ac29's sweep: in the phone columns (320 to 752 wide) the windows whose
+   links fell below the fold went from main's 1 to 349. Examples: 640 × 460 went from +159.5 to
+   −76.6, and at 752 wide every height up to 570 was below the fold. The band above the links grows
+   with the width (about 18 + 99.14 s px, s = (width − 48) × 1.25 / 390), so a short window, and a
+   landscape phone above all, lost its links. Atlas's call: the move only where they fit.
+   - **The query**, nested in the `@supports` block, beside it:
+     `(width < 22.5rem) and (height >= 35.5rem), (22.5rem <= width < 24rem) and (height >= 32.5rem),
+     (24rem <= width < 32rem) and (height >= 33rem), (32rem <= width < 40rem) and (height >= 35rem),
+     (40rem <= width < 48rem) and (height >= 37.5rem)`. In px that is 568, 520, 528, 560 and 600
+     tall in the phone notes' five width bands (decision 5).
+   - **The numbers** come from decision 5's sweep of every width from 320 to 767 in the suite's
+     shell, read with no note. Each band takes the most the links' foot plus W8's 8 px needs there,
+     rounded up to 4 px: 567.9 under 360 (at 334), 519.9 to 383, 525.5 to 511, 556.9 to 639 and
+     598.5 to 767. One height a band follows the band's growth with width closely enough; no
+     aspect-ratio was needed. Every phone notes threshold (decision 5) stands above these, so a
+     note never shows where the move doesn't hold.
+   - **Below them** the page keeps the order before Fa, the no-subgrid fallback's: the links, the
+     ship 12 px under the title block's ink rule, then Read as page's row. 667 × 375 and 740 × 360
+     end their links at 331.3 and 331.8, where Lens estimated about 170 px past the fold.
+   - **No pinned window loses the move.** All six phones F1 names keep it, along with W8's 393 × 659,
+     412 × 780 and 430 × 746, with the boxes of decision 5 unchanged. 320 × 568 meets 35.5rem
+     exactly, and the condition is inclusive. 320 × 567 falls back, its links ending at 439.
+   - **Below the fold, by `lib/trials-sweep.json`:**
+
+     | Columns | main (05a8899) | 618e79f (b40ac29's sweep) | now (749fa2a) |
+     |---|---|---|---|
+     | Phone, 320 to 752 wide | 1 (320 × 460, −0.6) | 349 | 0 |
+     | Tablet, 768 to 1008 wide | 0 | 0 | 0 |
+     | Off the grid | 2 (1088 × 524, 1900 × 521) | 2 | 2 |
+     | Whole sweep | 749 | 1,097 | 748 |
+
+     320 × 460 is now +34.4 (no flagship note under 624 tall), 640 × 460 +141.5 and 752 × 460
+     +140.8: main's less the dated line's 18 px.
+
