@@ -105,7 +105,7 @@ script to `/` outside the 3D chunk.
   - **Checked live:** G7 reads the replay with the live copper tip, 6 or 7 draws a frame against
     8 (`.crew/sprint/107/decisions.md` 14).
   - **Left open:** rolling each plank about its own length (the counter's don't roll); two arcs of
-    the far side in the open beat; the replay beside a live pencil, unread.
+    the far side in the open beat; Wa rider and W12 may still read `/` mid-replay (Lens's nit).
 - [ ] Fc (S, Pixel with Forge): seen without WebGL. Where the 3D is absent or refused, the 2D
   drawing plays the same beats on its server-drawn planks. Off and reduced motion stay still and
   marked.

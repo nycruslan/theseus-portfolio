@@ -56,7 +56,7 @@
   "followUps": [
     {
       "who": "Probe",
-      "what": "Audit the other specs that read / in Full at rest without restPlayed (motion B3.17-B3.22, model-*, particulars, phone-ship, keel, crew-model-off) for the replay race"
+      "what": "Give Wa rider (window.spec.ts:658) and W12 (phone-window.spec.ts:448) restPlayed, then audit the other specs reading / in Full at rest (motion B3.17-B3.22, model-*, particulars, phone-ship) for the replay race (Lens's nit on d1f951f)"
     },
     {
       "who": "Pixel",
