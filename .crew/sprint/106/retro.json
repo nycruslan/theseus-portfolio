@@ -1,0 +1,36 @@
+{
+  "sprint": 106,
+  "pr": 187,
+  "goal": "Put the ship in a phone's first window, and say what changed",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "in review",
+  "fixRounds": 1,
+  "minutes": 125,
+  "agents": [
+    { "role": "engineer", "model": "opus", "tokens": 489486, "minutes": 95 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 404214, "minutes": 109 },
+    { "role": "design-director", "model": "opus", "tokens": 204906, "minutes": 28 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The first run wrote the contract and stopped, so the build waited four days",
+      "evidence": "decisions.md 1: #187's head 520656c from 7 Dec carried only the contract"
+    },
+    {
+      "what": "The contract's total turned to 21 whenever the crew was drawing, over a hull of 22",
+      "evidence": "decisions.md 3, from Iris's early read of 5af417e"
+    },
+    {
+      "what": "A bare version of the change hid a red check, because the header it measured had no box",
+      "evidence": "mutant.md: B3.1 passed on the mutant at 0 by 0 and failed on the build at 21,922 px"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Probe", "what": "B4.30's layout-shift read on /crew flaked once at 0.0006 on a notes-only head" },
+    { "who": "Iris", "what": "Judge B3.2's shadow tail cut at the phone window's right edge" },
+    { "who": "Forge", "what": "See the phone layout on a browser without subgrid, Chrome 111 to 116" }
+  ]
+}
