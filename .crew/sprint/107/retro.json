@@ -46,10 +46,18 @@
     {
       "what": "A check trimmed to fit CI's time limit stopped watching the replay with the crew live",
       "evidence": "Lens on 5fce661: B4.21 cut to the settled frame in fix round 1, so no check reads the replay's draws with the live copper tip"
+    },
+    {
+      "what": "Two kept checks read the hull mid-replay on a loaded CI runner",
+      "evidence": "CI on b1c7728: B3.16 and W4 red; probe.md reproduces both with data-moment playing at the read; fixed in 87bc6b4"
     }
   ],
   "proposals": [],
   "followUps": [
+    {
+      "who": "Probe",
+      "what": "Audit the other specs that read / in Full at rest without restPlayed (motion B3.17-B3.22, model-*, particulars, phone-ship, keel, crew-model-off) for the replay race"
+    },
     {
       "who": "Pixel",
       "what": "Roll each lifting plank about its own length instead of not rolling the counter's"

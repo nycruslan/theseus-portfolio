@@ -245,3 +245,9 @@
     retros so the one-since fixture replays one seat on a PR head (G4: 592 ms), deleted the stray
     doc block and reflowed `e2e/replay.ts`; Pixel reflowed the long comments in `lib/` (df3f202,
     comments only, built chunks byte-identical). Lens reviews the head again.
+15. **Two more kept checks wait for the replay (Atlas, Probe).** CI on b1c7728 failed B3.16 (390's
+    numbers at rest read []) and W4 (the buffer at 1.5x mid-replay): both waited for `data-state`
+    only, which since Fb is where the replay starts, and weren't on decision 5's list. Probe
+    reproduced both under load (`data-moment` was `playing` at the read) and gave them decision 5's
+    `restPlayed` wait, assertions unchanged (87bc6b4). Other specs that read `/` in Full at rest may
+    share the race; they're a follow-up to audit, not findings.

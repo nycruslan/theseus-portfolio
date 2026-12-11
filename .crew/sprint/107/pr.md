@@ -69,6 +69,11 @@ taken: the one-since fixture replays one seat on a PR head (G4: 592 ms), the str
 gone, and the long comments are reflowed (comments only; built chunks byte-identical).
 `pnpm verify` passes on the integrated tree; the touched specs pass locally (16 of 16, 10.4 min).
 
+CI on b1c7728 then failed two kept checks that read `/` "at rest" mid-replay on a loaded runner:
+B3.16 and W4 (decision 15). Probe reproduced both under load and gave them decision 5's wait for
+`data-moment` to leave waiting/playing, assertions unchanged. Under the same load the old checks
+went 2 of 6 red and the fixed ones 6 of 6 green.
+
 ### Decisions
 
 - One order for leaving and refit: the merge order of the planks going in (decision 1).
