@@ -3311,31 +3311,31 @@ main:has(> [data-model]) {
         display: contents;
       }
 
-      main > header h1 {
+      main > .title-block h1 {
         grid-row: name;
       }
 
-      main > header .title-role {
+      main > .title-block .title-role {
         grid-row: role;
       }
 
-      main > header .title-lead {
+      main > .title-block .title-lead {
         grid-row: lead;
       }
 
-      main > header [data-notes] {
+      main > .title-block [data-notes] {
         grid-row: notes;
       }
 
-      main > header [data-crew-line] {
+      main > .title-block [data-crew-line] {
         grid-row: crew;
       }
 
-      main > header [data-since] {
+      main > .title-block [data-since] {
         grid-row: since;
       }
 
-      main > header .title-contact {
+      main > .title-block .title-contact {
         grid-row: contact;
       }
     }
@@ -3345,12 +3345,13 @@ main:has(> [data-model]) {
      stands only where they keep W8's 8 px with it, so it goes from 448, 388, 364 and 344 tall down
      in four width bands (568 x 320, a landscape phone, among them). The move's own heights (above)
      all stand higher, so a moved window always keeps it; the key, which says it from 1024, isn't
-     shown here either (.crew/sprint/106/decisions.md 6). */
+     shown here either (.crew/sprint/106/decisions.md 6). /'s title block only: /read's links come
+     before its crew line, so there it costs them nothing and stays. */
   @media (width < 22.5rem) and (height < 28rem),
     (22.5rem <= width < 24rem) and (height < 24.25rem),
     (24rem <= width < 32rem) and (height < 22.75rem),
     (32rem <= width < 48rem) and (height < 21.5rem) {
-    main > header [data-since] {
+    main > .title-block [data-since] {
       display: none;
     }
   }
@@ -3429,7 +3430,7 @@ main:has(> [data-model]) {
 
   /* The contact row's gap is 18 px from 390 and narrows to 12 by 360, so GitHub stays on the first
      row at 375 and 360 (100% is the row's width, the window's less the block's 32 px of padding). */
-  main > header .title-contact {
+  main > .title-block .title-contact {
     column-gap: clamp(12px, calc((100% - 280px) / 4), 18px);
   }
 

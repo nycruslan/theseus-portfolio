@@ -158,3 +158,8 @@
        in the same sweep).
      - **The sweep:** the grid starts at 460 tall and every pinned and named window is taller than
        448, so `lib/trials-sweep.json` doesn't change.
+     - **Scoped to /'s title block** (Lens's fix round 2 on 238b845): the rule first read
+       `main > header [data-since]`, which also matched /read's header, where the line costs the
+       links nothing (they come before it). It and the move's placements are now
+       `main > .title-block …`; no other phone rule reaches /read, whose drawing is not a child of
+       main.
