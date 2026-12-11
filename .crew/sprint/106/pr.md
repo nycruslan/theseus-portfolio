@@ -47,6 +47,32 @@ Measured boxes (Forge, the suite's headless shell, WebGL refused):
 - **Stop rule:** not tripped. Every pinned phone window keeps every contact link, the LCP is text,
   and CLS is 0.
 
+### Fix round 1 (Lens's Important finding on 618e79f)
+
+- **The finding:** the full-bleed band pushed the contact links below the fold in short and
+  landscape phone windows. Phone columns of the /trials sweep with the links below the fold went
+  from 1 to 349.
+- **The fix (decision 6):** the move now applies only where the links fit: in each of the notes'
+  five width bands, at 568, 520, 528, 560 and 600 px tall and above. Below those, the page keeps
+  the order from before Fa: the links, then the ship.
+- **Below the fold now:** phone columns 0 (main 1), tablet 0, whole sweep 748 (main 749).
+  Landscape 667 × 375 and 740 × 360 end their links at 331. Every pinned portrait window keeps the
+  move, with its links where they were.
+- **568 × 320:** in the un-moved order the dated line cost 18 px and put three links past the fold.
+  The line gives way only in windows shorter than 344 to 448 px (by width), which the move never
+  reaches. At 568 × 320 the links end at 313.1, against main's 312.8.
+- **Checks:**
+  - F2 now covers 640 × 460, 752 × 460, 667 × 375, 740 × 360 and 568 × 320, in Full and with WebGL
+    refused. All five are red on 618e79f and pass now. At 568 × 320 the margin is 0, since main
+    itself has 7.2 px of the 8 px there.
+  - W9 now pins the crew line 6 px (±0.5) under the band's foot.
+  - B3.2's edge threshold is 0.05, over the shadow's 0.02 tail. The crop mutant is still red.
+  - Unused `--narrow-h` is removed.
+- **The `test.skip` the scope check lists** (`e2e/phone-ship.spec.ts`, F6) skips F6's fixture sites
+  only when `PLAYWRIGHT_BASE_URL` points at a deployment, where this checkout's fixtures can't be
+  served. It is the same `FIXTURES_NEED_BUILD` line as `e2e/tablet-window.spec.ts`, and F6 runs in
+  CI.
+
 ### Kept checks rewritten for the new boxes
 
 The contract mutant (`mutant.md`) and Forge's build turned these red. Each is rewritten with its
