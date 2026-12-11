@@ -131,7 +131,7 @@ type Loft = {
   drawing: string;
 };
 
-test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed height is within 2% of (1 + 0.10 e(u)) x frame 1's at 1440 and 1024 and of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas (since Fa, sprint 106, the ship at alpha 0.5 or more inside the model layer's box, the canvas running past the full-bleed window)", async ({
+test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed height is within 2% of (1 + 0.10 e(u)) x frame 1's at 1440 and 1024 and of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas (since Fa, sprint 106, nothing over alpha 0.05 on the model layer's edge, the canvas running past the full-bleed window)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(360_000);
@@ -297,7 +297,7 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       // Sprint 106 (Fa): the band is full bleed, so the canvas runs past the window (x -1.9 to 425.4
       // at 390 x 844 on forge/106, clipped by the model's layer) and the hull's soft shadow fades
       // out at the window's right edge (alpha 0.02 at most there). The frame is read where it is
-      // seen, the layer's box, and the ship as F1 reads it, at alpha 0.5 or more (Ed's method);
+      // seen, the layer's box, and covered above alpha 0.05, over the shadow's tail (Lens's fix round 1);
       // until Fa, the canvas's own box at any coverage.
       const canvas = await box(run.page, CANVAS);
       expect(canvas, `the canvas's box, ${where}`).not.toBeNull();
@@ -306,8 +306,8 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       const inside = await modelCoverage(run.page, layer as Box);
       expect
         .soft(
-          onEdge(inside.alpha, inside.image.width, inside.image.height, 0.499),
-          `the ship's pixels (alpha 0.5 or more) on the model layer's edge rows and columns when settled, ${where}`,
+          onEdge(inside.alpha, inside.image.width, inside.image.height, 0.05),
+          `the ship's pixels (alpha over 0.05) on the model layer's edge rows and columns when settled, ${where}`,
         )
         .toBe(0);
       await attach(testInfo, `settled ${where}.png`, inside.image);
