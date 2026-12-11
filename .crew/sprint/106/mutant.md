@@ -89,9 +89,10 @@ re-records were read on d8a32b0 and hold on 57bf18f.
 row below 768 (B3.1's case), and at rest the canvas runs past the full-bleed window (x −1.9 to
 425.4 at 390 x 844, clipped by the layer), where the hull's soft shadow ends at the window's right
 column at alpha 0.02 at most (15 px). Rewritten: each region must have an area, the title region
-sets the model's layer aside below 768, and the settled frame is read inside the layer's box at
-alpha 0.5 or more (Ed's method, as F1). Proved on Forge's build with a mutant pulling the layer's
-foot up 60 px: 484 ship pixels on its edge, red.
+sets the model's layer aside below 768, and the settled frame is read on the layer's edge rows and
+columns, counting any pixel over alpha 0.05 (above the shadow's 0.02 tail; Lens's fix round 1, where
+it was 0.5 or more at first). Proved on Forge's build with a mutant pulling the layer's foot up
+60 px: 484 pixels on its edge at 0.5, 486 at 0.05, red.
 
 **B3.1's bite**: a mutant recolouring `.title-lead` once the canvas exists turns the rewritten
 title clause red at 390 x 844 with the layer set aside (20,647 px) and at 1440 (8,705 px).
@@ -109,8 +110,8 @@ title clause red at 390 x 844 with the layer set aside (20,647 px) and at 1440 (
    1023 K7 keeps a drop, 42 px (the second line's 18 added).
 4. **B3.2, "covered pixels on the canvas's edge" at any coverage, at 390 x 844.** The full-bleed
    band (the contract's geometry) sends the canvas past the window and lets the shadow's faint tail
-   (alpha ≤ 0.02) reach the window's edge; the clause now reads the ship at alpha 0.5 or more
-   inside the layer's box. Needs Lens's acceptance, and Iris's eye on the cut shadow tail.
+   (alpha ≤ 0.02) reach the window's edge; the clause now counts any pixel over alpha 0.05 on the
+   layer's edge. Needs Lens's acceptance, and Iris's eye on the cut shadow tail.
 5. **B3.1 and B3.2's title region below 768** sets the model's layer aside, since the header's box
    now spans the band's row; both gain an area precondition, which closes the 0 × 0 gap.
 6. **J1, J5, J6, J8's flagship-alone phone read** moves from 320 x 568 to 360 x 640: the contract
@@ -118,3 +119,13 @@ title clause red at 390 x 844 with the layer set aside (20,647 px) and at 1440 (
 7. **B2.3's fill site** drops every merge record of the newest merge's week instead of the newest
    alone: under the amendment the newest alone can serve the build's own `/`, so its wait could
    never see the records' change.
+
+## Fix rounds
+
+- **Round 1 (Lens on 618e79f).** F2 adds 640 x 460, 752 x 460, 667 x 375 and 740 x 360 at 8 px, and
+  568 x 320 inside the window (main's own links end there at 312.8, 0.8 px into the 8 px), in Full
+  at rest and with WebGL refused: red on 618e79f at all five in both modes. W9 pins the crew line
+  6 px (±0.5) under the band's foot below 768. B3.2's edge read counts pixels over alpha 0.05.
+- **Round 2 (Lens on 238b845).** F4 reads /read at 568 x 320 and 740 x 300 too, where /'s
+  short-window rule hid the dated line on /read as well: red on 238b845 (16 failures, all on
+  screen at those two windows, scripts on and off; print and the earlier windows green).
