@@ -435,7 +435,7 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w 380 px wide (the band's width where that is less) at 390 x 664 and 320 x 568; in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 under the rule on a leader inclined 45 to 75 degrees from a dot on the painted hull (decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is min((H - 66.5) / 196, (right - 53 - 269) / 891) of [data-plan]'s height and right edge within 0.005, 1.237 at 1440 x 900, 0.935 at 1366 x 625 and 0.770 at 1024 x 768, and below 768 the narrow drawing is --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 under the rule on a leader inclined 45 to 75 degrees from a dot on the painted hull (decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(480_000);
@@ -733,10 +733,14 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
           .soft(read, `the shown drawing and ${PLAN} ${where}`)
           .not.toBeNull();
         if (!read) continue;
+        // Below 768 the narrow drawing is --narrow-w wide, 390 units across: since Fa (sprint 106)
+        // (width - 48) x 1.25 of the full-bleed band, so station 0 stands at x 20 and station 10 at
+        // the width less 28 (.crew/sprint/106/contract.md, "The geometry"); min(380, the band's
+        // width) until then.
         const expected =
           width >= 768
             ? Math.min((read.h - 66.5) / 196, (read.right - 53 - 269) / 891)
-            : Math.min(380, read.planWidth) / 390;
+            : ((read.planWidth - 48) * 1.25) / 390;
         expect
           .soft(
             Math.abs(read.scale - expected),

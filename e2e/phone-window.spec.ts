@@ -681,7 +681,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of N laid, the newest K are aboard. (13 px, --muted; N the foot's count and K the merged planks aboard, by the oracle), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px) from 768 and 6 px under the band's box below it (since Fa, sprint 106, where the ship stands between them), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
@@ -904,7 +904,25 @@ async function saysWhatItIs(page: Page, browser: Browser) {
       .soft(line.color, `${CREW_LINE} in --muted ${where}`)
       .toBe(line.muted);
     expect.soft(line.lines, `${CREW_LINE}'s lines ${where}`).toBe(1);
-    if (line.notesBottom !== null && line.box)
+    // Sprint 106 (Fa, Iris's call 1): below 768 the ship stands between the notes and the crew
+    // line, which is its caption, so there the line stands under the band's box; from 768 to 1023
+    // the band is where it was, and the line 6 px under the shown notes as before.
+    if (width < 768) {
+      const band = await page.evaluate(
+        () =>
+          document.querySelector("main > [data-plan]")?.getBoundingClientRect()
+            .bottom ?? null,
+      );
+      // 6 px under the band's foot, as it stood 6 px under the notes (Lens's fix round 1).
+      expect
+        .soft(
+          band !== null &&
+            line.box !== null &&
+            Math.abs(line.box.top - band - 6) <= 0.5,
+          `${CREW_LINE} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band})`,
+        )
+        .toBe(true);
+    } else if (line.notesBottom !== null && line.box)
       expect
         .soft(
           Math.abs(line.box.top - line.notesBottom - 6),
@@ -2065,7 +2083,9 @@ function changed(a: Image, b: Image) {
 
 /**
  * The foot row against the drawing (Iris's sweep, .crew/sprint/44/placement.md; Atlas's ruling on
- * Forge's build). At scroll 0, for each shown link and button in `main > [data-foot]`, three shots
+ * Forge's build). With the row in view (at scroll 0 until Fa, sprint 106, which sets it under the
+ * contact links, below the fold on most phones), for each shown link and button in
+ * `main > [data-foot]`, three shots
  * of its box grown by 5 px: the drawing alone, neither, and the target alone. The
  * drawing's ink is what the first changes from the second, the target's what the third does. A
  * button's frame shows, so its whole box, grown by BUTTON_CLEAR, must hold none of the drawing's
@@ -2074,7 +2094,15 @@ function changed(a: Image, b: Image) {
  * no interactive element in `[data-plan]` has a box meeting a target's, so a tap is never in doubt.
  */
 async function rowClear(page: Page) {
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  // Shots can't see past the viewport, so the row is brought into it, the drawing above it with it
+  // where the window holds both.
+  await page.evaluate(() => {
+    scrollTo({ top: 0, behavior: "instant" });
+    const row = document.querySelector("main > [data-foot]");
+    const r = row?.getBoundingClientRect();
+    if (r && r.bottom > innerHeight)
+      scrollTo({ top: r.bottom - innerHeight + 8, behavior: "instant" });
+  });
   const read = await page.evaluate(() => {
     const shown = (el: Element) => el.getClientRects().length > 0;
     const targets = [
@@ -2358,7 +2386,7 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word). E16, the wash costs nothing new (Eb, .crew/sprint/102/contract.md): the planks' data-wash in both drawings and the key's swatches, their RSC copies included, come to at most 512 B gzip on / as served (B3.6, B2.10, W2's E5 boxes and B1.8's CLS hold the rest unedited)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word; below 1024 the sky and band Fa's, re-read on forge/106, sprint 106). E16, the wash costs nothing new (Eb, .crew/sprint/102/contract.md): the planks' data-wash in both drawings and the key's swatches, their RSC copies included, come to at most 512 B gzip on / as served (B3.6, B2.10, W2's E5 boxes and B1.8's CLS hold the rest unedited)", async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -2575,7 +2603,9 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
     await context.addInitScript(refuseWebGl);
     const page = await context.newPage();
     const moved: string[] = [];
-    for (const [width, height, sky, band, foot] of HEIGHTS) {
+    for (const [width, height, ...was] of HEIGHTS) {
+      const [sky, band] = FA_HEIGHTS[at(width, height)] ?? was;
+      const foot = was[2];
       await openHome(page, width, height);
       const read = await page.evaluate(() => {
         const lead = document.querySelector("main [data-foot-lead]");
@@ -2602,6 +2632,27 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
     await context.close();
   }
 });
+
+/**
+ * Fa's sky and band heights below 1024 (sprint 106), read by W11's own read on forge/106 at d8a32b0
+ * (the default server, WebGL refused, the foot's lead line one word), where e2e/first-screen.ts's
+ * HEIGHTS, which the contract keeps unedited, holds main's. Below 768 the ship stands in the title
+ * block's subgrid, so the sky (main > header's box) spans the band's row, and the band is the
+ * full-bleed strip at (width - 48) x 1.25; from 768 to 1023 the crew line's second line adds 18 px.
+ * The foot is HEIGHTS' everywhere.
+ */
+const FA_HEIGHTS: Record<string, readonly [number, number]> = {
+  "792 x 575": [308.9, 229],
+  "768 x 1024": [437.3, 223.8],
+  "430 x 746": [595.8, 139.4],
+  "412 x 780": [590.0, 133.7],
+  "393 x 659": [602.9, 127.6],
+  "390 x 844": [601.9, 126.7],
+  "390 x 664": [601.9, 126.7],
+  "375 x 548": [471.4, 121.9],
+  "360 x 560": [466.6, 117.2],
+  "320 x 568": [510.5, 104.4],
+};
 
 /** E7's budget for the markup Ea adds, as served with its RSC copies. */
 const ADDED_GZIP = 2048;

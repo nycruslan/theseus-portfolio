@@ -1,4 +1,5 @@
 import type { Feed } from "./crew-run";
+import { PLANKS } from "./hull-layouts";
 import { seatPlanks } from "./lines-plan";
 import type { Pencil } from "./live-layer";
 import { dayWords } from "./log-dates";
@@ -88,7 +89,10 @@ export type WeekRow = {
   when: string;
   /** "15 of 15", "none merged": its count. The row reads "Since 30 Nov · 15 of 15". */
   tally: string;
-  /** Its planks aboard and its merges; a folded row's, every one dated before its Monday. */
+  /**
+   * Its planks aboard and its merges; a folded row's, every one dated before its Monday; the
+   * newest row's, the undated ones too.
+   */
   aboard: number;
   merged: number;
   /** The washes its planks aboard hold, newest first: one, or two on a folded row, or none. */
@@ -105,6 +109,22 @@ export type WeekRow = {
  */
 const ROWS = 3;
 
+/**
+ * What the crew replaced since the key's oldest week (.crew/sprint/106/contract.md, "The rule";
+ * .crew/sprint/105/decisions.md 5): `base` is the Monday that starts the oldest row that is neither
+ * the folded "Before …" row nor a "none merged" row, `count` the rows' `aboard` from the newest to
+ * that row, so the sentence and the key agree by construction, and `total` the hull's seats, 22,
+ * pencil or not (.crew/sprint/106/decisions.md 3: the phone has no key to explain a total of 21).
+ */
+export type Since = {
+  /** The base Monday, "2026-11-30". */
+  base: string;
+  /** The base in the key's own words, "30 Nov". */
+  date: string;
+  count: number;
+  total: number;
+};
+
 export type ShipKey = {
   /** Every sprint on record, the foot's count. */
   laid: number;
@@ -114,7 +134,24 @@ export type ShipKey = {
   weeks: WeekRow[];
   /** The sprint drawing now, while the crew is live. */
   drawing: number | null;
+  /** The dated sentence's figures; null with no dated row to count from. */
+  since: Since | null;
 };
+
+/** "19 of the 22", or "all 22" once every seat was laid since the base. */
+export const sinceTally = ({ count, total }: Since) =>
+  count === total ? `all ${total}` : `${count} of the ${total}`;
+
+/**
+ * The hooks on the one element that prints either sentence (.crew/sprint/106/decisions.md 2), so a
+ * check reads the figures the words were made from.
+ */
+export const sinceHooks = (since: Since) => ({
+  "data-since": "",
+  "data-base": since.base,
+  "data-count": since.count,
+  "data-total": since.total,
+});
 
 /**
  * "30 Nov", never with its year (Iris, .crew/sprint/102/decisions.md 5.5): the rows reach back a
@@ -143,10 +180,41 @@ function weekWords(monday: number, last = monday): string {
 }
 
 /**
+ * A row of the key as it is counted: a week from its Monday, a run of empty weeks from its oldest
+ * (`last`, its newest), or with `before` every week older than that Monday, folded.
+ */
+type Span = {
+  monday: number;
+  last: number;
+  aboard: number;
+  merged: number;
+  washes: Wash[];
+  before?: number;
+};
+
+/** The dated sentence's figures from the key's rows, newest first (the contract's "The rule"). */
+function sinceOf(rows: readonly Span[]): Since | null {
+  // The base's row: the oldest neither folded nor "none merged".
+  const at = rows.findLastIndex(
+    (row) => row.before === undefined && row.merged > 0,
+  );
+  const base = rows[at];
+  if (!base) return null;
+  return {
+    base: new Date(base.monday).toISOString().slice(0, 10),
+    date: dateWords(base.monday),
+    count: rows.slice(0, at + 1).reduce((sum, row) => sum + row.aboard, 0),
+    total: PLANKS.length,
+  };
+}
+
+/**
  * The key from the records, newest first (`entries`, as lib/sprint-log.ts reads them), the pencil
  * when the crew has one, and what the feed says while the layer is told (null while it is down).
  * A merge's time is its record's, or else the feed's `last.mergedAt` when `last` names it; a
- * sprint with neither is undated, lettered on the hull but counted in no week until it is dated.
+ * sprint with neither is undated, lettered on the hull and, since Fa, counted in the newest row
+ * (.crew/sprint/105/decisions.md 5: it is newer than every dated merge, so that open-ended row is
+ * certainly its week, and a sentence one short of the planks the hull shows would read as wrong).
  */
 export function shipKey(
   entries: readonly SprintEntry[],
@@ -158,6 +226,10 @@ export function shipKey(
     .filter(([seat]) => seat !== pencil?.seat)
     .map(([, sprint]) => sprint);
   const times = mergeTimes(entries, feed);
+  const undated = {
+    aboard: held.filter((sprint) => !times.has(sprint)).length,
+    merged: merged.filter((sprint) => !times.has(sprint)).length,
+  };
   const weekOf = (sprint: number) => {
     const t = times.get(sprint);
     return t === undefined ? null : mondayOf(t);
@@ -183,16 +255,12 @@ export function shipKey(
   }
   // Each week from the newest with planks aboard back to the oldest, newest first: a run of empty
   // weeks one span (`last`, its newest Monday), then everything past the newest two spans one.
-  type Span = {
-    monday: number;
-    last: number;
-    aboard: number;
-    merged: number;
-    washes: Wash[];
-    before?: number;
-  };
   const spans: Span[] = [];
   const known = [...aboardBy.keys()];
+  // With an undated merge the newest row starts at the newest dated merge's Monday, even where no
+  // dated plank aboard would open it.
+  if (undated.merged > 0 && times.size > 0)
+    known.push(mondayOf(Math.max(...times.values())));
   if (known.length > 0) {
     const [newest, oldest] = [Math.max(...known), Math.min(...known)];
     for (let monday = newest; monday >= oldest; monday -= WEEK) {
@@ -203,6 +271,14 @@ export function shipKey(
       if (merged === 0 && run && run.merged === 0) run.monday = monday;
       else spans.push({ monday, last: monday, aboard, merged, washes });
     }
+  }
+  const newestSpan = spans[0];
+  if (newestSpan) {
+    newestSpan.aboard += undated.aboard;
+    newestSpan.merged += undated.merged;
+    // An undated plank takes the newest wash (`washOf`).
+    if (undated.aboard > 0 && !newestSpan.washes.includes(0))
+      newestSpan.washes.unshift(0);
   }
   const kept = spans.length > ROWS ? spans.slice(0, ROWS - 1) : spans;
   const older = spans.slice(kept.length);
@@ -243,5 +319,6 @@ export function shipKey(
     aboard: held.length,
     weeks,
     drawing: pencil?.live ? pencil.sprint : null,
+    since: sinceOf(kept),
   };
 }

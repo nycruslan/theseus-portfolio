@@ -13,6 +13,7 @@ import {
   FRAME,
   growth,
   growthLaw,
+  MODEL,
   modelCoverage,
   note,
   POSE_NARROW,
@@ -54,25 +55,48 @@ async function atLofting(run: ModelRun, where: string) {
   return states.find((s) => s.state === "lofting")?.t ?? Number.NaN;
 }
 
-/** The pixels of `region` (CSS px) that differ between two views of the viewport at `dpr`. */
-function changedIn(a: Image, b: Image, region: Box | null, dpr = 1) {
+/**
+ * The pixels of `region` (CSS px) that differ between two views of the viewport at `dpr`, less any
+ * inside `skip` (CSS px).
+ */
+function changedIn(
+  a: Image,
+  b: Image,
+  region: Box | null,
+  dpr = 1,
+  skip: Box | null = null,
+) {
   if (!region) return Number.NaN;
   const c = whole(region);
+  const w = c.width * dpr;
   const d = channelDelta(
-    crop(a, c.x * dpr, c.y * dpr, c.width * dpr, c.height * dpr),
-    crop(b, c.x * dpr, c.y * dpr, c.width * dpr, c.height * dpr),
+    crop(a, c.x * dpr, c.y * dpr, w, c.height * dpr),
+    crop(b, c.x * dpr, c.y * dpr, w, c.height * dpr),
   );
-  return d.filter((v) => v > 0).length;
+  const skipped = (k: number) => {
+    if (!skip) return false;
+    const [x, y] = [c.x + (k % w) / dpr, c.y + Math.floor(k / w) / dpr];
+    return (
+      x >= skip.x &&
+      x < skip.x + skip.width &&
+      y >= skip.y &&
+      y < skip.y + skip.height
+    );
+  };
+  return d.filter((v, k) => v > 0 && !skipped(k)).length;
 }
 
-/** Coverage on a mask's outermost rows and columns: the frame runs into the canvas's edge. */
-function onEdge(alpha: Float32Array, w: number, h: number) {
+/**
+ * Coverage above `min` on a mask's outermost rows and columns: the frame runs into the canvas's
+ * edge.
+ */
+function onEdge(alpha: Float32Array, w: number, h: number, min = 0) {
   let n = 0;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
       if (
         (y === 0 || x === 0 || y === h - 1 || x === w - 1) &&
-        (alpha[y * w + x] ?? 0) > 0
+        (alpha[y * w + x] ?? 0) > min
       )
         n++;
   return n;
@@ -107,7 +131,7 @@ type Loft = {
   drawing: string;
 };
 
-test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed height is within 2% of (1 + 0.10 e(u)) x frame 1's at 1440 and 1024 and of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block, revisions and bar never change, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas", async ({
+test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed height is within 2% of (1 + 0.10 e(u)) x frame 1's at 1440 and 1024 and of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas (since Fa, sprint 106, nothing over alpha 0.05 on the model layer's edge, the canvas running past the full-bleed window)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(360_000);
@@ -136,6 +160,17 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       "the revision block": await box(run.page, REVISIONS),
       "the bar": await box(run.page, BAR),
     };
+    // Sprint 106 (Fa): below 768 main's header is a subgrid spanning the band's row, so its box
+    // holds the model's layer, which the loft paints; that layer is set aside in the title block's
+    // read there (as in B3.1), and each region must have an area so no read passes on nothing.
+    const layer = width < 768 ? await box(run.page, `main > ${MODEL}`) : null;
+    for (const [label, region] of Object.entries(regions))
+      expect
+        .soft(
+          (region?.width ?? 0) > 0 && (region?.height ?? 0) > 0,
+          `${label}'s box has an area, ${where}: ${JSON.stringify(region)}`,
+        )
+        .toBe(true);
     const measure = async () => {
       const { alpha, image } = await modelCoverage(run.page, clip);
       return {
@@ -199,8 +234,14 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       for (const [label, region] of Object.entries(regions)) {
         expect
           .soft(
-            changedIn(before, page, region, dpr),
-            `pixels of ${label} that changed by u = ${u}, ${where}`,
+            changedIn(
+              before,
+              page,
+              region,
+              dpr,
+              label === "the title block" ? layer : null,
+            ),
+            `pixels of ${label}${label === "the title block" && layer ? " (the model's layer set aside, below 768)" : ""} that changed by u = ${u}, ${where}`,
           )
           .toBe(0);
       }
@@ -253,13 +294,20 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
           `the settled pitch read back (${pose.pitch}) against ${POSE_NARROW.pitch}, ${where}`,
         )
         .toBeLessThanOrEqual(POSE_TOLERANCE);
+      // Sprint 106 (Fa): the band is full bleed, so the canvas runs past the window (x -1.9 to 425.4
+      // at 390 x 844 on forge/106, clipped by the model's layer) and the hull's soft shadow fades
+      // out at the window's right edge (alpha 0.02 at most there). The frame is read where it is
+      // seen, the layer's box, and covered above alpha 0.05, over the shadow's tail (Lens's fix round 1);
+      // until Fa, the canvas's own box at any coverage.
       const canvas = await box(run.page, CANVAS);
       expect(canvas, `the canvas's box, ${where}`).not.toBeNull();
-      const inside = await modelCoverage(run.page, canvas as Box);
+      const layer = await box(run.page, `main > ${MODEL}`);
+      expect(layer, `the model's layer's box, ${where}`).not.toBeNull();
+      const inside = await modelCoverage(run.page, layer as Box);
       expect
         .soft(
-          onEdge(inside.alpha, inside.image.width, inside.image.height),
-          `covered pixels on the canvas's edge rows and columns when settled, ${where}`,
+          onEdge(inside.alpha, inside.image.width, inside.image.height, 0.05),
+          `the ship's pixels (alpha over 0.05) on the model layer's edge rows and columns when settled, ${where}`,
         )
         .toBe(0);
       await attach(testInfo, `settled ${where}.png`, inside.image);

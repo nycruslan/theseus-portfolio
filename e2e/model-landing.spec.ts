@@ -12,6 +12,7 @@ import {
   drawingAt,
   FIRST,
   layoutOf,
+  MODEL,
   modelCoverage,
   note,
   outlineCoverage,
@@ -137,6 +138,9 @@ async function register(browser: Browser, shot: Shot) {
     revisions: await box(off.page, REVISIONS),
     bar: await box(off.page, BAR),
   };
+  // Sprint 106 (Fa): below 768 main's header is a subgrid spanning the band's row, so its box holds
+  // the ship and the model's layer on it; the title region's read sets that layer's box aside there.
+  const layer = await box(off.page, `main > ${MODEL}`);
   // The shown motion slot (sprint 27, amendment 3): Off pressed with Full and Calm disabled on the
   // refused page, Full pressed with the model, by the control's own rules; below 768 px its top
   // 12 px lie inside the drawing's box. The hand-off views leave its box out.
@@ -237,13 +241,14 @@ async function register(browser: Browser, shot: Shot) {
     numbers,
     tokens,
     regions,
+    layer,
     slot,
     motion,
     errors,
   };
 }
 
-test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS px at DPR 2 and 1.5 at DPR 1 at 1440 on .plan-wide and at 390 x 844 on .plan-narrow (the canvas at 1.5), in both schemes; a whole-pixel canvas on the shown drawing's box at 320, 390, 768, 820 and 1024 to 1920; and a hand-off at 1440 and at 390 that changes nothing outside the profile", async ({
+test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS px at DPR 2 and 1.5 at DPR 1 at 1440 on .plan-wide and at 390 x 844 on .plan-narrow (the canvas at 1.5), in both schemes; a whole-pixel canvas on the shown drawing's box at 320, 390, 768, 820 and 1024 to 1920; and a hand-off at 1440 and at 390 that changes nothing outside the profile (each region read with an area; below 768 the title block's region less the model's layer, since Fa's header spans the band's row)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(900_000);
@@ -335,10 +340,24 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       };
       for (const [label, region] of Object.entries(r.regions)) {
         expect(region, `${label}'s box, ${r.name}`).not.toBeNull();
+        // A region with no box reads nothing (sprint 106's bare mutant set main's header to
+        // display: contents, a 0 x 0 box, and passed on nothing), so each must have an area.
         expect
           .soft(
-            differing(region),
-            `pixels of ${label} that change at the hand-off, ${r.name}`,
+            (region?.width ?? 0) > 0 && (region?.height ?? 0) > 0,
+            `${label}'s box has an area, ${r.name}: ${JSON.stringify(region)}`,
+          )
+          .toBe(true);
+        // Below 768 the title block's box spans the band's row since Fa, so the model's layer in it
+        // (the hull the hand-off paints) is set aside: no title text may change, the ship may.
+        const skip =
+          label === "title" && shot.width < 768 && r.layer
+            ? r.layer
+            : undefined;
+        expect
+          .soft(
+            differing(region, skip),
+            `pixels of ${label}${skip ? " (the model's layer set aside, below 768)" : ""} that change at the hand-off, ${r.name}`,
           )
           .toBe(0);
       }

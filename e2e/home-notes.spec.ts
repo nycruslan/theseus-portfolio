@@ -220,7 +220,7 @@ function readNotes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 the shown notes are the table's in its order (five, five, five, then the flagship's alone), each its lead read from content/work.ts, each href /work/<slug>#decisions, which answers 200 with the lead in its #decisions; the label reads Notes under the lead and on phones and Note in a row, and the short names carry no digit", async ({
+test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625, 390 x 664, 360 x 640 and 320 x 568 the shown notes are the table's in its order (five, five, five, the flagship's alone, then none since Fa, sprint 106, with no label either), each its lead read from content/work.ts, each href /work/<slug>#decisions, which answers 200 with the lead in its #decisions; the label reads Notes under the lead and on phones and Note in a row, and the short names carry no digit", async ({
   page,
   browser,
 }) => {
@@ -237,10 +237,13 @@ test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625,
     )
     .toEqual([]);
 
+  // Sprint 106 (Fa, F3): the flagship's note gives way at 320 x 568, where the ship stands above
+  // the contact links, so the phone with the flagship's alone is 360 x 640 (Ja's fit).
   for (const size of [
     [1440, 900],
     [1366, 625],
     [390, 664],
+    [360, 640],
     [320, 568],
   ] as const) {
     const want = notesAt(size);
@@ -291,7 +294,7 @@ test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625,
             read.leadLabels.length,
             `"Notes" labels shown under the lead at ${where}`,
           )
-          .toBe(1);
+          .toBe(want.length === 0 ? 0 : 1);
       }
       expect
         .soft(
@@ -452,7 +455,7 @@ test("J2 a call that leaves its source leaves the page, on fixtures: the oracle 
   }
 });
 
-test("J3 in the first window, where they fit: at every pinned window and 1280 x 720 the shown notes are wholly inside the viewport, five everywhere but the flagship's alone at 320 x 568 and 1180 x 740, and none at 375 x 548, 360 x 560, 792 x 575 and 1024 x 640, where no label or [data-notes] shows either (the notes keep W9's drawing in view below 1024 and W16's 240 px band from 1024 to 1279)", async ({
+test("J3 in the first window, where they fit: at every pinned window and 1280 x 720 the shown notes are wholly inside the viewport, five everywhere but the flagship's alone at 1180 x 740, and none at 375 x 548, 360 x 560, 320 x 568 (since Fa, sprint 106, F3), 792 x 575 and 1024 x 640, where no label or [data-notes] shows either (the notes keep W9's drawing in view below 1024 and W16's 240 px band from 1024 to 1279)", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -646,7 +649,7 @@ async function tabStops(page: Page, presses: number) {
   return stops;
 }
 
-test("J5 read in order: at every pinned window and 1280 x 720 exactly one placement is rendered, every other note display: none; under the lead and on phones each note is below the lead and above the first contact link, in the rows each is inside its system's li under its figures; by Tab at 1440 x 900, 1024 x 768, 390 x 664 and 320 x 568 the notes come before Case studies, and at 1366 x 625 and 1280 x 720 each note comes right after its system's link", async ({
+test("J5 read in order: at every pinned window and 1280 x 720 exactly one placement is rendered, every other note display: none; under the lead and on phones each note is below the lead and above the first contact link, in the rows each is inside its system's li under its figures; by Tab at 1440 x 900, 1024 x 768, 390 x 664, 360 x 640 and 320 x 568 the notes (none at 320 x 568 since Fa) come before Case studies, and at 1366 x 625 and 1280 x 720 each note comes right after its system's link", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -731,6 +734,7 @@ test("J5 read in order: at every pinned window and 1280 x 720 exactly one placem
     [1440, 900],
     [1024, 768],
     [390, 664],
+    [360, 640],
     [320, 568],
   ] as const) {
     await openHome(page, size);
@@ -927,7 +931,7 @@ const same = (a: number[] | null, b: number[] | null | undefined) =>
   a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? -99)) <= 1) &&
   Math.abs((a[3] ?? 1) - (b[3] ?? 1)) <= 0.01;
 
-test("J6 set as drawing notes: at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 in both schemes the label is 13 px, 600, in --muted; each note at least 13 px in --foreground, underlined 1 px at a 3 px offset; the short names in --muted; each note meets WCAG 2.5.8; on phones text-wrap: balance; no border or fill on the notes, no copper, and no font family / doesn't already use", async ({
+test("J6 set as drawing notes: at 1440 x 900, 1366 x 625, 390 x 664 and 360 x 640 (320 x 568 until Fa, sprint 106, which shows no note there) in both schemes the label is 13 px, 600, in --muted; each note at least 13 px in --foreground, underlined 1 px at a 3 px offset; the short names in --muted; each note meets WCAG 2.5.8; on phones text-wrap: balance; no border or fill on the notes, no copper, and no font family / doesn't already use", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -938,7 +942,7 @@ test("J6 set as drawing notes: at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 56
       [1440, 900],
       [1366, 625],
       [390, 664],
-      [320, 568],
+      [360, 640],
     ] as const) {
       const where = `${at(size)}, ${scheme}`;
       await openHome(page, size);
@@ -1088,7 +1092,7 @@ test("J7 still, fast, light: CLS 0 over load plus 2 s on cold contexts at 1440 x
   expect(bytes.total, "the notes' markup, bytes").toBeLessThanOrEqual(2048);
 });
 
-test("J8 for every reader: axe with the strict tags is clean at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 in both schemes, with every note and label at 4.5:1; in forced colours each note draws as a link; nothing scrolls sideways at 320; print and scripts off show the same notes as the screen", async ({
+test("J8 for every reader: axe with the strict tags is clean at 1440 x 900, 1366 x 625, 390 x 664 and 360 x 640 (320 x 568 until Fa, sprint 106, which shows no note there) in both schemes, with every note and label at 4.5:1; in forced colours each note draws as a link; nothing scrolls sideways at 320; print and scripts off show the same notes as the screen", async ({
   page,
   browser,
 }) => {
@@ -1100,7 +1104,7 @@ test("J8 for every reader: axe with the strict tags is clean at 1440 x 900, 1366
       [1440, 900],
       [1366, 625],
       [390, 664],
-      [320, 568],
+      [360, 640],
     ] as const) {
       const where = `${at(size)}, ${scheme}`;
       await openHome(page, size);

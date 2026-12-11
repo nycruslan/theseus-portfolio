@@ -1,0 +1,70 @@
+{
+  "sprint": 106,
+  "pr": 187,
+  "goal": "Put the ship in a phone's first window, and say what changed",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the ship enters the phone's first window, with the dated sentence on every page",
+  "fixRounds": 2,
+  "minutes": 200,
+  "agents": [
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 552784,
+      "minutes": 138
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 432472,
+      "minutes": 130
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 204906,
+      "minutes": 28
+    }
+  ],
+  "lens": {
+    "runs": 3,
+    "tokens": 14348061,
+    "important": 2,
+    "actedOn": 7,
+    "nits": 7
+  },
+  "wentWrong": [
+    {
+      "what": "The first run wrote the contract and stopped, so the build waited four days",
+      "evidence": "decisions.md 1: #187's head 520656c from 7 Dec carried only the contract"
+    },
+    {
+      "what": "The ship pushed the contact links off the screen in short and landscape phone windows",
+      "evidence": "Lens on 618e79f: 349 swept phone windows past the fold against 1 on main; decisions.md 6 gates the move by height"
+    },
+    {
+      "what": "The contract's total turned to 21 whenever the crew was drawing, over a hull of 22",
+      "evidence": "decisions.md 3, from Iris's early read of 5af417e"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "B4.30's layout-shift read on /crew flaked once at 0.0006 on a notes-only head"
+    },
+    {
+      "who": "Iris",
+      "what": "Judge B3.2's shadow tail cut at the phone window's right edge"
+    },
+    {
+      "who": "Forge",
+      "what": "See the phone layout on a browser without subgrid, Chrome 111 to 116"
+    },
+    {
+      "who": "Forge",
+      "what": "Reflow five edited comments to the files' line width (Lens's nit on a97dbeb)"
+    }
+  ]
+}

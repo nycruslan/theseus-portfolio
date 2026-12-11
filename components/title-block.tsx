@@ -2,6 +2,7 @@ import { CrewLine } from "@/components/crew-line";
 import { Notes } from "@/components/notes";
 import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
+import type { Since } from "@/lib/ship-key";
 import { STUDIO_URL } from "@/lib/site";
 
 const LINK =
@@ -11,9 +12,10 @@ const LINK =
 // name as the largest text on the page, his role and place, the bio's first two sentences and his
 // links. It is main's header, the first thing a screen reader meets in main and the page's largest
 // paint (B1.9). Its name, role and lead are the sheet's sky, read first at every width; from 1024
-// the contact links stand at the sheet's foot, on the right, and below it they follow the lead
-// (app/globals.css, "The sheet").
-export function TitleBlock() {
+// the contact links stand at the sheet's foot, on the right, and below it they follow the lead, and
+// below 768 the ship between his notes and its caption, by the grid alone (app/globals.css, "The
+// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption.
+export function TitleBlock({ since }: { since: Since | null }) {
   return (
     <header className="title-block">
       <div className="title-sky">
@@ -28,7 +30,7 @@ export function TitleBlock() {
           {splitBio(profile.bio).lead}
         </p>
         <Notes />
-        <CrewLine />
+        <CrewLine since={since} />
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px
