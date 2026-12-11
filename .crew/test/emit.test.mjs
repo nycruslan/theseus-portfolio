@@ -225,7 +225,7 @@ test("digests a batch: who was convened and what was read", async () => {
   });
 });
 
-test("sends no batch that convened no agent: the Studio shows only a convening", async () => {
+test("sends no batch that convened no agents: the Studio shows only a convening", async () => {
   const { posts } = await emit(
     [
       {
@@ -242,6 +242,22 @@ test("sends no batch that convened no agent: the Studio shows only a convening",
             tool_input: { command: "pnpm lint", description: "Lint" },
             tool_use_id: "t2",
             tool_response: { stdout: "ok" },
+          },
+        ],
+      },
+      {
+        hook_event_name: "PostToolBatch",
+        tool_calls: [
+          {
+            tool_name: "Agent",
+            tool_input: {
+              name: "lens",
+              subagent_type: "code-reviewer",
+              description: "Review",
+              prompt: "…",
+            },
+            tool_use_id: "t3",
+            tool_response: "Ship.",
           },
         ],
       },

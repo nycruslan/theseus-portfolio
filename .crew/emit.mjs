@@ -61,10 +61,11 @@ function trim({ tool_response: result, tool_calls: calls, ...hook }) {
 
   switch (hook.hook_event_name) {
     case "PostToolBatch": {
-      // A batch is shown only when it convened agents (the Studio's agents.convened). The rest,
-      // reads, searches and commands, would each cost a post the Studio throws away.
+      // A batch is shown only when it convened agents, two or more started together (the
+      // Studio's agents.convened). The rest, a lone agent, reads, searches and commands, would
+      // each cost a post the Studio throws away.
       const batch = digest(calls ?? [], hook.cwd);
-      return batch.agentCalls.length ? { ...hook, batch } : null;
+      return batch.agentCalls.length > 1 ? { ...hook, batch } : null;
     }
     case "PostToolUseFailure":
       // The first line is "Exit code N" for commands; the rest is raw output.
