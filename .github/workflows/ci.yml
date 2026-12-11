@@ -113,8 +113,11 @@ jobs:
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
         run: |
           # A failed API call waits and asks again; the job's cap ends a wait that never settles.
+          # The run's other jobs can register after this one starts, and `all` holds on an empty
+          # list, so the wait also lasts until verify and the e2e shards are listed.
           until others=$(gh api "$JOBS" --jq '[.jobs[] | select(.name != "check")]') &&
-            jq -e 'all(.status == "completed")' <<<"$others" >/dev/null; do
+            jq -e 'any(.name == "verify") and any(.name | startswith("e2e (")) and
+              all(.status == "completed")' <<<"$others" >/dev/null; do
             sleep 15
           done
           jq -r '.[] | "\(.name): \(.conclusion)"' <<<"$others"

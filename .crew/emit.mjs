@@ -2,6 +2,8 @@
 // It stays dumb on purpose: the Studio owns the mapping (lib/events.ts), so emit only trims each
 // payload to what the Studio reads, with whitelisted tool results and digests instead of dumps,
 // and hands it to post.mjs. Registered in .claude/settings.json; it never blocks or decides.
+// What the Studio can't show isn't sent: every post is a function call on the Studio's free
+// plan, whose CPU allowance pauses the whole Vercel team when it runs out.
 
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
@@ -58,8 +60,13 @@ function trim({ tool_response: result, tool_calls: calls, ...hook }) {
   }
 
   switch (hook.hook_event_name) {
-    case "PostToolBatch":
-      return { ...hook, batch: digest(calls ?? [], hook.cwd) };
+    case "PostToolBatch": {
+      // A batch is shown only when it convened agents, two or more started together (the
+      // Studio's agents.convened). The rest, a lone agent, reads, searches and commands, would
+      // each cost a post the Studio throws away.
+      const batch = digest(calls ?? [], hook.cwd);
+      return batch.agentCalls.length > 1 ? { ...hook, batch } : null;
+    }
     case "PostToolUseFailure":
       // The first line is "Exit code N" for commands; the rest is raw output.
       return {
