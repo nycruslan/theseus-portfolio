@@ -133,8 +133,9 @@ const LEVELS = 8;
 const OFF_SETTLED = 0.01;
 /**
  * A seat has left (its leaving plank turned pencil, lifted or gone) when this share of its settled
- * pixels is more than LEAVE_LEVELS off the rewound frame: three quarters, so a pencil plank of
- * another seat drifting over part of it doesn't start it early.
+ * pixels is more than LEAVE_LEVELS off the rewound frame, and stays so until the open: three
+ * quarters, so a pencil plank of another seat over part of it doesn't start it early, and a plank
+ * passing wholly over it (beatsOf) leaves it again.
  */
 const LEFT_SHARE = 0.75;
 const LEAVE_LEVELS = 16;
@@ -758,11 +759,29 @@ async function beatsOf(
     (seat) => (map.seats[seat]?.pixels ?? 0) >= TOO_SMALL,
   );
   const unread = replay.seats.filter((seat) => !read.includes(seat));
+  const off = (k: number, seat: string) => offRef.get(k)?.get(seat) ?? 0;
+  const open = ks.filter(
+    (k) =>
+      still(k) &&
+      read.every(
+        (seat) =>
+          off(k, seat) >= LEFT_SHARE &&
+          !sameFill(medians.get(k)?.get(seat), final.get(seat)),
+      ),
+  );
+  // A seat has left from the first frame after which it stays LEFT_SHARE off the rewound frame up
+  // to the open (or the last frame read): a plank passing over a seat leaves it again, the seat's
+  // own plank doesn't come back. On de71f1f the first 75%-off frame put 4.0 six frames early, when
+  // 5.1's leaving plank 68 drifted astern across it (Pixel's frames at playing + 304 and 336 ms).
+  const until = open[0] ?? ks.at(-1) ?? 0;
+  const before = ks.filter((k) => k < until);
   for (const seat of read) {
-    left.set(
-      seat,
-      ks.find((k) => (offRef.get(k)?.get(seat) ?? 0) >= LEFT_SHARE) ?? null,
-    );
+    let gone: number | null = null;
+    for (const k of before) {
+      if (off(k, seat) >= LEFT_SHARE) gone ??= k;
+      else gone = null;
+    }
+    left.set(seat, gone);
     most.set(
       seat,
       Math.max(0, ...ks.map((k) => offRef.get(k)?.get(seat) ?? 0)),
@@ -775,20 +794,11 @@ async function beatsOf(
     }
     home.set(seat, from);
   }
-  const open = ks.filter(
-    (k) =>
-      still(k) &&
-      read.every(
-        (seat) =>
-          (offRef.get(k)?.get(seat) ?? 0) >= LEFT_SHARE &&
-          !sameFill(medians.get(k)?.get(seat), final.get(seat)),
-      ),
-  );
   let settled: number | null = null;
   for (const k of ks) {
-    // Each seat at its done fill, not the whole canvas still: on de71f1f every frame drawn by the
-    // replay differs from the settled frame at 1,011 px by more than LEVELS, from its first frame
-    // to done, so "still to the end" never held (reported to Pixel as the replay's step at done).
+    // Each seat at its done fill, not the whole canvas still: on de71f1f every frame the replay
+    // drew differed from the settled frame at 1,011 px (both faces drawn; fixed in 317e39a), so
+    // "still to the end" never held, and a seat's settled pixels are its own.
     const ok = read.every((seat) =>
       sameFill(medians.get(k)?.get(seat), final.get(seat)),
     );
