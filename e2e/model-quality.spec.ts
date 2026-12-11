@@ -9,6 +9,7 @@ import {
   RATIO_EPSILON,
   REST,
   ratioOf,
+  restPlayed,
 } from "./model";
 import { openModel } from "./webgl";
 
@@ -35,7 +36,9 @@ test("B3.11 the level and the cap follow the drawing: at 390 x 844, DPR 2, the p
     const cap = capAt(width, 2);
     const run = await openModel(browser, { width, height, dpr: 2 });
     await run.goto();
-    const end = await run.waitFor([...REST], FIRST);
+    // Since Fb the replay plays on the rest frame with its own ladder: the rest frame is the one
+    // after it.
+    const end = await restPlayed(run, [...REST], FIRST);
     // Let the rest frame's task finish before counting.
     await pause(200);
     const frames = await run.frames();
