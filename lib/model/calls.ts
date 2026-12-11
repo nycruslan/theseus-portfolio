@@ -300,16 +300,14 @@ export const KEEL_AT = 0.53;
 export const KEEL_FOOT = 6;
 export const KEEL_DROP = 8;
 
-// The moment (.crew/sprint/103/contract.md, "The moment's beats"; Iris's storyboard,
-// .crew/sprint/100/direction-iris.md, 8): one plank out, one plank in, on the newest merge, once a
-// loft. One constant a call, as the loft's are.
+// The replay (.crew/sprint/107/contract.md, "The beats"; Ec's moment, .crew/sprint/103/, its case
+// of one): every plank laid since the base out, the hull open, the new planks in, once a loft and
+// after it. One constant a call, as the loft's are; its clock is lib/model/moment.ts's.
 
-/** The loft's eased progress the moment starts at: it plays over the loft's tail, to its end. */
-export const MOMENT_FROM = 0.92;
 /**
- * As the hull leaves the paper, its newest seat cross-fades from the drawing's plank to the one it
- * replaced, over this many ms of the loft, while every plank moves: the moment then plays forward
- * from the ship as it stood one merge back. Frame 1 is the drawing (B3.1, B3.7).
+ * As the hull leaves the paper, each replayed seat cross-fades from the drawing's plank to the one
+ * that held it at the base, over this many ms of the loft, while every plank moves: the replay
+ * then plays forward from the ship as it stood at the base. Frame 1 is the drawing (B3.1, B3.7).
  */
 export const MOMENT_REWIND = 240;
 /**

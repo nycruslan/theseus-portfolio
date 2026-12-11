@@ -15,7 +15,7 @@ import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
 import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
-import { seatHolders, seatOf, seatPlanks } from "@/lib/lines-plan";
+import { seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
@@ -60,11 +60,7 @@ export function Sheet({
   const pencil = layer.state === "pencil" ? layer.pencil : null;
   const newest = merged.at(-1);
   const seat = newest === undefined ? undefined : seatOf(merged, newest);
-  // The newest merge's seat's holder before it, or its original: the 3D's moment plays that merge
-  // (.crew/sprint/103/contract.md, "The rule").
-  const holders =
-    seat === undefined ? undefined : seatHolders(merged).get(seat);
-  const out = holders === undefined ? undefined : (holders.at(-2) ?? null);
+  // The planks laid since the base: the 3D's replay plays them (.crew/sprint/107/contract.md).
   const key = shipKey(entries, pencil, feed);
 
   return (
@@ -106,7 +102,7 @@ export function Sheet({
           seats={seats}
           pencil={pencil}
           newest={seat}
-          replaced={out}
+          replay={key.replay}
           washes={washOf(entries, feed)}
         />
         <Model seated={[...seats.keys()]} />

@@ -122,21 +122,32 @@ function surface(x: number, y: number, side: number) {
   return { p, n };
 }
 
-/** The card mesh as it grows: positions, normals, each vertex's state slot, and the indices. */
+/** A vertex that isn't on a plank's near side: the far side, the deck, the transom. */
+const NO_EDGE = [-1, -1, -1, -1] as const;
+
+/**
+ * The card mesh as it grows: positions, normals, each vertex's state slot, the indices, and for a
+ * plank's near side each vertex's distance in hull units from the plank's stern and bow ends and
+ * its top and bottom seams (NO_EDGE elsewhere), so a shader can draw a rim at a constant width on
+ * screen inside the plank's seams, wherever it lies (.crew/sprint/107/contract.md, "The marked
+ * still").
+ */
 class Card {
   position: number[] = [];
   normal: number[] = [];
   slot: number[] = [];
+  edge: number[] = [];
   index: number[] = [];
 
   get count() {
     return this.position.length / 3;
   }
 
-  vertex(p: Vec3, n: Vec3, slot: number) {
+  vertex(p: Vec3, n: Vec3, slot: number, edge: readonly number[] = NO_EDGE) {
     this.position.push(...p);
     this.normal.push(...n);
     this.slot.push(slot);
+    this.edge.push(...edge);
   }
 }
 
@@ -178,8 +189,16 @@ function plankMesh(
     for (const x of xs) {
       const [top, bottom] = band(x) ?? [0, 0];
       for (let j = 0; j <= rows; j++) {
-        const { p, n } = surface(x, top + ((bottom - top) * j) / rows, side);
-        card.vertex(p, n, own);
+        const y = top + ((bottom - top) * j) / rows;
+        const { p, n } = surface(x, y, side);
+        card.vertex(
+          p,
+          n,
+          own,
+          side === 1
+            ? [x - plank.x0, plank.x1 - x, y - top, bottom - y]
+            : NO_EDGE,
+        );
       }
     }
     // Front faces point out of the hull on either side, so back faces can be culled.
@@ -440,23 +459,11 @@ export function seatFrame(id: string): { centre: Vec3; normal: Vec3 } {
 export function seatPiece({ stations: count, rows }: Level, id: string) {
   const plank = PLANKS.find((candidate) => candidate.id === id);
   const card = new Card();
-  const edge: number[] = [];
-  if (plank) {
-    plankMesh(card, plank, 0, stationsAt(count), rows, [1]);
-    // The vertices go station by station, rows + 1 a station, top to bottom (plankMesh).
-    const { band, xs } = plankStations(plank, stationsAt(count));
-    for (const x of xs) {
-      const [top, bottom] = band(x) ?? [0, 0];
-      for (let j = 0; j <= rows; j++) {
-        const y = top + ((bottom - top) * j) / rows;
-        edge.push(x - plank.x0, plank.x1 - x, y - top, bottom - y);
-      }
-    }
-  }
+  if (plank) plankMesh(card, plank, 0, stationsAt(count), rows, [1]);
   return {
     position: new Float32Array(card.position),
     normal: new Float32Array(card.normal),
-    edge: new Float32Array(edge),
+    edge: new Float32Array(card.edge),
     index: new Uint16Array(card.index),
   };
 }
@@ -509,6 +516,7 @@ export function buildHull({ stations: count, rows }: Level, ghost?: Ghost) {
     position: new Float32Array(card.position),
     normal: new Float32Array(card.normal),
     slot: new Float32Array(card.slot),
+    edge: new Float32Array(card.edge),
     index: new Uint16Array(card.index),
     /** Where the near side's triangles start in `index`: the ghost's far range is before it. */
     far,
