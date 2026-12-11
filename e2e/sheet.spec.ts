@@ -801,12 +801,14 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
             .toBe("Drawing now · 100");
           // Sprint 106 (Fa): the caption's second sentence is the dated one, worked by hand from
           // the contract's rule on Iris's rows: the base is 16 Nov (the oldest row neither "Before"
-          // nor "none merged"), the count 14 + 0 + 7 = 21, the total 21 (the pencil holds a seat),
-          // so "all 21" (.crew/sprint/106/contract.md, "The rule"). Until Fa: "of 98 laid, the
-          // newest 21 are aboard."
+          // nor "none merged"), the count 14 + 0 + 7 = 21 (the pencil's plank not counted), the
+          // total the hull's 22 seats even under the pencil (.crew/sprint/106/contract.md, "The
+          // rule"; decisions.md 3). Until Fa: "of 98 laid, the newest 21 are aboard."
           expect
             .soft(read.body?.text, `the caption's counts on ${state.where}`)
-            .toBe(`${CAPTION_FIRST} Since 16 Nov it has replaced all 21.`);
+            .toBe(
+              `${CAPTION_FIRST} Since 16 Nov it has replaced 21 of the 22.`,
+            );
         }
         if (state.name === "fourth") {
           // Five weeks at least hold planks aboard, so the key folds to three rows, the third the

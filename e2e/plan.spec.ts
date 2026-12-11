@@ -579,7 +579,7 @@ function medianRgb(
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10; /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 28 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
+test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters DWL and stations 0, 5 and 10 (stations 0, 5 and 10 alone below 768 since Fa, sprint 106, which hides the strip's DWL); /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 28 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
   browser,
   request,
 }) => {
@@ -894,12 +894,14 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
             `figures other than DWL and stations 0, 5 and 10 ${where}`,
           )
           .toEqual([]);
+        // Sprint 106 (Fa): below 768 the strip's DWL label is hidden, so the band's full-bleed hull
+        // keeps station 10 at the width less 28 (.crew/sprint/106/contract.md, "The geometry").
         expect
           .soft(
             [...new Set(read.figures)].sort(),
-            `DWL and stations 0, 5 and 10 ${where}`,
+            `${width < 768 ? "stations 0, 5 and 10 (no DWL below 768)" : "DWL and stations 0, 5 and 10"} ${where}`,
           )
-          .toEqual(["0", "10", "5", "DWL"]);
+          .toEqual(width < 768 ? ["0", "10", "5"] : ["0", "10", "5", "DWL"]);
       }
     } finally {
       await context.close();

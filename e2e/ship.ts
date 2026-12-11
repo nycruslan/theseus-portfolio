@@ -439,7 +439,8 @@ export function shipOf(
       merged,
     });
   }
-  const since = sinceOf(rows, aboard.size);
+  // The total is the hull's seats, always (.crew/sprint/106/decisions.md, 3).
+  const since = sinceOf(rows, ORDER.length);
   return {
     lettered,
     aboard,
@@ -467,7 +468,10 @@ export type Since = {
   date: string;
   /** The rows' A summed from the newest to the base's row. */
   count: number;
-  /** The caption's aboard: the planks merged sprints hold, less the pencil's seat while it holds one. */
+  /**
+   * The hull's seats, 22, always: Atlas's decision 3 (.crew/sprint/106/decisions.md) supersedes the
+   * contract's "the caption's aboard (21 while the pencil holds a seat)", so live reads "… of the 22".
+   */
   total: number;
   /** How many rows, from the newest, the count sums. */
   rows: number;
@@ -483,7 +487,8 @@ export type Since = {
  * The rule, word for word from the contract: the base is the Monday that starts the oldest row that
  * is neither the folded "Before …" row nor a "none merged" row; the count is the sum of `aboard`
  * over the rows from the newest to the base's row (the undated newest included, by the amendment);
- * the total is the caption's aboard; "all <total>" when the count equals it; the date is the base
+ * the total is the hull's seats, 22, never 21 under a pencil (decisions.md 3, superseding the
+ * contract's "the caption's aboard"); "all <total>" when the count equals it; the date is the base
  * in the key's own words, no year. Null when no row qualifies (no dated merge on record).
  */
 function sinceOf(rows: readonly KeyRow[], total: number): Since | null {

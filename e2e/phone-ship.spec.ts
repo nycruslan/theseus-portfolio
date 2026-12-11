@@ -4,7 +4,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
-import { STATE_WAIT, crewTest as test } from "./crew-feed";
+import { STATE_WAIT, crewTest as test, untilHome } from "./crew-feed";
 import { type Box, firstScreen } from "./first-screen";
 import {
   composite,
@@ -23,6 +23,7 @@ import {
   KEEL_WORDS,
   KEY_HEAD,
   keyFoot,
+  NEXT_SPRINT,
   recordsSince,
   SHIP_KEY,
   type Ship,
@@ -759,30 +760,62 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
 
 /** F6's fixtures: merges since the base, and whether the newest of them is undated. */
 const SINCE_FIXTURES = [
-  { n: 1, undated: false },
-  { n: 18, undated: false },
-  { n: 22, undated: false },
-  { n: 30, undated: false },
-  { n: 18, undated: true },
+  { n: 1, undated: false, pencil: false },
+  { n: 18, undated: false, pencil: false },
+  { n: 22, undated: false, pencil: false },
+  { n: 30, undated: false, pencil: false },
+  { n: 18, undated: true, pencil: false },
+  // Decision 3 (.crew/sprint/106/decisions.md): live, with the next sprint in pencil on a seat the
+  // base's week holds, the count leaves that plank out and the total stays the hull's 22, so it
+  // reads "21 of the 22", where the contract's caption aboard would have read "all 21".
+  { n: 22, undated: false, pencil: true },
 ] as const;
 
 test.describe("on records shaped for the base", () => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), FIXTURES_NEED_BUILD);
 
-  test("F6 the oracle holds over fixtures: on sites in the feed's down state whose records put 1, 18, 22 and 30 merges in the base's week (the key's newest row, the older merges two and three weeks back, so it folds to Since, none merged and Before), and 18 with the newest undated, at 1440 x 900 the caption's second sentence and at 390 x 664 the crew line's second line read the oracle's date and count (1 of the 22, 18 of the 22, all 22, all 22, 18 of the 22, the last counting the undated merge by Fa's amendment); the rows' data-aboard from the newest to the base's row (the oldest neither Before nor none merged) sum to the sentence's count, and the rows are the oracle's", async ({
+  test("F6 the oracle holds over fixtures: on sites in the feed's down state whose records put 1, 18, 22 and 30 merges in the base's week (the key's newest row, the older merges two and three weeks back, so it folds to Since, none merged and Before), and 18 with the newest undated, and 22 live with the next sprint in pencil (decision 3: the total the hull's 22 seats, so 21 of the 22), at 1440 x 900 the caption's second sentence and at 390 x 664 the crew line's second line read the oracle's date and count (1 of the 22, 18 of the 22, all 22, all 22, 18 of the 22 counting the undated merge by Fa's amendment, and 21 of the 22 under the pencil); the rows' data-aboard from the newest to the base's row (the oldest neither Before nor none merged) sum to the sentence's count, and the rows are the oracle's", async ({
     browser,
     crew,
   }) => {
     test.setTimeout(420_000);
-    for (const { n, undated } of SINCE_FIXTURES) {
-      const name = `since-${n}${undated ? "-undated" : ""}`;
+    for (const { n, undated, pencil } of SINCE_FIXTURES) {
+      const name = `since-${n}${undated ? "-undated" : ""}${pencil ? "-pencil" : ""}`;
       const { dir, retros } = recordsSince(n, undated);
-      const ship: Ship = shipOf(retros);
+      const where = `on the ${n}-since records${undated ? ", the newest undated" : ""}${pencil ? `, live with ${NEXT_SPRINT} in pencil` : ""}`;
+      const site = await crew.site(
+        name,
+        pencil
+          ? { fixture: "live", patch: { current: { sprint: NEXT_SPRINT } } }
+          : { status: 500 },
+        false,
+        dir,
+      );
+      if (pencil) {
+        const live = await untilHome(site.baseURL, "live", STATE_WAIT);
+        expect(live.seen, `/'s state ${where}`).toBe("live");
+      }
+      const last = pencil
+        ? (crew.feed.body(name).last as Record<string, unknown> | null)
+        : null;
+      const ship: Ship = pencil
+        ? shipOf(
+            retros,
+            last &&
+              typeof last.sprint === "number" &&
+              typeof last.mergedAt === "string"
+              ? { sprint: last.sprint, mergedAt: last.mergedAt }
+              : null,
+            { sprint: NEXT_SPRINT, live: true },
+          )
+        : shipOf(retros);
       const since = ship.since;
-      const where = `on the ${n}-since records${undated ? ", the newest undated" : ""}`;
       expect(since, `the oracle's sentence ${where}`).not.toBeNull();
       if (!since) continue;
-      const site = await crew.site(name, { status: 500 }, false, dir);
+      if (pencil)
+        expect
+          .soft(since.tally, `the oracle's tally ${where} (decision 3)`)
+          .toBe(`${since.count} of the 22`);
       // Down is the build's own state too, so wait for the records' change: the rows the oracle draws.
       const want = ship.rows
         .map((r) => new Date(r.from).toISOString().slice(0, 10))
