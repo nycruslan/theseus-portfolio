@@ -71,8 +71,50 @@ tests, 3 red, 70 green, 10.5 minutes.
 | --- | --- | --- | --- |
 | T11 | `trials-drag.spec.ts` | the frame's measure at /trials/320x568 (25.94) against the committed sweep's 107.4: the mutant didn't regenerate the sweep | none: Forge's regenerated sweep (b40ac29) |
 | T36 | `trials-console.spec.ts` | `[data-freeboard]` 193.2 against the direct measure 36.47, the same stale sweep | none, as T11 |
-| B3.2 | `model-loft.spec.ts` | "covered pixels on the canvas's edge rows and columns when settled, 390 x 844 at DPR 2: 26": the full-bleed hull reaches the model layer's edge | read on Forge's build (below) |
+| B3.2 | `model-loft.spec.ts` | "covered pixels on the canvas's edge … 390 x 844 at DPR 2: 26", and on Forge's build also the title block's pixels changing through the loft (its region spans the band's row, as B3.1's) | rewritten (below) |
 
 **Counts.** Before any test was added, `--list --shard=n/4` gave 135, 135, 135 and 134 (539). With
 F1 to F8 it gives 137, 137, 137 and 136 (547); phone-ship.spec.ts lands whole in shard 4. The
 rewrites add no test.
+
+## On Forge's final build (57bf18f, the sprint branch's head)
+
+With probe/106's `e2e/`: phone-ship (F1 to F8), model-landing, model-loft, home-notes, motion,
+phone-window, plan, read, plates, sheet-foot, sheet, trials, trials-chart, trials-drag and
+trials-console, 99 tests: 98 green and B3.2 red, then rewritten and green (model-loft 3 of 3);
+large-font.spec.ts and large-font-bar.spec.ts unedited, 8 of 8 green. W11's, K7's, G4's and T3's
+re-records were read on d8a32b0 and hold on 57bf18f.
+
+**B3.2** (`model-loft.spec.ts`): its title region is `main > header`'s box, which spans the band's
+row below 768 (B3.1's case), and at rest the canvas runs past the full-bleed window (x −1.9 to
+425.4 at 390 x 844, clipped by the layer), where the hull's soft shadow ends at the window's right
+column at alpha 0.02 at most (15 px). Rewritten: each region must have an area, the title region
+sets the model's layer aside below 768, and the settled frame is read inside the layer's box at
+alpha 0.5 or more (Ed's method, as F1). Proved on Forge's build with a mutant pulling the layer's
+foot up 60 px: 484 ship pixels on its edge, red.
+
+**B3.1's bite**: a mutant recolouring `.title-lead` once the canvas exists turns the rewritten
+title clause red at 390 x 844 with the layer set aside (20,647 px) and at 1440 (8,705 px).
+
+## Clauses retired or changed in meaning, for Lens
+
+1. **W9, "the crew line 6 px under the shown notes", below 768.** The ship now stands between the
+   notes and the line (Iris's call 1), so no gap to the notes exists. Replaced there by "under the
+   band's box"; kept as written from 768 to 1023.
+2. **B1.4 (E4), "letters DWL", below 768.** The contract hides the strip's DWL label below 768 ("The
+   geometry"). Stations 0, 5 and 10 are still pinned there; DWL from 768.
+3. **K7, "24 px lower than main's" below 768, and W11's, G4's and T3's phone pins.** Each pinned
+   the links or the sky under the band's old place below the links; they are re-read on Forge's
+   build (K7's links, W11's sky and band, G4's 390 x 844 links, T3's two freeboards). From 768 to
+   1023 K7 keeps a drop, 42 px (the second line's 18 added).
+4. **B3.2, "covered pixels on the canvas's edge" at any coverage, at 390 x 844.** The full-bleed
+   band (the contract's geometry) sends the canvas past the window and lets the shadow's faint tail
+   (alpha ≤ 0.02) reach the window's edge; the clause now reads the ship at alpha 0.5 or more
+   inside the layer's box. Needs Lens's acceptance, and Iris's eye on the cut shadow tail.
+5. **B3.1 and B3.2's title region below 768** sets the model's layer aside, since the header's box
+   now spans the band's row; both gain an area precondition, which closes the 0 × 0 gap.
+6. **J1, J5, J6, J8's flagship-alone phone read** moves from 320 x 568 to 360 x 640: the contract
+   shows no note at 320 x 568 (F3). 320 x 568 now asserts none.
+7. **B2.3's fill site** drops every merge record of the newest merge's week instead of the newest
+   alone: under the amendment the newest alone can serve the build's own `/`, so its wait could
+   never see the records' change.
