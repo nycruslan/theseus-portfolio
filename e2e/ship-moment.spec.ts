@@ -118,7 +118,7 @@ const HTML_BUDGET = 256;
  * fetches with the model less those it fetches with WebGL refused, gzip -9. G7 holds Fb to it plus
  * 6 KB (6,144 B), under B3.6's 250,000 B cap.
  */
-const MAIN_CHUNK = 0;
+const MAIN_CHUNK = 178_427;
 const CHUNK_BUDGET = 6 * 1024;
 
 /**
@@ -405,6 +405,16 @@ async function landed(run: ModelRun, base = "") {
   return { first, t };
 }
 
+/**
+ * Runs the clock to two frames before the loft's duration, then frame by frame to its rest: a
+ * 16 ms tick per real-time read from landed would take the loft's 150 frames past a loaded run's
+ * real-time bound.
+ */
+async function toRest(run: ModelRun, tL: number) {
+  await runTo(run, tL + DURATION - 2 * CLOCK_FRAME);
+  return run.until(REST, CLOCK_FRAME, 30_000);
+}
+
 /** The time of the loft's last frame: the first rest state it took. */
 const restTime = (states: { state: string; t: number }[]) =>
   states.find((s) => REST.includes(s.state))?.t ?? Number.NaN;
@@ -418,7 +428,7 @@ test(`G2 it starts on the settled frame and plays once: in Full on Playwright's 
   const { first, t: tL } = await landed(run);
   expect(first, "frame 1 is landed").toBe("landed");
   expect(tL, "the landed frame's time").not.toBeNaN();
-  const end = await run.until(REST, CLOCK_FRAME, 30_000);
+  const end = await toRest(run, tL);
   const tR = restTime(await run.states());
   await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
   const log = await momentLog(run.page);
@@ -995,10 +1005,12 @@ async function onlyTheReplayed(
       });
     },
   });
-  expect(
-    beats.ref,
-    `a frame before the replay (data-moment waiting) in the loft's last ${LEAD} ms, ${where}`,
-  ).not.toBeNull();
+  expect
+    .soft(
+      beats.ref,
+      `a frame before the replay (data-moment waiting) in the loft's last ${LEAD} ms, ${where}`,
+    )
+    .not.toBeNull();
   const playingAt =
     beats.steps.find((s) => s.moment === "playing")?.offset ??
     Number.POSITIVE_INFINITY;
@@ -1236,9 +1248,9 @@ async function playedAndReloaded(
 ) {
   const run = await openModel(browser, { ...size, clock: true });
   try {
-    await landed(run, base);
+    const { t: tL } = await landed(run, base);
     const clip = await canvasClip(run.page);
-    await run.until(REST, CLOCK_FRAME, 30_000);
+    await toRest(run, tL);
     const tR = restTime(await run.states());
     await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
     const played = {
@@ -1309,12 +1321,16 @@ test(`G5 done is the settled frame: in Full on the clock at 1440 x 900 and 390 x
 // ---------------------------------------------------------------------------------------------
 // G6
 
+/** Fewer mapped pixels than this, and a seat can't hold a rim 2 px inside its seams to read. */
+const TOO_SMALL = 60;
+
 /**
  * The marked still against an unmarked settled open, at 1440 x 900 on one site: the Calm still M,
  * the reload after a played replay U (unmarked: data-marked absent, the contract's "absent after a
  * played replay"), and the replayed seats' regions from a Calm seat map. M and U may differ only
  * inside the replayed seats (at most OFF_SETTLED of the covered pixels outside them), and do differ
- * inside each (a rim round each plank, so at least 3% of its mapped pixels and 10 px).
+ * inside each (a rim round each plank, so at least 3% of its mapped pixels and 10 px). A seat that
+ * maps fewer than TOO_SMALL pixels is too small to hold a rim inside its seams and is only named.
  */
 async function marksRead(browser: Browser, told: Told) {
   const replay = told.replay as Replay;
@@ -1333,13 +1349,21 @@ async function marksRead(browser: Browser, told: Told) {
   const open = await playedAndReloaded(browser, told.base, DESK);
   const unmarked = open.reloaded.image;
   if (!map || !marked || !unmarked)
-    return { map, open, outside: null, inside: [] as string[], covered: 0 };
+    return {
+      map,
+      open,
+      outside: null,
+      inside: [] as string[],
+      small: [] as string[],
+      covered: 0,
+    };
   const regions = seatRegions(map, replay.seats, 3);
   const anyRegion = (i: number) =>
     [...regions.values()].some((r) => r[i] === 1);
   const all = pixelsOff(marked, unmarked, LEVELS);
   const outside = pixelsOff(marked, unmarked, LEVELS, (i) => !anyRegion(i));
   const inside: string[] = [];
+  const small: string[] = [];
   for (const seat of replay.seats) {
     const region = regions.get(seat) as Uint8Array;
     const own = PLANK_IDS.indexOf(seat);
@@ -1348,12 +1372,15 @@ async function marksRead(browser: Browser, told: Told) {
     const d = pixelsOff(marked, unmarked, LEVELS, mine);
     const n = map.seats[seat]?.pixels ?? 0;
     const least = Math.max(10, 0.03 * n);
-    if (d.off < least)
+    // A seat whose plank maps too few pixels to hold a rim inside its seams (5.0's wedge at 1440
+    // maps none once inset) is named, not read.
+    if (n < TOO_SMALL) small.push(`${seat} (${n} mapped)`);
+    else if (d.off < least)
       inside.push(
         `${seat}: ${d.off} px off (${n} mapped; at least ${Math.ceil(least)})`,
       );
   }
-  return { map, open, outside, inside, covered: all.covered, all };
+  return { map, open, outside, inside, small, covered: all.covered, all };
 }
 
 test(`G6 nobody misses it: at 1440 x 900 with Calm stored, with reduced motion, and with a loft that gives up for the still frame (each frame's time 40 ms after the last, E21's), data-moment ends done (Calm and reduced motion done from their first value and never waiting or playing, and drawing no frame over 1.5 s after their rest frame), data-marked equals data-moment-in (the oracle's replayed sprints), and the sentence ([data-since]) is shown with the oracle's words; Off and WebGL refused keep E21's reading (done from the first value, or absent where the chunk never loads); the marked still (Calm) differs from an unmarked settled open (the reload of a tab whose replay played, which opens done with no data-marked) only inside the replayed seats (at most ${OFF_SETTLED * 100}% of the covered pixels outside them, more than ${LEVELS} levels) and inside each of them, on the default server and the one-replayed-seat records`, async ({
@@ -1466,7 +1493,7 @@ test(`G6 nobody misses it: at 1440 x 900 with Calm stored, with reduced motion, 
     note(
       testInfo,
       "G6 marks",
-      `${where}: ${read.all?.off ?? "?"} of ${read.covered} covered px differ between the marked still and the reload's open, ${read.outside?.off ?? "?"} of them outside the ${told.replay?.seats.length} replayed seats; seats with too little: ${read.inside.join("; ") || "none"}; the reload's data-moment ${JSON.stringify(valuesOf(read.open.reloaded.log, "data-moment"))}, data-marked ${read.open.reloaded.hooks.marked}`,
+      `${where}: ${read.all?.off ?? "?"} of ${read.covered} covered px differ between the marked still and the reload's open, ${read.outside?.off ?? "?"} of them outside the ${told.replay?.seats.length} replayed seats; seats with too little: ${read.inside.join("; ") || "none"}; too small to read: ${read.small.join(", ") || "none"}; the reload's data-moment ${JSON.stringify(valuesOf(read.open.reloaded.log, "data-moment"))}, data-marked ${read.open.reloaded.hooks.marked}`,
     );
     expect
       .soft(
@@ -1748,7 +1775,7 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
   for (const size of [DESK, { width: 1366, height: 625 }]) {
     const where = at(size.width, size.height);
     const run = await openModel(browser, { ...size, clock: true });
-    await landed(run);
+    const { t: tL } = await landed(run);
     const above = () =>
       run.page.evaluate(() => {
         const band = document.querySelector("main > [data-plan]");
@@ -1768,7 +1795,7 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
           });
       });
     const first = await above();
-    await run.until(REST, CLOCK_FRAME, 30_000);
+    await toRest(run, tL);
     const tR = restTime(await run.states());
     await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
     const last = await above();
