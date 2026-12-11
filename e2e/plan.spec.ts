@@ -20,6 +20,7 @@ import {
   watchLayoutShift,
 } from "./helpers";
 import { FIRST, note, REST, restPlayed } from "./model";
+import { playedThisVisit } from "./moment";
 import { decodePng } from "./pixels";
 import { PLAN, readPlan } from "./plan";
 import { ORIGINAL, PLANK_IDS, REPLACED, SEATED } from "./retros";
@@ -297,6 +298,9 @@ async function readers(browser: Browser) {
     ] as const) {
       const run = await openModel(browser, { width, height, scheme });
       try {
+        // The settled hull after a played replay, as at the phone below (Atlas's call): these are
+        // claims about colours, which the marked still's rim doesn't change.
+        await run.context.addInitScript(playedThisVisit);
         await run.context.addInitScript(installRgba);
         await run.goto();
         await restPlayed(run, REST, FIRST);
@@ -435,6 +439,11 @@ async function readers(browser: Browser) {
     for (const scheme of SCHEMES) {
       const run = await openModel(browser, { width, height, scheme });
       try {
+        // The gate is a claim about the washes' colours, which the marked still's rim doesn't
+        // change, so it reads the settled hull after a played replay (Atlas's call, sprint 107):
+        // in real time on SwiftShader the replay gives up and marks, and at 390 the rim takes the
+        // thin planks' inset. The marked still's legibility is G6's and Iris's read.
+        await run.context.addInitScript(playedThisVisit);
         await run.goto();
         await restPlayed(run, REST, FIRST);
         washGate(

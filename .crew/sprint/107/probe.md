@@ -302,3 +302,24 @@ then on the integrated head `d93ffa8` (whose product is 317e39a's) on `probe/107
     15), and E14's newest-week luminance reads 0. At 1440, E11 passes on the marked still.
     Whether the phone's marked still must keep E11's wash gate is Iris's call. Whether E11 should
     read an unmarked view is Atlas's. I haven't changed it.
+
+### B1.8's colour reads: the settled hull after a played replay (Atlas's call, r3)
+
+B1.8's Full reads (E11's wash gate, E12's swatches, E13's washes under the numbers, E14 and the
+numbers' contrast, at 1440, 1024 and 390) and `e2e/wash.ts`'s `plankMap` (E11's map) now open in a
+tab whose replay played. They seed the played-this-visit flag, as `restMap` does, and keep every
+assertion. The reason, for Lens: these are claims about the washes' colours, and the marked still's
+rim doesn't change them. The marked still's legibility stays with G6 (it differs only inside the
+replayed seats, and inside each) and with Iris's read of d93ffa8 (each plank's own colour across
+about half its height at 390).
+
+Evidence on 9d75eef (product unchanged since d93ffa8), `plan.spec.ts` whole:
+
+- **Seeding only the phone's gate** didn't move it: 1 plank of 22. `plankMap` itself loaded / at
+  REST, where each replayed seat shows its leaving plank unpainted or ends rimmed. So its map held
+  1 plank.
+- **Seeding the map too** cleared 390, then turned 1440 red: 1.0 and 6.0 read 0.773 and 0.770
+  against 0.872. The unmarked map now holds the thin counter planks, and the unseeded 1440 view
+  rimmed them.
+- **Seeding the 1440 and 1024 reads as well:** 6 of 6 pass, with E11 at 390 measuring 5 + 14 planks
+  in both schemes.

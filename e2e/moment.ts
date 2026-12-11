@@ -483,7 +483,7 @@ ${CANVAS}, ${CANVAS} * { visibility: visible !important; }`,
  * in a tab whose replay played is the unmarked settled hull (the contract: data-marked "absent
  * after a played replay", and on every later open in that tab session).
  */
-function playedThisVisit() {
+export function playedThisVisit() {
   try {
     sessionStorage.setItem("theseus:model", "2");
   } catch {
