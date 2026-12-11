@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 // has room for both and the foot is gone, so exactly one Read as page and one control are ever
 // shown. Read as page precedes the control in the DOM, so Tab reaches it first, as the eye does.
 // /crew has both at the drawing's foot (.crew/sprint/36/contract.md); the sheet hangs them from
-// the bar at the drawing's head (.crew/sprint/44/placement.md); the Log and its records set them
+// the title block's ink rule, under the contact links (.crew/sprint/106/contract.md); the Log and
+// its records set them
 // under the h1, at the drawings' head (components/log.tsx; .crew/sprint/53/placement.md, the
 // addendum).
 export function Foot({ control }: { control?: ReactNode }) {

@@ -65,6 +65,7 @@ export function Sheet({
   const holders =
     seat === undefined ? undefined : seatHolders(merged).get(seat);
   const out = holders === undefined ? undefined : (holders.at(-2) ?? null);
+  const key = shipKey(entries, pencil, feed);
 
   return (
     <>
@@ -83,7 +84,8 @@ export function Sheet({
         (the drawing as a strip, the model's layer on it) and the foot (the crew's record and the
         contact links), then the revision block and the facts; below 1024 one column, the name,
         role, lead and links first, then the drawing, his systems, the record, the revisions and
-        the facts (app/globals.css, "The sheet"). The drawing and the model lead the DOM, hidden
+        the facts, and below 768 the drawing between his notes and the crew line, above the links
+        (app/globals.css, "The sheet" and "The sheet on a phone window"). The drawing and the model lead the DOM, hidden
         from assistive tech, since the model lays its canvas on the element before it; Read as
         page's row follows the title block (B3.16), where the eye meets it below 768: everything
         read is in reading order, the name first. tabIndex -1: the skip link's landing spot, never
@@ -108,8 +110,8 @@ export function Sheet({
           washes={washOf(entries, feed)}
         />
         <Model seated={[...seats.keys()]} />
-        <TitleBlock />
-        {/* Below 768 px Read as page and the motion control, drawn at the drawing's head
+        <TitleBlock since={key.since} />
+        {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links
           (.crew/sprint/93/ruling-iris.md, 2.2); never between the drawing and the model, whose
@@ -128,7 +130,7 @@ export function Sheet({
           record. After everything that sets the band's place and before the revisions, whose
           heading the first paint waits for, so it is in the first paint; after the model's layer,
           whose state moves the keel's lettering onto the 3D keel. */}
-        <ShipKey shipKey={shipKey(entries, pencil, feed)} />
+        <ShipKey shipKey={key} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}

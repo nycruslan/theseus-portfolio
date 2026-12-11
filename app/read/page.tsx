@@ -14,6 +14,7 @@ import { keyPlan } from "@/lib/key-plan";
 import { seatPlanks } from "@/lib/lines-plan";
 import { openGraph } from "@/lib/metadata";
 import { studyPath } from "@/lib/portfolio";
+import { shipKey } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
 import { readSprintLog } from "@/lib/sprint-log";
 
@@ -41,6 +42,8 @@ export default function Read() {
   const entries = readSprintLog();
   const seats = seatPlanks(entries.map((entry) => entry.sprint).reverse());
   const replaced = Math.min(entries.length, PLANKS.length);
+  // The records alone, as / reads them while the feed is down: a document has no pencil.
+  const { since } = shipKey(entries, null, null);
 
   return (
     <>
@@ -87,9 +90,10 @@ export default function Read() {
             (.crew/sprint/97/contract.md, call 5). After the contact row, so a short phone's first
             window keeps it where it stood (Atlas's call, .crew/sprint/97/decisions.md). */}
           <Notes />
-          {/* Whose ship the drawing at the foot is, as /'s title block says it on a phone
-            (.crew/sprint/100/first-contract.md, E2). */}
-          <CrewLine />
+          {/* Whose ship the drawing at the foot is, and what the crew replaced since the key's oldest
+            week, as /'s title block says it on a phone (.crew/sprint/100/first-contract.md, E2;
+            .crew/sprint/106/contract.md, "The words"). */}
+          <CrewLine since={since} />
         </header>
 
         <section aria-labelledby="work">
