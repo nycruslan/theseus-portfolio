@@ -5,14 +5,14 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: once the hull settles, the week's planks lift out and go back in merge order",
-  "fixRounds": 1,
-  "minutes": 330,
+  "fixRounds": 2,
+  "minutes": 420,
   "agents": [
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 678831,
-      "minutes": 143
+      "tokens": 693302,
+      "minutes": 147
     },
     {
       "role": "qa-engineer",
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 0,
-    "tokens": 0,
-    "important": 0,
-    "actedOn": 0,
-    "nits": 0
+    "runs": 1,
+    "tokens": 7086580,
+    "important": 2,
+    "actedOn": 5,
+    "nits": 3
   },
   "wentWrong": [
     {

@@ -53,6 +53,10 @@ and readings: `.crew/sprint/107/probe.md`. Iris: `iris.md` (early, changes) and 
   change the washes (decision 7).
 - **G3's leaving order** allows 9 frames against its predecessor, plus the spread (decision 6).
 
+- **Fix round 2** (decision 12): Lens's two Important findings fixed and checked: blocked storage no
+  longer rims a played replay (a G5 case, red on 1a9da83, green on d381a2f), and G3 reads untouched
+  planks at 390 again on the one-since records. Its three nits were taken too.
+
 ### Decisions
 
 - One order for leaving and refit: the merge order of the planks going in (decision 1).

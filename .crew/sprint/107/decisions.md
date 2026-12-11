@@ -218,3 +218,11 @@
       base, instead of re-indexing the filtered list. Probe's oracle takes the same rule.
     - **The comment** in `lib/model/moment.ts` reads "about seven in the air (ten started)", as
       decision 3's table says.
+
+12. **Fix round 2, on Lens's review of 1a9da83 (Atlas).** Both Important findings and all three
+    nits were acted on. Pixel: a played replay keeps an in-memory flag, so blocked storage no
+    longer rims it (decision 11), the leaving planks hold when sprints merge out of order across
+    the base, and the "about seven" comment. Probe: G3 reads the one-since records at 390 too (the
+    default server has no untouched plank since 107), G5 counts no frame in the 2 s after done, the
+    oracle takes the same out-of-order rule, and G5 checks blocked storage: red on 1a9da83 (all 22
+    marked, 13.5% of the covered pixels off), green on d381a2f. Shard 1 measured at 19.6 min.
