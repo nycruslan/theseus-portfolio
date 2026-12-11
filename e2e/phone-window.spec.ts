@@ -38,6 +38,7 @@ import {
   note,
   pause,
   REST,
+  restPlayed,
   SHOWN,
   whole,
 } from "./model";
@@ -1337,7 +1338,8 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
         await run.page
           .getByRole("button", { name: "Full", exact: true })
           .click();
-        const state = await run.waitFor([...REST], FIRST);
+        // At rest after the replay (sprint 107): mid-replay the new planks' numbers wait for ink.
+        const state = await restPlayed(run, [...REST], FIRST);
         // The band wholly in the window, so the canvas's coverage covers it.
         const origin = await run.page.evaluate(() => {
           const r = document

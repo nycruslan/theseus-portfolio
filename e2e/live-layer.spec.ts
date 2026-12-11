@@ -46,11 +46,14 @@ import {
 } from "./live-layer";
 import {
   type Box,
+  DURATION,
   drawingAt,
   FIRST,
   modelCoverage,
   note,
   pause,
+  REST,
+  runTo,
   SHOWN,
   TRIANGLES_AT,
   untilRestPlayed,
@@ -1153,7 +1156,14 @@ type HullRead = {
   errors: string[];
 };
 
-/** One clocked visit: frame 1 (landed on the drawing), then settled, then 2 s more. */
+/**
+ * One clocked visit: frame 1 (landed on the drawing), then the settled frame, then the same tab
+ * reloaded to rest and 2 s more. Since Fb the replay plays on the settled hull for 2.8 s, and on
+ * SwiftShader each of its frames costs about 200 ms at 1440 (5 to 7 s real per 500 ms of clock
+ * here, over 90 s on CI's runners): so the images and the chip are read on the settled frame, before
+ * the replay draws (where they were read before Fb), and the 2 s of stillness on the reload, which
+ * opens at rest with no loft and no replay (the loft played this visit) (sprint 107, probe.md).
+ */
 async function readHull(
   browser: Browser,
   base: string,
@@ -1167,11 +1177,12 @@ async function readHull(
     `frame 1 is landed on ${base || "the default server"}`,
   ).toBe("landed");
   const first = (await modelCoverage(run.page, clip)).image;
+  const landed = (await run.states()).find((s) => s.state === "landed")?.t ?? 0;
+  await runTo(run, landed + DURATION - 32);
   expect(
-    await untilRestPlayed(run, ["settled"], 50, 90_000),
+    await run.until(["settled"], 16, 90_000),
     `settled on the clock on ${base || "the default server"}`,
   ).toBe("settled");
-  await pause(200);
   const rest = (await modelCoverage(run.page, clip)).image;
   const chip = await run.page.evaluate(() => {
     const el = [...document.querySelectorAll(".plan-wide .plan-pencil")].find(
@@ -1182,7 +1193,12 @@ async function readHull(
     return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
   });
   const frames = await run.frames();
-  const before = frames.length;
+  await run.page.reload();
+  await run.page.evaluate(() => document.fonts.ready);
+  await untilRestPlayed(run, REST, 16, 90_000);
+  await run.step(4 * 16);
+  await pause(300);
+  const before = (await run.frames()).length;
   await run.step(2000);
   await pause(300);
   const after = (await run.frames()).length;
@@ -1193,7 +1209,7 @@ async function readHull(
     draws: Math.max(...frames.map((f) => f.draws)),
     triangles: Math.max(...frames.map((f) => f.triangles)),
     firstTriangles: frames[0]?.triangles ?? -1,
-    frames: before,
+    frames: frames.length,
     atRest: after - before,
     chip,
     errors: run.errors,

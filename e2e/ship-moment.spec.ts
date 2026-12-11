@@ -97,12 +97,6 @@ const PHONE = { width: 390, height: 664 } as const;
  * Frozen in the past, so its / doesn't change as sprints merge (G7's HTML weight is read there).
  */
 const EARLY = MERGED[15]?.sprint ?? 0;
-/** The live fixture with sprint 999 in pencil on the next seat (B4.15's, live-layer.spec.ts). */
-const LIVE_999 = {
-  fixture: "live" as const,
-  patch: { current: { sprint: 999 } },
-};
-const PENCIL_SEAT = ORDER[MERGED.length % ORDER.length] ?? "";
 
 /**
  * On the sprint's base (71ae241, the default build), read by E23's own method: the decoded bytes of
@@ -251,17 +245,28 @@ function earlySite(crew: Crew): Promise<Told> {
   });
 }
 
-/** The live fixture with sprint 999 in pencil, once per worker (E22's pencil plank). */
-function pencilSite(crew: Crew): Promise<Told> {
-  return crew.once(`${SPEC} 999`, async () => {
-    const site = await crew.site("home-999", LIVE_999, true);
-    const layer = layerFor(crew.feed.body("home-999"), crew.feed.origin);
+/**
+ * The live fixture with a merged sprint in pencil on its own seat (the layer's rule: a sprint in
+ * pencil takes its own retro's seat), once per worker, for E22's pencil plank. Until sprint 107 it
+ * was sprint 999 on the next seat, which walks the hull a seat a merge (.crew/STATE.md): with 107's
+ * retro it reached 5.0, the counter's edge-on strake, which maps no pixel to press. So E22 pencils
+ * the merged sprint on a seat it can press, chosen from the seat maps.
+ */
+function pencilSite(crew: Crew, sprint: number): Promise<Told> {
+  return crew.once(`${SPEC} pencil ${sprint}`, async () => {
+    const name = `${SPEC}-pencil-${sprint}`;
+    const site = await crew.site(
+      name,
+      { fixture: "live", patch: { current: { sprint } } },
+      true,
+    );
+    const layer = layerFor(crew.feed.body(name), crew.feed.origin);
     const home = await untilHome(site.baseURL, layer.home, STATE_WAIT);
     return {
       base: site.baseURL,
-      where: "the live fixture with sprint 999 in pencil",
+      where: `the live fixture with sprint ${sprint} in pencil on its own seat`,
       retros: MERGED,
-      replay: replayOf(MERGED, null, { sprint: 999, live: true }),
+      replay: replayOf(MERGED, null, { sprint, live: true }),
       seen: home.seen === "live" ? "live" : `/ shows ${home.seen}`,
     };
   });
@@ -1053,28 +1058,41 @@ async function onlyTheReplayed(
   const replay = told.replay as Replay;
   const wide = size.width >= 768;
   const codes = new Map<number, Int16Array>();
-  const rests: Image[] = [];
-  const clips: (Box | null)[] = [];
-  for (let pass = 0; pass < 3; pass++) {
-    const load = await replayLoad(browser, told.base, size, {
-      pass,
-      every: MAP_EVERY,
-      ink: false,
-      shot: (step, image) =>
-        codes.set(step.k, addPass(codes.get(step.k), image, pass)),
-    });
-    clips.push(load.clip);
-    if (load.rest) rests.push(load.rest);
-  }
-  const clip = clips[0] ?? null;
-  expect(clip, `the canvas's clip, ${where}`).not.toBeNull();
-  if (!clip) return;
-  expect
-    .soft(clips, `each pass's canvas clip, the first's, ${where}`)
-    .toEqual([clip, clip, clip]);
-  const map = mapOf(rests, clip);
   const seats = seatsFor(told.retros);
   const untouched = ORDER.filter((s) => !replay.seats.includes(s));
+  let map: SeatMap | null = null;
+  if (untouched.length === 0) {
+    // Every seat replays (the default server since 107's retro), so no plank is left to keep its
+    // fill and no untouched number to cover: the three clocked map passes, which read only those,
+    // would cost shard 4 about 3 minutes a window for nothing. The rest map is restMap's (the
+    // unmarked settled hull after a played replay, the same frame the passes' rests read).
+    map = await restMap(browser, told.base, size);
+    expect(map, `the seat map at rest, ${where}`).not.toBeNull();
+  } else {
+    const rests: Image[] = [];
+    const clips: (Box | null)[] = [];
+    for (let pass = 0; pass < 3; pass++) {
+      const load = await replayLoad(browser, told.base, size, {
+        pass,
+        every: MAP_EVERY,
+        ink: false,
+        shot: (step, image) =>
+          codes.set(step.k, addPass(codes.get(step.k), image, pass)),
+      });
+      clips.push(load.clip);
+      if (load.rest) rests.push(load.rest);
+    }
+    const first = clips[0] ?? null;
+    expect(first, `the canvas's clip, ${where}`).not.toBeNull();
+    if (first) {
+      expect
+        .soft(clips, `each pass's canvas clip, the first's, ${where}`)
+        .toEqual([first, first, first]);
+      map = mapOf(rests, first);
+    }
+  }
+  if (!map) return;
+  const clip = map.clip;
   const frameMedians = new Map<number, Map<string, Median>>();
   const covers: Cover[] = [];
   const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
@@ -1304,6 +1322,7 @@ test(`G4 the refit is capped: in Full on the clock at 1440 x 900, on the one-rep
   if (TOLD) cases.push(sinceSite(crew, 1));
   cases.push(Promise.resolve(DEFAULT_TOLD));
   if (TOLD) cases.push(sinceSite(crew, 22));
+  const counts = new Set<number>();
   for (const pending of cases) {
     const told = await pending;
     const where = `on ${told.where}`;
@@ -1311,6 +1330,17 @@ test(`G4 the refit is capped: in Full on the clock at 1440 x 900, on the one-rep
       .soft(told.seen, `${told.where} shows its records`)
       .not.toMatch(/not|shows/);
     const replay = told.replay as Replay;
+    // A count already read is the same replay (the chunk's schedule is the count's): since 107's
+    // retro the default server replays all 22, so the 22-since records add only shard 4's minutes.
+    if (counts.has(replay.seats.length)) {
+      note(
+        testInfo,
+        "G4",
+        `${where}: ${replay.seats.length} replayed, a count already read; not read again`,
+      );
+      continue;
+    }
+    counts.add(replay.seats.length);
     const map = await restMap(browser, told.base, DESK);
     expect(map, `the seat map at rest, ${where}`).not.toBeNull();
     if (!map) continue;
@@ -1728,7 +1758,7 @@ async function pressPage(
   return { run, nav };
 }
 
-test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) goes to /log/<its number>, and Full's presses fetch no script; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (sprint 999, live) goes nowhere; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
+test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) goes to /log/<its number>, and Full's presses fetch no script; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1736,7 +1766,8 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
   const moment = momentOf() as Moment;
   const seats = seatsFor(MERGED);
   const early = TOLD ? earlySite(crew) : null;
-  const pencil = TOLD ? pencilSite(crew) : null;
+  let pencil: Promise<Told> | null = null;
+  let pencilSeat = "";
   const earlySeats = seatsFor(retrosUpTo(EARLY));
   const originals = ORDER.filter((s) => !earlySeats.has(s));
   for (const size of [DESK, PHONE]) {
@@ -1745,6 +1776,19 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
     expect(aim.full, `the 3D seat map, ${where}`).not.toBeNull();
     expect(aim.off, `the 2D seat map, ${where}`).not.toBeNull();
     const named = namedSeats(aim, moment);
+    // The pencil's seat: the one both maps show most of at 1440, other than the newest's.
+    if (TOLD && !pencil) {
+      const shown = (seat: string) =>
+        Math.min(
+          aim.full?.seats[seat]?.pixels ?? 0,
+          aim.off?.seats[seat]?.pixels ?? 0,
+        );
+      pencilSeat =
+        ORDER.filter((seat) => seat !== moment.seat).sort(
+          (a, b) => shown(b) - shown(a),
+        )[0] ?? "";
+      pencil = pencilSite(crew, seats.get(pencilSeat) ?? 0);
+    }
     note(
       testInfo,
       "E22 aim",
@@ -1781,7 +1825,7 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
     // Nothing: an original plank and the pencil's.
     const elsewhere: [Promise<Told> | null, string[], string][] = [
       [early, originals, "an original plank"],
-      [pencil, [PENCIL_SEAT], "the pencil's plank"],
+      [pencil, [pencilSeat], "the pencil's plank"],
     ];
     for (const [pending, candidates, what] of elsewhere) {
       if (!pending) continue;
