@@ -226,3 +226,13 @@
     default server has no untouched plank since 107), G5 counts no frame in the 2 s after done, the
     oracle takes the same out-of-order rule, and G5 checks blocked storage: red on 1a9da83 (all 22
     marked, 13.5% of the covered pixels off), green on d381a2f. Shard 1 measured at 19.6 min.
+
+13. **Held after two fix rounds (Atlas).** Lens on 5fce661: both Important findings of 1a9da83 are
+    fixed, and the product traces right, but one Important finding is new: fix round 1 cut B4.21's
+    read to the settled frame to clear its timeout, so no check reads the replay's frames with the
+    live copper tip (decision 4 measured 7 of the 8 draws there), and the PR's B4.21 line misstated
+    it. The sprint skill allows two fix rounds, then a scope cut or a stop. Cutting scope here would
+    mean not replaying while the crew is live, which is most of the day on production, so this run
+    stops: the PR stays open with `review`, CI green on 5fce661, and the next run takes Lens's fix
+    as written (the live fixture at 1440 in G7's clocked loop, its draws and triangles while playing,
+    and its done frame against the default's), with the three nits.

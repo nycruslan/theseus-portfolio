@@ -47,8 +47,9 @@ and readings: `.crew/sprint/107/probe.md`. Iris: `iris.md` (early, changes) and 
   moment share with 21 planks. Iris's 3.1 and 3.5 are read per seat in G3.
 - **E21's "a loft that gave up never plays"**: it now plays on the settled frame or ends marked,
   the roadmap's Fb and Ed's gap 3.
-- **Kept checks that read rest in Full** (B3.1, B3.6, B3.7, B3.11, B3.15, B4.21, B1.8's Full reads)
-  wait for `data-moment` to leave waiting/playing; assertions unchanged (decision 5).
+- **Kept checks that read rest in Full** (B3.1, B3.6, B3.7, B3.11, B3.15, B1.8's Full reads) wait for `data-moment` to leave waiting/playing; assertions unchanged (decision 5). **B4.21** instead reads its images, chip, draws and triangles on
+  the settled frame before the replay, and its stillness on a reload (fix round 1); the replay's
+  frames with the live tip are not yet read anywhere (decision 13).
 - **B1.8's colour reads and `plankMap`** open on the hull after a played replay: the rim doesn't
   change the washes (decision 7).
 - **G3's leaving order** allows 9 frames against its predecessor, plus the spread (decision 6).
@@ -56,6 +57,12 @@ and readings: `.crew/sprint/107/probe.md`. Iris: `iris.md` (early, changes) and 
 - **Fix round 2** (decision 12): Lens's two Important findings fixed and checked: blocked storage no
   longer rims a played replay (a G5 case, red on 1a9da83, green on d381a2f), and G3 reads untouched
   planks at 390 again on the one-since records. Its three nits were taken too.
+
+### Held
+
+Lens on 5fce661: changes, one Important finding (no check reads the replay with the live copper
+tip). Two fix rounds are spent, so this run stops; the next run adds the live fixture to G7's
+clocked loop as Lens wrote it, with the three nits (decision 13).
 
 ### Decisions
 

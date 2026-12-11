@@ -4,7 +4,7 @@
   "goal": "Replay the week's planks on the ship once it settles",
   "goalFrom": "roadmap",
   "size": "M",
-  "outcome": "merged: once the hull settles, the week's planks lift out and go back in merge order",
+  "outcome": "held: two fix rounds spent with one review finding open on the checks",
   "fixRounds": 2,
   "minutes": 420,
   "agents": [
@@ -17,8 +17,8 @@
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 485876,
-      "minutes": 177
+      "tokens": 598539,
+      "minutes": 203
     },
     {
       "role": "design-director",
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 7086580,
-    "important": 2,
+    "runs": 2,
+    "tokens": 15634230,
+    "important": 3,
     "actedOn": 5,
-    "nits": 3
+    "nits": 6
   },
   "wentWrong": [
     {
@@ -44,12 +44,24 @@
       "evidence": "probe.md: G3's order read three inversions on d93ffa8; it keeps a 9-frame slack plus a first-to-last spread, proven on a reversed-ripple mutant"
     },
     {
-      "what": "The replay's checks ran past CI's 30-minute shard limit on the first full run",
-      "evidence": "ea53391: e2e (4/4) cancelled at 29.5 min; probe.md 'Fix round 1' moves G3 and G4 to their own spec and trims their passes"
+      "what": "A check trimmed to fit CI's time limit stopped watching the replay with the crew live",
+      "evidence": "Lens on 5fce661: B4.21 cut to the settled frame in fix round 1, so no check reads the replay's draws with the live copper tip"
     }
   ],
   "proposals": [],
   "followUps": [
+    {
+      "who": "Probe",
+      "what": "Add the live fixture at 1440 to G7's clocked draws while playing, and correct the PR's B4.21 line (Lens on 5fce661)"
+    },
+    {
+      "who": "Probe",
+      "what": "Date the n newest retros in the since fixture so the case of one holds on close-out heads (Lens's nit)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Reflow the over-long comments and remove the stray doc block Lens named on 5fce661"
+    },
     {
       "who": "Pixel",
       "what": "Roll each lifting plank about its own length instead of not rolling the counter's"
