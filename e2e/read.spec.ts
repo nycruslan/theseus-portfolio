@@ -15,7 +15,7 @@ import { notesOf } from "./notes";
 import { calloutsOf } from "./particulars";
 import { decodePng } from "./pixels";
 import { PLANK_IDS } from "./retros";
-import { CREW_LINE_WORDS } from "./ship";
+import { CREW_LINE_WORDS, shipOf } from "./ship";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 23, B2: /read, the record as one plain, printable column (.crew/sprint/23/contract.md,
@@ -284,6 +284,8 @@ function assertStructure(found: ReadPage, where: string) {
     ...notesOf(caseStudies).flatMap((note) => [note.lead, note.short]),
     // Since Ea (sprint 101, E2): the crew line after the notes, the same words as /'s.
     CREW_LINE_WORDS,
+    // Since Fa (sprint 106, F4): its second line, the dated sentence in the oracle's words.
+    shipOf().since?.phone ?? "",
   ].sort((a, b) => b.length - a.length)) {
     rest = rest.replace(fact, " ");
   }
@@ -851,6 +853,9 @@ function printView(page: Page) {
             // Sprint 101 (Ea, E2): /'s crew line is shown below 1024 only, as on screen (W9 reads
             // it, and /read's in print); it says how the site is made, not one of his facts.
             !el.matches("p[data-crew-line]") &&
+            // Sprint 106 (Fa, F4): its second line, the dated sentence ([data-since]), is shown
+            // below 1024 only, as the crew line is; from 1024 the key's caption says it.
+            !el.matches("[data-since]") &&
             !seen(el),
         )
         .map(
