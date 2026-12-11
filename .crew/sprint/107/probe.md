@@ -368,3 +368,26 @@ With the close-out, sprint 107's retro lands undated and counts, so the default 
   The checks hold, since the oracle counts the same way. "The one-replayed-seat records" read as
   Ec's case of one again once 107 merges and its merge.json dates it. Until then the case of one
   is read on these records as two.
+
+## Fix round 2 (Lens on 1a9da83)
+
+- **G3 at 390 on the one-since records** (Lens, Important). Since 107's retro every seat replays
+  on the default server, so the 390 read had no untouched plank or number left. The one-since
+  records (now 2 replayed, 20 untouched) are read at 390 too, as E20 read the phone. Green on
+  d381a2f's product: at 390, 4.1 left at 2512 and 2.2 at 2576, home at 4080 and 4192, and
+  19 open frames.
+- **G5 counts frames after done** (Lens, nit on B4.21). No frame in the 2 s of clock after a
+  replay played to its last ink: 0, at both sizes, on 1a9da83 and on d381a2f.
+- **G5 with sessionStorage blocked, at 1440** (Lens, Important; Pixel's fix). A replay played to
+  done must end with no data-marked, never set, on the unmarked settled frame (8 levels, 1%,
+  against the reload's open read just before).
+  - **Red on 1a9da83:** data-marked was set to all 22 sprints at done, and 20,635 of 153,398
+    covered px (13.5%) were off the unmarked frame.
+  - **Green on d381a2f's product** (913d80b): data-marked never set, 0 px off, 0 frames after
+    done.
+- **The oracle's leaving planks** (Lens, nit). `replayOf` walks the record in order and seats only
+  the sprints dated before the base, each on its own place in ORDER, as Pixel's `lib/ship-key.ts`
+  now does. Filtering first re-indexed the list. G1 is green on both heads; nothing changes on
+  today's records.
+- **Shard 1** (CI's way, 2 workers, on 913d80b's build with these checks): 138 of 138 in
+  19.6 min. G3 now takes 7.6 min (6.6 before the 390 window) and G4 3.0.
