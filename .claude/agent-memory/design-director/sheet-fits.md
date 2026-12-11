@@ -71,3 +71,11 @@ Ua (sprint 91's direction) recomposes the first screen into sky, band and foot, 
 
 - Ua's calls (sprint 92): the name 60 px below 768 and `--step-3xl` to 1023, so it stays the largest; Forge's key plan columns, 13:8 clause kept (the strip caps at 1.34 px a unit, so a second column pays only at short wide windows); the trio's own row under 360; one system at 390 × 664; the band's left stays empty for Ub, since a lone centreline astern read as a doubled foot rule (`.crew/sprint/92/review-iris.md`).
 - The headless shell sets `/`'s lead in 4 lines at 390 where Chrome sets 5 (both with Sofia loaded), so my canvas promised a second system Chrome can't show: quote a phone fit in both renderers before naming a count (`.crew/sprint/92/review-iris.md`).
+
+## Fa, the dated sentence and the phone ship (my early read of sprint 106, `.crew/sprint/106/`)
+
+- A caption a fit widens wraps by height as well as width: the key's dated sentence was clean at every width 1024 to 1600 at 900 tall, and broke "Since 30 | Nov" at every width 1280 to 1600 at 625 tall and from 1426 at 700 (fit 2, from 1280 under 712 tall), "20 of | the 22" at 1414 to 1418 and "Since | 30 Nov" at 1420 to 1424. Sweep each fit's height band (`split.mjs`-style: words per line from a Range per word, WebGL refused for speed).
+- Holding "Since 30 Nov" whole grew fit 2's caption from 3 lines to 4 (F5 keeps the count, and the key had 6 px to spare at 1366 x 625); holding the date "30 Nov" and the tally "20 of the 22" (or "all 22") with nowrap spans keeps 3 lines and breaks only before the date.
+- The phone's dated line at 320: 278 of 288 px today, 283 at the widest the rule can print ("00 May", "00 of the 00") in the suite's shell, so it stays one line.
+- Under Fa the motion row hangs from the title block's ink rule right after links fit 8 px above the fold, so most phones cut it: 10 px of the pressed button at 390 x 664, 4 at 393 x 659, 5.5 at 320 x 568, labels sliced at 375 x 548, whole at 412 x 780. No one offset clears every phone; I judged it a scroll cue and asked for nothing.
+- A count's denominator is the ship's constant, its 22 seats, never a live state's aboard: the contract's "21 while the pencil holds a seat" prints "all 21" under a pencil on a 22-seat hull, which reads as an error, and my canvas drew "19 of the 22" in the live state.
