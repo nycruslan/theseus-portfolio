@@ -558,12 +558,31 @@ function start(
           if (b === undefined || !(a && b > a)) return [token];
           return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
         });
-    const [into, out, was] = [
-      list("data-in"),
-      list("data-out"),
-      list("data-out-wash"),
-    ];
-    if (!into.length || out.length !== into.length) return null;
+    // The replayed sprints: as the wrapper lists them, or where it doesn't (their merge order is
+    // their sprint order), the sentence's count of the newest planks aboard, oldest first.
+    const count = Number(
+      host.parentElement
+        ?.querySelector("[data-since]")
+        ?.getAttribute("data-count"),
+    );
+    const aboard = [
+      ...sheets.wide.drawing.querySelectorAll(
+        "path[data-plank][data-sprint]:not([data-pencil])",
+      ),
+    ]
+      .map((path) => Number(path.getAttribute("data-sprint")))
+      .sort((a, b) => a - b);
+    const into = plan?.hasAttribute("data-in")
+      ? list("data-in")
+      : count > 0
+        ? aboard.slice(-count).map(String)
+        : [];
+    // One leaving plank's value stands for every one (all originals), as one wash does.
+    const given = list("data-out");
+    const out = given.length === 1 ? into.map(() => given[0] ?? "") : given;
+    const was = list("data-out-wash");
+    if (!into.length || !plan?.hasAttribute("data-out")) return null;
+    if (out.length !== into.length) return null;
     const seats = into.map((sprint, i) => {
       const path = sheets.wide.drawing.querySelector(
         `path[data-plank][data-sprint="${sprint}"]:not([data-pencil])`,

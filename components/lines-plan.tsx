@@ -87,7 +87,9 @@ export function LinesPlan({
   // ("-" for an original), which the 3D reads at mount. On the wrapper, so the drawings inside it
   // are the record's as they were; one wash says every leaving plank's.
   const out =
-    view === "sheet" && replay?.into.length ? replayHooks(replay, washes) : {};
+    view === "sheet" && replay?.into.length
+      ? replayHooks(replay, seats, pencil, washes)
+      : {};
   return (
     <div
       data-plan=""
@@ -129,19 +131,33 @@ function runs(list: readonly (number | null)[]) {
 }
 
 /**
- * The wrapper's replay hooks: the sprints and leaving planks as runs, and the washes as one value
- * where every leaving plank has the same; with no leaving plank washed (all originals), no wash.
+ * The wrapper's replay hooks, as few bytes as say it (.crew/sprint/107/decisions.md 2): React's
+ * Flight server cuts a row once it passes 3,200 serialized bytes, so bytes added early in the page
+ * move every cut after them, and the early site's +334 B raw cost +904 B gzip. So:
+ * - the replayed sprints are written only where their merge order isn't the newest planks aboard
+ *   in sprint order, which the chunk reads off the drawing with the sentence's `data-count`;
+ * - the leaving planks are runs, or one "original" for all, as Ec's single one was;
+ * - the washes are one value where every leaving plank has the same, and none for originals.
  */
 function replayHooks(
   { into, out }: Replay,
+  seats: ReadonlyMap<string, number>,
+  pencil: Pencil | null | undefined,
   washes: ReadonlyMap<number, Wash> | undefined,
 ) {
+  const newest = [...seats]
+    .filter(([seat]) => seat !== pencil?.seat)
+    .map(([, sprint]) => sprint)
+    .sort((a, b) => a - b)
+    .slice(-into.length);
   const was = out.map((sprint) =>
     sprint === null ? "-" : String(washes?.get(sprint) ?? "-"),
   );
   return {
-    "data-in": runs(into),
-    "data-out": runs(out),
+    ...(newest.every((sprint, i) => sprint === into[i])
+      ? {}
+      : { "data-in": runs(into) }),
+    "data-out": out.every((sprint) => sprint === null) ? "original" : runs(out),
     ...(was.every((wash) => wash === "-")
       ? {}
       : {

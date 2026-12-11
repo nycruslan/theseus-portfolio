@@ -15,33 +15,36 @@
 2. **The server's hooks for the replay (Pixel).** The chunk needs the replayed seats in the order
    and each one's leaving plank. The server already put Ec's on the sheet drawing's wrapper,
    `main > [data-plan]`, so the replay's go there too, with no new element:
-   - `data-in`: the replayed sprints in the order, space-separated (new).
-   - `data-out`: each one's leaving plank, aligned with `data-in`: a sprint, or `original` (before,
-     one value).
+   - `data-out`: each seat's leaving plank, in the order: a sprint, or `original` (before, one
+     value). A run of three or more sprints, each one more than the last, is written "a-b", and one
+     `original` stands for all when every leaving plank is an original.
    - `data-out-wash`: each leaving plank's wash, aligned, `-` for an original (before, one value).
-     It is absent when every leaving plank is an original. One value applies to every entry: the
-     server writes one when they all agree, and Probe's `paintSeats` writes `3`.
-   - **Both sprint lists are written as runs:** three or more sprints in a row, each one more than
-     the last, read "a-b". Today's page reads `data-in="86-106" data-out="64-84"
-     data-out-wash="3"`, and the early site's reads `data-in="1-15 17"` with sixteen `original`s.
-     Written out in full, the early site's `/` came to +269 B gzip over E23's 28,410 against its
-     +256 (Probe's G7 on `c502394`).
-   - With one replayed seat, all three read exactly as Ec's did.
-   - The chunk maps each sprint to its seat by `path[data-sprint]` in the wide drawing, and copies
-     `data-in` and `data-out` to `data-moment-in` and `data-moment-out`.
+     It is absent when every leaving plank is an original, and one value stands for all when they
+     agree. Probe's `paintSeats` writes `3`, which reads the same way.
+   - `data-in`: the replayed sprints in the order, written only where the drawing can't say them.
+     Where their merge order is their sprint order, which is every record so far, they are the
+     newest `data-count` planks aboard by sprint number. The chunk reads `data-count` off the
+     sentence (`[data-since]`) and the planks off the drawing's paths, leaving out the pencil's.
+     Where the orders differ, the server writes the list, with runs as above.
+   - Today's page reads `data-out="64-84" data-out-wash="3"`. The early site's (E23's page)
+     reads `data-out="original"`, byte for byte main's. With one replayed seat, the wrapper reads
+     as Ec's did.
+   - The chunk maps each sprint to its seat by `path[data-sprint]` in the wide drawing, and writes
+     the full lists, space-separated, to `data-moment-in` and `data-moment-out`.
+   - **Why so few bytes.** React's Flight server defers any element once a row passes 3,200
+     serialized bytes, so bytes added early in `/` move every later cut and reorder the RSC rows.
+     Written out in full, the hooks cost the early site +334 B raw but +904 B gzip against main's
+     28,124 B. Probe's G7 read +269 B and then +618 B over E23's pin of 28,410, against its +256.
+     Gzip over the same rows in another order isn't comparable.
    - **The rule lives in `lib/ship-key.ts`** (`replayOf`, returned as `shipKey(...).replay`), beside
      `sinceOf`, so the sentence's `data-count` and `data-in` count the same planks by construction.
      The leaving plank is `seatPlanks` over the merged sprints dated before the base.
    - **One edit outside my files:** `components/sheet.tsx` passes `replay={key.replay}` to
      `LinesPlan` instead of `replaced`. The rule needs the merge times, and only the sheet has
      them.
-   - **Cost.** I measured by splicing the wrapper and its copy in the RSC payload into the base's
-     own page and gzipping at level 6 (`splice.py` in Pixel's scratchpad). Two builds stream the RSC
-     rows in a different order, which alone moved gzip by hundreds of bytes, so the two served pages
-     can't be compared directly.
-     - Today's records, 21 seats: written in full, +374 B raw and +185 B gzip; as runs, +54 B raw
-       and +20 B gzip.
-     - The early site's lists, against Ec's one `original`: +78 B gzip in full, +31 B as runs.
+   - **Cost, as served** (gzip at Node's default level), against main's build of `d375af1`:
+     - the early site's `/`: 28,126 B against main's 28,124, +2 B, with main's row layout;
+     - today's `/` (21 seats): +10 B raw, +3 B gzip.
 
 3. **The replay's clock and the marked still (Pixel).**
    - **States.** `data-state` turns `settled`, or `still` for a loft that gives up, on the loft's
