@@ -147,11 +147,21 @@ const LEAVE_LEVELS = 16;
 const STILL_PX = 24;
 const STILL_FRAMES = 4;
 /**
- * The order allows a seat one frame ahead of the seat before it (Atlas's call, sprint 107): its start
- * is read off a share of its pixels crossing LEAVE_LEVELS, which a plank whose wash lies near pencil
- * crosses later in its own turn, and the chunk starts seats 30 ms apart, under two frames.
+ * The refit order allows a seat one frame ahead of the seat before it (Atlas's call, sprint 107): its
+ * home is read off its fill reaching its done fill, and the chunk starts new planks 52 ms apart.
  */
 const ORDER_SLACK = 1;
+/**
+ * The leaving order allows a seat 9 frames (144 ms) ahead of the seat before it (Atlas's call (b),
+ * sprint 107). A seat's first change can be another seat's leaving plank passing over it, since both
+ * are pencil hatch: on the integrated head (d93ffa8) 5.1's plank 68 drifts astern over 4.0, which
+ * read 6 frames before 1.3 at 1440 and 9 at 390, and the thin 1.0 read 3 after 5.1, while the chunk
+ * starts seat i at i x 30 ms. LEAVE_SPREAD keeps it honest: from SPREAD_FROM read seats on, the last
+ * seat's first change comes more than the slack after the first's, so a reversed or shuffled ripple
+ * still goes red (the reversed mutant in .crew/sprint/107/probe.md).
+ */
+const LEAVE_SLACK = 9;
+const SPREAD_FROM = 10;
 /**
  * A seat that maps fewer pixels than this at rest (5.0's led-out wedge maps none at 1440 once
  * inset) can't be read plank by plank: it is named, not read, in G3, G4 and G6, where it is also
@@ -1141,9 +1151,9 @@ async function onlyTheReplayed(
       `replayed seats whose pixels never left the rewound frame (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off), ${where}`,
     )
     .toEqual([]);
-  // The leaving order (Atlas's call, sprint 107): each seat's first frame of change is no earlier
-  // than its predecessor's less one frame. The riding numbers' lifts (liftsOf) are noted beside it,
-  // since a plank passing over a seat can be its first change.
+  // The leaving order (Atlas's call (b), sprint 107): each seat's first frame of change is no
+  // earlier than its predecessor's less LEAVE_SLACK, and the ripple spreads past it. The riding
+  // numbers' lifts (liftsOf) are noted beside it: a covered number hides, so they can't order it.
   const lifts = liftsOf(load, replay, playingAt);
   note(
     testInfo,
@@ -1157,10 +1167,22 @@ async function onlyTheReplayed(
   );
   expect
     .soft(
-      backwards(beats.read, beats.left),
-      `replayed seats whose first change comes more than ${ORDER_SLACK} frame before their predecessor's, ${where}`,
+      backwards(beats.read, beats.left, LEAVE_SLACK),
+      `replayed seats whose first change comes more than ${LEAVE_SLACK} frames before their predecessor's, ${where}`,
     )
     .toEqual([]);
+  const ends = beats.read.filter(
+    (seat) => (beats.left.get(seat) ?? null) !== null,
+  );
+  if (ends.length >= SPREAD_FROM) {
+    const [first, last] = [ends[0] ?? "", ends.at(-1) ?? ""];
+    expect
+      .soft(
+        (beats.left.get(last) ?? 0) - (beats.left.get(first) ?? 0),
+        `frames from the first replayed seat's first change (${first}) to the last's (${last}): more than ${LEAVE_SLACK}, ${where}`,
+      )
+      .toBeGreaterThan(LEAVE_SLACK);
+  }
   expect
     .soft(
       beats.open.length,
@@ -1254,7 +1276,7 @@ async function onlyTheReplayed(
   expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
 }
 
-test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at 1440 x 900 on the one-replayed-seat records, from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${ORDER_SLACK} frame), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
+test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at 1440 x 900 on the one-replayed-seat records, from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
   browser,
   crew,
 }, testInfo) => {
