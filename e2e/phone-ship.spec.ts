@@ -619,7 +619,7 @@ function phoneCaptionTrue(
   }
 }
 
-test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568, 390 x 844 and 1440 x 900, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his crew has replaced <count> of the <total>. (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
+test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568, 390 x 844, 1440 x 900, 568 x 320 and 740 x 300, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his crew has replaced <count> of the <total>. (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -656,10 +656,14 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
             where,
           );
       }
+      // Lens's fix round 2 (sprint 106): the short windows where / hides the line keep it on /read,
+      // a document with no first window to save, 568 x 320 and 740 x 300 among them.
       for (const [width, height] of [
         [320, 568],
         [390, 844],
         [1440, 900],
+        [568, 320],
+        [740, 300],
       ] as const) {
         await page.setViewportSize({ width, height });
         await page.goto("/read");
