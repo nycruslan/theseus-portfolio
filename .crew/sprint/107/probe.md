@@ -423,3 +423,29 @@ With the close-out, sprint 107's retro lands undated and counts, so the default 
   with 1 worker, against 1.8 to 2.0 before), G3 7.0, G4 2.9, G6 1.9, G5 1.8, E22 1.1, G2 0.8,
   G1 0.3, and F6 0.3. Shard 4 measured 19.8 min last round, so it keeps about 10 min under the
   cap, and nothing moves.
+
+### Fix round 3: B3.16 and W4 red on b1c7728 (CI run 48880470530)
+
+- **The checks, not the product.** Both read "at rest" right after `data-state` reached a rest
+  state in real time, which since Fb is the replay's start. They read mid-replay, so decision 5's
+  wait was missing here: neither was on its list.
+  - B3.16 (`e2e/motion.spec.ts`, Full at rest): a replayed plank's number waits for ink, so at
+    390 the newest (107) is hidden while the replay plays.
+  - W4 (`e2e/window.spec.ts`): the replay keeps the loft's ladder (decision 3) and steps the
+    ratio from 2 to 1.5 on slow frames. The buffer was 1.5 times CSS until the replay ended.
+  - Both pass or fail on how far the replay has got by the read: on CI's runner it had not ended.
+- **Evidence.** A scratch probe (deleted, never committed) repeated each check's read on
+  b1c7728's build and logged `data-moment` there.
+  - W4 at 1536 x 715, DPR 2: `playing`, buffer 2634 x 890 on CSS 1756 x 593.34375, CI's exact
+    message.
+  - B3.16 at 390 x 664: `playing`, numbers `[]` at 4x CPU throttling (CI's message), and `["85"]`
+    (the leaving plank's) without throttling.
+  - After `restPlayed` both read right: `done`, `["107"]` (marked under throttling), and buffer
+    3512 x 1187.
+  - The old checks at `--repeat-each=3 --workers=4` on 4 cores: 2 failed of 6. B3.16 read `[]`,
+    and W4 read "buffer 1974 x 667 isn't CSS 1316 x 444.671875 x 2" at 1366 x 625.
+- **Not `recordsSince`.** Both checks read the default server, which never reads it.
+- **Fix, decision 5's way.** `restPlayed` replaces the two waits. No assertion changed.
+  - The fixed checks at the same load: 6 of 6.
+  - The motion and window specs whole: 17 of 17 in 4.4 min.
+  - `pnpm verify`: passes.

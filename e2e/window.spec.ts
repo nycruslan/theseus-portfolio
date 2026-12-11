@@ -37,6 +37,7 @@ import {
   note,
   pause,
   REST,
+  restPlayed,
   SHOWN,
   whole,
 } from "./model";
@@ -824,9 +825,11 @@ test("W4 the model lands on it: on Full at 1366 x 625 and 1536 x 715, at DPR 1 a
             .soft(r.max, `frame 1 on .ln-outline (Hausdorff, CSS px), ${where}`)
             .toBeLessThanOrEqual(bound);
         }
-        // At rest, as B3.1 reads the canvas: the loft runs out in real time.
+        // At rest, as B3.1 reads the canvas: the loft runs out in real time, and the replay after
+        // it, whose ladder may step the ratio down until it ends (decision 5 of
+        // .crew/sprint/107/decisions.md).
         await run.page.clock.resume();
-        await run.waitFor([...REST], 30_000);
+        await restPlayed(run, [...REST], 30_000);
         expect
           .soft(await misfit(run.page, width), `the canvas at rest, ${where}`)
           .toEqual([]);
