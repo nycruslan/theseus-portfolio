@@ -681,7 +681,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px) from 768 and under the band's box below it (since Fa, sprint 106, where the ship stands between them), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px) from 768 and 6 px under the band's box below it (since Fa, sprint 106, where the ship stands between them), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
@@ -913,10 +913,13 @@ async function saysWhatItIs(page: Page, browser: Browser) {
           document.querySelector("main > [data-plan]")?.getBoundingClientRect()
             .bottom ?? null,
       );
+      // 6 px under the band's foot, as it stood 6 px under the notes (Lens's fix round 1).
       expect
         .soft(
-          band !== null && line.box !== null && line.box.top >= band - 0.5,
-          `${CREW_LINE} under the band's box ${where} (top ${line.box?.top}, band's foot ${band})`,
+          band !== null &&
+            line.box !== null &&
+            Math.abs(line.box.top - band - 6) <= 0.5,
+          `${CREW_LINE} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band})`,
         )
         .toBe(true);
     } else if (line.notesBottom !== null && line.box)

@@ -57,6 +57,20 @@ const W8_PHONES = [
   [412, 780],
   [430, 746],
 ] as const;
+/**
+ * Short and landscape windows where the links-first first screen must hold (Lens's fix round 1 on
+ * 618e79f: the full-bleed band pushed the links below the fold in 349 swept windows, 640 x 460 and
+ * 752 x 460 among them, and by estimate 667 x 375 and 740 x 360), each with its margin above the
+ * fold: F2's 8 px, but at 568 x 320 the window's edge, since main's own links end there at 312.8,
+ * 0.8 px inside the 8 px (production, read by this check on 2026-12-11).
+ */
+const SHORT_WINDOWS = [
+  [640, 460, 8],
+  [752, 460, 8],
+  [667, 375, 8],
+  [740, 360, 8],
+  [568, 320, 0],
+] as const;
 /** The contract's margin above the fold for the facts and links (W8 as written). */
 const FOLD_MARGIN = 8;
 /** F1: the painted ship spans at least this share of the window's width. */
@@ -351,10 +365,11 @@ function phoneOrder(page: Page) {
   );
 }
 
-test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), on the default server, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the first window less 8 px (W8 as written), and on screen the band's box starts under the lead (and the shown notes) and ends above the caption (the crew line and its second line), which ends above the first contact link", async ({
+test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), on the default server, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the first window less 8 px (W8 as written), and on screen the band's box starts under the lead (and the shown notes) and ends above the caption (the crew line and its second line), which ends above the first contact link. And in short and landscape windows (Lens's fix round 1: 640 x 460, 752 x 460, 667 x 375, 740 x 360 and 568 x 320), in Full at rest and with WebGL refused, the h1, the headline, the lead and the three contact links are wholly inside the first window less 8 px (at 568 x 320 inside the window, where main's links end 0.8 px inside the 8), wherever the band stands", async ({
   page,
+  browser,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   await page.context().addInitScript(refuseWebGl);
   const reads: string[] = [];
   for (const [width, height] of [...F1_WINDOWS, ...W8_PHONES]) {
@@ -405,6 +420,39 @@ test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 6
       .toBe(true);
   }
   note(test.info(), "order", reads.join("; "));
+
+  // Lens's fix round 1 (sprint 106): a short or landscape window must keep the links-first first
+  // screen; where the band stands there is the build's call, so only the facts and links are read.
+  for (const [width, height, margin] of SHORT_WINDOWS) {
+    const k = at(width, height);
+    const facts = (found: Awaited<ReturnType<typeof firstScreen>>) =>
+      found.items
+        .filter(({ box }) => !inWindow(box, width, height, margin))
+        .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`);
+    await openHome(page, width, height);
+    expect
+      .soft(
+        facts(await firstScreen(page)),
+        `the facts and contact links not wholly inside the first window less ${margin} px at ${k}, WebGL refused`,
+      )
+      .toEqual([]);
+    const run = await openModel(browser, { width, height });
+    try {
+      await run.goto("/");
+      const state = await run.waitFor(REST).catch((error) => String(error));
+      expect
+        .soft(REST.includes(state), `the model at rest at ${k}: ${state}`)
+        .toBe(true);
+      expect
+        .soft(
+          facts(await firstScreen(run.page)),
+          `the facts and contact links not wholly inside the first window less ${margin} px at ${k}, in Full at rest`,
+        )
+        .toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
 });
 
 test("F3 the notes, where the canvas puts them: at 390 x 664 and 390 x 844 all five notes ([data-note] in main > header) show, each wholly above the band's top; at 320 x 568, 375 x 548 and 360 x 560 none shows (default server, WebGL refused)", async ({
