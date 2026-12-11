@@ -1,0 +1,219 @@
+# Probe on sprint 107 (Fb, the week replayed)
+
+The checks are G1 to G7 in `e2e/ship-moment.spec.ts`, with the oracle and readers in
+`e2e/moment.ts`. They were written before the build, from `contract.md`, on branch `probe/107` off
+`d375af1` (the contract on main's code).
+
+## The oracle
+
+`replayOf(retros, last, pencil)` in `e2e/moment.ts` follows the contract's rule word for word. It
+is built on `e2e/ship.ts`'s `shipOf` (the key, base and count) and `seatsOf`, and nothing from
+`lib/`:
+
+- **Seats.** The replayed seats are the seats aboard (with the pencil's taken out) whose plank
+  merged on or after the base, or is undated.
+- **Order.** Merge time ascending, undated last. Equal times go lower sprint first: the contract
+  doesn't say, and no record has a tie.
+- **Leaving planks.** `seatsOf` over the retros dated before the base Monday, or `original`.
+- **Self-check.** `seats.length` equals Fa's count, and G1 asserts it.
+
+On today's records the base is 30 Nov and the count 21. The replayed sprints are 86 to 106, in
+order, and their leaving planks are 64 to 84. Sprint 85 on 2.2 is the one plank that doesn't move.
+Once 107's retro lands undated it counts, so the default server reads all 22.
+
+The live fixture draws sprint 31 in pencil on its own retro's seat, 5.2. That seat holds sprint 98,
+which is replayed, so live's count is 20 and the pencil's seat is left out.
+
+## Fixtures
+
+- **The default server.** The checkout's records, with the feed down.
+- **The live and resting fixtures.** `reachHome`'s kept sites.
+- **One replayed seat.** `recordsSince(1)`, F6's records: the newest merge alone in the base's week.
+  Its times are moved four weeks before the newest merge, so every time is in the past.
+- **22 replayed seats.** `recordsSince(22)`.
+- **The early site.** The records up to the 16th merged sprint, kept so the `original` branch is
+  read.
+
+The since sites are kept per worker (`crew.once`, `keep = true`), so G1, G3, G4 and G6 share them.
+They seat every plank as the default build does, so they're waited on by the sentence: `/`'s
+`[data-since]` must carry the oracle's `data-base` and `data-count`, since the build's prerender is
+served first.
+
+Readings of "times computed from now": no fixture here depends on the clock. The key and the
+sentence read the merges' own weeks (`e2e/ship.ts`), and every fixture is in the feed's down state,
+so the 10-minute stale rule can't move them. That is why nothing is computed from now.
+
+## The checks
+
+| Check | What it asserts |
+| --- | --- |
+| G1 | `data-moment-in` and `data-moment-out` equal the oracle's lists. Their length equals the shown sentence's `data-count`. Read on the default server, live, resting, one-since and the early site. |
+| G2 | On the clock at 1440: `waiting` through the loft. `playing` comes no earlier than the first rest state and at most 200 ms after it. `done` comes at most 3,000 ms after `playing`. The loft settles. One `playing` per page through E19's wheel, resize, theme, focus and 768 crossings. Each list hook is set once. |
+| G3 | Frame by frame from the loft's last 96 ms to done, at 1440 and 390 on the default server and at 1440 on one-since. Untouched planks keep their settled fill, read on each fourth frame's own seat map with E20's 0.02 L and 4 ΔE. Every replayed seat leaves the rewound frame. The seats leave in the order. A still open comes before any seat is refitted. Refits come in the order. The numbers keep Iris's 3.1 and 3.5 per seat. |
+| G4 | At 1440, on one-since, the default server and 22-since: from the open's last still frame to every replayed seat at its done fill with nothing moving is at most 1,600 ms plus one 16 ms frame. The last seat leaves within 900 ms of `playing`. |
+| G5 | At 1440 and 390, 4 frames past done, the canvas is within 8 levels of the same tab reloaded (a settled open) on all but 1% of covered pixels. `data-marked` is absent there and was never set on the page. |
+| G6 | Calm, reduced motion and the 40 ms stalled loft end `done` with `data-marked` equal to `data-moment-in`. Calm and reduced motion never play and draw nothing for 1.5 s after rest. The sentence is shown with the oracle's words. Off and refused keep E21's reading. Calm's marked frame differs from the reload of a played tab only inside the replayed seats (at most 1% of covered pixels outside them), and inside each one (at least 3% of its mapped pixels and 10 px). This is read on the default server and on one-since. The reload opens `done` with no `data-marked`. |
+| G7 | E23 as written, stepped to done instead of to Ec's 92% plus 1,200 ms. The 3D chunk (B3.6's method, gzip -9) is at most main's figure plus 6,144 B, under 250,000 B. |
+
+E22 stands as written.
+
+## Readings I chose where the contract can't be checked as written
+
+1. **"The loft's last frame"** is the time of the first rest state (`settled`, or `still` for a
+   loft that gives up). Pixel's message confirms `data-state` turns `settled` on that frame and
+   `playing` comes on the next one.
+2. **"The seats start leaving in the order."** A seat has left when 75% of its settled pixels are
+   more than 16 levels off the last `waiting` frame. Three quarters, not a half, so a pencil plank
+   drifting over part of a later seat can't start it early. The order allows ties: the clock's
+   16 ms grid can put two seats of a ripple in one frame.
+3. **"The first refit starts only after the last leaving plank is gone."** There must be an open
+   frame: still since the last frame (at most 24 covered pixels moved more than 8 levels), with
+   every replayed seat left and none at its done fill. No seat may be refitted (at its done fill
+   to the end) before the open's last frame. G3 also checks that refits come in the order. Beat 5
+   says "in the order", and G3's title is "in the order".
+4. **G4's "first new plank's start"** is the open's last still frame. **"The last seat's settled
+   pixels"** is the first frame from which every replayed seat stays at its done fill and nothing
+   moves. Each end is read to a frame, so the bound is 1,600 ms plus one frame (16 ms). G4 also
+   bounds the out: the last seat leaves (by reading 2) within 900 ms of `playing`. That is the
+   beat 3 cap. It reads the start of the last plank's leaving, not its fade, so it is weaker.
+5. **G5's "a settled open".** Calm is now the marked still, so it can't be the reference. The
+   reference is the same tab reloaded after the played replay. The contract says that reload opens
+   `done`, and Pixel's message says it has no `data-marked`. G6 asserts that `data-marked` is
+   absent on it.
+6. **G6's "unmarked settled open"** is the same reload. A seat's inside is its mapped pixels in a
+   Calm seat map (where the rims don't map), plus 3 px, without pixels mapped to another seat. "Differs
+   inside each" means at least 3% of the seat's mapped pixels and at least 10 px are more than
+   8 levels off. A rim 1.5 px wide around a plank is 13% to 30% of it at 1440. "Only inside" means
+   at most 1% of the canvas's covered pixels outside every replayed seat differ (E20's level).
+   The pixel clause runs on the default server, where 21 seats must each differ, and on one-since,
+   where 21 untouched planks must not.
+7. **The stalled loft** may turn `playing`. G6 lists it among the opens that end marked, and Pixel's
+   rule plays six slow frames and then marks. So G6 asserts `done` and `data-marked` within 15 s,
+   not "never playing". That is the change in E21's meaning that the contract names.
+8. **"6 KB"** is 6,144 B, as `trials.spec.ts`'s `64 * 1024`.
+9. **The stalled loft's still frame** (a stepped-down pixel ratio) isn't compared in pixels.
+   Reduced motion isn't either, since its hooks are Calm's. G6 reads the marks' pixels on Calm alone.
+
+## Retired, for Lens
+
+- **E19's start at the loft's 92%, and its `START_E` and `START_MS`.** The replay starts on the
+  settled frame by the roadmap's rule (contract, "Rewrites and retirements").
+- **E20's per-frame read against the loft's tail.** The replay now plays on a hull at rest. The
+  per-frame seat map is kept for the untouched planks, since moving planks pass over them.
+- **E20's cover read "hidden until the new plank is home (0.8 of the moment)".** That was Ec's rule
+  for one lift. For Fb the contract says "no number stands on a moving plank that isn't its own", so a
+  covered number must be hidden while covered, not until a fixed share.
+- **E21's "a loft that gave up never plays and ends done, and its reload opens done".** A loft that
+  gives up now plays on the settled frame or ends marked (Ed's gap 3; G6). G6's reload is the one
+  after a played replay.
+- **`seatMedian` in `e2e/moment.ts`.** `seatMedians` reads every seat in one pass, as a frame-by-frame
+  read needs.
+
+## The hook interface (Pixel, by message)
+
+Pixel's plan agrees with the contract and these checks, so I asked for no change:
+
+- `data-in`, `data-out` and `data-out-wash` go on `main > [data-plan]`.
+- `data-out-wash` holds one value per entry. A single value applies to every entry, so
+  `paintSeats`' `"3"` still codes every leaving plank 63.
+- `data-marked` holds `data-moment-in`'s string. It is absent after a played replay and on later
+  opens in that tab session.
+- `playing` comes one frame after `settled`.
+
+## Kept checks the change turns red
+
+`grep -rn "data-moment\|MOMENT_\|moment" e2e/` finds no kept check outside `ship-moment.spec.ts` and
+`moment.ts` that reads `data-moment*` or the moment's timing. The other hits are /crew's feed
+moments, a different thing. The change still reaches every kept check that reads `/` in Full at
+"rest", because `settled` no longer means still: the replay plays up to 3.2 s after it.
+
+**Red:**
+
+- **B3.6** (`model-cost.spec.ts`). Its "0 frames drawn in 3 s at rest" window starts 200 ms after
+  REST in real time, so it holds the replay's frames. It is red wherever the replay plays rather
+  than marks.
+- **B3.7** (`model-landing.spec.ts`). On the clock, `until(["settled"])` and then a scheme switch
+  "while settled" lands mid-replay. "Exactly one frame on the switch" and "0 frames in the 3 s
+  after" are both broken. The switched frame against a settled load in the other scheme differs too.
+- **B4.21** (`live-layer.spec.ts`). Its "0 frames in the 2 s after rest" is `step(2000)` on the
+  clock right after `settled`, which is the replay.
+- **B1.8's Full reads** (`plan.spec.ts`, `readers`). In Full at REST in real time it reads:
+  - E13: the `data-wash` of the planks the numbers stand on. The chunk re-washes replayed seats'
+    spans to their leaving planks while rewound.
+  - The numbers' contrast on the bare view.
+  - E11's wash gate at the phone's windows, from pixels.
+  All of these are read mid-replay.
+- **E23** as written (now G7). It stepped to `START_MS + MOMENT_MS` and read `done` from the log. On
+  Fb's timing `done` is later, so "frames drawn while playing" filters to none. G7 steps to the
+  first rest state plus 3,200 ms, which keeps E23's assertions on the new timing.
+
+**At risk** (they act or read at REST, which is now mid-replay; whether they break depends on
+the build):
+
+- F1 and F8 (`phone-ship.spec.ts`). F1's painted box may meet the window's edge if a plank drifts
+  astern past it. F8 runs axe on numbers mid-fade.
+- B3.8 (`model-teardown.spec.ts`). Read as page is clicked at rest, mid-replay, and Back must reopen
+  settled.
+- B3.14 and B3.15 (`model-fallback.spec.ts`). Forced colours, and a lost context then restore, act
+  "settled", which is now mid-replay. B3.15 wants exactly 1 frame after the restore.
+- B3.17 (`motion.spec.ts`). It presses "Calm at rest". By Pixel's plan that cuts the replay short,
+  marked. Its assertions read `data-state` only, so it is likely green.
+- W5 and the Wa rider (`window.spec.ts`). They read boxes and the pencil number at REST.
+
+**The fix I'd make, if Atlas asks** (in `e2e/`, mine): wherever a kept check means "at rest" on
+`/` in Full, wait for `data-moment` to be neither `waiting` nor `playing` after the REST state.
+The check's assertions don't change, only when it reads. On main this is a no-op, since
+`data-moment` is `done` by REST there. Pixel offered the other way, `data-state` staying `lofting`
+until done. That would turn B3.2's settle timing and motion.spec's timings red instead and read
+badly for a loft that gives up, so I advised against it.
+
+## Shards
+
+`playwright test --list --shard=n/4` (with `PLAYWRIGHT_BASE_URL` set, so no build):
+
+| | Shard 1 | Shard 2 | Shard 3 | Shard 4 |
+| --- | --- | --- | --- | --- |
+| Before (d375af1) | 182 | 117 | 118 | 130 |
+| After (probe/107) | 182 | 118 | 119 | 130 |
+
+ship-moment's tests are all in shard 4: 6 before, 8 after. The split moved one test each into
+shards 2 and 3, and shard 4's total is unchanged.
+
+Shard 4 still has to carry G3 and G4, which are new and heavy. On main's code they are short:
+there is no replay after the settle, so each plain load stops 4 frames after done. On Fb's build
+the plain load reads about 200 frames at 1440. That makes the cost:
+
+- **G3:** 3 windows, each with 3 map loads and 1 frame-by-frame load.
+- **G4:** 3 sites, each with 3 Calm loads and 1 frame-by-frame load.
+
+Shard 4's time must be read on the PR's first CI run with Pixel's build, before the label
+(`.crew/STATE.md`, shard 2's cap). I couldn't measure it here because there is no build yet.
+
+## The red run on main's code
+
+Run on `probe/107` against main's code (`d375af1`):
+
+```
+PLAYWRIGHT_PORT=3347 npx playwright test e2e/ship-moment.spec.ts --workers=2
+```
+
+After the fixes in the second commit, G3, G6 and G7 were rerun with `-g "G3|G6|G7"`, then G2, G5,
+G6 and G7 with `-g "G2|G5|G6|G7"`, both with `--workers=3`.
+
+| Check | On main | The red, and its reason |
+| --- | --- | --- |
+| G1 | red | The default server reads in "106", out "84". The oracle wants 21 seats, "86 … 106" in and "64 … 84" out, against a sentence count of 21. Live reads "106" against 20 seats (97 under the pencil left out). Resting reads "106" against 21. The early site reads "17" and "original" against 16 seats, all original. The one-since records read "106", "84" and count 1 on main too: the case of one reads as today, as the contract says. |
+| G2 | red | `playing` comes 1,184 ms before the loft's last frame ("never before it": received -1184). The log is waiting@-2424 > playing@-1184 > done@0 against settled@2400. Each list hook is set once, but to "106" and "84", not the oracle's lists. |
+| G3 | red | At all three windows there is no `waiting` frame in the loft's last 96 ms: main's moment plays during the loft. So every replayed seat "never left the rewound frame" (21, 21 and 1 seats), there are no open frames, and "refitted before the open" fails. At 1440 on the default server, 124 seat frames after the rewind show no leaving number in its new number's place (64 isn't shown on 5.0 from 272 ms, and so on), since main rewinds only the newest seat. The one-since site's untouched planks hold their fill (worst ΔE 0.00), and no number was covered. |
+| G4 | red | No open on the one-since records, the default server or the 22-since records. The refit span and the out's end read NaN: nothing replays after the settled frame. |
+| G5 | green, by design | Main's moment ends on the settled frame. 0 of 153,398 covered px at 1440 and 0 of 26,603 at 390 are more than 8 levels off the reload, and `data-marked` is never set. This is E20's done clause kept, plus the hook's absence, which main trivially meets. It can't be red on main for a contract reason. G6 catches a rim left on after a played replay, since it reads the reload as the unmarked frame. |
+| G6 | red | Calm and reduced motion end `done` with no `data-marked` ("null" against the 21 sprints) and `data-moment-in` "106". The stalled loft ends waiting > done with no `data-marked`. The marked still is identical to the reload's open on both sites (0 px), so every replayed seat fails "differs inside each". 5.0 maps 0 px at 1440 and is named as too small. The sentence is shown with the oracle's words in all four. Off and refused read [] (the chunk never loads), as E21 did. |
+| G7 | green, by design | A budget. Main's chunk is 178,427 B gzip -9 (`/_next/static/chunks/2h5t4u87ysxbd.js`), now `MAIN_CHUNK`. E23's assertions hold on main with the clock stepped to done: script bytes, HTML weight, CLS 0, boxes above the band, draws and triangles. The first run (`MAIN_CHUNK = 0`) failed only on the chunk's growth, which is how the figure was read. |
+| E22 | green | As written. |
+
+**One harness observation, not a red of the change.** E21's 40 ms stalled loft rested `still` on
+two runs and `settled` on the third. That third run had 3 workers on 4 cores, with G3 and G7
+loading the machine. `lateFrames` holds every frame at least 40 ms late, so a `settled` rest
+means the loft ran its 2,400 ms in fewer than six slow frames in a row. Real frames that far
+apart may read as a hidden tab rather than slow frames. CI runs 2 workers. If G6's "the rest
+state … still" goes red on CI with this message, that is the cause, not Fb.
