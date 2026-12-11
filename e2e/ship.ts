@@ -520,7 +520,9 @@ function sinceOf(rows: readonly KeyRow[], total: number): Since | null {
     total,
     rows: at + 1,
     tally,
-    phone: `Since ${date} his crew has replaced ${tally}.`,
+    // "his crew" drops "has" (.crew/sprint/108/decisions.md 4): with the swatch the phone's line
+    // must still fit 320 x 568.
+    phone: `Since ${date} his crew replaced ${tally}.`,
     desk: `Since ${date} it has replaced ${tally}.`,
   };
 }
