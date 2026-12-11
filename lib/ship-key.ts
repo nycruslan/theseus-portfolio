@@ -1,4 +1,5 @@
 import type { Feed } from "./crew-run";
+import { PLANKS } from "./hull-layouts";
 import { seatPlanks } from "./lines-plan";
 import type { Pencil } from "./live-layer";
 import { dayWords } from "./log-dates";
@@ -112,7 +113,8 @@ const ROWS = 3;
  * What the crew replaced since the key's oldest week (.crew/sprint/106/contract.md, "The rule";
  * .crew/sprint/105/decisions.md 5): `base` is the Monday that starts the oldest row that is neither
  * the folded "Before …" row nor a "none merged" row, `count` the rows' `aboard` from the newest to
- * that row, and `total` the caption's aboard, so the sentence and the key agree by construction.
+ * that row, so the sentence and the key agree by construction, and `total` the hull's seats, 22,
+ * pencil or not (.crew/sprint/106/decisions.md 3: the phone has no key to explain a total of 21).
  */
 export type Since = {
   /** The base Monday, "2026-11-30". */
@@ -136,20 +138,9 @@ export type ShipKey = {
   since: Since | null;
 };
 
-/** "19 of the 22", or "all 22" once every plank aboard was laid since the base. */
-const tallyOf = ({ count, total }: Since) =>
+/** "19 of the 22", or "all 22" once every seat was laid since the base. */
+export const sinceTally = ({ count, total }: Since) =>
   count === total ? `all ${total}` : `${count} of the ${total}`;
-
-/** The key's caption's second sentence, from 1024: "Since 30 Nov it has replaced 19 of the 22." */
-export const sinceSentence = (since: Since) =>
-  `Since ${since.date} it has replaced ${tallyOf(since)}.`;
-
-/**
- * The crew line's second line, below 1024 and on /read, where "it" would have no ship before it:
- * "Since 30 Nov his crew has replaced 19 of the 22.", 48 characters at most with two-digit counts.
- */
-export const sinceLine = (since: Since) =>
-  `Since ${since.date} his crew has replaced ${tallyOf(since)}.`;
 
 /**
  * The hooks on the one element that prints either sentence (.crew/sprint/106/decisions.md 2), so a
@@ -202,7 +193,7 @@ type Span = {
 };
 
 /** The dated sentence's figures from the key's rows, newest first (the contract's "The rule"). */
-function sinceOf(rows: readonly Span[], total: number): Since | null {
+function sinceOf(rows: readonly Span[]): Since | null {
   // The base's row: the oldest neither folded nor "none merged".
   const at = rows.findLastIndex(
     (row) => row.before === undefined && row.merged > 0,
@@ -213,7 +204,7 @@ function sinceOf(rows: readonly Span[], total: number): Since | null {
     base: new Date(base.monday).toISOString().slice(0, 10),
     date: dateWords(base.monday),
     count: rows.slice(0, at + 1).reduce((sum, row) => sum + row.aboard, 0),
-    total,
+    total: PLANKS.length,
   };
 }
 
@@ -328,6 +319,6 @@ export function shipKey(
     aboard: held.length,
     weeks,
     drawing: pencil?.live ? pencil.sprint : null,
-    since: sinceOf(kept, held.length),
+    since: sinceOf(kept),
   };
 }

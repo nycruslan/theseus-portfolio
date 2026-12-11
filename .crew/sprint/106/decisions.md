@@ -95,8 +95,11 @@
      overlapping (read at 390 × 664 by undoing the block's rules in the shell).
    - **Where the records date no row** (no dated merge at all), the key's caption keeps its pre-Fa
      sentence and the crew line has no second line, as `e2e/ship.ts`'s oracle reads it.
-   - **/trials' fits 3 and 4** say what their queries now do (Forge's words, through Atlas, as sprint
-     101's were): "The drawing runs the window's full width under his notes, with his contact links
-     below it." and "The drawing stands a few pixels closer under his bio, so his contact links keep
-     their room." `lib/trials-sweep.json` is measured again on this build (b40ac29: 13,106 windows, 1,097
-     sink, none scrolls sideways).
+   - **/trials' fits 3 and 4** say what their queries now do, in Iris's words (decision 4): "The
+     drawing runs the window's full width between his bio and his contact links." and "The drawing
+     stands a few pixels closer to the words above it, so his contact links keep their room."
+     `lib/trials-sweep.json` is measured again on this build (b40ac29: 13,106 windows, 1,097 sink,
+     none scrolls sideways).
+   - **The total is the hull's 22 seats** (decision 3): `PLANKS.length`, pencil or not.
+   - **The date and the count each hold together** (decision 4), in `whitespace-nowrap` spans
+     inside the `[data-since]` element, which keeps the hooks; the words between them wrap.

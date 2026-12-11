@@ -1,4 +1,5 @@
-import { type Since, sinceHooks, sinceLine } from "@/lib/ship-key";
+import { SinceSentence } from "@/components/since-sentence";
+import { type Since, sinceHooks } from "@/lib/ship-key";
 
 /**
  * Whose ship this is, in one line (.crew/sprint/100/first-contract.md, E2; Iris's call 2): on / below
@@ -16,7 +17,7 @@ export function CrewLine({ since }: { since: Since | null }) {
       </p>
       {since === null ? null : (
         <p {...sinceHooks(since)} className="rebuilt rebuilt-since">
-          {sinceLine(since)}
+          <SinceSentence since={since} who="his crew" />
         </p>
       )}
     </>

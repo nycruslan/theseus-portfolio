@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { type ShipKey as Key, sinceHooks, sinceSentence } from "@/lib/ship-key";
+import { SinceSentence } from "@/components/since-sentence";
+import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
 
 /**
  * Whose ship it is and what a plank is, at the band's left from 1024 (.crew/sprint/100/
@@ -30,7 +31,7 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
             His AI crew rebuilds it a plank a sprint, each numbered for its
             sprint.{" "}
             <span {...sinceHooks(since)} className="band-since">
-              {sinceSentence(since)}
+              <SinceSentence since={since} who="it" />
             </span>
           </p>
         )}

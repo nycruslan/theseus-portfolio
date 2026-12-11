@@ -58,7 +58,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 3,
     words:
-      "The drawing runs the window's full width under his notes, with his contact links below it.",
+      "The drawing runs the window's full width between his bio and his contact links.",
     where: "Under 768 px wide.",
     query: "screen and (width < 48rem)",
     sprint: 44,
@@ -67,7 +67,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 4,
     words:
-      "The drawing stands a few pixels closer under his bio, so his contact links keep their room.",
+      "The drawing stands a few pixels closer to the words above it, so his contact links keep their room.",
     where: "Under 331 px wide.",
     query: "screen and (width < 20.6875rem)",
     sprint: 44,
