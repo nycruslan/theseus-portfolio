@@ -623,12 +623,17 @@ export function createStage(
   };
   /**
    * The replay's planks off their seats at the frame's beats: each one's move and alpha, and the
-   * draw range over the run of them in flight. While it plays the card draws both faces, so an open
-   * seat shows the hull's inside; at rest, its front faces alone, as ever.
+   * draw range over the run of them in flight. While a seat stands open the card draws both faces,
+   * so the gap shows the hull's inside; otherwise its front faces alone, as at rest. Both faces
+   * also ink the far side's sheer under the deck's edge (1,011 px at 1440, Probe's read of
+   * de71f1f), so the replay's frames before its first gap and after its last plank home are the
+   * settled frame's.
    */
   const fly = () => {
     const frame = playing && "beats" in playing ? playing : null;
-    card.material.side = frame ? DoubleSide : FrontSide;
+    card.material.side = frame?.beats.some((beat) => beat.seat.look === "open")
+      ? DoubleSide
+      : FrontSide;
     const pieces = flying.uniforms.uPieces.value;
     let [first, last] = [-1, -1];
     (replay?.seats ?? []).forEach((seat, j) => {

@@ -99,8 +99,11 @@
      - the new plank home and washing from pencil to its week;
      - the marked still's rim.
 
-     At rest the card is front faces only, as before. While the replay plays it draws both faces,
-     which three takes as a cull state with the same program, so nothing compiles mid-replay.
+     At rest the card is front faces only, as before. It draws both faces only while a seat
+     stands open, which three takes as a cull state with the same program, so nothing compiles
+     mid-replay. Both faces also ink the far side's sheer under the deck's edge (1,011 px at
+     1440, Probe's read of de71f1f), so the replay's frames before its first gap and after its
+     last plank home stay the settled frame's.
    - **One flight draw carries every plank off its seat,** each with its own edges in graphite,
      rolled and moved per piece in the vertex shader. Its draw range covers only the run in flight,
      since the planks leave and come back in the order and never both at once. Its pieces are at the
