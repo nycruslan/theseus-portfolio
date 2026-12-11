@@ -7,6 +7,7 @@ import {
   MODEL,
   pause,
   REST,
+  restPlayed,
 } from "./model";
 import { type ModelOptions, openModel } from "./webgl";
 
@@ -259,7 +260,7 @@ test("B3.15 a lost context, at 1440 and at 390 x 844, settled: loseContext() on 
 
     const run = await openModel(browser, size);
     await run.goto();
-    const rest = await run.waitFor([...REST], FIRST);
+    const rest = await restPlayed(run, [...REST], FIRST);
     await pause(300);
     const hollow = await drawing(run.page);
     expect

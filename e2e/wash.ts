@@ -2,6 +2,7 @@ import { gzipSync } from "node:zlib";
 import type { Browser, Page } from "@playwright/test";
 import type { Rgb } from "./helpers";
 import { CANVAS, FIRST, REST, whole } from "./model";
+import { playedThisVisit } from "./moment";
 import { decodePng, type Image } from "./pixels";
 import { MERGED, PLANK_IDS, type Retro, SEATED } from "./retros";
 import {
@@ -460,7 +461,7 @@ function digitAt(image: Image, i: number) {
 
 /**
  * The plank map at `width` x `height` in `scheme` (the geometry is the scheme's either way): three
- * Full loads to rest, each pass's canvas shot alone, each pixel's code read from its digits, then
+ * Full loads to rest in a tab whose replay played, each pass's canvas shot alone, each pixel's code read from its digits, then
  * every pixel whose 8 neighbours don't all hold its plank dropped (the 1 px inset from its seams).
  */
 export async function plankMap(
@@ -479,6 +480,10 @@ export async function plankMap(
     );
     const run = await openModel(browser, { width, height, scheme });
     try {
+      // The settled hull after a played replay (sprint 107): an open that replays rewinds each
+      // replayed seat to its leaving plank, unpainted, and an unseen one ends rimmed, so a map read
+      // at REST on / measured 1 plank of 22 at 390 x 664.
+      await run.context.addInitScript(playedThisVisit);
       await run.context.addInitScript(paintPass, { digits, paint: PAINT });
       await run.goto();
       states.push(await run.waitFor(REST, FIRST));

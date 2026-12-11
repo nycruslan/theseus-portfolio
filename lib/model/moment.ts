@@ -1,35 +1,94 @@
-// The moment's beats (.crew/sprint/103/contract.md, "The moment's beats"; Iris's storyboard,
-// .crew/sprint/100/direction-iris.md, 8), no three.js: where the leaving plank and the new one are
-// at a share of the moment. The moment plays over the loft's tail, from its eased MOMENT_FROM to its
-// end, so its clock is the loft's own and it ends on the loft's settled frame. lib/model/stage.ts
-// turns a beat into the frame; lib/model/mount.ts sets the numbers by it.
+// The week, replayed (.crew/sprint/107/contract.md, "The beats"; Iris's call 3, .crew/sprint/105/
+// direction-iris.md), no three.js: where each replayed seat's leaving plank and new plank are at a
+// time into the replay. It plays on the settled frame, after the loft, on a clock of its own: the
+// leaving planks ripple out in the order, oldest first, by OUT ms whatever the count; the hull
+// stands open OPEN ms; the new planks come back in the order, the first starting to the last inked
+// within REFIT ms. Ec's one-plank moment is its case of one. lib/model/stage.ts turns the beats
+// into the frame; lib/model/mount.ts sets the numbers by them.
 
-import { ease, MOMENT_FROM, MOMENT_REWIND } from "./calls";
+import { MOMENT_REWIND } from "./calls";
 
-/** One frame of the moment, at a share s of it. */
+/** The out phase ends by this many ms whatever the count (the contract's beat 3). */
+const OUT = 900;
+/** The hull stands open this long between the last plank gone and the first coming in (beat 4). */
+const OPEN = 300;
+/** From the first new plank's start to the last one inked, at most (beat 5). */
+const REFIT = 1600;
+
+/**
+ * One leaving plank's own time, longest with few to ripple, and the most between two starts: with
+ * many, the starts close up and each plank's own time shortens to its least, so the ripple still
+ * ends by OUT. Twenty-two planks start 29 ms apart, past a 60 Hz frame, so each leaves on a frame
+ * of its own, and about seven are in the air at once at the out's peak (ten started, the rest still
+ * turning pencil in their seats), each reading as a plank, not a blanket of hatch (Iris's early
+ * read, .crew/sprint/107/iris.md, change 3). The new planks ripple the same way, ending by REFIT.
+ */
+const OUT_PLANK: readonly [number, number] = [300, 700];
+const OUT_STAGGER = 60;
+const IN_PLANK: readonly [number, number] = [560, 800];
+const IN_STAGGER = 90;
+
+/**
+ * A seat under the counter, by its outward normal in the model's frame: astern (x) and down (y)
+ * past these (seats 1.0 to 5.0).
+ */
+const COUNTER: readonly [number, number] = [-0.12, -0.5];
+
+/** The replay's clock for `n` seats: each one's starts, the planks' own times, and its end. */
+export type Schedule = {
+  n: number;
+  /** ms between two leaving starts, and one leaving plank's time. */
+  outStep: number;
+  outPlank: number;
+  /** When the first new plank starts, ms between two starts, and one new plank's time. */
+  inFrom: number;
+  inStep: number;
+  inPlank: number;
+  /** The last plank inked: the replay is done from here, on the settled frame. */
+  end: number;
+};
+
+/** A ripple's step and one plank's time, so the last ends by `within` whatever the count. */
+function ripple(
+  n: number,
+  within: number,
+  [least, most]: readonly [number, number],
+  stagger: number,
+) {
+  const step = n > 1 ? Math.min(stagger, (within - least) / (n - 1)) : 0;
+  return { step, plank: Math.min(most, within - (n - 1) * step) };
+}
+
+export function scheduleOf(n: number): Schedule {
+  const out = ripple(n, OUT, OUT_PLANK, OUT_STAGGER);
+  const into = ripple(n, REFIT, IN_PLANK, IN_STAGGER);
+  const inFrom = (n - 1) * out.step + out.plank + OPEN;
+  return {
+    n,
+    outStep: out.step,
+    outPlank: out.plank,
+    inFrom,
+    inStep: into.step,
+    inPlank: into.plank,
+    end: inFrom + (n - 1) * into.step + into.plank,
+  };
+}
+
+/**
+ * One replayed seat at a time into the replay. `seat` is what its seat on the card shows: the
+ * leaving plank turning pencil in place (`was`, by `pencil`), the hull's inside through the open
+ * seat (`open`), the new plank home and washing from pencil to its week (`own`, by `pencil`), or
+ * the ship as it stands (`own` at 0). `out` and `into` are the planks off the seat, while drawn.
+ */
 export type Beat = {
-  /**
-   * The leaving plank, the one the newest merge replaced, while it is drawn: how far it has lifted
-   * (a share of its lift), how far it has drifted astern (a share of its drift), how far it has
-   * turned to pencil, how much of its own edge shows, and its alpha.
-   */
-  out: {
-    lift: number;
-    drift: number;
-    pencil: number;
-    edge: number;
-    alpha: number;
-  } | null;
-  /**
-   * The new plank while it comes in: how far out of its seat (a share of the way it comes in
-   * from), its alpha, its edge, and how far it has washed from pencil to its week's card.
-   */
-  into: { proud: number; alpha: number; edge: number; wash: number } | null;
-  /** The seat is open between the two: it shows the hull's inside, in shade. */
-  open: boolean;
-  /** The new plank is home on its seat: the numbers it or the old one hid come back. */
-  home: boolean;
-  /** The leaving number's alpha, and the new plank's own number's, inked at the end. */
+  seat: { look: "was" | "open" | "own"; pencil: number };
+  /** The leaving plank off its seat: how far it has lifted and drifted (shares), and its alpha. */
+  out: { lift: number; drift: number; alpha: number } | null;
+  /** The new plank off its seat: how far out of it (a share of its way in), and its alpha. */
+  into: { proud: number; alpha: number } | null;
+  /** The leaving plank has left its seat: its number rides it from here. */
+  lifted: boolean;
+  /** The leaving number's alpha, riding its plank, and the seat's own number's ink. */
   numbers: { out: number; into: number };
 };
 
@@ -43,92 +102,88 @@ const inOut = (u: number) =>
   u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
 
 /**
- * The loft's share of its duration where its eased progress reaches MOMENT_FROM: 0.5028, 1,207 ms
- * of the 2.4 s, so the moment plays the loft's last 1,193 ms (the storyboard's 1.2 s).
+ * A leaving plank's own time, in shares of it: it turns pencil in its seat, then lifts, drifts
+ * astern and fades, its number riding it (Iris's call 3: "each plank turns pencil in its seat,
+ * then lifts and drifts astern with its own number riding it").
  */
-export const MOMENT_U = (() => {
-  let [lo, hi] = [0, 1];
-  for (let i = 0; i < 40; i++) {
-    const mid = (lo + hi) / 2;
-    if (ease(mid) < MOMENT_FROM) lo = mid;
-    else hi = mid;
-  }
-  return hi;
-})();
-
-/** The thirds of the storyboard: lifted by 400 ms, crossed by 800, seated and inked at 1,200. */
-const LIFTED = 1 / 3;
-const CROSSED = 2 / 3;
-/** The new plank drives home over the last third's first part, on the knock's cubic ease-in. */
-const HOME = 0.8;
-/** Then it washes from pencil to its week, and its number inks, ending on the settled frame. */
-const WASHED = 0.96;
-const INKED = 0.88;
+const PENCILLED = 0.3;
+const LIFTED = 0.62;
+const DRIFT_FROM = 0.4;
+const FADE_FROM = 0.6;
 /**
- * The share of its way in where the new plank stands proud of its seat, square to the viewer, as
- * the crossing ends; the knock drives it home from there (the yard's L, press.ts).
+ * A new plank's own time: it comes in, in pencil, from its way out to PROUD of its seat, square to
+ * the viewer, fading in; the knock drives it home by HOME and stops it dead (the yard's L,
+ * press.ts); it washes to its week by WASHED, and its number inks from INK_FROM to the end.
  */
 const PROUD = 0.25;
-/**
- * The crossing in sequence (Iris's E24 read, .crew/sprint/103/decisions.md 3.3): the leaving
- * plank drifts astern and is gone by GONE of the crossing; the seat then stands open with nothing
- * over it until COMES (52 ms, three frames at 60 Hz), when the new plank fades in from its way
- * out, whole by CAME (760 ms of the moment), so the two read as two planks, one out and one in.
- */
-const GONE = 0.45;
-const COMES = 0.58;
-const CAME = 0.9;
+const CAME = 0.5;
+const SHOWN = 0.4;
+const HOME = 0.66;
+const WASHED = 0.9;
+const INK_FROM = 0.78;
 
-/**
- * As the loft leaves the paper, the seat's share of the way from the drawing's plank to the one it
- * replaced, `ms` into the loft: 0 at frame 1, which is the drawing, 1 from MOMENT_REWIND on.
- */
-export const rewound = (ms: number) => smoothstep(0, MOMENT_REWIND, ms);
-
-/** The moment at share s, strictly inside it: at 1 the hull is the settled frame, drawn as such. */
-export function beatAt(s: number): Beat {
-  const lift = inOut(clamp(s / LIFTED));
-  const cross = clamp((s - LIFTED) / (CROSSED - LIFTED));
-  const leaving = clamp(cross / GONE);
-  const out =
-    cross >= GONE
-      ? null
-      : {
-          lift,
-          drift: inOut(leaving),
-          pencil: smoothstep(0.08, 0.9, s / LIFTED),
-          // Inked from the start: on its seat it covers the inner half of the seams round it.
-          edge: 1,
-          alpha: 1 - smoothstep(0, 1, leaving),
-        };
+/** The seat `i` of the schedule's `n` at `ms` into the replay. */
+export function beatAt(ms: number, i: number, plan: Schedule): Beat {
+  const u = (ms - i * plan.outStep) / plan.outPlank;
+  const v = (ms - plan.inFrom - i * plan.inStep) / plan.inPlank;
+  if (u < PENCILLED) {
+    return {
+      seat: { look: "was", pencil: smoothstep(0, PENCILLED, u) },
+      out: null,
+      into: null,
+      lifted: false,
+      numbers: { out: 0, into: 0 },
+    };
+  }
+  if (v <= 0) {
+    const out =
+      u < 1
+        ? {
+            lift: inOut(clamp((u - PENCILLED) / (LIFTED - PENCILLED))),
+            drift: inOut(clamp((u - DRIFT_FROM) / (1 - DRIFT_FROM))),
+            alpha: 1 - smoothstep(FADE_FROM, 1, u),
+          }
+        : null;
+    return {
+      seat: { look: "open", pencil: 1 },
+      out,
+      into: null,
+      lifted: true,
+      numbers: { out: out?.alpha ?? 0, into: 0 },
+    };
+  }
+  const ink = smoothstep(INK_FROM, 1, v);
+  if (v >= HOME) {
+    return {
+      seat: { look: "own", pencil: 1 - smoothstep(HOME, WASHED, v) },
+      out: null,
+      into: null,
+      lifted: true,
+      numbers: { out: 0, into: ink },
+    };
+  }
   // In from its whole way out to PROUD while it fades in, then driven home and stopped dead, as
   // the yard's knock: no bounce.
-  const coming = clamp((cross - COMES) / (1 - COMES));
-  const drive = clamp((s - CROSSED) / (HOME - CROSSED));
+  const drive = clamp((v - CAME) / (HOME - CAME));
   const proud =
-    s < CROSSED
-      ? PROUD + (1 - PROUD) * (1 - outCubic(coming))
+    v < CAME
+      ? PROUD + (1 - PROUD) * (1 - outCubic(v / CAME))
       : PROUD * (1 - drive * drive * drive);
-  const into =
-    cross <= COMES
-      ? null
-      : {
-          proud,
-          alpha: smoothstep(COMES, CAME, cross),
-          edge: 1,
-          wash: smoothstep(HOME, WASHED, s),
-        };
   return {
-    out,
-    into,
-    open: s < HOME,
-    home: s >= HOME,
-    numbers: {
-      out: out ? out.alpha : 0,
-      into: smoothstep(INKED, 1, s),
-    },
+    seat: { look: "open", pencil: 1 },
+    out: null,
+    into: { proud, alpha: smoothstep(0, SHOWN, v) },
+    lifted: true,
+    numbers: { out: 0, into: 0 },
   };
 }
+
+/**
+ * As the loft leaves the paper, each replayed seat's share of the way from the drawing's plank to
+ * the one that held it at the base, `ms` into the loft: 0 at frame 1, which is the drawing, 1 from
+ * MOMENT_REWIND on.
+ */
+export const rewound = (ms: number) => smoothstep(0, MOMENT_REWIND, ms);
 
 /** A point in the model's frame where a plank's move puts it (`movesAt`): turned about the hull's
  * long axis through `centre`, then shifted, as the stage's `rigid` moves the plank. */
@@ -193,7 +248,12 @@ export function viewOf(yaw: number, pitch: number): { view: Vec; up: Vec } {
  * (+x) the way the old one rose, so the two cross apart, out at the stern and in from the bow. The
  * stage moves the planks by it and the mount the leaving number, so the two agree.
  */
-export function movesAt(beat: Beat, normal: Vec, units: Units, turn: number) {
+export function movesAt(beat: Beat, normal: Vec, units: Units, roll: number) {
+  // The counter's planks don't roll: their strakes run off the long axis and curl under the
+  // counter, so a roll about it swings their ends through an arc and they fan into torn shards
+  // (Iris's early read, .crew/sprint/107/iris.md, change 1). They lift and drift as the strip they
+  // are; the keel's strakes keep the roll they need.
+  const turn = normal[0] < COUNTER[0] && normal[1] < COUNTER[1] ? 0 : roll;
   const { view, up } = units;
   // Half as far toward the viewer as up the screen: held a little closer, a little larger.
   const out = [

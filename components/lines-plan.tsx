@@ -9,7 +9,7 @@ import {
   pagePlan,
   theseusPlan,
 } from "@/lib/lines-plan";
-import type { Wash } from "@/lib/ship-key";
+import type { Replay, Wash } from "@/lib/ship-key";
 
 /** The sprint in progress on the sheet's drawing (lib/live-layer.ts). */
 type Pencil = { seat: string; sprint: number; live: boolean };
@@ -42,7 +42,7 @@ export function LinesPlan({
   current,
   pencil,
   newest,
-  replaced,
+  replay,
   washes,
   className = "",
 }: {
@@ -55,10 +55,10 @@ export function LinesPlan({
   /** The sheet's newest merged plank, the one the phone's drawing letters (with the pencil). */
   newest?: string;
   /**
-   * The sprint the newest merged plank replaced on its seat, or null where it replaced the seat's
-   * original (.crew/sprint/103/contract.md, "The rule"): the 3D's moment plays that merge.
+   * The planks laid since the base and each seat's leaving plank (.crew/sprint/107/contract.md,
+   * "The rule"; lib/ship-key.ts, `Replay`): the 3D's replay plays them.
    */
-  replaced?: number | null;
+  replay?: Replay | null;
   /** The sheet's washes, sprint to wash (lib/ship-key.ts, `washOf`). */
   washes?: ReadonlyMap<number, Wash>;
   className?: string;
@@ -81,16 +81,14 @@ export function LinesPlan({
       </div>
     );
   }
-  // The moment's hook (.crew/sprint/103/interface.md): on the sheet's drawing, the sprint its
-  // newest merged plank replaced, or "original", and that sprint's wash, which the 3D reads at
-  // mount. On the wrapper, so the drawings inside it are the record's as they were.
-  const was = replaced == null ? undefined : washes?.get(replaced);
+  // The replay's hooks (.crew/sprint/107/decisions.md 2; Ec's, .crew/sprint/103/interface.md, as
+  // its case of one): on the sheet's drawing, the sprints laid since the base in merge order, each
+  // seat's leaving plank aligned with them (a sprint, or "original"), and each leaving plank's wash
+  // ("-" for an original), which the 3D reads at mount. On the wrapper, so the drawings inside it
+  // are the record's as they were; one wash says every leaving plank's.
   const out =
-    view === "sheet" && newest !== undefined && replaced !== undefined
-      ? {
-          "data-out": replaced ?? "original",
-          ...(was === undefined ? {} : { "data-out-wash": was }),
-        }
+    view === "sheet" && replay?.into.length
+      ? replayHooks(replay, seats, pencil, washes)
       : {};
   return (
     <div
@@ -111,6 +109,63 @@ export function LinesPlan({
       )}
     </div>
   );
+}
+
+/**
+ * A list of sprints as the wrapper writes it, short enough for E23's bytes (.crew/sprint/107/
+ * decisions.md 2): three or more in a row, each one more than the last, as "a-b" ("86-106"), and
+ * an original as "original".
+ */
+function runs(list: readonly (number | null)[]) {
+  const out: string[] = [];
+  for (let i = 0; i < list.length; ) {
+    const from = list[i];
+    let j = i;
+    while (from != null && list[j + 1] === (list[j] ?? 0) + 1) j++;
+    if (from == null) out.push("original");
+    else if (j - i >= 2) out.push(`${from}-${list[j]}`);
+    else for (let k = i; k <= j; k++) out.push(String(list[k]));
+    i = j + 1;
+  }
+  return out.join(" ");
+}
+
+/**
+ * The wrapper's replay hooks, as few bytes as say it (.crew/sprint/107/decisions.md 2): React's
+ * Flight server cuts a row once it passes 3,200 serialized bytes, so bytes added early in the page
+ * move every cut after them, and the early site's +334 B raw cost +904 B gzip. So:
+ * - the replayed sprints are written only where their merge order isn't the newest planks aboard
+ *   in sprint order, which the chunk reads off the drawing with the sentence's `data-count`;
+ * - the leaving planks are runs, or one "original" for all, as Ec's single one was;
+ * - the washes are one value where every leaving plank has the same, and none for originals.
+ */
+function replayHooks(
+  { into, out }: Replay,
+  seats: ReadonlyMap<string, number>,
+  pencil: Pencil | null | undefined,
+  washes: ReadonlyMap<number, Wash> | undefined,
+) {
+  const newest = [...seats]
+    .filter(([seat]) => seat !== pencil?.seat)
+    .map(([, sprint]) => sprint)
+    .sort((a, b) => a - b)
+    .slice(-into.length);
+  const was = out.map((sprint) =>
+    sprint === null ? "-" : String(washes?.get(sprint) ?? "-"),
+  );
+  return {
+    ...(newest.every((sprint, i) => sprint === into[i])
+      ? {}
+      : { "data-in": runs(into) }),
+    "data-out": out.every((sprint) => sprint === null) ? "original" : runs(out),
+    ...(was.every((wash) => wash === "-")
+      ? {}
+      : {
+          "data-out-wash": was.every((wash) => wash === was[0])
+            ? was[0]
+            : was.join(" "),
+        }),
+  };
 }
 
 function SheetDrawings({

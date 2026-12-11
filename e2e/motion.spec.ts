@@ -26,6 +26,7 @@ import {
   outlineCoverage,
   pause,
   REST,
+  restPlayed,
   runTo,
   SHOWN,
   whole,
@@ -762,13 +763,14 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
     }
   }
 
-  // E6's painted hull and E1's riders, in Full at rest.
+  // E6's painted hull and E1's riders, in Full at rest: past the replay too (decision 5 of
+  // .crew/sprint/107/decisions.md), whose new planks' numbers wait for ink while it plays.
   for (const [width, height, floor] of HULLS) {
     const where = `at ${width} x ${height}, Full at rest`;
     const run = await openModel(browser, { width, height });
     try {
       await run.goto();
-      await run.waitFor(REST, FIRST);
+      await restPlayed(run, REST, FIRST);
       await pause(300);
       const model = await modelCoverage(run.page, {
         x: 0,

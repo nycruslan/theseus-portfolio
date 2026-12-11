@@ -1,0 +1,82 @@
+{
+  "sprint": 107,
+  "pr": 188,
+  "goal": "Replay the week's planks on the ship once it settles",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 460,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 781293,
+      "minutes": 152
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 725235,
+      "minutes": 225
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 310988,
+      "minutes": 28
+    }
+  ],
+  "lens": {
+    "runs": 2,
+    "tokens": 15634230,
+    "important": 3,
+    "actedOn": 5,
+    "nits": 6
+  },
+  "wentWrong": [
+    {
+      "what": "The first replay flew too many planks at once and tore the stern's into shards",
+      "evidence": "Iris's early read of c502394, iris.md changes 1 and 3: 19 planks in the air at the peak; fixed in de71f1f"
+    },
+    {
+      "what": "A plank passing over a seat looked, to the checks, like that seat leaving",
+      "evidence": "probe.md: G3's order read three inversions on d93ffa8; it keeps a 9-frame slack plus a first-to-last spread, proven on a reversed-ripple mutant"
+    },
+    {
+      "what": "A check trimmed to fit CI's time limit stopped watching the replay with the crew live",
+      "evidence": "Lens on 5fce661: B4.21 cut to the settled frame in fix round 1, so no check reads the replay's draws with the live copper tip"
+    },
+    {
+      "what": "Two kept checks read the hull mid-replay on a loaded CI runner",
+      "evidence": "CI on b1c7728: B3.16 and W4 red; probe.md reproduces both with data-moment playing at the read; fixed in 87bc6b4"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "Give Wa rider (window.spec.ts:658) and W12 (phone-window.spec.ts:448) restPlayed, then audit the other specs reading / in Full at rest (motion B3.17-B3.22, model-*, particulars, phone-ship) for the replay race (Lens's nit on d1f951f)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Roll each lifting plank about its own length instead of not rolling the counter's"
+    },
+    {
+      "who": "Pixel",
+      "what": "Two small arcs of the far side's lines show below the stern's outline in the open beat"
+    },
+    {
+      "who": "Iris",
+      "what": "Read the replay beside a live pencil plank on the preview"
+    },
+    {
+      "who": "Forge",
+      "what": "See the phone layout on a browser without subgrid, Chrome 111 to 116"
+    },
+    {
+      "who": "Forge",
+      "what": "Reflow five edited comments to the files' line width (Lens's nit on a97dbeb)"
+    }
+  ]
+}

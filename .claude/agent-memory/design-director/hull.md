@@ -40,3 +40,9 @@ the sprint that set each.
 - HTML numbers paint over a 3D plank lifted off its seat, so a neighbour's number on it names it falsely (98 in ink on the moment's risen 80 read "98 out"): every flight on a lettered hull hides a number while its middle is inside the plank off its seat, a hard cut, as the yard does (sprint 55, call 5; `.crew/sprint/103/decisions.md` 3.1).
 - Two like planks crossing in one place read as one plank dissolving: sequence out and in with an empty open seat between, no frame showing both over 0.2 alpha. A replay may rewind the seat before its moment if nothing moves and the number swaps in place, a cut (`.crew/sprint/103/decisions.md` 3.3, 3.4).
 - A number standing in for another letters where that one does: the replaced plank's number, while its plank is seated, sits in the newest's place (inside at 1440, led out on its leader at 390), never at the plank's middle across the outline (`.crew/sprint/103/decisions.md` 3.5).
+
+## Sprint 107
+
+- A plank rolled about the hull's long axis fans at the counter, where its strake runs off that axis, and dropped back faces leave bites that read as torn paper: roll only seats lying along x; seats 1.0 to 5.0 lift and drift unrolled (`.crew/sprint/107/iris.md` 1, held in `iris-2.md`).
+- In dark an unlit inside must sit below the ground, not between the ground and the oldest wash: `#1b2529` against the oldest plank `#222b2f` (1.09:1) read as dark planks, the film 55% toward black (`#080e10`, 1.35:1) as holes (`.crew/sprint/107/iris.md` 2).
+- A ripple capped at a fixed time reads as a ripple with about 7 to 10 items in flight: 21 planks at 440 ms each, 23 ms apart, put 19 in the air, a flurry; 300 ms and 30 ms apart put about 7 (`.crew/sprint/107/iris.md` 3, `iris-2.md`).

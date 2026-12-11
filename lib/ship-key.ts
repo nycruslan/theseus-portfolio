@@ -1,5 +1,5 @@
 import type { Feed } from "./crew-run";
-import { PLANKS } from "./hull-layouts";
+import { ORDER, PLANKS } from "./hull-layouts";
 import { seatPlanks } from "./lines-plan";
 import type { Pencil } from "./live-layer";
 import { dayWords } from "./log-dates";
@@ -125,6 +125,17 @@ export type Since = {
   total: number;
 };
 
+/**
+ * The week the 3D replays (.crew/sprint/107/contract.md, "The rule"): the sprints whose plank
+ * aboard merged on or after the base, the planks `since` counts, in merge order (the undated newest
+ * last), and each one's seat's leaving plank, the sprint that held it at the base (null, its
+ * original).
+ */
+export type Replay = {
+  into: number[];
+  out: (number | null)[];
+};
+
 export type ShipKey = {
   /** Every sprint on record, the foot's count. */
   laid: number;
@@ -136,6 +147,8 @@ export type ShipKey = {
   drawing: number | null;
   /** The dated sentence's figures; null with no dated row to count from. */
   since: Since | null;
+  /** The planks laid since the base, as the replay moves them; null with no base. */
+  replay: Replay | null;
 };
 
 /** "19 of the 22", or "all 22" once every seat was laid since the base. */
@@ -222,9 +235,10 @@ export function shipKey(
   feed: Feed | null,
 ): ShipKey {
   const merged = entries.map((entry) => entry.sprint).reverse();
-  const held = [...seatPlanks(merged)]
-    .filter(([seat]) => seat !== pencil?.seat)
-    .map(([, sprint]) => sprint);
+  const seated = [...seatPlanks(merged)].filter(
+    ([seat]) => seat !== pencil?.seat,
+  );
+  const held = seated.map(([, sprint]) => sprint);
   const times = mergeTimes(entries, feed);
   const undated = {
     aboard: held.filter((sprint) => !times.has(sprint)).length,
@@ -314,11 +328,43 @@ export function shipKey(
     merged: span.merged,
     washes: span.washes,
   }));
+  const since = sinceOf(kept);
   return {
     laid: entries.length,
     aboard: held.length,
     weeks,
     drawing: pencil?.live ? pencil.sprint : null,
-    since: sinceOf(kept),
+    since,
+    replay: since && replayOf(merged, seated, times, Date.parse(since.base)),
+  };
+}
+
+/**
+ * The replay from the base (`Replay`): every plank aboard merged on or after the base Monday, the
+ * undated ones too, by merge time with the undated last (a tie by sprint number); each seat's
+ * leaving plank is the last sprint seated there, as `seatPlanks` seats every merged sprint, that
+ * is dated before the base, so `into` is `since.count` long by the same rows.
+ */
+function replayOf(
+  merged: readonly number[],
+  seated: readonly (readonly [string, number])[],
+  times: ReadonlyMap<number, number>,
+  base: number,
+): Replay {
+  const at = (sprint: number) => times.get(sprint) ?? Number.POSITIVE_INFINITY;
+  // Each seat's holder at the base: walked over every merged sprint in sprint order, as
+  // `seatPlanks` seats them, keeping only the ones dated before the base, so a sprint that merged
+  // out of order across the base Monday leaves the seats as they stood (Lens on 1a9da83).
+  const before = new Map<string, number>();
+  for (const [i, sprint] of merged.entries()) {
+    const seat = ORDER[i % ORDER.length];
+    if (seat && at(sprint) < base) before.set(seat, sprint);
+  }
+  const going = seated
+    .filter(([, sprint]) => at(sprint) >= base)
+    .sort(([, a], [, b]) => at(a) - at(b) || a - b);
+  return {
+    into: going.map(([, sprint]) => sprint),
+    out: going.map(([seat]) => before.get(seat) ?? null),
   };
 }

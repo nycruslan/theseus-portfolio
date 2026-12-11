@@ -191,6 +191,23 @@ export const ROLL = 6;
  */
 export const INSIDE_LIGHT = "#8c9491";
 export const INSIDE_DARK = 0.55;
+/**
+ * `/`'s replay's inside in the dark scheme (.crew/sprint/107/iris.md, change 2): this share of the
+ * way from the film to black, below the ground, so an open seat reads as a hole beside the oldest
+ * planks (#080e10 against #222b2f, 1.35:1) where the yard's share toward the originals' token
+ * (#1b2529, 1.09:1) read as one more dark plank.
+ */
+export const REPLAY_INSIDE_DARK = 0.55;
+/**
+ * The marked still's rim (.crew/sprint/107/contract.md; Iris's call 4), in CSS px: from this far
+ * inside a replayed plank's seams to this far, and the clear middle a small plank keeps, the rim
+ * drawing in toward its seams in proportion where it can't. On the three views 1.5 px wide, its
+ * outer edge 2.25 px in, as the 2D's 7.5 px stroke clipped to the plank under a 4.5 px stroke in
+ * its own fill; on the phone's drawing, whose planks are 7 to 14 px tall, 1 px wide and 1 px in, so
+ * each keeps about half its face (.crew/sprint/107/iris.md, change 5).
+ */
+export const RIM_WIDE: readonly [number, number, number] = [2.25, 3.75, 1];
+export const RIM_NARROW: readonly [number, number, number] = [1, 2, 1];
 
 // The riffle (.crew/sprint/56/riffle-iris.md, Iris's calls; contract.md, settled point 2): a held
 // press steps faster and faster, a flip book riffled. Each gap is a fixed share of the one before,
@@ -300,16 +317,14 @@ export const KEEL_AT = 0.53;
 export const KEEL_FOOT = 6;
 export const KEEL_DROP = 8;
 
-// The moment (.crew/sprint/103/contract.md, "The moment's beats"; Iris's storyboard,
-// .crew/sprint/100/direction-iris.md, 8): one plank out, one plank in, on the newest merge, once a
-// loft. One constant a call, as the loft's are.
+// The replay (.crew/sprint/107/contract.md, "The beats"; Ec's moment, .crew/sprint/103/, its case
+// of one): every plank laid since the base out, the hull open, the new planks in, once a loft and
+// after it. One constant a call, as the loft's are; its clock is lib/model/moment.ts's.
 
-/** The loft's eased progress the moment starts at: it plays over the loft's tail, to its end. */
-export const MOMENT_FROM = 0.92;
 /**
- * As the hull leaves the paper, its newest seat cross-fades from the drawing's plank to the one it
- * replaced, over this many ms of the loft, while every plank moves: the moment then plays forward
- * from the ship as it stood one merge back. Frame 1 is the drawing (B3.1, B3.7).
+ * As the hull leaves the paper, each replayed seat cross-fades from the drawing's plank to the one
+ * that held it at the base, over this many ms of the loft, while every plank moves: the replay
+ * then plays forward from the ship as it stood at the base. Frame 1 is the drawing (B3.1, B3.7).
  */
 export const MOMENT_REWIND = 240;
 /**

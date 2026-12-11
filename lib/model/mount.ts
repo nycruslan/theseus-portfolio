@@ -35,6 +35,8 @@ import {
   MOMENT_TURN,
   OUTLINE_PX,
   PACE_FILL,
+  RIM_NARROW,
+  RIM_WIDE,
   SHADOW_UNDER,
   STILL,
 } from "./calls";
@@ -80,11 +82,12 @@ import {
 } from "./hull";
 import { EDGE, type Frame, type Loft, makeLoft } from "./loft";
 import {
+  type Beat,
   beatAt,
-  MOMENT_U,
   movePoint,
   movesAt,
   rewound,
+  scheduleOf,
   type Units,
   viewOf,
 } from "./moment";
@@ -94,8 +97,8 @@ import { bakeShadow } from "./shadow";
 import { createShips, type Plan, type Ships, type Step } from "./ships";
 import {
   createStage,
-  type MomentFrame,
   type Palette,
+  type ReplayFrame,
   type Stage,
   type Washes,
 } from "./stage";
@@ -190,21 +193,24 @@ const yardAt = (level: Level) => {
   yards.set(level, found);
   return found;
 };
-/** The moment's seat alone at each level, built once a visit (lib/model/hull.ts, `seatPiece`). */
+/**
+ * A replayed seat's plank as it flies, built once a visit (lib/model/hull.ts, `seatPiece`): at the
+ * phone's level on either drawing, since off its seat it stands clear of the card, and the frame's
+ * triangles stay within the level's budget with every plank in flight (B3.6: 30,000 from 768 px,
+ * where the card, seams and outline take 26,123 and 22 planks at the desktop's level 10,000).
+ */
 const pieces = new Map<string, ReturnType<typeof seatPiece>>();
-const pieceAt = (level: Level, seat: string) => {
-  const key = `${level.stations}:${level.rows}:${seat}`;
-  const piece = pieces.get(key) ?? seatPiece(level, seat);
-  pieces.set(key, piece);
+const pieceAt = (seat: string) => {
+  const piece = pieces.get(seat) ?? seatPiece(PHONE, seat);
+  pieces.set(seat, piece);
   return piece;
 };
 
-/** The moment's seat's near-side outline at each level, for the numbers its planks hide. */
+/** A flying plank's near-side outline, at its piece's level, for the numbers it hides. */
 const outlines = new Map<string, Vec3[]>();
-const outlineAt = (level: Level, seat: string) => {
-  const key = `${level.stations}:${level.rows}:${seat}`;
-  const outline = outlines.get(key) ?? plankOutline(level, seat);
-  outlines.set(key, outline);
+const outlineAt = (seat: string) => {
+  const outline = outlines.get(seat) ?? plankOutline(PHONE, seat);
+  outlines.set(seat, outline);
   return outline;
 };
 
@@ -226,17 +232,38 @@ const pause = () => new Promise((done) => setTimeout(done, 0));
 /** A style read, so a transition has a before-change style to start from (notes-iris.md 8). */
 const flush = (element: Element) => getComputedStyle(element).opacity;
 
-const played = (key: string) => {
+/**
+ * The once-a-visit flag's values: the loft played, and on `/` the replay after it played to its
+ * last ink (.crew/sprint/107/decisions.md 3), so a later open this visit shows no rim.
+ */
+const LOFTED = "1";
+const REPLAYED = "2";
+
+const stored = (key: string) => {
   try {
-    return sessionStorage.getItem(key) === "1";
+    return sessionStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
 };
 
-const remember = (key: string) => {
+const played = (key: string) => {
+  const value = stored(key);
+  return value === LOFTED || value === REPLAYED;
+};
+
+/**
+ * The replay played to its last ink on this page: kept here too, since with storage blocked
+ * `remember` can't keep it, and a replay just watched must still end with no rim (Lens on
+ * 1a9da83). It outlives a mount, so a Back that builds the model again reads it.
+ */
+let replayedHere = false;
+
+const remember = (key: string, value = LOFTED) => {
   try {
-    sessionStorage.setItem(key, "1");
+    if (value === REPLAYED || sessionStorage.getItem(key) !== REPLAYED) {
+      sessionStorage.setItem(key, value);
+    }
   } catch {
     // Storage is blocked: the loft plays again on the next load, and nothing errors.
   }
@@ -518,45 +545,87 @@ function start(
     leaderLayer.style.display = lines || dots ? "" : "none";
   };
   /**
-   * The moment (.crew/sprint/103/contract.md): on `/`, once a loft, the plank the newest merge
-   * replaced lifts out of its seat in pencil and drifts astern, and the newest comes in, is seated,
-   * washed and inked. The drawing names both: the newest merge is its highest merged sprint, and
-   * the drawing's wrapper carries the sprint that plank replaced, or "original", and that sprint's
-   * wash (data-out, data-out-wash; interface.md).
+   * The week, replayed (.crew/sprint/107/contract.md): on `/`, once a loft and on its settled
+   * frame, every plank laid since the base lifts out in pencil in a ripple, oldest first, the hull
+   * stands open, and the new planks go back in, in merge order, each washing and inking its number;
+   * whoever doesn't see it ends on the marked still. The drawing's wrapper names them: the replayed
+   * sprints in the order, each seat's leaving plank aligned (a sprint, or "original"), and each
+   * leaving plank's wash, one value for all if it gives one (data-in, data-out, data-out-wash;
+   * .crew/sprint/107/decisions.md 2). Ec's one-plank moment is its case of one.
    */
-  const moment = (() => {
-    const out = crew || ghost ? null : (plan?.getAttribute("data-out") ?? null);
-    if (out === null) return null;
-    let newest: Element | null = null;
-    for (const path of wide.querySelectorAll(
-      "path[data-plank][data-sprint]:not([data-pencil])",
-    )) {
-      const sprint = Number(path.getAttribute("data-sprint"));
-      if (!newest || sprint > Number(newest.getAttribute("data-sprint"))) {
-        newest = path;
-      }
-    }
-    const seat = newest?.getAttribute("data-plank") ?? "";
-    const slot = PLANKS.findIndex((plank) => plank.id === seat);
-    if (!newest || slot < 0) return null;
-    const wash = plan?.getAttribute("data-out-wash") ?? null;
-    const { centre, normal } = seatFrame(seat);
+  const replay = (() => {
+    if (crew || ghost) return null;
+    // Each list as the server writes it: a run of sprints "a-b" is a, a + 1, ..., b.
+    const list = (name: string) =>
+      (plan?.getAttribute(name) ?? "")
+        .split(" ")
+        .filter(Boolean)
+        .flatMap((token) => {
+          const [a, b] = token.split("-").map(Number);
+          if (b === undefined || !(a && b > a)) return [token];
+          return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
+        });
+    // The replayed sprints: as the wrapper lists them, or where it doesn't (their merge order is
+    // their sprint order), the sentence's count of the newest planks aboard, oldest first.
+    const count = Number(
+      host.parentElement
+        ?.querySelector("[data-since]")
+        ?.getAttribute("data-count"),
+    );
+    const aboard = [
+      ...sheets.wide.drawing.querySelectorAll(
+        "path[data-plank][data-sprint]:not([data-pencil])",
+      ),
+    ]
+      .map((path) => Number(path.getAttribute("data-sprint")))
+      .sort((a, b) => a - b);
+    const into = plan?.hasAttribute("data-in")
+      ? list("data-in")
+      : count > 0
+        ? aboard.slice(-count).map(String)
+        : [];
+    // One leaving plank's value stands for every one (all originals), as one wash does.
+    const given = list("data-out");
+    const out = given.length === 1 ? into.map(() => given[0] ?? "") : given;
+    const was = list("data-out-wash");
+    if (!into.length || !plan?.hasAttribute("data-out")) return null;
+    if (out.length !== into.length) return null;
+    const seats = into.map((sprint, i) => {
+      const path = sheets.wide.drawing.querySelector(
+        `path[data-plank][data-sprint="${sprint}"]:not([data-pencil])`,
+      );
+      const seat = path?.getAttribute("data-plank") ?? "";
+      const slot = PLANKS.findIndex((plank) => plank.id === seat);
+      const leaving = out[i] ?? "original";
+      const wash = Number(was.length === 1 ? was[0] : was[i]);
+      return {
+        seat,
+        slot,
+        into: sprint,
+        out: leaving,
+        was:
+          leaving === "original" || !WEEKS.some((n) => n === wash)
+            ? null
+            : wash,
+        ...seatFrame(seat),
+      };
+    });
+    if (seats.some((seat) => seat.slot < 0)) return null;
     return {
-      seat,
-      slot,
-      into: newest.getAttribute("data-sprint") ?? "",
-      out,
-      was: out === "original" || wash === null ? null : Number(wash),
-      centre,
-      normal,
+      seats,
+      schedule: scheduleOf(seats.length),
+      into: into.join(" "),
+      out: out.join(" "),
     };
   })();
-  /** Where the moment is: waiting for the loft's MOMENT_FROM, playing, or done. */
+  /** Each replayed seat's place in the order. */
+  const replayed = new Map(replay?.seats.map((seat, j) => [seat.seat, j]));
+  /** Where the replay is: waiting for the loft's settled frame, playing, or done. */
   type MomentState = "waiting" | "playing" | "done";
   // A settled open is known at mount (Calm, a Back, this visit's loft already played): done from
   // the first value. A loft that frame 1 finds unseen rests then, and is done with that frame.
   let momentState: MomentState =
-    moment && open !== "settled" && !back && !(open === "auto" && played(key))
+    replay && open !== "settled" && !back && !(open === "auto" && played(key))
       ? "waiting"
       : "done";
   const setMoment = (next: MomentState) => {
@@ -565,14 +634,14 @@ function start(
   };
   if (!crew && !ghost) {
     // Absent where nothing is merged; the hooks are the records', never the clock's.
-    if (moment) {
-      host.dataset.momentOut = moment.out;
-      host.dataset.momentIn = moment.into;
+    if (replay) {
+      host.dataset.momentOut = replay.out;
+      host.dataset.momentIn = replay.into;
     }
     setMoment(momentState);
   }
   /** The frame the next draw shows of it, and its lengths on the drawing shown. */
-  let momentFrame: MomentFrame | null = null;
+  let momentFrame: ReplayFrame | null = null;
   let units: Units = {
     lift: 0,
     drift: 0,
@@ -580,22 +649,23 @@ function start(
     view: [0, 0, 1],
     up: [0, 1, 0],
   };
-  /** The drawing the stage's seat was laid for, and at which level. */
-  let seatedOn: { sheet: Sheet; level: Level } | null = null;
+  /** The drawing the stage's replay was laid for. */
+  let seatedOn: Sheet | null = null;
   /**
-   * The replaced plank's number, which rides it out, as the drawing letters a plank: the chunk's
+   * Each leaving plank's number, which rides it out, as the drawing letters a plank: the chunk's
    * own span in the layer, since the drawing has no number for a plank no longer aboard. An
    * original has none.
    */
-  const outNumber =
-    moment && moment.out !== "original" ? document.createElement("span") : null;
-  if (moment && outNumber) {
-    outNumber.className = "model-number";
-    outNumber.textContent = moment.out;
-    if (moment.was !== null) outNumber.dataset.wash = String(moment.was);
-    outNumber.hidden = true;
-    host.append(outNumber);
-  }
+  const outNumbers = (replay?.seats ?? []).map((seat) => {
+    if (seat.out === "original") return null;
+    const span = document.createElement("span");
+    span.className = "model-number";
+    span.textContent = seat.out;
+    if (seat.was !== null) span.dataset.wash = String(seat.was);
+    span.hidden = true;
+    host.append(span);
+    return span;
+  });
   let numbers = ghost ? riders(ghost) : null;
   /** The Theseus's numbers, riding its planks as the ghost's ride theirs. */
   let theseusNumbers = theseus ? riders(theseus) : null;
@@ -771,8 +841,8 @@ function start(
     }
     stage.fit(next.buffer, [next.width, next.height]);
     loft = makeLoft(next, hull.points, sheet.layout, move);
-    if (moment) {
-      // The moment's lengths in the model's units at the settled scale, by the hull's own scale
+    if (replay) {
+      // The replay's lengths in the model's units at the settled scale, by the hull's own scale
       // (calls.ts, `byScale`), and the view's direction at the settled pose.
       const { s, yaw, pitch } = loft.at(1).pose;
       units = {
@@ -781,15 +851,13 @@ function start(
         into: byScale(MOMENT_IN, s),
         ...viewOf(yaw, pitch),
       };
-      if (seatedOn?.sheet !== sheet) {
-        seatedOn = { sheet, level: sheet.level };
-        stage.seat({
-          slot: moment.slot,
-          piece: pieceAt(sheet.level, moment.seat),
-          centre: moment.centre,
-          normal: moment.normal,
-          was: moment.was,
+      if (seatedOn !== sheet) {
+        seatedOn = sheet;
+        stage.replay({
+          seats: replay.seats,
+          pieces: replay.seats.map((seat) => pieceAt(seat.seat)),
           hatch: hatchOf(sheet.layout),
+          rim: sheet === sheets.narrow ? RIM_NARROW : RIM_WIDE,
         });
       }
     }
@@ -1254,10 +1322,11 @@ function start(
     keelAt(e);
     fadeHull(e);
     const rider = fit ? on?.ride : null;
-    if (moment) stage.moment(momentFrame);
+    if (replay) stage.play(momentFrame);
     stage.draw(e, loft);
-    // At rest the key takes the weeks' colours from the frame just drawn, in this task.
-    if (e === 1 && !moving()) swatch();
+    // At rest the key takes the weeks' colours from the frame just drawn, in this task: never from
+    // a frame the replay is drawing.
+    if (e === 1 && !moving() && momentFrame === null) swatch();
     // /crew's one test hook beside data-state: the ticks this frame drew (its contract, "At rest").
     if (crew) host.dataset.marks = String(marked);
     if (fit && rider) {
@@ -1272,41 +1341,47 @@ function start(
         crew ? Number.POSITIVE_INFINITY : foot,
       );
     }
-    numberMoment(e);
+    numberReplay(e);
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
     // where the 2D draws its own, and frame 1's own svg copies what of it the canvas covers).
     if (leaderLayer) writeLeaders(leadersAt(rider, e));
     frameOneLeaders(e);
   };
 
+  /** The replay's beats in the frame the next draw shows, if it plays. */
+  const beatsNow = () =>
+    momentFrame && "beats" in momentFrame ? momentFrame.beats : null;
   /**
-   * The new plank's number on the drawing: 1 as it stands; while the moment plays, none until it
-   * inks as the moment ends. Before the moment its span letters the plank the seat holds (`swap`).
+   * Whether a replayed seat's span letters the plank that held it at the base: from the rewind's
+   * midpoint while the loft plays, and from the replay's start until that plank lifts.
    */
-  const intoInk = () => {
-    const frame = momentFrame;
-    return frame && "beat" in frame ? frame.beat.numbers.into : 1;
-  };
+  const heldAt = (beat: Beat | undefined) =>
+    beat
+      ? !beat.lifted
+      : Boolean(
+          momentFrame && "rewind" in momentFrame && momentFrame.rewind >= 0.5,
+        );
 
   /**
-   * While the replaced plank holds the seat, from the rewind's midpoint until it lifts, the new
-   * plank's own span letters it in its place: inside the plank at 1440, led out on the newest's
-   * leader at 390, the replaced sprint's number and wash in the span's own text and ink, swapped in
-   * one frame (Iris's E24 read, .crew/sprint/103/decisions.md 3.5: two numbers in one box are a
-   * smear, and two side by side read as one). An original has no number: the span is blank then.
+   * While the plank that held it at the base is on the seat, the seat's own span letters it in its
+   * place: inside the plank at 1440, led out on its leader where the drawing leads it out, that
+   * sprint's number and wash in the span's own text and ink, swapped in one frame (Iris's E24 read,
+   * .crew/sprint/103/decisions.md 3.5: two numbers in one box are a smear, and two side by side
+   * read as one). An original has no number: the span is blank then.
    */
   const holding = new Map<HTMLElement, { text: string; wash: string | null }>();
-  const swap = (span: HTMLElement, held: boolean) => {
+  const swap = (span: HTMLElement, held: boolean, j: number) => {
     const own = holding.get(span);
-    if (held && !own && moment) {
+    const seat = replay?.seats[j];
+    if (held && !own && seat) {
       holding.set(span, {
         text: span.textContent ?? "",
         wash: span.getAttribute("data-wash"),
       });
-      if (moment.out === "original") span.style.opacity = "0";
-      else span.textContent = moment.out;
-      if (moment.was === null) span.removeAttribute("data-wash");
-      else span.setAttribute("data-wash", String(moment.was));
+      if (seat.out === "original") span.style.opacity = "0";
+      else span.textContent = seat.out;
+      if (seat.was === null) span.removeAttribute("data-wash");
+      else span.setAttribute("data-wash", String(seat.was));
     } else if (!held && own) {
       holding.delete(span);
       span.textContent = own.text;
@@ -1316,133 +1391,185 @@ function start(
     }
   };
 
-  /** The leaving number's first place in the moment, the newest's lettering place, in the layer. */
-  let outFrom: readonly [number, number] | null = null;
-
   /**
-   * The moment's numbers at e. The new plank's span letters the plank its seat holds (`swap`), and
-   * while the moment plays waits for its ink. The replaced plank's own span (`.model-number`, in
-   * the layer) takes over at the lift from where the swapped span stood and rides to its plank's
-   * middle as it lifts, then rides it, in pencil on a film chip once the plank has turned
-   * (app/globals.css). The drawing's other numbers under a moving plank are hidden (`occludeMoment`).
-   * Each offset is whole device pixels, as the riding numbers' are.
+   * Where each leaving number starts riding, read once, the replay's first frame, before any span
+   * gives its text back: a number lettered on its plank eases from its lettering place, in the
+   * layer, to its plank's middle as the plank lifts; a led-out one (`at` null) is on its plank's
+   * face from the lift's first frame, a hard cut as its leader drops, so it never sits alone in the
+   * figures' row (Iris's early read, .crew/sprint/107/iris.md, change 4). Null where the drawing
+   * letters no number (the phone's quiet seats): none rides out of it.
    */
-  const numberMoment = (e: number) => {
-    if (!moment || !loft || !fit || !on) return;
-    const frame = momentFrame;
-    const held = Boolean(frame && "rewind" in frame && frame.rewind >= 0.5);
-    const ink = intoInk();
-    for (const label of on.labels) {
-      if (label.seat !== moment.seat) continue;
-      // The swapped span's place, read the frame the moment starts, before it gives its text back.
-      if (frame && "beat" in frame && !outFrom) {
-        const box = label.span.getBoundingClientRect();
-        const layer = host.getBoundingClientRect();
-        outFrom = box.width
-          ? [
-              box.left + box.width / 2 - layer.left,
-              box.top + box.height / 2 - layer.top,
-            ]
-          : null;
-      }
-      swap(label.span, held);
-      if (held) continue;
-      if (ink < 1) label.span.style.opacity = ink.toFixed(3);
-      else label.span.style.removeProperty("opacity");
-    }
-    occludeMoment(e);
-    if (!outNumber) return;
-    const beat = frame && "beat" in frame ? frame.beat : null;
-    const alpha = beat?.numbers.out ?? 0;
-    outNumber.hidden = alpha <= 0;
-    if (!beat || alpha <= 0) return;
-    // The plank turns about its middle, so its number rides the middle's shift alone.
-    const shift = movesAt(beat, moment.normal, units, MOMENT_TURN).out.shift;
-    const point = moment.centre.map((v, k) => v + (shift[k] ?? 0)) as Vec3;
-    const [px = 0, py = 0] = loft.screen([point], e)[0] ?? [];
-    const [rx, ry] = [fit.left + px, fit.top + py];
-    // From the newest's lettering place to its plank's middle as it lifts.
-    const t = beat.out?.lift ?? 1;
-    const [x, y] = outFrom
-      ? [outFrom[0] + (rx - outFrom[0]) * t, outFrom[1] + (ry - outFrom[1]) * t]
-      : [rx, ry];
-    const step = 1 / devicePixelRatio;
-    const snap = (n: number) => Math.round(n / step) * step;
-    outNumber.style.opacity = alpha.toFixed(3);
-    outNumber.style.transform = `translate(${snap(x)}px, ${snap(y)}px)`;
-    outNumber.toggleAttribute("data-pencil", (beat.out?.pencil ?? 1) >= 0.5);
+  type From = { at: readonly [number, number] | null };
+  let outFrom: (From | null)[] | null = null;
+  const readOutFrom = () => {
+    const layer = host.getBoundingClientRect();
+    const led = new Set(on?.ride?.leaders(1, true).map((each) => each.seat));
+    return (replay?.seats ?? []).map((seat): From | null => {
+      const label = on?.labels.find((each) => each.seat === seat.seat);
+      const box = label?.span.getBoundingClientRect();
+      if (!box?.width) return null;
+      if (led.has(seat.seat)) return { at: null };
+      return {
+        at: [
+          box.left + box.width / 2 - layer.left,
+          box.top + box.height / 2 - layer.top,
+        ],
+      };
+    });
+  };
+
+  /** A plank in flight on screen: its place in the order, its seat, and its outline. */
+  type Shape = { j: number; seat: string; points: [number, number][] };
+  /**
+   * Every plank in flight drawn at alpha 0.5 or more, off its seat, in the canvas's CSS px, as the
+   * stage moves it (the yard's rule, `occlude`).
+   */
+  const shapesAt = (e: number, beats: readonly Beat[]): Shape[] => {
+    if (!replay || !loft) return [];
+    const at = loft;
+    return replay.seats.flatMap((seat, j): Shape[] => {
+      const beat = beats[j];
+      const out = beat?.out && beat.out.lift > 0 && beat.out.alpha >= 0.5;
+      const into = beat?.into && beat.into.proud > 0 && beat.into.alpha >= 0.5;
+      if (!beat || !(out || into)) return [];
+      const moves = movesAt(beat, seat.normal, units, MOMENT_TURN);
+      const move = out ? moves.out : moves.into;
+      const points = at
+        .screen(
+          outlineAt(seat.seat).map((p) => movePoint(p, move, seat.centre)),
+          e,
+        )
+        .map(([x, y]) => [x, y] as [number, number]);
+      return [{ j, seat: seat.seat, points }];
+    });
   };
 
   /**
-   * The drawing's numbers a moving plank passes over (Iris's E24 read, decisions.md 3.1; the yard's
-   * rule, `occlude`): a number whose middle lies inside the leaving or the new plank's outline on
-   * screen, while that plank is off its seat and drawn at alpha 0.5 or more, is hidden, a hard cut;
-   * once hidden it stays hidden until the new plank is home, so nothing blinks between the two. The
-   * numbers paint above the canvas. Each one's middle is read once, at the moment's first frame,
+   * The replay's numbers at e. A replayed seat's span letters the plank its seat holds (`swap`)
+   * until that plank lifts, then waits for its own plank's ink. Each leaving plank's own number
+   * (`.model-number`, in the layer) takes over at the lift from where the seat's span stood, rides
+   * to its plank's middle as it lifts, then rides it, in pencil on a film chip (app/globals.css),
+   * and fades with it. No number stands on a moving plank that isn't its own (`occlude`). Each
+   * offset is whole device pixels, as the riding numbers' are.
+   */
+  const numberReplay = (e: number) => {
+    const [at, place] = [loft, fit];
+    if (!replay || !at || !place || !on) return;
+    const beats = beatsNow();
+    if (beats && !outFrom) outFrom = readOutFrom();
+    for (const label of on.labels) {
+      const j = label.seat === undefined ? undefined : replayed.get(label.seat);
+      if (j === undefined) continue;
+      const beat = beats?.[j];
+      const held = heldAt(beat);
+      swap(label.span, held, j);
+      if (held) continue;
+      const ink = beat ? beat.numbers.into : 1;
+      if (ink < 1) label.span.style.opacity = ink.toFixed(3);
+      else label.span.style.removeProperty("opacity");
+    }
+    const shapes = beats ? shapesAt(e, beats) : [];
+    occludeReplay(shapes);
+    const step = 1 / devicePixelRatio;
+    const snap = (n: number) => Math.round(n / step) * step;
+    replay.seats.forEach((seat, j) => {
+      const span = outNumbers[j];
+      if (!span) return;
+      const beat = beats?.[j];
+      const from = outFrom?.[j];
+      const alpha = beat?.numbers.out ?? 0;
+      if (!beat || !from || alpha <= 0) {
+        span.hidden = true;
+        return;
+      }
+      // The plank turns about its middle, so its number rides the middle's shift alone.
+      const shift = movesAt(beat, seat.normal, units, MOMENT_TURN).out.shift;
+      const point = seat.centre.map((v, k) => v + (shift[k] ?? 0)) as Vec3;
+      const [px = 0, py = 0] = at.screen([point], e)[0] ?? [];
+      // From its seat's lettering place to its plank's middle as it lifts, or there at once.
+      const [mx, my] = [place.left + px, place.top + py];
+      const t = beat.out?.lift ?? 1;
+      const [x, y] = from.at
+        ? [
+            from.at[0] + (mx - from.at[0]) * t,
+            from.at[1] + (my - from.at[1]) * t,
+          ]
+        : [mx, my];
+      // A plank later in the order flies over the earlier ones: under one, the number hides.
+      const [cx, cy] = [x - place.left, y - place.top];
+      span.hidden = shapes.some(
+        (shape) => shape.j > j && inside(shape.points, cx, cy),
+      );
+      span.style.opacity = alpha.toFixed(3);
+      span.style.transform = `translate(${snap(x)}px, ${snap(y)}px)`;
+      span.toggleAttribute("data-pencil", true);
+    });
+  };
+
+  /**
+   * The drawing's numbers a moving plank passes over (Iris's E24 read, .crew/sprint/103/
+   * decisions.md 3.1; the yard's rule, as the Log's `occlude`): a number whose middle lies inside a
+   * plank in flight that isn't its own is hidden, a hard cut, and stays hidden until no plank has
+   * covered it for CLEAR ms of the replay, so nothing blinks between two planks passing. The
+   * numbers paint above the canvas. Each one's middle is read once, at the replay's first frame,
    * and follows its riding offset after, so no frame reads the layout.
    */
   type Under = {
     span: HTMLElement;
+    seat: string | undefined;
     x: number;
     y: number;
     gx: number;
     gy: number;
     hidden: boolean;
+    covered: number;
   };
+  const CLEAR = 160;
   let under: Under[] | null = null;
+  /** The replay's clock at the frame the next draw shows, in ms from its first frame. */
+  let playMs = 0;
   const offsetOf = (span: HTMLElement, name: string) =>
     Number.parseFloat(span.style.getPropertyValue(name)) || 0;
-  const occludeMoment = (e: number) => {
-    const frame = momentFrame;
-    if (!moment || !loft || !on || !frame || !("beat" in frame)) {
-      return unocclude();
-    }
-    const { beat } = frame;
-    if (beat.home) return unocclude();
+  /** The drawing's numbers' middles on the canvas, and their riding offsets, now. */
+  const underAt = (labels: readonly Label[]) => {
     const r = canvas.getBoundingClientRect();
-    under ??= on.labels
-      .filter((label) => label.seat !== moment.seat)
-      .flatMap(({ span }): Under[] => {
-        const box = span.getBoundingClientRect();
-        if (!box.width) return [];
-        return [
-          {
-            span,
-            x: box.left + box.width / 2 - r.left,
-            y: box.top + box.height / 2 - r.top,
-            gx: offsetOf(span, "--ghost-x"),
-            gy: offsetOf(span, "--ghost-y"),
-            hidden: false,
-          },
-        ];
-      });
-    const outline = outlineAt(on.level, moment.seat);
-    const moves = movesAt(beat, moment.normal, units, MOMENT_TURN);
-    const at = loft;
-    const shapes = [
-      beat.out && beat.out.lift > 0 && beat.out.alpha >= 0.5 ? moves.out : null,
-      beat.into && beat.into.proud > 0 && beat.into.alpha >= 0.5
-        ? moves.into
-        : null,
-    ]
-      .filter((move) => move !== null)
-      .map((move) =>
-        at
-          .screen(
-            outline.map((p) => movePoint(p, move, moment.centre)),
-            e,
-          )
-          .map(([x, y]) => [x, y] as [number, number]),
-      );
-    if (!shapes.length) return;
+    return labels.flatMap(({ span, seat }): Under[] => {
+      const box = span.getBoundingClientRect();
+      if (!box.width) return [];
+      return [
+        {
+          span,
+          seat,
+          x: box.left + box.width / 2 - r.left,
+          y: box.top + box.height / 2 - r.top,
+          gx: offsetOf(span, "--ghost-x"),
+          gy: offsetOf(span, "--ghost-y"),
+          hidden: false,
+          covered: Number.NEGATIVE_INFINITY,
+        },
+      ];
+    });
+  };
+  const occludeReplay = (shapes: readonly Shape[]) => {
+    if (!replay || !on || !beatsNow()) return unocclude();
+    // Read once, the replay's first frame: a read each frame, after this frame's style writes,
+    // forced a layout of the page every frame.
+    under ??= underAt(on.labels);
     for (const each of under) {
-      if (each.hidden) continue;
       const x = each.x + offsetOf(each.span, "--ghost-x") - each.gx;
       const y = each.y + offsetOf(each.span, "--ghost-y") - each.gy;
-      if (shapes.some((shape) => inside(shape, x, y))) {
-        each.hidden = true;
-        each.span.style.visibility = "hidden";
+      if (
+        shapes.some(
+          (shape) => shape.seat !== each.seat && inside(shape.points, x, y),
+        )
+      ) {
+        each.covered = playMs;
       }
+      const hide = playMs - each.covered < CLEAR;
+      if (hide === each.hidden) continue;
+      each.hidden = hide;
+      if (hide) each.span.style.visibility = "hidden";
+      else each.span.style.removeProperty("visibility");
     }
   };
   function unocclude() {
@@ -1452,25 +1579,73 @@ function start(
     under = null;
   }
 
-  /** The moment's numbers back as the drawing has them: the new one inked, the old one gone. */
+  /** The seats whose number the replay hides now: their leaders go with them. */
+  const unlettered = () => {
+    const hidden = new Set<string>();
+    if (!replay || !momentFrame) return hidden;
+    const beats = beatsNow();
+    replay.seats.forEach((seat, j) => {
+      const beat = beats?.[j];
+      const shown = heldAt(beat)
+        ? seat.out !== "original"
+        : (beat?.numbers.into ?? 1) >= 0.5;
+      if (!shown) hidden.add(seat.seat);
+    });
+    for (const each of under ?? []) {
+      if (each.hidden && each.seat) hidden.add(each.seat);
+    }
+    return hidden;
+  };
+
+  /** The replay's numbers back as the drawing has them: the new ones inked, the old ones gone. */
   function unmoment() {
     momentFrame = null;
     outFrom = null;
+    playMs = 0;
     unocclude();
-    if (outNumber) outNumber.hidden = true;
+    for (const span of outNumbers) if (span) span.hidden = true;
     for (const each of [sheets.wide, sheets.narrow]) {
       for (const label of each.labels) {
-        if (label.seat !== moment?.seat) continue;
-        swap(label.span, false);
+        const j =
+          label.seat === undefined ? undefined : replayed.get(label.seat);
+        if (j === undefined) continue;
+        swap(label.span, false, j);
         label.span.style.removeProperty("opacity");
       }
     }
   }
 
-  /** The moment ends where the loft does, on its settled frame, or never starts (Calm). */
-  const endMoment = () => {
+  /**
+   * The marked still (.crew/sprint/107/contract.md; decisions.md 3): at rest after an open that
+   * didn't play the replay to its last ink this visit, every replayed plank's pencil rim, and
+   * `data-marked`, the replayed sprints in the order. None while the context is lost, where the
+   * drawing is the page, or once the replay has played this visit.
+   */
+  const markNow = () => {
+    const shown =
+      Boolean(replay && stage) &&
+      momentState === "done" &&
+      !blank &&
+      !forced.matches &&
+      !replayedHere &&
+      stored(key) !== REPLAYED;
+    stage?.rim(shown);
+    if (shown && replay) host.dataset.marked = replay.into;
+    else delete host.dataset.marked;
+  };
+
+  /**
+   * The replay is done: its numbers back as the drawing has them, its hook done, and, once it has
+   * played to its last ink, remembered for the visit; else the marked still.
+   */
+  const endMoment = (played = false) => {
     unmoment();
-    if (moment && momentState !== "done") setMoment("done");
+    if (replay && momentState !== "done") setMoment("done");
+    if (played) {
+      replayedHere = true;
+      remember(key, REPLAYED);
+    }
+    markNow();
   };
 
   /**
@@ -1483,11 +1658,11 @@ function start(
     const dpr = devicePixelRatio;
     const crisp = (x: number) =>
       e < 1 ? x : (Math.floor(x * dpr) + 0.5) / dpr;
-    // The new plank's leader goes with its number while the moment hides it.
-    const hidden = intoInk() < 0.5 ? moment?.seat : undefined;
+    // A replayed seat's leader goes with its number while the replay hides it.
+    const hidden = unlettered();
     const leaders = rider
       .leaders(e, true)
-      .filter((leader) => leader.seat !== hidden);
+      .filter((leader) => !hidden.has(leader.seat));
     const lines = leaders
       .map(({ points }) =>
         at
@@ -1530,45 +1705,93 @@ function start(
 
   /**
    * The settled frame, at rest: drawn once, then nothing. A still frame has no frame rate to
-   * keep, so it is drawn at the cap whatever the move stepped down to.
+   * keep, so it is drawn at the cap whatever the move stepped down to. On `/`, a replay waiting on
+   * a loft someone sees plays from it, the next frame (.crew/sprint/107/contract.md, beat 2: on the
+   * settled frame, never the loft's clock, a loft that gave up for the still frame too), from the
+   * ship as it stood at the base; any other rest ends it, on the marked still.
    */
   const rest = (kind: Rest) => {
     listen(false);
     cancelAnimationFrame(raf);
     raf = 0;
     if (ratio < cap) step(cap);
-    endMoment();
+    const replays =
+      momentState === "waiting" &&
+      open !== "settled" &&
+      visible() &&
+      !document.hidden;
+    if (!replays) endMoment();
     set(kind);
+    if (replays) momentFrame = { rewind: 1 };
     draw(1);
+    if (replays) raf = requestAnimationFrame(playFirst);
+  };
+
+  /** The replay's frame `ms` into it: every replayed seat's beat. */
+  const playAt = (ms: number) => {
+    if (!replay) return;
+    playMs = ms;
+    momentFrame = {
+      beats: replay.seats.map((_, j) => beatAt(ms, j, replay.schedule)),
+      ...units,
+    };
+  };
+
+  // The replay's clock: its own first frame, and its last.
+  let playFrom = 0;
+
+  /** The replay's first frame: the settled frame's next, which starts its clock. */
+  const playFirst = (now: number) => {
+    raf = 0;
+    if (!alive || momentState !== "waiting") return;
+    playFrom = now;
+    last = now;
+    slow = 0;
+    stall = 0;
+    setMoment("playing");
+    playAt(0);
+    draw(1);
+    raf = requestAnimationFrame(playTick);
   };
 
   /**
-   * The moment's frame for the loft's frame at u, `ms` into it: as the hull leaves the paper its
-   * newest seat rewinds to the plank it replaced; from the eased MOMENT_FROM the moment plays to
-   * the loft's end, on the loft's own clock, so it never starts before it and ends on its settled
-   * frame. Once only: a moment done stays done. It starts only on a frame the loft keeps up on: a
-   * crossing frame slower than the ladder's stall (STALL_MS) is a device the moment would stutter
-   * on, and a loft on its way to giving up (`still`), so the seat goes back to the ship as it
-   * stands and the moment is done unplayed.
+   * A replay frame. It keeps the loft's ladder on its own frames, from the cap (decisions.md 3):
+   * three frames in a row above SLOW_MS step the ratio down a rung; at 1x, six above STALL_MS are
+   * a replay too slow to play, which ends on the settled frame, marked. It ends on the settled
+   * frame once its last plank has inked.
    */
-  const momentAt = (u: number, ms: number, interval: number) => {
-    if (!moment || momentState === "done") {
-      momentFrame = null;
-      return;
+  const playTick = (now: number) => {
+    raf = 0;
+    if (!alive || momentState !== "playing" || !replay) return;
+    const interval = now - last;
+    last = now;
+    const ms = now - playFrom;
+    if (ms >= replay.schedule.end) return unplay(true);
+    slow = interval > SLOW_MS ? slow + 1 : 0;
+    stall = interval > STALL_MS ? stall + 1 : 0;
+    if (ratio > 1 && slow >= 3) {
+      slow = 0;
+      stall = 0;
+      step(below(ratio));
+    } else if (ratio <= 1 && stall >= 6) {
+      return unplay();
     }
-    if (u < MOMENT_U) {
-      momentFrame = { rewind: rewound(ms) };
-      return;
-    }
-    if (momentState === "waiting" && interval > STALL_MS) {
-      endMoment();
-      return;
-    }
-    if (momentState === "waiting") setMoment("playing");
-    momentFrame = {
-      beat: beatAt((u - MOMENT_U) / (1 - MOMENT_U)),
-      ...units,
-    };
+    playAt(ms);
+    draw(1);
+    raf = requestAnimationFrame(playTick);
+  };
+
+  /**
+   * A replay playing ends on the settled frame, at the cap: played to its last ink, or cut short
+   * (too slow, a resize, a crossing, the tab hidden, Calm), on the marked still.
+   */
+  const unplay = (played = false) => {
+    if (momentState !== "playing") return;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    if (ratio < cap) step(cap);
+    endMoment(played);
+    draw(1);
   };
 
   const tick = (now: number) => {
@@ -1590,7 +1813,11 @@ function start(
       return rest("still");
     }
     if (state === "landed") set("lofting");
-    momentAt(u, now - begin, interval);
+    // As the hull leaves the paper, every replayed seat rewinds to the plank that held it at the
+    // base, so the replay plays forward from the ship as it stood then.
+    if (replay && momentState === "waiting") {
+      momentFrame = { rewind: rewound(now - begin) };
+    }
     draw(ease(u));
     raf = requestAnimationFrame(tick);
   };
@@ -1690,6 +1917,12 @@ function start(
       ].join();
     if (fit && on === sheet && where(fit) === where(next)) return;
     finish(false);
+    // A replay playing ends on the new size's settled frame, marked.
+    if (momentState === "playing") {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      endMoment();
+    }
     apply(next);
     if (moving()) rest("settled");
     else redraw();
@@ -1708,23 +1941,46 @@ function start(
     redraw();
   };
 
-  /** Ends a loft at its settled frame within 2 frames, or opens the model settled (Calm). */
+  /**
+   * Ends a loft at its settled frame within 2 frames, or opens the model settled (Calm); a replay
+   * waiting on the settled frame or playing ends there at once, on the marked still.
+   */
   const settle = () => {
     open = "settled";
     skip = true;
+    if ((state === "settled" || state === "still") && momentState !== "done") {
+      rest(state);
+    }
   };
 
-  /** Forced colours hide the layer (app/globals.css); turned off again, the frame is drawn anew. */
+  /**
+   * Forced colours hide the layer (app/globals.css), so the drawing is the page, as Off's: a
+   * replay waiting or playing ends there, its numbers back as the drawing has them, and no rim
+   * shows (Probe's B3.14 read of ea53391: mid-replay, every replayed seat's number stayed hidden).
+   * A loft goes on unseen, as before. Turned off again, the frame is drawn anew, marked if the
+   * replay never played to its last ink.
+   */
   const unforced = () => {
-    if (!forced.matches) redraw();
+    if (forced.matches) {
+      if (momentState === "done") return markNow();
+      if (!moving()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      endMoment();
+      return;
+    }
+    markNow();
+    redraw();
   };
 
   const shown = () => {
     if (document.hidden) {
       // A press lands, to be drawn once the tab is back.
       finish(false);
-      // The tab went away mid-move: stop asking for frames, and settle when it's back.
-      if (moving() && raf) {
+      // The tab went away mid-move: stop asking for frames, and settle when it's back. A replay
+      // playing ends when it's back, on the marked still.
+      if ((moving() || momentState === "playing") && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
         skip = true;
@@ -1732,6 +1988,7 @@ function start(
       return;
     }
     if (moving() && !raf) rest("settled");
+    else if (momentState === "playing" && !raf) unplay();
     else if (pending) redraw();
   };
 
@@ -1750,7 +2007,7 @@ function start(
     pending = false;
     state = null;
     delete host.dataset.state;
-    // The drawing is the page again, as it stands: a moment cut short is done.
+    // The drawing is the page again, as it stands: a replay cut short is done, with no rim.
     endMoment();
     unswatch();
     unpick();
@@ -2718,11 +2975,12 @@ function start(
     sheetListen(false);
     unpick();
     unmoment();
-    outNumber?.remove();
-    // Off and a teardown leave no moment: the drawing is the ship as it stands.
+    for (const span of outNumbers) span?.remove();
+    // Off and a teardown leave no replay: the drawing is the ship as it stands.
     delete host.dataset.moment;
     delete host.dataset.momentOut;
     delete host.dataset.momentIn;
+    delete host.dataset.marked;
     canvas.removeEventListener("webglcontextlost", lost);
     canvas.removeEventListener("webglcontextrestored", restored);
     // three's compile polls the programs on a timer: disposing under it is left until it settles.

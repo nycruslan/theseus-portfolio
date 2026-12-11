@@ -97,11 +97,15 @@ script to `/` outside the 3D chunk.
     - The Chrome 111 to 116 fallback, simulated only.
     - B3.2's shadow tail cut at the window's right edge, for Iris.
     - Five comments to reflow (Lens's nit on a97dbeb).
-- [ ] Fb (M, Pixel): the week, replayed.
-  - Out in a ripple, oldest first, open about 300 ms, then in by merge order, with the refit capped at 1.6 s
-    whatever the count. Ec's swap is its case of one.
-  - It runs on the settled frame, never the loft's clock, so a stalled loft still plays it or ends
-    on the marked still.
+- [x] Fb, sprint 107 (M, #188; Pixel, with Probe's checks and Iris's reads): the week, replayed.
+  - **Shipped:** on the settled frame, a pencil ripple out oldest first by 900 ms, the hull open
+    300 ms, the refit in merge order within 1.6 s; done at 2.8 s at 21 seats. Calm, reduced motion
+    and a replay too slow to play end on the rimmed still. Iris: 9.1, level with her canvas.
+  - **Costs:** chunk +1,293 B gzip, `/` +3 B gzip, at most 5 draws a frame.
+  - **Checked live:** G7 reads the replay with the live copper tip, 6 or 7 draws a frame against
+    8 (`.crew/sprint/107/decisions.md` 14).
+  - **Left open:** rolling each plank about its own length (the counter's don't roll); two arcs of
+    the far side in the open beat; Wa rider and W12 may still read `/` mid-replay (Lens's nit).
 - [ ] Fc (S, Pixel with Forge): seen without WebGL. Where the 3D is absent or refused, the 2D
   drawing plays the same beats on its server-drawn planks. Off and reduced motion stay still and
   marked.

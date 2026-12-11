@@ -73,6 +73,73 @@ export const REST = ["settled", "still"];
 /** The first wait for the model: the chunk downloads and compiles on SwiftShader. */
 export const FIRST = 45_000;
 
+/**
+ * data-moment's values before the replay on / has ended (.crew/sprint/107/contract.md, Fb): since
+ * Fb the replay plays on the settled hull, up to 3.2 s after data-state turns settled, so on / in
+ * Full a check that means "at rest" waits past these as well (Atlas's call, sprint 107).
+ */
+const UNPLAYED = ["waiting", "playing"];
+
+const momentNow = (page: Page) =>
+  page.evaluate(
+    (model) =>
+      document.querySelector(model)?.getAttribute("data-moment") ?? null,
+    MODEL,
+  );
+
+/**
+ * At rest, in real time: `[data-model]`'s data-state is one of `wanted` and its data-moment is
+ * neither waiting nor playing (absent reads as at rest: the Log, /crew, Off). Returns the state.
+ */
+export async function restPlayed(
+  run: ModelRun,
+  wanted: string[] = REST,
+  timeout = FIRST,
+) {
+  const end = Date.now() + timeout;
+  const state = await run.waitFor(wanted, timeout);
+  for (;;) {
+    const moment = await momentNow(run.page);
+    if (moment === null || !UNPLAYED.includes(moment)) return state;
+    if (Date.now() > end)
+      throw new Error(
+        `[data-model] reached ${state} but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
+      );
+    await new Promise((done) => setTimeout(done, 50));
+  }
+}
+
+/**
+ * At rest, on Playwright's clock: the clock run to two frames before the loft's duration after the
+ * landed frame (one runFor fires every frame without a composite between, where a tick per real-time
+ * read costs SwiftShader's readback each: 48 ticks of 50 ms passed B4.21's 90 s on a loaded run),
+ * then `run.until(wanted, step, timeout)`, then the clock moved 500 ms at a time until data-moment
+ * is neither waiting nor playing. Returns the state.
+ */
+export async function untilRestPlayed(
+  run: ModelRun,
+  wanted: string[] = REST,
+  step = 16,
+  timeout = 60_000,
+) {
+  const end = Date.now() + timeout;
+  const landed = (await run.states()).find((s) => s.state === "landed")?.t;
+  if (landed !== undefined) await runTo(run, landed + DURATION - 2 * 16);
+  const state = await run.until(wanted, step, Math.max(1, end - Date.now()));
+  // The replay gets its own `timeout`: each clock frame still costs a SwiftShader draw, about
+  // 20 s for its 2.8 s on an idle run and past B3.7's 60 s with the loft's on two loaded workers.
+  const replayEnd = Date.now() + timeout;
+  for (;;) {
+    const moment = await momentNow(run.page);
+    if (moment === null || !UNPLAYED.includes(moment)) return state;
+    if (Date.now() > replayEnd)
+      throw new Error(
+        `[data-model] reached ${state} on the clock but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
+      );
+    await run.step(500);
+  }
+}
+
 export type Box = { x: number; y: number; width: number; height: number };
 
 /** An element's box in CSS px, from the viewport's top left (the checks shoot at scroll 0). */
