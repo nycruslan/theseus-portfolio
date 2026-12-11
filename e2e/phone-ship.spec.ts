@@ -126,6 +126,75 @@ const AXE_TAGS = [
 
 const BAND = "main > [data-plan]";
 const BAR = "header:has(nav)";
+/**
+ * The dated sentence's element (.crew/sprint/106/decisions.md, 2, the interface Probe and Forge
+ * share): one per printed sentence, carrying data-since, data-base (the base Monday, YYYY-MM-DD),
+ * data-count and data-total.
+ */
+const SINCE = "[data-since]";
+
+/** The oracle's hooks for one sentence, as decision 2 prints them. */
+const hooksOf = (since: { base: number; count: number; total: number }) => ({
+  base: new Date(since.base).toISOString().slice(0, 10),
+  count: String(since.count),
+  total: String(since.total),
+});
+
+/**
+ * Every [data-since] in the document: its squashed words, whether it shows, its hooks, and where it
+ * stands (the key's caption, main's header, or elsewhere). Decision 2: one element per printed
+ * sentence, so at any window exactly one shows on / and /read.
+ */
+function sinceReads(page: Page) {
+  return page.evaluate(
+    ({ since, key }) => {
+      const squashed = (t: string) => t.replace(/\s+/g, " ").trim();
+      return [...document.querySelectorAll(since)].map((el) => ({
+        text: squashed(el.textContent ?? ""),
+        shown:
+          el.getClientRects().length > 0 &&
+          el.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          }),
+        base: el.getAttribute("data-base"),
+        count: el.getAttribute("data-count"),
+        total: el.getAttribute("data-total"),
+        in: el.closest(key)
+          ? "key"
+          : el.closest("main header")
+            ? "header"
+            : "elsewhere",
+      }));
+    },
+    { since: SINCE, key: SHIP_KEY },
+  );
+}
+
+/** Decision 2's assertions: one shown sentence, in `place`, with the oracle's words and hooks. */
+function oneSinceShown(
+  reads: Awaited<ReturnType<typeof sinceReads>>,
+  place: "key" | "header",
+  words: string,
+  hooks: ReturnType<typeof hooksOf>,
+  where: string,
+) {
+  const shown = reads.filter((r) => r.shown);
+  expect
+    .soft(
+      shown.map((r) => `${r.in}: ${r.text}`),
+      `the [data-since] elements shown ${where}: exactly one, in ${place === "key" ? "the key's caption" : "main's header"}`,
+    )
+    .toEqual([`${place}: ${words}`]);
+  const one = shown[0];
+  if (!one) return;
+  expect
+    .soft(
+      { base: one.base, count: one.count, total: one.total },
+      `the shown sentence's data-base, data-count and data-total ${where}`,
+    )
+    .toEqual(hooks);
+}
 
 /** A box against the viewport less `margin` at its foot (B1.1's 0.5 px rounding). */
 const inWindow = (b: Box | null, width: number, height: number, margin = 0) =>
@@ -239,9 +308,9 @@ test("F1 the ship is in the phone's first window: at 390 x 664, 390 x 844, 375 x
 });
 
 /** The phone's order on screen, from the DOM's reads: the lead, the band, the caption, the links. */
-function phoneOrder(page: Page, phone: string) {
+function phoneOrder(page: Page) {
   return page.evaluate(
-    ({ band, phone, crew }) => {
+    ({ band, crew, hook }) => {
       const squashed = (t: string) => t.replace(/\s+/g, " ").trim();
       const shown = (el: Element) =>
         el.getClientRects().length > 0 &&
@@ -253,10 +322,7 @@ function phoneOrder(page: Page, phone: string) {
       };
       const header = document.querySelector("main > header");
       const line = header?.querySelector(crew) ?? null;
-      const since =
-        [...(header?.querySelectorAll("*") ?? [])]
-          .filter((el) => squashed(el.textContent ?? "") === phone)
-          .at(-1) ?? null;
+      const since = header?.querySelector(hook) ?? null;
       const last = since && shown(since) ? since : line;
       // The first link after the caption in the title block: the contact row's first.
       const links = [...(header?.querySelectorAll("a[href]") ?? [])].filter(
@@ -280,7 +346,7 @@ function phoneOrder(page: Page, phone: string) {
         linkText: squashed(links[0]?.textContent ?? ""),
       };
     },
-    { band: BAND, phone, crew: CREW_LINE },
+    { band: BAND, crew: CREW_LINE, hook: SINCE },
   );
 }
 
@@ -289,8 +355,6 @@ test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 6
 }) => {
   test.setTimeout(120_000);
   await page.context().addInitScript(refuseWebGl);
-  const ship = shipOf();
-  const phone = ship.since?.phone ?? "";
   const reads: string[] = [];
   for (const [width, height] of [...F1_WINDOWS, ...W8_PHONES]) {
     const k = at(width, height);
@@ -305,14 +369,14 @@ test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 6
         `the facts and contact links not wholly inside the first window less ${FOLD_MARGIN} px ${where}`,
       )
       .toEqual([]);
-    const o = await phoneOrder(page, phone);
+    const o = await phoneOrder(page);
     reads.push(
       `${k}: band ${o.band?.top.toFixed(1)} to ${o.band?.bottom.toFixed(1)}, caption ${o.line?.top.toFixed(1)} to ${(o.since ?? o.line)?.bottom.toFixed(1)}, ${o.linkText} ${o.link?.top.toFixed(1)}`,
     );
     expect.soft(o.band, `${BAND}'s box ${where}`).not.toBeNull();
     expect.soft(o.line, `${CREW_LINE} shown ${where}`).not.toBeNull();
     expect
-      .soft(o.since, `the crew line's second line, "${phone}", shown ${where}`)
+      .soft(o.since, `the crew line's second line (${SINCE}) shown ${where}`)
       .not.toBeNull();
     expect
       .soft(o.link, `a contact link after the caption ${where}`)
@@ -383,23 +447,21 @@ test("F3 the notes, where the canvas puts them: at 390 x 664 and 390 x 844 all f
 });
 
 /**
- * The crew line and its second line in `scope`: the line (p[data-crew-line]) and the deepest element
- * holding exactly the oracle's sentence, each with its words, lines, size, box, colour and the
- * background it is read against; and, for the message, the words of whatever follows the line.
+ * The crew line and its second line in `scope`: the line (p[data-crew-line]) and the sentence's
+ * element (decision 2's [data-since]), each with its words, lines, size, box, colour and the
+ * background it is read against, the second's hooks; and, for the message, the words of whatever
+ * follows the line.
  */
-function sinceLineRead(page: Page, scope: string, sentence: string) {
+function sinceLineRead(page: Page, scope: string) {
   return page.evaluate(
-    ({ scope, sentence, crew }) => {
+    ({ scope, crew, hook }) => {
       const squashed = (t: string) => t.replace(/\s+/g, " ").trim();
       const shown = (el: Element) =>
         el.getClientRects().length > 0 &&
         el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
       const root = document.querySelector(scope);
       const line = root?.querySelector(crew) ?? null;
-      const since =
-        [...(root?.querySelectorAll("*") ?? [])]
-          .filter((el) => squashed(el.textContent ?? "") === sentence)
-          .at(-1) ?? null;
+      const since = root?.querySelector(hook) ?? null;
       const probe = document.createElement("div");
       probe.style.backgroundColor = "var(--background)";
       document.body.append(probe);
@@ -435,11 +497,18 @@ function sinceLineRead(page: Page, scope: string, sentence: string) {
             line.compareDocumentPosition(since) &
               Node.DOCUMENT_POSITION_FOLLOWING,
         ),
+        hooks: since
+          ? {
+              base: since.getAttribute("data-base"),
+              count: since.getAttribute("data-count"),
+              total: since.getAttribute("data-total"),
+            }
+          : null,
         next: squashed(line?.nextElementSibling?.textContent ?? ""),
         ground,
       };
     },
-    { scope, sentence, crew: CREW_LINE },
+    { scope, crew: CREW_LINE, hook: SINCE },
   );
 }
 
@@ -447,6 +516,7 @@ function sinceLineRead(page: Page, scope: string, sentence: string) {
 function phoneCaptionTrue(
   r: Awaited<ReturnType<typeof sinceLineRead>>,
   sentence: string,
+  hooks: ReturnType<typeof hooksOf> | null,
   where: string,
 ) {
   expect
@@ -459,6 +529,12 @@ function phoneCaptionTrue(
     )
     .toBe(sentence);
   if (!r.line || !r.since) return;
+  expect
+    .soft(
+      r.hooks,
+      `the second line's data-base, data-count and data-total ${where}`,
+    )
+    .toEqual(hooks);
   expect.soft(r.since.shown, `the second line shown ${where}`).toBe(true);
   expect
     .soft(r.inLine, `the second line outside ${CREW_LINE} ${where}`)
@@ -494,11 +570,13 @@ function phoneCaptionTrue(
   }
 }
 
-test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568 and 390 x 844, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it reads Since <date> his crew has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
+test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568, 390 x 844 and 1440 x 900, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his crew has replaced <count> of the <total>. (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
   browser,
 }) => {
-  test.setTimeout(120_000);
-  const sentence = shipOf().since?.phone ?? "(no sentence by the oracle)";
+  test.setTimeout(150_000);
+  const since = shipOf().since;
+  const sentence = since?.phone ?? "(no sentence by the oracle)";
+  const hooks = since ? hooksOf(since) : null;
   for (const scripts of [true, false]) {
     const context = await browser.newContext({
       javaScriptEnabled: scripts,
@@ -515,14 +593,24 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
         await page.goto("/");
         const where = `on / at ${at(width, height)}, scripts ${scripts ? "on" : "off"}`;
         phoneCaptionTrue(
-          await sinceLineRead(page, "main > header", sentence),
+          await sinceLineRead(page, "main > header"),
           sentence,
+          hooks,
           where,
         );
+        if (hooks)
+          oneSinceShown(
+            await sinceReads(page),
+            "header",
+            sentence,
+            hooks,
+            where,
+          );
       }
       for (const [width, height] of [
         [320, 568],
         [390, 844],
+        [1440, 900],
       ] as const) {
         await page.setViewportSize({ width, height });
         await page.goto("/read");
@@ -530,10 +618,19 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
           await page.emulateMedia({ media });
           const where = `on /read at ${at(width, height)}, scripts ${scripts ? "on" : "off"}, ${media}`;
           phoneCaptionTrue(
-            await sinceLineRead(page, "main header", sentence),
+            await sinceLineRead(page, "main header"),
             sentence,
+            hooks,
             where,
           );
+          if (hooks)
+            oneSinceShown(
+              await sinceReads(page),
+              "header",
+              sentence,
+              hooks,
+              where,
+            );
         }
         await page.emulateMedia({ media: "screen" });
       }
@@ -563,7 +660,7 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
       keel: KEEL_WORDS,
     });
     const parts = await page.evaluate(
-      ({ selector, first, desk, phone }) => {
+      ({ selector, first, phone, hook }) => {
         const squashed = (t: string) => t.replace(/\s+/g, " ").trim();
         const shown = (el: Element) =>
           el.getClientRects().length > 0 &&
@@ -593,14 +690,23 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
               ).size
             : 0,
           firstColour: colour(firstEl),
-          deskColour: colour(deepest(desk)),
+          // The second sentence's colour: decision 2's element for it, in the key.
+          deskColour: colour(key?.querySelector(hook) ?? null),
           phoneShown: [...document.querySelectorAll("body *")]
             .filter((el) => squashed(el.textContent ?? "") === phone)
             .filter(shown).length,
         };
       },
-      { selector: SHIP_KEY, first: CAPTION_FIRST, desk, phone },
+      { selector: SHIP_KEY, first: CAPTION_FIRST, phone, hook: SINCE },
     );
+    if (ship.since)
+      oneSinceShown(
+        await sinceReads(page),
+        "key",
+        desk,
+        hooksOf(ship.since),
+        where,
+      );
     expect
       .soft(key.title?.text, `the caption's title ${where}`)
       .toBe(ship.caption[0]);
@@ -746,14 +852,29 @@ test.describe("on records shaped for the base", () => {
               `"all ${since.total}" ${where}`,
             )
             .toBe(true);
+        // Decision 2's hooks say the same: the base Monday, the count and the total.
+        oneSinceShown(
+          await sinceReads(page),
+          "key",
+          since.desk,
+          hooksOf(since),
+          `${where} at 1440 x 900`,
+        );
         await openHome(page, 390, 664, site.baseURL);
-        const line = await sinceLineRead(page, "main > header", since.phone);
+        const line = await sinceLineRead(page, "main > header");
         expect
           .soft(
             line.since?.text,
             `the crew line's second line ${where} at 390 x 664 (after the line: "${line.next}")`,
           )
           .toBe(since.phone);
+        oneSinceShown(
+          await sinceReads(page),
+          "header",
+          since.phone,
+          hooksOf(since),
+          `${where} at 390 x 664`,
+        );
       } finally {
         await context.close();
       }
