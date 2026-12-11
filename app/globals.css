@@ -2289,8 +2289,9 @@ main:has(> [data-model]) {
  * drawing's notes: the label in graphite at 600, each note 13 px ink with the site's underline, no
  * rule, box, fill or copper. One placement is shown at any window, the others display: none, so a
  * note is one Tab stop and one link:
- * - below 1024, above the contact links: as many as keep the drawing after them in the window, five,
- *   the flagship's alone or none (below), and the flagship's alone under 360 px wide;
+ * - below 1024, above the contact links (below 768 above the ship too): as many as keep what
+ *   follows them in the window, five, the flagship's alone or none (below), and never five under
+ *   360 px wide;
  * - from 1024 under the lead, with each system's short name at the right in graphite, wherever the
  *   key plan stands in one column; from 1024 to 1279 only as many as keep the band at Iris's 240 px
  *   floor: five, the flagship's alone, or none (below);
@@ -2355,22 +2356,27 @@ main:has(> [data-model]) {
 }
 
 /*
- * Below 1024 a note stands only where the drawing after the title block stays in the window, its
- * last plank and its lettering ("Half-breadth plan") above the fold (W9; Atlas's call, the logic of
- * Iris's 240 px floor from 1024: .crew/sprint/96/decisions.md). Measured in 4 px steps of height,
- * then at every width: the notes push the drawing down by their height, and the title block above
- * them is taller the narrower a phone, while a tablet's drawing is taller the wider it is.
- *   - Five from 660 tall at 360 to 383 wide, 640 to 411, 624 to 767, 736 to 895 and 776 to 1023.
- *   - The flagship's alone from 564 tall on a phone, 640 to 895 wide and 680 to 1023; under 360
- *     wide always, where the strip follows the first window even with none (W9 reads 320 x 568
- *     with it scrolled into view).
+ * Below 1024 a note stands only where what follows it stays in the window. Below 768, since Fa,
+ * that is the ship, its caption and the contact links, which must end 8 px above the fold (W8);
+ * from 768 the drawing after the title block, its last plank and its lettering above the fold (W9;
+ * Atlas's call, the logic of Iris's 240 px floor from 1024: .crew/sprint/96/decisions.md).
+ * Measured in 4 px steps of height, then at every width: the notes push what follows down by their
+ * height, the title block above them is taller the narrower a phone, and the ship is taller the
+ * wider the window. Below 768 the phone's thresholds were measured again for Fa, in the suite's
+ * shell, and each kept no lower than before, so Fa only ever takes a note away
+ * (.crew/sprint/106/decisions.md):
+ *   - Five from 672 tall at 360 to 383 wide, 656 to 511, 688 to 639, 732 to 767, 736 to 895 and
+ *     776 to 1023; never under 360 wide.
+ *   - The flagship's alone from 624 tall under 360 wide, 576 to 383, 564 to 511, 592 to 639, 636 to
+ *     767, 640 to 895 and 680 to 1023.
  *   - None below that.
  * Screen only, as from 1024: a page has no fold, so paper keeps all five at any size.
  */
 @media screen and (width < 22.5rem),
-  screen and (22.5rem <= width < 24rem) and (height < 41.25rem),
-  screen and (24rem <= width < 25.75rem) and (height < 40rem),
-  screen and (25.75rem <= width < 48rem) and (height < 39rem),
+  screen and (22.5rem <= width < 24rem) and (height < 42rem),
+  screen and (24rem <= width < 32rem) and (height < 41rem),
+  screen and (32rem <= width < 40rem) and (height < 43rem),
+  screen and (40rem <= width < 48rem) and (height < 45.75rem),
   screen and (48rem <= width < 56rem) and (height < 46rem),
   screen and (56rem <= width < 64rem) and (height < 48.5rem) {
   .title-block .notes li + li {
@@ -2378,7 +2384,11 @@ main:has(> [data-model]) {
   }
 }
 
-@media screen and (22.5rem <= width < 48rem) and (height < 35.25rem),
+@media screen and (width < 22.5rem) and (height < 39rem),
+  screen and (22.5rem <= width < 24rem) and (height < 36rem),
+  screen and (24rem <= width < 32rem) and (height < 35.25rem),
+  screen and (32rem <= width < 40rem) and (height < 37rem),
+  screen and (40rem <= width < 48rem) and (height < 39.75rem),
   screen and (48rem <= width < 56rem) and (height < 40rem),
   screen and (56rem <= width < 64rem) and (height < 42.5rem) {
   .title-block .notes {
@@ -2770,6 +2780,7 @@ main:has(> [data-model]) {
   }
 
   .band-title,
+  .band-since,
   .band-weeks,
   .band-keel {
     color: var(--foreground);
@@ -2916,14 +2927,20 @@ main:has(> [data-model]) {
   }
 }
 
-/* The crew line (components/crew-line.tsx; E2): 13 px graphite on an 18 px line, 6 px under the
-   notes, so with the contact row's own 8 px the links stand 24 px lower below 1024; from 1024 the
-   ship's key says it, and the line goes. */
+/* The crew line (components/crew-line.tsx; E2): 13 px graphite on an 18 px line, 6 px under what
+   stands above it, on a phone the ship; from 1024 the ship's key says it, and the line goes. Its
+   second line, what the crew replaced, sits on the next 18 px line in ink, as the key's caption
+   sets the same sentence (.crew/sprint/106/contract.md, "The words"). */
 .rebuilt {
   margin-top: 6px;
   color: var(--muted);
   font-size: var(--step-sm);
   line-height: 18px;
+}
+
+.rebuilt-since {
+  margin-top: 0;
+  color: var(--foreground);
 }
 
 @media (width >= 64rem) {
@@ -3190,34 +3207,38 @@ main:has(> [data-model]) {
 
 /*
  * The sheet on a phone window (.crew/sprint/44/placement.md, Iris's call; .crew/sprint/91/
- * direction-iris.md, "Phones"): below 768 px the name, the role, the bio's lead and the contact
- * links come first, then the drawing as a strip, then his systems, with Safari's toolbars showing,
- * 390 x 664 among them. Read as page and the motion control stay one row at the strip's head:
- * right-aligned and hanging from the title block's ink rule, as the bar holds the same pair from
- * 768. In the DOM the row follows the title block, so it is read and tabbed after the contact
- * links, where it is seen (.crew/sprint/93/ruling-iris.md, 2.2). `/` only: its drawing is main's,
- * /crew's sits in .crew-drawing, and only `/`'s foot follows main's title block. Screen only, so
- * print is untouched.
+ * direction-iris.md, "Phones"; since Fa, Iris's call 1 in .crew/sprint/105/direction-iris.md and
+ * .crew/sprint/106/contract.md, "The phone"): below 768 px the name, the role, the bio's lead and
+ * the notes Ja's fit shows, then the ship full bleed, its two-line caption, the contact links, and
+ * under the title block's ink rule Read as page and the motion control, then his systems, with
+ * Safari's toolbars showing, 390 x 664 among them. The move is the grid's alone: the title block
+ * spans the sheet's rows from the name to the links as a subgrid, its sky's box gives its children
+ * to it (display: contents on a div, which has no role to lose), and the drawing and the model take
+ * the band's row between the notes and the caption. So the DOM, the reading order and Tab's stay as
+ * they were: the title block keeps its box and its children, the drawing stays hidden from
+ * assistive tech and is never a Tab stop, and the row follows the title block, read and tabbed
+ * after the contact links, where it is seen (.crew/sprint/93/ruling-iris.md, 2.2). The title block
+ * paints no fill, and the drawing, positioned, lies over its empty row for the pointer too. `/`
+ * only: its drawing is main's, /crew's sits in .crew-drawing, and only `/`'s foot follows main's
+ * title block. Screen only, so print is untouched.
  *
- * The strip is the profile alone, 380 px wide or the band's width where that is less (Iris's
- * "--narrow-w 380 px", .crew/sprint/100/direction-iris.md: the hull 297 px across at 390 x 664,
- * where it was 177), clipped under its station figures. The rest come from NARROW
- * (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale (its width / 390):
+ * The strip is the profile alone, wider than the window, cut so station 0 stands at x 20 and
+ * station 10 28 px in from the right, its "10" inside (Iris's call 1; the hull 297 px across at
+ * 390 x 664 before Fa). The rest come from NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px
+ * wide, s its scale (its width / 390):
+ *   - 1.25 (390 / 312): stations 0 to 10 span 312 s, so the box is (width - 48) * 1.25 wide.
  *   - 0.666667 (260 / 390): the box's height over its width.
  *   - 0.105128 (41 / 390): the stations' tops below the box's top.
  *   - 0.307332 and 16 px: the box under the station figures (129 at s 1, from their line to its
  *     foot), trimmed to 3 px under the tier the phone's numbers hang in, whatever seat is newest
  *     (below).
- *   - 0.051282 (20 / 390): the left shift that keeps station 0 at x 20.
- *   - 38 px of drop under the row less the stations' 41 s, and 12 px more where the drawing reaches
- *     under the control, so its 44 px frame clears the stations by 4.
+ *   - 0.051282 (20 / 390): the left shift that keeps station 0 at x 20, here past the window's left
+ *     edge from 351 px wide; the band clips the box at the window's edges.
  *   - --narrow-slot: the control's slot, 148 px at the default font size for the 142.5 px group,
  *     whose 76 px of padding and frames hold while its labels grow with the text.
- *   - --narrow-cap, (width - 40 - the slot) * 1.25: the widest drawing whose bow (x 20 + 312 s)
- *     stays 4 px clear of the slot, 16 px in from the right (1.25 is 390 / 312).
  */
-/* Read as page's widest, for --narrow-wrap below: 6.27em of its step in the face's fallback (5.65 in
-   the face), whose step is the small one under 359 px (components/foot.tsx). */
+/* Read as page's widest, for the slot's row below: 6.27em of its step in the face's fallback (5.65
+   in the face), whose step is the small one under 359 px (components/foot.tsx). */
 @media screen and (width < 359px) {
   main {
     --narrow-read: calc(6.4 * var(--step-sm));
@@ -3233,33 +3254,69 @@ main:has(> [data-model]) {
 @media screen and (width < 48rem) {
   main {
     --narrow-slot: calc(76px + 4.5rem);
-    --narrow-cap: calc((100% - 40px - var(--narrow-slot)) * 1.25);
-    --narrow-w: min(380px, 100%);
+    --narrow-w: calc((100% - 48px) * 1.25);
     --narrow-h: calc(var(--narrow-w) * 0.666667);
-    /* 12 px more once the bow reaches under the control: a step written as a clamp, since CSS has
-       no conditional. */
-    --narrow-over: calc(var(--narrow-w) - var(--narrow-cap));
-    --narrow-step: clamp(0px, var(--narrow-over) * 1000, 12px);
-    /* 44 px more where a large default font leaves Read as page and the slot no room to share the
-       row (the row's 100% - 32px, less the 16 px between them): the slot then takes a row of its
-       own (below), so the drawing drops by that row. One step sets both, so they always agree.
-       Never at the default font, where they need 247 px of a 288 px row at 320 (266 of 327 at
-       359). */
-    --narrow-need: calc(var(--narrow-read) + 48px + var(--narrow-slot) - 100%);
-    --narrow-wrap: clamp(0px, var(--narrow-need) * 1000, 44px);
-    --narrow-lift: calc(var(--narrow-step) + var(--narrow-wrap));
-    --narrow-drop: calc(38px + var(--narrow-lift) - var(--narrow-w) * 0.105128);
     /* The phone's numbers (lib/lines-plan.ts, PHONE) all hang in one tier under the station
        figures' row, whatever seat is newest (Iris's ruling, .crew/sprint/101/decisions.md): the
        box's top 9.14 units under the figures' line, 13 px tall, so the strip keeps 3 px under that
        tier at every phone width, and its height never turns on the record (0.307332 is
        (129 - 9.14) / 390). */
     --narrow-trim: calc(16px - var(--narrow-w) * 0.307332);
-    --narrow-band: calc(
-      var(--narrow-drop) +
-      var(--narrow-h) +
-      var(--narrow-trim)
-    );
+    /* The air over the stations' tops, from the lead's or the notes' foot: the 3D hull's sheer
+       stands a few px under them, and the layer paints into this air, where the band's row starts. */
+    --narrow-air: 12px;
+  }
+
+  .sheet {
+    grid-template-areas:
+      "name"
+      "role"
+      "lead"
+      "notes"
+      "band"
+      "crew"
+      "since"
+      "contact"
+      "row"
+      "key"
+      "record"
+      "revisions"
+      "facts";
+  }
+
+  main > .title-block {
+    display: grid;
+    grid-row: name-start / contact-end;
+    grid-column: 1;
+    grid-template-rows: subgrid;
+  }
+
+  main > .title-block > .title-sky {
+    display: contents;
+  }
+
+  main > header h1 {
+    grid-row: name;
+  }
+
+  main > header .title-role {
+    grid-row: role;
+  }
+
+  main > header .title-lead {
+    grid-row: lead;
+  }
+
+  main > header [data-notes] {
+    grid-row: notes;
+  }
+
+  main > header [data-crew-line] {
+    grid-row: crew;
+  }
+
+  main > header [data-since] {
+    grid-row: since;
   }
 
   /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
@@ -3268,43 +3325,42 @@ main:has(> [data-model]) {
     translate: -50% 0;
   }
 
+  /* The DWL's lettering ran off the window's edge past station 10: the profile's only figure
+     anchored at its start. The line stays. */
+  main > [data-plan] > .plan-narrow > .plan-figure.plan-start {
+    display: none;
+  }
+
   /* The percentages read the band's width wherever these are used: margins resolve against the
-     containing block's width, never its height, which is why the row's offset is a margin and not
-     `top` (that would read the foot's 44 px). The drop is shorter than the 44 px row, so the row
-     lies over the drawing's empty head above the stations. The stations' ink starts 6 px under
-     the row where the drawing reaches under the control, and 6 px inside its band where it
-     doesn't, under Read as page's target padding, which has no fill (below). The drawing is
-     inert. Since the profile alone (sprint 101) [data-plan]'s box starts 2 px over the stations'
-     tops, and the drawing's empty head above them is pulled up out of it and clipped, so the box
-     lies under the row wherever the drawing reaches under the control: C9's 3 x 3 grid of the box
-     finds nothing to hit there, where a 165 px band put its top row under the row's links. The
-     band keeps its height. The stations run on under the trimmed foot, so the band clips them
-     there too. */
+     containing block's width, never its height. [data-plan]'s box starts 2 px over the stations'
+     tops: the drawing's empty head above them is pulled up out of it and clipped, as the
+     stations are under the trimmed foot. The drawing is inert. */
   main > [data-plan] {
-    margin-top: calc(var(--narrow-drop) + var(--narrow-w) * 0.105128 - 2px);
+    margin-top: var(--narrow-air);
     overflow: clip;
   }
 
   main > [data-plan] > .plan-narrow {
     width: var(--narrow-w);
     margin: calc(2px - var(--narrow-w) * 0.105128) 0 var(--narrow-trim)
-      clamp(0px, 20px - var(--narrow-w) * 0.051282, 100% - var(--narrow-w));
+      calc(20px - var(--narrow-w) * 0.051282);
   }
 
-  /* The row at the band's head: its grid row follows the band's, and it is pulled up by the band's
-     whole height, so that row is 0 tall and the key plan follows the drawing. At its rows' height,
-     not stretched down that grid row. */
+  /* The row under the title block's ink rule, at its rows' height, not stretched down its grid
+     row. */
   main > header + .foot {
     align-self: start;
     justify-content: flex-end;
     column-gap: 16px;
-    margin: calc(-1 * var(--narrow-band)) 0 0;
+    margin: 0;
   }
 
   /* A set slot, not the group's own width: sized by its content, the buttons' arrival would push
      Read as page left (CLS 0.0066 at 390 x 664 in Iris's prototype). The whole row's width, so a
-     row of its own, on --narrow-wrap's condition (here 100% is the row's inner width). That set
-     width is its floor too, for this group a step smaller, so not the foot's. */
+     row of its own, where a large default font leaves Read as page and the slot no room to share
+     the row (here 100% is the row's inner width, less the 16 px between them). Never at the default
+     font, where they need 247 px of a 288 px row at 320 (266 of 327 at 359). That set width is its
+     floor too, for this group a step smaller, so not the foot's. */
   main > header + .foot > [data-motion] {
     --row-need: calc(var(--narrow-read) + 16px + var(--narrow-slot) - 100%);
     flex: none;
@@ -3312,12 +3368,9 @@ main:has(> [data-model]) {
     min-width: 0;
   }
 
-  /* The row lies over the model's layer here, so once the canvas arrives Chromium composites the
-     row in a layer of its own, and keeps LCD anti-aliasing for its text only if every glyph in that
-     layer lies on an opaque fill (.crew/STATE.md; sprint 44's B3.1 on CI, where Read as page's
-     glyphs changed at the hand-off). So all of the row's text has the film behind it. Read as
-     page's fill is clipped to a 24 px band round its line and underline: its 44 px target's padding
-     stays clear, so the fill never covers the stations' tops beneath it, and its text keeps its
+  /* The row's text on the film: once it lay over the model's layer, where Chromium keeps LCD
+     anti-aliasing only for glyphs on an opaque fill (.crew/STATE.md; sprint 44's B3.1). Read as
+     page's fill is clipped to a 24 px band round its line and underline, so its text keeps its
      place, centred in the row. The buttons' fill lies inside their frames, at the lowest
      specificity, so the pressed ink and the hover tint still win. */
   main > header + .foot > a {
@@ -3329,8 +3382,8 @@ main:has(> [data-model]) {
     background: var(--background);
   }
 
-  /* The approved frame's group, a step smaller than the links, at the phone's 44 px. The bar's rule
-     is its top edge. */
+  /* The approved frame's group, a step smaller than the links, at the phone's 44 px. The title
+     block's ink rule is its top edge. */
   main > header + .foot [data-motion] button {
     min-width: 44px;
     padding: 0 12px;
@@ -3341,6 +3394,7 @@ main:has(> [data-model]) {
   /* The contact row's gap is 18 px from 390 and narrows to 12 by 360, so GitHub stays on the first
      row at 375 and 360 (100% is the row's width, the window's less the block's 32 px of padding). */
   main > header .title-contact {
+    grid-row: contact;
     column-gap: clamp(12px, calc((100% - 280px) / 4), 18px);
   }
 
@@ -3351,15 +3405,14 @@ main:has(> [data-model]) {
   }
 }
 
-/* Below 331 px Read as page and the motion control span the row, so the drawing drops further
-   under it: 55 - 25 s, which once set the Profile caption under the row (gone with the profile
-   alone, sprint 101), now leaves the stations' tops about 24 px under the row at 320, where Iris's
-   e-320 frame drew them (.crew/sprint/100/direction-iris.md, call 7). A large default font reaches
-   this from wider windows, and there a second row (--narrow-wrap) drops the drawing by its height
-   too. A query the trials quote (fit 4). */
+/* Below 331 px the ship stands 6 px closer under the lead, as Iris's f-320 frame drew it
+   (.crew/sprint/105/direction-iris.md, call 1), where five lines of lead and two rows of links
+   leave the least room: at 320 x 568 the links end 10.5 px above W8's 8 px, not 4.5. A query the
+   trials quote (fit 4); until Fa it dropped the strip under Read as page's row, which no longer
+   stands over it. */
 @media screen and (width < 20.6875rem) {
   main {
-    --narrow-drop: calc(55px - var(--narrow-w) * 0.064103 + var(--narrow-wrap));
+    --narrow-air: 6px;
   }
 }
 

@@ -65,6 +65,7 @@ export function Sheet({
   const holders =
     seat === undefined ? undefined : seatHolders(merged).get(seat);
   const out = holders === undefined ? undefined : (holders.at(-2) ?? null);
+  const key = shipKey(entries, pencil, feed);
 
   return (
     <>
@@ -108,7 +109,7 @@ export function Sheet({
           washes={washOf(entries, feed)}
         />
         <Model seated={[...seats.keys()]} />
-        <TitleBlock />
+        <TitleBlock since={key.since} />
         {/* Below 768 px Read as page and the motion control, drawn at the drawing's head
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links
@@ -128,7 +129,7 @@ export function Sheet({
           record. After everything that sets the band's place and before the revisions, whose
           heading the first paint waits for, so it is in the first paint; after the model's layer,
           whose state moves the keel's lettering onto the 3D keel. */}
-        <ShipKey shipKey={shipKey(entries, pencil, feed)} />
+        <ShipKey shipKey={key} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}

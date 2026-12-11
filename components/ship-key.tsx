@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ShipKey as Key } from "@/lib/ship-key";
+import { type ShipKey as Key, sinceHooks, sinceSentence } from "@/lib/ship-key";
 
 /**
  * Whose ship it is and what a plank is, at the band's left from 1024 (.crew/sprint/100/
@@ -12,14 +12,28 @@ import type { ShipKey as Key } from "@/lib/ship-key";
  * marks, hidden from assistive tech. Laid on the band by the stylesheet (app/globals.css, "The
  * ship's key"), and display: none below 1024, where the title block's crew line says it. Server
  * HTML, no script.
+ *
+ * The caption's second sentence says what the crew replaced since the key's oldest week, in ink
+ * (.crew/sprint/106/contract.md, "The words"): it takes the place of the old one's "of N laid",
+ * which the foot still says, so the caption keeps its lines.
  */
 export function ShipKey({ shipKey }: { shipKey: Key }) {
-  const { laid, aboard, weeks, drawing } = shipKey;
+  const { laid, aboard, weeks, drawing, since } = shipKey;
   return (
     <div data-ship-key="" className="band-key">
       <div className="band-caption">
         <p className="band-title">The Theseus is this site.</p>
-        <p>{`His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`}</p>
+        {since === null ? (
+          <p>{`His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`}</p>
+        ) : (
+          <p>
+            His AI crew rebuilds it a plank a sprint, each numbered for its
+            sprint.{" "}
+            <span {...sinceHooks(since)} className="band-since">
+              {sinceSentence(since)}
+            </span>
+          </p>
+        )}
         <p className="band-head">Aboard, by the week laid:</p>
         <ul className="band-weeks">
           {weeks.map((week) => (
