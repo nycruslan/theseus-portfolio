@@ -113,9 +113,13 @@ E22 stands as written.
 
 Pixel's plan agrees with the contract and these checks, so I asked for no change:
 
-- `data-in`, `data-out` and `data-out-wash` go on `main > [data-plan]`.
-- `data-out-wash` holds one value per entry. A single value applies to every entry, so
-  `paintSeats`' `"3"` still codes every leaving plank 63.
+- **The wrapper** (`main > [data-plan]`), as of 2199534, so that E23's bytes hold:
+  - `data-out` is runs ("64-84"), or one `original` standing for all.
+  - `data-out-wash` is one value when the washes all agree.
+  - `data-in` appears only when merge order differs from sprint order. No check reads the
+    wrapper's `data-in`.
+  - A single wash value applies to every entry, so `paintSeats`' `"3"` still codes every leaving
+    plank 63.
 - `data-marked` holds `data-moment-in`'s string. It is absent after a played replay and on later
   opens in that tab session.
 - `playing` comes one frame after `settled`.
@@ -160,12 +164,28 @@ the build):
   marked. Its assertions read `data-state` only, so it is likely green.
 - W5 and the Wa rider (`window.spec.ts`). They read boxes and the pencil number at REST.
 
-**The fix I'd make, if Atlas asks** (in `e2e/`, mine): wherever a kept check means "at rest" on
-`/` in Full, wait for `data-moment` to be neither `waiting` nor `playing` after the REST state.
-The check's assertions don't change, only when it reads. On main this is a no-op, since
-`data-moment` is `done` by REST there. Pixel offered the other way, `data-state` staying `lofting`
-until done. That would turn B3.2's settle timing and motion.spec's timings red instead and read
-badly for a loft that gives up, so I advised against it.
+**The amendment (Atlas's call).** `e2e/model.ts` now has `restPlayed` (real time) and
+`untilRestPlayed` (Playwright's clock). Each waits for the rest state and then for `data-moment` to
+be neither `waiting` nor `playing`. An absent `data-moment` reads as at rest. The clock helper:
+
+- runs the clock to the loft's end in one `runFor`;
+- steps the replay 500 ms at a time;
+- gives the replay a timeout of its own, because each clock frame still costs a SwiftShader draw.
+
+The amended checks keep their assertions; only when they read changes. On main this is a no-op.
+
+| Check | Why it was amended | Evidence |
+| --- | --- | --- |
+| B3.6 (`model-cost`) | Its "0 frames in 3 s at rest" window held the replay. | Red by the list; green on 2199534 once amended. |
+| B3.7 (`model-landing`) | The scheme switch "while settled" landed mid-replay. | Red by the list. Its first amendment ran out of a 60 s budget on 2199534 with `data-moment` still `playing`. |
+| B4.21 (`live-layer`) | Its "0 frames in the 2 s after rest" was the replay. | On c502394 it never reached `settled`: 50 ms ticks, each with a SwiftShader readback, ran out of 90 s. On 2199534 the replay was still playing at 90 s. Both are fixed by the one `runFor` and the replay's own budget. |
+| B1.8's Full reads (`plan`) | E13 and the numbers' contrast at 1440 and 1024, and E11's gate at the phone, were read mid-replay. | Red by the list. |
+| B3.1's canvas-size part (`model-landing`) | It read the canvas mid-replay, and the replay's own ladder steps the ratio down a rung. | Pixel's run on 2199534: 340 × 227 against the cap at 320 × 568 DPR 2, and 1084 × 366 at 1024 × 768 DPR 2. |
+| B3.15 (`model-fallback`) | It read the numbers "at rest" mid-replay and compared them with those after the restore. | Red on c502394: the 21 replayed seats' numbers differed. Green on 2199534 once amended. |
+| B3.11 (`model-quality`) | Its rest frame's ratio was read mid-replay, after the replay's ladder had stepped it down. | Red on d93ffa8: 1x against the cap at 390 × 844 and 768 × 1024, DPR 2. Green on the same head once amended. |
+
+These at-risk checks were green on c502394 and 2199534 unamended, so they're left as written:
+F1, F8, B3.8, B3.14, B3.17, W5 and the Wa rider.
 
 ## Shards
 
@@ -217,3 +237,68 @@ loading the machine. `lateFrames` holds every frame at least 40 ms late, so a `s
 means the loft ran its 2,400 ms in fewer than six slow frames in a row. Real frames that far
 apart may read as a hidden tab rather than slow frames. CI runs 2 workers. If G6's "the rest
 state … still" goes red on CI with this message, that is the cause, not Fb.
+
+## Against Pixel's build
+
+The checks ran on c502394, de71f1f and 2199534 (scratch copies of Pixel's tree with my `e2e/`),
+then on the integrated head `d93ffa8` (whose product is 317e39a's) on `probe/107-r2`.
+
+### Tunings, each with its evidence
+
+1. **Too small to read.** A seat that maps fewer than 60 px is named, not read (`TOO_SMALL`). On
+   c502394, 5.0 and 3.0 mapped 0 px at 1440, marked or not: they are the counter's edge-on
+   strakes. So "every seat left", the open and "every seat settled" could never hold.
+2. **`restMap` is unmarked.** It seeds the model's played-this-visit flag
+   (`sessionStorage theseus:model = "2"`, Pixel's), and throws if a load comes up marked. Calm is
+   now the marked still, and its rims ate the thin planks: 1.0 kept 1 of 114 px at 1440, and 6.0
+   kept 2 of 331. E22 found no place to press at 390 for 4.1 and 6.0.
+3. **Stillness over 4 frames.** Against only the frame before, a new plank fading in under
+   8 levels a frame read as still. On de71f1f the one-seat refit then measured 272 ms where
+   Pixel's schedule is about 800. Over 4 frames (64 ms) it reads 592 ms.
+4. **G4's end is per seat.** It is every read seat at its done fill to the end, not "nothing moves
+   to the end". On de71f1f every frame the replay drew differed from the settled frame at 1,011 px,
+   because the card drew both faces. Pixel fixed that in 317e39a, but a seat's settled pixels are
+   its own either way.
+5. **The leaving order (Atlas's call (b)).** A seat's leave time is its first frame 75% off the
+   rewound frame. Each seat may come 9 frames (144 ms) before its predecessor. From 10 read seats
+   on, the last must come more than 9 frames after the first.
+   - **Why the slack.** A plank passing over a seat reads as that seat leaving, since both are
+     pencil hatch. On d93ffa8, 5.1's plank 68 drifts astern over 4.0. 4.0 read frame 28 against
+     1.3's 34 at 1440, and frame 25 against 34 at 390. The thin 1.0 read frame 21, after 5.1's
+     18. The chunk starts seat i at i × 30 ms.
+   - **Readings tried and dropped.** "Stays left until the open" dated a seat's last return into
+     the band: 63 inverted pairs on 317e39a. The riding numbers' lifts are noted, not asserted: a
+     number hidden while covered (Iris's 3.1) reads as lifted, so they aren't monotone (4.1 at
+     2688 ms).
+   - **The mutant.** A scratch build of d93ffa8 with the out ripple reversed
+     (`(plan.n - 1 - i) * plan.outStep` in `beatAt`, not committed) leaves 4.1 first at 2464 ms
+     and 3.3 last at 3024. G3 goes red on the spread: -35 frames at 1440 and -36 at 390, against
+     "more than 9". Every reversed step is about 2 frames, inside the 9-frame slack, so the
+     spread is what catches a reversed ripple.
+6. **The refit order** allows 1 frame (Atlas's call). 1.0 at 4144 ms comes one frame before
+   0.0 at 4160.
+7. **The stalled loft's rest.** It may be `settled` or `still`. Under load (main on 3 workers, and
+   Pixel's 2-worker runs), real frames over about 400 ms apart run the 2.4 s loft out before six
+   slow frames, and `tick` checks u ≥ 1 first. The claim G6 makes is that it ends marked, and it
+   does.
+
+### Results on the integrated head (d93ffa8, with probe/107-r2's e2e)
+
+- **G1 to G7 and E22.** G1, G2, G4, G5, G6, G7 and E22 pass (13.9 min on 2 workers).
+  - G4's refit: 592 ms with 1 seat, 1,408 with 21, 1,456 with 22.
+  - The open runs 3376 to 3680 ms.
+  - G7's chunk is 179,720 B, +1,293 B over main's.
+  - The early site's HTML is within E23's 256 B.
+- **G3 under the final reading** passes on its own run (8.1 min).
+- **The home and model specs.** model-landing, model-loft, model-cost, model-quality,
+  model-off, model-fallback, model-teardown, model-touch, model-harness, motion, plan, window,
+  phone-ship, live-layer and read ran as whole files: 63 of 65 passed (17.4 min). The 2 reds:
+  - **B3.11.** A wait, now amended; it passes on the head.
+  - **B1.8's E11 and E14 at 390 × 664 in Full. Still red, and not a wait.** In real time on
+    SwiftShader every open of / ends on the marked still, at 390 × 664 and 1440 × 900 alike, in
+    both schemes: the loft rests `still`, and the replay plays, gives up for slow frames and ends
+    with `data-marked` set (a scratch read on d93ffa8). At 390 the phone's rim (1 px wide, 1 px
+    in) takes the thin planks' insides, so E11's 1 px inset map measures 1 plank of 22 (it needs
+    15), and E14's newest-week luminance reads 0. At 1440, E11 passes on the marked still.
+    Whether the phone's marked still must keep E11's wash gate is Iris's call. Whether E11 should
+    read an unmarked view is Atlas's. I haven't changed it.
