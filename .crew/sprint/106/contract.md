@@ -21,7 +21,7 @@ The milestone is "Rebuilt since you looked" (`ROADMAP.md`). The direction is Iri
   nor a "none merged" row. **The count** is the sum of `aboard` over the rows from the newest to
   the base's row: the planks aboard merged on or after the base, the undated newest included. So
   the sentence and the key agree by construction.
-- **The total** is the caption's aboard (22, or 21 while the pencil holds a seat). When the count
+- **The total** is the hull's seat count, 22 (decision 3; it was the caption's aboard). When the count
   equals the total, the words say "all <total>" instead of "<count> of the <total>".
 - **The date** is the base in the key's own words: "30 Nov", no year (`dateWords`).
 
