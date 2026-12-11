@@ -27,3 +27,9 @@
    Rejected: a -0.5rem gutter margin (didn't hold in the suite's renderer), negative letter-spacing
    (a change to the type) and a -1rem margin (2 px from the window's edge). Probe moves the phone
    oracle (`e2e/ship.ts`) and F4's words with it; Iris reads it.
+5. **E23's pin is re-recorded (Atlas, on Pixel's measure).** Fc adds 601 B gzip to the early
+   site's `/` (28,726 B against the pin's 28,410 + 256): 329 B for the rim's two `feMorphology`
+   filters, one per drawing, and 272 B for the beats' markup. A CSS data-URL filter would cost 0 B
+   of HTML, but Safari is unreliable on data-URL filter references, so the rim would be missing
+   there. Correct rims in every browser are worth the bytes, which are HTML and not script. Today's
+   `/` grows 795 B gzip. B2.10's script bytes are unchanged.
