@@ -323,3 +323,48 @@ Evidence on 9d75eef (product unchanged since d93ffa8), `plan.spec.ts` whole:
   rimmed them.
 - **Seeding the 1440 and 1024 reads as well:** 6 of 6 pass, with E11 at 390 measuring 5 + 14 planks
   in both schemes.
+
+## Fix round 1 (CI on the close-out head ea53391)
+
+With the close-out, sprint 107's retro lands undated and counts, so the default server replays all
+22 seats ("all 22").
+
+### Triage
+
+| Red | Where | Product or check | Cause and evidence | Fix |
+| --- | --- | --- | --- | --- |
+| B3.14 | shard 3 | **Product** (Pixel, 574dd11, decision 9) | Forced colours switched on mid-replay left every replayed seat's number hidden, and data-moment stayed `playing`. On the clock, at settled + 0, 300 and 1,500 ms, 390 × 844 showed only the station figures 0, 5 and 10 (107 missing), and 1440 showed none of the 22 plank numbers. After done (+4,000 ms) both showed them all. | Pixel's fix: forced colours end a waiting or playing replay. B3.14 kept as written. |
+| B4.21 | shard 2 | Check (not a hang) | On the live and open fixtures the replay ends at playing + 2,800 ms (done@5216) at both sizes. But a replay frame costs about 200 ms on SwiftShader at 1440: 500 ms of clock is 5 to 7 s real here, and over 90 s on CI. Six replays (default, live and open at two sizes) would cost shard 2 minutes it doesn't have (25.5 of its 30). | The images and the chip are read on the settled frame, where they were read before Fb (the replay hasn't drawn yet). The 2 s of stillness is read on the tab's reload, which opens at rest with no loft and no replay. Assertions kept. Green here. |
+| E22 | shard 4 | Check | Sprint 999 in pencil takes the next seat, which walks the hull a seat a merge (`.crew/STATE.md`). With 107's retro it reached 5.0, the counter's edge-on strake, which maps no pixel: "no place to press". | The pencil site draws a merged sprint in pencil on its own seat, the seat both maps show most of at 1440 (the layer's rule). Assertion kept. Green here. |
+| E1 (`phone-window`) | shard 4 | Check | After pressing Full it read the newest's number at REST, mid-replay, while the new planks' numbers wait for ink ("91 isn't shown"). | `restPlayed` after the press. Green here. |
+| Shard 4's cap | shard 4 | Check (time) | ship-moment's 8 tests took 28.3 worker-minutes on CI: G3 12.9, G4 5.9, G6 2.9, G7 2.0, E22 1.5, G5 1.4, G2 1.2, G1 0.5. The shard was cancelled at 29.5 min with 12 tests left. | Below. |
+
+### Shard 4's time
+
+- **G3 skips its clocked map passes where every seat replays.** On the default server since 107,
+  there is no untouched plank and no untouched number for the passes to read. Its rest map is
+  `restMap`'s unmarked settled hull, the frame the passes' rests read. The one-since window keeps
+  its passes, for its 21 untouched planks.
+- **G4 reads each count once.** The default server's 22 seats are the 22-since records' count, and
+  the chunk's schedule is the count's, so the 22-since read is noted and skipped while the counts
+  agree.
+- **G3 and G4 moved to `e2e/hull-replay.spec.ts`,** which sorts into shard 1 (17.5 min on the same
+  run). What the two files share (the sites, the tolerances, the clocked load) is in
+  `e2e/replay.ts`.
+- No assertion changed.
+- On ea53391 with the first two cuts alone, all 8 tests passed locally in 11.1 min wall on
+  2 workers: G3 8.0, G4 3.7, G6 3.0, G7 1.8, G5 1.4, E22 1.3, G2 1.0, G1 0.4. That is against
+  28.3 worker-minutes on CI. The tests both runs timed came within about 10% of CI's: G2 1.0
+  against 1.2, G5 1.4 against 1.4, G6 3.0 against 2.9, G7 1.8 against 2.0, E22 1.3 against 1.5.
+- **Measured on probe/107-r5** (72c6189, on the sprint head 6a35659 with Pixel's 574dd11), CI's
+  way: `PLAYWRIGHT_PREBUILT=1 … --shard=n/4 --workers=2`, the build first.
+  - **Shard 4:** 137 of 137 passed in 19.8 min. It was cancelled at the 30-minute cap on CI.
+  - **Shard 1:** 138 of 138 passed in 19.6 min, against CI's 17.5-minute job. G3 took 6.6 min and
+    G4 3.2 min in it.
+  - Local times have come within about 10% of CI's for the same tests (above), so both shards
+    should land near 20 min, about 10 min under the cap.
+- **A note on the one-since fixture.** Since 107's retro is undated, Fa's amendment counts it in
+  the newest row, so `recordsSince(1)` now replays 2 seats (106 and 107): G4 read 2, refit 688 ms.
+  The checks hold, since the oracle counts the same way. "The one-replayed-seat records" read as
+  Ec's case of one again once 107 merges and its merge.json dates it. Until then the case of one
+  is read on these records as two.
