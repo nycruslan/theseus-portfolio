@@ -14,6 +14,16 @@ import type { Replay, Wash } from "@/lib/ship-key";
 /** The sprint in progress on the sheet's drawing (lib/live-layer.ts). */
 type Pencil = { seat: string; sprint: number; live: boolean };
 
+/**
+ * The sheet's planks laid since the base (Fc, .crew/sprint/108/contract.md), by seat: each one's
+ * place in merge order, the plank that held its seat at the base (a sprint, or null for an
+ * original), and that plank's wash where the wrapper's `data-out-wash` can't say it with one value.
+ */
+type Laid = ReadonlyMap<
+  string,
+  { i: number; out: number | null; wash: string | undefined }
+>;
+
 // The hull's lines plan, the drawing at the top of the sheet (.crew/sprint/22/contract.md, B1.4):
 // server-rendered SVG with every plank the crew has replaced filled and numbered. It is decoration
 // with no script: hidden from assistive tech (the revision block holds the same record as text),
@@ -105,6 +115,11 @@ export function LinesPlan({
           pencil={pencil ?? undefined}
           newest={newest}
           washes={washes}
+          laid={
+            replay?.into.length
+              ? laidOf(replay, seats, pencil, washes)
+              : undefined
+          }
         />
       )}
     </div>
@@ -150,9 +165,7 @@ function replayHooks(
     .map(([, sprint]) => sprint)
     .sort((a, b) => a - b)
     .slice(-into.length);
-  const was = out.map((sprint) =>
-    sprint === null ? "-" : String(washes?.get(sprint) ?? "-"),
-  );
+  const was = outWashes(out, washes);
   return {
     ...(newest.every((sprint, i) => sprint === into[i])
       ? {}
@@ -168,16 +181,59 @@ function replayHooks(
   };
 }
 
+/** Each leaving plank's wash as the hooks write it: its digit, or "-" for an original. */
+const outWashes = (
+  out: readonly (number | null)[],
+  washes: ReadonlyMap<number, Wash> | undefined,
+) =>
+  out.map((sprint) =>
+    sprint === null ? "-" : String(washes?.get(sprint) ?? "-"),
+  );
+
+/**
+ * The seats the 2D replays where there's no 3D (Fc), from the replay the 3D reads: each sprint laid
+ * since the base, by the seat it holds (the pencil's never replays). A seat's leaving wash is its
+ * own only where the wrapper's `data-out-wash` is a list, which the stylesheet can't split by seat.
+ */
+function laidOf(
+  { into, out }: Replay,
+  seats: ReadonlyMap<string, number>,
+  pencil: Pencil | null | undefined,
+  washes: ReadonlyMap<number, Wash> | undefined,
+): Laid {
+  const seatOf = new Map<number, string>();
+  for (const [seat, sprint] of seats)
+    if (seat !== pencil?.seat) seatOf.set(sprint, seat);
+  const was = outWashes(out, washes);
+  const mixed = was.some((wash) => wash !== was[0]);
+  const laid = new Map<
+    string,
+    { i: number; out: number | null; wash: string | undefined }
+  >();
+  into.forEach((sprint, i) => {
+    const seat = seatOf.get(sprint);
+    if (seat !== undefined)
+      laid.set(seat, {
+        i,
+        out: out[i] ?? null,
+        wash: mixed ? was[i] : undefined,
+      });
+  });
+  return laid;
+}
+
 function SheetDrawings({
   seats,
   pencil,
   newest,
   washes,
+  laid,
 }: {
   seats: ReadonlyMap<string, number>;
   pencil?: Pencil;
   newest?: string;
   washes?: ReadonlyMap<number, Wash>;
+  laid?: Laid;
 }) {
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
   const { wide, narrow } = pencil
@@ -195,8 +251,20 @@ function SheetDrawings({
   }
   return (
     <>
-      <Drawing plan={wide} id="plan-wide" pencil={pencil} washes={washed} />
-      <Drawing plan={narrow} id="plan-narrow" pencil={pencil} washes={washed} />
+      <Drawing
+        plan={wide}
+        id="plan-wide"
+        pencil={pencil}
+        washes={washed}
+        laid={laid}
+      />
+      <Drawing
+        plan={narrow}
+        id="plan-narrow"
+        pencil={pencil}
+        washes={washed}
+        laid={laid}
+      />
     </>
   );
 }
@@ -207,6 +275,24 @@ function SheetDrawings({
  */
 const washAttr = (wash: Wash | undefined) =>
   wash === undefined ? {} : { "data-wash": wash };
+
+/** A laid seat's leaving sprint, on its number; none for an original, which carries no number. */
+const outAttr = (sprint: number | null | undefined) =>
+  sprint == null ? {} : { "data-out": sprint };
+
+/** A laid plank's leaving wash, only where the wrapper's `data-out-wash` is a list (`laidOf`). */
+const outWashAttr = (wash: string | undefined) =>
+  wash === undefined ? {} : { "data-out-wash": wash };
+
+/**
+ * A laid seat's place in merge order on its number, leader or dot, as a custom property the
+ * stylesheet times the 2D replay by (app/globals.css, "The 2D replay"); the planks take theirs from
+ * their place in their group.
+ */
+const laidStyle = (laid: Laid | undefined, seat: string | undefined) => {
+  const at = seat === undefined ? undefined : laid?.get(seat);
+  return at === undefined ? {} : { style: { "--i": at.i } as CSSProperties };
+};
 
 /** The drawing's run on /crew (.crew/sprint/36/contract.md, call 3): the server draws all but none. */
 type Run = "live" | "open" | "inked" | "record";
@@ -285,6 +371,7 @@ function Drawing({
   focus,
   marks = 0,
   washes,
+  laid,
 }: {
   plan: Plan;
   id: string;
@@ -303,6 +390,8 @@ function Drawing({
   marks?: number;
   /** `/`'s washes, seat to wash: each seated plank's, never the pencil's. */
   washes?: ReadonlyMap<string, Wash>;
+  /** `/`'s planks laid since the base, which the 2D replays where there's no 3D (Fc). */
+  laid?: Laid;
 }) {
   const { lines } = plan;
   const ghost = id === "plan-ghost";
@@ -313,12 +402,24 @@ function Drawing({
   // The current plank, or the one in pencil, goes last, so its edge paints over its neighbours'
   // where they share one.
   const last = current ?? pencil?.seat;
-  const planks = last
-    ? [
-        ...plan.planks.filter((plank) => plank.id !== last),
-        ...plan.planks.filter((plank) => plank.id === last),
-      ]
-    : plan.planks;
+  // On `/` the planks laid since the base go after the rest, in merge order, in a bare group of their
+  // own, so the stylesheet times each one by its place there (app/globals.css, "The 2D replay");
+  // still before the pencil's. Their seams are the ink their neighbours' are, so the order changes
+  // no pixel.
+  const laidHere = sheet && laid?.size ? laid : undefined;
+  const isLaid = (plank: { id: string }) =>
+    plank.id !== last && laidHere?.has(plank.id) === true;
+  const planks = plan.planks.filter(
+    (plank) => plank.id !== last && !isLaid(plank),
+  );
+  const laidPlanks = plan.planks
+    .filter(isLaid)
+    .sort(
+      (a, b) => (laidHere?.get(a.id)?.i ?? 0) - (laidHere?.get(b.id)?.i ?? 0),
+    );
+  const lastPlanks = plan.planks.filter((plank) => plank.id === last);
+  const laidAt = (seat: string | undefined) =>
+    seat === undefined ? undefined : laidHere?.get(seat);
   // The pen on the plank's lower edge while the crew is live: after the outline and outside the
   // hull's clip, so it lies on every line and the keel lift's dot is whole. On /crew it is drawn in
   // open too, hidden, for the poll to show when the crew is live again; never for a replay, which
@@ -335,6 +436,62 @@ function Drawing({
   // under it (.crew/sprint/34/review-iris.md, cheap change 1; .crew/sprint/40/contract.md, P13).
   // /crew's detail keeps it in the drawing, where its checks read the one svg.
   const penOver = focus === undefined;
+  const plankOf = (plank: Plan["planks"][number]) => {
+    const tallied = plank.id === pencil?.seat;
+    const inPencil = tallied && !inked;
+    // `/`'s press with no model (.crew/sprint/103/contract.md, "The press"): each merged
+    // plank opens its sprint's page in the Log. The drawing stays hidden from assistive tech
+    // and the link takes no Tab stop, so the keyboard's way to each sprint stays the Log;
+    // app/globals.css lets it take the pointer only while the 3D has no state.
+    const linked = sheet && !tallied && plank.sprint !== undefined;
+    // Each attribute only where it is set, as `washAttr`: an undefined prop still ships in
+    // the flight data, and the links' key is the path's.
+    const plankPath = (
+      <path
+        key={linked ? undefined : plank.id}
+        data-plank={plank.id}
+        {...(plank.sprint === undefined ? {} : { "data-sprint": plank.sprint })}
+        {...(plank.id === current ? { "data-current": "" } : {})}
+        {...(inPencil ? { "data-pencil": "" } : {})}
+        {...(inPencil && pencil?.live ? { "data-live": "" } : {})}
+        {...washAttr(washes?.get(plank.id))}
+        {...outWashAttr(laidHere?.get(plank.id)?.wash)}
+        className={
+          ghost
+            ? "plank-ghost"
+            : inPencil
+              ? "plank-pencil"
+              : plank.sprint === undefined
+                ? "plank-original"
+                : "plank-seated"
+        }
+        {...(tallied
+          ? {
+              fill: `url(#${id}-hatch)`,
+              strokeDasharray: PENCIL.dash.join(" "),
+            }
+          : {})}
+        d={plank.d}
+      />
+    );
+    // The neighbours' ink seams would show through the dash's gaps, so a card-coloured
+    // stroke erases them first (notes-iris.md, 3.2).
+    if (tallied) {
+      return (
+        <Fragment key={plank.id}>
+          <path className="plank-erase" d={plank.d} />
+          {plankPath}
+        </Fragment>
+      );
+    }
+    return linked ? (
+      <a key={plank.id} href={`/log/${plank.sprint}`} tabIndex={-1}>
+        {plankPath}
+      </a>
+    ) : (
+      plankPath
+    );
+  };
   return (
     <div className={`plan-view ${view}`}>
       <svg viewBox={plan.viewBox} aria-hidden="true" focusable="false">
@@ -342,6 +499,7 @@ function Drawing({
           <clipPath id={`${id}-hull`}>
             <path d={plan.hull} />
           </clipPath>
+          {laidHere ? <Rim id={id} /> : null}
           {pencil ? (
             // The pencil's hatch (PENCIL.hatch, shared with the 3D hull): a line through the
             // origin of user space and one every `period` across, rising to the bow, on the film.
@@ -377,63 +535,12 @@ function Drawing({
           </>
         )}
         <g clipPath={`url(#${id}-hull)`}>
-          {planks.map((plank) => {
-            const tallied = plank.id === pencil?.seat;
-            const inPencil = tallied && !inked;
-            // `/`'s press with no model (.crew/sprint/103/contract.md, "The press"): each merged
-            // plank opens its sprint's page in the Log. The drawing stays hidden from assistive tech
-            // and the link takes no Tab stop, so the keyboard's way to each sprint stays the Log;
-            // app/globals.css lets it take the pointer only while the 3D has no state.
-            const linked = sheet && !tallied && plank.sprint !== undefined;
-            // Each attribute only where it is set, as `washAttr`: an undefined prop still ships in
-            // the flight data, and the links' key is the path's.
-            const plankPath = (
-              <path
-                key={linked ? undefined : plank.id}
-                data-plank={plank.id}
-                {...(plank.sprint === undefined
-                  ? {}
-                  : { "data-sprint": plank.sprint })}
-                {...(plank.id === current ? { "data-current": "" } : {})}
-                {...(inPencil ? { "data-pencil": "" } : {})}
-                {...(inPencil && pencil?.live ? { "data-live": "" } : {})}
-                {...washAttr(washes?.get(plank.id))}
-                className={
-                  ghost
-                    ? "plank-ghost"
-                    : inPencil
-                      ? "plank-pencil"
-                      : plank.sprint === undefined
-                        ? "plank-original"
-                        : "plank-seated"
-                }
-                {...(tallied
-                  ? {
-                      fill: `url(#${id}-hatch)`,
-                      strokeDasharray: PENCIL.dash.join(" "),
-                    }
-                  : {})}
-                d={plank.d}
-              />
-            );
-            // The neighbours' ink seams would show through the dash's gaps, so a card-coloured
-            // stroke erases them first (notes-iris.md, 3.2).
-            if (tallied) {
-              return (
-                <Fragment key={plank.id}>
-                  <path className="plank-erase" d={plank.d} />
-                  {plankPath}
-                </Fragment>
-              );
-            }
-            return linked ? (
-              <a key={plank.id} href={`/log/${plank.sprint}`} tabIndex={-1}>
-                {plankPath}
-              </a>
-            ) : (
-              plankPath
-            );
-          })}
+          {/* The hull's inside, under every plank: it shows only where a plank of the 2D replay has
+            left its seat (app/globals.css, "The 2D replay"), sized by the stylesheet. */}
+          {laidHere ? <rect /> : null}
+          {planks.map(plankOf)}
+          {laidHere ? <g>{laidPlanks.map(plankOf)}</g> : null}
+          {lastPlanks.map(plankOf)}
         </g>
         {/* The sheet is the profile alone: no sections or deck line to draw. */}
         {alone || sheet ? null : (
@@ -450,6 +557,7 @@ function Drawing({
             key={lead.seat}
             data-lead={lead.seat}
             className={`ln-leader${lead.tier === null ? "" : ` ${tierClass(lead.tier)}`}`}
+            {...laidStyle(laidHere, lead.seat)}
             d={lead.d}
           />
         ))}
@@ -461,6 +569,7 @@ function Drawing({
               key={seat}
               className="ln-dot"
               data-dot={seat}
+              {...laidStyle(laidHere, seat)}
               cx={hundredth(dot.at[0])}
               cy={hundredth(dot.at[1])}
               r={hundredth(dot.r)}
@@ -507,6 +616,11 @@ function Drawing({
                 ? undefined
                 : washes?.get(letter.plank),
             )}
+            // A laid seat's number on the strip letters the plank that held it at the base while
+            // the 2D replay has it aboard, when that was a sprint's (app/globals.css, "The 2D
+            // replay"); the phone's drawing letters none, as the 3D's (.crew/sprint/107/
+            // decisions.md, 4).
+            {...(id === "plan-wide" ? outAttr(laidAt(letter.plank)?.out) : {})}
             style={
               {
                 left: `${letter.left}%`,
@@ -517,6 +631,7 @@ function Drawing({
                       "--dy": `${letter.out.dy}cqw`,
                     }
                   : {}),
+                ...laidStyle(laidHere, letter.plank).style,
               } as CSSProperties
             }
           >
@@ -535,6 +650,28 @@ function Drawing({
         </svg>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The marked still's rim on a sheet drawing (Iris's call 4; app/globals.css, "The 2D replay"): each
+ * laid plank's own shape eroded twice, the band between in pencil (the stylesheet's flood) over
+ * the plank, so it stands inside every seam it has, the sheer's and the keel's too. In the
+ * drawing's units: the strip's are a CSS px at 1,408 wide and the phone's about 1.1 px, so the rim
+ * is Fb's (lib/model/calls.ts, RIM_WIDE and RIM_NARROW), 1.5 px wide 2.25 px in on the strip and
+ * 1 px wide 1 px in on the phone, where a plank is 7 to 14 px deep.
+ */
+function Rim({ id }: { id: string }) {
+  const [inner, width] = id === "plan-wide" ? [2.25, 1.5] : [0.9, 0.9];
+  return (
+    <filter id={`${id}-rim`}>
+      <feMorphology radius={inner} result="a" />
+      <feMorphology radius={width} result="b" />
+      <feComposite in="a" in2="b" operator="out" result="r" />
+      <feFlood />
+      <feComposite in2="r" operator="in" />
+      <feComposite in2="SourceGraphic" />
+    </filter>
   );
 }
 
