@@ -479,9 +479,24 @@ ${CANVAS}, ${CANVAS} * { visibility: visible !important; }`,
 }
 
 /**
- * The 3D's seat map at rest: three Calm loads of `${base}/` (Calm opens settled, so no loft and no
- * moment), each pass painted at DOMContentLoaded, the canvas shot alone. Null when no load came to
- * rest with a canvas.
+ * The model's "this visit's replay played" flag (sessionStorage, Pixel's, sprint 107): a Calm open
+ * in a tab whose replay played is the unmarked settled hull (the contract: data-marked "absent
+ * after a played replay", and on every later open in that tab session).
+ */
+function playedThisVisit() {
+  try {
+    sessionStorage.setItem("theseus:model", "2");
+  } catch {
+    // A page without storage opens as it would.
+  }
+}
+
+/**
+ * The 3D's seat map at rest, unmarked: three Calm loads of `${base}/` in a tab whose replay played
+ * (Calm opens settled, so no loft and no replay; since Fb an unseeded Calm open is the marked still,
+ * whose rims eat the thin planks' pixels: 1.0 kept 1 of 114 at 1440), each pass painted at
+ * DOMContentLoaded, the canvas shot alone. Null when no load came to rest with a canvas; throws when
+ * a load is marked, so a renamed flag can't hand back a rimmed map.
  */
 export async function restMap(
   browser: Browser,
@@ -493,9 +508,15 @@ export async function restMap(
   for (let pass = 0; pass < PASSES; pass++) {
     const run = await openModel(browser, { ...options, stored: "calm" });
     try {
+      await run.context.addInitScript(playedThisVisit);
       await run.context.addInitScript(paintSeats, passPaint(pass));
       await run.goto(`${base}/`);
       await run.waitFor(REST, FIRST);
+      const marked = (await hooksNow(run.page)).marked;
+      if (marked !== null)
+        throw new Error(
+          `restMap's Calm load is marked (data-marked "${marked}"): the played-this-visit flag no longer holds`,
+        );
       clip ??= await canvasClip(run.page);
       if (!clip) return null;
       images.push(await canvasAlone(run.page, clip));

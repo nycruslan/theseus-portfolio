@@ -53,6 +53,7 @@ import {
   pause,
   SHOWN,
   TRIANGLES_AT,
+  untilRestPlayed,
 } from "./model";
 import { deltaE, type Image } from "./pixels";
 import { PLAN, readPlan } from "./plan";
@@ -1167,7 +1168,7 @@ async function readHull(
   ).toBe("landed");
   const first = (await modelCoverage(run.page, clip)).image;
   expect(
-    await run.until(["settled"], 50, 90_000),
+    await untilRestPlayed(run, ["settled"], 50, 90_000),
     `settled on the clock on ${base || "the default server"}`,
   ).toBe("settled");
   await pause(200);

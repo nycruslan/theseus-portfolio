@@ -8,6 +8,7 @@ import {
   note,
   pause,
   REST,
+  restPlayed,
   SHOWN,
   stats,
   TITLE,
@@ -77,7 +78,7 @@ test("B3.6 it is cheap, and still at rest: at 1440 and at 390 x 844, at most 8 d
       const at = `${scheme}, ${where}`;
       const run = await openModel(browser, { ...size, scheme });
       await run.goto();
-      const end = await run.waitFor([...REST], FIRST);
+      const end = await restPlayed(run, [...REST], FIRST);
       // Let the last frame's task finish before counting.
       await pause(200);
       const frames = await run.frames();

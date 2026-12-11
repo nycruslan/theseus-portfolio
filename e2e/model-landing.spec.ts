@@ -24,6 +24,7 @@ import {
   stats,
   TITLE,
   textBoxes,
+  untilRestPlayed,
   view,
   whole,
 } from "./model";
@@ -760,7 +761,7 @@ test("B3.7 the model shows the record in the drawing's colours, and nothing copp
         )
         .toBe(0);
       expect(
-        await run.until(["settled"], 50, 60_000),
+        await untilRestPlayed(run, ["settled"], 50, 60_000),
         `settled on the clock, ${at}`,
       ).toBe("settled");
       const settled = await modelCoverage(run.page, clip);

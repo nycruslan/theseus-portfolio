@@ -73,6 +73,65 @@ export const REST = ["settled", "still"];
 /** The first wait for the model: the chunk downloads and compiles on SwiftShader. */
 export const FIRST = 45_000;
 
+/**
+ * data-moment's values before the replay on / has ended (.crew/sprint/107/contract.md, Fb): since
+ * Fb the replay plays on the settled hull, up to 3.2 s after data-state turns settled, so on / in
+ * Full a check that means "at rest" waits past these as well (Atlas's call, sprint 107).
+ */
+const UNPLAYED = ["waiting", "playing"];
+
+const momentNow = (page: Page) =>
+  page.evaluate(
+    (model) =>
+      document.querySelector(model)?.getAttribute("data-moment") ?? null,
+    MODEL,
+  );
+
+/**
+ * At rest, in real time: `[data-model]`'s data-state is one of `wanted` and its data-moment is
+ * neither waiting nor playing (absent reads as at rest: the Log, /crew, Off). Returns the state.
+ */
+export async function restPlayed(
+  run: ModelRun,
+  wanted: string[] = REST,
+  timeout = FIRST,
+) {
+  const end = Date.now() + timeout;
+  const state = await run.waitFor(wanted, timeout);
+  for (;;) {
+    const moment = await momentNow(run.page);
+    if (moment === null || !UNPLAYED.includes(moment)) return state;
+    if (Date.now() > end)
+      throw new Error(
+        `[data-model] reached ${state} but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
+      );
+    await new Promise((done) => setTimeout(done, 50));
+  }
+}
+
+/**
+ * At rest, on Playwright's clock: `run.until(wanted, step, timeout)`, then the clock moved in `step`
+ * ms ticks until data-moment is neither waiting nor playing. Returns the state.
+ */
+export async function untilRestPlayed(
+  run: ModelRun,
+  wanted: string[] = REST,
+  step = 16,
+  timeout = 60_000,
+) {
+  const end = Date.now() + timeout;
+  const state = await run.until(wanted, step, timeout);
+  for (;;) {
+    const moment = await momentNow(run.page);
+    if (moment === null || !UNPLAYED.includes(moment)) return state;
+    if (Date.now() > end)
+      throw new Error(
+        `[data-model] reached ${state} on the clock but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
+      );
+    await run.step(step);
+  }
+}
+
 export type Box = { x: number; y: number; width: number; height: number };
 
 /** An element's box in CSS px, from the viewport's top left (the checks shoot at scroll 0). */

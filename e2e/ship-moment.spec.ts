@@ -138,8 +138,28 @@ const OFF_SETTLED = 0.01;
  */
 const LEFT_SHARE = 0.75;
 const LEAVE_LEVELS = 16;
-/** A frame is still when at most this many covered pixels moved more than LEVELS since the last. */
+/**
+ * A frame is still when at most this many covered pixels moved more than LEVELS since the frame
+ * STILL_FRAMES before it. Against the frame just before, a new plank fading in under 8 levels a
+ * frame read as still: on c502394's one-seat replay the open's last "still" frame came 552 ms into
+ * an 800 ms refit (G4 read 272 ms). Four frames (64 ms) see that fade.
+ */
 const STILL_PX = 24;
+const STILL_FRAMES = 4;
+/**
+ * The order allows a seat this many frames ahead of the one before it. Each seat's start is read off
+ * a share of its pixels crossing LEAVE_LEVELS, which a plank whose wash lies near pencil crosses
+ * later in its own turn: c502394, whose starts are 23 ms apart by its schedule, read 5.1 three frames
+ * before 1.0 at 1440, 4.0 one before 1.3 at 390, and refits 1.0 one before 0.0. Three frames is two
+ * ripple steps, so a reversed or shuffled order (the first and last 460 ms apart) still reads.
+ */
+const ORDER_SLACK = 3;
+/**
+ * A seat that maps fewer pixels than this at rest (5.0's led-out wedge maps none at 1440 once
+ * inset) can't be read plank by plank: it is named, not read, in G3, G4 and G6, where it is also
+ * too small to hold a rim 2 px inside its seams.
+ */
+const TOO_SMALL = 60;
 
 // ---------------------------------------------------------------------------------------------
 // Sites
@@ -674,6 +694,11 @@ type Beats = {
   settled: number | null;
   /** Per frame k, the replayed seats' greatest share off the rewound frame (for the notes). */
   most: Map<string, number>;
+  /** The replayed seats read, in the order, and those too small to read (TOO_SMALL). */
+  read: string[];
+  unread: string[];
+  /** Per frame k, the covered pixels moved more than LEVELS since STILL_FRAMES frames before. */
+  moved: Map<number, number>;
   rest: Image | null;
   medians: Map<number, Map<string, Median>>;
 };
@@ -698,8 +723,8 @@ async function beatsOf(
 ): Promise<{ beats: Beats; load: Load }> {
   const medians = new Map<number, Map<string, Median>>();
   const offRef = new Map<number, Map<string, number>>();
-  const still = new Map<number, boolean>();
-  let previous: Image | null = null;
+  const moved = new Map<number, number>();
+  const recent: Image[] = [];
   let candidate: { k: number; image: Image } | null = null;
   let ref: { k: number; image: Image } | null = null;
   const load = await replayLoad(browser, base, size, {
@@ -713,9 +738,10 @@ async function beatsOf(
       medians.set(step.k, seatMedians(image, map));
       if (ref)
         offRef.set(step.k, seatChanged(image, ref.image, map, LEAVE_LEVELS));
-      if (previous)
-        still.set(step.k, pixelsOff(previous, image, LEVELS).off <= STILL_PX);
-      previous = image;
+      if (recent.length === STILL_FRAMES)
+        moved.set(step.k, pixelsOff(recent[0] as Image, image, LEVELS).off);
+      recent.push(image);
+      if (recent.length > STILL_FRAMES) recent.shift();
     },
   });
   const steps = load.steps;
@@ -726,7 +752,13 @@ async function beatsOf(
   const home = new Map<string, number | null>();
   const most = new Map<string, number>();
   const ks = steps.map((s) => s.k).filter((k) => refK !== null && k > refK);
-  for (const seat of replay.seats) {
+  const still = (k: number) =>
+    (moved.get(k) ?? Number.POSITIVE_INFINITY) <= STILL_PX;
+  const read = replay.seats.filter(
+    (seat) => (map.seats[seat]?.pixels ?? 0) >= TOO_SMALL,
+  );
+  const unread = replay.seats.filter((seat) => !read.includes(seat));
+  for (const seat of read) {
     left.set(
       seat,
       ks.find((k) => (offRef.get(k)?.get(seat) ?? 0) >= LEFT_SHARE) ?? null,
@@ -745,8 +777,8 @@ async function beatsOf(
   }
   const open = ks.filter(
     (k) =>
-      still.get(k) === true &&
-      replay.seats.every(
+      still(k) &&
+      read.every(
         (seat) =>
           (offRef.get(k)?.get(seat) ?? 0) >= LEFT_SHARE &&
           !sameFill(medians.get(k)?.get(seat), final.get(seat)),
@@ -755,18 +787,38 @@ async function beatsOf(
   let settled: number | null = null;
   for (const k of ks) {
     const ok =
-      still.get(k) === true &&
-      replay.seats.every((seat) =>
+      still(k) &&
+      read.every((seat) =>
         sameFill(medians.get(k)?.get(seat), final.get(seat)),
       );
     if (ok && settled === null) settled = k;
     if (!ok) settled = null;
   }
   return {
-    beats: { steps, ref: refK, left, home, open, settled, most, rest, medians },
+    beats: {
+      steps,
+      ref: refK,
+      left,
+      home,
+      open,
+      settled,
+      most,
+      read,
+      unread,
+      moved,
+      rest,
+      medians,
+    },
     load,
   };
 }
+
+/** The moved pixels of each frame from `from` ms on, "offset:px", for the notes. */
+const movedFrom = (beats: Beats, from: number) =>
+  beats.steps
+    .filter((s) => s.offset >= from)
+    .map((s) => `${s.offset}:${beats.moved.get(s.k) ?? "-"}`)
+    .join(" ");
 
 /** A step's offset by its k, for the notes. */
 const offsetOf = (steps: Step[], k: number | null | undefined) =>
@@ -774,21 +826,19 @@ const offsetOf = (steps: Step[], k: number | null | undefined) =>
     ? "never"
     : `${steps.find((s) => s.k === k)?.offset ?? "?"} ms`;
 
-/** Pairs of seats, in the order, whose frames run backwards (each seat's frame k or null). */
+/**
+ * Pairs of seats whose frames run against the order by more than ORDER_SLACK frames: any later seat
+ * read before an earlier one (each seat's frame k, or null when it never came).
+ */
 function backwards(order: readonly string[], at: Map<string, number | null>) {
   const out: string[] = [];
-  for (let i = 1; i < order.length; i++) {
-    const [a, b] = [order[i - 1] ?? "", order[i] ?? ""];
-    const [ka, kb] = [at.get(a), at.get(b)];
-    if (
-      ka !== null &&
-      ka !== undefined &&
-      kb !== null &&
-      kb !== undefined &&
-      kb < ka
-    )
-      out.push(`${b} (frame ${kb}) before ${a} (frame ${ka})`);
-  }
+  for (let i = 0; i < order.length; i++)
+    for (let j = i + 1; j < order.length; j++) {
+      const [a, b] = [order[i] ?? "", order[j] ?? ""];
+      const [ka, kb] = [at.get(a) ?? null, at.get(b) ?? null];
+      if (ka !== null && kb !== null && kb < ka - ORDER_SLACK)
+        out.push(`${b} (frame ${kb}) before ${a} (frame ${ka})`);
+    }
   return out;
 }
 
@@ -1035,7 +1085,7 @@ async function onlyTheReplayed(
   note(
     testInfo,
     "G3",
-    `${where}: ${replay.seats.length} replayed (${replay.seats.join(" ")}), ${untouched.length} untouched; the rewound frame ${offsetOf(beats.steps, beats.ref)}, playing at ${playingAt} ms; left at ${replay.seats.map((s) => `${s} ${offsetOf(beats.steps, beats.left.get(s))}`).join(", ")}; home from ${replay.seats.map((s) => `${s} ${offsetOf(beats.steps, beats.home.get(s))}`).join(", ")}; open frames ${beats.open.length} (${offsetOf(beats.steps, beats.open[0])} to ${offsetOf(beats.steps, beats.open.at(-1))}); worst untouched ΔE ${worst.dE.toFixed(2)} at ${worst.at || "none"}; states ${load.states}. ${SWIFTSHADER}.`,
+    `${where}: ${replay.seats.length} replayed (${replay.seats.join(" ")}), ${untouched.length} untouched, not read (too small) ${beats.unread.join(" ") || "none"}; the rewound frame ${offsetOf(beats.steps, beats.ref)}, playing at ${playingAt} ms; left at ${replay.seats.map((s) => `${s} ${offsetOf(beats.steps, beats.left.get(s))}`).join(", ")}; home from ${replay.seats.map((s) => `${s} ${offsetOf(beats.steps, beats.home.get(s))}`).join(", ")}; open frames ${beats.open.length} (${offsetOf(beats.steps, beats.open[0])} to ${offsetOf(beats.steps, beats.open.at(-1))}); worst untouched ΔE ${worst.dE.toFixed(2)} at ${worst.at || "none"}; states ${load.states}. ${SWIFTSHADER}.`,
   );
   expect
     .soft(
@@ -1045,7 +1095,7 @@ async function onlyTheReplayed(
     .toEqual([]);
   expect
     .soft(
-      replay.seats
+      beats.read
         .filter((s) => beats.left.get(s) === null)
         .map(
           (s) =>
@@ -1056,8 +1106,8 @@ async function onlyTheReplayed(
     .toEqual([]);
   expect
     .soft(
-      backwards(replay.seats, beats.left),
-      `replayed seats leaving out of the order, ${where}`,
+      backwards(beats.read, beats.left),
+      `replayed seats leaving out of the order by more than ${ORDER_SLACK} frames, ${where}`,
     )
     .toEqual([]);
   expect
@@ -1069,7 +1119,7 @@ async function onlyTheReplayed(
   const lastOpen = beats.open.at(-1) ?? Number.POSITIVE_INFINITY;
   expect
     .soft(
-      replay.seats
+      beats.read
         .filter(
           (s) => (beats.home.get(s) ?? Number.POSITIVE_INFINITY) <= lastOpen,
         )
@@ -1081,8 +1131,8 @@ async function onlyTheReplayed(
     .toEqual([]);
   expect
     .soft(
-      backwards(replay.seats, beats.home),
-      `replayed seats refitted out of the order, ${where}`,
+      backwards(beats.read, beats.home),
+      `replayed seats refitted out of the order by more than ${ORDER_SLACK} frames, ${where}`,
     )
     .toEqual([]);
   // The numbers.
@@ -1153,7 +1203,7 @@ async function onlyTheReplayed(
   expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
 }
 
-test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at 1440 x 900 on the one-replayed-seat records, from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order, the hull stands open (a still frame with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
+test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at 1440 x 900 on the one-replayed-seat records, from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order, the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each read to within ${ORDER_SLACK} frames); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1207,12 +1257,12 @@ test(`G4 the refit is capped: in Full on the clock at 1440 x 900, on the one-rep
     const start = time(beats.open.at(-1));
     const end = time(beats.settled);
     const lastLeft = Math.max(
-      ...replay.seats.map((s) => time(beats.left.get(s))),
+      ...beats.read.map((s) => time(beats.left.get(s))),
     );
     note(
       testInfo,
       "G4",
-      `${where}: ${replay.seats.length} replayed; playing at ${playing} ms, the last seat left at ${lastLeft} ms, the open ${offsetOf(beats.steps, beats.open[0])} to ${offsetOf(beats.steps, beats.open.at(-1))}, settled from ${offsetOf(beats.steps, beats.settled)}: refit ${end - start} ms; states ${load.states}. ${SWIFTSHADER}.`,
+      `${where}: ${replay.seats.length} replayed, not read (too small) ${beats.unread.join(" ") || "none"}; playing at ${playing} ms, the last seat left at ${lastLeft} ms, the open ${offsetOf(beats.steps, beats.open[0])} to ${offsetOf(beats.steps, beats.open.at(-1))}, settled from ${offsetOf(beats.steps, beats.settled)}: refit ${end - start} ms; moved px per frame from playing ${movedFrom(beats, playing)}; states ${load.states}. ${SWIFTSHADER}.`,
     );
     expect
       .soft(beats.open.length, `frames of the open, ${where}`)
@@ -1320,9 +1370,6 @@ test(`G5 done is the settled frame: in Full on the clock at 1440 x 900 and 390 x
 
 // ---------------------------------------------------------------------------------------------
 // G6
-
-/** Fewer mapped pixels than this, and a seat can't hold a rim 2 px inside its seams to read. */
-const TOO_SMALL = 60;
 
 /**
  * The marked still against an unmarked settled open, at 1440 x 900 on one site: the Calm still M,

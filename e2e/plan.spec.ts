@@ -19,7 +19,7 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
-import { FIRST, note, REST } from "./model";
+import { FIRST, note, REST, restPlayed } from "./model";
 import { decodePng } from "./pixels";
 import { PLAN, readPlan } from "./plan";
 import { ORIGINAL, PLANK_IDS, REPLACED, SEATED } from "./retros";
@@ -299,7 +299,7 @@ async function readers(browser: Browser) {
       try {
         await run.context.addInitScript(installRgba);
         await run.goto();
-        await run.waitFor(REST, FIRST);
+        await restPlayed(run, REST, FIRST);
         const numbers = await letteringRead(run.page, seats);
         const inks = await run.page.evaluate(() => {
           const rgba = (
@@ -436,7 +436,7 @@ async function readers(browser: Browser) {
       const run = await openModel(browser, { width, height, scheme });
       try {
         await run.goto();
-        await run.waitFor(REST, FIRST);
+        await restPlayed(run, REST, FIRST);
         washGate(
           await bareShot(run.page),
           maps.get(`${width} x ${height}`) ?? null,
