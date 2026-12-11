@@ -83,13 +83,20 @@ script to `/` outside the 3D chunk.
 
 - [x] Sprint 105 (#186, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
   Fa's contract follows the canvas, with Iris's seven notes for it (`direction-iris.md`).
-- [ ] Fa (M, Forge; Probe's contract mutant first): the ship in the phone's first window, and the
-  first visit's dated sentence.
+- [x] Fa, sprint 106 (M, #187; Forge, with Probe's checks and Iris's read): the ship in the phone's
+  first window, and the first visit's dated sentence.
   - **Below 768:** the band stands between the lead and the crew line, full bleed. The line becomes
     the ship's caption. The notes take the place the canvas gives them.
   - **From 1024:** the dated sentence replaces the caption's second sentence.
   - **`/read`:** the same sentence.
   - 0 B of script.
+  - **Shipped:** the move holds only where the links fit, by height in each width band, so short and
+    landscape windows keep the links first. The total is always the hull's 22 seats.
+    `.crew/sprint/106/decisions.md` 3 to 6 have the numbers.
+  - **Left open:**
+    - The Chrome 111 to 116 fallback, simulated only.
+    - B3.2's shadow tail cut at the window's right edge, for Iris.
+    - Five comments to reflow (Lens's nit on a97dbeb).
 - [ ] Fb (M, Pixel): the week, replayed.
   - Out in a ripple, oldest first, open about 300 ms, then in by merge order, with the refit capped at 1.6 s
     whatever the count. Ec's swap is its case of one.
