@@ -2080,7 +2080,9 @@ function changed(a: Image, b: Image) {
 
 /**
  * The foot row against the drawing (Iris's sweep, .crew/sprint/44/placement.md; Atlas's ruling on
- * Forge's build). At scroll 0, for each shown link and button in `main > [data-foot]`, three shots
+ * Forge's build). With the row in view (at scroll 0 until Fa, sprint 106, which sets it under the
+ * contact links, below the fold on most phones), for each shown link and button in
+ * `main > [data-foot]`, three shots
  * of its box grown by 5 px: the drawing alone, neither, and the target alone. The
  * drawing's ink is what the first changes from the second, the target's what the third does. A
  * button's frame shows, so its whole box, grown by BUTTON_CLEAR, must hold none of the drawing's
@@ -2089,7 +2091,15 @@ function changed(a: Image, b: Image) {
  * no interactive element in `[data-plan]` has a box meeting a target's, so a tap is never in doubt.
  */
 async function rowClear(page: Page) {
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  // Shots can't see past the viewport, so the row is brought into it, the drawing above it with it
+  // where the window holds both.
+  await page.evaluate(() => {
+    scrollTo({ top: 0, behavior: "instant" });
+    const row = document.querySelector("main > [data-foot]");
+    const r = row?.getBoundingClientRect();
+    if (r && r.bottom > innerHeight)
+      scrollTo({ top: r.bottom - innerHeight + 8, behavior: "instant" });
+  });
   const read = await page.evaluate(() => {
     const shown = (el: Element) => el.getClientRects().length > 0;
     const targets = [
