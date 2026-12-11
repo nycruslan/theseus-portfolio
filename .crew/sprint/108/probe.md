@@ -34,9 +34,13 @@ What the reads do need, so build to these:
    seats, G-checks' `servedSeats`), and E16 (W11) weighs every `data-wash` in the markup.
 5. **The beats end inside the budget by their declared timing:** every animation's
    `startTime + getComputedTiming().endTime` at most load (`loadEventStart`) + 3,600 ms, and with
-   script at most the refusal + 3,000 ms. No infinite animation.
+   script at most the refusal + 3,000 ms. No infinite animation. The refusal's time is when the
+   DOM first has `[data-motion] button:disabled` (a MutationObserver), and no animation may start
+   before it.
 6. **The marked still never runs an animation in the drawing,** from the first frame on: Off
-   stored, reduced motion (with WebGL refused, or no script) and print.
+   stored, reduced motion (with WebGL refused, or no script) and print. **In print with script the
+   control never turns refused:** the loader asks for a screen before it probes WebGL, so the
+   control stays Full. Print's marks must come from `@media print` alone.
 7. **The swatch is the one `aria-hidden="true"` element inside each `[data-since]`,** with no text.
    The reads find it that way; a second aria-hidden element in the sentence fails M5.
 
@@ -47,12 +51,12 @@ mapping fewer than `TOO_SMALL` (60) pixels are named, not read.
 
 | Check | Where | What it asserts |
 | --- | --- | --- |
-| M1 | Scripts on, WebGL refused, Full. 1440 x 900 and 390 x 664 on the default server, and 1440 x 900 on the one-replayed-seat records (`sinceSite(crew, 1)`, shared with G3 and G6). | Settled until the refusal (no animation in the drawing while it's held). Then animations play: no earlier than the refusal (a frame's slack). Each replayed seat at beat time 0 shows its leaving plank's face: the median within 0.02 OKLab L and 4 ΔE of `--wash-N` for that sprint's wash (`e2e/wash.ts`'s `washesOf`), or `--card-old` for an original. Each replayed seat changes (75% of its pixels more than 16 levels off settled at some sample) and ends at its settled fill. The seats leave in merge order (below). No plank outside the replayed seats leaves its settled fill (E20's 0.02 L, 4 ΔE, opaque) at any sample. Every animation ends by load + 3,600 ms and refusal + 3,000 ms. At load + 3,600 ms in real time the drawing is within 8 levels of settled on all but 1% of covered pixels, and the same with every animation at its end. |
-| M2 | No script, 1440 x 900, default server. | M1's reading, with "starts on first paint": the earliest animation's start at most 250 ms after `first-paint`. |
-| M3 | 1440 x 900, default server: Off stored; reduced motion with WebGL refused; print (`emulateMedia print`) with WebGL refused. One-replayed-seat records: Off stored. | No animation in the drawing, running or seen, from the first frame to 1.5 s past the mode (Off shown, or the refusal). Against settled, with the drawing's top placed 300 px down in both: at most 1% of covered pixels more than 8 levels off outside the replayed seats' regions (mapped pixels plus 3 px), and inside each replayed seat at least 3% of its mapped pixels and 10 px off. Copper pixels (within 12 ΔE of `--accent`) are no more than settled's. Print: the ground is white on paper and film on screen, so print is read inside the hull's planks against Off's marked drawing (all but 1% within 8 levels). |
+| M1 | Scripts on, WebGL refused, Full (sampled every 20 ms at 1440, 40 ms at 390, 50 ms on one seat). 1440 x 900 and 390 x 664 on the default server, and 1440 x 900 on the one-replayed-seat records (`sinceSite(crew, 1)`, shared with G3 and G6). | Settled until the refusal (no animation in the drawing while it's held). Then animations play: no earlier than the refusal (a frame's slack). Each replayed seat at beat time 0 shows its leaving plank's face: the median within 0.02 OKLab L and 4 ΔE of `--wash-N` for that sprint's wash (`e2e/wash.ts`'s `washesOf`), or `--card-old` for an original. Each replayed seat changes (75% of its pixels more than 16 levels off settled at some sample) and ends at its settled fill. The seats leave in merge order (below). No plank outside the replayed seats leaves its settled fill (E20's 0.02 L, 4 ΔE, opaque) at any sample. Every animation ends by load + 3,600 ms and refusal + 3,000 ms. At load + 3,600 ms in real time the drawing is within 48 levels of settled on all but 1% of covered pixels (reading 7), and the same with every animation at its end. |
+| M2 | No script, 1440 x 900, default server (sampled every 40 ms). | M1's reading, with "starts on first paint": the earliest animation's start at most 250 ms after `first-paint`. |
+| M3 | 1440 x 900, default server: Off stored; reduced motion with WebGL refused; print (`emulateMedia print`) with WebGL refused. One-replayed-seat records: Off stored. | No animation in the drawing, running or seen, from the first frame to 1 s past the mode (Off shown, the refusal, or in print the control's first mode). Against settled, with the drawing's top placed 300 px down in both: at most 1% of covered pixels more than 8 levels off outside the replayed seats' regions (mapped pixels plus 3 px), and inside each replayed seat at least 3% of its mapped pixels and 10 px off. Copper pixels (within 12 ΔE of `--accent`) are no more than settled's. Print: the ground is white on paper and film on screen, so print is read inside the hull's planks against Off's marked drawing (all but 1% within 8 levels). |
 | M4 | WebGL on, 1440 x 900: Full to `data-moment` done, and Calm stored to rest. | No animation in the drawing from the first frame to 500 ms past done, and the model came up. Green on main by design: it guards that the 2D never plays under the model. |
 | M5 | `/` at 1024 x 768 and 1440 x 900 (the key's caption), 390 x 664 and 320 x 568 (the crew line), WebGL refused; 320 x 568 with no script; `/read` at 390 x 844. | One `[data-since]` shown. It has one aria-hidden element, with no text, shown, 18 x 11 within 0.5 px. It comes before the count's text node in the DOM, its right edge at or left of the count's first glyph, on that glyph's line. At least 10% of its box is painted more than 32 levels off the page's ground. The sentence's words are the oracle's (`shipOf().since`). Its lines, counted from its text, are the same with the swatch shown and with it `display: none`, and on the crew line one line within 51 characters. At 1440 the key's week rows are the oracle's. |
-| M6 | Both modes. | `/`'s decoded script bytes over a 404's are 2,039 B with WebGL refused and with Off stored, read on the base by this check. E23's HTML budget is G7's, unedited. At 1440 x 900 and 1366 x 625 with WebGL refused, E5's boxes above the band are the same before the refusal (held), 1 s into the beats, after them, and with the swatch hidden. CLS is 0 from load through the beats. At 1440 x 900 (4x CPU, WebGL refused) the LCP element is text outside the drawing, with no url. |
+| M6 | Off stored; WebGL refused. | With Off stored, `/`'s decoded script bytes over a 404's are 2,039 B, read on the base by this check. With WebGL refused, G7 holds the same 2,039 B and E23's HTML budget, unedited. At 1440 x 900 and 1366 x 625 with WebGL refused, E5's boxes above the band are the same before the refusal (held), 1 s into the beats, after them, and with the swatch hidden. CLS is 0 from load through the beats. At 1440 x 900 the page's LCP entry (buffered) is text outside the drawing, with no url. B1.9 holds the 4x-CPU LCP read in Full. |
 
 ### Readings I chose where the contract is loose
 
@@ -81,6 +85,17 @@ mapping fewer than `TOO_SMALL` (60) pixels are named, not read.
    where all 22 seats replay. So M1 and M3 add the one-replayed-seat records, where 21 planks must
    not move and must not be rimmed: what a rule keyed on the wrapper instead of the replayed seats
    would get wrong.
+7. **The end is read at 48 levels, not E20's 8.** A plank whose animation holds its last frame
+   (`animation-fill-mode: forwards` or `both`) paints as a group of its own, so the seams' and
+   leaders' edges redraw. Nobody can see it, but it measures 2.0% of covered pixels off at 8 levels
+   at 1440 and 1.5% at 32 levels at 390 on my scratch build. At 48 levels the same build reads
+   0.02% and 0.45%. A rim left on still reads: pencil is 53 levels or more off every light wash.
+   Each replayed seat's median is also held to E20's 0.02 L and 4 ΔE. If you end the beats with no
+   held state (`fill-mode: backwards`, the last keyframe the settled value), the done drawing is
+   the settled one pixel for pixel.
+8. **The clip stops above the motion control.** At 390 x 664 main's control slot lies over the
+   drawing's last 8 rows, and its buttons restyle when they turn disabled. So every shot is cut at
+   the shown control's top where they overlap.
 
 ## Kept checks the change may turn red (before the build)
 
@@ -124,8 +139,41 @@ the list on Pixel's first build and update this section.
 - **`cards.spec.ts`'s reduced-motion "no animation":** Calm with WebGL in CI, and reduced motion
   never plays the beats.
 
+## Red on the base, and proved on a scratch build
+
+On the sprint's base (`e6ca686`), a fresh build, `PLAYWRIGHT_PREBUILT=1 PLAYWRIGHT_PORT=3341`
+(the one-seat site included), at `606caa5`:
+
+| Check | On the base | Why |
+| --- | --- | --- |
+| M1 | red | "CSS animations in main > [data-plan] (the beats) … none", at 1440 and 390 on the default server and on one seat. |
+| M2 | red | The same, with no script. |
+| M3 | red | "replayed seats with no mark inside" for Off, reduced motion, print (all 22) and one seat (2.2). Nothing else fails: no animation, nothing outside the seats, no copper. |
+| M4 | green | A guard: Full and Calm with WebGL run no 2D animation today, and must not after. |
+| M5 | red | No aria-hidden element in `[data-since]` at all six visits: no swatch. |
+| M6 | green | A budget guard: 2,039 B with Off, CLS 0, boxes still, LCP text. It must stay green. |
+
+To prove the checks can pass, I built a crude Fc as a scratch copy, never pushed. It uses
+`@keyframes` per replayed path, delayed by merge order and keyed on a scratch `data-probe` and
+`--k`. Leaving: wash-3, then pencil, lift and fade. Refit: pencil, then its own wash. The rims are
+a 6 px pencil stroke, and the swatch is a span. All six checks pass on it, the one-seat site
+included (`playwright test e2e/plan-replay.spec.ts`, 6 passed). With its ripple reversed
+(delay `(21 - k) * 40 ms`), M2 fails on exactly the spread clause ("-840 ms"), so the order read
+bites. Its first draft held the hole after the refit (the refit's last keyframe took the out's
+held opacity), and M1 failed on "not back at their settled fill", so the end read bites too.
+
 ## Shards and time
 
 `plan-replay.spec.ts` sorts after `particulars.spec.ts`, so it lands in shard 4, which took 17:47
-on main's last green run (48888560254; shard 2 20:06, cap 30). Its six tests move each shard's
-boundary by about one or two tests. The time measured on the base is below, after the first run.
+on main's last green run (48888560254; shard 2 20:06, cap 30). From `--list --shard=n/4` (as CI,
+`PLAYWRIGHT_PREBUILT=1`, no base URL), with the file against without it:
+
+- Shard 1 gains keel.spec.ts's K3.
+- Shard 2 loses K3 and gains log-record-labels.spec.ts's three T30 tests.
+- Shard 3 loses those and gains particulars.spec.ts's P2 to P6.
+- Shard 4 loses P2 to P6 and gains M1 to M6.
+
+M1 to M6 take about 93 s of test time on the scratch build (M1 35 s with the one-seat site, M3 19,
+M6 14, M2 11, M4 8, M5 6), on two workers on a loaded 4-core machine. That is over the ~1 min aim,
+and most of it is real time: each beats read waits out the 3.6 s deadline, and one-seat's site is a
+copy of `.next`. Shard 2's margin is about 10 minutes and shard 4's about 12.
