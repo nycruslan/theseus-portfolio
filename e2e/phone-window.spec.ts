@@ -2383,7 +2383,7 @@ function recordShifts() {
   }).observe({ type: "layout-shift", buffered: true });
 }
 
-test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word). E16, the wash costs nothing new (Eb, .crew/sprint/102/contract.md): the planks' data-wash in both drawings and the key's swatches, their RSC copies included, come to at most 512 B gzip on / as served (B3.6, B2.10, W2's E5 boxes and B1.8's CLS hold the rest unedited)", async ({
+test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x 548 with the model loading, and through a resize from 390 x 664 to 390 x 844 and back with no input (a read that can't see a shift flagged hadRecentInput, as Chromium flags a resize's); the rules that place the narrow sheet size from svh, never vh, dvh or lvh (a source read of the applying CSS at both windows). E7, still and light (Ea, .crew/sprint/100/first-contract.md): CLS 0 over load plus 2 s by B1.8's read on cold contexts at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568 with the model loading; [data-ship-key], both crew lines (/ and /read) the narrow drawing's plank numbers, and the drawings' own leaders and switching numbers' tier classes and offsets (Lens on sprint 101) come to at most 2,048 B in gzip at Node's default level as served, their RSC copies included, and at most 8,192 B raw; and at every pinned window the sky, band and foot keep the heights recorded on the sprint's base (the foot's lead line set to one word; below 1024 the sky and band Fa's, re-read on forge/106, sprint 106). E16, the wash costs nothing new (Eb, .crew/sprint/102/contract.md): the planks' data-wash in both drawings and the key's swatches, their RSC copies included, come to at most 512 B gzip on / as served (B3.6, B2.10, W2's E5 boxes and B1.8's CLS hold the rest unedited)", async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -2600,7 +2600,9 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
     await context.addInitScript(refuseWebGl);
     const page = await context.newPage();
     const moved: string[] = [];
-    for (const [width, height, sky, band, foot] of HEIGHTS) {
+    for (const [width, height, ...was] of HEIGHTS) {
+      const [sky, band] = FA_HEIGHTS[at(width, height)] ?? was;
+      const foot = was[2];
       await openHome(page, width, height);
       const read = await page.evaluate(() => {
         const lead = document.querySelector("main [data-foot-lead]");
@@ -2627,6 +2629,27 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
     await context.close();
   }
 });
+
+/**
+ * Fa's sky and band heights below 1024 (sprint 106), read by W11's own read on forge/106 at d8a32b0
+ * (the default server, WebGL refused, the foot's lead line one word), where e2e/first-screen.ts's
+ * HEIGHTS, which the contract keeps unedited, holds main's. Below 768 the ship stands in the title
+ * block's subgrid, so the sky (main > header's box) spans the band's row, and the band is the
+ * full-bleed strip at (width - 48) x 1.25; from 768 to 1023 the crew line's second line adds 18 px.
+ * The foot is HEIGHTS' everywhere.
+ */
+const FA_HEIGHTS: Record<string, readonly [number, number]> = {
+  "792 x 575": [308.9, 229],
+  "768 x 1024": [437.3, 223.8],
+  "430 x 746": [595.8, 139.4],
+  "412 x 780": [590.0, 133.7],
+  "393 x 659": [602.9, 127.6],
+  "390 x 844": [601.9, 126.7],
+  "390 x 664": [601.9, 126.7],
+  "375 x 548": [471.4, 121.9],
+  "360 x 560": [466.6, 117.2],
+  "320 x 568": [510.5, 104.4],
+};
 
 /** E7's budget for the markup Ea adds, as served with its RSC copies. */
 const ADDED_GZIP = 2048;

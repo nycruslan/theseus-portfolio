@@ -759,6 +759,24 @@ const MAIN_LINKS: Record<string, readonly [number, number]> = {
   "320 x 568": [406.03125, 450.03125],
 };
 
+/**
+ * Fa's contact links below 768 (sprint 106): the ship stands between the notes and the crew line,
+ * which gains its dated second line, so the links stand under both. Read by K7's own read ("K7
+ * links") on forge/106 at d8a32b0, the default server, WebGL refused. From 768 to 1023 the band
+ * stays where it was and the second line's 18 px adds to Ea's 24 (FA_TABLET_DROP).
+ */
+const FA_LINKS: Record<string, readonly [number, number]> = {
+  "430 x 746": [590.828125, 634.828125],
+  "412 x 780": [585.046875, 629.046875],
+  "393 x 659": [597.890625, 641.890625],
+  "390 x 844": [596.9375, 640.9375],
+  "390 x 664": [596.9375, 640.9375],
+  "375 x 548": [466.359375, 510.359375],
+  "360 x 560": [461.59375, 505.59375],
+  "320 x 568": [505.46875, 549.46875],
+};
+const FA_TABLET_DROP = 24 + 18;
+
 /** The contact links' extent, and the key's shown weeks and rows. */
 function linksAndWake(page: Page) {
   return page.evaluate(
@@ -787,7 +805,7 @@ function linksAndWake(page: Page) {
   );
 }
 
-test("K7 nothing on the first screen moves: at every pinned window from 1024 the contact links' top and bottom are within 1 px of main's, and below 1024 they are 24 px lower within 2 px (E5, Ea: the crew line's 18 px line and 6 px gap; their foot 484 at 390 x 664, 390 x 844 and 393 x 659, 465 at 412 x 780, 358 at 375 x 548 and 360 x 560, 474 at 320 x 568), and at 1440 x 900 and 1366 x 595 the key ([data-ship-key], since sprint 101's Ea; the wake's, before) shows the same weeks and counts as with main's foot (its count line N sprints merged by AI agents Ruslan directs., its lead one word); the sky, band and foot heights are W11's (HEIGHTS, phone-window.spec.ts) and K2's", async ({
+test("K7 nothing on the first screen moves: at every pinned window from 1024 the contact links' top and bottom are within 1 px of main's, and from 768 to 1023 they are 42 px lower within 2 px (E5, Ea: the crew line's 18 px line and 6 px gap; Fa, sprint 106: its second line's 18 px), and below 768 within 2 px of Fa's places, under the ship and its caption (their foot 641 at 390 x 664, 390 x 844 and 393 x 659, 629 at 412 x 780, 635 at 430 x 746, 510 at 375 x 548, 506 at 360 x 560, 549 at 320 x 568; until Fa 24 px under main's), and at 1440 x 900 and 1366 x 595 the key ([data-ship-key], since sprint 101's Ea; the wake's, before) shows the same weeks and counts as with main's foot (its count line N sprints merged by AI agents Ruslan directs., its lead one word); the sky, band and foot heights are W11's (HEIGHTS, phone-window.spec.ts) and K2's", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -801,9 +819,11 @@ test("K7 nothing on the first screen moves: at every pinned window from 1024 the
       type: "K7 links",
       description: `${k}: [${read.top}, ${read.bottom}]`,
     });
-    const was = MAIN_LINKS[k];
     // Sprint 101 (Ea, E5): below 1024 the crew line above the links moves them 24 px, 2 px allowed.
-    const drop = size[0] < 1024 ? 24 : 0;
+    // Sprint 106 (Fa): from 768 to 1023 its second line adds 18 px; below 768 the links stand
+    // under the ship and its caption, at Fa's own reads (FA_LINKS).
+    const was = FA_LINKS[k] ?? MAIN_LINKS[k];
+    const drop = FA_LINKS[k] ? 0 : size[0] < 1024 ? FA_TABLET_DROP : 0;
     const slack = size[0] < 1024 ? 2 : 1;
     if (
       !was ||
@@ -856,7 +876,7 @@ test("K7 nothing on the first screen moves: at every pinned window from 1024 the
   expect
     .soft(
       moved,
-      "contact links moved against main's (24 px lower below 1024), 1 px allowed from 1024 and 2 px below",
+      "contact links moved against main's (42 px lower from 768 to 1023, Fa's places below 768), 1 px allowed from 1024 and 2 px below",
     )
     .toEqual([]);
 });
