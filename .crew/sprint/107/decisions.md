@@ -138,3 +138,29 @@
      points astern past x −0.12 and down past y −0.5 (seats 1.0 to 5.0) lifts and drifts without
      the roll about the hull's long axis, which fanned those strakes into shards. Rolling each plank
      about its own chord is the principled version, left as a follow-up.
+
+5. **The kept checks that read the hull at rest wait for the replay (Atlas, on Probe's list).**
+   Since Fb, `settled` on `/` in Full is the replay's start, not stillness. Probe's one helper pair
+   in `e2e/model.ts` (`restPlayed`, `untilRestPlayed`) waits for `data-moment` to leave
+   `waiting`/`playing`; B3.1, B3.6, B3.7, B3.11, B3.15, B4.21 and B1.8's Full reads use it, with
+   their assertions unchanged. Keeping `data-state` at `lofting` until done was the alternative,
+   and it would have broken the loft's own timings (B3.2, motion) and read badly for a loft that
+   gives up.
+
+6. **G3's leaving order keeps a slack and a spread (Atlas, Probe's option b).** A plank passing over
+   a seat reads in pixels as that seat leaving, so first-change times invert by up to 9 frames on
+   d93ffa8 while the chunk starts each seat at exactly its slot. The order holds within 9 frames
+   (144 ms) of its predecessor, and the first and last seats leave more than 9 frames apart in
+   order. Only the spread caught a reversed-ripple mutant (-35 frames at 1440, -36 at 390,
+   `probe.md`). Retiring the clause was rejected: the order is the contract's.
+
+7. **B1.8's colour reads open on the hull after a played replay (Atlas).** The wash gate (E11 to E14
+   and the numbers' contrast) is a claim about the washes, which the marked still's rim doesn't
+   change, and in real time on SwiftShader every open now ends marked. So those reads, and
+   `e2e/wash.ts`'s `plankMap`, seed the played-this-visit flag. The marked still's legibility is
+   G6's (it differs only inside the replayed seats) and Iris's (each plank's own colour across
+   about half its height at 390, `iris-2.md`).
+
+8. **Iris: ship at 9.1 on d93ffa8** (`iris-2.md`), from 8.75 at c502394 (`iris.md`). Her six
+   changes from the early read were all built (decision 4 and Pixel's de71f1f). Her two nits (the
+   stern's far-side arcs in the open beat; the riding 64 near 75 for 150 ms) are follow-ups.

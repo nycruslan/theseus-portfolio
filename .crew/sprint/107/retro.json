@@ -1,0 +1,70 @@
+{
+  "sprint": 107,
+  "pr": 188,
+  "goal": "Replay the week's planks on the ship once it settles",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: once the hull settles, the week's planks lift out and go back in merge order",
+  "fixRounds": 0,
+  "minutes": 180,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 627107,
+      "minutes": 117
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 485876,
+      "minutes": 177
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 310988,
+      "minutes": 28
+    }
+  ],
+  "lens": {
+    "runs": 0,
+    "tokens": 0,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
+  "wentWrong": [
+    {
+      "what": "The first replay flew too many planks at once and tore the stern's into shards",
+      "evidence": "Iris's early read of c502394, iris.md changes 1 and 3: 19 planks in the air at the peak; fixed in de71f1f"
+    },
+    {
+      "what": "A plank passing over a seat looked, to the checks, like that seat leaving",
+      "evidence": "probe.md: G3's order read three inversions on d93ffa8; it keeps a 9-frame slack plus a first-to-last spread, proven on a reversed-ripple mutant"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "Roll each lifting plank about its own length instead of not rolling the counter's"
+    },
+    {
+      "who": "Pixel",
+      "what": "Two small arcs of the far side's lines show below the stern's outline in the open beat"
+    },
+    {
+      "who": "Iris",
+      "what": "Read the replay beside a live pencil plank on the preview"
+    },
+    {
+      "who": "Forge",
+      "what": "See the phone layout on a browser without subgrid, Chrome 111 to 116"
+    },
+    {
+      "who": "Forge",
+      "what": "Reflow five edited comments to the files' line width (Lens's nit on a97dbeb)"
+    }
+  ]
+}
