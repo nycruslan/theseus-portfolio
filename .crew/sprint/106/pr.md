@@ -68,6 +68,9 @@ Measured boxes (Forge, the suite's headless shell, WebGL refused):
   - W9 now pins the crew line 6 px (±0.5) under the band's foot.
   - B3.2's edge threshold is 0.05, over the shadow's 0.02 tail. The crop mutant is still red.
   - Unused `--narrow-h` is removed.
+- **Fix round 2 (Lens on 238b845):** the short-window rule that hid the dated line also matched
+  /read's header, so /read lost the sentence at 568 × 320. The rule is now scoped to /'s title
+  block, and F4 reads /read at 568 × 320 and 740 × 300.
 - **The `test.skip` the scope check lists** (`e2e/phone-ship.spec.ts`, F6) skips F6's fixture sites
   only when `PLAYWRIGHT_BASE_URL` points at a deployment, where this checkout's fixtures can't be
   served. It is the same `FIXTURES_NEED_BUILD` line as `e2e/tablet-window.spec.ts`, and F6 runs in
@@ -90,8 +93,8 @@ is measured again.
    place, so they are re-read on the build. From 768 to 1023, K7's drop is now 42 px.
 4. **B3.2's "covered pixels on the canvas edge" at 390.** The full-bleed canvas runs past the window,
    and the shadow's faint tail (alpha 0.02 or less, 15 px) reaches the right edge. The clause now
-   reads the ship at alpha 0.5 or more inside the layer's box, and is still red when the layer crops
-   the hull (484 px).
+   counts pixels over alpha 0.05 on the layer's edge rows and columns, above the tail, and is still
+   red when the layer crops the hull (486 px).
 5. **B3.1 and B3.2's title region below 768.** The header's box now spans the band's row, so the
    model's layer is set aside in it. Both now also require each region to have an area. A mutant
    that changes a title glyph's fill is still red (20,647 px).
