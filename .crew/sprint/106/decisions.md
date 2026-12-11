@@ -138,4 +138,23 @@
 
      320 × 460 is now +34.4 (no flagship note under 624 tall), 640 × 460 +141.5 and 752 × 460
      +140.8: main's less the dated line's 18 px.
-
+   - **568 × 320, and the dated line in the un-moved order (Atlas's call on Probe's F2, e0fa488).**
+     Un-moved, the dated line costs the links 18 px: at 568 × 320 they ended at 330.8, against
+     main's 312.8 and a 320 fold. Atlas's call was that the contact links win. Tightening the
+     caption couldn't win 10.8 px honestly: the 6 px over the crew line and the 8 px over the links
+     together end them 0.2 px inside the fold. Nor can the two lines share one: they need about
+     630 px of a 536 px row. So the line goes, only where it must.
+     - **Where:** where the un-moved links' foot with the line would come within W8's 8 px of the
+       fold, read by forcing the un-moved order at every width from 320 to 767 in the suite's
+       shell, with no note.
+       - Its foot peaks at 439.0 under 360 wide, 376.4 to 383, 353.8 to 511 and 332.0 to 767.
+       - So the query is `(width < 22.5rem) and (height < 28rem), (22.5rem <= width < 24rem) and
+         (height < 24.25rem), (24rem <= width < 32rem) and (height < 22.75rem), (32rem <= width <
+         48rem) and (height < 21.5rem)`: 448, 388, 364 and 344 px, the last rounded up from 340
+         for 4 px of slack.
+       - Every one is under the move's heights, so a moved window always keeps the line; the key
+         that says it from 1024 isn't shown below 1024 either.
+     - **Effect:** at 568 × 320 the links end at main's place again (313.1 without the line, read
+       in the same sweep).
+     - **The sweep:** the grid starts at 460 tall and every pinned and named window is taller than
+       448, so `lib/trials-sweep.json` doesn't change.

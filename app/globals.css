@@ -3341,6 +3341,20 @@ main:has(> [data-model]) {
     }
   }
 
+  /* In the order before Fa the dated line costs the links 18 px, and the contact links win: it
+     stands only where they keep W8's 8 px with it, so it goes from 448, 388, 364 and 344 tall down
+     in four width bands (568 x 320, a landscape phone, among them). The move's own heights (above)
+     all stand higher, so a moved window always keeps it; the key, which says it from 1024, isn't
+     shown here either (.crew/sprint/106/decisions.md 6). */
+  @media (width < 22.5rem) and (height < 28rem),
+    (22.5rem <= width < 24rem) and (height < 24.25rem),
+    (24rem <= width < 32rem) and (height < 22.75rem),
+    (32rem <= width < 48rem) and (height < 21.5rem) {
+    main > header [data-since] {
+      display: none;
+    }
+  }
+
   /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
      digits. */
   main > [data-plan] > .plan-narrow > .plan-below {
