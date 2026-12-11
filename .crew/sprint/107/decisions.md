@@ -186,7 +186,9 @@
    - **A replay frame cost about twice a loft frame there** (Probe). The occlusion read the
      canvas's box every replay frame, after that frame's style writes, which forced a layout of
      the page each frame. It is now read once, with the numbers' middles, on the replay's first
-     frame. A replay frame now costs 0.94 to 1.22 times a loft frame (1440 × 900, real time per
-     16 ms clock frame, median of 40, two runs, load about 11).
+     frame. The gain didn't show through this machine's load: at about 10, `ea53391`'s replay
+     frames read 1.02 to 2.12 times its loft's and the fix's 1.22 to 1.55 (1440 × 900, real time
+     per 16 ms clock frame, median of 40, four runs each), the replay frames 129 to 235 ms against
+     164 to 264. Read it on an idle runner or a GPU.
    - E1 and E22 were Probe's: the numbers read mid-replay, and the pencil's seat moving to 5.0,
      which maps no pixels.
