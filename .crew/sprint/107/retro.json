@@ -5,14 +5,14 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: once the hull settles, the week's planks lift out and go back in merge order",
-  "fixRounds": 0,
-  "minutes": 180,
+  "fixRounds": 1,
+  "minutes": 330,
   "agents": [
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 627107,
-      "minutes": 117
+      "tokens": 678831,
+      "minutes": 143
     },
     {
       "role": "qa-engineer",
@@ -42,6 +42,10 @@
     {
       "what": "A plank passing over a seat looked, to the checks, like that seat leaving",
       "evidence": "probe.md: G3's order read three inversions on d93ffa8; it keeps a 9-frame slack plus a first-to-last spread, proven on a reversed-ripple mutant"
+    },
+    {
+      "what": "The replay's checks ran past CI's 30-minute shard limit on the first full run",
+      "evidence": "ea53391: e2e (4/4) cancelled at 29.5 min; probe.md 'Fix round 1' moves G3 and G4 to their own spec and trims their passes"
     }
   ],
   "proposals": [],

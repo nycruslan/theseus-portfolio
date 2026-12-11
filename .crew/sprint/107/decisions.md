@@ -192,3 +192,12 @@
      164 to 264. Read it on an idle runner or a GPU.
    - E1 and E22 were Probe's: the numbers read mid-replay, and the pencil's seat moving to 5.0,
      which maps no pixels.
+
+10. **Fix round 1, on CI's reds at ea53391 (Atlas).** Seating 107 made every seat replay, and CI
+    went red in four checks plus shard 4's 30-minute cap. B3.14 was the product: forced colours
+    switched on mid-replay left the replayed numbers hidden, fixed by Pixel (decision 9). B4.21,
+    E22 and E1 were the checks reading mid-replay or a pencil moved to an edge-on seat, fixed by
+    Probe with every assertion kept. G3 and G4 moved to `e2e/hull-replay.spec.ts` (shard 1), and G3
+    skips its untouched-plank map passes where no plank is untouched (the default server since
+    107); the one-since fixture still reads them. Measured locally as CI runs it: shard 4 19.8 min,
+    shard 1 19.6 min (`probe.md`, "Fix round 1").

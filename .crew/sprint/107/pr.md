@@ -37,6 +37,7 @@ and readings: `.crew/sprint/107/probe.md`. Iris: `iris.md` (early, changes) and 
 - **Iris:** ship, 9.1 at 1440 (her canvas 9.1, c502394 8.75), 9.0 dark, 8.7 at 390, marked still
   8.7; better than production, which plays one plank. axe clean at 1440 and 390 in Full and Calm.
 - `pnpm verify` passes on the integrated tree.
+- **Fix round 1** (decision 10): CI on the close-out head found B3.14 (forced colours mid-replay; product, fixed) and three checks reading mid-replay, and shard 4 at its 30-minute cap. G3 and G4 now live in `e2e/hull-replay.spec.ts`; local shard times 19.8 and 19.6 min.
 
 ### For Lens: checks retired or changed in meaning
 
