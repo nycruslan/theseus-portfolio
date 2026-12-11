@@ -97,47 +97,56 @@ mapping fewer than `TOO_SMALL` (60) pixels are named, not read.
    drawing's last 8 rows, and its buttons restyle when they turn disabled. So every shot is cut at
    the shown control's top where they overlap.
 
-## Kept checks the change may turn red (before the build)
+## Kept checks the change turns red (before the build)
 
-These read `/`'s 2D drawing's pixels or fills, or the sentence's box or width, with WebGL refused,
-no script, Off, reduced motion or print. A read that lands within 3.4 s of load with WebGL refused
-or no script now lands mid-beats. A read in Off, with reduced motion or in print now sees the rims.
-Each one that turns red waits for the beats to end, or masks the rims, with the reason. I'll confirm
-the list on Pixel's first build and update this section.
+First I read the specs: every check that reads `/`'s 2D drawing's pixels or fills, or the
+sentence's box or width, with WebGL refused, no script, Off, reduced motion or print. Then I ran the
+likely ones against the scratch build below. That was 61 tests in `plan`, `phone-ship`,
+`model-off`, `model-fallback`, `sheet-foot`, `tablet-window`, `phone-window`, `particulars`,
+`ship-moment` and `motion`, run with `PLAYWRIGHT_BASE_URL` (so the told sites skip): 47 passed, 8
+failed, 6 skipped. The rule behind most of the reds: a read with WebGL refused (or with no script)
+that lands within 3.4 s of load now lands mid-beats, and a read in Off, with reduced motion or in
+print now sees the rims. Each check that turns red waits for the beats to end (the drawing's
+animations finished), or reads around the rims, with the reason.
 
-**Red, or red unless the read waits:**
+**Red on the scratch build, from Fc:**
 
-- **B1.8** (`plan.spec.ts`). Its WebGL-refused page (`offPage`) compares the drawing's pixels across
-  scrolls from about 2 s after load, which is mid-beats. Its print count of shown `[data-plank]`
-  must stay 22.
-- **B1.4 / E10** (`plan.spec.ts`). At 1440 x 900 in Off, with WebGL refused and in print, each
-  seated plank's computed `fill` is its wash's colour. Red if the rims or beats change the path's
-  own `fill`; green if they ride added elements, `opacity` or `transform`. The WebGL-refused read
-  is right after load, so it is mid-beats.
-- **E11, E13's Off half, E15** (`plan.spec.ts`, through `e2e/wash.ts`). These read plank fills and
-  numbers' ink with WebGL refused or Off. In Off the rims change each replayed plank's own pixels.
-  E11's medians are 1 px in from the seams, and the rim 2 px in may take a thin plank's whole inset
-  at 390, as Fb's rims did on the 3D (B1.8's E11 at 390, sprint 107).
-- **E22** (`ship-moment.spec.ts`). It presses a plank's middle in Off, found by `offMap`. In Off the
-  rims are no-seat pixels in the map, so a thin plank can drop under the map's inset. The press
-  still lands inside the plank.
-- **The lettering and contrast reads with WebGL refused** (`window.spec.ts` W-checks,
-  `phone-window.spec.ts`, `tablet-window.spec.ts`, `particulars.spec.ts` P13, `sheet-foot.spec.ts`,
-  `plan.spec.ts` C9 and B1.4's legibility): the numbers' ink and boxes read soon after load, while
-  the replayed seats' numbers are hidden or inking.
-- **The "nothing animates" reads on `/` with WebGL refused or no script:** `live-layer.spec.ts`
-  (B4.x, "Nothing animates: at load, 2 s later"), `window.spec.ts`'s `watchSheet` (every animation
-  outside `[data-model]`), and `invariants.spec.ts` (which skips `/`, so it holds). Red if they open
-  `/` with WebGL refused, since the beats are animations in the drawing.
+- **B1.8** (`plan.spec.ts`). Its WebGL-refused page compares the drawing's pixels across scrolls
+  from about 2 s after load ("the drawing's pixels at scroll 120 / 400 / after a full scroll and
+  back, WebGL refused"). That is mid-beats on any build. It should wait for the drawing's
+  animations to finish before its first snapshot.
+- **B3.15** (`model-fallback.spec.ts`), **B3.5's 700 px narrowing** (`model-off.spec.ts`) and
+  **B3.19** (`motion.spec.ts`). Each reads "the Off page", meaning WebGL refused, right after load
+  with `e2e/model.ts`'s `drawing()`, which counts the planks `checkVisibility({opacityProperty})`
+  shows: "planks on the Off page" read 14, 11 and 0 of 22. Any build whose leaving planks fade or
+  hide turns them red. They should wait for the beats to end.
+- **E22** (`ship-moment.spec.ts`), in Off at 390 x 664: "a click on 2.2, the newest … no place to
+  press", and with it the touch drag's 0 px scrolled. The rims are no-seat pixels in `offMap`, and
+  on the phone's thin newest plank they took every pixel the map keeps. The scratch rim is 3 px
+  inside; Pixel's, about 3.5 px from the seam, can do the same at 390. It should map the seats on
+  an unmarked page (the held refusal) and press in Off.
+- **B1.4 / E10** (`plan.spec.ts`), WebGL refused: "planks off their wash's hook or colour", light
+  and dark. Each seated plank's computed `fill` is read right after load, mid-beats, and the
+  scratch build animates `fill`. A build that animates only `opacity` and `transform` on copies
+  keeps it green. Otherwise it waits for the beats.
+- **E1** (`phone-window.spec.ts`), "today's records draw what / serves" at 390 and 320. It renders
+  `LinesPlan` itself and compares the result with `/`'s served drawing, so any attribute Fc adds to
+  the paths that a render without the replay prop doesn't add turns it red. The scratch build's
+  `data-probe` and `--k` did. Pixel's per-path hooks would too, unless the spec passes the replay.
 
-**Green, and why:**
+**Red on the scratch build, not from Fc:** B3.5's "plank numbers hidden in print after the model
+settled" (`model-off.spec.ts`). The page is Full with WebGL, read mid-way through Fb's replay on a
+loaded machine (16 numbers hidden is the replay hiding its new numbers). Fc changes nothing there,
+since M4 holds the 2D still under the model.
 
-- **F4 and F5** (`phone-ship.spec.ts`): the swatch adds no text, so the words hold. The lines hold
-  if Forge meets M5.
-- **G1 to G7, E19 to E22's Full half, B3.x:** Full with WebGL. M4 guards that the 2D never plays
-  there.
-- **`cards.spec.ts`'s reduced-motion "no animation":** Calm with WebGL in CI, and reduced motion
-  never plays the beats.
+**Read and green on the scratch build:** F4 and F5 (the swatch adds no text; the lines held),
+`sheet-foot`, `tablet-window`, `particulars` (P4 and P13 with WebGL refused), G1 to G7 and the rest
+of `ship-moment` (Full with WebGL; M4 guards the 2D), `plan.spec.ts`'s B1.9, C6, C9 and B2.5.
+
+**Not run, read by eye:** `window.spec.ts`'s `watchSheet` (Full with WebGL, so no beats);
+`live-layer.spec.ts`'s "nothing animates" (feed fixtures, skipped under a base URL; it opens `/` in
+Full, so it should hold); `cards.spec.ts`'s reduced-motion "no animation" (Calm with WebGL in CI);
+`invariants.spec.ts` (skips `/`).
 
 ## Red on the base, and proved on a scratch build
 
