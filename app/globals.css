@@ -2963,13 +2963,6 @@ main:has(> [data-model]) {
  * grey. The fill is a background, which print keeps only when told (.swatch's reason). In forced
  * colours it is drawn as the key's swatches are: the system's ground in a text-coloured edge, the
  * pencil in GrayText, Iris's pick for the rim there.
- *
- * The legend costs the sentence 22 px, and the crew line's second line must stay one line at 320
- * (.crew/sprint/106/decisions.md, Fa's 51 characters): the widest words it can make, a two-digit
- * day and count ("Since 30 May his crew has replaced 20 of the 22."), set 269.4 px in the face,
- * so with the legend they run 3.4 px past the 288 px column, and today's "19 of the 22" 1.4 px.
- * The line takes half the gutter on its right instead, ragged as every line there is, so its words
- * never wrap for the mark that keys them.
  */
 .since-swatch {
   display: inline-block;
@@ -2981,10 +2974,6 @@ main:has(> [data-model]) {
   outline-offset: -3px;
   background: var(--wash-0);
   print-color-adjust: exact;
-}
-
-.rebuilt-since {
-  margin-right: -0.5rem;
 }
 
 @media (forced-colors: active) {
