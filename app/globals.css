@@ -3216,7 +3216,9 @@ main:has(> [data-model]) {
  * Safari's toolbars showing, 390 x 664 among them. The move is the grid's alone: the title block
  * spans the sheet's rows from the name to the links as a subgrid, its sky's box gives its children
  * to it (display: contents on a div, which has no role to lose), and the drawing and the model take
- * the band's row between the notes and the caption. So the DOM, the reading order and Tab's stay as
+ * the band's row between the notes and the caption, wherever the links still fit under them; a
+ * shorter window keeps the order before Fa, the links and then the ship (below). So the DOM, the
+ * reading order and Tab's stay as
  * they were: the title block keeps its box and its children, the drawing stays hidden from
  * assistive tech and is never a Tab stop, and the row follows the title block, read and tabbed
  * after the contact links, where it is seen (.crew/sprint/93/ruling-iris.md, 2.2). The title block
@@ -3229,7 +3231,7 @@ main:has(> [data-model]) {
  * 390 x 664 before Fa). The rest come from NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px
  * wide, s its scale (its width / 390):
  *   - 1.25 (390 / 312): stations 0 to 10 span 312 s, so the box is (width - 48) * 1.25 wide.
- *   - 0.666667 (260 / 390): the box's height over its width.
+ *   - 0.666667 (260 / 390): NARROW's ratio, its height over its width; the svg sets the box's height.
  *   - 0.105128 (41 / 390): the stations' tops below the box's top.
  *   - 0.307332 and 16 px: the box under the station figures (129 at s 1, from their line to its
  *     foot), trimmed to 3 px under the tier the phone's numbers hang in, whatever seat is newest
@@ -3257,7 +3259,6 @@ main:has(> [data-model]) {
   main {
     --narrow-slot: calc(76px + 4.5rem);
     --narrow-w: calc((100% - 48px) * 1.25);
-    --narrow-h: calc(var(--narrow-w) * 0.666667);
     /* The phone's numbers (lib/lines-plan.ts, PHONE) all hang in one tier under the station
        figures' row, whatever seat is newest (Iris's ruling, .crew/sprint/101/decisions.md): the
        box's top 9.14 units under the figures' line, 13 px tall, so the strip keeps 3 px under that
@@ -3272,60 +3273,71 @@ main:has(> [data-model]) {
   /* Where subgrid is missing (Chrome 111 to 116, inside Next's targets), the ship follows the
      title block, as the band did before Fa: everything is still read and seen in order. */
   @supports (grid-template-rows: subgrid) {
-    .sheet {
-      grid-template-areas:
-        "name"
-        "role"
-        "lead"
-        "notes"
-        "band"
-        "crew"
-        "since"
-        "contact"
-        "row"
-        "key"
-        "record"
-        "revisions"
-        "facts";
-    }
+    /* And only where the ship leaves the contact links 8 px above the fold (W8), with no note: the
+       band grows with the window's width (Lens on 618e79f, .crew/sprint/106/decisions.md 6), so a
+       short window, a landscape phone's above all, keeps the order before Fa, the links and then
+       the ship. Each band's height is the most the links' foot needs there, as Ja's fit is read,
+       rounded up to 4 px; the notes' own thresholds (His calls) all stand above these. */
+    @media (width < 22.5rem) and (height >= 35.5rem),
+      (22.5rem <= width < 24rem) and (height >= 32.5rem),
+      (24rem <= width < 32rem) and (height >= 33rem),
+      (32rem <= width < 40rem) and (height >= 35rem),
+      (40rem <= width < 48rem) and (height >= 37.5rem) {
+      .sheet {
+        grid-template-areas:
+          "name"
+          "role"
+          "lead"
+          "notes"
+          "band"
+          "crew"
+          "since"
+          "contact"
+          "row"
+          "key"
+          "record"
+          "revisions"
+          "facts";
+      }
 
-    main > .title-block {
-      display: grid;
-      grid-row: name-start / contact-end;
-      grid-column: 1;
-      grid-template-rows: subgrid;
-    }
+      main > .title-block {
+        display: grid;
+        grid-row: name-start / contact-end;
+        grid-column: 1;
+        grid-template-rows: subgrid;
+      }
 
-    main > .title-block > .title-sky {
-      display: contents;
-    }
+      main > .title-block > .title-sky {
+        display: contents;
+      }
 
-    main > header h1 {
-      grid-row: name;
-    }
+      main > header h1 {
+        grid-row: name;
+      }
 
-    main > header .title-role {
-      grid-row: role;
-    }
+      main > header .title-role {
+        grid-row: role;
+      }
 
-    main > header .title-lead {
-      grid-row: lead;
-    }
+      main > header .title-lead {
+        grid-row: lead;
+      }
 
-    main > header [data-notes] {
-      grid-row: notes;
-    }
+      main > header [data-notes] {
+        grid-row: notes;
+      }
 
-    main > header [data-crew-line] {
-      grid-row: crew;
-    }
+      main > header [data-crew-line] {
+        grid-row: crew;
+      }
 
-    main > header [data-since] {
-      grid-row: since;
-    }
+      main > header [data-since] {
+        grid-row: since;
+      }
 
-    main > header .title-contact {
-      grid-row: contact;
+      main > header .title-contact {
+        grid-row: contact;
+      }
     }
   }
 
