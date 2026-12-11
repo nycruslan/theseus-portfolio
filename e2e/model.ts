@@ -110,8 +110,11 @@ export async function restPlayed(
 }
 
 /**
- * At rest, on Playwright's clock: `run.until(wanted, step, timeout)`, then the clock moved in `step`
- * ms ticks until data-moment is neither waiting nor playing. Returns the state.
+ * At rest, on Playwright's clock: the clock run to two frames before the loft's duration after the
+ * landed frame (one runFor fires every frame without a composite between, where a tick per real-time
+ * read costs SwiftShader's readback each: 48 ticks of 50 ms passed B4.21's 90 s on a loaded run),
+ * then `run.until(wanted, step, timeout)`, then the clock moved 500 ms at a time until data-moment
+ * is neither waiting nor playing. Returns the state.
  */
 export async function untilRestPlayed(
   run: ModelRun,
@@ -120,6 +123,8 @@ export async function untilRestPlayed(
   timeout = 60_000,
 ) {
   const end = Date.now() + timeout;
+  const landed = (await run.states()).find((s) => s.state === "landed")?.t;
+  if (landed !== undefined) await runTo(run, landed + DURATION - 2 * 16);
   const state = await run.until(wanted, step, timeout);
   for (;;) {
     const moment = await momentNow(run.page);
@@ -128,7 +133,7 @@ export async function untilRestPlayed(
       throw new Error(
         `[data-model] reached ${state} on the clock but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
       );
-    await run.step(step);
+    await run.step(500);
   }
 }
 

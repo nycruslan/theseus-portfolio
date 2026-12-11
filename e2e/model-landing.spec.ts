@@ -20,6 +20,7 @@ import {
   profile,
   REST,
   REVISIONS,
+  restPlayed,
   SHOWN,
   stats,
   TITLE,
@@ -490,8 +491,9 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       const run = await openModel(browser, { width, height, dpr });
       await run.goto();
       // At rest: the cap holds on the rest frame, while a slow move may step the ratio down
-      // (contract, "Quality"), as SwiftShader under load does.
-      await run.waitFor([...REST], FIRST);
+      // (contract, "Quality"), as SwiftShader under load does. Since Fb the replay plays on the
+      // rest frame with its own ladder, so the cap is read once it is over.
+      await restPlayed(run, [...REST], FIRST);
       expect(
         await run.page.locator(CANVAS).count(),
         `one canvas, ${where}`,
