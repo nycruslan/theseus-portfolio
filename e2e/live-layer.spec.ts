@@ -43,6 +43,7 @@ import {
   ROWS_SHOWN,
   revisionBlock,
   sameColor,
+  TIP_TRIANGLES,
 } from "./live-layer";
 import {
   type Box,
@@ -1059,13 +1060,6 @@ function firstDifference(a: string, b: string) {
  * least 5 px (amendment 1: the tip's 8 px dot sits past the seam by design).
  */
 const BAND = 5;
-/**
- * Triangles the tip may add while live: the contract's "plus the tip's segments", its run and dot
- * as fat lines, 6 triangles a segment in three's LineSegmentsGeometry. Pixel's a90b12d measured
- * 18 (3 segments) at 1440 and 390 on SwiftShader; 8 segments leave room for the run's shape and
- * fail on anything more, such as a mesh.
- */
-const TIP_TRIANGLES = 6 * 8;
 /** At rest the pencil seat is a sliver (Iris: about 80 x 8 px at 1440): one plank's share at most. */
 const REST_SHARE = 0.05;
 /** A channel difference that counts as a differing pixel (B3.7's 8 levels). */

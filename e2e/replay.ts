@@ -4,10 +4,11 @@ import { type Replay, recordMoment, replayOf } from "./moment";
 import { MERGED, type Retro } from "./retros";
 import { recordsSince } from "./ship";
 import type { ModelRun } from "./webgl";
-// The replay's shared reads (sprint 107, Fb), for e2e/ship-moment.spec.ts and e2e/hull-replay.spec.ts:
-// the sites and fixtures, the tolerances, and the clocked loads with their frame-by-frame folds.
-// Moved out of ship-moment.spec.ts in fix round 1, so that G3 and G4, the heaviest checks, run from a file
-// of its own in another shard (shard 4's 30-minute cap). The reads assert nothing.
+// The replay's shared reads (sprint 107, Fb), for e2e/ship-moment.spec.ts and
+// e2e/hull-replay.spec.ts: the sites and fixtures, the tolerances, and the clocked loads with their
+// frame-by-frame folds. Moved out of ship-moment.spec.ts in fix round 1, so that G3 and G4, the
+// heaviest checks, run from a file of its own in another shard (shard 4's 30-minute cap). The reads
+// assert nothing.
 
 export const SPEC = "ship-moment";
 /** The told sites are copies of this checkout's build, which a deployed base URL can't make. */

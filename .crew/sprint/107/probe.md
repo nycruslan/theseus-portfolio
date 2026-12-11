@@ -391,3 +391,35 @@ With the close-out, sprint 107's retro lands undated and counts, so the default 
   today's records.
 - **Shard 1** (CI's way, 2 workers, on 913d80b's build with these checks): 138 of 138 in
   19.6 min. G3 now takes 7.6 min (6.6 before the 390 window) and G4 3.0.
+
+## Fix round 3 (Lens on 60b198e, decision 13)
+
+- **G7 reads the replay with the copper tip** (Lens, Important). The live fixture (31 in pencil
+  on 3.0) at 1440 x 900 runs through G7's clocked loop after the default server's two sizes, with
+  the same reads: CLS 0, no box above the band moves, and on every frame from playing to done at
+  most 8 draws and the level's triangles plus the tip's (`TIP_TRIANGLES`, now shared from
+  `e2e/live-layer.ts` with B4.21). Its canvas 4 frames past done is compared with the default
+  server's at 1440: they differ (the pencil's plank and tip), within one plank's share (B4.21's 5%).
+  - **Green on 60b198e:** 176 frames while playing, 6 or 7 draws each (the default's 4 or 5, plus
+    the tip's run and dot), at most 26,373 triangles (the default's 26,299). At done, 153 of
+    153,398 covered px are off the default's, about 0.1%.
+  - **The mutant bites:** the tip drawn twice (a twin of the run and dot added to the model in
+    `lib/model/stage.ts`'s pencil setter, built and reverted, never committed) reads 8 or 9 draws
+    a frame, and G7 goes red on "draws in a frame while playing, 1440 x 900, the live fixture":
+    expected <= 8, received 9. Its peak triangles went 26,373 to 26,391, the tip's 18 twice.
+  - Live's peak triangles sit 74 over the default's, only 18 of them the tip's. So the bound is
+    the level plus the tip, as Lens and decision 13 wrote it. A bound of the default's peak plus
+    the tip would compare two different replays (live replays one seat fewer), not a cost.
+- **The one-since records replay one seat** (Lens, nit). `recordsSince` takes the n newest from
+  MERGED, the undated close-out sprint included, and dates them all in week W. An undated one gets
+  the newest merge record's copy under its own PR. G1 now reads "107" in, "85" out, count 1 on
+  2.2, and G4 reads 1 replayed seat with a 592 ms refit (688 ms on two). G3 reads 21 untouched
+  planks there. The fix round 1 note that the case of one read as two until 107 merges no longer
+  holds. F6's undated case drops the newest's record as before.
+- **Nits:** the stray doc block above `playOut` is deleted, and `e2e/replay.ts`'s header is
+  reflowed to 100 columns.
+- **Run** (`PLAYWRIGHT_PREBUILT=1 PLAYWRIGHT_PORT=3341`, 2 workers, after `pnpm verify` passed):
+  ship-moment, hull-replay and phone-ship, 16 of 16 passed in 10.4 min. G7 took 1.8 min (2.2 alone
+  with 1 worker, against 1.8 to 2.0 before), G3 7.0, G4 2.9, G6 1.9, G5 1.8, E22 1.1, G2 0.8,
+  G1 0.3, and F6 0.3. Shard 4 measured 19.8 min last round, so it keeps about 10 min under the
+  cap, and nothing moves.

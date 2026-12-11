@@ -6,7 +6,7 @@ import {
   crewTest as test,
   untilHome,
 } from "./crew-feed";
-import { layerFor } from "./live-layer";
+import { layerFor, TIP_TRIANGLES } from "./live-layer";
 import {
   DURATION,
   FIRST,
@@ -107,6 +107,8 @@ const HTML_BUDGET = 256;
 const MAIN_CHUNK = 178_427;
 const CHUNK_BUDGET = 6 * 1024;
 const OFF_SETTLED = 0.01;
+/** The pencil's plank and tip at rest, as a share of the hull: one plank's at most (B4.21's). */
+const PLANK_SHARE = 0.05;
 
 /** The seats / serves at `base`, from its HTML: each path[data-plank]'s data-sprint. */
 async function servedSeats(base: string) {
@@ -423,11 +425,6 @@ test(`G2 it starts on the settled frame and plays once: in Full on Playwright's 
 // ---------------------------------------------------------------------------------------------
 // G5 and G6's settled opens
 
-/**
- * A played replay's done frame and the reload of its tab: one load of `base`/ on the clock stepped
- * to 4 frames past done, the canvas alone there, then the tab reloaded (this visit's loft played,
- * so it opens settled) and stepped to rest, the canvas alone again, and both pages' hooks and log.
- */
 /**
  * One load of `base`/ on the clock played to 4 frames past done: its hooks, log and canvas there,
  * and the frames it drew in the 2 s of clock after (Lens on 1a9da83: nothing else counts frames
@@ -1003,11 +1000,11 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B and stays under 250,000 B`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B and stays under 250,000 B`, async ({
   browser,
   crew,
 }, testInfo) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   const home = await scriptBytes(browser, "/", true);
   const missing = await scriptBytes(browser, "/probe-no-such-page", true);
   note(
@@ -1040,10 +1037,23 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
       )
       .toBeLessThanOrEqual(HTML_BUDGET);
   }
-  for (const size of [DESK, { width: 1366, height: 625 }]) {
-    const where = at(size.width, size.height);
+  // The live fixture at 1440 too (Lens on 5fce661, decision 13): the crew is live most of the day on
+  // production, and its copper tip is two of the frame's draws (decision 4 measured 7 of the 8).
+  const visits: { size: { width: number; height: number }; told: Told }[] = [
+    { size: DESK, told: DEFAULT_TOLD },
+    { size: { width: 1366, height: 625 }, told: DEFAULT_TOLD },
+  ];
+  if (TOLD) visits.push({ size: DESK, told: await fixtureSite(crew, "live") });
+  /** The default server's canvas 4 frames past done at 1440, the live fixture's reference. */
+  let reference: Image | null = null;
+  for (const { size, told } of visits) {
+    const live = told !== DEFAULT_TOLD;
+    const where = `${at(size.width, size.height)}${live ? `, ${told.where}` : ""}`;
+    if (live)
+      expect.soft(told.seen, `${told.where} shows live on /`).toBe("live");
     const run = await openModel(browser, { ...size, clock: true });
-    const { t: tL } = await landed(run);
+    const { t: tL } = await landed(run, told.base);
+    const clip = size === DESK ? await canvasClip(run.page) : null;
     const above = () =>
       run.page.evaluate(() => {
         const band = document.querySelector("main > [data-plan]");
@@ -1080,10 +1090,13 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
     const cls = await run.page.evaluate(
       () => (window as Window & { __cls?: number }).__cls ?? Number.NaN,
     );
+    const image = clip ? await canvasAlone(run.page, clip) : null;
+    const moment = (await hooksNow(run.page)).moment;
+    const tip = live ? TIP_TRIANGLES : 0;
     note(
       testInfo,
       "E23 moment",
-      `${where}: ${first.length} boxes above the band; CLS ${cls}; ${during.length} frames while playing, at most ${Math.max(0, ...during.map((f) => f.draws))} draws and ${Math.max(0, ...during.map((f) => f.triangles))} triangles`,
+      `${where}: ${first.length} boxes above the band; CLS ${cls}; ${during.length} frames while playing (${playing} to ${done} ms), at most ${Math.max(0, ...during.map((f) => f.draws))} draws and ${Math.max(0, ...during.map((f) => f.triangles))} triangles (draws by frame ${during.map((f) => f.draws).join(" ")}); data-moment ${moment} at the end`,
     );
     expect
       .soft(during.length, `frames drawn while playing, ${where}`)
@@ -1101,10 +1114,43 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
     expect
       .soft(
         Math.max(0, ...during.map((f) => f.triangles)),
-        `triangles in a frame while playing, ${where}`,
+        `triangles in a frame while playing, against the level's ${TRIANGLES_AT(size.width)} plus ${tip} for the tip, ${where}`,
       )
-      .toBeLessThanOrEqual(TRIANGLES_AT(size.width));
+      .toBeLessThanOrEqual(TRIANGLES_AT(size.width) + tip);
     await run.close();
+    if (!live) {
+      if (size === DESK) reference = image;
+      continue;
+    }
+    // Live, the done frame is the default's but for the pencil's plank and its tip: they differ,
+    // within one plank's share of the hull (B4.21's settled rule).
+    expect.soft(moment, `data-moment at the end, ${where}`).toBe("done");
+    expect(image, `the canvas at done, ${where}`).not.toBeNull();
+    expect(
+      reference,
+      "the default server's canvas at done, 1440",
+    ).not.toBeNull();
+    if (!image || !reference) continue;
+    expect(
+      [image.width, image.height],
+      `the canvas's size at done against the default server's, ${where}`,
+    ).toEqual([reference.width, reference.height]);
+    const d = pixelsOff(image, reference, LEVELS);
+    note(
+      testInfo,
+      "E23 live done",
+      `${where}: ${d.off} of ${d.covered} covered px more than ${LEVELS} levels off the default server's done frame`,
+    );
+    expect(d.covered, `covered px at done, ${where}`).toBeGreaterThan(0);
+    expect
+      .soft(d.off, `px off the default server's done frame, ${where}`)
+      .toBeGreaterThan(0);
+    expect
+      .soft(
+        d.off / d.covered,
+        `share of the canvas at done off the default server's (one plank's at most), ${where}`,
+      )
+      .toBeLessThanOrEqual(PLANK_SHARE);
   }
   // The 3D chunk: the scripts / fetches with the model, less those it fetches with WebGL refused.
   const full = await openModel(browser, DESK);

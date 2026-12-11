@@ -62,6 +62,14 @@ export function pencilSeat(n: number) {
  */
 export const LED_OUT_2D: readonly string[] = ["5.0"];
 
+/**
+ * Triangles the tip may add while live: the contract's "plus the tip's segments" (B4.21), its run
+ * and dot as fat lines, 6 triangles a segment in three's LineSegmentsGeometry. Pixel's a90b12d
+ * measured 18 (3 segments) at 1440 and 390 on SwiftShader; 8 segments leave room for the run's
+ * shape and fail on anything more, such as a mesh. B4.21 and G7 read it.
+ */
+export const TIP_TRIANGLES = 6 * 8;
+
 export type Row = {
   rev: string;
   description: string;

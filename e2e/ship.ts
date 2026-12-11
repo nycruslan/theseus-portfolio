@@ -243,14 +243,19 @@ export const retrosUpTo = (n: number) =>
  * and two more,
  * past the key's three rows: it folds to "Since W · A of n", "<W − 1> · none merged" and
  * "Before <W − 1>", the base is W and the count the planks aboard among the n, at most the 22.
- * With `undatedNewest` the newest of the n has no merge.json, so only Fa's amendment counts it.
+ * The n are the newest on record, an undated one included: on a close-out head the sprint being
+ * merged has its retro but no merge.json yet, and is dated in W like the rest, from the newest
+ * merge record's copy, so a PR's CI reads n seats as a merged head does (Lens on 60b198e: the
+ * one-since records replayed two). With `undatedNewest` the newest of the n has no merge.json, so
+ * only Fa's amendment counts it.
  */
 export function recordsSince(n: number, undatedNewest = false) {
-  const dated = MERGED.filter((r) => r.merge);
   const newest = newestTime(strokesOf());
   const w = mondayOf(newest) - 4 * WEEK;
-  const since = dated.slice(-n);
-  const rest = dated.slice(0, dated.length - since.length);
+  const since = MERGED.slice(-n);
+  const rest = MERGED.slice(0, MERGED.length - since.length).filter(
+    (r) => r.merge,
+  );
   const at = new Map<number, string>();
   for (const [i, r] of rest.entries())
     at.set(
@@ -265,19 +270,27 @@ export function recordsSince(n: number, undatedNewest = false) {
   const { dir } = copyRecords(
     (sprint, file) => file !== "merge.json" || sprint !== dropped,
   );
-  for (const [sprint, mergedAt] of at) {
-    if (sprint === dropped) continue;
-    const file = join(dir, String(sprint), "merge.json");
-    if (!existsSync(file)) continue;
-    const merge = JSON.parse(readFileSync(file, "utf8"));
-    writeFileSync(file, JSON.stringify({ ...merge, mergedAt }));
+  const template = merged()?.merge;
+  /** A sprint's merge record as the site reads it: its own, else the template's under its PR. */
+  const mergeFor = (r: Retro, mergedAt: string) => {
+    const own = r.merge ?? (template && { ...template, pr: r.pr ?? nextPr(0) });
+    return own && { ...own, mergedAt };
+  };
+  for (const r of MERGED) {
+    const mergedAt = at.get(r.sprint);
+    if (mergedAt === undefined || r.sprint === dropped) continue;
+    const file = join(dir, String(r.sprint), "merge.json");
+    const merge = existsSync(file)
+      ? { ...JSON.parse(readFileSync(file, "utf8")), mergedAt }
+      : mergeFor(r, mergedAt);
+    if (merge) writeFileSync(file, JSON.stringify(merge));
   }
   const retros: Retro[] = MERGED.map((r) => {
     const t = at.get(r.sprint);
-    if (!r.merge || t === undefined) return r;
+    if (t === undefined) return r;
     return r.sprint === dropped
       ? { ...r, merge: undefined }
-      : { ...r, merge: { ...r.merge, mergedAt: t } };
+      : { ...r, merge: mergeFor(r, t) };
   });
   return { dir, retros };
 }
