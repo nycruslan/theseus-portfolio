@@ -164,3 +164,29 @@
 8. **Iris: ship at 9.1 on d93ffa8** (`iris-2.md`), from 8.75 at c502394 (`iris.md`). Her six
    changes from the early read were all built (decision 4 and Pixel's de71f1f). Her two nits (the
    stern's far-side arcs in the open beat; the riding 64 near 75 for 150 ms) are follow-ups.
+
+9. **Fix round 1: forced colours end the replay, and one layout read a replay (Pixel).** CI on
+   `ea53391`, where 107's retro seats all 22, went red on B3.14, B4.21, E1, E22 and shard 4's cap.
+   - **B3.14 was the product's** (Probe's read).
+     - Forced colours switched on mid-replay hid the model's layer, as they should. But the replay
+       played on unseen and kept every replayed seat's number hidden on the 2D drawing, which is
+       then the page: at 390 × 844 the 107 was missing, and at 1440 all 22.
+     - Now a replay waiting or playing ends there, with its numbers back as the drawing has them,
+       and no rim or `data-marked` while the layer is hidden.
+     - Turned off again, the frame is drawn anew, marked if the replay never played to its last
+       ink. A loft still goes on unseen, as before.
+     - Read on the clock at 390 × 844 and 1440 × 900, with forced colours switched on at settled
+       + 0, 300, 1,500 and 4,000 ms: each ends `done` with the Off page's numbers in forced
+       colours. Turned off, it is marked in the first three and not after the played replay. B3.14
+       passes.
+   - **B4.21 wasn't a hang.** On the live and open fixtures and with 22 seats, the replay ends
+     `done` at playing + 2,800 ms, with no page errors. That holds alone and in B4.21's own
+     sequence (three clocked visits side by side, 327 frames each). It is SwiftShader's cost
+     against the check's budget (Probe).
+   - **A replay frame cost about twice a loft frame there** (Probe). The occlusion read the
+     canvas's box every replay frame, after that frame's style writes, which forced a layout of
+     the page each frame. It is now read once, with the numbers' middles, on the replay's first
+     frame. A replay frame now costs 0.94 to 1.22 times a loft frame (1440 × 900, real time per
+     16 ms clock frame, median of 40, two runs, load about 11).
+   - E1 and E22 were Probe's: the numbers read mid-replay, and the pencil's seat moving to 5.0,
+     which maps no pixels.
