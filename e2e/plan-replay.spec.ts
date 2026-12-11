@@ -16,6 +16,7 @@ import {
   untilHooks,
 } from "./moment";
 import { decodePng, deltaE, type Image } from "./pixels";
+import { holdRefusal } from "./plan";
 import {
   DEFAULT_TOLD,
   DESK,
@@ -107,31 +108,6 @@ const STEP_LEAN = 40;
 
 // ---------------------------------------------------------------------------------------------
 // Init scripts
-
-/**
- * With script and WebGL refused, the page learns there's no 3D on idle after load (components/
- * model.tsx's probe). Held here, the refusal never comes, so the drawing stays the server's settled
- * one, unmarked and still (the contract, "Starts": "with script the drawing is the settled one until
- * the refusal"): the reference every read compares with.
- */
-function holdRefusal() {
-  const w = window as Window & {
-    __idle?: IdleRequestCallback[];
-    __release?: () => void;
-  };
-  w.__idle = [];
-  Object.defineProperty(window, "requestIdleCallback", {
-    configurable: true,
-    value: (callback: IdleRequestCallback) => {
-      w.__idle?.push(callback);
-      return 0;
-    },
-  });
-  w.__release = () => {
-    for (const callback of w.__idle?.splice(0) ?? [])
-      callback({ didTimeout: false, timeRemaining: () => 50 });
-  };
-}
 
 type PlanWatch = {
   anims: Animation[];

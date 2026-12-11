@@ -45,6 +45,7 @@ import {
   watchScripts,
 } from "./moment";
 import type { Image } from "./pixels";
+import { holdRefusal } from "./plan";
 import {
   baseDay,
   DEFAULT_TOLD,
@@ -777,7 +778,7 @@ test(`G6 nobody misses it: at 1440 x 900 with Calm stored, with reduced motion, 
 // ---------------------------------------------------------------------------------------------
 // E22
 
-/** Where a seat's middle is, in Full at rest and in Off, at one window, on the default server. */
+/** Where a seat's middle is, in Full at rest and in Off (mapped unrimmed), at one window, on the default server. */
 type Aim = { full: SeatMap | null; off: SeatMap | null };
 
 async function aimAt(
@@ -785,7 +786,12 @@ async function aimAt(
   size: { width: number; height: number },
 ): Promise<Aim> {
   const full = await restMap(browser, "", size);
-  const run = await openModel(browser, { ...size, stored: "off" });
+  // Since Fc (sprint 108) Off is the marked still, whose pencil rims are no seat's pixels and took
+  // the phone's thin newest plank out of the map. So the 2D is mapped where it is unrimmed and
+  // still: WebGL refused with the refusal held, the same drawing in the same place as Off's
+  // (pixel for pixel on the sprint's base); the presses stay in Off.
+  const run = await openModel(browser, { ...size, refuse: true });
+  await run.context.addInitScript(holdRefusal);
   await run.goto();
   const off = await offMap(run.page);
   await run.close();

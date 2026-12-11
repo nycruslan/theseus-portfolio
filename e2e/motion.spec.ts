@@ -32,7 +32,7 @@ import {
   whole,
 } from "./model";
 import { channelDelta, crop, decodePng, edges, hausdorff } from "./pixels";
-import { PLAN } from "./plan";
+import { beatsDone, PLAN } from "./plan";
 import { bioParts, MERGED } from "./retros";
 import {
   type Lettering,
@@ -242,6 +242,9 @@ async function scriptPaths(run: ModelRun) {
 async function offDrawing(browser: Browser, options: ModelOptions) {
   const off = await openModel(browser, { ...options, refuse: true });
   await off.goto();
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS: the Off page's drawing
+  // is the one after it (e2e/plan.ts beatsDone).
+  await beatsDone(off.page);
   const seen = await drawing(off.page);
   await off.close();
   return seen;

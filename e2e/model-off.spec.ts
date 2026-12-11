@@ -10,6 +10,7 @@ import {
   REST,
   TITLE,
 } from "./model";
+import { beatsDone } from "./plan";
 import { PLANK_IDS, SEATED } from "./retros";
 import { type ModelOptions, openModel } from "./webgl";
 
@@ -293,6 +294,9 @@ function modelLeft(page: Page) {
 async function offDrawing(browser: Browser) {
   const off = await openModel(browser, { refuse: true, ...NARROW });
   await off.goto();
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS: the Off page's drawing
+  // is the one after it (e2e/plan.ts beatsDone).
+  await beatsDone(off.page);
   const seen = await drawing(off.page);
   await off.close();
   return seen;

@@ -22,7 +22,7 @@ import {
 import { FIRST, note, REST, restPlayed } from "./model";
 import { playedThisVisit } from "./moment";
 import { decodePng } from "./pixels";
-import { PLAN, readPlan } from "./plan";
+import { beatsDone, PLAN, readPlan } from "./plan";
 import { ORIGINAL, PLANK_IDS, REPLACED, SEATED } from "./retros";
 import {
   KEEL_WORDS,
@@ -1248,6 +1248,9 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
   await offContext.addInitScript(refuseWebGl);
   const offPage = await offContext.newPage();
   await open(offPage, 1440);
+  // Since Fc (sprint 108) the drawing plays the week's replay in CSS once WebGL is refused: the
+  // still drawing this compares across scrolls is the one after it (e2e/plan.ts beatsDone).
+  await beatsDone(offPage);
   const animations = () => page.evaluate(() => document.getAnimations().length);
   expect.soft(await animations(), "animations at load").toBe(0);
   await wait(page, 2000);

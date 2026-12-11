@@ -186,3 +186,33 @@ M1 to M6 take about 93 s of test time on the scratch build (M1 35 s with the one
 M6 14, M2 11, M4 8, M5 6), on two workers on a loaded 4-core machine. That is over the ~1 min aim,
 and most of it is real time: each beats read waits out the 3.6 s deadline, and one-seat's site is a
 copy of `.next`. Shard 2's margin is about 10 minutes and shard 4's about 12.
+
+## Kept checks rewritten for Fc (for Lens)
+
+Every edit keeps its check's meaning: each one reads the drawing the visitor settles on, as before
+Fc. No `expect(` was removed and no skip added. On a page with no beats (main, Off, print) the waits
+return at once.
+
+- **`e2e/plan.ts`, two new assertion-free reads.** `beatsDone(page)` waits up to 5 s for the
+  control to turn refused, then for every `document.timeline` animation in `main > [data-plan]` to
+  finish. `holdRefusal`, moved here from `plan-replay.spec.ts` unchanged, holds
+  `requestIdleCallback`, so the refusal never comes and the drawing stays settled and unrimmed.
+- **B1.8** (`plan.spec.ts`). The WebGL-refused page waits `beatsDone` before its first snapshot.
+  Why: it compares the still drawing's pixels across scrolls from about 2 s after load, and since Fc
+  that is mid-beats. What a visitor sees still drawn across a scroll is the drawing after its
+  replay.
+- **B3.15** (`model-fallback.spec.ts`), **B3.5's 700 px narrowing** (`model-off.spec.ts`) and
+  **B3.19** (`motion.spec.ts`). Each `offDrawing` waits `beatsDone` before `drawing()`. Why: "the
+  Off page", with WebGL refused, is these checks' picture of the whole drawing. Read mid-beats, a
+  leaving plank is faded out, and `drawing()` counted 14, 11 and 0 of 22 planks on the scratch build.
+- **E22** (`ship-moment.spec.ts`). The 2D seat map (`aimAt`) is taken on the WebGL-refused page
+  with the refusal held, instead of on an Off page. The presses themselves stay in Off. Why: since
+  Fc, Off is the marked still. Its rims are no seat's pixels, and they took the phone's thin newest
+  plank (2.2) out of the map ("no place to press"). The held page draws the same drawing in the
+  same place as Off: on the sprint's base its drawing is Off's, pixel for pixel, at 1440 x 900 and
+  390 x 664.
+- **B1.4 / E10 and E1: not edited yet.** Each depends on how Pixel builds the beats. E10 reads
+  each plank's computed `fill` with WebGL refused right after load, so it turns red only if the
+  beats animate the path's own `fill`. E1 renders `LinesPlan` and compares it with `/`'s served
+  drawing, so it turns red only if per-path attributes come from the replay. I'll judge both on
+  Pixel's first build: E10 would wait `beatsDone`, and E1 would pass the replay to its render.

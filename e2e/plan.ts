@@ -189,3 +189,64 @@ export async function readPlan(page: Page) {
     };
   }, PLAN);
 }
+
+/**
+ * Fc's beats (.crew/sprint/108/contract.md): with WebGL refused, `/`'s 2D drawing plays the week's
+ * replay in CSS once the control turns refused (Full and Calm disabled), for up to 2.8 s. A read of
+ * the drawing "with WebGL refused" means the settled drawing, so it waits here: for the refusal (up
+ * to `timeout` ms; with WebGL refused it comes on idle after load), then for every animation on the
+ * document's timeline in main > [data-plan] to finish. On a page with no beats (main before Fc, Off,
+ * reduced motion, print) it returns as soon as the refusal is seen or the wait runs out. Returns how
+ * many animations it waited for. Asserts nothing.
+ */
+export async function beatsDone(page: Page, timeout = 5000) {
+  await page
+    .waitForFunction(
+      () => document.querySelector("[data-motion] button:disabled") !== null,
+      null,
+      { timeout },
+    )
+    .catch(() => undefined);
+  return page.evaluate(async () => {
+    const beats = document.getAnimations().filter((a) => {
+      const target = (a.effect as KeyframeEffect | null)?.target;
+      return (
+        a.timeline === document.timeline &&
+        Boolean(target?.closest("main > [data-plan]"))
+      );
+    });
+    // A cancelled animation's finished rejects: it has stopped, so it counts as done.
+    await Promise.all(beats.map((a) => a.finished.catch(() => undefined)));
+    await new Promise((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(done)),
+    );
+    return beats.length;
+  });
+}
+
+/**
+ * With script and WebGL refused, the page learns there's no 3D on idle after load (components/
+ * model.tsx's probe). Held here, the refusal never comes, so the drawing stays the server's settled
+ * one, unmarked and still (the contract, "Starts": "with script the drawing is the settled one until
+ * the refusal"): the reference every read compares with (e2e/plan-replay.spec.ts), and the
+ * page E22 maps the 2D's seats on (unrimmed, where Off is the marked still). An init script; call
+ * `__release()` in the page to let the refusal come.
+ */
+export function holdRefusal() {
+  const w = window as Window & {
+    __idle?: IdleRequestCallback[];
+    __release?: () => void;
+  };
+  w.__idle = [];
+  Object.defineProperty(window, "requestIdleCallback", {
+    configurable: true,
+    value: (callback: IdleRequestCallback) => {
+      w.__idle?.push(callback);
+      return 0;
+    },
+  });
+  w.__release = () => {
+    for (const callback of w.__idle?.splice(0) ?? [])
+      callback({ didTimeout: false, timeRemaining: () => 50 });
+  };
+}
