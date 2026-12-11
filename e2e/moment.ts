@@ -2,7 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { CANVAS, FIRST, REST, whole } from "./model";
 import { decodePng, type Image } from "./pixels";
 import { MERGED, ORDER, PLANK_IDS, type Retro } from "./retros";
-import { type Last, type Pencil, seatsOf, shipOf, strokesOf } from "./ship";
+import { type Last, type Pencil, shipOf, strokesOf } from "./ship";
 import { type ModelOptions, openModel } from "./webgl";
 
 // The moment's reads, for e2e/ship-moment.spec.ts: Ec's one plank out and in and the press
@@ -34,8 +34,8 @@ export const PLAYED_MS = OUT_MS + OPEN_MS + REFIT_MS + SLACK_MS;
  * - the order is the merge order of the planks going in, by merge time, the undated last (and, for
  *   two at one time, the lower sprint first); they leave in the same order;
  * - each seat's leaving plank is the plank that held it at the base: the seats over the merged
- *   sprints dated before the base Monday (seatPlanks, in e2e/ship.ts's `seatsOf`), or "original"
- *   where none held it.
+ *   sprints dated before the base Monday (seatPlanks: each on its place in the ascending record),
+ *   or "original" where none held it.
  * `count` is the sentence's, so `seats.length === count` is the oracle checking itself.
  */
 export type Replay = {
@@ -66,12 +66,15 @@ export function replayOf(
       return ta === tb ? a - b : ta === null ? 1 : -1;
     return ta - tb || a - b;
   });
-  const before = seatsOf(
-    retros.filter((r) => {
-      const t = time(r.sprint);
-      return t !== null && t < since.base;
-    }),
-  );
+  // Each seat's plank at the base: walk the merged sprints in order, seating only those dated
+  // before the base, each on its own place in ORDER (Lens on 1a9da83: filtering first re-indexes
+  // the list, which files a sprint under another's seat when merges cross the base out of order).
+  const before = new Map<string, number>();
+  for (const [i, r] of retros.entries()) {
+    const t = time(r.sprint);
+    const seat = ORDER[i % ORDER.length];
+    if (seat && t !== null && t < since.base) before.set(seat, r.sprint);
+  }
   return {
     seats: going.map(([seat]) => seat),
     in: going.map(([, n]) => n),

@@ -428,6 +428,34 @@ test(`G2 it starts on the settled frame and plays once: in Full on Playwright's 
  * to 4 frames past done, the canvas alone there, then the tab reloaded (this visit's loft played,
  * so it opens settled) and stepped to rest, the canvas alone again, and both pages' hooks and log.
  */
+/**
+ * One load of `base`/ on the clock played to 4 frames past done: its hooks, log and canvas there,
+ * and the frames it drew in the 2 s of clock after (Lens on 1a9da83: nothing else counts frames
+ * after a replay that played to its last ink).
+ */
+async function playOut(run: ModelRun, base: string) {
+  const { t: tL } = await landed(run, base);
+  const clip = await canvasClip(run.page);
+  await toRest(run, tL);
+  const tR = restTime(await run.states());
+  await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
+  const played = {
+    log: await momentLog(run.page),
+    hooks: await hooksNow(run.page),
+    image: clip ? await canvasAlone(run.page, clip) : null,
+    after: 0,
+  };
+  const drawn = (await run.frames()).length;
+  await run.step(2000);
+  played.after = (await run.frames()).length - drawn;
+  return { clip, played };
+}
+
+/**
+ * A played replay's done frame and the reload of its tab: playOut, then the tab reloaded (this
+ * visit's loft played, so it opens settled) and stepped to rest, the canvas alone again, and both
+ * pages' hooks and log.
+ */
 async function playedAndReloaded(
   browser: Browser,
   base: string,
@@ -435,16 +463,7 @@ async function playedAndReloaded(
 ) {
   const run = await openModel(browser, { ...size, clock: true });
   try {
-    const { t: tL } = await landed(run, base);
-    const clip = await canvasClip(run.page);
-    await toRest(run, tL);
-    const tR = restTime(await run.states());
-    await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
-    const played = {
-      log: await momentLog(run.page),
-      hooks: await hooksNow(run.page),
-      image: clip ? await canvasAlone(run.page, clip) : null,
-    };
+    const { clip, played } = await playOut(run, base);
     await run.page.reload();
     await run.page.evaluate(() => document.fonts.ready);
     await run.until(REST, CLOCK_FRAME, 30_000);
@@ -461,7 +480,7 @@ async function playedAndReloaded(
   }
 }
 
-test(`G5 done is the settled frame: in Full on the clock at 1440 x 900 and 390 x 664, on the default server, 4 frames after data-moment turns done the canvas is within ${LEVELS} levels of a settled open (the same tab reloaded, which opens settled since this visit's loft played) on all but ${OFF_SETTLED * 100}% of its covered pixels, data-moment is done, and data-marked is absent there and was never set on the page`, async ({
+test(`G5 done is the settled frame: in Full on the clock at 1440 x 900 and 390 x 664, on the default server, 4 frames after data-moment turns done the canvas is within ${LEVELS} levels of a settled open (the same tab reloaded, which opens settled since this visit's loft played) on all but ${OFF_SETTLED * 100}% of its covered pixels, data-moment is done, and data-marked is absent there and was never set on the page; no frame is drawn in the 2 s after done; and at 1440 x 900 with sessionStorage blocked, a replay played to done ends there too: data-marked absent and never set, the canvas within ${LEVELS} levels of the unmarked settled open on all but ${OFF_SETTLED * 100}%`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -501,7 +520,54 @@ test(`G5 done is the settled frame: in Full on the clock at 1440 x 900 and 390 x
         `share of the canvas at done off a settled open, ${where}`,
       )
       .toBeLessThanOrEqual(OFF_SETTLED);
+    expect
+      .soft(read.played.after, `frames drawn in the 2 s after done, ${where}`)
+      .toBe(0);
     expect.soft(read.errors, `console errors, ${where}`).toEqual([]);
+    if (size !== DESK || !read.reloaded.image) continue;
+    // With sessionStorage blocked (Lens on 1a9da83: a browser blocking site data), a replay played
+    // to its last ink still ends unmarked on the settled frame: the reference is the unmarked
+    // settled open just read.
+    const blocked = await openModel(browser, {
+      ...size,
+      clock: true,
+      throwingStorage: true,
+    });
+    try {
+      const { played } = await playOut(blocked, "");
+      const b = played.image
+        ? pixelsOff(played.image, read.reloaded.image, LEVELS)
+        : { covered: 0, off: 0 };
+      note(
+        testInfo,
+        "G5 storage blocked",
+        `${where}: data-moment ${JSON.stringify(valuesOf(played.log, "data-moment"))}, data-marked ${JSON.stringify(valuesOf(played.log, "data-marked"))}; ${b.off} of ${b.covered} covered px more than ${LEVELS} levels off the unmarked settled open; ${played.after} frames in the 2 s after done`,
+      );
+      expect
+        .soft(
+          [
+            played.hooks.moment,
+            played.hooks.marked,
+            valuesOf(played.log, "data-moment").includes("playing"),
+          ],
+          `data-moment and data-marked at done with sessionStorage blocked, and whether it played, ${where}`,
+        )
+        .toEqual(["done", null, true]);
+      expect
+        .soft(
+          valuesOf(played.log, "data-marked"),
+          `data-marked's values on the played page with sessionStorage blocked, ${where}`,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          b.covered ? b.off / b.covered : Number.NaN,
+          `share of the canvas at done with sessionStorage blocked off the unmarked settled open, ${where}`,
+        )
+        .toBeLessThanOrEqual(OFF_SETTLED);
+    } finally {
+      await blocked.close();
+    }
   }
 });
 

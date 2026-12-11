@@ -827,7 +827,7 @@ async function onlyTheReplayed(
   expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
 }
 
-test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at 1440 x 900 on the one-replayed-seat records, from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
+test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at both on the one-replayed-seat records (the only ones with untouched planks since 107), from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -840,6 +840,10 @@ test(`G3 only the replayed seats move, in the order: in Full on the clock at 144
       .soft(one.seen, `${one.where} shows its records`)
       .toBe("dated as told");
     await onlyTheReplayed(browser, one, DESK, testInfo);
+    // At 390 too (Lens on 1a9da83): since 107's retro every seat replays on the default server, so
+    // only these records hold untouched planks and numbers to read at the phone's window, as E20
+    // read them.
+    await onlyTheReplayed(browser, one, PHONE, testInfo);
   }
 });
 
