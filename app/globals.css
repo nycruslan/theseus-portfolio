@@ -259,7 +259,8 @@ nav > [data-motion] {
    Read as page at the left and, on a page with a model, the control at the right, in one 44 px
    row. Here, as /crew sets it at the drawing's foot, it borrows 12 px of the drawing's own margin,
    and paints over the model's layer, which lies on the drawing's box. The sheet hangs it from the
-   bar at the drawing's head ("The sheet on a phone window"), the Log sets it under the h1 at the
+   title block's ink rule, under the contact links ("The sheet on a phone window"), the Log sets it
+   under the h1 at the
    drawings' head (`.log-side > .foot`). A large default font grows both items but not the window,
    so the control takes a second 44 px row when they can't share one (from a 24 px font at 320,
    .crew/sprint/68/contract.md); at the default font they always do, and nothing moves. */
@@ -2179,10 +2180,11 @@ main:has(> [data-model]) {
  * name is read first at every width.
  *
  * Below 1024 px one column: the title block (the name, the role, the lead and the links, closed by
- * an ink rule), the drawing with Read as page's row at its head below 768, the key plan, the crew's
- * record, the revision block and the facts. The DOM leads with the drawing and the model, which the
- * model needs there; the grid's areas set them after the title block, which the row follows in the
- * DOM too (B3.16). The ship's key lies on the band from later in the sheet's DOM ("The ship's key").
+ * an ink rule), the drawing, the key plan, the crew's record, the revision block and the facts;
+ * below 768 the drawing stands inside the title block, between the notes and the crew line, with
+ * Read as page's row under the ink rule ("The sheet on a phone window"). The DOM leads with the
+ * drawing and the model, which the model needs there; the grid's areas set them after the title
+ * block's sky, and the row follows the title block in the DOM too (B3.16). The ship's key lies on the band from later in the sheet's DOM ("The ship's key").
  *
  * From 1024 a frame 16 px in, under the bar's rule, in three zones over the window's height:
  * - the sky: the name at min(150 px, 10.4vw, 16.7svh), the role and the lead on the left, and his

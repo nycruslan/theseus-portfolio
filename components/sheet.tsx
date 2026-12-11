@@ -84,7 +84,8 @@ export function Sheet({
         (the drawing as a strip, the model's layer on it) and the foot (the crew's record and the
         contact links), then the revision block and the facts; below 1024 one column, the name,
         role, lead and links first, then the drawing, his systems, the record, the revisions and
-        the facts (app/globals.css, "The sheet"). The drawing and the model lead the DOM, hidden
+        the facts, and below 768 the drawing between his notes and the crew line, above the links
+        (app/globals.css, "The sheet" and "The sheet on a phone window"). The drawing and the model lead the DOM, hidden
         from assistive tech, since the model lays its canvas on the element before it; Read as
         page's row follows the title block (B3.16), where the eye meets it below 768: everything
         read is in reading order, the name first. tabIndex -1: the skip link's landing spot, never
@@ -110,7 +111,7 @@ export function Sheet({
         />
         <Model seated={[...seats.keys()]} />
         <TitleBlock since={key.since} />
-        {/* Below 768 px Read as page and the motion control, drawn at the drawing's head
+        {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links
           (.crew/sprint/93/ruling-iris.md, 2.2); never between the drawing and the model, whose
