@@ -59,3 +59,20 @@ touches neither page.
 Forge's subgrid header spans the band's row, so the hull's pixels in the model's layer counted as
 the title's. Rewritten: each region must have an area, and below 768 the title region sets the
 model's layer aside (296d49a).
+
+## Batch B
+
+crew-replay-home, facts-scan, facts, headings, home-door, large-font, large-font-bar, model-cost,
+model-fallback, model-harness, model-loft, model-off, model-quality, model-teardown, model-touch,
+not-found, profile-sections, smoke, trials-console, trials-doors, trials-drag, trials-side: 73
+tests, 3 red, 70 green, 10.5 minutes.
+
+| Check | Spec | Why it goes red | Done |
+| --- | --- | --- | --- |
+| T11 | `trials-drag.spec.ts` | the frame's measure at /trials/320x568 (25.94) against the committed sweep's 107.4: the mutant didn't regenerate the sweep | none: Forge's regenerated sweep (b40ac29) |
+| T36 | `trials-console.spec.ts` | `[data-freeboard]` 193.2 against the direct measure 36.47, the same stale sweep | none, as T11 |
+| B3.2 | `model-loft.spec.ts` | "covered pixels on the canvas's edge rows and columns when settled, 390 x 844 at DPR 2: 26": the full-bleed hull reaches the model layer's edge | read on Forge's build (below) |
+
+**Counts.** Before any test was added, `--list --shard=n/4` gave 135, 135, 135 and 134 (539). With
+F1 to F8 it gives 137, 137, 137 and 136 (547); phone-ship.spec.ts lands whole in shard 4. The
+rewrites add no test.
