@@ -1523,10 +1523,10 @@ function start(
   let playMs = 0;
   const offsetOf = (span: HTMLElement, name: string) =>
     Number.parseFloat(span.style.getPropertyValue(name)) || 0;
-  const occludeReplay = (shapes: readonly Shape[]) => {
-    if (!replay || !on || !beatsNow()) return unocclude();
+  /** The drawing's numbers' middles on the canvas, and their riding offsets, now. */
+  const underAt = (labels: readonly Label[]) => {
     const r = canvas.getBoundingClientRect();
-    under ??= on.labels.flatMap(({ span, seat }): Under[] => {
+    return labels.flatMap(({ span, seat }): Under[] => {
       const box = span.getBoundingClientRect();
       if (!box.width) return [];
       return [
@@ -1542,6 +1542,12 @@ function start(
         },
       ];
     });
+  };
+  const occludeReplay = (shapes: readonly Shape[]) => {
+    if (!replay || !on || !beatsNow()) return unocclude();
+    // Read once, the replay's first frame: a read each frame, after this frame's style writes,
+    // forced a layout of the page every frame.
+    under ??= underAt(on.labels);
     for (const each of under) {
       const x = each.x + offsetOf(each.span, "--ghost-x") - each.gx;
       const y = each.y + offsetOf(each.span, "--ghost-y") - each.gy;
@@ -1613,6 +1619,7 @@ function start(
       Boolean(replay && stage) &&
       momentState === "done" &&
       !blank &&
+      !forced.matches &&
       stored(key) !== REPLAYED;
     stage?.rim(shown);
     if (shown && replay) host.dataset.marked = replay.into;
@@ -1935,9 +1942,25 @@ function start(
     }
   };
 
-  /** Forced colours hide the layer (app/globals.css); turned off again, the frame is drawn anew. */
+  /**
+   * Forced colours hide the layer (app/globals.css), so the drawing is the page, as Off's: a
+   * replay waiting or playing ends there, its numbers back as the drawing has them, and no rim
+   * shows (Probe's B3.14 read of ea53391: mid-replay, every replayed seat's number stayed hidden).
+   * A loft goes on unseen, as before. Turned off again, the frame is drawn anew, marked if the
+   * replay never played to its last ink.
+   */
   const unforced = () => {
-    if (!forced.matches) redraw();
+    if (forced.matches) {
+      if (momentState === "done") return markNow();
+      if (!moving()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      endMoment();
+      return;
+    }
+    markNow();
+    redraw();
   };
 
   const shown = () => {
