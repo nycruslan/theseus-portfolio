@@ -2951,6 +2951,51 @@ main:has(> [data-model]) {
   }
 }
 
+/*
+ * The rim's legend (components/since-sentence.tsx; .crew/sprint/108/contract.md, "The legend";
+ * Iris's call 4, .crew/sprint/105/direction-iris.md): before the sentence's count, a plank 18 by 11
+ * px, its 1 px ink edge the seam and a 1 px pencil outline 3 px inside it, as the 2D's still rims a
+ * replayed plank in pencil about 2 px inside its seams. It stands on the baseline and hangs 1 px
+ * under it, so it spans the digits' height with a pixel to spare at each end, as Iris's frame
+ * draws it (.crew/sprint/105/design/f-still-off-1440.webp), and its box stays inside the line's, so
+ * no line grows; 4 px of air, then the count. Its fill is the newest wash, the palest plank in both
+ * schemes, so the pencil reads on it in dark too, where the seated card is nearly the pencil's
+ * grey. The fill is a background, which print keeps only when told (.swatch's reason). In forced
+ * colours it is drawn as the key's swatches are: the system's ground in a text-coloured edge, the
+ * pencil in GrayText, Iris's pick for the rim there.
+ *
+ * The legend costs the sentence 22 px, and the crew line's second line must stay one line at 320
+ * (.crew/sprint/106/decisions.md, Fa's 51 characters): the widest words it can make, a two-digit
+ * day and count ("Since 30 May his crew has replaced 20 of the 22."), set 269.4 px in the face,
+ * so with the legend they run 3.4 px past the 288 px column, and today's "19 of the 22" 1.4 px.
+ * The line takes half the gutter on its right instead, ragged as every line there is, so its words
+ * never wrap for the mark that keys them.
+ */
+.since-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 11px;
+  margin: 0 4px -1px 0;
+  border: 1px solid var(--foreground);
+  outline: 1px solid var(--pencil);
+  outline-offset: -3px;
+  background: var(--wash-0);
+  print-color-adjust: exact;
+}
+
+.rebuilt-since {
+  margin-right: -0.5rem;
+}
+
+@media (forced-colors: active) {
+  .since-swatch {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    outline-color: GrayText;
+    background: Canvas;
+  }
+}
+
 /* The particulars stand beside the name from 1024 to 1279 under 720 px tall, where his systems
    can't with the drawing and the contact links in the window (W13); the key plan then follows the
    sheet ("The key plan"). */
