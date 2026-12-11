@@ -125,11 +125,14 @@ export async function untilRestPlayed(
   const end = Date.now() + timeout;
   const landed = (await run.states()).find((s) => s.state === "landed")?.t;
   if (landed !== undefined) await runTo(run, landed + DURATION - 2 * 16);
-  const state = await run.until(wanted, step, timeout);
+  const state = await run.until(wanted, step, Math.max(1, end - Date.now()));
+  // The replay gets its own `timeout`: each clock frame still costs a SwiftShader draw, about
+  // 20 s for its 2.8 s on an idle run and past B3.7's 60 s with the loft's on two loaded workers.
+  const replayEnd = Date.now() + timeout;
   for (;;) {
     const moment = await momentNow(run.page);
     if (moment === null || !UNPLAYED.includes(moment)) return state;
-    if (Date.now() > end)
+    if (Date.now() > replayEnd)
       throw new Error(
         `[data-model] reached ${state} on the clock but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
       );
