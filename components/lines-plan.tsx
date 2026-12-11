@@ -109,7 +109,29 @@ export function LinesPlan({
   );
 }
 
-/** The wrapper's replay hooks; with no leaving plank washed (all originals), no wash. */
+/**
+ * A list of sprints as the wrapper writes it, short enough for E23's bytes (.crew/sprint/107/
+ * decisions.md 2): three or more in a row, each one more than the last, as "a-b" ("86-106"), and
+ * an original as "original".
+ */
+function runs(list: readonly (number | null)[]) {
+  const out: string[] = [];
+  for (let i = 0; i < list.length; ) {
+    const from = list[i];
+    let j = i;
+    while (from != null && list[j + 1] === (list[j] ?? 0) + 1) j++;
+    if (from == null) out.push("original");
+    else if (j - i >= 2) out.push(`${from}-${list[j]}`);
+    else for (let k = i; k <= j; k++) out.push(String(list[k]));
+    i = j + 1;
+  }
+  return out.join(" ");
+}
+
+/**
+ * The wrapper's replay hooks: the sprints and leaving planks as runs, and the washes as one value
+ * where every leaving plank has the same; with no leaving plank washed (all originals), no wash.
+ */
 function replayHooks(
   { into, out }: Replay,
   washes: ReadonlyMap<number, Wash> | undefined,
@@ -118,11 +140,15 @@ function replayHooks(
     sprint === null ? "-" : String(washes?.get(sprint) ?? "-"),
   );
   return {
-    "data-in": into.join(" "),
-    "data-out": out.map((sprint) => sprint ?? "original").join(" "),
+    "data-in": runs(into),
+    "data-out": runs(out),
     ...(was.every((wash) => wash === "-")
       ? {}
-      : { "data-out-wash": was.join(" ") }),
+      : {
+          "data-out-wash": was.every((wash) => wash === was[0])
+            ? was[0]
+            : was.join(" "),
+        }),
   };
 }
 

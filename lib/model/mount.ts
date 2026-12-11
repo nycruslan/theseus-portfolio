@@ -35,6 +35,8 @@ import {
   MOMENT_TURN,
   OUTLINE_PX,
   PACE_FILL,
+  RIM_NARROW,
+  RIM_WIDE,
   SHADOW_UNDER,
   STILL,
 } from "./calls";
@@ -546,8 +548,16 @@ function start(
    */
   const replay = (() => {
     if (crew || ghost) return null;
+    // Each list as the server writes it: a run of sprints "a-b" is a, a + 1, ..., b.
     const list = (name: string) =>
-      (plan?.getAttribute(name) ?? "").split(" ").filter(Boolean);
+      (plan?.getAttribute(name) ?? "")
+        .split(" ")
+        .filter(Boolean)
+        .flatMap((token) => {
+          const [a, b] = token.split("-").map(Number);
+          if (b === undefined || !(a && b > a)) return [token];
+          return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
+        });
     const [into, out, was] = [
       list("data-in"),
       list("data-out"),
@@ -821,6 +831,7 @@ function start(
           seats: replay.seats,
           pieces: replay.seats.map((seat) => pieceAt(seat.seat)),
           hatch: hatchOf(sheet.layout),
+          rim: sheet === sheets.narrow ? RIM_NARROW : RIM_WIDE,
         });
       }
     }
@@ -1355,22 +1366,29 @@ function start(
   };
 
   /**
-   * Each leaving number's first place in the replay, its seat's lettering place, in the layer:
-   * read once, the replay's first frame, before any span gives its text back. Null where the
-   * drawing letters no number there (the phone's quiet seats): none rides out of it.
+   * Where each leaving number starts riding, read once, the replay's first frame, before any span
+   * gives its text back: a number lettered on its plank eases from its lettering place, in the
+   * layer, to its plank's middle as the plank lifts; a led-out one (`at` null) is on its plank's
+   * face from the lift's first frame, a hard cut as its leader drops, so it never sits alone in the
+   * figures' row (Iris's early read, .crew/sprint/107/iris.md, change 4). Null where the drawing
+   * letters no number (the phone's quiet seats): none rides out of it.
    */
-  let outFrom: (readonly [number, number] | null)[] | null = null;
+  type From = { at: readonly [number, number] | null };
+  let outFrom: (From | null)[] | null = null;
   const readOutFrom = () => {
     const layer = host.getBoundingClientRect();
-    return (replay?.seats ?? []).map((seat) => {
+    const led = new Set(on?.ride?.leaders(1, true).map((each) => each.seat));
+    return (replay?.seats ?? []).map((seat): From | null => {
       const label = on?.labels.find((each) => each.seat === seat.seat);
       const box = label?.span.getBoundingClientRect();
-      return box?.width
-        ? ([
-            box.left + box.width / 2 - layer.left,
-            box.top + box.height / 2 - layer.top,
-          ] as const)
-        : null;
+      if (!box?.width) return null;
+      if (led.has(seat.seat)) return { at: null };
+      return {
+        at: [
+          box.left + box.width / 2 - layer.left,
+          box.top + box.height / 2 - layer.top,
+        ],
+      };
     });
   };
 
@@ -1442,12 +1460,15 @@ function start(
       const shift = movesAt(beat, seat.normal, units, MOMENT_TURN).out.shift;
       const point = seat.centre.map((v, k) => v + (shift[k] ?? 0)) as Vec3;
       const [px = 0, py = 0] = at.screen([point], e)[0] ?? [];
-      // From its seat's lettering place to its plank's middle as it lifts.
+      // From its seat's lettering place to its plank's middle as it lifts, or there at once.
+      const [mx, my] = [place.left + px, place.top + py];
       const t = beat.out?.lift ?? 1;
-      const [x, y] = [
-        from[0] + (place.left + px - from[0]) * t,
-        from[1] + (place.top + py - from[1]) * t,
-      ];
+      const [x, y] = from.at
+        ? [
+            from.at[0] + (mx - from.at[0]) * t,
+            from.at[1] + (my - from.at[1]) * t,
+          ]
+        : [mx, my];
       // A plank later in the order flies over the earlier ones: under one, the number hides.
       const [cx, cy] = [x - place.left, y - place.top];
       span.hidden = shapes.some(

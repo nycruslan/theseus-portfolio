@@ -18,13 +18,21 @@ const REFIT = 1600;
 /**
  * One leaving plank's own time, longest with few to ripple, and the most between two starts: with
  * many, the starts close up and each plank's own time shortens to its least, so the ripple still
- * ends by OUT. Twenty-two planks start 22 ms apart, past a 60 Hz frame, so each leaves on a frame
- * of its own. The new planks' the same way, by REFIT.
+ * ends by OUT. Twenty-two planks start 29 ms apart, past a 60 Hz frame, so each leaves on a frame
+ * of its own, and about ten are in the air at once at the out's peak, each reading as a plank, not
+ * a blanket of hatch (Iris's early read, .crew/sprint/107/iris.md, change 3). The new planks' the
+ * same way, by REFIT.
  */
-const OUT_PLANK: readonly [number, number] = [440, 700];
+const OUT_PLANK: readonly [number, number] = [300, 700];
 const OUT_STAGGER = 60;
 const IN_PLANK: readonly [number, number] = [560, 800];
 const IN_STAGGER = 90;
+
+/**
+ * A seat under the counter, by its outward normal in the model's frame: astern (x) and down (y)
+ * past these (seats 1.0 to 5.0).
+ */
+const COUNTER: readonly [number, number] = [-0.12, -0.5];
 
 /** The replay's clock for `n` seats: each one's starts, the planks' own times, and its end. */
 export type Schedule = {
@@ -240,7 +248,12 @@ export function viewOf(yaw: number, pitch: number): { view: Vec; up: Vec } {
  * (+x) the way the old one rose, so the two cross apart, out at the stern and in from the bow. The
  * stage moves the planks by it and the mount the leaving number, so the two agree.
  */
-export function movesAt(beat: Beat, normal: Vec, units: Units, turn: number) {
+export function movesAt(beat: Beat, normal: Vec, units: Units, roll: number) {
+  // The counter's planks don't roll: their strakes run off the long axis and curl under the
+  // counter, so a roll about it swings their ends through an arc and they fan into torn shards
+  // (Iris's early read, .crew/sprint/107/iris.md, change 1). They lift and drift as the strip they
+  // are; the keel's strakes keep the roll they need.
+  const turn = normal[0] < COUNTER[0] && normal[1] < COUNTER[1] ? 0 : roll;
   const { view, up } = units;
   // Half as far toward the viewer as up the screen: held a little closer, a little larger.
   const out = [

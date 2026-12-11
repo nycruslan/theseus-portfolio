@@ -191,6 +191,23 @@ export const ROLL = 6;
  */
 export const INSIDE_LIGHT = "#8c9491";
 export const INSIDE_DARK = 0.55;
+/**
+ * `/`'s replay's inside in the dark scheme (.crew/sprint/107/iris.md, change 2): this share of the
+ * way from the film to black, below the ground, so an open seat reads as a hole beside the oldest
+ * planks (#080e10 against #222b2f, 1.35:1) where the yard's share toward the originals' token
+ * (#1b2529, 1.09:1) read as one more dark plank.
+ */
+export const REPLAY_INSIDE_DARK = 0.55;
+/**
+ * The marked still's rim (.crew/sprint/107/contract.md; Iris's call 4), in CSS px: from this far
+ * inside a replayed plank's seams to this far, and the clear middle a small plank keeps, the rim
+ * drawing in toward its seams in proportion where it can't. On the three views 1.5 px wide, its
+ * outer edge 2.25 px in, as the 2D's 7.5 px stroke clipped to the plank under a 4.5 px stroke in
+ * its own fill; on the phone's drawing, whose planks are 7 to 14 px tall, 1 px wide and 1 px in, so
+ * each keeps about half its face (.crew/sprint/107/iris.md, change 5).
+ */
+export const RIM_WIDE: readonly [number, number, number] = [2.25, 3.75, 1];
+export const RIM_NARROW: readonly [number, number, number] = [1, 2, 1];
 
 // The riffle (.crew/sprint/56/riffle-iris.md, Iris's calls; contract.md, settled point 2): a held
 // press steps faster and faster, a flip book riffled. Each gap is a fixed share of the one before,

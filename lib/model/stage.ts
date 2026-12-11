@@ -43,11 +43,12 @@ import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
   DARK_LIGHT,
-  INSIDE_DARK,
   INSIDE_LIGHT,
   MARK_PX,
   MOMENT_TURN,
   OUTLINE_PX,
+  REPLAY_INSIDE_DARK,
+  RIM_WIDE,
   SEAM_PX,
   SHADOW_DARK,
   SHADOW_FADE,
@@ -102,15 +103,6 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 
 const NO_WASH: Washes = new Map();
 
-/**
- * The marked still's rim (.crew/sprint/107/contract.md; Iris's call 4): pencil, from this far
- * inside a replayed plank's seams to this far, in CSS px: 1.5 px wide, its outer edge 2.25 px in,
- * as the 2D's 7.5 px stroke clipped to the plank under a 4.5 px stroke in its own fill. On a plank
- * too small to hold it with this much of its middle clear, the rim draws in toward its seams in
- * proportion, so every replayed plank shows one and its middle (where the key reads its colour)
- * stays its own.
- */
-const RIM: readonly [number, number, number] = [2.25, 3.75, 1];
 /** The most seats a replay moves: every plank. */
 const MOST = PLANKS.length;
 
@@ -138,8 +130,11 @@ const cardUniforms = () => ({
   },
   /** The hatch: scale, phase and half a stroke, in periods (lib/model/pencil.ts). */
   uHatch: { value: new Vector3() },
-  /** The rim's inner and outer distance from a plank's edges and its clear middle, in buffer px. */
-  uRim: { value: new Vector3(...RIM) },
+  /**
+   * The rim's inner and outer distance from a plank's edges and its clear middle, in buffer px,
+   * and 1 while any plank is rimmed: the loft's frames skip its work.
+   */
+  uRim: { value: new Vector4(...RIM_WIDE, 0) },
 });
 
 function cardMaterial(uniforms = cardUniforms()) {
@@ -166,7 +161,7 @@ function cardMaterial(uniforms = cardUniforms()) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec3 uRim;\nvarying vec4 vState;\nvarying vec2 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
+        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nvarying vec4 vState;\nvarying vec2 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
       )
       .replace(
         "#include <color_fragment>",
@@ -190,17 +185,19 @@ function cardMaterial(uniforms = cardUniforms()) {
         // Through an open seat, the inside: the far side's back faces, unlit.
         if (!gl_FrontFacing) outgoingLight = uInside;
         // The rim, uRim buffer px inside the plank's edges: each distance in hull units over its
-        // screen gradient is a distance in px.
-        vec4 px = vEdge / max(vec4(
-          length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
-          length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
-          length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
-          length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
-        float inner = min(min(px.x, px.y), min(px.z, px.w));
-        float room = 0.5 * min(px.x + px.y, px.z + px.w);
-        float fit = min(1.0, room / (uRim.y + uRim.z));
-        float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
-        outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
+        // screen gradient is a distance in px. A uniform branch, so its derivatives are defined.
+        if (uRim.w > 0.5) {
+          vec4 px = vEdge / max(vec4(
+            length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
+            length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
+            length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
+            length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
+          float inner = min(min(px.x, px.y), min(px.z, px.w));
+          float room = 0.5 * min(px.x + px.y, px.z + px.w);
+          float fit = min(1.0, room / (uRim.y + uRim.z));
+          float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
+          outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
+        }
         #include <opaque_fragment>`,
       );
   };
@@ -436,11 +433,15 @@ export type ReplaySeat = {
   was: number | null;
 };
 
-/** The replayed seats in the order, each one's plank as it flies, and the drawing's hatch. */
+/**
+ * The replayed seats in the order, each one's plank as it flies, the drawing's hatch, and the
+ * marked still's rim on that drawing (calls.ts, `RIM_WIDE`), in CSS px.
+ */
 export type ReplaySet = {
   seats: readonly ReplaySeat[];
   pieces: readonly Piece[];
   hatch: PencilMarks["hatch"];
+  rim: readonly [number, number, number];
 };
 
 export type Stage = ReturnType<typeof createStage>;
@@ -537,6 +538,13 @@ export function createStage(
   let starts: number[] = [];
   let playing: ReplayFrame | null = null;
   let marked = false;
+  /** The rim on the drawing shown, in CSS px, and the buffer's px per CSS px. */
+  let rim: readonly [number, number, number] = RIM_WIDE;
+  let scale = 1;
+  const rimAt = () => {
+    const shown = card.uniforms.uRim.value;
+    shown.set(rim[0] * scale, rim[1] * scale, rim[2] * scale, shown.w);
+  };
   /** `/`'s press picks against a coarse hull, built at the first pick (`pick`). */
   let proxy: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
   const ray = new Raycaster();
@@ -563,6 +571,7 @@ export function createStage(
     if (!painted) return;
     const { palette, seated, washes } = painted;
     const looks = card.uniforms.uLooks.value;
+    card.uniforms.uRim.value.w = marked && order.size > 0 ? 1 : 0;
     card.uniforms.uStates.value.forEach((state, i) => {
       const id = PLANKS[i]?.id ?? "";
       const pencil = i === pencilled?.slot;
@@ -605,7 +614,7 @@ export function createStage(
     );
     const inside = card.uniforms.uInside.value;
     if (palette.dark) {
-      inside.set(palette.ground).lerp(old.set(palette.old), INSIDE_DARK);
+      inside.set(palette.ground).lerp(old.set(0x000000), REPLAY_INSIDE_DARK);
     } else inside.set(INSIDE_LIGHT);
     card.uniforms.uGround.value.set(palette.ground);
     flying.uniforms.uGround.value.set(palette.ground);
@@ -736,11 +745,8 @@ export function createStage(
       tip.dot.material.linewidth = PENCIL.tip.dot * ratio;
       seams.material.linewidth = SEAM_PX * ratio;
       flying.uniforms.uEdge.value = SEAM_PX * ratio;
-      card.uniforms.uRim.value.set(
-        RIM[0] * ratio,
-        RIM[1] * ratio,
-        RIM[2] * ratio,
-      );
+      scale = ratio;
+      rimAt();
       outline.material.linewidth = OUTLINE_PX * ratio;
       marks.material.linewidth = (tally ? MARKS.width : MARK_PX) * ratio;
     },
@@ -863,6 +869,8 @@ export function createStage(
      */
     replay(next: ReplaySet | null) {
       replay = next;
+      rim = next?.rim ?? RIM_WIDE;
+      rimAt();
       order = new Map((next?.seats ?? []).map((seat, j) => [seat.slot, j]));
       const old = flight.geometry;
       const built = flightGeometry(next?.pieces ?? []);
