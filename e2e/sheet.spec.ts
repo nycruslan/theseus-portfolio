@@ -32,8 +32,8 @@ import {
 } from "./helpers";
 import { bioParts, MERGED, type Retro, ROWS, STEPS } from "./retros";
 import {
+  CAPTION_FIRST,
   CAPTION_FROM,
-  captionBody,
   KEEL_WORDS,
   KEY_HEAD,
   keyFoot,
@@ -799,9 +799,14 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
           expect
             .soft(read.pencil?.text, `the pencil's row on ${state.where}`)
             .toBe("Drawing now · 100");
+          // Sprint 106 (Fa): the caption's second sentence is the dated one, worked by hand from
+          // the contract's rule on Iris's rows: the base is 16 Nov (the oldest row neither "Before"
+          // nor "none merged"), the count 14 + 0 + 7 = 21, the total 21 (the pencil holds a seat),
+          // so "all 21" (.crew/sprint/106/contract.md, "The rule"). Until Fa: "of 98 laid, the
+          // newest 21 are aboard."
           expect
             .soft(read.body?.text, `the caption's counts on ${state.where}`)
-            .toBe(captionBody(98, 21));
+            .toBe(`${CAPTION_FIRST} Since 16 Nov it has replaced all 21.`);
         }
         if (state.name === "fourth") {
           // Five weeks at least hold planks aboard, so the key folds to three rows, the third the

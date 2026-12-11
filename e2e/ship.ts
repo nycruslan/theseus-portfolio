@@ -41,7 +41,7 @@ export const CAPTION_TITLE = "The Theseus is this site.";
  * The caption's body until Fa (sprint 106): N is the foot's count, K the planks seated by merged
  * sprints. Fa's caption is `captionOf` (below), its second sentence the dated one.
  */
-export const captionBody = (laid: number, aboard: number) =>
+const captionBody = (laid: number, aboard: number) =>
   `His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`;
 /** Fa's caption's first sentence, muted as the old one (.crew/sprint/106/contract.md, "The words"). */
 export const CAPTION_FIRST =
@@ -486,7 +486,7 @@ export type Since = {
  * the total is the caption's aboard; "all <total>" when the count equals it; the date is the base
  * in the key's own words, no year. Null when no row qualifies (no dated merge on record).
  */
-export function sinceOf(rows: readonly KeyRow[], total: number): Since | null {
+function sinceOf(rows: readonly KeyRow[], total: number): Since | null {
   let at = -1;
   for (const [i, row] of rows.entries())
     if (!row.text.startsWith("Before ") && row.merged > 0) at = i;

@@ -110,24 +110,29 @@ export const withDecisionsMoved = (
 // Where the notes stand (plan.md, calls 1 to 3; Forge's build in .crew/sprint/96/).
 
 /**
- * The pinned windows where the flagship's note stands alone (J3): below 1024 where five would push
- * the drawing after the title block out of view but one doesn't (W9's measure, Atlas's call in
- * Forge's fix round 1: 320 x 568); and from 1024 to 1279 where five would take the band under W16's
- * 240 px floor but one doesn't (Iris's ruling: 1180 x 740). .crew/sprint/96/decisions.md.
+ * The windows where the flagship's note stands alone (J3): from 1024 to 1279 where five would take
+ * the band under W16's 240 px floor but one doesn't (Iris's ruling: 1180 x 740),
+ * .crew/sprint/96/decisions.md. Below 1024 it stood alone at 320 x 568 until Fa (sprint 106), where
+ * the ship moved above the contact links and the flagship's note gives way there
+ * (.crew/sprint/106/contract.md, "The notes" and F3); the phone where it still stands alone by Ja's
+ * fit is 360 x 640, one of F1's windows (unpinned, so J3's sweep doesn't read it; J1, J5, J6 and J8
+ * do).
  */
 export const FLAGSHIP_ALONE: readonly (readonly [number, number])[] = [
-  [320, 568],
+  [360, 640],
   [1180, 740],
 ];
 
 /**
  * The pinned windows with no note at all, no label and no [data-notes] shown: below 1024 where even
- * the flagship's would push the drawing out of view (W9: 375 x 548, 360 x 560 and 792 x 575), and
- * from 1024 to 1279 where it would take the band under W16's 240 px (1024 x 640).
+ * the flagship's would push the drawing out of view (W9: 375 x 548, 360 x 560 and 792 x 575; since
+ * Fa, 320 x 568, where the ship stands above the contact links, F3), and from 1024 to 1279 where it
+ * would take the band under W16's 240 px (1024 x 640).
  */
 const NO_NOTES: readonly (readonly [number, number])[] = [
   [375, 548],
   [360, 560],
+  [320, 568],
   [792, 575],
   [1024, 640],
 ];

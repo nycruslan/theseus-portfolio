@@ -640,7 +640,7 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
   }
 });
 
-test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the first sentence in --muted and the second in ink, the paragraph keeping its line count (4, 3 and 4 on the base), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
+test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the first sentence in --muted and the second in ink, the paragraph keeping its line count (4, 3 and 4 on the base), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
   page,
   browser,
 }) => {
