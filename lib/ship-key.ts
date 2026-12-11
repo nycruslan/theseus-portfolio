@@ -126,9 +126,10 @@ export type Since = {
 };
 
 /**
- * The week the 3D replays (.crew/sprint/107/contract.md, "The rule"): the sprints whose plank aboard
- * merged on or after the base, the planks `since` counts, in merge order (the undated newest last),
- * and each one's seat's leaving plank, the sprint that held it at the base (null, its original).
+ * The week the 3D replays (.crew/sprint/107/contract.md, "The rule"): the sprints whose plank
+ * aboard merged on or after the base, the planks `since` counts, in merge order (the undated newest
+ * last), and each one's seat's leaving plank, the sprint that held it at the base (null, its
+ * original).
  */
 export type Replay = {
   into: number[];

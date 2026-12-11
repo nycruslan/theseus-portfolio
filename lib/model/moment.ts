@@ -20,8 +20,8 @@ const REFIT = 1600;
  * many, the starts close up and each plank's own time shortens to its least, so the ripple still
  * ends by OUT. Twenty-two planks start 29 ms apart, past a 60 Hz frame, so each leaves on a frame
  * of its own, and about seven are in the air at once at the out's peak (ten started, the rest still
- * turning pencil in their seats), each reading as a plank, not a blanket of hatch (Iris's early read, .crew/sprint/107/iris.md, change 3). The new planks' the
- * same way, by REFIT.
+ * turning pencil in their seats), each reading as a plank, not a blanket of hatch (Iris's early
+ * read, .crew/sprint/107/iris.md, change 3). The new planks ripple the same way, ending by REFIT.
  */
 const OUT_PLANK: readonly [number, number] = [300, 700];
 const OUT_STAGGER = 60;
@@ -77,8 +77,8 @@ export function scheduleOf(n: number): Schedule {
 /**
  * One replayed seat at a time into the replay. `seat` is what its seat on the card shows: the
  * leaving plank turning pencil in place (`was`, by `pencil`), the hull's inside through the open
- * seat (`open`), the new plank home and washing from pencil to its week (`own`, by `pencil`), or the
- * ship as it stands (`own` at 0). `out` and `into` are the planks off the seat, while drawn.
+ * seat (`open`), the new plank home and washing from pencil to its week (`own`, by `pencil`), or
+ * the ship as it stands (`own` at 0). `out` and `into` are the planks off the seat, while drawn.
  */
 export type Beat = {
   seat: { look: "was" | "open" | "own"; pencil: number };

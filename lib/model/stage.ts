@@ -327,12 +327,12 @@ function flightGeometry(pieces: readonly Piece[]) {
 
 /**
  * The replay's planks' material: the card's, lit as the card is, in pencil (the 2D's hatch on the
- * film) with its edges in graphite, blended at each plank's alpha over the hull. Each moves rigidly,
- * turned about the hull's long axis through its middle and then shifted (lib/model/moment.ts,
- * `movePoint`), so its normal turns with it. Off its seat a plank stands in front of the hull, which
- * its flare would otherwise cut into: it takes the near depth. Front faces alone: a lifted plank
- * shows only its outer face, never its back as a slab over the sheer (Iris, 105's "What holds the
- * replay at 9.1").
+ * film) with its edges in graphite, blended at each plank's alpha over the hull. Each moves
+ * rigidly, turned about the hull's long axis through its middle and then shifted
+ * (lib/model/moment.ts, `movePoint`), so its normal turns with it. Off its seat a plank stands in
+ * front of the hull, which its flare would otherwise cut into: it takes the near depth. Front faces
+ * alone: a lifted plank shows only its outer face, never its back as a slab over the sheer (Iris,
+ * 105's "What holds the replay at 9.1").
  */
 function flightMaterial() {
   const uniforms = {
@@ -553,7 +553,9 @@ export function createStage(
   flight.frustumCulled = false;
   flight.visible = false;
   model.add(flight);
-  /** Each replayed seat's leaving plank, as its seat held it: its week's wash, or the original's. */
+  /**
+   * Each replayed seat's leaving plank, as its seat held it: its week's wash, or the original's.
+   */
   let was: Color[] = [];
   const old = new Color();
   /** A seated plank's colour: its week's wash on `/`, else the card. */

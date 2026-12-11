@@ -1508,11 +1508,11 @@ function start(
 
   /**
    * The drawing's numbers a moving plank passes over (Iris's E24 read, .crew/sprint/103/
-   * decisions.md 3.1; the yard's rule, as the Log's `occlude`): a number whose middle lies inside a plank in
-   * flight that isn't its own is hidden, a hard cut, and stays hidden until no plank has covered it
-   * for CLEAR ms of the replay, so nothing blinks between two planks passing. The numbers paint
-   * above the canvas. Each one's middle is read once, at the replay's first frame, and follows its
-   * riding offset after, so no frame reads the layout.
+   * decisions.md 3.1; the yard's rule, as the Log's `occlude`): a number whose middle lies inside a
+   * plank in flight that isn't its own is hidden, a hard cut, and stays hidden until no plank has
+   * covered it for CLEAR ms of the replay, so nothing blinks between two planks passing. The
+   * numbers paint above the canvas. Each one's middle is read once, at the replay's first frame,
+   * and follows its riding offset after, so no frame reads the layout.
    */
   type Under = {
     span: HTMLElement;
