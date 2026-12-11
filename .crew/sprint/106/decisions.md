@@ -16,3 +16,66 @@
    (below 1024, and on `/read`). The text is exactly the contract's words. The page computes the rule in
    `lib/ship-key.ts` (Forge), and the oracle in `e2e/ship.ts` computes it independently (Probe), word
    for word from the contract's "The rule". Neither imports the other.
+
+3. **The build's numbers where they leave Iris's call 1 (Forge).** All measured on a production build
+   in Playwright's headless shell (156.0.8078.4, the suite's and CI's), WebGL refused unless noted.
+   - **Her horizontal numbers stand as written.** `--narrow-w` is (width − 48) × 1.25, with its left
+     margin 20 − `--narrow-w` × 0.051282 unclamped, so from 351 px wide the box starts past the
+     window's left edge and the band clips it (station 0 at x 20, station 10 at width − 28). The
+     strip's DWL lettering is hidden below 768 and the line stays. `--narrow-lift` was 0 by her call,
+     so its machinery is gone (`--narrow-cap`, `-over`, `-step`, `-need`, `-wrap`, `-drop`,
+     `-band`); the row's own slot rules (`--narrow-slot`, `--narrow-read`) stay.
+   - **The vertical spacing is the build's, since call 1 names none.**
+     - The band's box starts 12 px under the lead or the notes (`--narrow-air`), so the stations'
+       tops stand 14 px under them.
+     - Under 331 px wide it starts 6 px under, as her f-320 frame drew it. That is fit 4's query,
+       which /trials quotes. Until Fa it dropped the strip under Read as page's row, which no longer
+       stands over it.
+     - The crew line stands 6 px under the band, and the dated line on the next 18 px line in ink,
+       as her frame and the desktop's second sentence set it.
+     - The contact row keeps its 8 px and hairline.
+     - Production's sky is unchanged: her canvas drew it about 10 px shorter (the role's rule at
+       118 against production's 128 at 390), which is why her links ended at 622.
+   - **Measured** (band box, caption, links' foot, with W8's 8 px margin to spare):
+
+     | Window | Band | Links end | Spare |
+     |---|---|---|---|
+     | 390 × 664 | 419.3 to 545.9 | 640.9 | 15.1 |
+     | 320 × 568 | 306 to 410.5 | 549.5 | 10.5 |
+     | 393 × 659 | 419.3 to 546.9 | 641.9 | 9.1 |
+
+     Read as page's row starts at 653.9 at 390 × 664, under the title block's ink rule, so most of
+     it is below the fold, as call 1 says.
+   - **The phone notes' thresholds were measured again, and never lowered** (Ja's fit, the
+     contract's "Other windows follow Ja's fit"). With the ship between the notes and the links, Ja's
+     old thresholds put the links up to 14 px inside W8's margin at 360 to 411 wide. From 412 the gap
+     grew to 105 px at 767, since the ship now scales with the window: at 767 × 640 the old rule
+     showed five notes and the links ended 80.5 px below the fold. Every width from 320 to
+     767 was swept for the links' foot with no note, the flagship's and all five. Each band's
+     threshold is the most it needs, rounded up to 4 px and kept no lower than before, so Fa only
+     ever takes a note away:
+
+     | Width | Five from | Flagship alone from |
+     |---|---|---|
+     | under 360 | never (as before) | 624 (before: always) |
+     | 360 to 383 | 672 (660) | 576 (564) |
+     | 384 to 511 | 656 (640 to 411, 624 from 412) | 564 (as before) |
+     | 512 to 639 | 688 (624) | 592 (564) |
+     | 640 to 767 | 732 (624) | 636 (564) |
+
+     Every pinned phone keeps its count but 320 × 568, which now shows none, as F3 asks; 360 × 640
+     keeps the flagship's alone. From 768 to 1023 the thresholds stand. The crew line's second line
+     moves the drawing 18 px lower there, and the worst foot of its planks and lettering (W9's read)
+     is 733.8 against 736 for five and 637.8 against 640 for one, from 768 to 895. From 896 to 1023
+     it is 748.8 against 776 and 652.8 against 680.
+   - **The move needs subgrid (Chrome 117), and Next's targets reach Chrome 111,** so it sits under
+     `@supports (grid-template-rows: subgrid)`. Without it the title block lays out as before Fa and
+     the ship follows the contact links, with Read as page's row under it: in order, never
+     overlapping (read at 390 × 664 by undoing the block's rules in the shell).
+   - **Where the records date no row** (no dated merge at all), the key's caption keeps its pre-Fa
+     sentence and the crew line has no second line, as `e2e/ship.ts`'s oracle reads it.
+   - **/trials' fits 3 and 4** say what their queries now do (Forge's words, through Atlas, as sprint
+     101's were): "The drawing runs the window's full width under his notes, with his contact links
+     below it." and "The drawing stands a few pixels closer under his bio, so his contact links keep
+     their room." `lib/trials-sweep.json` is measured again on this build (b40ac29: 13,106 windows, 1,097
+     sink, none scrolls sideways).

@@ -3269,56 +3269,64 @@ main:has(> [data-model]) {
     --narrow-air: 12px;
   }
 
-  .sheet {
-    grid-template-areas:
-      "name"
-      "role"
-      "lead"
-      "notes"
-      "band"
-      "crew"
-      "since"
-      "contact"
-      "row"
-      "key"
-      "record"
-      "revisions"
-      "facts";
-  }
+  /* Where subgrid is missing (Chrome 111 to 116, inside Next's targets), the ship follows the
+     title block, as the band did before Fa: everything is still read and seen in order. */
+  @supports (grid-template-rows: subgrid) {
+    .sheet {
+      grid-template-areas:
+        "name"
+        "role"
+        "lead"
+        "notes"
+        "band"
+        "crew"
+        "since"
+        "contact"
+        "row"
+        "key"
+        "record"
+        "revisions"
+        "facts";
+    }
 
-  main > .title-block {
-    display: grid;
-    grid-row: name-start / contact-end;
-    grid-column: 1;
-    grid-template-rows: subgrid;
-  }
+    main > .title-block {
+      display: grid;
+      grid-row: name-start / contact-end;
+      grid-column: 1;
+      grid-template-rows: subgrid;
+    }
 
-  main > .title-block > .title-sky {
-    display: contents;
-  }
+    main > .title-block > .title-sky {
+      display: contents;
+    }
 
-  main > header h1 {
-    grid-row: name;
-  }
+    main > header h1 {
+      grid-row: name;
+    }
 
-  main > header .title-role {
-    grid-row: role;
-  }
+    main > header .title-role {
+      grid-row: role;
+    }
 
-  main > header .title-lead {
-    grid-row: lead;
-  }
+    main > header .title-lead {
+      grid-row: lead;
+    }
 
-  main > header [data-notes] {
-    grid-row: notes;
-  }
+    main > header [data-notes] {
+      grid-row: notes;
+    }
 
-  main > header [data-crew-line] {
-    grid-row: crew;
-  }
+    main > header [data-crew-line] {
+      grid-row: crew;
+    }
 
-  main > header [data-since] {
-    grid-row: since;
+    main > header [data-since] {
+      grid-row: since;
+    }
+
+    main > header .title-contact {
+      grid-row: contact;
+    }
   }
 
   /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
@@ -3396,7 +3404,6 @@ main:has(> [data-model]) {
   /* The contact row's gap is 18 px from 390 and narrows to 12 by 360, so GitHub stays on the first
      row at 375 and 360 (100% is the row's width, the window's less the block's 32 px of padding). */
   main > header .title-contact {
-    grid-row: contact;
     column-gap: clamp(12px, calc((100% - 280px) / 4), 18px);
   }
 
