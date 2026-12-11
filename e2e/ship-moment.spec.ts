@@ -9,7 +9,6 @@ import {
 import { layerFor } from "./live-layer";
 import {
   DURATION,
-  ease,
   FIRST,
   note,
   pause,
@@ -20,6 +19,7 @@ import {
   touchDrag,
 } from "./model";
 import {
+  addPass,
   type Box,
   CLOCK_FRAME,
   canvasAlone,
@@ -29,43 +29,58 @@ import {
   inertRead,
   inkRead,
   lateFrames,
-  MOMENT_MS,
+  type Median,
   type Moment,
   mapOf,
+  mapOfCodes,
   momentLog,
   momentOf,
+  OUT_MS,
   offMap,
+  PLAYED_MS,
   paintSeats,
   passPaint,
   pathNow,
+  pixelsOff,
+  REFIT_MS,
+  type Replay,
   recordMoment,
+  replayOf,
   restMap,
   type SeatMap,
-  START_E,
-  START_MS,
-  seatMedian,
+  SLACK_MS,
+  seatChanged,
+  seatMedians,
+  seatRegions,
   seatsFor,
   untilHooks,
   valuesOf,
   watchScripts,
 } from "./moment";
-import { channelDelta, deltaE, type Image } from "./pixels";
+import { deltaE, type Image } from "./pixels";
 import { MERGED, ORDER, PLANK_IDS, type Retro } from "./retros";
-import { recordsUpTo, retrosUpTo } from "./ship";
+import {
+  type Last,
+  type Pencil,
+  recordsSince,
+  recordsUpTo,
+  retrosUpTo,
+  shipOf,
+} from "./ship";
 import { homeWashes, oklabL } from "./wash";
 import { type ModelRun, openModel, refuseWebGl } from "./webgl";
 import { at, reachHome } from "./window";
 
 // Sprint 103, Ec: one plank out, one plank in, and the press (.crew/sprint/103/contract.md, E18 to
-// E23; E24 is Iris's read, not a test). A visitor on / in Full sees, once, as the loft settles, the
-// plank the newest merge replaced lift out in pencil and the newest sprint's plank seated and inked
-// in 1,200 ms; a press on a lettered plank opens /log/<n>. Written before the build, red on the
-// sprint's base (71ae241). The oracle is e2e/moment.ts's momentOf, the contract's rule in this
-// suite's own lines; the hooks are the contract's three on [data-model] (data-moment,
-// data-moment-out, data-moment-in). Atlas's amendments (sprint 103, from Pixel's facts) are in
-// .crew/sprint/103/decisions.md: E20 reads plank by plank, since the loft's tail runs under the
-// moment; Off's press is markup (C9 in plan.spec.ts allows those links); where the chunk never
-// loads, an absent data-moment reads as done.
+// E23); sprint 107, Fb: the week, replayed (.crew/sprint/107/contract.md, G1 to G7). A visitor on /
+// in Full watches, once the hull settles, every plank laid since the sentence's date lift out in a
+// ripple oldest first, the hull stand open, and the new planks go back in merge order, each inking
+// as it seats; whoever doesn't see it move ends on the still hull with those planks rimmed (the
+// marked still). E18 to E21 became G1 to G6, keeping every assertion that still describes the
+// visitor's view; E22 (the press) stands as written, and E23 (the costs) is G7's first half. Written
+// before Fb's build, red on the sprint's base (main's code at d375af1; .crew/sprint/107/probe.md).
+// The oracle is e2e/moment.ts's replayOf, the contract's rule in this suite's own lines; the hooks
+// are the contract's on [data-model] (data-moment, data-moment-in, data-moment-out, data-marked).
 
 const SPEC = "ship-moment";
 /** The told sites are copies of this checkout's build, which a deployed base URL can't make. */
@@ -78,8 +93,8 @@ const PHONE = { width: 390, height: 664 } as const;
 
 /**
  * The early site: the records up to the 16th merged sprint, so six seats still hold their
- * originals and the moment's leaving plank is an original (E18's other branch, E22's original).
- * Frozen in the past, so its / doesn't change as sprints merge (E23's HTML weight is read there).
+ * originals and its replay's leaving planks include originals (G1's other branch, E22's original).
+ * Frozen in the past, so its / doesn't change as sprints merge (G7's HTML weight is read there).
  */
 const EARLY = MERGED[15]?.sprint ?? 0;
 /** The live fixture with sprint 999 in pencil on the next seat (B4.15's, live-layer.spec.ts). */
@@ -92,24 +107,39 @@ const PENCIL_SEAT = ORDER[MERGED.length % ORDER.length] ?? "";
 /**
  * On the sprint's base (71ae241, the default build), read by E23's own method: the decoded bytes of
  * the scripts a fresh visit to / fetches with WebGL refused, less a 404's (B2.10's method), and the
- * early site's / as served, gzip at Node's default level. E23 holds the build to them. A later
+ * early site's / as served, gzip at Node's default level. G7 holds the build to them. A later
  * sprint that changes /'s client code or markup re-records them on its own base, and says so.
  */
 const BASE = { scriptOver404: 2039, earlyHtmlGzip: 28_410 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
+/**
+ * The 3D chunk on main (d375af1, sprint 107's base), by B3.6's method at 1440 x 900: the scripts /
+ * fetches with the model less those it fetches with WebGL refused, gzip -9. G7 holds Fb to it plus
+ * 6 KB (6,144 B), under B3.6's 250,000 B cap.
+ */
+const MAIN_CHUNK = 0;
+const CHUNK_BUDGET = 6 * 1024;
 
 /**
- * E20's tolerance for a plank the moment doesn't touch, against its own settled median, while the
- * loft's tail turns the hull under the light: OKLab L and CIE76 ΔE. The base's loft at the same
- * frames read 0.002 and 0.71 at worst at both windows, so these leave the tail five times its
- * room and catch a plank turned to pencil, faded or re-washed (decisions.md, Probe's section).
+ * E20's tolerance for a plank the replay doesn't touch, against its own settled median: OKLab L
+ * and CIE76 ΔE. The base's loft read 0.002 and 0.71 at worst at both windows, so these leave the
+ * tail five times its room and catch a plank turned to pencil, faded or re-washed.
  */
 const PLANK_L = 0.02;
 const PLANK_DE = 4;
-/** E20's pixel tolerance at done against a settled open: B3.1's scheme-switch read, 8 levels, 1%. */
+/** E20's pixel tolerance against a settled open: B3.1's scheme-switch read, 8 levels, 1%. */
 const LEVELS = 8;
 const OFF_SETTLED = 0.01;
+/**
+ * A seat has left (its leaving plank turned pencil, lifted or gone) when this share of its settled
+ * pixels is more than LEAVE_LEVELS off the rewound frame: three quarters, so a pencil plank of
+ * another seat drifting over part of it doesn't start it early.
+ */
+const LEFT_SHARE = 0.75;
+const LEAVE_LEVELS = 16;
+/** A frame is still when at most this many covered pixels moved more than LEVELS since the last. */
+const STILL_PX = 24;
 
 // ---------------------------------------------------------------------------------------------
 // Sites
@@ -118,6 +148,7 @@ type Told = {
   base: string;
   where: string;
   retros: readonly Retro[];
+  replay: Replay | null;
   seen: string;
 };
 
@@ -148,6 +179,30 @@ async function untilSeats(base: string, retros: readonly Retro[]) {
   return `not seated as told after ${Date.now() - t} ms`;
 }
 
+/** The base Monday ("2026-11-30") of a replay, as [data-since]'s data-base writes it. */
+const baseDay = (replay: Replay | null) =>
+  replay ? new Date(replay.base).toISOString().slice(0, 10) : "";
+
+/**
+ * Reads / until its [data-since] carries the replay's base and count (the since fixtures seat every
+ * plank as the default records do, so only the sentence tells their records are read).
+ */
+async function untilSince(base: string, replay: Replay | null) {
+  const want = `${baseDay(replay)} ${replay?.count}`;
+  const t = Date.now();
+  let seen = "";
+  while (Date.now() - t < STATE_WAIT + 15_000) {
+    const html = await fetch(`${base}/`)
+      .then((r) => r.text())
+      .catch(() => "");
+    const tag = html.match(/<[^>]*\sdata-since[\s=>][^>]*>/)?.[0] ?? "";
+    seen = `${tag.match(/\sdata-base="([^"]+)"/)?.[1]} ${tag.match(/\sdata-count="(\d+)"/)?.[1]}`;
+    if (seen === want) return "dated as told";
+    await pause(1000);
+  }
+  return `not dated as told after ${Date.now() - t} ms: ${seen}`;
+}
+
 /** The early site, once per worker: the feed down (500), the records up to EARLY. */
 function earlySite(crew: Crew): Promise<Told> {
   return crew.once(`${SPEC} early`, async () => {
@@ -162,12 +217,13 @@ function earlySite(crew: Crew): Promise<Told> {
       base: site.baseURL,
       where: `the records up to sprint ${EARLY}, the feed down`,
       retros,
+      replay: replayOf(retros),
       seen: await untilSeats(site.baseURL, retros),
     };
   });
 }
 
-/** The live fixture with sprint 999 in pencil, once per worker. */
+/** The live fixture with sprint 999 in pencil, once per worker (E22's pencil plank). */
 function pencilSite(crew: Crew): Promise<Told> {
   return crew.once(`${SPEC} 999`, async () => {
     const site = await crew.site("home-999", LIVE_999, true);
@@ -177,77 +233,167 @@ function pencilSite(crew: Crew): Promise<Told> {
       base: site.baseURL,
       where: "the live fixture with sprint 999 in pencil",
       retros: MERGED,
+      replay: replayOf(MERGED, null, { sprint: 999, live: true }),
       seen: home.seen === "live" ? "live" : `/ shows ${home.seen}`,
     };
   });
 }
 
-// ---------------------------------------------------------------------------------------------
-// E18
+/**
+ * A since fixture, once per worker: the feed down, the records' merge times moved so the base's week
+ * holds the newest `n` merges (e2e/ship.ts's recordsSince, F6's), so the replay has `n` seats.
+ */
+function sinceSite(crew: Crew, n: number): Promise<Told> {
+  return crew.once(`${SPEC} since ${n}`, async () => {
+    const { dir, retros } = recordsSince(n);
+    const site = await crew.site(
+      `${SPEC}-since-${n}`,
+      { status: 500 },
+      true,
+      dir,
+    );
+    const replay = replayOf(retros);
+    return {
+      base: site.baseURL,
+      where: `the ${n}-since records (${n} replayed seat${n === 1 ? "" : "s"})`,
+      retros,
+      replay,
+      seen: await untilSince(site.baseURL, replay),
+    };
+  });
+}
 
-test("E18 the moment names the real merge: in Full at 1440 x 900, [data-model]'s data-moment-in is the newest merged sprint and data-moment-out its seat's previous holder (the merged sprint one turn of the shipwright's order earlier) or original, by the merge records, on the default server, the live and resting fixtures, and a site on the records up to the 16th merged sprint (whose leaving plank is an original)", async ({
+/** The default server: the checkout's records, the feed down. */
+const DEFAULT_TOLD: Told = {
+  base: "",
+  where: "the default server",
+  retros: MERGED,
+  replay: replayOf(),
+  seen: "default",
+};
+
+/** The feed's `last`, as the site checks its number, from a fixture's body. */
+function lastOf(body: unknown): Last {
+  const last =
+    typeof body === "object" && body !== null
+      ? (body as { last?: unknown }).last
+      : null;
+  if (typeof last !== "object" || last === null) return null;
+  const { sprint, mergedAt } = last as { sprint?: unknown; mergedAt?: unknown };
+  return typeof sprint === "number" && typeof mergedAt === "string"
+    ? { sprint, mergedAt }
+    : null;
+}
+
+/** A kept fixture's site and its replay: live draws its sprint in pencil, whose seat never replays. */
+async function fixtureSite(
+  crew: Crew,
+  fixture: "live" | "resting",
+): Promise<Told> {
+  const reached = await reachHome(crew, fixture, SPEC);
+  const layer = layerFor(reached.body, crew.feed.origin);
+  const pencil: Pencil =
+    layer.n === null ? null : { sprint: layer.n, live: layer.home === "live" };
+  return {
+    base: reached.base,
+    where: `the ${fixture} fixture${pencil ? ` (${pencil.sprint} in pencil on ${layer.seat})` : ""}`,
+    retros: MERGED,
+    replay: replayOf(MERGED, lastOf(reached.body), pencil),
+    seen:
+      reached.home.seen === reached.want
+        ? fixture
+        : `/ shows ${reached.home.seen}, not ${reached.want}`,
+  };
+}
+
+/** The shown [data-since]'s words and hooks, with how many are shown. */
+function sinceShown(page: Page) {
+  return page.evaluate(() => {
+    const shown = [...document.querySelectorAll("[data-since]")].filter(
+      (el) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+    );
+    const one = shown[0];
+    return {
+      shown: shown.length,
+      text: (one?.textContent ?? "").replace(/\s+/g, " ").trim(),
+      count: one?.getAttribute("data-count") ?? null,
+    };
+  });
+}
+
+/** A list hook's tokens: "86 87 88" to its numbers' words, "" or absent to none. */
+const tokens = (value: string | null) =>
+  (value ?? "").split(/\s+/).filter((t) => t !== "");
+
+// ---------------------------------------------------------------------------------------------
+// G1
+
+test("G1 it names the week: in Full at 1440 x 900, [data-model]'s data-moment-in is the replayed sprints in merge order and data-moment-out each one's leaving plank (the plank that held its seat at the base, or original), by the contract's rule on the merge records (e2e/moment.ts's replayOf, never lib/), and their length is the shown sentence's data-count, on the default server, the live fixture (its pencil's seat never replayed), the resting fixture, the one-replayed-seat records (which read as Ec's did) and the records up to the 16th merged sprint (whose leaving planks include originals)", async ({
   browser,
   crew,
 }, testInfo) => {
-  test.setTimeout(300_000);
-  const cases: Promise<Told>[] = [
-    Promise.resolve({
-      base: "",
-      where: "the default server",
-      retros: MERGED,
-      seen: "default",
-    }),
-  ];
-  if (TOLD) {
-    for (const fixture of ["live", "resting"] as const)
-      cases.push(
-        reachHome(crew, fixture, SPEC).then((reached) => ({
-          base: reached.base,
-          where: `the ${fixture} fixture`,
-          retros: MERGED,
-          seen:
-            reached.home.seen === reached.want
-              ? fixture
-              : `/ shows ${reached.home.seen}, not ${reached.want}`,
-        })),
-      );
-    cases.push(earlySite(crew));
-  }
+  test.setTimeout(420_000);
+  const cases: Promise<Told>[] = [Promise.resolve(DEFAULT_TOLD)];
+  if (TOLD)
+    cases.push(
+      fixtureSite(crew, "live"),
+      fixtureSite(crew, "resting"),
+      sinceSite(crew, 1),
+      earlySite(crew),
+    );
   for (const pending of cases) {
     const told = await pending;
     expect
       .soft(told.seen, `${told.where} shows its state on /`)
       .not.toMatch(/not|shows/);
-    const moment = momentOf(told.retros) as Moment;
+    const replay = told.replay;
+    expect(replay, `the oracle's replay on ${told.where}`).not.toBeNull();
+    if (!replay) continue;
+    expect
+      .soft(
+        replay.seats.length,
+        `the oracle's replayed seats against its own count, ${told.where}`,
+      )
+      .toBe(replay.count);
     const run = await openModel(browser, DESK);
     await run.goto(`${told.base}/`);
     const read = await untilHooks(
       run.page,
       (h) => h.in !== null && h.out !== null && h.in !== "(none)",
     );
+    const since = await sinceShown(run.page);
     note(
       testInfo,
-      "E18",
-      `${told.where}: in ${read.in}, out ${read.out}, data-moment ${read.moment}, data-state ${read.state}; the oracle ${moment.in} on ${moment.seat}, replacing ${moment.out}`,
+      "G1",
+      `${told.where}: in "${read.in}", out "${read.out}", data-moment ${read.moment}, data-state ${read.state}, the sentence's data-count ${since.count}; the oracle ${replay.count} seats since ${baseDay(replay)}: in "${replay.in.join(" ")}", out "${replay.out.join(" ")}" on ${replay.seats.join(" ")}`,
     );
     expect
       .soft(read.in, `data-moment-in on ${told.where}`)
-      .toBe(String(moment.in));
+      .toBe(replay.in.join(" "));
     expect
       .soft(read.out, `data-moment-out on ${told.where}`)
-      .toBe(String(moment.out));
+      .toBe(replay.out.join(" "));
+    expect
+      .soft(
+        [tokens(read.in).length, tokens(read.out).length],
+        `data-moment-in's and data-moment-out's lengths against the shown sentence's data-count (${since.count}), ${told.where}`,
+      )
+      .toEqual([Number(since.count), Number(since.count)]);
     expect.soft(run.errors, `console errors on ${told.where}`).toEqual([]);
     await run.close();
   }
-  // The early site's leaving plank is an original, so its branch of the rule is read.
+  // The early site's replay has an original among its leaving planks, so that branch is read.
   if (TOLD)
-    expect(momentOf(retrosUpTo(EARLY))?.out, "the early site's oracle").toBe(
-      "original",
-    );
+    expect(
+      replayOf(retrosUpTo(EARLY))?.out,
+      "the early site's oracle's leaving planks",
+    ).toContain("original");
 });
 
 // ---------------------------------------------------------------------------------------------
-// E19
+// G2
 
 /** Opens / on the clock with the recorder and holds it at the landed frame; returns its time. */
 async function landed(run: ModelRun, base = "") {
@@ -259,24 +405,30 @@ async function landed(run: ModelRun, base = "") {
   return { first, t };
 }
 
-test(`E19 it starts on the loft's 92% and plays once: in Full on Playwright's clock at 1440 x 900, data-moment is waiting from mount through the landed frame, turns playing on the first loft frame whose eased progress reaches ${START_E} (${START_MS} ms after landed on the clock's 16 ms frames, never before, at most one frame late), and done ${MOMENT_MS} ms later within a frame; it never plays a second time on that page: not on a wheel scroll, a resize within the drawing (1280 x 800), a theme switch, a focus change (Tab, the window's blur and focus) or a resize across 768`, async ({
+/** The time of the loft's last frame: the first rest state it took. */
+const restTime = (states: { state: string; t: number }[]) =>
+  states.find((s) => REST.includes(s.state))?.t ?? Number.NaN;
+
+test(`G2 it starts on the settled frame and plays once: in Full on Playwright's clock at 1440 x 900, data-moment is waiting from mount through the loft, turns playing never before the loft's last frame (the first rest state) and within ${SLACK_MS} ms after it, and done at most ${PLAYED_MS} ms after that (900 + 300 + 1,600 ms and ${SLACK_MS} ms of slack); the loft settles; it never plays a second time on that page: not on a wheel scroll, a resize within the drawing (1280 x 800), a theme switch, a focus change (Tab, the window's blur and focus) or a resize across 768; data-moment-in and data-moment-out are each set once, to the oracle's`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(240_000);
-  const moment = momentOf() as Moment;
+  const replay = replayOf() as Replay;
   const run = await openModel(browser, { ...DESK, clock: true });
   const { first, t: tL } = await landed(run);
   expect(first, "frame 1 is landed").toBe("landed");
   expect(tL, "the landed frame's time").not.toBeNaN();
-  await runTo(run, tL + START_MS + MOMENT_MS + 4 * CLOCK_FRAME);
-  await run.until(REST, CLOCK_FRAME, 20_000);
+  const end = await run.until(REST, CLOCK_FRAME, 30_000);
+  const tR = restTime(await run.states());
+  await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
   const log = await momentLog(run.page);
   const moments = log.filter((e) => e.name === "data-moment");
   note(
     testInfo,
-    "E19",
-    `landed at ${tL}; ${moments.map((e) => `${e.value}@${(e.t - tL).toFixed(0)}`).join(" > ") || "no data-moment"} (ms after landed); states ${(await run.states()).map((s) => `${s.state}@${(s.t - tL).toFixed(0)}`).join(" > ")}`,
+    "G2",
+    `landed at ${tL}, the loft's last frame ${(tR - tL).toFixed(0)} ms later (${end}); ${moments.map((e) => `${e.value}@${(e.t - tR).toFixed(0)}`).join(" > ") || "no data-moment"} (ms after the loft's last frame); states ${(await run.states()).map((s) => `${s.state}@${(s.t - tL).toFixed(0)}`).join(" > ")}`,
   );
+  expect.soft(end, "the loft's rest on the clock").toBe("settled");
   expect
     .soft(
       moments.map((e) => e.value),
@@ -289,26 +441,25 @@ test(`E19 it starts on the loft's 92% and plays once: in Full on Playwright's cl
   expect
     .soft(waiting?.t ?? Number.NaN, "waiting set by the landed frame")
     .toBeLessThanOrEqual(tL);
-  const tP = (playing?.t ?? Number.NaN) - tL;
-  expect
-    .soft(
-      ease(tP / DURATION),
-      `the loft's eased progress at the first playing frame (${tP} ms after landed)`,
-    )
-    .toBeGreaterThanOrEqual(START_E);
+  const tP = (playing?.t ?? Number.NaN) - tR;
   expect
     .soft(
       tP,
-      `ms from landed to playing: the first frame at ${START_E}, at most one frame late`,
+      "ms from the loft's last frame to the first playing frame: never before it",
     )
-    .toBeLessThanOrEqual(START_MS + CLOCK_FRAME);
-  const span = (done?.t ?? Number.NaN) - (playing?.t ?? Number.NaN);
+    .toBeGreaterThanOrEqual(0);
   expect
-    .soft(span, `ms playing, against ${MOMENT_MS} within a frame`)
-    .toBeGreaterThanOrEqual(MOMENT_MS - CLOCK_FRAME - 1);
+    .soft(
+      tP,
+      `ms from the loft's last frame to the first playing frame: within ${SLACK_MS}`,
+    )
+    .toBeLessThanOrEqual(SLACK_MS);
   expect
-    .soft(span, `ms playing, against ${MOMENT_MS} within a frame`)
-    .toBeLessThanOrEqual(MOMENT_MS + CLOCK_FRAME + 1);
+    .soft(
+      (done?.t ?? Number.NaN) - (playing?.t ?? Number.NaN),
+      `ms playing, at most ${PLAYED_MS}`,
+    )
+    .toBeLessThanOrEqual(PLAYED_MS);
 
   // Never twice: each visitor's act, then 1.5 s of frames on the clock.
   const settle = () => run.step(1500);
@@ -338,7 +489,7 @@ test(`E19 it starts on the loft's 92% and plays once: in Full on Playwright's cl
   const after = await momentLog(run.page);
   note(
     testInfo,
-    "E19 after",
+    "G2 after",
     after
       .map((e) => `${e.name}=${e.value}@${(e.t - tL).toFixed(0)}`)
       .join(" > "),
@@ -357,93 +508,126 @@ test(`E19 it starts on the loft's 92% and plays once: in Full on Playwright's cl
       [valuesOf(after, "data-moment-in"), valuesOf(after, "data-moment-out")],
       "data-moment-in and data-moment-out, each set once",
     )
-    .toEqual([[String(moment.in)], [String(moment.out)]]);
+    .toEqual([[replay.in.join(" ")], [replay.out.join(" ")]]);
   expect.soft(run.errors, "console errors").toEqual([]);
   await run.close();
 });
 
 // ---------------------------------------------------------------------------------------------
-// E20
+// The replay on the clock, frame by frame (G3, G4, G5 and G6)
 
-/** E20's frame before the moment, and five through it (the per-plank read at 390 x 664). */
-const BEFORE = START_MS - 4 * CLOCK_FRAME;
-const DURING = [0.1, 0.3, 0.5, 0.7, 0.9].map(
-  (k) => START_MS + Math.round((k * MOMENT_MS) / CLOCK_FRAME) * CLOCK_FRAME,
-);
-/** At 1440 x 900, every other frame of the moment, so a number covered is seen as it's covered. */
-const DENSE = Array.from(
-  { length: 37 },
-  (_, k) => START_MS + 2 * CLOCK_FRAME * k,
+/** Frames read before the loft's last, so the rewound hull at rest is read before the replay. */
+const LEAD = 6 * CLOCK_FRAME;
+/** The most frames a replay load steps: the lead, the start's slack, the replay and 10 frames. */
+const MOST_FRAMES = Math.ceil(
+  (LEAD + SLACK_MS + PLAYED_MS + 10 * CLOCK_FRAME) / CLOCK_FRAME,
 );
 /**
- * Iris's 3.5: the loft's first 18 frames (the seat rewinds to the replaced plank over its first
- * 240 ms) and three in the wait before 0.92, where only the numbers are read.
+ * Iris's 3.5 kept for every seat: the loft's first 18 frames (each seat rewinds to its leaving
+ * plank over the first 240 ms) and four in the loft after, where only the numbers are read.
  */
 const REWIND = [
   ...Array.from({ length: 18 }, (_, k) => (k + 1) * CLOCK_FRAME),
   480,
   800,
-  1104,
+  1600,
+  2096,
 ];
-/** The rewind is over, with a frame's slack: from here R letters in N's place. */
+/** The rewind is over, with a frame's slack: from here each R letters in its N's place. */
 const REWOUND = 240 + 2 * CLOCK_FRAME;
-/** The moment's lift: its first third, where the leaving plank is off its seat at full alpha. */
-const LIFT_MS = MOMENT_MS / 3;
 
-type Frames = {
+type Ink = Awaited<ReturnType<typeof inkRead>>;
+
+type Step = {
+  /** The frame's index from the lead's first frame, the same instant in every load. */
+  k: number;
+  /** ms after the landed frame. */
+  offset: number;
+  moment: string | null;
+  marked: string | null;
+  state: string | null;
+};
+
+type Load = {
   clip: Box | null;
-  /** The offsets after landed, as stepped. */
-  offsets: number[];
-  /** The canvas alone at each offset from BEFORE on (none earlier). */
-  shots: Map<number, Image>;
+  steps: Step[];
   rest: Image | null;
-  ink: Map<number, Awaited<ReturnType<typeof inkRead>>>;
-  restInk: Awaited<ReturnType<typeof inkRead>>;
-  moment: Map<number, string | null>;
+  restInk: Ink;
+  ink: Map<number, Ink>;
+  restHooks: Awaited<ReturnType<typeof hooksNow>> | null;
   states: string;
+  errors: string[];
 };
 
 /**
- * One load of / on the clock, stepped from its landed frame to each offset and read there: the
- * hooks and (for the plain page) the numbers at every offset, the canvas alone from BEFORE on; then
- * to rest. `pass` paints the seats for a map pass, or null for the page as it is. Every load is
- * stepped alike, so a frame of each is the same instant of the loft.
+ * One load of `base`/ on the clock, held at its landed frame, then (with `ink`) stepped to each
+ * REWIND offset for the numbers, then to LEAD before the loft's duration and frame by frame from
+ * there until 4 frames past done (or `frames` frames, or MOST_FRAMES): each frame's hooks, the canvas
+ * alone at every `every`th (handed to `shot`), the numbers at every other with `ink`; then 4 frames
+ * more for the rest frame. `pass` paints the seats for a map pass, or null for the page as it is.
+ * Every load is stepped alike from its landed frame, so a frame k of each is the same instant.
  */
-async function clockFrames(
+async function replayLoad(
   browser: Browser,
+  base: string,
   size: { width: number; height: number },
-  pass: number | null,
-  offsets: number[],
-): Promise<Frames> {
+  options: {
+    pass: number | null;
+    every: number;
+    ink: boolean;
+    frames?: number;
+    shot?: (step: Step, image: Image, ink: Ink | null) => void;
+  },
+): Promise<Load> {
   const run = await openModel(browser, { ...size, clock: true });
+  const out: Load = {
+    clip: null,
+    steps: [],
+    rest: null,
+    restInk: [],
+    ink: new Map(),
+    restHooks: null,
+    states: "",
+    errors: run.errors,
+  };
   try {
-    if (pass !== null)
-      await run.context.addInitScript(paintSeats, passPaint(pass));
-    const { t } = await landed(run);
-    const clip = await canvasClip(run.page);
-    const out: Frames = {
-      clip,
-      offsets,
-      shots: new Map(),
-      rest: null,
-      ink: new Map(),
-      restInk: [],
-      moment: new Map(),
-      states: "",
-    };
-    if (!clip || Number.isNaN(t)) return out;
-    for (const offset of offsets) {
-      await runTo(run, t + offset);
-      out.moment.set(offset, (await hooksNow(run.page)).moment);
-      if (pass === null) out.ink.set(offset, await inkRead(run.page));
-      if (offset >= BEFORE)
-        out.shots.set(offset, await canvasAlone(run.page, clip));
+    if (options.pass !== null)
+      await run.context.addInitScript(paintSeats, passPaint(options.pass));
+    const { t } = await landed(run, base);
+    out.clip = await canvasClip(run.page);
+    if (!out.clip || Number.isNaN(t)) return out;
+    if (options.ink)
+      for (const offset of REWIND) {
+        await runTo(run, t + offset);
+        out.ink.set(offset, await inkRead(run.page));
+      }
+    await runTo(run, t + DURATION - LEAD);
+    let doneFor = 0;
+    const most = options.frames ?? MOST_FRAMES;
+    for (let k = 0; k < most && doneFor < 4; k++) {
+      const [now, hooks] = await Promise.all([
+        run.page.evaluate(() => performance.now()),
+        hooksNow(run.page),
+      ]);
+      const step: Step = {
+        k,
+        offset: Math.round(now - t),
+        moment: hooks.moment,
+        marked: hooks.marked,
+        state: hooks.state,
+      };
+      out.steps.push(step);
+      const ink = options.ink && k % 2 === 0 ? await inkRead(run.page) : null;
+      if (ink) out.ink.set(step.offset, ink);
+      if (options.shot && k % options.every === 0)
+        options.shot(step, await canvasAlone(run.page, out.clip), ink);
+      if (hooks.moment === "done" && options.frames === undefined) doneFor++;
+      await run.step(CLOCK_FRAME);
     }
-    await runTo(run, t + START_MS + MOMENT_MS + 4 * CLOCK_FRAME);
-    await run.until(REST, CLOCK_FRAME, 20_000);
     await run.step(4 * CLOCK_FRAME);
-    out.rest = await canvasAlone(run.page, clip);
-    if (pass === null) out.restInk = await inkRead(run.page);
+    out.rest = await canvasAlone(run.page, out.clip);
+    out.restHooks = await hooksNow(run.page);
+    if (options.ink) out.restInk = await inkRead(run.page);
     out.states = (await run.states())
       .map((s) => `${s.state}@${(s.t - t).toFixed(0)}`)
       .join(" > ");
@@ -452,6 +636,154 @@ async function clockFrames(
     await run.close();
   }
 }
+
+/** Two medians within E20's tolerance, the first opaque. */
+const sameFill = (now: Median | undefined, settled: Median | undefined) => {
+  if (!now || !settled) return false;
+  const a = now.rgba.slice(0, 3) as [number, number, number];
+  const b = settled.rgba.slice(0, 3) as [number, number, number];
+  return (
+    Math.abs(oklabL(a) - oklabL(b)) <= PLANK_L &&
+    deltaE(a, b) <= PLANK_DE &&
+    now.rgba[3] >= 250
+  );
+};
+
+/** What a plain load's frames say of the replay, seat by seat, against a rest map. */
+type Beats = {
+  /** The steps read, and the k of the last frame before playing (the rewound hull), or null. */
+  steps: Step[];
+  ref: number | null;
+  /** Each replayed seat's first frame k where it has left (LEFT_SHARE off the rewound frame). */
+  left: Map<string, number | null>;
+  /** Each replayed seat's first frame k from which its fill is its done fill to the end. */
+  home: Map<string, number | null>;
+  /** The open frames: every replayed seat left, none home, the canvas still since the frame before. */
+  open: number[];
+  /** The first frame k from which every replayed seat is home and the canvas still to the end. */
+  settled: number | null;
+  /** Per frame k, the replayed seats' greatest share off the rewound frame (for the notes). */
+  most: Map<string, number>;
+  rest: Image | null;
+  medians: Map<number, Map<string, Median>>;
+};
+
+/**
+ * A plain load read frame by frame against `map` (the canvas at rest, seat by seat), its frames
+ * folded as they come so no frame is kept: each frame's seat medians, its replayed seats' shares off
+ * the rewound frame, and whether it moved since the frame before.
+ */
+async function beatsOf(
+  browser: Browser,
+  base: string,
+  size: { width: number; height: number },
+  map: SeatMap,
+  replay: Replay,
+  options: {
+    ink: boolean;
+    shot?: (step: Step, image: Image, ink: Ink | null) => void;
+  } = {
+    ink: false,
+  },
+): Promise<{ beats: Beats; load: Load }> {
+  const medians = new Map<number, Map<string, Median>>();
+  const offRef = new Map<number, Map<string, number>>();
+  const still = new Map<number, boolean>();
+  let previous: Image | null = null;
+  let candidate: { k: number; image: Image } | null = null;
+  let ref: { k: number; image: Image } | null = null;
+  const load = await replayLoad(browser, base, size, {
+    pass: null,
+    every: 1,
+    ink: options.ink,
+    shot: (step, image, ink) => {
+      options.shot?.(step, image, ink);
+      if (step.moment === "waiting") candidate = { k: step.k, image };
+      else if (!ref && candidate) ref = candidate;
+      medians.set(step.k, seatMedians(image, map));
+      if (ref)
+        offRef.set(step.k, seatChanged(image, ref.image, map, LEAVE_LEVELS));
+      if (previous)
+        still.set(step.k, pixelsOff(previous, image, LEVELS).off <= STILL_PX);
+      previous = image;
+    },
+  });
+  const steps = load.steps;
+  const rest = load.rest;
+  const final = rest ? seatMedians(rest, map) : new Map<string, Median>();
+  const refK = (ref as { k: number } | null)?.k ?? null;
+  const left = new Map<string, number | null>();
+  const home = new Map<string, number | null>();
+  const most = new Map<string, number>();
+  const ks = steps.map((s) => s.k).filter((k) => refK !== null && k > refK);
+  for (const seat of replay.seats) {
+    left.set(
+      seat,
+      ks.find((k) => (offRef.get(k)?.get(seat) ?? 0) >= LEFT_SHARE) ?? null,
+    );
+    most.set(
+      seat,
+      Math.max(0, ...ks.map((k) => offRef.get(k)?.get(seat) ?? 0)),
+    );
+    let from: number | null = null;
+    for (const k of ks) {
+      const ok = sameFill(medians.get(k)?.get(seat), final.get(seat));
+      if (ok && from === null) from = k;
+      if (!ok) from = null;
+    }
+    home.set(seat, from);
+  }
+  const open = ks.filter(
+    (k) =>
+      still.get(k) === true &&
+      replay.seats.every(
+        (seat) =>
+          (offRef.get(k)?.get(seat) ?? 0) >= LEFT_SHARE &&
+          !sameFill(medians.get(k)?.get(seat), final.get(seat)),
+      ),
+  );
+  let settled: number | null = null;
+  for (const k of ks) {
+    const ok =
+      still.get(k) === true &&
+      replay.seats.every((seat) =>
+        sameFill(medians.get(k)?.get(seat), final.get(seat)),
+      );
+    if (ok && settled === null) settled = k;
+    if (!ok) settled = null;
+  }
+  return {
+    beats: { steps, ref: refK, left, home, open, settled, most, rest, medians },
+    load,
+  };
+}
+
+/** A step's offset by its k, for the notes. */
+const offsetOf = (steps: Step[], k: number | null | undefined) =>
+  k === null || k === undefined
+    ? "never"
+    : `${steps.find((s) => s.k === k)?.offset ?? "?"} ms`;
+
+/** Pairs of seats, in the order, whose frames run backwards (each seat's frame k or null). */
+function backwards(order: readonly string[], at: Map<string, number | null>) {
+  const out: string[] = [];
+  for (let i = 1; i < order.length; i++) {
+    const [a, b] = [order[i - 1] ?? "", order[i] ?? ""];
+    const [ka, kb] = [at.get(a), at.get(b)];
+    if (
+      ka !== null &&
+      ka !== undefined &&
+      kb !== null &&
+      kb !== undefined &&
+      kb < ka
+    )
+      out.push(`${b} (frame ${kb}) before ${a} (frame ${ka})`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// G3
 
 /** The share of the 5 x 5 px round a viewport point that a map gives to `seat`. */
 function shareAt(map: SeatMap, seat: string, x: number, y: number) {
@@ -476,325 +808,561 @@ const alphaAt = (image: Image, clip: Box, x: number, y: number) =>
     (Math.floor(y - clip.y) * clip.width + Math.floor(x - clip.x)) * 4 + 3
   ] ?? 0;
 
-/**
- * The new plank is home at 0.8 of the moment (Pixel's rule, interface.md): until then a number
- * once hidden stays hidden (the contract, amended for Iris's 3.1), after it each may show again.
- */
-const HOME_MS = 0.8 * MOMENT_MS;
+/** At one sampled frame, each drawing number's text, ink and whether its own plank shows round it. */
+type Cover = {
+  offset: number;
+  reads: {
+    text: string;
+    key: number;
+    share: number;
+    opaque: boolean;
+    hidden: boolean;
+    ink: string;
+  }[];
+};
 
 /**
- * Iris's 3.1, both ways, at one window (1440 x 900, where every plank is lettered): each drawing
- * number that stands on its own plank at rest (other than N's and R's) is read at every other frame
- * of the moment against that frame's seat map round its middle. During the lift, where the leaving
- * plank is off its seat at full alpha, a number whose plank shows none of its own pixels round its
- * middle (opaque, so a plank is over it) on two frames running is covered, and must be hidden from
- * then until the new plank is home. The second frame is a frame's slack between the painted edge
- * this reads and the outline the build tests. A number whose plank shows round its middle at every
- * frame so far keeps its settled ink. A number between the two (a fading plank partly over it, or
- * one held hidden past its cover) is left to the build either way.
+ * Iris's 3.1, both ways, kept for Fb ("no number stands on a moving plank that isn't its own"),
+ * over the numbers of the seats the replay doesn't touch that stand on their own plank at rest: a
+ * number whose plank shows none of its own pixels round its middle (opaque, so a plank is over it)
+ * on two sampled frames running is covered, and must be hidden at the second and at every sample
+ * it stays covered; a number whose plank shows round its middle at every sample keeps its settled
+ * ink. A number between the two (a fading plank partly over it) is left to the build either way.
  */
 function coverRead(
-  plain: Frames,
-  maps: Map<number, SeatMap>,
+  covers: Cover[],
+  restInk: Ink,
   restMap: SeatMap,
   seats: Map<string, number>,
-  moment: Moment,
+  replay: Replay,
 ) {
   const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
-  const skip = new Set([String(moment.in), String(moment.out)]);
-  const onPlank = plain.restInk.filter((n) => {
+  const moving = new Set(replay.seats);
+  const skip = new Set([...replay.in, ...replay.out].map(String));
+  const onPlank = restInk.filter((n) => {
     const seat = seatOfText.get(n.text);
     return (
       n.from === "drawing" &&
       n.shown &&
       !skip.has(n.text) &&
       seat !== undefined &&
-      seat !== moment.seat &&
+      !moving.has(seat) &&
       shareAt(restMap, seat, n.x, n.y) >= 0.6
     );
   });
+  const keys = new Set(onPlank.map((n) => n.key));
   const shouldHide: string[] = [];
   const shouldKeep: string[] = [];
-  const once = new Set<string>();
-  const covered = new Set<string>();
-  const clouded = new Set<string>();
   const seen: string[] = [];
-  for (const offset of DENSE) {
-    const map = maps.get(offset);
-    const shot = plain.shots.get(offset);
-    const ink = plain.ink.get(offset) ?? [];
-    if (!map || !shot) continue;
-    const s = offset - START_MS;
-    for (const rest of onPlank) {
-      const now = ink.find((n) => n.key === rest.key);
-      if (!now) continue;
-      const seat = seatOfText.get(rest.text) ?? "";
-      const share = shareAt(map, seat, now.x, now.y);
-      const opaque = alphaAt(shot, map.clip, now.x, now.y) >= 250;
-      const over = share === 0 && opaque && s > 0 && s < LIFT_MS;
-      if (over && once.has(rest.text) && !covered.has(rest.text)) {
-        covered.add(rest.text);
-        seen.push(`${rest.text} covered at ${s} ms`);
+  const before = new Set<number>();
+  const clouded = new Set<number>();
+  for (const cover of covers) {
+    const now = new Set<number>();
+    for (const read of cover.reads) {
+      if (!keys.has(read.key)) continue;
+      const rest = onPlank.find((n) => n.key === read.key);
+      const over = read.share === 0 && read.opaque;
+      if (over) now.add(read.key);
+      if (read.share < 0.6) clouded.add(read.key);
+      if (over && before.has(read.key)) {
+        seen.push(`${read.text} covered at ${cover.offset} ms`);
+        if (!read.hidden)
+          shouldHide.push(`${read.text} at ${cover.offset} ms (${read.ink})`);
       }
-      if (over) once.add(rest.text);
-      else once.delete(rest.text);
-      if (share < 0.6) clouded.add(rest.text);
-      const hidden = !now.shown || now.opacity < 0.01;
-      if (covered.has(rest.text) && s < HOME_MS && !hidden)
-        shouldHide.push(
-          `${rest.text} at ${s} ms into the moment (opacity ${now.opacity})`,
-        );
       if (
-        !clouded.has(rest.text) &&
-        `${now.color} ${now.opacity} ${now.shown}` !==
-          `${rest.color} ${rest.opacity} ${rest.shown}`
+        rest &&
+        !clouded.has(read.key) &&
+        read.ink !== `${rest.color} ${rest.opacity} ${rest.shown}`
       )
         shouldKeep.push(
-          `${rest.text} at ${s} ms: ${now.color} ${now.opacity} ${now.shown}, at rest ${rest.color} ${rest.opacity}`,
+          `${read.text} at ${cover.offset} ms: ${read.ink}, at rest ${rest.color} ${rest.opacity} ${rest.shown}`,
         );
     }
+    before.clear();
+    for (const key of now) before.add(key);
   }
-  return {
-    onPlank: onPlank.map((n) => n.text),
-    seen,
-    shouldHide,
-    shouldKeep,
-  };
+  return { onPlank: onPlank.map((n) => n.text), seen, shouldHide, shouldKeep };
 }
 
 /**
- * Iris's 3.5 at one window. N's lettering place is the drawing's span that letters N at rest (the
- * same element at every frame, by its place in the DOM). At no frame read do R's number and N's
- * both show, whichever element carries them; and once the seat has rewound, before 0.92, R's number
- * shows with its middle inside N's span's box (1 px out allowed), whether the build letters R in
- * that span or lays a copy over it.
+ * Iris's 3.5, kept for every replayed seat whose leaving plank has a number: R's number and N's
+ * never show together at any frame read, whichever element carries them; and once the seat has
+ * rewound, until the replay plays, R's number shows with its middle inside the box of the span that
+ * letters N at rest (1 px out allowed), whether the build letters R in that span or lays a copy
+ * over it. A seat N isn't lettered on at rest (below 768 only the newest is) is read for the first.
  */
-function swapRead(plain: Frames, moment: Moment) {
+function swapRead(load: Load, replay: Replay, playingAt: number) {
   const together: string[] = [];
   const misplaced: string[] = [];
   let read = 0;
-  const place = plain.restInk.find(
-    (n) => n.from === "drawing" && n.text === String(moment.in) && n.shown,
-  )?.key;
-  if (moment.out === "original" || place === undefined)
-    return { together, misplaced, read, place };
   const shown = (n: { shown: boolean; opacity: number }) =>
     n.shown && n.opacity > 0;
-  for (const offset of plain.offsets) {
-    const ink = plain.ink.get(offset) ?? [];
-    const outs = ink.filter((n) => n.text === String(moment.out) && shown(n));
-    const ins = ink.filter((n) => n.text === String(moment.in) && shown(n));
-    if (outs.length && ins.length) together.push(`${offset} ms`);
-    if (offset >= REWOUND && offset < START_MS) {
+  replay.seats.forEach((seat, i) => {
+    const [nIn, nOut] = [String(replay.in[i]), String(replay.out[i])];
+    if (nOut === "original") return;
+    const place = load.restInk.find(
+      (n) => n.from === "drawing" && n.text === nIn && n.shown,
+    )?.key;
+    for (const [offset, ink] of [...load.ink].sort((a, b) => a[0] - b[0])) {
+      const outs = ink.filter((n) => n.text === nOut && shown(n));
+      const ins = ink.filter((n) => n.text === nIn && shown(n));
+      if (outs.length && ins.length) together.push(`${seat} at ${offset} ms`);
+      if (place === undefined || offset < REWOUND || offset >= playingAt)
+        continue;
       read++;
-      const at = ink.find((n) => n.key === place)?.box;
+      const box = ink.find((n) => n.key === place)?.box;
       const inside = outs.some(
         (n) =>
-          at &&
-          n.x >= at.left - 1 &&
-          n.x <= at.right + 1 &&
-          n.y >= at.top - 1 &&
-          n.y <= at.bottom + 1,
+          box &&
+          n.x >= box.left - 1 &&
+          n.x <= box.right + 1 &&
+          n.y >= box.top - 1 &&
+          n.y <= box.bottom + 1,
       );
       if (!inside)
         misplaced.push(
-          `${offset} ms: ${outs.length ? `${moment.out} at ${outs.map((n) => `${n.x.toFixed(1)},${n.y.toFixed(1)}`).join(" ")}, ${moment.in}'s box ${JSON.stringify(at)}` : `${moment.out} not shown`}`,
+          `${seat} at ${offset} ms: ${outs.length ? `${nOut} at ${outs.map((n) => `${n.x.toFixed(1)},${n.y.toFixed(1)}`).join(" ")}, ${nIn}'s box ${JSON.stringify(box)}` : `${nOut} not shown`}`,
+        );
+    }
+  });
+  return { together, misplaced, read };
+}
+
+/** G3's sampling of the map passes: every fourth frame (64 ms on the clock). */
+const MAP_EVERY = 4;
+
+/**
+ * G3 at one window on one site: three map passes on the clock (their frames' codes kept by k, their
+ * rest frames the rest map), then the plain load read frame by frame against the rest map, with each
+ * sampled frame's own map for the planks the replay doesn't touch and the numbers it covers.
+ */
+async function onlyTheReplayed(
+  browser: Browser,
+  told: Told,
+  size: { width: number; height: number },
+  testInfo: Parameters<Parameters<typeof test>[2]>[1],
+) {
+  const where = `${at(size.width, size.height)} on ${told.where}`;
+  const replay = told.replay as Replay;
+  const wide = size.width >= 768;
+  const codes = new Map<number, Int16Array>();
+  const rests: Image[] = [];
+  const clips: (Box | null)[] = [];
+  for (let pass = 0; pass < 3; pass++) {
+    const load = await replayLoad(browser, told.base, size, {
+      pass,
+      every: MAP_EVERY,
+      ink: false,
+      shot: (step, image) =>
+        codes.set(step.k, addPass(codes.get(step.k), image, pass)),
+    });
+    clips.push(load.clip);
+    if (load.rest) rests.push(load.rest);
+  }
+  const clip = clips[0] ?? null;
+  expect(clip, `the canvas's clip, ${where}`).not.toBeNull();
+  if (!clip) return;
+  expect
+    .soft(clips, `each pass's canvas clip, the first's, ${where}`)
+    .toEqual([clip, clip, clip]);
+  const map = mapOf(rests, clip);
+  const seats = seatsFor(told.retros);
+  const untouched = ORDER.filter((s) => !replay.seats.includes(s));
+  const frameMedians = new Map<number, Map<string, Median>>();
+  const covers: Cover[] = [];
+  const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
+  const { beats, load } = await beatsOf(browser, told.base, size, map, replay, {
+    ink: true,
+    shot: (step, image, ink) => {
+      const raw = codes.get(step.k);
+      if (!raw) return;
+      codes.delete(step.k);
+      const frameMap = mapOfCodes(raw, clip);
+      frameMedians.set(step.k, seatMedians(image, frameMap));
+      // The frame's numbers against its own map (MAP_EVERY is even, so the ink was read here).
+      covers.push({
+        offset: step.offset,
+        reads: (ink ?? [])
+          .filter((n) => n.from === "drawing")
+          .map((n) => ({
+            text: n.text,
+            key: n.key,
+            share: shareAt(frameMap, seatOfText.get(n.text) ?? "", n.x, n.y),
+            opaque: alphaAt(image, clip, n.x, n.y) >= 250,
+            hidden: !n.shown || n.opacity < 0.01,
+            ink: `${n.color} ${n.opacity} ${n.shown}`,
+          })),
+      });
+    },
+  });
+  expect(
+    beats.ref,
+    `a frame before the replay (data-moment waiting) in the loft's last ${LEAD} ms, ${where}`,
+  ).not.toBeNull();
+  const playingAt =
+    beats.steps.find((s) => s.moment === "playing")?.offset ??
+    Number.POSITIVE_INFINITY;
+  // Every plank the replay doesn't touch keeps its settled fill, on each sampled frame's own map.
+  const settled = beats.rest ? seatMedians(beats.rest, map) : new Map();
+  const off: string[] = [];
+  let worst = { dE: 0, at: "" };
+  for (const [k, medians] of frameMedians) {
+    if (beats.ref !== null && k < beats.ref) continue;
+    for (const seat of untouched) {
+      const [now, rest] = [medians.get(seat), settled.get(seat)];
+      if (!now || !rest || now.n < 12 || rest.n < 12) continue;
+      const dE = deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3));
+      if (dE > worst.dE)
+        worst = { dE, at: `${seat} at ${offsetOf(beats.steps, k)}` };
+      if (!sameFill(now, rest))
+        off.push(
+          `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}`,
         );
     }
   }
-  return { together, misplaced, read, place };
+  note(
+    testInfo,
+    "G3",
+    `${where}: ${replay.seats.length} replayed (${replay.seats.join(" ")}), ${untouched.length} untouched; the rewound frame ${offsetOf(beats.steps, beats.ref)}, playing at ${playingAt} ms; left at ${replay.seats.map((s) => `${s} ${offsetOf(beats.steps, beats.left.get(s))}`).join(", ")}; home from ${replay.seats.map((s) => `${s} ${offsetOf(beats.steps, beats.home.get(s))}`).join(", ")}; open frames ${beats.open.length} (${offsetOf(beats.steps, beats.open[0])} to ${offsetOf(beats.steps, beats.open.at(-1))}); worst untouched ΔE ${worst.dE.toFixed(2)} at ${worst.at || "none"}; states ${load.states}. ${SWIFTSHADER}.`,
+  );
+  expect
+    .soft(
+      off,
+      `planks outside the replayed seats off their settled fill, ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      replay.seats
+        .filter((s) => beats.left.get(s) === null)
+        .map(
+          (s) =>
+            `${s}: at most ${((beats.most.get(s) ?? 0) * 100).toFixed(0)}% off the rewound frame`,
+        ),
+      `replayed seats whose pixels never left the rewound frame (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off), ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      backwards(replay.seats, beats.left),
+      `replayed seats leaving out of the order, ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      beats.open.length,
+      `frames of the open (every replayed seat left, none at its done fill, nothing moving), ${where}`,
+    )
+    .toBeGreaterThan(0);
+  const lastOpen = beats.open.at(-1) ?? Number.POSITIVE_INFINITY;
+  expect
+    .soft(
+      replay.seats
+        .filter(
+          (s) => (beats.home.get(s) ?? Number.POSITIVE_INFINITY) <= lastOpen,
+        )
+        .map(
+          (s) => `${s} home from ${offsetOf(beats.steps, beats.home.get(s))}`,
+        ),
+      `replayed seats refitted before the open's last frame (${offsetOf(beats.steps, beats.open.at(-1))}), ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      backwards(replay.seats, beats.home),
+      `replayed seats refitted out of the order, ${where}`,
+    )
+    .toEqual([]);
+  // The numbers.
+  if (wide) {
+    const cover = coverRead(covers, load.restInk, map, seats, replay);
+    note(
+      testInfo,
+      "G3 cover",
+      `${where}: untouched numbers on their own planks ${cover.onPlank.join(" ") || "none"}; ${cover.seen.join(", ") || "none covered"}`,
+    );
+    expect
+      .soft(
+        cover.shouldHide,
+        `numbers shown though a moving plank covered them, ${where}`,
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        cover.shouldKeep,
+        `numbers whose plank showed round them at every frame, off their settled ink, ${where}`,
+      )
+      .toEqual([]);
+  } else {
+    // The ink at 390: every number but the replay's keeps its colour, opacity and shown state.
+    const skip = new Set([...replay.in, ...replay.out].map(String));
+    const line = (n: Ink[number]) =>
+      `${n.text} ${n.color} ${n.opacity} ${n.shown}`;
+    const want = load.restInk
+      .filter((n) => n.from === "drawing" && !skip.has(n.text))
+      .map(line)
+      .sort();
+    const changed = [...load.ink]
+      .filter(([offset]) => offset >= DURATION - LEAD)
+      .flatMap(([offset, ink]) => {
+        const now = ink
+          .filter((n) => n.from === "drawing" && !skip.has(n.text))
+          .map(line)
+          .sort();
+        return JSON.stringify(now) === JSON.stringify(want)
+          ? []
+          : [`${offset} ms: ${now.join(", ")}`];
+      });
+    expect
+      .soft(
+        changed,
+        `frames where the numbers but the replay's are off their ink at rest, ${where}`,
+      )
+      .toEqual([]);
+  }
+  const swap = swapRead(load, replay, playingAt);
+  note(
+    testInfo,
+    "G3 swap",
+    `${where}: ${swap.read} seat frames read in the loft; together at ${swap.together.join(", ") || "none"}; ${swap.misplaced.slice(0, 6).join("; ") || "each R in its N's place"}`,
+  );
+  expect
+    .soft(
+      swap.together,
+      `frames showing a seat's leaving number and its new number together, ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      swap.misplaced,
+      `frames after the rewind and before playing where a leaving number isn't in its new number's lettering place, ${where}`,
+    )
+    .toEqual([]);
+  expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
 }
 
-test(`E20 only the replaced plank moves (Atlas's per-plank reading, decisions.md): in Full on the clock at 1440 x 900 and 390 x 664, at a frame before the moment and through it, every plank but the newest's seat keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame) while the loft's tail may move it; the newest's seat shows the moment (its settled pixels change past the tolerance while playing); at done the canvas is within ${LEVELS} levels of a settled open on all but ${OFF_SETTLED * 100}% of its covered pixels. The numbers (Iris's 3.1 and 3.5, the contract as amended): at 1440 x 900, on every other frame of the moment, a number on its own plank that the lifted plank covers on two frames running is hidden from then until the new plank is home (0.8 of the moment), and one its plank never stops showing round keeps its ink; at 390 x 664 every number but N's and R's keeps its ink; at both, R's number and N's never show together from the loft's first frame, and once the seat has rewound R's stands in N's lettering place (inside the box of the span that letters N) until 0.92`, async ({
+test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at 1440 x 900 on the one-replayed-seat records, from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order, the hull stands open (a still frame with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
   browser,
+  crew,
 }, testInfo) => {
-  test.setTimeout(900_000);
-  const moment = momentOf() as Moment;
-  const seats = seatsFor(MERGED);
-  for (const size of [DESK, PHONE]) {
-    const where = at(size.width, size.height);
-    const wide = size.width >= 768;
-    const during = wide ? DENSE : DURING;
-    const offsets = [...REWIND, BEFORE, ...during];
-    const plain = await clockFrames(browser, size, null, offsets);
-    const passes: Frames[] = [];
-    for (let pass = 0; pass < 3; pass++)
-      passes.push(await clockFrames(browser, size, pass, offsets));
-    expect(plain.clip, `the canvas's clip, ${where}`).not.toBeNull();
-    for (const p of passes)
-      expect
-        .soft(p.clip, `each pass's canvas clip, the plain load's, ${where}`)
-        .toEqual(plain.clip);
-    const clip = plain.clip as Box;
+  test.setTimeout(1_200_000);
+  await onlyTheReplayed(browser, DEFAULT_TOLD, DESK, testInfo);
+  await onlyTheReplayed(browser, DEFAULT_TOLD, PHONE, testInfo);
+  if (TOLD) {
+    const one = await sinceSite(crew, 1);
     expect
-      .soft(
-        [BEFORE, ...during].map((o) => `${o} ${plain.moment.get(o)}`),
-        `data-moment at frames before and through the moment (ms after landed), ${where}`,
-      )
-      .toEqual([`${BEFORE} waiting`, ...during.map((o) => `${o} playing`)]);
-    const restMapAt = mapOf(
-      passes.map((p) => p.rest as Image),
-      clip,
-    );
-    const maps = new Map<number, SeatMap>();
-    const rows: string[] = [];
-    let worst = { dL: 0, dE: 0, at: "" };
-    let seatMoved = 0;
-    for (const offset of [BEFORE, ...during]) {
-      const shot = plain.shots.get(offset);
-      const frameMap = mapOf(
-        passes.map((p) => p.shots.get(offset) as Image),
-        clip,
-      );
-      maps.set(offset, frameMap);
-      if (!shot || !plain.rest) continue;
-      const changed: string[] = [];
-      for (const seat of ORDER) {
-        if (seat === moment.seat) continue;
-        const now = seatMedian(shot, frameMap, seat);
-        const settled = seatMedian(plain.rest, restMapAt, seat);
-        if (!now || !settled || now.n < 12 || settled.n < 12) continue;
-        const rgbNow = now.rgba.slice(0, 3) as [number, number, number];
-        const rgbRest = settled.rgba.slice(0, 3) as [number, number, number];
-        const dL = Math.abs(oklabL(rgbNow) - oklabL(rgbRest));
-        const dE = deltaE(rgbNow, rgbRest);
-        if (dE > worst.dE) worst = { dL, dE, at: `${seat} at ${offset} ms` };
-        if (dL > PLANK_L || dE > PLANK_DE || now.rgba[3] < 250)
-          changed.push(
-            `${seat} (${seats.get(seat)}): ΔL ${dL.toFixed(3)}, ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}`,
-          );
-      }
-      if (changed.length) rows.push(`${offset} ms: ${changed.length} off`);
-      expect
-        .soft(
-          changed,
-          `planks other than seat ${moment.seat} off their settled fill ${offset} ms after landed, ${where}`,
-        )
-        .toEqual([]);
-      // The newest's seat: its settled pixels, read in this frame, while playing.
-      if (offset >= START_MS) {
-        const own = seatMedian(shot, restMapAt, moment.seat);
-        const settled = seatMedian(plain.rest, restMapAt, moment.seat);
-        if (own && settled)
-          seatMoved = Math.max(
-            seatMoved,
-            deltaE(own.rgba.slice(0, 3), settled.rgba.slice(0, 3)),
-          );
-      }
-      if (!wide) {
-        // The ink at 390: every number but the moment's two keeps its colour, opacity and shown state.
-        const skip = new Set([String(moment.in), String(moment.out)]);
-        const line = (n: Awaited<ReturnType<typeof inkRead>>[number]) =>
-          `${n.text} ${n.color} ${n.opacity} ${n.shown}`;
-        expect
-          .soft(
-            (plain.ink.get(offset) ?? [])
-              .filter((n) => n.from === "drawing" && !skip.has(n.text))
-              .map(line)
-              .sort(),
-            `the numbers' ink but ${[...skip].join(" and ")}'s, ${offset} ms after landed, against at rest, ${where}`,
-          )
-          .toEqual(
-            plain.restInk
-              .filter((n) => n.from === "drawing" && !skip.has(n.text))
-              .map(line)
-              .sort(),
-          );
-      }
-    }
-    note(
-      testInfo,
-      "E20",
-      `${where}: ${rows.join("; ") || "no plank off at any frame"}; worst untouched plank ΔE ${worst.dE.toFixed(2)} (ΔL ${worst.dL.toFixed(3)}) at ${worst.at}; seat ${moment.seat}'s largest ΔE while playing ${seatMoved.toFixed(1)}; states ${plain.states}. ${SWIFTSHADER}.`,
-    );
-    expect
-      .soft(
-        seatMoved,
-        `seat ${moment.seat}'s largest ΔE from its settled fill while playing (the moment shows), ${where}`,
-      )
-      .toBeGreaterThan(PLANK_DE);
-    if (wide) {
-      // Iris's 3.1, both ways.
-      const cover = coverRead(plain, maps, restMapAt, seats, moment);
-      note(
-        testInfo,
-        "E20 cover",
-        `${where}: numbers on their own planks ${cover.onPlank.join(" ")}; ${cover.seen.join(", ") || "none covered in the lift"}`,
-      );
-      expect
-        .soft(
-          cover.shouldHide,
-          `numbers shown though the lifted plank covered them, until done, ${where}`,
-        )
-        .toEqual([]);
-      expect
-        .soft(
-          cover.shouldKeep,
-          `numbers whose plank showed round them at every frame, off their settled ink, ${where}`,
-        )
-        .toEqual([]);
-    }
-    // Iris's 3.5.
-    const swap = swapRead(plain, moment);
-    note(
-      testInfo,
-      "E20 swap",
-      `${where}: ${swap.read} frames read in the wait; together at ${swap.together.join(", ") || "none"}; ${swap.misplaced.join("; ") || "R in N's place at each"}`,
-    );
-    expect
-      .soft(
-        swap.together,
-        `frames showing ${moment.out} and ${moment.in} together, ${where}`,
-      )
-      .toEqual([]);
-    expect
-      .soft(
-        swap.misplaced,
-        `frames after the rewind and before 0.92 where ${moment.out} isn't in ${moment.in}'s lettering place, ${where}`,
-      )
-      .toEqual([]);
-    // Done: the frame a settled open draws.
-    const calm = await openModel(browser, { ...size, stored: "calm" });
-    await calm.goto();
-    await calm.waitFor(REST, FIRST);
-    const settledOpen = await canvasAlone(calm.page, clip);
-    await calm.close();
-    if (plain.rest) {
-      const d = channelDelta(plain.rest, settledOpen);
-      let covered = 0;
-      let differ = 0;
-      for (let i = 0; i < d.length; i++) {
-        const a = Math.max(
-          plain.rest.data[i * 4 + 3] ?? 0,
-          settledOpen.data[i * 4 + 3] ?? 0,
-        );
-        if (a < 5) continue;
-        covered++;
-        if ((d[i] ?? 0) > LEVELS) differ++;
-      }
-      note(
-        testInfo,
-        "E20 done",
-        `${where}: ${differ} of ${covered} covered px more than ${LEVELS} levels off a settled open`,
-      );
-      expect(covered, `covered px at done, ${where}`).toBeGreaterThan(0);
-      expect
-        .soft(
-          differ / covered,
-          `share of the canvas at done off a settled open, ${where}`,
-        )
-        .toBeLessThanOrEqual(OFF_SETTLED);
-    }
+      .soft(one.seen, `${one.where} shows its records`)
+      .toBe("dated as told");
+    await onlyTheReplayed(browser, one, DESK, testInfo);
   }
 });
 
 // ---------------------------------------------------------------------------------------------
-// E21
+// G4
 
-test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900, with Calm stored, with reduced motion, with Off stored and with WebGL refused, data-moment is done from its first value (absent where the chunk never loads, which reads as done: Atlas's amendment) and never waiting or playing, and Calm and reduced motion draw no frame after their rest frame; so do the rule's other last-frame opens: a loft that gives up for the still frame (each frame's time 40 ms after the last, so the ladder's six slow frames end it still) never plays and ends done, and a reload of that tab opens done", async ({
+test(`G4 the refit is capped: in Full on the clock at 1440 x 900, on the one-replayed-seat records, the default server and the 22-replayed-seat records, from the first new plank's start (the open's last still frame) to the last replayed seat's settled pixels (every one at its done fill and the canvas still to the end) is at most ${REFIT_MS} ms (a frame's slack for the clock's 16 ms grid), and the out is over within ${OUT_MS} ms of playing`, async ({
+  browser,
+  crew,
+}, testInfo) => {
+  test.setTimeout(900_000);
+  const cases: Promise<Told>[] = [];
+  if (TOLD) cases.push(sinceSite(crew, 1));
+  cases.push(Promise.resolve(DEFAULT_TOLD));
+  if (TOLD) cases.push(sinceSite(crew, 22));
+  for (const pending of cases) {
+    const told = await pending;
+    const where = `on ${told.where}`;
+    expect
+      .soft(told.seen, `${told.where} shows its records`)
+      .not.toMatch(/not|shows/);
+    const replay = told.replay as Replay;
+    const map = await restMap(browser, told.base, DESK);
+    expect(map, `the seat map at rest, ${where}`).not.toBeNull();
+    if (!map) continue;
+    const { beats, load } = await beatsOf(
+      browser,
+      told.base,
+      DESK,
+      map,
+      replay,
+    );
+    const time = (k: number | null | undefined) =>
+      k === null || k === undefined
+        ? Number.NaN
+        : (beats.steps.find((s) => s.k === k)?.offset ?? Number.NaN);
+    const playing =
+      beats.steps.find((s) => s.moment === "playing")?.offset ?? Number.NaN;
+    const start = time(beats.open.at(-1));
+    const end = time(beats.settled);
+    const lastLeft = Math.max(
+      ...replay.seats.map((s) => time(beats.left.get(s))),
+    );
+    note(
+      testInfo,
+      "G4",
+      `${where}: ${replay.seats.length} replayed; playing at ${playing} ms, the last seat left at ${lastLeft} ms, the open ${offsetOf(beats.steps, beats.open[0])} to ${offsetOf(beats.steps, beats.open.at(-1))}, settled from ${offsetOf(beats.steps, beats.settled)}: refit ${end - start} ms; states ${load.states}. ${SWIFTSHADER}.`,
+    );
+    expect
+      .soft(beats.open.length, `frames of the open, ${where}`)
+      .toBeGreaterThan(0);
+    expect
+      .soft(
+        end - start,
+        `ms from the open's last still frame to every replayed seat settled, ${where}`,
+      )
+      .toBeLessThanOrEqual(REFIT_MS + CLOCK_FRAME);
+    expect
+      .soft(
+        lastLeft - playing,
+        `ms from playing to the last replayed seat leaving its seat, ${where}`,
+      )
+      .toBeLessThanOrEqual(OUT_MS);
+    expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// G5 and G6's settled opens
+
+/**
+ * A played replay's done frame and the reload of its tab: one load of `base`/ on the clock stepped
+ * to 4 frames past done, the canvas alone there, then the tab reloaded (this visit's loft played,
+ * so it opens settled) and stepped to rest, the canvas alone again, and both pages' hooks and log.
+ */
+async function playedAndReloaded(
+  browser: Browser,
+  base: string,
+  size: { width: number; height: number },
+) {
+  const run = await openModel(browser, { ...size, clock: true });
+  try {
+    await landed(run, base);
+    const clip = await canvasClip(run.page);
+    await run.until(REST, CLOCK_FRAME, 30_000);
+    const tR = restTime(await run.states());
+    await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
+    const played = {
+      log: await momentLog(run.page),
+      hooks: await hooksNow(run.page),
+      image: clip ? await canvasAlone(run.page, clip) : null,
+    };
+    await run.page.reload();
+    await run.page.evaluate(() => document.fonts.ready);
+    await run.until(REST, CLOCK_FRAME, 30_000);
+    await untilHooks(run.page, (h) => h.moment !== null, 5000);
+    await run.step(4 * CLOCK_FRAME);
+    const reloaded = {
+      log: await momentLog(run.page),
+      hooks: await hooksNow(run.page),
+      image: clip ? await canvasAlone(run.page, clip) : null,
+    };
+    return { clip, played, reloaded, errors: [...run.errors] };
+  } finally {
+    await run.close();
+  }
+}
+
+test(`G5 done is the settled frame: in Full on the clock at 1440 x 900 and 390 x 664, on the default server, 4 frames after data-moment turns done the canvas is within ${LEVELS} levels of a settled open (the same tab reloaded, which opens settled since this visit's loft played) on all but ${OFF_SETTLED * 100}% of its covered pixels, data-moment is done, and data-marked is absent there and was never set on the page`, async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
+  for (const size of [DESK, PHONE]) {
+    const where = at(size.width, size.height);
+    const read = await playedAndReloaded(browser, "", size);
+    expect(read.played.image, `the canvas at done, ${where}`).not.toBeNull();
+    expect(read.reloaded.image, `the canvas reloaded, ${where}`).not.toBeNull();
+    const d =
+      read.played.image && read.reloaded.image
+        ? pixelsOff(read.played.image, read.reloaded.image, LEVELS)
+        : { covered: 0, off: 0 };
+    note(
+      testInfo,
+      "G5",
+      `${where}: data-moment ${JSON.stringify(valuesOf(read.played.log, "data-moment"))}, data-marked ${JSON.stringify(valuesOf(read.played.log, "data-marked"))}; ${d.off} of ${d.covered} covered px more than ${LEVELS} levels off the reload's settled open (data-moment ${read.reloaded.hooks.moment}, data-marked ${read.reloaded.hooks.marked})`,
+    );
+    expect
+      .soft(
+        valuesOf(read.played.log, "data-moment"),
+        `data-moment's values on the played page, ${where}`,
+      )
+      .toContain("playing");
+    expect
+      .soft(read.played.hooks.moment, `data-moment at the end, ${where}`)
+      .toBe("done");
+    expect
+      .soft(
+        [read.played.hooks.marked, valuesOf(read.played.log, "data-marked")],
+        `data-marked at done, and every value it took on the played page, ${where}`,
+      )
+      .toEqual([null, []]);
+    expect(d.covered, `covered px at done, ${where}`).toBeGreaterThan(0);
+    expect
+      .soft(
+        d.off / d.covered,
+        `share of the canvas at done off a settled open, ${where}`,
+      )
+      .toBeLessThanOrEqual(OFF_SETTLED);
+    expect.soft(read.errors, `console errors, ${where}`).toEqual([]);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// G6
+
+/**
+ * The marked still against an unmarked settled open, at 1440 x 900 on one site: the Calm still M,
+ * the reload after a played replay U (unmarked: data-marked absent, the contract's "absent after a
+ * played replay"), and the replayed seats' regions from a Calm seat map. M and U may differ only
+ * inside the replayed seats (at most OFF_SETTLED of the covered pixels outside them), and do differ
+ * inside each (a rim round each plank, so at least 3% of its mapped pixels and 10 px).
+ */
+async function marksRead(browser: Browser, told: Told) {
+  const replay = told.replay as Replay;
+  const map = await restMap(browser, told.base, DESK);
+  const calm = await openModel(browser, { ...DESK, stored: "calm" });
+  let marked: Image | null = null;
+  try {
+    await calm.goto(`${told.base}/`);
+    await calm.waitFor(REST, FIRST);
+    await untilHooks(calm.page, (h) => h.marked !== null, 5000);
+    const clip = map?.clip ?? (await canvasClip(calm.page));
+    if (clip) marked = await canvasAlone(calm.page, clip);
+  } finally {
+    await calm.close();
+  }
+  const open = await playedAndReloaded(browser, told.base, DESK);
+  const unmarked = open.reloaded.image;
+  if (!map || !marked || !unmarked)
+    return { map, open, outside: null, inside: [] as string[], covered: 0 };
+  const regions = seatRegions(map, replay.seats, 3);
+  const anyRegion = (i: number) =>
+    [...regions.values()].some((r) => r[i] === 1);
+  const all = pixelsOff(marked, unmarked, LEVELS);
+  const outside = pixelsOff(marked, unmarked, LEVELS, (i) => !anyRegion(i));
+  const inside: string[] = [];
+  for (const seat of replay.seats) {
+    const region = regions.get(seat) as Uint8Array;
+    const own = PLANK_IDS.indexOf(seat);
+    const mine = (i: number) =>
+      region[i] === 1 && ((map.index[i] ?? -1) < 0 || map.index[i] === own);
+    const d = pixelsOff(marked, unmarked, LEVELS, mine);
+    const n = map.seats[seat]?.pixels ?? 0;
+    const least = Math.max(10, 0.03 * n);
+    if (d.off < least)
+      inside.push(
+        `${seat}: ${d.off} px off (${n} mapped; at least ${Math.ceil(least)})`,
+      );
+  }
+  return { map, open, outside, inside, covered: all.covered, all };
+}
+
+test(`G6 nobody misses it: at 1440 x 900 with Calm stored, with reduced motion, and with a loft that gives up for the still frame (each frame's time 40 ms after the last, E21's), data-moment ends done (Calm and reduced motion done from their first value and never waiting or playing, and drawing no frame over 1.5 s after their rest frame), data-marked equals data-moment-in (the oracle's replayed sprints), and the sentence ([data-since]) is shown with the oracle's words; Off and WebGL refused keep E21's reading (done from the first value, or absent where the chunk never loads); the marked still (Calm) differs from an unmarked settled open (the reload of a tab whose replay played, which opens done with no data-marked) only inside the replayed seats (at most ${OFF_SETTLED * 100}% of the covered pixels outside them, more than ${LEVELS} levels) and inside each of them, on the default server and the one-replayed-seat records`, async ({
+  browser,
+  crew,
+}, testInfo) => {
+  test.setTimeout(600_000);
+  const replay = replayOf() as Replay;
+  const desk = shipOf().since?.desk ?? "(no sentence by the oracle)";
   const cases = [
     { name: "Calm", options: { stored: "calm" }, chunk: true },
     {
@@ -811,7 +1379,11 @@ test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900
     await run.goto();
     if (c.chunk) {
       await run.waitFor(REST, FIRST);
-      await untilHooks(run.page, (h) => h.moment !== null, 5000);
+      await untilHooks(
+        run.page,
+        (h) => h.moment !== null && h.marked !== null,
+        5000,
+      );
       const drawn = (await run.frames()).length;
       await pause(1500);
       expect
@@ -821,51 +1393,107 @@ test("E21 Calm, Off and reduced motion show the ship as it stands: at 1440 x 900
         )
         .toBe(0);
     } else await pause(2000);
-    const values = valuesOf(await momentLog(run.page), "data-moment");
+    const log = await momentLog(run.page);
+    const values = valuesOf(log, "data-moment");
+    const hooks = await hooksNow(run.page);
+    const since = await sinceShown(run.page);
     note(
       testInfo,
-      "E21",
-      `${c.name}: data-moment ${JSON.stringify(values)}, data-state ${(await hooksNow(run.page)).state}`,
+      "G6",
+      `${c.name}: data-moment ${JSON.stringify(values)}, data-marked "${hooks.marked}", data-moment-in "${hooks.in}", data-state ${hooks.state}; ${since.shown} sentence shown: "${since.text}"`,
     );
     expect
       .soft(values, `data-moment's values, ${c.name}`)
       .toEqual(c.chunk ? ["done"] : values.length ? ["done"] : []);
+    if (c.chunk) {
+      expect
+        .soft(
+          [hooks.marked, hooks.in],
+          `data-marked and data-moment-in, ${c.name}: the oracle's replayed sprints, both`,
+        )
+        .toEqual([replay.in.join(" "), replay.in.join(" ")]);
+      expect
+        .soft([since.shown, since.text], `the sentence shown, ${c.name}`)
+        .toEqual([1, desk]);
+    }
     expect.soft(run.errors, `console errors, ${c.name}`).toEqual([]);
     await run.close();
   }
-  // A loft that gives up: six frames over 33.4 ms at DPR 1 end it still, long before 0.92. Each
-  // frame's time comes 40 ms later than the last whatever the machine's load, where a real hog's
-  // spins could let a loaded run reach u = 1 in four frames and end settled (Probe's mutant run).
+  // A loft that gives up: six frames over 33.4 ms at DPR 1 end it still. Each frame's time comes
+  // 40 ms later than the last whatever the machine's load (E21's Probe's mutant run). The replay
+  // then plays on the settled frame or ends marked (Ed's gap 3); either way it ends done, marked.
   const hog = await openModel(browser, DESK);
   await hog.context.addInitScript(lateFrames, 40);
   await hog.context.addInitScript(recordMoment);
   await hog.goto();
   const rest = await hog.waitFor(REST, FIRST);
-  await untilHooks(hog.page, (h) => h.moment === "done", 5000);
-  const given = valuesOf(await momentLog(hog.page), "data-moment");
+  const hooks = await untilHooks(
+    hog.page,
+    (h) => h.moment === "done" && h.marked !== null,
+    15_000,
+  );
+  const since = await sinceShown(hog.page);
   note(
     testInfo,
-    "E21 late frames",
-    `${rest}; data-moment ${JSON.stringify(given)}; states ${(await hog.states()).map((s) => s.state).join(" > ")}`,
+    "G6 late frames",
+    `${rest}; data-moment ${JSON.stringify(valuesOf(await momentLog(hog.page), "data-moment"))}, data-marked "${hooks.marked}"; states ${(await hog.states()).map((s) => s.state).join(" > ")}; ${since.shown} sentence shown`,
   );
   expect
     .soft(rest, "the rest state of a loft whose frames come 40 ms late")
     .toBe("still");
   expect
-    .soft(given.includes("playing"), "a loft that gave up played the moment")
-    .toBe(false);
-  expect.soft(given.at(-1), "data-moment after the loft gave up").toBe("done");
-  await hog.page.reload();
-  await hog.page.evaluate(() => document.fonts.ready);
-  await hog.waitFor(REST, FIRST);
-  await untilHooks(hog.page, (h) => h.moment !== null, 5000);
+    .soft(
+      [hooks.moment, hooks.marked],
+      "data-moment and data-marked after the loft gave up",
+    )
+    .toEqual(["done", replay.in.join(" ")]);
   expect
     .soft(
-      valuesOf(await momentLog(hog.page), "data-moment"),
-      "data-moment's values on a reload of a tab that lofted",
+      [since.shown, since.text],
+      "the sentence shown after the loft gave up",
     )
-    .toEqual(["done"]);
+    .toEqual([1, desk]);
   await hog.close();
+
+  // The marks, in pixels, and the reload after a played replay.
+  const sites: Promise<Told>[] = [Promise.resolve(DEFAULT_TOLD)];
+  if (TOLD) sites.push(sinceSite(crew, 1));
+  for (const pending of sites) {
+    const told = await pending;
+    const where = `on ${told.where}`;
+    const read = await marksRead(browser, told);
+    expect(read.map, `the Calm seat map, ${where}`).not.toBeNull();
+    note(
+      testInfo,
+      "G6 marks",
+      `${where}: ${read.all?.off ?? "?"} of ${read.covered} covered px differ between the marked still and the reload's open, ${read.outside?.off ?? "?"} of them outside the ${told.replay?.seats.length} replayed seats; seats with too little: ${read.inside.join("; ") || "none"}; the reload's data-moment ${JSON.stringify(valuesOf(read.open.reloaded.log, "data-moment"))}, data-marked ${read.open.reloaded.hooks.marked}`,
+    );
+    expect
+      .soft(
+        valuesOf(read.open.reloaded.log, "data-moment"),
+        `data-moment's values on a reload of a tab whose replay played, ${where}`,
+      )
+      .toEqual(["done"]);
+    expect
+      .soft(
+        read.open.reloaded.hooks.marked,
+        `data-marked on that reload (the unmarked settled open), ${where}`,
+      )
+      .toBeNull();
+    expect
+      .soft(
+        (read.outside?.off ?? Number.NaN) / Math.max(1, read.covered),
+        `share of the covered px outside the replayed seats where the marked still and the unmarked open differ, ${where}`,
+      )
+      .toBeLessThanOrEqual(OFF_SETTLED);
+    expect
+      .soft(
+        read.inside,
+        `replayed seats where the marked still doesn't differ from the unmarked open, ${where}`,
+      )
+      .toEqual([]);
+    expect.soft(read.open.errors, `console errors, ${where}`).toEqual([]);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1056,7 +1684,7 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
 });
 
 // ---------------------------------------------------------------------------------------------
-// E23
+// G7 (E23, and the chunk)
 
 /** The decoded bytes of the scripts a fresh visit to `url` fetches, B2.10's method. */
 async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
@@ -1080,7 +1708,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`E23 it costs nothing new: / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; and on the clock at 1440 x 900 and 1366 x 625, through the loft and the moment, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B and stays under 250,000 B`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1120,7 +1748,7 @@ test(`E23 it costs nothing new: / with WebGL refused fetches exactly the base's 
   for (const size of [DESK, { width: 1366, height: 625 }]) {
     const where = at(size.width, size.height);
     const run = await openModel(browser, { ...size, clock: true });
-    const { t } = await landed(run);
+    await landed(run);
     const above = () =>
       run.page.evaluate(() => {
         const band = document.querySelector("main > [data-plan]");
@@ -1140,8 +1768,9 @@ test(`E23 it costs nothing new: / with WebGL refused fetches exactly the base's 
           });
       });
     const first = await above();
-    await runTo(run, t + START_MS + MOMENT_MS + 4 * CLOCK_FRAME);
-    await run.until(REST, CLOCK_FRAME, 20_000);
+    await run.until(REST, CLOCK_FRAME, 30_000);
+    const tR = restTime(await run.states());
+    await runTo(run, tR + SLACK_MS + PLAYED_MS + 4 * CLOCK_FRAME);
     const last = await above();
     const log = await momentLog(run.page);
     const playing =
@@ -1182,4 +1811,38 @@ test(`E23 it costs nothing new: / with WebGL refused fetches exactly the base's 
       .toBeLessThanOrEqual(TRIANGLES_AT(size.width));
     await run.close();
   }
+  // The 3D chunk: the scripts / fetches with the model, less those it fetches with WebGL refused.
+  const full = await openModel(browser, DESK);
+  await full.goto();
+  await full.waitFor(REST, FIRST);
+  await pause(500);
+  const list = (await full.scripts()).list;
+  await full.close();
+  const off = await openModel(browser, { ...DESK, refuse: true });
+  await off.goto();
+  await pause(3500);
+  const offPaths = new Set(
+    (await off.scripts()).list.map((s) => new URL(s.url).pathname),
+  );
+  await off.close();
+  const chunk = list.filter((s) => !offPaths.has(new URL(s.url).pathname));
+  const gzip9 = chunk.reduce((n, s) => n + s.gzip9, 0);
+  note(
+    testInfo,
+    "G7 chunk",
+    `${chunk.map((s) => `${new URL(s.url).pathname} ${s.gzip9} B`).join("; ")}: ${gzip9} B gzip -9, ${gzip9 - MAIN_CHUNK >= 0 ? "+" : ""}${gzip9 - MAIN_CHUNK} B against main's ${MAIN_CHUNK} (budget +${CHUNK_BUDGET}); ${250_000 - gzip9} B left of 250,000`,
+  );
+  expect(
+    chunk.length,
+    "scripts / fetches with the model beyond the refused page's",
+  ).toBeGreaterThan(0);
+  expect
+    .soft(
+      gzip9 - MAIN_CHUNK,
+      "the 3D chunk's growth over main's, gzip -9 bytes",
+    )
+    .toBeLessThanOrEqual(CHUNK_BUDGET);
+  expect
+    .soft(gzip9, "the 3D chunk, gzip -9 bytes")
+    .toBeLessThanOrEqual(250_000);
 });

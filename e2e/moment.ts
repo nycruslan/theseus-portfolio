@@ -1,28 +1,85 @@
 import type { Browser, Page } from "@playwright/test";
-import { CANVAS, DURATION, ease, FIRST, REST, whole } from "./model";
+import { CANVAS, FIRST, REST, whole } from "./model";
 import { decodePng, type Image } from "./pixels";
 import { MERGED, ORDER, PLANK_IDS, type Retro } from "./retros";
+import { type Last, type Pencil, seatsOf, shipOf, strokesOf } from "./ship";
 import { type ModelOptions, openModel } from "./webgl";
 
-// Ec's reads, for e2e/ship-moment.spec.ts (.crew/sprint/103/contract.md, E18 to E23): one plank
-// out, one plank in, and the press. The moment's oracle, written from the contract's rule in this
-// suite's own lines, never lib/lines-plan.ts's seatOf or seatHolders; a recorder of the model
-// host's three hooks; and a map of which pixels are which seat's, in the 3D at rest and in the 2D,
+// The moment's reads, for e2e/ship-moment.spec.ts: Ec's one plank out and in and the press
+// (.crew/sprint/103/contract.md, E18 to E23), and since sprint 107 Fb's week, replayed
+// (.crew/sprint/107/contract.md, G1 to G7). The replay's oracle, written from the contract's rule
+// in this suite's own lines (e2e/ship.ts's key and sentence, never lib/); a recorder of the model
+// host's hooks; and a map of which pixels are which seat's, in the 3D at rest and in the 2D,
 // painted through the drawing's own data-wash (as e2e/wash.ts's plankMap is), so a press can be
-// aimed at a plank's middle and a moment's frame read plank by plank. The reads assert nothing.
+// aimed at a plank's middle and a replay's frame read plank by plank. The reads assert nothing.
 
-/** The moment's length (the contract's beats: lifted by 400, drifting by 800, seated at 1,200). */
-export const MOMENT_MS = 1200;
-/** The loft's eased progress the moment starts on, never before. */
-export const START_E = 0.92;
 /** Playwright's clock fires animation frames on a 16 ms grid, so a loft's frames are 16 ms apart. */
 export const CLOCK_FRAME = 16;
-/** The first frame after the landed one (16 ms apart) whose eased progress reaches START_E, in ms. */
-export const START_MS = (() => {
-  let t = 0;
-  while (ease(t / DURATION) < START_E) t += CLOCK_FRAME;
-  return t;
-})();
+/** The beats' caps (the contract, "The beats"): the out ends by 900 ms whatever the count. */
+export const OUT_MS = 900;
+/** The open, about 300 ms. */
+const OPEN_MS = 300;
+/** From the first new plank's start to the last one inked, at most. */
+export const REFIT_MS = 1600;
+/** G2's slack on done, and the most the first playing frame may come after the loft's last. */
+export const SLACK_MS = 200;
+/** G2: done at most this long after playing (900 + 300 + 1,600 + 200 ms). */
+export const PLAYED_MS = OUT_MS + OPEN_MS + REFIT_MS + SLACK_MS;
+
+/**
+ * The replay the records name (.crew/sprint/107/contract.md, "The rule", word for word):
+ * - the replayed seats are the seats whose plank aboard merged on or after the base: the planks
+ *   Fa's count counts (e2e/ship.ts's `shipOf(...).since`), the undated newest included, the
+ *   pencil's seat never; their number is the sentence's count;
+ * - the order is the merge order of the planks going in, by merge time, the undated last (and, for
+ *   two at one time, the lower sprint first); they leave in the same order;
+ * - each seat's leaving plank is the plank that held it at the base: the seats over the merged
+ *   sprints dated before the base Monday (seatPlanks, in e2e/ship.ts's `seatsOf`), or "original"
+ *   where none held it.
+ * `count` is the sentence's, so `seats.length === count` is the oracle checking itself.
+ */
+export type Replay = {
+  seats: string[];
+  in: number[];
+  out: (number | "original")[];
+  count: number;
+  base: number;
+};
+
+export function replayOf(
+  retros: readonly Retro[] = MERGED,
+  last: Last = null,
+  pencil: Pencil = null,
+): Replay | null {
+  const ship = shipOf(retros, last, pencil);
+  const since = ship.since;
+  if (!since) return null;
+  const at = new Map(strokesOf(retros, last).map((s) => [s.sprint, s.at]));
+  const time = (n: number) => at.get(n) ?? null;
+  const going = [...ship.aboard].filter(([, n]) => {
+    const t = time(n);
+    return t === null || t >= since.base;
+  });
+  going.sort(([, a], [, b]) => {
+    const [ta, tb] = [time(a), time(b)];
+    if (ta === null || tb === null)
+      return ta === tb ? a - b : ta === null ? 1 : -1;
+    return ta - tb || a - b;
+  });
+  const before = seatsOf(
+    retros.filter((r) => {
+      const t = time(r.sprint);
+      return t !== null && t < since.base;
+    }),
+  );
+  return {
+    seats: going.map(([seat]) => seat),
+    in: going.map(([, n]) => n),
+    out: going.map(([seat]) => before.get(seat) ?? "original"),
+    count: since.count,
+    base: since.base,
+  };
+}
 
 /** The moment the records name: the newest merged sprint, its seat, and the holder it replaced. */
 export type Moment = { in: number; out: number | "original"; seat: string };
@@ -62,13 +119,18 @@ export function seatsFor(retros: readonly Retro[]): Map<string, number> {
 export type MomentEntry = { name: string; value: string | null; t: number };
 
 /**
- * An init script: every value data-moment, data-moment-in and data-moment-out take on
+ * An init script: every value data-moment, data-moment-in, data-moment-out and data-marked take on
  * [data-model], in order, with performance.now() (the clock's time when it is installed). A value
  * set and replaced within one task is still recorded, from the mutation records' old values. An
  * attribute absent from the start is never recorded; one removed is recorded as null.
  */
 export function recordMoment() {
-  const names = ["data-moment", "data-moment-in", "data-moment-out"];
+  const names = [
+    "data-moment",
+    "data-moment-in",
+    "data-moment-out",
+    "data-marked",
+  ];
   const log: { name: string; value: string | null; t: number }[] = [];
   (window as Window & { __moment?: typeof log }).__moment = log;
   const last = (name: string) => {
@@ -141,7 +203,7 @@ export function momentLog(page: Page): Promise<MomentEntry[]> {
 export const valuesOf = (log: readonly MomentEntry[], name: string) =>
   log.filter((e) => e.name === name).map((e) => e.value);
 
-/** The host's three hooks now (null where absent; "(none)" with no host). */
+/** The host's hooks now (null where absent; "(none)" with no host). */
 export function hooksNow(page: Page) {
   return page.evaluate(() => {
     const host = document.querySelector("[data-model]");
@@ -150,6 +212,7 @@ export function hooksNow(page: Page) {
       moment: read("data-moment"),
       in: read("data-moment-in"),
       out: read("data-moment-out"),
+      marked: read("data-marked"),
       state: read("data-state"),
     };
   });
@@ -203,8 +266,9 @@ export function paintSeats({
       const digit = digits[p.getAttribute("data-plank") ?? ""];
       if (digit !== undefined) p.setAttribute("data-wash", String(digit));
     }
-    // The moment's leaving plank takes its wash from the drawing's data-out-wash (interface.md):
-    // 3 in every pass gives it code 63, no seat's, so it never reads as a seated plank.
+    // The leaving planks take their washes from the drawing's data-out-wash (interface.md; since
+    // Fb a list aligned with data-out, where one value stands for every entry, Pixel's message of
+    // sprint 107): 3 in every pass gives each code 63, no seat's, so none reads as a seated plank.
     for (const holder of document.querySelectorAll(
       "main > [data-plan][data-out-wash], main > [data-plan] [data-out-wash]",
     ))
@@ -267,20 +331,54 @@ export type SeatMap = {
   seats: Record<string, SeatSpot>;
 };
 
+/** A pixel no pass has read yet, and one some pass read as no seat's. */
+const UNREAD = 0;
+const NO_SEAT = -32768;
+
+/**
+ * Adds one pass's image to a clip's codes (start from undefined): each pixel's code is its digits
+ * in base 4, one per pass, plus one; a pixel any pass reads as no seat's stays no seat's. So a
+ * clocked frame's map can be built pass by pass, one load at a time, holding no images.
+ */
+export function addPass(
+  codes: Int16Array | undefined,
+  image: Image,
+  pass: number,
+): Int16Array {
+  const n = image.width * image.height;
+  const out = codes ?? new Int16Array(n).fill(UNREAD);
+  for (let i = 0; i < n; i++) {
+    if ((out[i] ?? 0) === NO_SEAT) continue;
+    const d = digitAt(image, i);
+    out[i] =
+      d < 0 ? NO_SEAT : (out[i] ?? 0) + d * 4 ** pass + (pass === 0 ? 1 : 0);
+  }
+  return out;
+}
+
 /** The map from three passes' images of one clip. */
 export function mapOf(images: readonly Image[], clip: Box): SeatMap {
+  let codes: Int16Array | undefined;
+  for (let pass = 0; pass < PASSES; pass++) {
+    const image = images[pass];
+    if (!image)
+      return mapOfCodes(
+        new Int16Array(clip.width * clip.height).fill(NO_SEAT),
+        clip,
+      );
+    codes = addPass(codes, image, pass);
+  }
+  return mapOfCodes(codes as Int16Array, clip);
+}
+
+/** The map from a clip's codes after every pass (`addPass`): each pixel inset 1 px from its seat's edge. */
+export function mapOfCodes(codes: Int16Array, clip: Box): SeatMap {
   const n = clip.width * clip.height;
   const raw = new Int16Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
-    let code = 0;
-    let ok = true;
-    for (let pass = 0; pass < PASSES && ok; pass++) {
-      const image = images[pass];
-      const d = image ? digitAt(image, i) : -1;
-      if (d < 0) ok = false;
-      else code += d * 4 ** pass;
-    }
-    if (ok && code >= 1 && code <= PLANK_IDS.length) raw[i] = code - 1;
+    // The code is the digits plus one, so seat codes 1 to 22 are 2 to 23 here.
+    const code = (codes[i] ?? NO_SEAT) - 1;
+    if (code >= 1 && code <= PLANK_IDS.length) raw[i] = code - 1;
   }
   const index = new Int16Array(n).fill(-1);
   const sums = new Map<
@@ -455,21 +553,122 @@ export async function offMap(page: Page): Promise<SeatMap | null> {
 // ---------------------------------------------------------------------------------------------
 // Frames on the clock
 
-/** The median of each channel (alpha included) over the map's pixels of one seat in an image of its clip. */
-export function seatMedian(image: Image, map: SeatMap, seat: string) {
-  const own = PLANK_IDS.indexOf(seat);
-  const channels: number[][] = [[], [], [], []];
+export type Median = { n: number; rgba: [number, number, number, number] };
+
+/**
+ * Every seat's median per channel, alpha included (the value at half the sorted count), by 256-bin
+ * histograms in one pass over the clip, so each frame of a clocked replay is read plank by plank.
+ */
+export function seatMedians(image: Image, map: SeatMap): Map<string, Median> {
+  const seats = PLANK_IDS.length;
+  const hist = new Uint32Array(seats * 4 * 256);
+  const count = new Uint32Array(seats);
   for (let i = 0; i < map.index.length; i++) {
-    if (map.index[i] !== own) continue;
-    for (let c = 0; c < 4; c++) channels[c]?.push(image.data[i * 4 + c] ?? 0);
+    const own = map.index[i] ?? -1;
+    if (own < 0) continue;
+    count[own] = (count[own] ?? 0) + 1;
+    for (let c = 0; c < 4; c++) {
+      const bin = (own * 4 + c) * 256 + (image.data[i * 4 + c] ?? 0);
+      hist[bin] = (hist[bin] ?? 0) + 1;
+    }
   }
-  const n = channels[0]?.length ?? 0;
-  if (n === 0) return null;
-  const med = (list: number[]) => {
-    const s = [...list].sort((a, b) => a - b);
-    return s[Math.floor(s.length / 2)] ?? 0;
-  };
-  return { n, rgba: channels.map(med) as [number, number, number, number] };
+  const out = new Map<string, Median>();
+  for (let own = 0; own < seats; own++) {
+    const n = count[own] ?? 0;
+    if (n === 0) continue;
+    const half = Math.floor(n / 2);
+    const rgba = [0, 1, 2, 3].map((c) => {
+      let seen = 0;
+      for (let v = 0; v < 256; v++) {
+        seen += hist[(own * 4 + c) * 256 + v] ?? 0;
+        if (seen > half) return v;
+      }
+      return 255;
+    }) as Median["rgba"];
+    out.set(PLANK_IDS[own] ?? "", { n, rgba });
+  }
+  return out;
+}
+
+/** The largest difference in any channel, alpha included, at pixel i of two images of one clip. */
+const pixelDelta = (a: Image, b: Image, i: number) => {
+  let max = 0;
+  for (let c = 0; c < 4; c++)
+    max = Math.max(
+      max,
+      Math.abs((a.data[i * 4 + c] ?? 0) - (b.data[i * 4 + c] ?? 0)),
+    );
+  return max;
+};
+
+/** Per seat, the share of its mapped pixels more than `levels` off `ref` (any channel, alpha included). */
+export function seatChanged(
+  image: Image,
+  ref: Image,
+  map: SeatMap,
+  levels: number,
+): Map<string, number> {
+  const seats = PLANK_IDS.length;
+  const all = new Uint32Array(seats);
+  const off = new Uint32Array(seats);
+  for (let i = 0; i < map.index.length; i++) {
+    const own = map.index[i] ?? -1;
+    if (own < 0) continue;
+    all[own] = (all[own] ?? 0) + 1;
+    if (pixelDelta(image, ref, i) > levels) off[own] = (off[own] ?? 0) + 1;
+  }
+  const out = new Map<string, number>();
+  for (let own = 0; own < seats; own++)
+    if (all[own])
+      out.set(PLANK_IDS[own] ?? "", (off[own] ?? 0) / (all[own] ?? 1));
+  return out;
+}
+
+/**
+ * How many pixels two images of one clip differ at by more than `levels` (any channel, alpha
+ * included), of those either covers (alpha 5 or more), within `mask` when one is given.
+ */
+export function pixelsOff(
+  a: Image,
+  b: Image,
+  levels: number,
+  mask?: (i: number) => boolean,
+) {
+  let covered = 0;
+  let off = 0;
+  for (let i = 0; i < a.width * a.height; i++) {
+    if (mask && !mask(i)) continue;
+    if (Math.max(a.data[i * 4 + 3] ?? 0, b.data[i * 4 + 3] ?? 0) < 5) continue;
+    covered++;
+    if (pixelDelta(a, b, i) > levels) off++;
+  }
+  return { covered, off };
+}
+
+/**
+ * Each of `seats`' regions in a map: its mapped pixels and every pixel within `r` px of one (a
+ * square round each), so a seat's seams, number and any mark drawn inside it lie in its region.
+ * A pixel can lie in two seats' regions.
+ */
+export function seatRegions(map: SeatMap, seats: readonly string[], r: number) {
+  const { width, height } = map.clip;
+  const regions = new Map<string, Uint8Array>();
+  for (const seat of seats) {
+    const own = PLANK_IDS.indexOf(seat);
+    const near = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        if (map.index[y * width + x] !== own) continue;
+        for (let dy = -r; dy <= r; dy++)
+          for (let dx = -r; dx <= r; dx++) {
+            const [px, py] = [x + dx, y + dy];
+            if (px >= 0 && py >= 0 && px < width && py < height)
+              near[py * width + px] = 1;
+          }
+      }
+    regions.set(seat, near);
+  }
+  return regions;
 }
 
 /**
