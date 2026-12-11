@@ -4,21 +4,21 @@
   "goal": "Replay the week's planks on the ship once it settles",
   "goalFrom": "roadmap",
   "size": "M",
-  "outcome": "held: two fix rounds spent with one review finding open on the checks",
-  "fixRounds": 2,
-  "minutes": 420,
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 460,
   "agents": [
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 693302,
-      "minutes": 147
+      "tokens": 781293,
+      "minutes": 152
     },
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 598539,
-      "minutes": 203
+      "tokens": 725235,
+      "minutes": 225
     },
     {
       "role": "design-director",
@@ -50,18 +50,6 @@
   ],
   "proposals": [],
   "followUps": [
-    {
-      "who": "Probe",
-      "what": "Add the live fixture at 1440 to G7's clocked draws while playing, and correct the PR's B4.21 line (Lens on 5fce661)"
-    },
-    {
-      "who": "Probe",
-      "what": "Date the n newest retros in the since fixture so the case of one holds on close-out heads (Lens's nit)"
-    },
-    {
-      "who": "Pixel",
-      "what": "Reflow the over-long comments and remove the stray doc block Lens named on 5fce661"
-    },
     {
       "who": "Pixel",
       "what": "Roll each lifting plank about its own length instead of not rolling the counter's"

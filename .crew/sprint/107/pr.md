@@ -58,11 +58,16 @@ and readings: `.crew/sprint/107/probe.md`. Iris: `iris.md` (early, changes) and 
   longer rims a played replay (a G5 case, red on 1a9da83, green on d381a2f), and G3 reads untouched
   planks at 390 again on the one-since records. Its three nits were taken too.
 
-### Held
+### Fix round 3
 
-Lens on 5fce661: changes, one Important finding (no check reads the replay with the live copper
-tip). Two fix rounds are spent, so this run stops; the next run adds the live fixture to G7's
-clocked loop as Lens wrote it, with the three nits (decision 13).
+Lens on 5fce661 and 60b198e: one Important finding, no check read the replay with the live copper
+tip. Decision 13 held the PR rather than cut the live replay; this run takes it (decision 14). G7's
+clocked loop now opens the live fixture at 1440 × 900: 6 or 7 draws a frame while playing against
+8, peak 26,373 triangles within the level plus the tip, `done` reached, its done frame 0.1% off the
+default's (limit 5%). A mutant drawing the tip twice turns G7 red at 9 draws. Lens's three nits are
+taken: the one-since fixture replays one seat on a PR head (G4: 592 ms), the stray doc block is
+gone, and the long comments are reflowed (comments only; built chunks byte-identical).
+`pnpm verify` passes on the integrated tree; the touched specs pass locally (16 of 16, 10.4 min).
 
 ### Decisions
 

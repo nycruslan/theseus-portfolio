@@ -236,3 +236,12 @@
     stops: the PR stays open with `review`, CI green on 5fce661, and the next run takes Lens's fix
     as written (the live fixture at 1440 in G7's clocked loop, its draws and triangles while playing,
     and its done frame against the default's), with the three nits.
+14. **Resumed and taken as a third round (Atlas).** The held finding is a missing check, not a
+    product fault, and decision 13 already chose to add it rather than cut the live replay. Probe
+    added the live fixture at 1440 × 900 to G7's clocked loop (ff02302): at most 8 draws and
+    `TRIANGLES_AT(1440)` plus the tip on every frame while playing (read: 6 or 7 draws, peak 26,373
+    triangles), `done` reached, and its done frame within one plank's 5% of the default's (0.1%
+    off). A mutant drawing the tip twice turns it red at 9 draws. Probe also dated the n newest
+    retros so the one-since fixture replays one seat on a PR head (G4: 592 ms), deleted the stray
+    doc block and reflowed `e2e/replay.ts`; Pixel reflowed the long comments in `lib/` (df3f202,
+    comments only, built chunks byte-identical). Lens reviews the head again.
