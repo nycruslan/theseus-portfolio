@@ -17,3 +17,13 @@
    `lib/lines-plan.ts`, the drawing's section of `app/globals.css`); Forge builds the swatch
    (`components/since-sentence.tsx` and its own rules in `app/globals.css`); Iris reads the running
    build early.
+3. **The 2D beats (Pixel).** To come.
+4. **The phone's sentence drops "has" (Atlas, on Forge's measure).** The legend's 22 px wraps
+   "Since 30 Nov his crew has replaced 21 of the 22." at 320 × 568 in the suite's Chromium (277 px
+   of a 288 px column before it), which pushed the contact links to 567.5 px against W8's 560. Every
+   two-digit count wraps the same way. Where the sentence reads "his crew" (the phone's line and
+   `/read`), it now says "his crew replaced", which sets one line with about 10 px to spare and
+   matches the returning visitor's form Fd will use. The key's "it has replaced" is unchanged.
+   Rejected: a -0.5rem gutter margin (didn't hold in the suite's renderer), negative letter-spacing
+   (a change to the type) and a -1rem margin (2 px from the window's edge). Probe moves the phone
+   oracle (`e2e/ship.ts`) and F4's words with it; Iris reads it.
