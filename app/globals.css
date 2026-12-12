@@ -3776,7 +3776,15 @@ main:has(> [data-model]) {
       var(--ly) -
       var(--ghost-y, 0px)
     );
-    --sx: var(--dot-x, calc(var(--pen-x) * var(--u) - var(--lx)));
+    /* The start: over the settled model the chunk's dot (--pen-dot, as the elbow reads it, so the
+       two are one x); else the 2D dot. */
+    --sx: calc(
+      var(--pen-x) *
+      var(--u) +
+      var(--ride) -
+      var(--lx) -
+      var(--ghost-x, 0px)
+    );
     --sy: calc(
       var(--dot-y, calc(var(--pen-y) * var(--u) - 1px - var(--ly))) -
       7px
@@ -3792,9 +3800,10 @@ main:has(> [data-model]) {
     --f1: calc(var(--e0) + 8px - var(--f) * 16);
     --pen-h: calc(var(--vy) + 0.5px);
     /* Where it breaks under a number's chip, in the box: the chip's top, 2 px over the number's
-       13 px box, which is 1 px under its anchor's middle; the chip is 17 px deep. */
-    --g1: calc(var(--pen-gap, 0) * var(--u) - 8px - var(--ly) - var(--ey));
-    --g2: calc(var(--pen-gap2, 0) * var(--u) - 8px - var(--ly) - var(--ey));
+       text, which stands 2 px over its 13 px line box, whose middle is 1 px under its anchor;
+       the chip is 20 px deep (the text's 16 and 2 px either side). */
+    --g1: calc(var(--pen-gap, 0) * var(--u) - 10px - var(--ly) - var(--ey));
+    --g2: calc(var(--pen-gap2, 0) * var(--u) - 10px - var(--ly) - var(--ey));
     content: "";
     position: absolute;
     top: calc(50% - var(--led, 0) * 50%);
@@ -3830,7 +3839,8 @@ main:has(> [data-model]) {
 
 /* A number the leader can't clear by 4 px it passes under (lib/pen-leader.ts; Iris's ruling,
    .crew/sprint/111/decisions.md 6): in the 2D the number takes a film chip reaching 2 px past its
-   box on every side, a spread shadow so nothing moves, above the leader, and the leader breaks for
+   text on every side (its text stands 2 px over its line box and 1 px under), shadows so nothing
+   moves, above the leader, and the leader breaks for
    the chip's depth, so it enters by its top and leaves by its foot with ink on both sides. Only at the strip's scales where it
    passes (1: the scale 1024 x 768 sets, 2: 1366 x 625's, 3: 1440 x 900's, split at 0.85 and 1.1
    px a unit), and never over the model, whose planks the 2D's film would patch. */
@@ -3841,7 +3851,10 @@ main:has(> [data-model]) {
     > [data-pen-chip~="1"] {
     z-index: 2;
     background: var(--background);
-    box-shadow: 0 0 0 2px var(--background);
+    box-shadow:
+      0 0 0 2px var(--background),
+      0 -2px 0 2px var(--background),
+      0 1px 0 2px var(--background);
   }
 
   .sheet
@@ -3851,12 +3864,12 @@ main:has(> [data-model]) {
     mask-image: linear-gradient(
       var(--foreground) var(--g1),
       transparent var(--g1),
-      transparent calc(var(--g1) + 17px),
-      var(--foreground) calc(var(--g1) + 17px),
+      transparent calc(var(--g1) + 20px),
+      var(--foreground) calc(var(--g1) + 20px),
       var(--foreground) var(--g2),
       transparent var(--g2),
-      transparent calc(var(--g2) + 17px),
-      var(--foreground) calc(var(--g2) + 17px)
+      transparent calc(var(--g2) + 20px),
+      var(--foreground) calc(var(--g2) + 20px)
     );
   }
 }
@@ -3868,7 +3881,10 @@ main:has(> [data-model]) {
     > [data-pen-chip~="2"] {
     z-index: 2;
     background: var(--background);
-    box-shadow: 0 0 0 2px var(--background);
+    box-shadow:
+      0 0 0 2px var(--background),
+      0 -2px 0 2px var(--background),
+      0 1px 0 2px var(--background);
   }
 
   .sheet
@@ -3878,12 +3894,12 @@ main:has(> [data-model]) {
     mask-image: linear-gradient(
       var(--foreground) var(--g1),
       transparent var(--g1),
-      transparent calc(var(--g1) + 17px),
-      var(--foreground) calc(var(--g1) + 17px),
+      transparent calc(var(--g1) + 20px),
+      var(--foreground) calc(var(--g1) + 20px),
       var(--foreground) var(--g2),
       transparent var(--g2),
-      transparent calc(var(--g2) + 17px),
-      var(--foreground) calc(var(--g2) + 17px)
+      transparent calc(var(--g2) + 20px),
+      var(--foreground) calc(var(--g2) + 20px)
     );
   }
 }
@@ -3895,7 +3911,10 @@ main:has(> [data-model]) {
     > [data-pen-chip~="3"] {
     z-index: 2;
     background: var(--background);
-    box-shadow: 0 0 0 2px var(--background);
+    box-shadow:
+      0 0 0 2px var(--background),
+      0 -2px 0 2px var(--background),
+      0 1px 0 2px var(--background);
   }
 
   .sheet
@@ -3905,12 +3924,12 @@ main:has(> [data-model]) {
     mask-image: linear-gradient(
       var(--foreground) var(--g1),
       transparent var(--g1),
-      transparent calc(var(--g1) + 17px),
-      var(--foreground) calc(var(--g1) + 17px),
+      transparent calc(var(--g1) + 20px),
+      var(--foreground) calc(var(--g1) + 20px),
       var(--foreground) var(--g2),
       transparent var(--g2),
-      transparent calc(var(--g2) + 17px),
-      var(--foreground) calc(var(--g2) + 17px)
+      transparent calc(var(--g2) + 20px),
+      var(--foreground) calc(var(--g2) + 20px)
     );
   }
 }

@@ -50,6 +50,8 @@ const TOPS_PX = 29;
 const ELBOW_PX = 9.5;
 /** A plank number: 13 px type on a 13 px line, its digits 8 px each (tabular, whole px). */
 const NUMBER = { height: 13, digit: 8 };
+/** Its text's box past its line box, over and under: the face's ascent and descent at 13 px. */
+const GLYPHS_PX = [2, 1] as const;
 /** The dot's radius (PENCIL.tip.dot / 2) and the leader's air above it, px. */
 const DOT_PX = 4;
 const AIR_PX = 3;
@@ -62,8 +64,8 @@ const CLEAR_PX = 4;
 const OWN_PX = 1;
 /**
  * A number the leader can't clear it passes under, through its chip: the film reaching 2 px past
- * the number's box on every side (app/globals.css), entered by its top and left by its foot 3 px
- * or more inside its sides, so the break has ink on both sides and reads as the leader passing.
+ * the number's text box on every side (app/globals.css), entered by its top and left by its foot 3
+ * px or more inside its sides, so the break has ink on both sides and reads as the leader passing.
  */
 const CHIP_PX = 2;
 const CROSS_PX = 3;
@@ -163,32 +165,35 @@ function crossing(a: Point, b: Point, box: Box) {
 
 type Number_ = LinesPlan["lettering"][number];
 
-/** A number's box at scale s, in px from the drawing's top left, as the stylesheet sets it. */
-function boxOf(letter: Number_, s: number, chip: boolean): Box {
+/**
+ * A number's box at scale s, in px from the drawing's top left, as the stylesheet sets it: its 13 px
+ * line box, or with `glyphs` its text's own box, the face's content area, 2 px over the line box
+ * and 1 px under it, and as wide as its digits (a chip's padding is outside it).
+ */
+function boxOf(letter: Number_, s: number, glyphs = false): Box {
   const ax = (letter.left / 100) * BOX[0] * s;
   const ay = (letter.top / 100) * BOX[1] * s;
   const led = letter.out !== undefined && s < letter.out.tier;
-  const w =
-    letter.text.length * NUMBER.digit +
-    (chip || led || letter.align !== "middle" ? 4 : 0);
+  const w = letter.text.length * NUMBER.digit;
   const h = NUMBER.height;
+  const [over, under] = glyphs ? GLYPHS_PX : [0, 0];
+  const at = (x0: number, y0: number): Box => ({
+    x0,
+    y0: y0 - over,
+    x1: x0 + w,
+    y1: y0 + h + under,
+  });
   if (led && letter.out) {
     const cx = ax + (letter.out.dx / 100) * BOX[0] * s;
-    const top = ay + (letter.out.dy / 100) * BOX[0] * s + 1;
-    return { x0: cx - w / 2, y0: top, x1: cx + w / 2, y1: top + h };
+    return at(cx - w / 2, ay + (letter.out.dy / 100) * BOX[0] * s + 1);
   }
   switch (letter.align) {
     case "end":
-      return { x0: ax - w, y0: ay - h / 2, x1: ax, y1: ay + h / 2 };
+      return at(ax - w - 2, ay - h / 2);
     case "below":
-      return { x0: ax - w / 2, y0: ay + 1, x1: ax + w / 2, y1: ay + 1 + h };
+      return at(ax - w / 2, ay + 1);
     default:
-      return {
-        x0: ax - w / 2,
-        y0: ay + 1 - h / 2,
-        x1: ax + w / 2,
-        y1: ay + 1 + h / 2,
-      };
+      return at(ax - w / 2, ay + 1 - h / 2);
   }
 }
 
@@ -223,15 +228,11 @@ function penLeaderOf(
     const start: Point = dot
       ? [dot[0] * s, dot[1] * s - DOT_PX - AIR_PX]
       : (() => {
-          const box = boxOf(own, s, true);
+          const box = boxOf(own, s);
           return [(box.x0 + box.x1) / 2, box.y0 - AIR_PX];
         })();
     const x = (dot ? dot[0] : anchor[0]) * s + d;
     return [start, [x, TOPS * s - TOPS_PX + ELBOW_PX]];
-  };
-  const glyphs = (s: number): Box => {
-    const box = boxOf(own, s, true);
-    return { ...box, x0: box.x0 + CHIP_PX, x1: box.x1 - CHIP_PX };
   };
   // Each slide read at the pinned scales: how near it comes to a number it doesn't cross cleanly,
   // and the numbers whose chip it passes under, by the scale's band.
@@ -243,10 +244,11 @@ function penLeaderOf(
     SCALES.forEach((s, band) => {
       const [a, b] = leader(s, d);
       // The pencil's own number: the dot may sit on its chip, the leader 2 px off its glyphs.
-      if (live && segmentToBox(a, b, glyphs(s)) < OWN_PX) crosses = false;
+      if (live && segmentToBox(a, b, boxOf(own, s, true)) < OWN_PX)
+        crosses = false;
       for (const letter of numbers) {
         if (letter === own) continue;
-        const box = boxOf(letter, s, false);
+        const box = boxOf(letter, s, true);
         const near = segmentToBox(a, b, box);
         if (near >= CLEAR_PX) continue;
         clear = Math.min(clear, near);

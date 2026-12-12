@@ -85,14 +85,26 @@ export function ShipKey({
           )}
         </ul>
       </div>
-      {pen === null ? null : <PenWords words={pen.words} leader={pen.leader} />}
-      {/* The words in a span of their own, which carries their film fill over the canvas. */}
-      <p data-keel="" className="band-keel">
-        <span>Keel: his rules</span>
-      </p>
+      {/* One child either way, so the key's HTML (its flight data too) is today's when there are
+        no words (B4.20, E23). */}
+      {pen === null ? (
+        keel
+      ) : (
+        <>
+          <PenWords words={pen.words} leader={pen.leader} />
+          {keel}
+        </>
+      )}
     </div>
   );
 }
+
+/* The words in a span of their own, which carries their film fill over the canvas. */
+const keel = (
+  <p data-keel="" className="band-keel">
+    <span>Keel: his rules</span>
+  </p>
+);
 
 /**
  * A row's mark, then its two columns, its dates and its count, with the dot between them read and
