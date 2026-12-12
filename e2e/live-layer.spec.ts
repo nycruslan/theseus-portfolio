@@ -60,7 +60,7 @@ import {
   untilRestPlayed,
 } from "./model";
 import { deltaE, type Image } from "./pixels";
-import { PLAN, readPlan } from "./plan";
+import { beatsDone, PLAN, readPlan } from "./plan";
 import { MERGED } from "./retros";
 import { type ModelRun, openModel, refuseWebGl } from "./webgl";
 
@@ -290,6 +290,10 @@ async function openHome(page: Page, shown: Shown, width = 1440, height = 900) {
   const response = await page.goto(`${shown.base}/`);
   expect(response?.status(), `status of / on ${shown.where}`).toBe(200);
   await page.evaluate(() => document.fonts.ready);
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS in the drawing, which the
+  // suite's refusal fast-forwards: every read here is of the settled drawing, and "nothing
+  // animates" (B4.24) means nothing but the beats, which are M1's (e2e/plan.ts beatsDone).
+  await beatsDone(page);
 }
 
 /** Waits out clock animations and two frames. */

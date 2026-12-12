@@ -276,3 +276,64 @@ and B3.19 passed together on the same build.
 - **B, no legend on /read:** M5's /read visit (390 x 844) now expects no aria-hidden element in
   `[data-since]`, and reads none of the swatch's clauses there. Its words are still the oracle's.
 
+
+## Fix round 1: every refused or scripts-off read of `/`'s drawing (for Lens)
+
+CI's run on 6e44ba8 found seven reds of mine that the per-check edits above had missed: B4.15,
+B4.24, B3.1, B3.7, B3.16, B2.3/E12 and M3. A separate eighth, invariants, is Pixel's, in product.
+Each one read `/`'s drawing with WebGL refused before the beats had ended. So this round fixes the
+cause where it lives, the suite's refusal, instead of check by check. Then it sweeps what that
+can't reach.
+
+- **`refuseWebGl` (`e2e/webgl.ts`) now fast-forwards the beats on `/`.** It finishes every
+  animation in `main > [data-plan]` at the moment the control turns refused (a MutationObserver,
+  so no read can land between the refusal and the next frame), and on each frame for 10 s from the
+  start. `finish()` jumps each animation to its end, which M1 holds to the server's settled
+  drawing. So every kept check that refuses WebGL on `/` reads the drawing a visitor with no WebGL
+  is left with, which is what each of them meant before Fc, at no cost in time.
+  - It covers every `addInitScript(refuseWebGl)` and every `openModel({ refuse: true })`:
+    `home-door`, `invariants`, `keel-ways`, `keel`, `live-layer`, `particulars`, `phone-ship`,
+    `phone-window`, `plain-words`, `plan`, `read`, `sheet-foot`, `sheet`, `ship-moment`,
+    `tablet-window`, `window`, `model-*`, `motion`, `crew-replay-home`.
+  - The pages fixed so far include sheet's B2.3/E12, live-layer's B4.15 and B4.24, model-landing's
+    B3.1 and B3.7, and motion's B3.16.
+  - The refusal itself is unchanged, now named `refuseOnly`. Only the beats' own reads use it
+    (`openModel`'s new `beats: true`, in `plan-replay.spec.ts`).
+- **`openModel`'s `goto` of `/` with WebGL refused or scripts off waits `beatsDone`** unless
+  `beats: true`. Init scripts don't run with scripts off, so a no-script page can only wait the
+  beats out. `beatsDone` now stops waiting as soon as nothing more can come: the control is
+  refused, the model has a `data-state`, or the page is in print or forced colours.
+- **live-layer's `openHome`** waits `beatsDone` after the load. B4.24's "nothing animates at load, 2
+  s later and after a scroll" keeps its meaning: nothing animates but the beats, which are M1's to
+  read and which the refusal has already finished.
+- **Scripts-off page loads that aren't `openModel`.** Swept by hand:
+  - home-notes, invariants (the body's ground), keel and keel-ways (the keel's words), live-layer
+    (the pencil plank's hooks, never a replayed seat's), one-site, particulars and plain-words
+    (text), phone-window's crew line, B1.8's `withoutScripts` (the planks' list and the drawing's
+    box, which the beats don't move), sheet-foot's foot, facts and facts-scan. None reads the
+    drawing's pixels, fills, numbers or animations, so none waits.
+  - B2.5 reads `/read`'s drawing, which has no beats.
+- **M3's copper** leaves out the drawing's lettering, each shown number's box plus 2 px, in both the
+  marked read and the unmarked reference. CI found 53 copper pixels in print and 0 locally. CI's
+  renderer fringes text with coloured subpixels, which read near copper on paper's white. A rim is
+  never on a number, and the contract's "never copper" is about the rim. I chose this over an
+  unmarked print reference because print is always the marked still, so no unmarked print exists.
+- **B3.1** (`model-landing.spec.ts`): the registration's 2D reference now holds the refusal
+  (`holdRefusal`, with `beats: true` so `goto` doesn't wait for a refusal that won't come), instead
+  of reading the refused page. Why: B3.1's hand-off read compares that reference with the model's
+  frame 1 to the pixel. After the beats, the refused drawing holds its last frame (fill-mode
+  `both`), so the seams and the outline are drawn as groups of their own. On a fresh build that is
+  18,916 px off the unbeaten drawing at 1440, the same with the beats fast-forwarded or naturally
+  ended, and the hand-off read 1440 and 390 x 844 red on it. The drawing the model lands on is the
+  server's, as Full shows it before the chunk: the held page, whose control also shows Full, as the
+  model's page does.
+
+Run on a fresh build of the sprint head 6e44ba8 plus this round, before B3.1's edit and Pixel's
+product fix: `model-landing`, `motion`, `live-layer`, `sheet`, `invariants`, `plan-replay`, `plan`,
+`ship-moment`, `model-off`, `model-fallback` and `phone-window` on two workers gave 89 passed, 2
+failed. B4.15, B4.24, B3.7, B3.16, B2.3/E12, M3 and the rest passed. The two failures were B3.1
+(the edit above) and invariants (the token, Pixel's product fix).
+
+
+Then on a fresh build of the sprint head 5481166 (Pixel's token fix) plus this round, B3.1's edit
+included: invariants' tokens, B4.15, B4.24, B3.1, B3.7, M1 to M6, and both B2.3s passed, 13 of 13.

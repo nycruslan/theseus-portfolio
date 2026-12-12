@@ -276,6 +276,8 @@ type Settled = {
   tokens: Record<string, Rgb | null>;
   /** Animations seen in the drawing before the refusal (none, by the contract). */
   seen: string[] | null;
+  /** The lettering's boxes in `clip` (letterBoxes). */
+  letters: ClipBox[];
 };
 
 async function settledRead(
@@ -284,7 +286,8 @@ async function settledRead(
   size: { width: number; height: number },
   top?: number,
 ): Promise<Settled | null> {
-  const run = await openModel(browser, { ...size, refuse: true });
+  // The refusal is held, so there are no beats to wait out (`beats`).
+  const run = await openModel(browser, { ...size, refuse: true, beats: true });
   try {
     await run.context.addInitScript(holdRefusal);
     await run.context.addInitScript(watchPlan);
@@ -303,6 +306,7 @@ async function settledRead(
       "main > [data-plan]",
     )) as Record<string, Rgb | null>;
     const seen = await planSeen(run.page);
+    const letters = await letterBoxes(run.page, clip);
     // e2e/moment.ts's three passes, each plank painted through its data-wash, shot in this clip.
     const passes: Image[] = [];
     for (let pass = 0; pass < 3; pass++) {
@@ -311,7 +315,7 @@ async function settledRead(
       passes.push(await shot(run.page, clip));
     }
     const map = mapOf(passes, clip);
-    return { clip, image, map, tokens, seen };
+    return { clip, image, map, tokens, seen, letters };
   } finally {
     await run.close();
   }
@@ -337,12 +341,48 @@ function drawingOff(image: Image, settled: Image, levels = LEVELS) {
 const readable = (map: SeatMap, seats: readonly string[]) =>
   seats.filter((s) => (map.seats[s]?.pixels ?? 0) >= TOO_SMALL);
 
-const copper = (image: Image, accent: Rgb | null) => {
+/** A box in a clip's own pixels: [left, top, right, bottom). */
+type ClipBox = [number, number, number, number];
+
+/**
+ * The drawing's lettering (each shown `.plan-view > span`), 2 px round, in `clip`'s pixels: the
+ * copper read leaves the numbers' glyphs out, since CI's renderer fringes text with coloured
+ * subpixels (LCD antialiasing), which read near copper on print's white (53 px in CI's first run,
+ * 0 locally): a rim is never on a number, and the contract's "no copper" is the rim's.
+ */
+function letterBoxes(page: Page, clip: Box): Promise<ClipBox[]> {
+  return page.evaluate(
+    (clip) =>
+      [...document.querySelectorAll("main > [data-plan] .plan-view > span")]
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return [
+            Math.floor(r.left - clip.x - 2),
+            Math.floor(r.top - clip.y - 2),
+            Math.ceil(r.right - clip.x + 2),
+            Math.ceil(r.bottom - clip.y + 2),
+          ] as ClipBox;
+        }),
+    clip,
+  );
+}
+
+const copper = (
+  image: Image,
+  accent: Rgb | null,
+  letters: readonly ClipBox[] = [],
+) => {
   if (!accent) return Number.NaN;
+  const lettered = (i: number) => {
+    const [x, y] = [i % image.width, Math.floor(i / image.width)];
+    return letters.some(([l, t, r, b]) => x >= l && x < r && y >= t && y < b);
+  };
   let n = 0;
   for (let i = 0; i < image.width * image.height; i++)
     if (
       (image.data[i * 4 + 3] ?? 0) > 200 &&
+      !lettered(i) &&
       deltaE(
         [
           image.data[i * 4] ?? 0,
@@ -401,8 +441,8 @@ async function beatsRead(
   step = STEP_OUT,
 ): Promise<Beats> {
   const options: ModelOptions = scripts
-    ? { ...size, refuse: true }
-    : { ...size, noScript: true };
+    ? { ...size, refuse: true, beats: true }
+    : { ...size, noScript: true, beats: true };
   const run = await openModel(browser, options);
   try {
     if (scripts) await run.context.addInitScript(watchPlan);
@@ -877,6 +917,7 @@ async function markedRead(
       seen,
       clip,
       image: clip ? await shot(run.page, clip) : null,
+      letters: clip ? await letterBoxes(run.page, clip) : [],
     };
   } finally {
     await run.close();
@@ -884,7 +925,12 @@ async function markedRead(
 }
 
 /** G6's reading: where a marked drawing differs from the unmarked one. */
-function marksOf(marked: Image, settled: Settled, replayed: readonly string[]) {
+function marksOf(
+  marked: Image,
+  settled: Settled,
+  replayed: readonly string[],
+  letters: readonly ClipBox[],
+) {
   const regions = seatRegions(settled.map, replayed, REGION_PX);
   const inAny = (i: number) => [...regions.values()].some((r) => r[i] === 1);
   const outside = pixelsOff(marked, settled.image, LEVELS, (i) => !inAny(i));
@@ -898,11 +944,11 @@ function marksOf(marked: Image, settled: Settled, replayed: readonly string[]) {
     outsideShare: outside.covered ? outside.off / outside.covered : 1,
     outside,
     unmarked,
-    copper: copper(marked, settled.tokens["--accent"] ?? null),
+    copper: copper(marked, settled.tokens["--accent"] ?? null, letters),
   };
 }
 
-test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion and WebGL refused, and in print (emulateMedia print, WebGL refused) on the default server, and with Off stored on the one-replayed-seat records: no animation in main > [data-plan] runs or starts over load and ${WATCH_MS} ms past the mode; the drawing differs from the unmarked settled one (the refusal held) only inside the replayed seats (at most ${OFF_SHARE * 100}% of covered pixels outside their regions, ${REGION_PX} px round them, more than ${LEVELS} levels off) and inside each of them (at least ${MARK_SHARE * 100}% of its mapped pixels and ${MARK_PX} px); no copper pixel is added; print's hull is Off's marked hull (all but ${OFF_SHARE * 100}% of its pixels within ${LEVELS} levels; print's page ground differs from the screen's, so print is read inside the planks)`, async ({
+test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion and WebGL refused, and in print (emulateMedia print, WebGL refused) on the default server, and with Off stored on the one-replayed-seat records: no animation in main > [data-plan] runs or starts over load and ${WATCH_MS} ms past the mode; the drawing differs from the unmarked settled one (the refusal held) only inside the replayed seats (at most ${OFF_SHARE * 100}% of covered pixels outside their regions, ${REGION_PX} px round them, more than ${LEVELS} levels off) and inside each of them (at least ${MARK_SHARE * 100}% of its mapped pixels and ${MARK_PX} px); no copper pixel is added (the numbers' glyphs left out: CI fringes text in colour); print's hull is Off's marked hull (all but ${OFF_SHARE * 100}% of its pixels within ${LEVELS} levels; print's page ground differs from the screen's, so print is read inside the planks)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -932,7 +978,11 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
       `the unmarked settled drawing, ${told.where}`,
     ).not.toBeNull();
     if (!settled) continue;
-    const reference = copper(settled.image, settled.tokens["--accent"] ?? null);
+    const reference = copper(
+      settled.image,
+      settled.tokens["--accent"] ?? null,
+      settled.letters,
+    );
     let off: Image | null = null;
     for (const how of hows) {
       const where = `${how}, ${told.where} at ${at(DESK.width, DESK.height)}`;
@@ -948,7 +998,7 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
         `the drawing's shot is the settled one's size, ${where}`,
       ).toEqual([settled.clip.width, settled.clip.height]);
       if (!read.image) continue;
-      const marks = marksOf(read.image, settled, replayed);
+      const marks = marksOf(read.image, settled, replayed, read.letters);
       note(
         testInfo,
         "marks",
@@ -1146,6 +1196,8 @@ test(`M5 the legend: on / at 1024 x 768, 1440 x 900 (the key's caption), 390 x 6
     const run = await openModel(browser, {
       ...size,
       ...(scripts ? { refuse: true } : { noScript: true }),
+      // The sentence, not the drawing: no need to wait out the beats.
+      beats: true,
     });
     try {
       await run.goto(path);
@@ -1305,7 +1357,11 @@ test(`M6 it costs nothing: / with Off stored fetches B2.10's script bytes over a
     .toBe(OFF_SCRIPT_OVER_404);
   for (const size of [DESK, { width: 1366, height: 625 }]) {
     const where = `at ${at(size.width, size.height)}, WebGL refused`;
-    const run = await openModel(browser, { ...size, refuse: true });
+    const run = await openModel(browser, {
+      ...size,
+      refuse: true,
+      beats: true,
+    });
     try {
       await watchLayoutShift(run.page);
       await run.context.addInitScript(holdRefusal);

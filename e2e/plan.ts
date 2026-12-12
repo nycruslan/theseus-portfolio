@@ -194,7 +194,8 @@ export async function readPlan(page: Page) {
  * Fc's beats (.crew/sprint/108/contract.md): with WebGL refused (once the control turns refused,
  * Full and Calm disabled) or with no script (from first paint), `/`'s 2D drawing plays the week's
  * replay in CSS for up to 2.8 s. A read of the drawing there means the settled drawing, so it waits
- * here: up to `timeout` ms for the refusal or for the beats to be running, then, from the test (no
+ * here: up to `timeout` ms for the refusal or for the beats to be running (or for a sign none will
+ * come: the model's data-state, print, forced colours), then, from the test (no
  * page timer runs with scripts off), for every animation on the document's timeline in
  * main > [data-plan] to pass its end, and a frame more. On a page with no beats (main before Fc,
  * Off, reduced motion, print) it returns once the refusal is seen or the wait runs out. Returns how
@@ -219,15 +220,20 @@ export async function beatsDone(page: Page, timeout = 5000) {
             Number(a.currentTime ?? 0),
         );
       return {
-        refused:
-          document.querySelector("[data-motion] button:disabled") !== null,
+        // Nothing more to wait for once the control is refused, or the page can't refuse: the
+        // model came (a data-state), or the loader never probes (print, forced colours).
+        decided:
+          document.querySelector("[data-motion] button:disabled") !== null ||
+          document.querySelector("[data-model][data-state]") !== null ||
+          matchMedia("print").matches ||
+          matchMedia("(forced-colors: active)").matches,
         count: beats.length,
         left: left.length ? Math.max(...left) : 0,
       };
     });
   const end = Date.now() + timeout;
   let now = await read();
-  while (!now.refused && now.count === 0 && Date.now() < end) {
+  while (!now.decided && now.count === 0 && Date.now() < end) {
     await sleep(50);
     now = await read();
   }

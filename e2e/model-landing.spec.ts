@@ -39,6 +39,7 @@ import {
   type Image,
   pixel,
 } from "./pixels";
+import { holdRefusal } from "./plan";
 import { openModel } from "./webgl";
 
 // Sprint 25, B3 (.crew/sprint/25/contract.md): the white card model's first frame lands on the
@@ -92,13 +93,19 @@ async function register(browser: Browser, shot: Shot) {
   const drawing = drawingAt(width);
   const layout = layoutOf(drawing);
 
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS and ends on its last
+  // frame held, which redraws the seams' and outline's edges; the drawing the model lands on is the
+  // server's, as Full shows it before the chunk. So the reference holds the refusal: the same 2D,
+  // no model, no beats (e2e/plan.ts holdRefusal), the control showing Full as the model's page does.
   const off = await openModel(browser, {
     width,
     height,
     dpr,
     scheme,
     refuse: true,
+    beats: true,
   });
+  await off.context.addInitScript(holdRefusal);
   await off.goto();
   const planBox = await box(off.page, drawing);
   expect(planBox, `${drawing} with WebGL refused, ${name}`).not.toBeNull();
