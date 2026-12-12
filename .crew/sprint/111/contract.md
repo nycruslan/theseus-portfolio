@@ -58,7 +58,7 @@ characters, both forms are in the server's HTML and the one not used at that wid
   toward the words. The elbow slides along the strip in 12 px steps, up to 160 px, until the leader
   clears every plank number by 4 px. Over the settled 3D the leader is vertical within 1 px: the
   chunk writes the 3D dot's offset on the band and the words ride it by a transform (CLS 0), at
-  most +512 B gzip on the chunk. Past 80 px from the band's middle toward the bow, the words run
+  most +1,024 B gzip on the chunk. Past 80 px from the band's middle toward the bow, the words run
   aft, right-aligned.
 - No link and no new Tab stop. The label is in the accessibility tree once, as text.
 - The foot's "In progress" line stays (K3 unedited).
@@ -85,7 +85,7 @@ characters, both forms are in the server's HTML and the one not used at that wid
 
 ## Budgets
 
-- 0 B of script on `/` outside the 3D chunk (B2.10 unedited); the chunk at most +512 B gzip.
+- 0 B of script on `/` outside the 3D chunk (B2.10 unedited); the chunk at most +1,024 B gzip (`decisions.md` 6).
 - `/`'s down HTML unchanged (B4.20, E23).
 - CLS 0; LCP is still the h1's text.
 - The suite's count stays a multiple of 4; shard 2's time is read before the label.

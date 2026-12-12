@@ -70,3 +70,7 @@ to the band; a crossed number gets the same film chip. Forge builds it, since he
 chunk's one change (`ghost.ts`), keeping one builder in the file; the chunk stays within +512 B.
 L2 asserts Full's clearance. Open 6.1 at 1024 in Off slid −273 px, the led-out number's offset
 added to the slide; the run is now measured from where the leader starts and capped at 160 px.
+- **Ga's chunk budget rises from +512 B to +1,024 B gzip -9** (Atlas). Choosing the slide in Full,
+  with the chips and breaks, cost +740 B on `/`'s chunk after one compaction (Forge: 180,104 to
+  180,844). Dropping the Full crossing path saved about 150 B and still missed 512; golfing
+  further cost readability for about 140 B. The milestone's +4 KB leaves about 3 KB for Gb to Gd.
