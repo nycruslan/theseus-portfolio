@@ -58,3 +58,15 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   unrounded dot on every path; at 30° to 45° the two lowest rows' ink centre reads about one slope
   (0.7 to 0.9 px) toward the elbow, so slid reads come to 1.0 to 1.3 px. Moving the start to pass a
   1 px read would put the line's real start off the dot.
+
+## 6. Iris's read of the seats: the chunk chooses the slide in Full (Iris, Atlas)
+
+Probe's 36 frames showed the server's slide, chosen against the 2D numbers, running through the 3D
+hull's numbers in Full: 6.0 through "106", 4.0 through "95" and "105", 2.2 through "99" with no
+slide at all, 5.2 through "101" at 1024. Full is what almost every visitor sees, so it is fixed
+this sprint, not left as a follow-up (Iris: 8.58 at those seats against production's 8.75). After
+the model settles, the chunk runs the same rule against the numbers it paints and writes the slide
+to the band; a crossed number gets the same film chip. Forge builds it, since he already owns the
+chunk's one change (`ghost.ts`), keeping one builder in the file; the chunk stays within +512 B.
+L2 asserts Full's clearance. Open 6.1 at 1024 in Off slid −273 px, the led-out number's offset
+added to the slide; the run is now measured from where the leader starts and capped at 160 px.
