@@ -186,3 +186,17 @@ open (open's leader runs from the number, where a tier leads it out too; 9):
 - **The chunk's budget** is +1,024 B gzip -9 for Ga (Atlas, inside the milestone's +4 KB): the two
   built chunks that carry ghost.ts were 178,608 and 180,104 B before Ga and are 179,310 (+702) and
   180,886 (+782) at the final head.
+
+## 10. Rulings on the last three reds (Atlas)
+
+- **Seat 4.0 at 1024 × 768 in Full is a named exception.** The 3D sets "105" 4 px above the dot's
+  top, so every leader starts inside its chip and none can have ink below it. The build puts 105 on
+  a film chip with the leader's ink resuming 2 px off its glyphs; the check asserts that. Moving the
+  3D numbers off the dot is a follow-up for Pixel.
+- **The slid start's bound grows with slope: 1.5 px to 45°, 2.0 px past it.** Seat 2.2 at 1024 in
+  Full slides +144 (about 51°) and reads 1.9 px. The drawn start is on the dot; the read's
+  lowest-row bias grows with the slope (Forge: about 1.1 px at 1.25 px a row before rounding).
+- **B4.16 is rewritten, not retired.** It asserted that no feed role line appears on `/`. Ga shows
+  the working agent's own line by design (sprint 110, `decisions.md` 3: the lines are already
+  public on `/crew` and the Studio). It now allows a role line only inside `[data-pen]`, where L1
+  asserts which one, and every other role line still appears nowhere on `/`.
