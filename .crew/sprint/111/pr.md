@@ -37,7 +37,7 @@ lists 572, 143 × 4), oracle and reads in `e2e/pen.ts`, and a production-shaped 
 - **L4, the phone line:** one line at 320, at most 51 characters, copper only while live.
 - **L5, the sweeps:** axe, contrast and overflow.
 
-**Results:** to follow, with the head's CI.
+**Results:** `pnpm verify` passes on the integrated head. L2 passes 4 of 4 on 3972d5d (Probe, 3.8 min), and B4.16 passes. L1, L3, L4, L5 and G7 last passed on 9ccbaf7 (Forge). The whole suite is read in CI on this head.
 
 ### Kept checks rewritten (for Lens)
 

@@ -9,7 +9,7 @@
   "minutes": 300,
   "agents": [
     { "role": "engineer", "model": "opus", "tokens": 650141, "minutes": 245 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 587607, "minutes": 215 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 606118, "minutes": 215 },
     { "role": "design-director", "model": "opus", "tokens": 403898, "minutes": 45 }
   ],
   "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
