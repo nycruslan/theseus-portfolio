@@ -125,8 +125,16 @@ export function livePen(
   const drawn = plan
     .querySelector("path[data-pencil]")
     ?.getAttribute("data-sprint");
-  /** The newest told clock: the served words' asOf, then each answer's arrival. */
-  let clock = served ? Number(served.dataset.penAs) * 1000 : 0;
+  /**
+   * The newest told clock: the served words' asOf, then each answer's arrival. A render that
+   * draws a pencil with no words (nobody at work, or open with no line to letter) counts from the
+   * mount, so one failed ask doesn't read it as stale (Lens).
+   */
+  let clock = served
+    ? Number(served.dataset.penAs) * 1000
+    : drawn
+      ? Date.now()
+      : 0;
   /** When the last request went, or 0: shown again past a tick, it asks at once. */
   let asked = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -144,16 +152,23 @@ export function livePen(
     );
     const pen = words?.pen;
     // Copper means live now: leaving it, "drawing now" goes from the foot and the revision block,
-    // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). A line
-    // that loses it is written anew: the words left on it move (the foot's goal ellipsis widens at
-    // 1024), and a moved box counts as a layout shift where a new one doesn't.
+    // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). The
+    // foot's line is written anew, since the words left on it move (its goal's ellipsis widens at
+    // 1024) and a moved box counts as a layout shift where a new one doesn't; the revision row's
+    // is cut in place, where the goal only widens, so its link keeps the focus (Lens).
     if (crew.state !== "live") {
       for (const node of sheet.querySelectorAll("[data-drawing]")) {
-        const line = node.closest("p, tr") as Element;
-        line.outerHTML = line.outerHTML.replace(
-          / <span data-drawing.*?now<\/span>/,
-          "",
-        );
+        const foot = node.closest("p");
+        if (foot)
+          foot.outerHTML = foot.outerHTML.replace(
+            / <span data-drawing.*?now<\/span>/,
+            "",
+          );
+        else {
+          if (node.previousSibling?.nodeValue === " ")
+            node.previousSibling.remove();
+          node.remove();
+        }
       }
       sheet.querySelector("li[data-pencil]")?.remove();
     }
@@ -183,7 +198,7 @@ export function livePen(
         // Live to open: from the number as it rides the hull now, on the number and the key, as
         // the chunk's rider writes it on a frame (lib/model/ghost.ts, its share of the drawing's
         // width and its ride), which a still model doesn't draw. The number stands where the label
-        // does, with no turn, so the foot points to the words.
+        // does, with no slide or turn, so the foot points to the words.
         const { style } = lead;
         const ride = `${
           (
@@ -199,6 +214,11 @@ export function livePen(
           ["--pen-o1", "0"],
           ["--pen-o2", "0"],
           ["--pen-o3", "0"],
+          // Unslid, as the label is: over the model the chunk's slide rules both, and after Off
+          // the 2D leader meets the words (Lens).
+          ["--pen-s1", "0"],
+          ["--pen-s2", "0"],
+          ["--pen-s3", "0"],
         ] as const)
           style.setProperty(name, value);
         key.style.setProperty("--pen-dot", ride);
