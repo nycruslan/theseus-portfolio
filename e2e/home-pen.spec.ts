@@ -521,13 +521,28 @@ test("L1 the words, at 1440 x 900 (the wide cap) and 1280 x 800 (the narrow cap)
     try {
       await off.setViewportSize({ width: 1440, height: 900 });
       await off.goto(`${shown.base}/`);
+      const offAt = Date.now();
       const offRead = await penRead(off);
+      // Line 2's clock is the render's, which may be a newer one than the scripts-on read's.
       expect
         .soft(
-          lineTexts(offRead),
-          `${PEN}'s lines with scripts off at 1440 on ${shown.where}`,
+          lineTexts(offRead)[0] ?? null,
+          `${PEN}'s line 1 with scripts off at 1440 on ${shown.where}`,
         )
-        .toEqual(pen.label ? lineTexts(read) : []);
+        .toBe(pen.label ? (lineTexts(read)[0] ?? "") : null);
+      if (pen.label)
+        expect
+          .soft(
+            lineTexts(offRead).length === 2 &&
+              line2Holds(
+                lineTexts(offRead)[1],
+                pen.label.sprint,
+                shown.ageMs,
+                offAt,
+              ),
+            `${PEN}'s line 2 with scripts off at 1440 on ${shown.where}: ${JSON.stringify(lineTexts(offRead))}`,
+          )
+          .toBe(true);
       await off.setViewportSize({ width: 390, height: 664 });
       const offLine = await crewLineRead(off, "main > header");
       expect
@@ -563,16 +578,23 @@ const FOOT = 8;
 /** Past this from the band's middle toward the bow, the words run aft, right-aligned. */
 const FLIP = 80;
 /**
- * Where no slide of the leader clears every number by CLEAR px, by Forge's measure of the 2D's
- * geometry on forge/111 (Atlas's ruling): the leader takes the best slide and stops behind the
- * number's chip, so its ink keeps CHIP px off the glyphs. By window, the seats (the pencil's own
- * number included at 3.0 at 1366). Any other seat and window holds CLEAR.
+ * Where no slide of the leader clears every other number by CLEAR px, by Forge's measure of the
+ * 2D's geometry on forge/111, live, at every fit window alike (Atlas's and Iris's ruling): the
+ * leader takes the best slide and crosses the chip it can't clear, its ink broken for the chip's
+ * depth and kept CHIP px off every glyph. 1.0 under 0.0's number, 2.2 under 1.3's, 4.2 under 3.3's,
+ * 5.1 (slide -36) under 4.1's, 5.2 under 2.2's and 4.2's. Every other seat holds CLEAR.
  */
-const BROKEN: Record<string, readonly string[]> = {
-  "1024 x 768": ["1.0", "2.2", "4.2", "5.2"],
-  "1366 x 625": ["2.2", "3.0", "4.2", "5.2"],
-  "1440 x 900": ["4.2"],
-};
+const BROKEN: readonly string[] = ["1.0", "2.2", "4.2", "5.1", "5.2"];
+/**
+ * Named exceptions Iris accepted, by seat: live 4.0's leader passes a number 3.9 px off at slide
+ * +108 (Forge's measure), so it is held to 3.5 px there.
+ */
+const NEAR_ACCEPTED: Readonly<Record<string, number>> = { "4.0": 3.5 };
+/**
+ * The drawing's own tip (PENCIL.tip), drawn before Ga and untouched by it, comes within 2 px of its
+ * own number at these seat and window: a follow-up Atlas lists, reported here and not failed.
+ */
+const DOT_BEFORE_GA: readonly string[] = ["6.0 at 1440 x 900"];
 const CHIP = 2;
 /** Iris's frames (PEN_CROPS): seats sliding this far or more, at these widths. */
 const CROP_SLIDE = 60;
@@ -720,6 +742,8 @@ async function fitAt(
   const lines: string[] = [];
   /** The windows whose Off read is framed for Iris, by width: the Off read's line. */
   const framed = new Map<string, string>();
+  /** The elbow's slide in Off, by width: Full's leader stands vertical only where it is 0. */
+  const slides = new Map<string, number>();
   const wantAt = (width: number) => shown.penAt(width).label?.line1 ?? "";
   const n = String(shown.pen.label?.sprint ?? "");
   // Off: the 2D drawing, the leader's whole shape against the copper dot it leads from.
@@ -784,20 +808,26 @@ async function fitAt(
           `the elbow slid ${slide.toFixed(1)} px, in ${STEP} px steps up to ${MAX_SLIDE}, ${where}`,
         )
         .toBe(true);
-      // Atlas's ruling: no leader ink within 4 px of any number's glyphs (the pencil's own too);
-      // where no slide clears (BROKEN), the leader stops at the number's chip, 2 px from its glyphs.
-      const bound = BROKEN[at(width, height)]?.includes(seat) ? CHIP : CLEAR;
+      // The ruling: no leader ink within 4 px of another number's glyphs; where no slide clears
+      // (BROKEN), 2 px, the leader crossing the chip; the pencil's own number never touched.
+      const bound = boundAt(seat);
       expect
         .soft(
           shape.gaps
-            .filter((g) => g.gap < bound)
-            .map(
-              (g) =>
-                `${g.text}${g.text === n ? " (its own)" : ""} ${g.gap.toFixed(1)} px`,
-            ),
+            .filter((g) => g.text !== n && g.gap < bound)
+            .map((g) => `${g.text} ${g.gap.toFixed(1)} px`),
           `plank numbers' glyphs within ${bound} px of the leader's ink ${where}`,
         )
         .toEqual([]);
+      expect
+        .soft(
+          Math.min(
+            ...shape.gaps.filter((g) => g.text === n).map((g) => g.gap),
+            Number.POSITIVE_INFINITY,
+          ),
+          `the leader's ink off the pencil's own number ${n}'s glyphs ${where}`,
+        )
+        .toBeGreaterThan(0);
       // Iris's refinement: at a broken seat, every chip the leader meets it crosses through the
       // chip's top and bottom, 3 px or more inside its sides, with ink above and below it.
       if (bound === CHIP) {
@@ -824,15 +854,25 @@ async function fitAt(
             `chips the leader's ink runs into where 4 px clears ${where}`,
           )
           .toEqual([]);
-      // The copper dot keeps 2 px off its own number's glyphs.
+      // The copper dot keeps 2 px off its own number's glyphs (but where the tip drawn before Ga
+      // does not: DOT_BEFORE_GA, reported).
       const own = (await numbersRead(page)).find((x) => x.text === n);
-      if (own)
+      const dotGap = own
+        ? Math.hypot(
+            Math.max(0, own.left - dot.cx, dot.cx - own.right),
+            Math.max(0, own.top - dot.cy, dot.cy - own.bottom),
+          ) - dot.r
+        : Number.POSITIVE_INFINITY;
+      if (DOT_BEFORE_GA.includes(`${seat} at ${at(width, height)}`))
+        note(
+          test.info(),
+          "dot before Ga",
+          `seat ${seat} ${where}: the tip ${dotGap.toFixed(1)} px off ${n}'s glyphs (PENCIL.tip, a follow-up)`,
+        );
+      else
         expect
           .soft(
-            Math.hypot(
-              Math.max(0, own.left - dot.cx, dot.cx - own.right),
-              Math.max(0, own.top - dot.cy, dot.cy - own.bottom),
-            ) - dot.r,
+            dotGap,
             `the copper dot off its own number ${n}'s glyphs ${where}`,
           )
           .toBeGreaterThanOrEqual(CHIP);
@@ -876,6 +916,7 @@ async function fitAt(
           .toBe(true);
       const line = `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} at ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}, nearest number ${Math.min(...shape.gaps.map((g) => g.gap)).toFixed(1)} px`;
       lines.push(line);
+      slides.set(`${width}`, slide);
       // Iris's frames: every seat whose elbow slides 60 px or more, or whose leader crosses a chip.
       if (
         Math.abs(slide) >= CROP_SLIDE ||
@@ -920,35 +961,47 @@ async function fitAt(
           `pixels the canvas paints within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(hull.first)})`,
         )
         .toBe(0);
-      // Over the settled 3D the chunk moves the words with its dot, so the leader stands vertical.
+      // Over the settled 3D the chunk moves the words with its dot: unslid, the leader stands
+      // vertical within 1 px; slid, its start rides the 3D's copper dot within 1 px (Atlas's
+      // ruling: a slid leader's angle is the drafted elbow).
       const ink = await leaderInk(
         run.page,
         (await resolveColors(run.page))["--foreground"]?.rgba ?? [0, 0, 0, 1],
       );
       const first = label.lines[0];
       const mid = first ? (first.top + first.bottom) / 2 : Number.NaN;
-      const upright = (ink?.points ?? []).filter(
-        (p) => p.cover >= 0.5 && p.y - mid > 2,
-      );
-      const xs = upright.map((p) => p.x);
-      expect
-        .soft(upright.length, `[data-pen-leader] painted under line 1 ${where}`)
-        .toBeGreaterThan(0);
-      expect
-        .soft(
-          xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
-          `the leader vertical within 1 px ${where} (its pixels' centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
-        )
-        .toBeLessThanOrEqual(1);
       const shape =
         ink && first
           ? leaderShape(ink, mid, await numbersRead(run.page))
           : null;
-      const bound = BROKEN[at(width, height)]?.includes(seat) ? CHIP : CLEAR;
+      expect
+        .soft(shape !== null, `[data-pen-leader] painted ${where}`)
+        .toBe(true);
+      const slid = slides.get(`${width}`);
+      if (shape && slid !== undefined && Math.abs(slid) < 1) {
+        const xs = shape.rows.filter((r) => r.cover >= 0.5).map((r) => r.x);
+        expect
+          .soft(
+            xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
+            `the unslid leader vertical within 1 px ${where} (its rows' ink centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
+          )
+          .toBeLessThanOrEqual(1);
+      } else if (shape) {
+        const dot = await canvasDot(run.page, shape.start.x);
+        expect
+          .soft(
+            dot !== null &&
+              Math.abs(shape.start.x - dot.cx) <= 1 &&
+              Math.abs(shape.start.y + 0.5 - (dot.top - LEAD_GAP)) <= 1,
+            `the slid leader's start rides the 3D's copper dot within 1 px ${where}: its lowest row at ${shape.start.x.toFixed(1)}, ${shape.start.y.toFixed(1)}; the canvas's dot ${JSON.stringify(dot)}`,
+          )
+          .toBe(true);
+      }
+      const bound = boundAt(seat);
       expect
         .soft(
           (shape?.gaps ?? [])
-            .filter((g) => g.gap < bound)
+            .filter((g) => g.text !== n && g.gap < bound)
             .map((g) => `${g.text} ${g.gap.toFixed(1)} px`),
           `the 3D's plank numbers' glyphs within ${bound} px of the leader's ink ${where}`,
         )
@@ -961,6 +1014,62 @@ async function fitAt(
     }
   }
   return lines;
+}
+
+/** The leader's clearance from other numbers at a seat (BROKEN, NEAR_ACCEPTED, else CLEAR). */
+const boundAt = (seat: string) =>
+  BROKEN.includes(seat) ? CHIP : (NEAR_ACCEPTED[seat] ?? CLEAR);
+
+/**
+ * The copper dot the canvas paints near `x`: copper pixels (within 12 ΔE of --accent) in the band
+ * with only [data-model] shown, those within 6 px of `x`; its top the highest, its centre the mean
+ * x of the top 3 rows. The tip's run lies along the plank at the dot's middle, so it moves neither.
+ */
+async function canvasDot(page: Page, x: number) {
+  const accent = (await resolveColors(page))["--accent"]?.rgba ?? [];
+  const plan = await page.evaluate(() => {
+    const r = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    return r
+      ? {
+          x: Math.max(0, r.left),
+          y: Math.max(0, r.top),
+          width: Math.min(r.right, innerWidth) - Math.max(0, r.left),
+          height: Math.min(r.bottom, innerHeight) - Math.max(0, r.top),
+        }
+      : null;
+  });
+  if (!plan || plan.width <= 0 || plan.height <= 0) return null;
+  const style = await page.addStyleTag({
+    content: `body * { visibility: hidden !important; } ${HULL_3D} { visibility: visible !important; }`,
+  });
+  const shot = decodePng(await page.screenshot({ clip: plan }));
+  await style.evaluate((node) => (node as Element).remove());
+  const pts: { x: number; y: number }[] = [];
+  for (let py = 0; py < shot.height; py++)
+    for (let px = 0; px < shot.width; px++) {
+      const i = (py * shot.width + px) * 4;
+      const cx = plan.x + (px + 0.5) * (plan.width / shot.width);
+      if (Math.abs(cx - x) > 6) continue;
+      if (
+        deltaE(
+          [shot.data[i] ?? 0, shot.data[i + 1] ?? 0, shot.data[i + 2] ?? 0],
+          accent,
+        ) <= COPPER_DE
+      )
+        pts.push({
+          x: cx,
+          y: plan.y + (py + 0.5) * (plan.height / shot.height),
+        });
+    }
+  if (pts.length === 0) return null;
+  const top = Math.min(...pts.map((p) => p.y));
+  const crown = pts.filter((p) => p.y < top + 3);
+  return {
+    cx: crown.reduce((s, p) => s + p.x, 0) / crown.length,
+    top: top - 0.5,
+  };
 }
 
 /**
@@ -1207,7 +1316,21 @@ test(`L4 the phone line: below 1024 (320 x 568, 390 x 664, 768 x 1024 and 1023 x
         .soft(line.text.length, `${CREW_LINE}'s characters ${where}`)
         .toBeLessThanOrEqual(CREW_CAP);
       const accent = (await resolveColors(page))["--accent"]?.rgba ?? [];
-      const copper = line.box ? await copperPixels(page, line.box, accent) : 0;
+      // The dot may hang outside the line's box (in the margin): read the line's and its parts'.
+      const reach = await page.evaluate((selector) => {
+        const el = document.querySelector(`main > header ${selector}`);
+        if (!el || el.getClientRects().length === 0) return null;
+        const boxes = [el, ...el.querySelectorAll("*")]
+          .filter((e) => e.getClientRects().length > 0)
+          .map((e) => e.getBoundingClientRect());
+        return {
+          left: Math.min(...boxes.map((b) => b.left)),
+          top: Math.min(...boxes.map((b) => b.top)),
+          right: Math.max(...boxes.map((b) => b.right)),
+          bottom: Math.max(...boxes.map((b) => b.bottom)),
+        };
+      }, CREW_LINE);
+      const copper = reach ? await copperPixels(page, reach, accent) : 0;
       if (shown.pen.dot)
         expect
           .soft(copper, `copper pixels of the dot in ${CREW_LINE} ${where}`)

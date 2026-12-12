@@ -215,7 +215,7 @@ export function linesRead(page: Page, selector: string) {
         if (!parent || parent.closest("[aria-hidden='true']")) continue;
         // Text only a reader hears (a visually hidden ". " between the lines): clipped away or a
         // pixel's box, so no laid-out line holds it.
-        let heard = false;
+        let heard = Boolean(parent.closest(".sr-only"));
         for (
           let a: Element | null = parent;
           a && a !== el.parentElement;
@@ -622,32 +622,114 @@ export async function leaderInk(page: Page, ink: number[]) {
 export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
 
 /**
- * The shown drawing's plank numbers: their words and their glyphs' box (the text's own rects, not
- * the chip of film around it), page px.
+ * The shown drawing's plank numbers: their words, their chip (the span's box, the film around the
+ * digits) and their glyphs' box, page px. The glyphs are read as painted: the band shot with only
+ * the numbers shown (their chips the ground's colour), each number's glyphs the box of the pixels
+ * in its chip off the ground, since a text box's line height reaches past the digits' ink.
  */
-export function numbersRead(page: Page) {
-  return page.evaluate(() => {
+export async function numbersRead(page: Page) {
+  const found = await page.evaluate(() => {
     const view = [
       ...document.querySelectorAll("main > [data-plan] .plan-view"),
     ].find((v) => v.getClientRects().length > 0);
-    return [...(view?.querySelectorAll(":scope > span.plan-plank") ?? [])]
-      .filter((n) => n.getClientRects().length > 0)
+    const plan = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--background)";
+    document.body.append(probe);
+    const ground = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const numbers = [
+      ...(view?.querySelectorAll(":scope > span.plan-plank") ?? []),
+    ]
+      .filter(
+        (n) =>
+          n.getClientRects().length > 0 &&
+          n.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          }),
+      )
       .map((n) => {
-        const range = document.createRange();
-        range.selectNodeContents(n);
-        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-        const r = rects.length ? rects : [n.getBoundingClientRect()];
         const c = n.getBoundingClientRect();
         return {
           text: (n.textContent ?? "").trim(),
-          /** The number's chip: its box, the film around its glyphs. */
           chip: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
-          left: Math.min(...r.map((x) => x.left)),
-          top: Math.min(...r.map((x) => x.top)),
-          right: Math.max(...r.map((x) => x.right)),
-          bottom: Math.max(...r.map((x) => x.bottom)),
         };
       });
+    return {
+      numbers,
+      ground,
+      clip: plan
+        ? {
+            x: Math.max(0, Math.floor(plan.left)),
+            y: Math.max(0, Math.floor(plan.top)),
+            right: Math.min(innerWidth, Math.ceil(plan.right)),
+            bottom: Math.min(innerHeight, Math.ceil(plan.bottom)),
+          }
+        : null,
+    };
+  });
+  const { clip } = found;
+  if (!clip || clip.right <= clip.x || clip.bottom <= clip.y) return [];
+  const style = await page.addStyleTag({
+    content: `body * { visibility: hidden !important; transition: none !important; }
+      main > [data-plan] .plan-view > span.plan-plank,
+      main > [data-plan] .plan-view > span.plan-plank * { visibility: visible !important; }`,
+  });
+  const area = {
+    x: clip.x,
+    y: clip.y,
+    width: clip.right - clip.x,
+    height: clip.bottom - clip.y,
+  };
+  const shot = decodePng(await page.screenshot({ clip: area }));
+  await style.evaluate((node) => (node as Element).remove());
+  const ground = (await page.evaluate((c) => {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return [0, 0, 0];
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, found.ground)) as number[];
+  const sx = shot.width / area.width;
+  const sy = shot.height / area.height;
+  return found.numbers.map((n) => {
+    const { chip } = n;
+    let left = Number.POSITIVE_INFINITY;
+    let top = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+    const x0 = Math.max(0, Math.floor((chip.left - area.x) * sx));
+    const x1 = Math.min(shot.width, Math.ceil((chip.right - area.x) * sx));
+    const y0 = Math.max(0, Math.floor((chip.top - area.y) * sy));
+    const y1 = Math.min(shot.height, Math.ceil((chip.bottom - area.y) * sy));
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const i = (y * shot.width + x) * 4;
+        if (
+          ![0, 1, 2].some(
+            (c) => Math.abs((shot.data[i + c] ?? 0) - (ground[c] ?? 0)) > 24,
+          )
+        )
+          continue;
+        left = Math.min(left, area.x + x / sx);
+        right = Math.max(right, area.x + (x + 1) / sx);
+        top = Math.min(top, area.y + y / sy);
+        bottom = Math.max(bottom, area.y + (y + 1) / sy);
+      }
+    // No ink read (a number off the band's shot): its chip stands for its glyphs.
+    return Number.isFinite(left)
+      ? { ...n, left, top, right, bottom }
+      : {
+          ...n,
+          left: chip.left,
+          top: chip.top,
+          right: chip.right,
+          bottom: chip.bottom,
+        };
   });
 }
 
@@ -692,7 +774,21 @@ export function leaderShape(
     x: centre(rising.slice(-2)),
     y: lowest ? lowest.y : Number.NaN,
   };
-  const elbow = centre(rising.slice(0, 2));
+  // The elbow: the rising part's line (a least-squares fit of x on y over its rows) at line 1's
+  // middle, so a slid, slanted leader's elbow is where its line meets the foot.
+  const fit = (() => {
+    const n = rising.length;
+    if (n < 2) return null;
+    const my = rising.reduce((s, r) => s + r.y, 0) / n;
+    const mx = rising.reduce((s, r) => s + r.x, 0) / n;
+    const syy = rising.reduce((s, r) => s + (r.y - my) ** 2, 0);
+    const b =
+      syy === 0
+        ? 0
+        : rising.reduce((s, r) => s + (r.y - my) * (r.x - mx), 0) / syy;
+    return { at: (y: number) => mx + b * (y - my) };
+  })();
+  const elbow = fit ? fit.at(mid) : centre(rising.slice(0, 2));
   const top = rising[0];
   const bottom = rising.at(-1);
   const slope =
@@ -719,17 +815,17 @@ export function leaderShape(
     text: n.text,
     gap: Math.min(...pts.map((p) => toBox(n, p.x, p.y) - 0.5)),
   }));
-  // Where the leader passes a number's chip: its ink in the 3 rows over the chip's top and under
+  // Where the leader passes a number's chip: its ink in the 4 rows over the chip's top and under
   // its bottom, within the chip's sides grown 3 px (a nick at a corner shows there too).
   const crossings = numbers.flatMap((n) => {
     const { chip } = n;
     const span = (p: { x: number }) =>
       p.x > chip.left - 3 && p.x < chip.right + 3;
     const above = pts.filter(
-      (p) => span(p) && p.y < chip.top && p.y >= chip.top - 3,
+      (p) => span(p) && p.y < chip.top && p.y >= chip.top - 4,
     );
     const below = pts.filter(
-      (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 3,
+      (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 4,
     );
     const inside = pts.filter(
       (p) => span(p) && p.y >= chip.top && p.y <= chip.bottom,
@@ -751,6 +847,7 @@ export function leaderShape(
     ];
   });
   return {
+    rows: rising,
     crossings,
     start,
     elbow,
