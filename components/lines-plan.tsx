@@ -52,6 +52,7 @@ export function LinesPlan({
   current,
   pencil,
   newest,
+  merged,
   replay,
   washes,
   className = "",
@@ -64,6 +65,11 @@ export function LinesPlan({
   pencil?: Pencil | null;
   /** The sheet's newest merged plank, the one the phone's drawing letters (with the pencil). */
   newest?: string;
+  /**
+   * Every merged sprint on the records, ascending: the 3D reads the visitor's `theseus:seen`
+   * against them (.crew/sprint/109/contract.md, "The server's one hook").
+   */
+  merged?: readonly number[];
   /**
    * The planks laid since the base and each seat's leaving plank (.crew/sprint/107/contract.md,
    * "The rule"; lib/ship-key.ts, `Replay`): the 3D's replay plays them.
@@ -100,10 +106,17 @@ export function LinesPlan({
     view === "sheet" && replay?.into.length
       ? replayHooks(replay, seats, pencil, washes)
       : {};
+  // Since Fd the sheet's wrapper also lists every merged sprint, as runs (.crew/sprint/109/
+  // contract.md, "The server's one hook"): the 3D holds a returning visitor's `theseus:seen` only
+  // where it is one of them, and seats the hull as it stood then with `seatPlanks`. Never from
+  // storage, so the server's HTML is every visitor's (B4.20).
+  const since =
+    view === "sheet" && merged?.length ? { "data-merged": runs(merged) } : {};
   return (
     <div
       data-plan=""
       {...out}
+      {...since}
       aria-hidden="true"
       className={`plan ${className}`}
     >
