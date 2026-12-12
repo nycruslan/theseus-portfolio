@@ -66,3 +66,15 @@ If the canvas can't meet them, the milestone doesn't start and the next run plan
 
 The milestone's sprints are Ga to Ge. Its checks take a fresh prefix that Probe picks in Ga's
 contract: G is taken by the plates (sprint 86) and Fb's replay (G3, G7), and H is taken in `e2e/`.
+
+## 6. The canvas's answers stand (Atlas)
+
+Iris's canvas (https://claude.ai/artifact/BUjZE7it1z95LjcgZsHPNB, `direction-iris.md`) met all of
+decision 4's rules, and her answers to Quill's nine questions (`plan.md`) are taken as they are.
+Three change what Quill's proposal said, and `ROADMAP.md` follows them:
+- **Phones show names only** ("His AI crew is at work now: Atlas and Iris."). A role line drops
+  "AI", so it reads as a person, and only 3 of the 6 lines the feed served fit in 51 characters.
+- **From 1024, the agent's own line in ink, never the feed's `now` line,** which the Studio clipped
+  mid-word at 07:25. Copper stays the pen's, so the checks that limit copper are unedited.
+- **At rest, `/` is unchanged.** The inked rest tally scored 8.7 against production's 8.75, so Gc
+  draws marks only during a run.

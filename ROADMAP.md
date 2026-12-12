@@ -139,15 +139,19 @@ script to `/` outside the 3D chunk.
 ## Next: Drawing now
 
 A visitor who lands on `/` while the crew is at work sees the work happening on the ship:
-- **From 1024:** the copper tip on the pencil plank leads out to lettering in the band's clear strip
-  above the hull. It names the sprint, the agent at work and what they're doing, in the feed's own
-  words, with the time.
-- **Below 1024:** the crew line under the ship carries the same words.
+- **From 1024:** a 1 px ink leader from the copper tip on the pencil plank leads out to two lines
+  in ink in the band's clear strip above the hull: the working agent's own line ("**Iris:** Crop
+  the 1440 frame around the bow"), then "His AI crew, sprint 110 · 07:38 UTC" in grey. A line too
+  long for one line falls back to "At work now: Atlas and Iris." No card, pill or glow; copper
+  stays the pen's alone.
+- **Below 1024:** the crew line reads "His AI crew is at work now: Atlas and Iris." after a small
+  copper dot: names only, within 51 characters (Iris's canvas, answer 1).
 - **While they read:** the words change, about every 30 s, without a reload.
 - **The marks:** the pencil plank gains one mark for each real step of the run (a ticket, a
   contract, a verdict, the gate). The line that moves is the event, and the marks show the run's
   stage.
-- **At rest:** the newest plank keeps its run's marks in ink, beside today's rest words.
+- **At rest:** `/` stays as it is today. Iris scored the inked rest tally 8.7 against
+  production's 8.75 and cut it.
 - **Off, reduced motion and no WebGL:** the server's words with their time, and nothing polls.
 - **`/read`:** keeps today's words.
 
@@ -175,7 +179,8 @@ place on `/`.
 - **The live lines show on `/`** (`decisions.md` 3). They are already public on `/crew` and the
   Studio, so no Owner's pick is needed.
 
-**Iris's canvas:** CANVAS-LINK (Atlas fills it in). The plan is `.crew/sprint/110/plan.md`, with
+**Iris's canvas:** https://claude.ai/artifact/BUjZE7it1z95LjcgZsHPNB (`direction-iris.md`, frames in
+`.crew/sprint/110/design/`). The plan is `.crew/sprint/110/plan.md`, with
 the questions the canvas answers before Ga's contract. The checks take a fresh prefix Probe picks
 in Ga's contract.
 
@@ -183,13 +188,16 @@ in Ga's contract.
 - **On the canvas, before Ga:**
   - the label fits the clear strip at 1440 × 900, 1366 × 625 and 1024 × 768 without touching a
     plank number, at any pencil seat (measured: 74, 63 and 58 px clear, against a 38 px label);
+    met on the canvas, 39.9, 27.2 and 13.8 px clear of the hull, at today's, a bow and a low seat;
   - the phone's live words hold within 51 characters at 390 × 664 and 320 × 568, with their
     fallback;
   - every contact link stays in each pinned window, and nothing above the band moves at 1440 × 900
     or 1366 × 625.
 
-  Otherwise the milestone doesn't start, and the next run plans again with "Signed on the inside"
-  first in line.
+  All three held on Iris's canvas, which scores 9.1 against production's 8.75 at 1440 × 900, 9.0
+  against 8.6 at 1366 × 625, 8.5 against 8.1 at 390 × 664 and 8.0 against 7.7 at 320 × 568.
+  Had they failed, the milestone wouldn't start, and the next run would plan again with "Signed on
+  the inside" first in line.
 - **After Ga:** a moved contact link, a byte of script on `/`, or a "now" shown from an answer past
   the feed's 10-minute stale rule sends the words back to the foot.
 - **Gb is cut** if a swap shifts layout, or the poll runs while hidden, in Off, off `/`, or after
@@ -207,13 +215,15 @@ in Ga's contract.
 No sprint needs an owner answer to start, touches an owner path or edits `content/`. The Owner's
 pick is the direction itself, with the canvas link, as for any L work.
 
-- [ ] Sprint 110 (notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
+- [x] Sprint 110 (#192, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
 - [ ] Ga (M, Forge): the pen's words, server-rendered, from 1024 in the strip and below 1024 in the
   crew line, live and open only, with 0 B of script.
 - [ ] Gb (M, Pixel with Forge): live while you look. The chunk polls `/api/crew` every 30 s on `/`
   while a run is live and the tab is shown, and swaps the words in place.
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
-  and the newest plank's marks in ink at rest. Its first step reads the Studio's moment counts.
+  during a run only and from 1024 only. Its first step reads the Studio's moment counts, and its
+  ticks either draw in the page layer or Lens accepts a measured reach past B4.21's 5 px (they hang
+  5.4 px below the seam at 1440).
 - [ ] Gd (S, Pixel): a merge while you look. The pencil plank inks in its seat, and the count says
   one more.
 - [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
