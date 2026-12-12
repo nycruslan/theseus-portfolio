@@ -909,6 +909,14 @@ test("V4 nobody else asks: on the live site with /api/crew answering live and th
   }
 });
 
+/** The ticks the 3D drew, `[data-model]`'s data-marks (Gc's hook; null before Gc). */
+const ticksDrawn = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.querySelector("[data-model]")?.getAttribute("data-marks") ??
+      null,
+  );
+
 /** What moved from `before` to `after`: each box off by more than STILL, by name. */
 function moved(before: Still, after: Still) {
   const out: string[] = [];
@@ -947,6 +955,7 @@ async function swapStill(
   focused: string | null = null,
 ) {
   const before = await stillRead(live.page);
+  const ticksBefore = await ticksDrawn(live.page);
   await swap?.();
   // Read first: the fit reads below hide the page (visibility), which would blur it themselves.
   if (focused)
@@ -966,10 +975,16 @@ async function swapStill(
   expect
     .soft(after.cls - first.cls, `layout shift through the swap ${where}`)
     .toBe(0);
+  // Since Gc (sprint 113) a swap that changes the tally draws its one frame (open to resting takes
+  // the ticks away, .crew/sprint/113/contract.md check 3); a swap of words alone still draws none.
+  const ticksAfter = await ticksDrawn(live.page);
   if (swap)
     expect
-      .soft(after.frames - before.frames, `WebGL frames the swap drew ${where}`)
-      .toBe(0);
+      .soft(
+        after.frames - before.frames,
+        `WebGL frames the swap drew ${where} (data-marks ${ticksBefore} to ${ticksAfter}: one frame where the tally changed, none where only the words did)`,
+      )
+      .toBe(ticksBefore === ticksAfter ? 0 : 1);
   expect
     .soft(
       moved(first, after),
@@ -1004,7 +1019,7 @@ for (const [width, height] of [
   [1024, 768],
   [390, 664],
 ] as const) {
-  test(`V5 nothing moves, at ${at(width, height)}: in Full through every swap of V1 to V3 (the live site's A to B, to open and to resting at the 30 s ticks; the default server's down render to live at its load request), CLS stays 0 (from load, for the load's swap), the canvas draws no frame for a tick's swap, every box above the band and every contact link stays where it loaded (0.5 px; for the load's swap, where the default server lays them out with no swap), and from 1024 the label is one box clear of the canvas's hull and every plank number by 4 px as L2 reads it, and focus on the pencil row's goal link stays on it through the swap to open`, async ({
+  test(`V5 nothing moves, at ${at(width, height)}: in Full through every swap of V1 to V3 (the live site's A to B, to open and to resting at the 30 s ticks; the default server's down render to live at its load request), CLS stays 0 (from load, for the load's swap), the canvas draws no frame for a tick's swap of words alone and one where the swap changes the tally's ticks (data-marks; Gc, sprint 113), every box above the band and every contact link stays where it loaded (0.5 px; for the load's swap, where the default server lays them out with no swap), and from 1024 the label is one box clear of the canvas's hull and every plank number by 4 px as L2 reads it, and focus on the pencil row's goal link stays on it through the swap to open`, async ({
     browser,
     page: plain,
     crew,
