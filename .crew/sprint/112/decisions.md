@@ -69,3 +69,8 @@
     tries), only where numbers meet, so every layout that solves today is unchanged. It costs
     about 225 B of the chunk, carried on this sprint's share in B4.23 and G7 with the reason; Gc
     and Gd keep what's left of the milestone's 4 KB. Lens's gaps nit rides along (about 10 B).
+17. **Decision 6, refined:** a polled answer is dated by when the browser asked, not when it
+    arrived (fix round 3). V1's oracle reads the asking clock, and on a fake clock the arrival
+    drifted past the minute; on a real network the two differ by about 100 ms. The chunk ends at
+    184,213 B, +2,423 over Gb's base with the solver fix and Lens's gaps nit (decision 16); the
+    milestone stands at +3,259 B of 4,096, leaving 837 B for Gc and Gd.
