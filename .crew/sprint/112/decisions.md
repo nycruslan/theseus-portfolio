@@ -61,3 +61,11 @@
     render with no label starts its clock at the mount; and Lens's Off nit was cheap, so the turn to
     open also zeroes the number's slide and the 2D leader meets the unslid label. The milestone
     stands at +3,050 B of 4,096, leaving 1,046 B for Gc and Gd.
+16. **Fix round 3: seating this sprint met two numbers** (CI on d183223, B3.16 at 1366 × 625:
+    "108 meets 112"). Main with only this sprint's retro added fails the same way, so it is the
+    seat, not Gb: 112's place clears the lines by 0.02 px, the solver leads it under the stern
+    where 100 and 108 already hang, and its one-at-a-time passes end with 112 over 108. Pixel's fix
+    re-chooses numbers that still meet, with their neighbours, in a bounded search (at most 4,000
+    tries), only where numbers meet, so every layout that solves today is unchanged. It costs
+    about 225 B of the chunk, carried on this sprint's share in B4.23 and G7 with the reason; Gc
+    and Gd keep what's left of the milestone's 4 KB. Lens's gaps nit rides along (about 10 B).
