@@ -95,3 +95,6 @@
      The reason holds: it fits at 320 with the swatch (Iris measured 277 to 280 px of 288).
    - **D:** the open beat draws the hull's station lines across the inside, so an all-open hull
      reads as a hull in frame rather than a shadow.
+7. **Lens's ship, nits to Fd (Atlas).** Lens shipped f23e36a with two nits and no important finding.
+   Both are in the code Fd reworks (the beats' fill modes, the `--i` selectors), so they ride with
+   it (`retro.json`, followUps) rather than costing a re-review here.
