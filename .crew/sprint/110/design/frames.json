@@ -1,0 +1,137 @@
+{
+ "title": "Drawing now (Iris's canvas, sprint 110)",
+ "frames": [
+  {
+   "file": "now-p-1440.webp",
+   "title": "Production at 1440 × 900, live",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-1440-live.webp",
+   "title": "Drawing now at 1440 × 900: the agent's line led out from the copper tip",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-p-1366.webp",
+   "title": "Production at 1366 × 625, live",
+   "width": 1366,
+   "height": 625
+  },
+  {
+   "file": "now-n-1366-live.webp",
+   "title": "Drawing now at 1366 × 625",
+   "width": 1366,
+   "height": 625
+  },
+  {
+   "file": "now-p-1024.webp",
+   "title": "Production at 1024 × 768, live",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "file": "now-n-1024-live.webp",
+   "title": "Drawing now at 1024 × 768",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "file": "now-p-390.webp",
+   "title": "Production at 390 × 664, live",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "now-n-390-names.webp",
+   "title": "Drawing now at 390 × 664: the crew line, names form",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "now-p-320.webp",
+   "title": "Production at 320 × 568, live",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "now-n-320-names.webp",
+   "title": "Drawing now at 320 × 568: names form",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "now-n-320-names3.webp",
+   "title": "320 × 568, three names: 50 characters, one line",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "now-p-1440-off.webp",
+   "title": "Production in Off at 1440 × 900",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-1440-off.webp",
+   "title": "Off: the server's words with their time",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-p-1440-rest.webp",
+   "title": "Production at rest at 1440 × 900",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-1440-rest.webp",
+   "title": "Rest with the newest plank's tally in ink (cut)",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-p-1440-dark.webp",
+   "title": "Production, dark, at 1440 × 900",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-1440-dark-live.webp",
+   "title": "Drawing now, dark, at 1440 × 900",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-1440-seat-bow.webp",
+   "title": "The rule at a bow seat (0.2): the words run aft",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-1440-seat-low.webp",
+   "title": "The rule at a low seat (6.0): the elbow slides to clear 106",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "now-n-stage-3.webp",
+   "title": "The pencil plank's tally, 3 moments in",
+   "width": 300,
+   "height": 120
+  },
+  {
+   "file": "now-n-stage-7.webp",
+   "title": "The tally, 7 moments in",
+   "width": 300,
+   "height": 120
+  },
+  {
+   "file": "now-n-stage-10.webp",
+   "title": "The tally full at 10 (sprint 110 now)",
+   "width": 300,
+   "height": 120
+  }
+ ]
+}
