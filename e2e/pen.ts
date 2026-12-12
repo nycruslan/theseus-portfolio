@@ -622,6 +622,24 @@ export async function leaderInk(page: Page, ink: number[]) {
 export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
 
 /**
+ * Whether the pixel at `i` is a glyph's ink: the mean of its channels more than GLYPH_INK levels
+ * off the ground's. Grayscale text moves the three channels alike, so this is the single channel's
+ * rule there; LCD text (CI's Chromium, rgba=rgb) moves them apart at the glyph's edges, and a
+ * fringe moving one channel past the threshold while the mean stays under it is no ink, so a digit
+ * reads the same box in both renderings (Forge's measure on e6501e4, decisions.md 17: any channel
+ * past 24 grew every digit 1 px a side under LCD).
+ */
+const GLYPH_INK = 24;
+function glyphInk(data: Uint8Array, i: number, ground: readonly number[]) {
+  const mean =
+    (Math.abs((data[i] ?? 0) - (ground[0] ?? 0)) +
+      Math.abs((data[i + 1] ?? 0) - (ground[1] ?? 0)) +
+      Math.abs((data[i + 2] ?? 0) - (ground[2] ?? 0))) /
+    3;
+  return mean > GLYPH_INK;
+}
+
+/**
  * The shown drawing's plank numbers: their words, their chip (the film around the digits, as
  * drawn) and their glyphs' box, page px. The glyphs are read as painted: the band shot with only
  * the numbers shown (their chips the ground's colour), each number's glyphs the box of the pixels
@@ -720,12 +738,7 @@ export async function numbersRead(page: Page) {
     for (let y = y0; y < y1; y++)
       for (let x = x0; x < x1; x++) {
         const i = (y * shot.width + x) * 4;
-        if (
-          ![0, 1, 2].some(
-            (c) => Math.abs((shot.data[i + c] ?? 0) - (ground[c] ?? 0)) > 24,
-          )
-        )
-          continue;
+        if (!glyphInk(shot.data, i, ground)) continue;
         left = Math.min(left, area.x + x / sx);
         right = Math.max(right, area.x + (x + 1) / sx);
         top = Math.min(top, area.y + y / sy);
@@ -1012,11 +1025,7 @@ export async function labelInk(page: Page) {
   for (let y = 0; y < shot.height; y++)
     for (let x = 0; x < shot.width; x++) {
       const i = (y * shot.width + x) * 4;
-      if (
-        [0, 1, 2].some(
-          (c) => Math.abs((shot.data[i + c] ?? 0) - (ground[c] ?? 0)) > 24,
-        )
-      )
+      if (glyphInk(shot.data, i, ground))
         points.push({ x: area.x + (x + 0.5) * sx, y: area.y + (y + 0.5) * sy });
     }
   return points;
