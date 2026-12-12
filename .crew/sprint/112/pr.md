@@ -27,13 +27,20 @@ leader since no pencil is drawn (decision 7). Off, Calm, reduced motion, refused
 The contract mutant turned none of 66 kept checks red (`mutant.md`).
 
 ### Kept checks changed (for Lens)
-- **`live-layer.spec.ts` B4.23,** "with WebGL on the same 3D chunk" → "the 3D chunk within the
-  milestone's +4,096 B over 180,954 B, and Gb's +2,176 B over 181,790 B". Reason: Gb's poll lives in
-  the chunk by design (contract, "Kept checks"); the old clause compared two servers of one build,
-  so it never saw the chunk grow. The WebGL-refused clause is unedited.
+- **`live-layer.spec.ts` B4.23** keeps its WebGL-on comparison of the live and default servers'
+  scripts (no new client code in the live state) and adds a budget: the 3D chunk within the
+  milestone's +4,096 B over 180,954 B, and Gb's share over 181,790 B. Reason: Gb's poll lives in the
+  chunk by design, and the comparison of two servers of one build could never see the chunk grow
+  (fix round 2 restored the comparison the first rewrite had dropped, Lens on e85e347). The
+  WebGL-refused clause is unedited.
 - **`ship-moment.spec.ts` G7:** the chunk's clause over Ga's base becomes +3,200 B (Ga's 1,024 and
   Gb's 2,176), not +1,024. Reason: decisions 9 and 11; B4.23 holds the milestone's total.
-- No check is retired or skipped.
+- No kept check is retired or skipped. **The `test.skip` the scope check lists**
+  (`e2e/pen-live.spec.ts:65`) skips the new V1 to V5 only when `PLAYWRIGHT_BASE_URL` is set: they
+  need this checkout's build, served down and from copies pointed at the fixture server, which a
+  deployment never is. It is the suite's standard deployed-URL guard, the same line as
+  `home-pen.spec.ts`, `live-layer.spec.ts` and `crew-live.spec.ts`; no workflow sets that variable,
+  so V1 to V5 always run in CI.
 
 ### Budgets
 - The chunk: 181,790 → 183,966 B gzip (Node zlib 9), +2,176 of Gb's 2,176; milestone +3,012 of 4,096.

@@ -50,3 +50,9 @@
     chooser sliding 12 px to keep 5 px off "103", which Ga's rule asks for. V1 reads that the
     leader starts on the dot and is upright or slid in whole 12 px steps clear of every number,
     not upright alone.
+14. **Fix round 2, Lens's changes on e85e347:** the PR names the new spec's deployed-URL skip;
+    B4.23 keeps its live-versus-default script comparison and adds the budget beside it (the
+    contract's "Kept checks" line was wrong to drop it); the run-end swap keeps keyboard focus on
+    the pencil row's goal link. Lens's nit on a label-less live render (one failed ask read as
+    stale) is taken too, since it breaks the contract's "a failed request counts as no change".
+    Gb's share may rise to 2,240 B for these.
