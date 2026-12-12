@@ -92,6 +92,7 @@ import {
   type Units,
   viewOf,
 } from "./moment";
+import { livePen } from "./pen-live";
 import { hatchOf, type Pencil, pencilMarks, readPencil } from "./pencil";
 import { knockWindow } from "./press";
 import { bakeShadow } from "./shadow";
@@ -481,6 +482,17 @@ export function mount(
 ) {
   const seats = new Set(seated);
   let model = start(host, seats, open, false);
+  // `/`'s pen's words live while you look, in Full only (.crew/sprint/112/contract.md): Calm opens
+  // settled, and leaving Full stops the asking for the visit.
+  const sheet = host.parentElement;
+  const unpen =
+    open === "settled" || !sheet
+      ? undefined
+      : livePen(
+          sheet,
+          runsOf(host.previousElementSibling, "data-merged").map(Number),
+          () => model.pen(),
+        );
   const hide = () => model.stop();
   const show = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
@@ -495,12 +507,16 @@ export function mount(
     // there, and nowhere else: a Back would show the server's words until frame 1, and a press of
     // Full until its build.
     stop() {
+      unpen?.();
       removeEventListener("pagehide", hide);
       removeEventListener("pageshow", show);
       model.stop();
       if (offNow()) unswapSince(host.parentElement);
     },
-    settle: () => model.settle(),
+    settle() {
+      unpen?.();
+      model.settle();
+    },
   };
 }
 
@@ -525,7 +541,7 @@ function start(
   let wide = ghostDrawing ?? plan?.querySelector(".plan-wide");
   let narrow = ghostDrawing ?? plan?.querySelector(".plan-narrow");
   if (!wide || !narrow || (ghostDrawing && !theseusDrawing)) {
-    return { stop() {}, settle() {} };
+    return { stop() {}, settle() {}, pen() {} };
   }
   let ghost: GhostPage | undefined = ghostDrawing
     ? readGhost(ghostDrawing)
@@ -3340,5 +3356,6 @@ function start(
     stop();
   });
 
-  return { stop, settle };
+  // The pen's words changed at a rest: its leader's slide is chosen again (lib/model/pen-live.ts).
+  return { stop, settle, pen: () => sheets.wide.ride?.pen(true) };
 }

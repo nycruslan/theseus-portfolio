@@ -3696,23 +3696,24 @@ main:has(> [data-model]) {
       var(--lead)
     );
     /* The band's slide, and whether the words turn there (--o, 1px where they do): 1366 x 625's
-       from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. */
+       from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. None where the chunk stands the
+       words with no leader (lib/model/pen-live.ts), which writes only --pen-at. */
     --b2: clamp(0px, (var(--strip-s) - 0.85px) * 1000000, 1px);
     --b3: clamp(0px, (var(--strip-s) - 1.1px) * 1000000, 1px);
     --pen-slide: calc(
-      var(--pen-s1) *
+      var(--pen-s1, 0) *
       1px +
-      (var(--pen-s2) - var(--pen-s1)) *
+      (var(--pen-s2, 0) - var(--pen-s1, 0)) *
       var(--b2) +
-      (var(--pen-s3) - var(--pen-s2)) *
+      (var(--pen-s3, 0) - var(--pen-s2, 0)) *
       var(--b3)
     );
     --o: calc(
-      var(--pen-o1) *
+      var(--pen-o1, 0) *
       1px +
-      (var(--pen-o2) - var(--pen-o1)) *
+      (var(--pen-o2, 0) - var(--pen-o1, 0)) *
       var(--b2) +
-      (var(--pen-o3) - var(--pen-o2)) *
+      (var(--pen-o3, 0) - var(--pen-o2, 0)) *
       var(--b3)
     );
     --e: calc(var(--x) + var(--pen-slide));

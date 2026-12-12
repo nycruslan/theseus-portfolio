@@ -2040,7 +2040,9 @@ export function riders(
           // On `/` the pen's words ride the dot along the band, and their leader's elbow with them,
           // so the leader stands upright over the hull (.crew/sprint/111/decisions.md): the dot's x
           // on the drawing, on the number and on the ship's key, which holds the words.
-          const key = keyOf(label.span);
+          // Only while the number leads the words: a swap that leaves no leader leaves them at the
+          // server's place (lib/model/pen-live.ts).
+          const key = label.span.dataset.penLeader && keyOf(label.span);
           if (key) {
             style.setProperty("--pen-dot", `${dot[0]}px`);
             key.style.setProperty("--pen-dot", `${dot[0]}px`);
@@ -2053,9 +2055,12 @@ export function riders(
         }
       });
     },
-    /** Once a rest is drawn and its replay done, the pen's leader's slide (`penAtRest`). */
-    pen() {
-      if (penned) return;
+    /**
+     * Once a rest is drawn and its replay done, the pen's leader's slide (`penAtRest`); `again`
+     * chooses it afresh after the words change at that rest, and waits for the rest before one.
+     */
+    pen(again = false) {
+      if (penned !== again) return;
       penned = true;
       penAtRest(labels.map((label) => label.span));
     },
