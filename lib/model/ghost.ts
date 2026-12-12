@@ -1903,6 +1903,61 @@ export function riders(
         chosen[i] = choose(i, boxes()) ?? mine;
       }
     }
+    // On `/`, numbers the passes leave meeting choose again together with every number whose
+    // places reach theirs: each in turn its nearest place apart from those set, clear of the
+    // lines first, backing up where none is, for a bounded number of tries. The passes move one
+    // number at a time: at 1366 x 625, once sprint 112 seated, 112 fits under the stern only with
+    // 108 and 100 both moved (.crew/sprint/112/).
+    if (own) {
+      const reach = (i: number) => {
+        const all = (places[i] ?? []).flatMap((p) =>
+          p.lead ? [p.box, p.lead] : [p.box],
+        );
+        return {
+          l: Math.min(...all.map((b) => b.l)),
+          r: Math.max(...all.map((b) => b.r)),
+          t: Math.min(...all.map((b) => b.t)),
+          b: Math.max(...all.map((b) => b.b)),
+        };
+      };
+      const set = order.filter((i) => {
+        const mine = chosen[i];
+        return chosen.some(
+          (other, j) => mine && other && j !== i && !apart(mine, other),
+        );
+      });
+      for (const i of order)
+        if (
+          !set.includes(i) &&
+          set.some(
+            (j) =>
+              sideways(reach(i), reach(j)) < 16 &&
+              down(reach(i), reach(j)) < 16,
+          )
+        )
+          set.push(i);
+      const held = chosen.map((place, i) =>
+        set.includes(i) ? undefined : place,
+      );
+      let tries = 4000;
+      const setFrom = (k: number): boolean => {
+        const i = set[k];
+        if (i === undefined) return true;
+        const others = held.filter((place): place is Place => Boolean(place));
+        for (const place of [...(places[i] ?? [])].sort(
+          (a, b) =>
+            Number(b.score >= ink) - Number(a.score >= ink) || a.d - b.d,
+        )) {
+          if (--tries < 0) break;
+          if (!others.every((other) => apart(place, other))) continue;
+          held[i] = place;
+          if (setFrom(k + 1)) return true;
+        }
+        held[i] = undefined;
+        return false;
+      };
+      if (set.length && setFrom(0)) for (const i of set) chosen[i] = held[i];
+    }
     return {
       xs: spots.map((spot, i) => chosen[i]?.x ?? spot.anchor[0]),
       /** How clear each chosen place is of the lines, and none where it meets another number. */
