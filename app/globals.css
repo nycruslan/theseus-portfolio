@@ -1081,7 +1081,7 @@ nav > [data-motion] {
 .sheet > [data-plan] .plan-view > svg > g[clip-path] {
   animation: var(--beats) laid-unclip 0s var(--end) backwards;
 
-  & > :not(g, rect) {
+  & > :not(g, rect, rect + *) {
     animation: var(--beats) laid-clip 0s var(--end) backwards;
   }
 }
@@ -1101,6 +1101,33 @@ nav > [data-motion] {
   animation-duration: 0s;
   animation-delay: var(--end);
   animation-fill-mode: backwards;
+}
+
+/* The hull's frames across its inside (Iris, .crew/sprint/108/iris.md, D): the stations' lines
+   right after the inside, shown exactly while it is, so an open seat shows the frame behind it and
+   the empty hull stands in frame rather than as a grey shape. Graphite in light and pencil in dark,
+   where graphite outshines the outline. */
+.sheet > [data-plan] g[clip-path] > rect + :not([class]) {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  visibility: hidden;
+  animation-name:
+    var(--beats) laid-clip,
+    laid-open;
+  animation-duration: 0s;
+  animation-delay: var(--end);
+  animation-fill-mode: backwards;
+}
+
+.sheet > [data-plan] > .plan-narrow g[clip-path] > rect + :not([class]) {
+  stroke-width: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .sheet > [data-plan] g[clip-path] > rect + :not([class]) {
+    stroke: var(--pencil);
+  }
 }
 
 /* Each laid plank's link carries its moves: the leaving plank lifts off its seat and drifts astern
@@ -1221,6 +1248,16 @@ nav > [data-motion] {
 
   & feFlood {
     flood-color: var(--pencil);
+  }
+}
+
+/* In dark the pencil sits between the washes the laid planks wear (1.26:1 on wash 1), so the rim
+   takes the film, darker than every plank, as light's is: a scribed groove in both schemes (Iris,
+   .crew/sprint/108/iris.md, A). On screen only: paper takes the light tokens. The legend's outline
+   follows it (the rim's legend, below). */
+@media screen and (prefers-color-scheme: dark) {
+  .sheet > [data-plan] filter feFlood {
+    flood-color: var(--background);
   }
 }
 
@@ -3591,6 +3628,13 @@ main:has(> [data-model]) {
   outline-offset: -3px;
   background: var(--wash-0);
   print-color-adjust: exact;
+}
+
+/* In dark its pencil outline is the film, as the dark rim is (Iris, .crew/sprint/108/iris.md, A). */
+@media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
+  .since-swatch {
+    outline-color: var(--background);
+  }
 }
 
 @media (forced-colors: active) {

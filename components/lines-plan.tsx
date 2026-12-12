@@ -535,9 +535,11 @@ function Drawing({
           </>
         )}
         <g clipPath={`url(#${id}-hull)`}>
-          {/* The hull's inside, under every plank: it shows only where a plank of the 2D replay has
-            left its seat (app/globals.css, "The 2D replay"), sized by the stylesheet. */}
+          {/* The hull's inside under every plank, and its frames across it, the stations' own
+            lines: they show only where a plank of the 2D replay has left its seat (app/globals.css,
+            "The 2D replay"), sized and drawn by the stylesheet. */}
           {laidHere ? <rect /> : null}
+          {laidHere ? <path d={lines.construction} /> : null}
           {planks.map(plankOf)}
           {laidHere ? <g>{laidPlanks.map(plankOf)}</g> : null}
           {lastPlanks.map(plankOf)}
