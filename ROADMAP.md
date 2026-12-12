@@ -106,9 +106,18 @@ script to `/` outside the 3D chunk.
     8 (`.crew/sprint/107/decisions.md` 14).
   - **Left open:** rolling each plank about its own length (the counter's don't roll); two arcs of
     the far side in the open beat; Wa rider and W12 may still read `/` mid-replay (Lens's nit).
-- [ ] Fc (S, Pixel with Forge): seen without WebGL. Where the 3D is absent or refused, the 2D
-  drawing plays the same beats on its server-drawn planks. Off and reduced motion stay still and
-  marked.
+- [x] Fc, sprint 108 (M, #190; Pixel and Forge, with Probe's checks and Iris's read): seen
+  without WebGL.
+  - **Shipped:** with no script or WebGL 2 refused, the 2D hull plays the beats in CSS at 0 B of
+    script, done at 2.8 s. Off, reduced motion (with no 3D) and print show the still with each
+    replayed plank rimmed in pencil (in the film colour in dark). The sentence on `/` carries an
+    18 × 11 swatch for the rim. The phone's sentence reads "has replaced 19 of 22" to fit at 320.
+    Iris: 8.6 as first built, about 8.9 with her four changes taken.
+  - **Costs:** the early site's `/` +646 B gzip, E23's base re-recorded at 28,728
+    (`.crew/sprint/108/decisions.md` 5); today's `/` +835 B; script and the 3D chunk unchanged.
+  - **Left open:** the 2D beats end on held animations, so done differs from the server's drawing at
+    the seams (Lens's nit); the `[style*="--i:"]` selectors (Lens's nit); Safari, Firefox and real
+    print unread. Shard 2 ran 27.4 of 30 minutes.
 - [ ] Fd (M, Pixel, with Forge on the line): since your visit. The chunk reads and writes
   `theseus:seen`. The caption's box holds its height through the swap (CLS 0), and Off and Read as
   page keep the server's sentence.

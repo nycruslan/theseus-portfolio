@@ -9,6 +9,7 @@ import {
   REST,
   restPlayed,
 } from "./model";
+import { beatsDone } from "./plan";
 import { type ModelOptions, openModel } from "./webgl";
 
 // Sprint 26, B3.14 and B3.15 (.crew/sprint/26/contract.md, "Riders (code)"): when the model can no
@@ -27,6 +28,9 @@ const SIZES = [
 async function offDrawing(browser: Browser, options: ModelOptions) {
   const off = await openModel(browser, { ...options, refuse: true });
   await off.goto();
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS: the Off page's drawing
+  // is the one after it (e2e/plan.ts beatsDone).
+  await beatsDone(off.page);
   const seen = await drawing(off.page);
   await off.close();
   return seen;

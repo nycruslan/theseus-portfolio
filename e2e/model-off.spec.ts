@@ -8,8 +8,10 @@ import {
   MODEL,
   pause,
   REST,
+  restPlayed,
   TITLE,
 } from "./model";
+import { beatsDone } from "./plan";
 import { PLANK_IDS, SEATED } from "./retros";
 import { type ModelOptions, openModel } from "./webgl";
 
@@ -138,7 +140,9 @@ test("B3.5 the Off paths download nothing: WebGL refused, forced colours, Save-D
     const at = `at ${size.width} x ${size.height}`;
     const run = await openModel(browser, size);
     await run.goto();
-    await run.waitFor([...REST], FIRST);
+    // Since Fb (sprint 107) settled isn't still: the replay plays after it and hides its new
+    // numbers until each plank inks, so print after it ends (restPlayed; .crew/sprint/108/probe.md).
+    await restPlayed(run);
     await run.page.emulateMedia({ media: "print" });
     const printed = await run.page.evaluate((model) => {
       const seen = (el: Element | null) =>
@@ -293,6 +297,9 @@ function modelLeft(page: Page) {
 async function offDrawing(browser: Browser) {
   const off = await openModel(browser, { refuse: true, ...NARROW });
   await off.goto();
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS: the Off page's drawing
+  // is the one after it (e2e/plan.ts beatsDone).
+  await beatsDone(off.page);
   const seen = await drawing(off.page);
   await off.close();
   return seen;

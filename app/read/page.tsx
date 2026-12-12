@@ -92,8 +92,9 @@ export default function Read() {
           <Notes />
           {/* Whose ship the drawing at the foot is, and what the crew replaced since the key's oldest
             week, as /'s title block says it on a phone (.crew/sprint/100/first-contract.md, E2;
-            .crew/sprint/106/contract.md, "The words"). */}
-          <CrewLine since={since} />
+            .crew/sprint/106/contract.md, "The words"), without the rim's legend: this page's
+            drawing never rims (.crew/sprint/108/decisions.md 6, B). */}
+          <CrewLine since={since} legend={false} />
         </header>
 
         <section aria-labelledby="work">

@@ -189,3 +189,86 @@ export async function readPlan(page: Page) {
     };
   }, PLAN);
 }
+
+/**
+ * Fc's beats (.crew/sprint/108/contract.md): with WebGL refused (once the control turns refused,
+ * Full and Calm disabled) or with no script (from first paint), `/`'s 2D drawing plays the week's
+ * replay in CSS for up to 2.8 s. A read of the drawing there means the settled drawing, so it waits
+ * here: up to `timeout` ms for the refusal or for the beats to be running (or for a sign none will
+ * come: the model's data-state, print, forced colours), then, from the test (no
+ * page timer runs with scripts off), for every animation on the document's timeline in
+ * main > [data-plan] to pass its end, and a frame more. On a page with no beats (main before Fc,
+ * Off, reduced motion, print) it returns once the refusal is seen or the wait runs out. Returns how
+ * many animations it waited for. Asserts nothing.
+ */
+export async function beatsDone(page: Page, timeout = 5000) {
+  const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  const read = () =>
+    page.evaluate(() => {
+      const beats = document.getAnimations().filter((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        return (
+          a.timeline === document.timeline &&
+          Boolean(target?.closest("main > [data-plan]"))
+        );
+      });
+      const left = beats
+        .filter((a) => a.playState !== "finished" && a.playState !== "idle")
+        .map(
+          (a) =>
+            Number(a.effect?.getComputedTiming().endTime ?? 0) -
+            Number(a.currentTime ?? 0),
+        );
+      return {
+        // Nothing more to wait for once the control is refused, or the page can't refuse: the
+        // model came (a data-state), or the loader never probes (print, forced colours).
+        decided:
+          document.querySelector("[data-motion] button:disabled") !== null ||
+          document.querySelector("[data-model][data-state]") !== null ||
+          matchMedia("print").matches ||
+          matchMedia("(forced-colors: active)").matches,
+        count: beats.length,
+        left: left.length ? Math.max(...left) : 0,
+      };
+    });
+  const end = Date.now() + timeout;
+  let now = await read();
+  while (!now.decided && now.count === 0 && Date.now() < end) {
+    await sleep(50);
+    now = await read();
+  }
+  const count = now.count;
+  for (let i = 0; i < 50 && now.left > 0; i++) {
+    await sleep(Math.min(Math.max(now.left, 0) + 20, 1000));
+    now = await read();
+  }
+  await sleep(50);
+  return count;
+}
+
+/**
+ * With script and WebGL refused, the page learns there's no 3D on idle after load (components/
+ * model.tsx's probe). Held here, the refusal never comes, so the drawing stays the server's settled
+ * one, unmarked and still (the contract, "Starts": "with script the drawing is the settled one until
+ * the refusal"): the reference every read compares with (e2e/plan-replay.spec.ts), and the
+ * page E22 maps the 2D's seats on (unrimmed, where Off is the marked still). An init script; call
+ * `__release()` in the page to let the refusal come.
+ */
+export function holdRefusal() {
+  const w = window as Window & {
+    __idle?: IdleRequestCallback[];
+    __release?: () => void;
+  };
+  w.__idle = [];
+  Object.defineProperty(window, "requestIdleCallback", {
+    configurable: true,
+    value: (callback: IdleRequestCallback) => {
+      w.__idle?.push(callback);
+      return 0;
+    },
+  });
+  w.__release = () => {
+    for (const callback of w.__idle?.splice(0) ?? [])
+      callback({ didTimeout: false, timeRemaining: () => 50 });
+  };
+}

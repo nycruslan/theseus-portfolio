@@ -45,6 +45,7 @@ import {
   watchScripts,
 } from "./moment";
 import type { Image } from "./pixels";
+import { holdRefusal } from "./plan";
 import {
   baseDay,
   DEFAULT_TOLD,
@@ -96,7 +97,15 @@ const EARLY = MERGED[15]?.sprint ?? 0;
  * early site's / as served, gzip at Node's default level. G7 holds the build to them. A later
  * sprint that changes /'s client code or markup re-records them on its own base, and says so.
  */
-const BASE = { scriptOver404: 2039, earlyHtmlGzip: 28_410 };
+/**
+ * Sprint 108 (Fc) re-records the early site's HTML pin, Atlas's call (.crew/sprint/108/decisions.md
+ * 5): Fc adds 601 B gzip, 329 B for the rim's two feMorphology filters (one per drawing, kept in the
+ * page since Safari is unreliable on data-URL filter references) and 272 B for the beats' markup,
+ * past the old base (28,410) plus 256. The base is Fc's final build as served, 28,728 B (G7's
+ * own read on a328f79; Pixel's measure was 28,726), and the +256 B budget runs from it as before.
+ * The script figure is unchanged: Fc adds no script.
+ */
+const BASE = { scriptOver404: 2039, earlyHtmlGzip: 28_728 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
 /**
@@ -777,7 +786,7 @@ test(`G6 nobody misses it: at 1440 x 900 with Calm stored, with reduced motion, 
 // ---------------------------------------------------------------------------------------------
 // E22
 
-/** Where a seat's middle is, in Full at rest and in Off, at one window, on the default server. */
+/** Where a seat's middle is, in Full at rest and in Off (mapped unrimmed), at one window, on the default server. */
 type Aim = { full: SeatMap | null; off: SeatMap | null };
 
 async function aimAt(
@@ -785,7 +794,12 @@ async function aimAt(
   size: { width: number; height: number },
 ): Promise<Aim> {
   const full = await restMap(browser, "", size);
-  const run = await openModel(browser, { ...size, stored: "off" });
+  // Since Fc (sprint 108) Off is the marked still, whose pencil rims are no seat's pixels and took
+  // the phone's thin newest plank out of the map. So the 2D is mapped where it is unrimmed and
+  // still: WebGL refused with the refusal held, the same drawing in the same place as Off's
+  // (pixel for pixel on the sprint's base); the presses stay in Off.
+  const run = await openModel(browser, { ...size, refuse: true });
+  await run.context.addInitScript(holdRefusal);
   await run.goto();
   const off = await offMap(run.page);
   await run.close();
@@ -800,19 +814,32 @@ function namedSeats(aim: Aim, moment: Moment) {
       aim.full?.seats[seat]?.pixels ?? 0,
       aim.off?.seats[seat]?.pixels ?? 0,
     );
+  // The newest merged plank a visitor can press in both modes at this window: the newest's own
+  // seat unless it maps too few pixels to press (5.0, the counter's edge-on strake, maps none in
+  // the 3D), else the next newest that does (fix round 3, .crew/sprint/108/probe.md). The merges
+  // walk the hull a seat a sprint, so this holds for any seat the next one lands on.
+  const bySprint = [...seatsFor(MERGED)].sort(([, a], [, b]) => b - a);
+  const pressable =
+    bySprint.find(([seat]) => shown(seat) >= TOO_SMALL)?.[0] ?? moment.seat;
   const oldest = Math.max(
     ...Object.values(washes).map((w) => (w === null ? -1 : w)),
   );
   const pick = (list: string[]) =>
     [...list].sort((a, b) => shown(b) - shown(a))[0] ?? "";
   const old = pick(
-    ORDER.filter((s) => s !== moment.seat && washes[s] === oldest),
+    ORDER.filter((s) => s !== pressable && washes[s] === oldest),
   );
   const stern = pick(
-    ORDER.filter((s) => s.endsWith(".0") && s !== moment.seat && s !== old),
+    ORDER.filter((s) => s.endsWith(".0") && s !== pressable && s !== old),
   );
   return [
-    { seat: moment.seat, why: "the newest" },
+    {
+      seat: pressable,
+      why:
+        pressable === moment.seat
+          ? "the newest"
+          : `the newest that maps pixels to press (${moment.seat}, the newest's, maps under ${TOO_SMALL})`,
+    },
     { seat: old, why: `wash ${oldest}, the oldest aboard` },
     { seat: stern, why: "at the stern" },
   ];
@@ -855,7 +882,7 @@ async function pressPage(
   return { run, nav };
 }
 
-test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) goes to /log/<its number>, and Full's presses fetch no script; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
+test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) goes to /log/<its number>, and Full's presses fetch no script; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
   browser,
   crew,
 }, testInfo) => {
@@ -873,6 +900,7 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
     expect(aim.full, `the 3D seat map, ${where}`).not.toBeNull();
     expect(aim.off, `the 2D seat map, ${where}`).not.toBeNull();
     const named = namedSeats(aim, moment);
+    const newest = named[0]?.seat ?? moment.seat;
     // The pencil's seat: the one both maps show most of at 1440, other than the newest's.
     if (TOLD && !pencil) {
       const shown = (seat: string) =>
@@ -881,7 +909,7 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
           aim.off?.seats[seat]?.pixels ?? 0,
         );
       pencilSeat =
-        ORDER.filter((seat) => seat !== moment.seat).sort(
+        ORDER.filter((seat) => seat !== newest).sort(
           (a, b) => shown(b) - shown(a),
         )[0] ?? "";
       pencil = pencilSite(crew, seats.get(pencilSeat) ?? 0);
@@ -952,7 +980,7 @@ test("E22 a press opens the sprint: at 1440 x 900 and 390 x 664 (with touch), in
     if (size.width < 768)
       for (const mode of ["full", "off"] as const) {
         const map = mode === "full" ? aim.full : aim.off;
-        const from = map?.seats[moment.seat]?.centre;
+        const from = map?.seats[newest]?.centre;
         const { run, nav } = await pressPage(browser, size, "", mode);
         nav.arm();
         if (from) await touchDrag(run.page, from.x, from.y, 150);

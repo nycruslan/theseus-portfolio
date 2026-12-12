@@ -823,6 +823,662 @@ nav > [data-motion] {
   }
 }
 
+/*
+ * The 2D replay (Fc, .crew/sprint/108/contract.md; Iris's calls 3 and 4, .crew/sprint/105/
+ * direction-iris.md): where there's no 3D, `/`'s drawing plays Fb's beats on the planks laid since the
+ * base, in CSS alone, and where nothing should move it marks them. The server puts those planks in a
+ * group of their own in the hull's clip, in merge order, and the hull's inside first under every
+ * plank, a bare rect (components/lines-plan.tsx): bare, since every byte early in / moves Flight's
+ * row cuts (E23). It gives each laid seat's number, leader and dot its place (--i), and the strip's
+ * number the plank that held the seat at the base (data-out).
+ *
+ * Two space toggles on the wrapper switch it, set below for who sees what:
+ * - --beats: no script at all, or script with WebGL 2 refused (the control's Full and Calm
+ *   disabled), on screen with motion allowed. Every beat is an animation whose name only resolves
+ *   with the toggle on, so all of them start in the one style change that sets it: the first paint
+ *   with no script, the refusal with it. Full or Calm with WebGL never sets it.
+ * - --marked: the still with the laid planks rimmed, for Off pressed or stored and Save-Data, reduced
+ *   motion with no WebGL or no script, and print.
+ * Forced colours keep the drawing as it is (out of scope, Iris's "unread").
+ *
+ * The clock is lib/model/moment.ts's (scheduleOf, beatAt), for --n seats: each leaving plank takes
+ * 300 to 700 ms, the starts at most 60 ms apart, all gone by 900 ms; the hull open 300 ms; each new
+ * plank 560 to 800 ms, the starts at most 90 ms apart, the last inked within 1,600 ms of the first's
+ * start. The planks move by transforms and fade by opacity on their links, which composite; what
+ * they look like (the leaving face, pencil, their own wash) changes in cuts, zero-length animations
+ * on the path, each a single style change with nothing to sample between, as the hull's clip and
+ * the numbers' visibility do.
+ */
+.sheet > [data-plan] > .plan-view {
+  /* The hull's inside, as the 3D shows it through an open seat (lib/model/calls.ts, INSIDE_LIGHT,
+     REPLAY_INSIDE_DARK): the film at this brightness, within about 2 ΔE of both, so the colour
+     stays a token's (invariants.spec.ts). */
+  --inside: 0.61;
+  --o-step: min(60ms, 600ms / max(var(--n) - 1, 1));
+  --o-plank: min(700ms, 900ms - (var(--n) - 1) * var(--o-step));
+  --i-from: calc((var(--n) - 1) * var(--o-step) + var(--o-plank) + 300ms);
+  --i-step: min(90ms, 1040ms / max(var(--n) - 1, 1));
+  --i-plank: min(800ms, 1600ms - (var(--n) - 1) * var(--i-step));
+  --end: calc(var(--i-from) + (var(--n) - 1) * var(--i-step) + var(--i-plank));
+
+  &:has(> svg > g[clip-path] > g > :nth-child(1):last-child) {
+    --n: 1;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(2):last-child) {
+    --n: 2;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(3):last-child) {
+    --n: 3;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(4):last-child) {
+    --n: 4;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(5):last-child) {
+    --n: 5;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(6):last-child) {
+    --n: 6;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(7):last-child) {
+    --n: 7;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(8):last-child) {
+    --n: 8;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(9):last-child) {
+    --n: 9;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(10):last-child) {
+    --n: 10;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(11):last-child) {
+    --n: 11;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(12):last-child) {
+    --n: 12;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(13):last-child) {
+    --n: 13;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(14):last-child) {
+    --n: 14;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(15):last-child) {
+    --n: 15;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(16):last-child) {
+    --n: 16;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(17):last-child) {
+    --n: 17;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(18):last-child) {
+    --n: 18;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(19):last-child) {
+    --n: 19;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(20):last-child) {
+    --n: 20;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(21):last-child) {
+    --n: 21;
+  }
+
+  &:has(> svg > g[clip-path] > g > :nth-child(22):last-child) {
+    --n: 22;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .sheet > [data-plan] > .plan-view {
+    --inside: 0.55;
+  }
+}
+
+/* The moves, in each drawing's units (a CSS px at its width's own scale): Fb's lengths at 1440 and
+   390 (lib/model/calls.ts, MOMENT_LIFT, MOMENT_DRIFT and MOMENT_IN), the strip's at 1,408 units
+   wide and the phone's at about 1.1 px a unit. */
+.sheet > [data-plan] > .plan-wide {
+  --hull: url(#plan-wide-hull);
+  --rim: url(#plan-wide-rim);
+  --lift: 14px;
+  --drift: 72px;
+  --in: 18px;
+}
+
+.sheet > [data-plan] > .plan-narrow {
+  --hull: url(#plan-narrow-hull);
+  --rim: url(#plan-narrow-rim);
+  --lift: 5.5px;
+  --drift: 27px;
+  --in: 7.3px;
+}
+
+/* Each laid plank's place in merge order, its link's place in the group. */
+.sheet > [data-plan] g[clip-path] > g {
+  & > :nth-child(1) {
+    --i: 0;
+  }
+
+  & > :nth-child(2) {
+    --i: 1;
+  }
+
+  & > :nth-child(3) {
+    --i: 2;
+  }
+
+  & > :nth-child(4) {
+    --i: 3;
+  }
+
+  & > :nth-child(5) {
+    --i: 4;
+  }
+
+  & > :nth-child(6) {
+    --i: 5;
+  }
+
+  & > :nth-child(7) {
+    --i: 6;
+  }
+
+  & > :nth-child(8) {
+    --i: 7;
+  }
+
+  & > :nth-child(9) {
+    --i: 8;
+  }
+
+  & > :nth-child(10) {
+    --i: 9;
+  }
+
+  & > :nth-child(11) {
+    --i: 10;
+  }
+
+  & > :nth-child(12) {
+    --i: 11;
+  }
+
+  & > :nth-child(13) {
+    --i: 12;
+  }
+
+  & > :nth-child(14) {
+    --i: 13;
+  }
+
+  & > :nth-child(15) {
+    --i: 14;
+  }
+
+  & > :nth-child(16) {
+    --i: 15;
+  }
+
+  & > :nth-child(17) {
+    --i: 16;
+  }
+
+  & > :nth-child(18) {
+    --i: 17;
+  }
+
+  & > :nth-child(19) {
+    --i: 18;
+  }
+
+  & > :nth-child(20) {
+    --i: 19;
+  }
+
+  & > :nth-child(21) {
+    --i: 20;
+  }
+
+  & > :nth-child(22) {
+    --i: 21;
+  }
+}
+
+/* A laid seat's times: its plank leaves from --t0, turns pencil at --t-pencil and lifts from
+   --t-lift; its new plank comes in from --t-in and washes, its number inking, from --t-ink (Fb's
+   PENCILLED share at its midpoint and its end, and INK_FROM). */
+.sheet > [data-plan] :is(g[clip-path] > g > [tabindex], [style*="--i:"]) {
+  --t0: calc(var(--i) * var(--o-step));
+  --t-pencil: calc(var(--t0) + 0.15 * var(--o-plank));
+  --t-lift: calc(var(--t0) + 0.3 * var(--o-plank));
+  --t-in: calc(var(--i-from) + var(--i) * var(--i-step));
+  --t-ink: calc(var(--t-in) + 0.78 * var(--i-plank));
+}
+
+/* While the beats play, the hull clips each plank on its own rather than the group, so a plank
+   lifted off its seat keeps its own shape past the sheer; at the end the group clips again. */
+.sheet > [data-plan] .plan-view > svg > g[clip-path] {
+  animation: var(--beats) laid-unclip 0s var(--end) backwards;
+
+  & > :not(g, rect, rect + *) {
+    animation: var(--beats) laid-clip 0s var(--end) backwards;
+  }
+}
+
+/* The inside shows through a seat only while its plank is off it. */
+.sheet > [data-plan] g[clip-path] > rect {
+  x: -100px;
+  y: -100px;
+  width: 3000px;
+  height: 1000px;
+  fill: var(--background);
+  filter: brightness(var(--inside));
+  stroke: none;
+  visibility: hidden;
+  animation-name:
+    var(--beats) laid-clip,
+    laid-open;
+  animation-duration: 0s;
+  animation-delay: var(--end);
+  animation-fill-mode: backwards;
+}
+
+/* The hull's frames across its inside (Iris, .crew/sprint/108/iris.md, D): the stations' lines
+   right after the inside, shown exactly while it is, so an open seat shows the frame behind it and
+   the empty hull stands in frame rather than as a grey shape. Graphite in light and pencil in dark,
+   where graphite outshines the outline. */
+.sheet > [data-plan] g[clip-path] > rect + :not([class]) {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  visibility: hidden;
+  animation-name:
+    var(--beats) laid-clip,
+    laid-open;
+  animation-duration: 0s;
+  animation-delay: var(--end);
+  animation-fill-mode: backwards;
+}
+
+.sheet > [data-plan] > .plan-narrow g[clip-path] > rect + :not([class]) {
+  stroke-width: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .sheet > [data-plan] g[clip-path] > rect + :not([class]) {
+    stroke: var(--pencil);
+  }
+}
+
+/* Each laid plank's link carries its moves: the leaving plank lifts off its seat and drifts astern
+   as it fades (beat 3), then the new one comes in from forward, proud of the seat, and is driven
+   home (beat 5). */
+.sheet > [data-plan] g[clip-path] > g > [tabindex] {
+  animation-name:
+    var(--beats) laid-out,
+    laid-in;
+  animation-duration: var(--o-plank), var(--i-plank);
+  animation-delay: var(--t0), var(--t-in);
+  animation-timing-function: linear;
+  animation-fill-mode: both, forwards;
+  filter: var(--marked) var(--rim);
+}
+
+/* Its path carries its looks: from the first frame the plank that held the seat at the base, in its
+   wash or an original's face (beat 1); pencil from --t-pencil, out and back in; its own wash from
+   --t-ink. Pencil is the plank drawn, not yet inked: the pencil's dashed graphite edge (PENCIL.dash)
+   and no fill, so a plank in flight never hides the planks it passes over, and a seat it has turned
+   in already shows the hull's inside through it. */
+.sheet > [data-plan] g[clip-path] > g [data-plank] {
+  --was: var(--card-old);
+
+  animation-name:
+    var(--beats) laid-clip,
+    laid-pencil,
+    laid-was;
+  animation-duration: 0s;
+  animation-delay: var(--end), var(--t-ink), var(--t-pencil);
+  animation-fill-mode: backwards;
+  clip-path: var(--marked) var(--hull);
+}
+
+.sheet > [data-plan][data-out-wash="0"] g[clip-path] > g [data-plank],
+.sheet > [data-plan] g[clip-path] > g [data-plank][data-out-wash="0"] {
+  --was: var(--wash-0);
+}
+
+.sheet > [data-plan][data-out-wash="1"] g[clip-path] > g [data-plank],
+.sheet > [data-plan] g[clip-path] > g [data-plank][data-out-wash="1"] {
+  --was: var(--wash-1);
+}
+
+.sheet > [data-plan][data-out-wash="2"] g[clip-path] > g [data-plank],
+.sheet > [data-plan] g[clip-path] > g [data-plank][data-out-wash="2"] {
+  --was: var(--wash-2);
+}
+
+.sheet > [data-plan][data-out-wash="3"] g[clip-path] > g [data-plank],
+.sheet > [data-plan] g[clip-path] > g [data-plank][data-out-wash="3"] {
+  --was: var(--wash-3);
+}
+
+/* A laid seat's number waits for its plank's ink, then inks (beat 5), as its leader and dot do. On
+   the strip a led-out leaving number keeps its leader until its plank lifts; an original has no
+   number to lead, nor has the phone's drawing (below). */
+.sheet > [data-plan] svg [style*="--i:"] {
+  animation: var(--beats) laid-hidden 0s var(--t-ink) backwards;
+}
+
+.sheet
+  > [data-plan]:not([data-out="original"])
+  > .plan-wide
+  svg
+  [style*="--i:"] {
+  animation-name:
+    var(--beats) laid-hidden,
+    laid-shown;
+  animation-duration: 0s;
+  animation-delay: var(--t-ink), var(--t-lift);
+  animation-fill-mode: backwards;
+}
+
+.sheet > [data-plan] .plan-view > span[style*="--i:"] {
+  animation-name:
+    var(--beats) laid-hidden,
+    laid-ink;
+  animation-duration: 0s, calc(0.22 * var(--i-plank));
+  animation-delay: var(--t-ink);
+  animation-timing-function: linear, ease-in-out;
+  animation-fill-mode: backwards, none;
+}
+
+/* Until then the strip letters the plank that held the seat, when it was a sprint's, and that
+   number rides its plank out as Fb's does (lib/model/mount.ts, .model-number): in ink, then in
+   pencil on a film chip once its plank has turned. One the tiers lead out cuts onto its plank as it
+   lifts, its leader dropping, as Fb's does (.crew/sprint/107/decisions.md 4), by the offsets that
+   led it out. The strip is its own container, 1,408 units wide, so the moves are its units in px. */
+.sheet > [data-plan] > .plan-wide > [data-out]::before {
+  --lift: calc(14 * 100cqw / 1408);
+  --drift: calc(72 * 100cqw / 1408);
+  --cut-x: calc(-1 * var(--led, 0) * var(--dx, 0px));
+  --cut-y: calc(-1 * var(--led, 0) * (50% + var(--dy, 0px)));
+
+  content: attr(data-out);
+  position: absolute;
+  inset: 0 -2px;
+  color: var(--foreground);
+  text-align: center;
+  visibility: hidden;
+  animation-name:
+    var(--beats) laid-shown,
+    laid-ride,
+    laid-number;
+  animation-duration: 0s, var(--o-plank), 0s;
+  animation-delay: calc(var(--t0) + var(--o-plank)), var(--t0), var(--t-pencil);
+  animation-timing-function: linear;
+  animation-fill-mode: backwards, both, forwards;
+}
+
+/* The rim (Iris's call 4): each laid plank, clipped to the hull on its own so the rim follows the
+   sheer and the keel too, drawn through its drawing's filter (components/lines-plan.tsx): pencil,
+   never copper, about 1.5 px wide and 2 px inside its seams on the strip, 1 px wide and 1 px in on
+   the phone's (Fb's RIM_WIDE and RIM_NARROW). */
+.sheet > [data-plan] filter {
+  color-interpolation-filters: sRGB;
+
+  & feFlood {
+    flood-color: var(--pencil);
+  }
+}
+
+/* In dark the pencil sits between the washes the laid planks wear (1.26:1 on wash 1), so the rim
+   takes the film, darker than every plank, as light's is: a scribed groove in both schemes (Iris,
+   .crew/sprint/108/iris.md, A). On screen only: paper takes the light tokens. The legend's outline
+   follows it (the rim's legend, below). */
+@media screen and (prefers-color-scheme: dark) {
+  .sheet > [data-plan] filter feFlood {
+    flood-color: var(--background);
+  }
+}
+
+@keyframes laid-unclip {
+  from {
+    clip-path: none;
+  }
+}
+
+@keyframes laid-clip {
+  from {
+    clip-path: var(--hull);
+  }
+}
+
+@keyframes laid-open {
+  from {
+    visibility: visible;
+  }
+}
+
+@keyframes laid-hidden {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes laid-shown {
+  from {
+    visibility: visible;
+  }
+}
+
+/* Fb's leaving plank (beatAt): in its seat, then lifting (30 to 62 %), drifting astern (40 to
+   100 %) and fading (60 to 100 %), each on Fb's ease. */
+@keyframes laid-out {
+  0% {
+    translate: 0 0;
+    transform: none;
+    opacity: 1;
+  }
+
+  30% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  40% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  60% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+
+  62%,
+  100% {
+    translate: 0 calc(-1 * var(--lift));
+  }
+
+  100% {
+    transform: translateX(calc(-1 * var(--drift)));
+    opacity: 0;
+  }
+}
+
+/* The leaving number on its plank: laid-out's moves, after a cut onto the plank as it lifts. */
+@keyframes laid-ride {
+  0% {
+    translate: 0 0;
+    transform: none;
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+
+  30% {
+    translate: var(--cut-x) var(--cut-y);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  40% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  60% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+
+  62%,
+  100% {
+    translate: var(--cut-x) calc(var(--cut-y) - var(--lift));
+  }
+
+  100% {
+    transform: translateX(calc(-1 * var(--drift)));
+    opacity: 0;
+  }
+}
+
+/* Fb's new plank: in from forward and its way out, fading in, to proud of its seat at half its
+   time, then driven home by 66 % and stopped dead, with no bounce. */
+@keyframes laid-in {
+  0% {
+    translate: var(--drift) calc(-1 * var(--in));
+    transform: none;
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  40%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    translate: 0 calc(-0.25 * var(--in));
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+
+  66%,
+  100% {
+    translate: 0 0;
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes laid-was {
+  from {
+    fill: var(--was);
+    stroke: var(--foreground);
+    stroke-width: 0.9px;
+    stroke-dasharray: none;
+  }
+}
+
+@keyframes laid-pencil {
+  from {
+    fill: transparent;
+    stroke: var(--muted);
+    stroke-width: 1px;
+    stroke-dasharray: 4 3;
+  }
+}
+
+@keyframes laid-number {
+  to {
+    color: var(--muted);
+    background: var(--background);
+  }
+}
+
+@keyframes laid-ink {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Who sees what (the contract's table). The beats: no script, or WebGL 2 refused, which the control
+   says without script of its own (Full and Calm disabled); never before hydration, where scripting
+   is on and nothing is refused yet. */
+@media screen and (scripting: none) and (
+    prefers-reduced-motion: no-preference
+  ) and (forced-colors: none) {
+  .sheet > [data-plan][data-out] {
+    --beats: ;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (
+    forced-colors: none
+  ) {
+  :root:has([data-motion] button:disabled) .sheet > [data-plan][data-out] {
+    --beats: ;
+  }
+}
+
+/* The marked still: Off pressed or stored, or Save-Data (Off with nothing disabled); reduced motion
+   with WebGL refused or no script; and print, whatever the mode. */
+@media screen and (forced-colors: none) {
+  :root:has([data-motion][data-mode="off"]):not(
+      :has([data-motion] button:disabled)
+    )
+    .sheet
+    > [data-plan][data-out] {
+    --marked: ;
+  }
+}
+
+@media screen and (scripting: none) and (prefers-reduced-motion: reduce) and (
+    forced-colors: none
+  ) {
+  .sheet > [data-plan][data-out] {
+    --marked: ;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) and (forced-colors: none) {
+  :root:has([data-motion] button:disabled) .sheet > [data-plan][data-out] {
+    --marked: ;
+  }
+}
+
+@media print {
+  .sheet > [data-plan][data-out] {
+    --marked: ;
+  }
+}
+
 /* /read's one drawing (LinesPlan view="page"): its column holds a lift 14 to 15 px deep from 768 px,
    room for an 11 px number, and too shallow below that, where the numbers and the one leader go
    as on / (.crew/sprint/23/notes-iris.md, section 6). After the rules above, so it wins. */
@@ -2948,6 +3604,47 @@ main:has(> [data-model]) {
 @media (width >= 64rem) {
   .title-block .rebuilt {
     display: none;
+  }
+}
+
+/*
+ * The rim's legend (components/since-sentence.tsx; .crew/sprint/108/contract.md, "The legend";
+ * Iris's call 4, .crew/sprint/105/direction-iris.md): before the sentence's count, a plank 18 by 11
+ * px, its 1 px ink edge the seam and a 1 px pencil outline 3 px inside it, as the 2D's still rims a
+ * replayed plank in pencil about 2 px inside its seams. It stands on the baseline and hangs 1 px
+ * under it, so it spans the digits' height with a pixel to spare at each end, as Iris's frame
+ * draws it (.crew/sprint/105/design/f-still-off-1440.webp), and its box stays inside the line's, so
+ * no line grows; 4 px of air, then the count. Its fill is the newest wash, the palest plank in both
+ * schemes, so the pencil reads on it in dark too, where the seated card is nearly the pencil's
+ * grey. The fill is a background, which print keeps only when told (.swatch's reason). In forced
+ * colours it is drawn as the key's swatches are: the system's ground in a text-coloured edge, the
+ * pencil in GrayText, Iris's pick for the rim there.
+ */
+.since-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 11px;
+  margin: 0 4px -1px 0;
+  border: 1px solid var(--foreground);
+  outline: 1px solid var(--pencil);
+  outline-offset: -3px;
+  background: var(--wash-0);
+  print-color-adjust: exact;
+}
+
+/* In dark its pencil outline is the film, as the dark rim is (Iris, .crew/sprint/108/iris.md, A). */
+@media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
+  .since-swatch {
+    outline-color: var(--background);
+  }
+}
+
+@media (forced-colors: active) {
+  .since-swatch {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    outline-color: GrayText;
+    background: Canvas;
   }
 }
 

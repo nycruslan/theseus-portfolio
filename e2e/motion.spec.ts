@@ -32,7 +32,7 @@ import {
   whole,
 } from "./model";
 import { channelDelta, crop, decodePng, edges, hausdorff } from "./pixels";
-import { PLAN } from "./plan";
+import { beatsDone, PLAN } from "./plan";
 import { bioParts, MERGED } from "./retros";
 import {
   type Lettering,
@@ -242,6 +242,9 @@ async function scriptPaths(run: ModelRun) {
 async function offDrawing(browser: Browser, options: ModelOptions) {
   const off = await openModel(browser, { ...options, refuse: true });
   await off.goto();
+  // Since Fc (sprint 108) the refused page plays the week's replay in CSS: the Off page's drawing
+  // is the one after it (e2e/plan.ts beatsDone).
+  await beatsDone(off.page);
   const seen = await drawing(off.page);
   await off.close();
   return seen;
@@ -1421,7 +1424,7 @@ test("B3.18 Calm: at 1440 and 390 x 844, Calm pressed mid-loft settles within 2 
   }
 });
 
-test("B3.19 Off: at 1440 and 390 x 844, Off pressed at rest or mid-loft leaves within 2 frames no data-state, no canvas, the Off page's fills and numbers, 0 live contexts and off stored, and requests nothing more; with off stored before load no WebGL context is requested, no script beyond the WebGL-refused page's, Off is pressed and the sheet below the bar is the refused page's to the pixel in both schemes; with WebGL refused and nothing stored Off is pressed, Full and Calm disabled, nothing stored", async ({
+test("B3.19 Off: at 1440 and 390 x 844, Off pressed at rest or mid-loft leaves within 2 frames no data-state, no canvas, the Off page's fills and numbers, 0 live contexts and off stored, and requests nothing more; with off stored before load no WebGL context is requested, no script beyond the WebGL-refused page's, Off is pressed and the sheet below the bar is the refused page's with reduced motion (both the marked still since Fc, sprint 108) to the pixel in both schemes; with WebGL refused and nothing stored Off is pressed, Full and Calm disabled, nothing stored", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -1485,10 +1488,14 @@ test("B3.19 Off: at 1440 and 390 x 844, Off pressed at rest or mid-loft leaves w
 
     // `off` stored before load, against the WebGL-refused page, in both schemes.
     for (const scheme of SCHEMES) {
+      // Since Fc (sprint 108) Off is the marked still, the laid planks rimmed in pencil, and so is
+      // WebGL refused with reduced motion; WebGL refused alone plays the replay and ends unrimmed.
+      // So Off is held to the page that sees it the same way: no WebGL, no motion.
       const refused = await openModel(browser, {
         ...size,
         scheme,
         refuse: true,
+        reducedMotion: "reduce",
       });
       await refused.goto();
       await motionReady(refused.page);

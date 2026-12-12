@@ -260,6 +260,11 @@ makes stale.
   cut B4.21 to the settled frame to fit shard 2, and Lens held the PR because nothing else read the
   replay with the live copper tip. When a check gets cheaper, name what it no longer reads and where
   that is read now, before the label (`.crew/sprint/107/decisions.md` 13).
+- **A new behaviour on a kept page is absorbed in the shared helpers, not check by check**
+  (sprint 108): Fc's 2D beats made the WebGL-refused drawing move for 2.8 s, and a grep-and-patch
+  pass missed seven kept checks that CI then found red. Probe's fix in `refuseWebGl` and `openModel`
+  (finish the beats at the refusal) covered every caller at once. Text inside a region in print can
+  read as copper under CI's LCD smoothing: reproduce with the `rgba=rgb` fontconfig before guessing.
 - **E23 pins `/`'s whole HTML** (`e2e/ship-moment.spec.ts`, sprint 103): the early site's `/` at
   28,410 B gzip plus 256 B. Any later markup on `/` past that, or an owner edit in `content/`,
   trips it. The sprint that does re-records the pin with its reason; it isn't a moment failure.

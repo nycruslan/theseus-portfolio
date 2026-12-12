@@ -1,0 +1,46 @@
+{
+  "sprint": 108,
+  "pr": 190,
+  "goal": "Replay the week's planks on the drawing where there's no 3D",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 250,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 625606, "minutes": 99 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 532332, "minutes": 105 },
+    { "role": "engineer", "model": "opus", "tokens": 344933, "minutes": 51 },
+    { "role": "design-director", "model": "opus", "tokens": 256065, "minutes": 17 }
+  ],
+  "lens": { "runs": 1, "tokens": 5869727, "important": 0, "actedOn": 0, "nits": 2 },
+  "wentWrong": [
+    {
+      "what": "The rim's legend pushed the phone's sentence onto a second line at 320 px",
+      "evidence": "Forge's measure: 277 px of a 288 px column before the swatch, links at 567.5 against W8's 560; decisions.md 4 and 6"
+    },
+    {
+      "what": "Seven kept checks read the drawing while the new replay was still playing",
+      "evidence": "CI on 6e44ba8: B3.1, B3.7, B3.16, B4.15, B4.24, B2.3 and M3 red; Probe fixed them in the shared helpers (probe.md, fix round 1)"
+    },
+    {
+      "what": "Page text over the printed drawing looked like copper in CI's renderer",
+      "evidence": "CI on 3591037: M3 read 53 copper pixels in print, reproduced with an LCD fontconfig as page text; probe.md, fix round 2"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "In Fd: end the 2D beats holding nothing (laid-in before laid-out, fill backwards), so done is the server's drawing pixel for pixel (Lens's nit, app/globals.css:1145)"
+    },
+    {
+      "who": "Pixel",
+      "what": "In Fd: select [style*=\"--i\"] rather than [style*=\"--i:\"], so a client render's spacing still matches (Lens's nit, app/globals.css:1072)"
+    },
+    {
+      "who": "Probe",
+      "what": "Shard 2 took 27.4 of its 30 minutes on f23e36a; read it before adding Fd's specs"
+    }
+  ]
+}

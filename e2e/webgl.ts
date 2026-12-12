@@ -1,5 +1,6 @@
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { beatsDone } from "./plan";
 
 // The harness for B3, the model over the drawing (.crew/sprint/25/contract.md, "The harness" and
 // B3.10), standing on sprint 9's retired one (git 7b4b48b^, e2e/webgl.ts) and the spike's methods
@@ -49,6 +50,35 @@ type HarnessWindow = Window & {
 };
 
 /** getContext returns null for the WebGL types: a device or browser with no WebGL. */
+function refuseOnly() {
+  for (const host of [HTMLCanvasElement, globalThis.OffscreenCanvas]) {
+    if (!host) continue;
+    const original = host.prototype.getContext as (
+      this: unknown,
+      type: string,
+      attrs?: unknown,
+    ) => unknown;
+    host.prototype.getContext = function (
+      this: unknown,
+      type: string,
+      attrs?: unknown,
+    ) {
+      if (/webgl/i.test(type)) return null;
+      return original.call(this, type, attrs);
+    } as never;
+  }
+}
+
+/**
+ * The suite's refusal: `refuseOnly`, and since Fc (sprint 108) the 2D's beats on / fast-forwarded.
+ * With WebGL refused, / plays the week's replay in CSS in main > [data-plan] for up to 2.8 s once the
+ * control turns refused; a kept check reading the drawing "with WebGL refused" means the settled
+ * drawing a visitor is left with, so each animation there is finished as soon as it appears (when
+ * the control turns refused, and each frame for 10 s from the start), which jumps it to that
+ * drawing. The beats themselves are M1's to
+ * read (e2e/plan-replay.spec.ts), on `refuseOnly` (openModel's `beats`). Self-contained: Playwright
+ * sends its source to the page.
+ */
 export function refuseWebGl() {
   for (const host of [HTMLCanvasElement, globalThis.OffscreenCanvas]) {
     if (!host) continue;
@@ -66,6 +96,40 @@ export function refuseWebGl() {
       return original.call(this, type, attrs);
     } as never;
   }
+  if (location.pathname !== "/") return;
+  const until = performance.now() + 10_000;
+  const skip = () => {
+    for (const a of document.getAnimations()) {
+      const target = (a.effect as KeyframeEffect | null)?.target;
+      if (
+        a.timeline === document.timeline &&
+        a.playState !== "finished" &&
+        target?.closest("main > [data-plan]")
+      ) {
+        try {
+          a.finish();
+        } catch {
+          // An infinite animation can't finish: M1 fails it, and it is left to run here.
+        }
+      }
+    }
+    if (performance.now() < until) requestAnimationFrame(skip);
+  };
+  requestAnimationFrame(skip);
+  // And in the task that turns the control refused, before any read can land between it and the
+  // next frame (a style read there would start the beats at their rewound first frame).
+  const watch = new MutationObserver(() => {
+    if (document.querySelector("[data-motion] button:disabled")) {
+      watch.disconnect();
+      skip();
+    }
+  });
+  watch.observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["disabled"],
+  });
 }
 
 /**
@@ -506,6 +570,12 @@ export type ModelOptions = {
   cpu?: number;
   /** The frame hog: ms of real time spun each animation frame from the first `landed` frame. */
   hog?: number;
+  /**
+   * Since Fc (sprint 108), `goto` of `/` with WebGL refused or scripts off waits out the 2D's beats
+   * (e2e/plan.ts beatsDone), so every read there is of the settled drawing. True keeps them: the
+   * checks that read the beats themselves (e2e/plan-replay.spec.ts), or that hold the refusal.
+   */
+  beats?: boolean;
 };
 
 export type Script = {
@@ -585,7 +655,8 @@ export async function openModel(
   if (options.throwingLocalStorage) {
     await context.addInitScript(throwingLocalStorage);
   }
-  if (options.refuse) await context.addInitScript(refuseWebGl);
+  if (options.refuse)
+    await context.addInitScript(options.beats ? refuseOnly : refuseWebGl);
   await context.addInitScript(recordStates);
   await context.addInitScript(recordMotion);
   await context.addInitScript(recordShift);
@@ -648,6 +719,12 @@ export async function openModel(
     async goto(url = "/") {
       await page.goto(url);
       if (!options.noScript) await page.evaluate(() => document.fonts.ready);
+      if (
+        (options.refuse || options.noScript) &&
+        !options.beats &&
+        new URL(url, "http://x").pathname === "/"
+      )
+        await beatsDone(page);
     },
     state,
     states,

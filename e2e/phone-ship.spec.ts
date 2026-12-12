@@ -36,8 +36,9 @@ import { at, FIXTURES_NEED_BUILD, openHome } from "./window";
 // Sprint 106, Fa (.crew/sprint/106/contract.md, F1 to F8): the ship in the phone's first window, and
 // the dated sentence, written before the build. Below 768 the band stands between the lead (with the
 // notes Ja's fit shows) and the crew line, full bleed, the contact links still in the first window
-// under it; the crew line gains a second line, "Since 30 Nov his crew has replaced 19 of the 22.",
-// and from 1024 the key's caption says the same as its second sentence. The date and count come
+// under it; the crew line gains a second line, "Since 30 Nov his crew has replaced 19 of 22." (its
+// "the" dropped by .crew/sprint/108/decisions.md 6), and from 1024 the key's caption says the same
+// as its second sentence. The date and count come
 // from the contract's rule in e2e/ship.ts (`sinceOf`, with the undated-newest amendment), never
 // from the page's code. F9 is Iris's read. The kept checks the move rewrites are in their own specs
 // (.crew/sprint/106/decisions.md, 1).
@@ -619,7 +620,7 @@ function phoneCaptionTrue(
   }
 }
 
-test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568, 390 x 844, 1440 x 900, 568 x 320 and 740 x 300, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his crew has replaced <count> of the <total>. (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
+test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568, 390 x 844, 1440 x 900, 568 x 320 and 740 x 300, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his crew has replaced <count> of <total>. (without the since sprint 108's decisions.md 6) (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
   browser,
 }) => {
   test.setTimeout(150_000);
