@@ -3661,6 +3661,14 @@ main:has(> [data-model]) {
   initial-value: 0px;
 }
 
+/* The slide the server chose for the strip's band (lib/pen-leader.ts, slideVars), as a length the
+   label and the leader's number each compute from their own scale, and the chunk reads in px. */
+@property --pen-slide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .sheet {
   --pen-top: 0px;
   --pen-lh: 15px;
@@ -3687,16 +3695,27 @@ main:has(> [data-model]) {
       var(--strip-s) +
       var(--lead)
     );
+    /* The band's slide: 1366 x 625's from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. */
+    --pen-slide: calc(
+      var(--pen-s1) *
+      1px +
+      (var(--pen-s2) - var(--pen-s1)) *
+      clamp(0px, (var(--strip-s) - 0.85px) * 1000000, 1px) +
+      (var(--pen-s3) - var(--pen-s2)) *
+      clamp(0px, (var(--strip-s) - 1.1px) * 1000000, 1px)
+    );
     --e: calc(var(--x) + var(--pen-slide));
     --f: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
     /* Over the settled model, the start's ride from its 2D place (the chunk's --pen-dot, its x
        on the drawing) and the slide the chunk chose there (--pen-slide3) for the slide the server
        chose (.crew/sprint/111/decisions.md 9), which the words take by translate, so nothing
-       shifts; 0 elsewhere. */
+       shifts; 0 elsewhere. Open's number rides the hull from its own place, not where a tier led
+       it out (decisions.md 11), so its lead is taken back out. */
     --ride: calc(
-      var(--pen-dot, calc(var(--pen-at) * var(--strip-s))) -
+      var(--pen-dot, calc(var(--pen-at) * var(--strip-s) + var(--lead))) -
       var(--pen-at) *
-      var(--strip-s) +
+      var(--strip-s) -
+      var(--lead) +
       var(--pen-slide3, var(--pen-slide)) -
       var(--pen-slide)
     );
@@ -3759,6 +3778,19 @@ main:has(> [data-model]) {
    * settled model the chunk sets --pen-dot, the dot's x on the drawing, and the elbow rides with
    * it, as the words do, so the leader stands as it does over the 2D.
    */
+  /* The band's slide on the leader's number: the strip is 1408 units at its scale, so 0.85 px a
+     unit is 1196.8 px across it and 1.1 is 1548.8 (the chips' bands). */
+  .sheet > [data-plan] > .plan-wide > [data-pen-leader] {
+    --pen-slide: calc(
+      var(--pen-s1) *
+      1px +
+      (var(--pen-s2) - var(--pen-s1)) *
+      clamp(0px, (100cqw - 1196.8px) * 1000000, 1px) +
+      (var(--pen-s3) - var(--pen-s2)) *
+      clamp(0px, (100cqw - 1548.8px) * 1000000, 1px)
+    );
+  }
+
   .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
     /* A viewBox unit in px: the drawing is 1408 units across its own width. */
     --u: calc(100cqw / 1408);

@@ -6,8 +6,9 @@ import { type LinesPlan, linesPlans } from "./lines-plan";
 // The elbow slides along the strip in 12 px steps, up to 160 px, until the leader clears every
 // plank number by 4 px. The server picks the slide from the 2D drawing's own places, which it
 // drew: the numbers stand at fixed points of the drawing in 13 px type, so the clearance changes
-// with the strip's scale, and the slide is the smallest that clears at every scale a window from
-// 1024 sets. It slides away from the words, so it never takes their room: aft where they run fore
+// with the strip's scale, and the slide is the smallest that clears at each band of scales a
+// window from 1024 sets (1024 x 768's, 1366 x 625's and 1440 x 900's), and that keeps 4 px off the
+// label's own two lines there. It slides away from the words, so it never takes their room: aft where they run fore
 // of the elbow at 1024 x 768, where the room is least, fore where they run aft, and never so far
 // that the elbow leaves the strip's room at a pinned window. The stylesheet places the rest from
 // the band's own sizes (app/globals.css, "The pen's words"). In the drawing's viewBox units (WIDE,
@@ -24,8 +25,11 @@ export type PenLeader = {
   y: number;
   /** The number's anchor under the stations' tops (82), which sets the elbow's height. */
   v: number;
-  /** The elbow's slide along the strip, px: aft is negative. */
-  slide: number;
+  /**
+   * The elbow's slide along the strip, px, aft negative, by the strip's band as the chips take
+   * theirs: 1 below 0.85 px a unit (1024 x 768), 2 to 1.1 (1366 x 625), 3 from there (1440 x 900).
+   */
+  slide: readonly [number, number, number];
   /** Drawn from 1366 only, with words shown there alone (open's line past the narrow cap). */
   wide?: boolean;
   /**
@@ -78,15 +82,17 @@ const OWN_PX = 1;
 const CHIP_PX = 1;
 const FILM_PX = 2;
 const CROSS_PX = 3;
+/**
+ * Its own words (Iris's final look, .crew/sprint/111/decisions.md 11): their text starts 12 px from
+ * the elbow (the fill 10 px off it, then its 2 px), and the lines run 2 to 32 px under the band's
+ * rule, the characters' boxes from a pixel over the first. The leader keeps CLEAR_PX off them and INK_PX
+ * more, its ink's width on a slant, so a slide that leans toward the words passes under line 2.
+ */
+const WORDS_PX = 12;
+const LINES_PX = [1, 32] as const;
+const INK_PX = 1;
 const STEP_PX = 12;
 const MAX_PX = 160;
-/**
- * The strip's scales the slide is read at, px a unit: 0.770 at 1024 x 768, 0.935 at 1366 x 625,
- * 1.237 at 1440 x 900, and between and just past them. Wider strips have more room between the
- * numbers. Where no slide clears every one at all of them, the one that keeps farthest from them.
- */
-const SCALES = [0.76992, 0.93469, 1.23676];
-
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type Point = readonly [number, number];
 
@@ -98,7 +104,9 @@ const STEPS = Array.from(
 
 /**
  * The pinned windows' bands from 1024 (B4.22's and the contract's), as the stylesheet reads them: the
- * band's content width (100cqw) and the strip's scale. 1024 x 768 first: the least room.
+ * band's content width (100cqw) and the strip's scale, px a unit (0.770 at 1024 x 768, 0.935 at
+ * 1366 x 625, 1.237 at 1440 x 900). Each is read for its band's slide, which the windows between
+ * and just past them take. 1024 x 768 first: the least room.
  */
 const WINDOWS = [
   { w: 942, s: 0.76992 },
@@ -209,6 +217,20 @@ function boxOf(letter: Number_, s: number, glyphs = false): Box {
   }
 }
 
+/**
+ * The words' two lines from the elbow, on its side of them at a window: aft, the text ends WORDS_PX
+ * short of it; else it starts WORDS_PX past it. Each line runs on as far as the leader can reach.
+ */
+function wordsBox(elbow: Point, aft: boolean): Box {
+  const top = elbow[1] - ELBOW_PX;
+  return {
+    x0: aft ? Number.NEGATIVE_INFINITY : elbow[0] + WORDS_PX,
+    y0: top + LINES_PX[0],
+    x1: aft ? elbow[0] - WORDS_PX : Number.POSITIVE_INFINITY,
+    y1: top + LINES_PX[1],
+  };
+}
+
 /** The tip's dot, the end of its zero-length stroke ("M x y h0"). */
 function dotOf(plan: LinesPlan): Point | null {
   const match = plan.tip?.dot.match(/^M(-?[\d.]+)[ ,](-?[\d.]+)/);
@@ -246,48 +268,57 @@ function penLeaderOf(
     // The elbow from where the leader starts: in open, a number a tier leads out starts it there.
     return [start, [start[0] + d, TOPS * s - TOPS_PX + ELBOW_PX]];
   };
-  // Each slide read at the pinned scales: how near it comes to a number it doesn't cross cleanly,
-  // and the numbers whose chip it passes under, by the scale's band.
-  const read = (d: number) => {
+  // A slide read at a band's scale: how near it comes to a number it doesn't cross cleanly or to
+  // its words, and the numbers whose chip it passes under.
+  const read = (d: number, band: number) => {
     let clear = Number.POSITIVE_INFINITY;
-    let inset = Number.POSITIVE_INFINITY;
     let crosses = true;
     const chips = new Map<string, number[]>();
-    SCALES.forEach((s, band) => {
+    const window = WINDOWS[band];
+    if (window) {
+      const { s } = window;
       const [a, b] = leader(s, d);
       // The pencil's own number: the dot may sit on its chip, the leader 2 px off its glyphs.
       if (live && segmentToBox(a, b, boxOf(own, s, true)) < OWN_PX)
         crosses = false;
+      // Its own words, on their side at this window, which it never crosses.
+      const words =
+        segmentToBox(a, b, wordsBox(b, aftAt(a[0] / s, window))) - INK_PX;
+      if (words < CLEAR_PX) {
+        crosses = false;
+        clear = Math.min(clear, words);
+      }
       for (const letter of numbers) {
         if (letter === own) continue;
         const box = boxOf(letter, s, true);
         const near = segmentToBox(a, b, box);
         if (near >= CLEAR_PX) continue;
         clear = Math.min(clear, near);
-        const through = crossing(a, b, boxOf(letter, s));
-        if (through < CROSS_PX) crosses = false;
-        else if (letter.plank) {
-          inset = Math.min(inset, through);
-          chips.set(letter.plank, [
-            ...(chips.get(letter.plank) ?? []),
-            band + 1,
-          ]);
-        }
+        if (crossing(a, b, boxOf(letter, s)) < CROSS_PX) crosses = false;
+        else if (letter.plank) chips.set(letter.plank, [band + 1]);
       }
-    });
-    return { clear, inset, crosses, chips };
+    }
+    return { d, clear, crosses, chips };
   };
-  // The nearest slide that clears every number by 4 px; else the nearest whose every near number
-  // it crosses through its chip (Iris: ink on both sides, 3 px or more inside the chip's sides);
-  // else the one that keeps farthest.
+  // At each band, the nearest slide that clears every number by 4 px and its words by theirs; else
+  // the nearest whose every near number it crosses through its chip (Iris: ink on both sides, 3 px
+  // or more inside the chip's sides); else the one that keeps farthest. The words keep their side of
+  // the elbow by the window, so a slide one band takes can run through them at another.
   const slides = slidesFor((s) => leader(s, 0)[0][0] / s);
-  const readings = slides.map((d) => ({ d, ...read(d) }));
-  const chosen =
-    readings.find((r) => r.crosses && r.chips.size === 0) ??
-    readings.find((r) => r.crosses) ??
-    readings.reduce((best, r) => (r.clear > best.clear ? r : best));
-  const slide = chosen?.d ?? 0;
-  const chips = chosen?.crosses ? chosen.chips : new Map<string, number[]>();
+  const chosen = WINDOWS.map((_, band) => {
+    const readings = slides.map((d) => read(d, band));
+    return (
+      readings.find((r) => r.crosses && r.chips.size === 0) ??
+      readings.find((r) => r.crosses) ??
+      readings.reduce((best, r) => (r.clear > best.clear ? r : best))
+    );
+  });
+  const chips = new Map<string, number[]>();
+  for (const reading of chosen)
+    if (reading?.crosses)
+      for (const [plank, bands] of reading.chips)
+        chips.set(plank, [...(chips.get(plank) ?? []), ...bands]);
+  const [s1 = 0, s2 = s1, s3 = s2] = chosen.map((reading) => reading?.d ?? 0);
   const round = (v: number) => Math.round(v * 10) / 10;
   return {
     state: live ? "live" : "open",
@@ -295,7 +326,7 @@ function penLeaderOf(
     x: dot ? round(dot[0] - anchor[0]) : 0,
     y: dot ? round(dot[1] - anchor[1]) : 0,
     v: round(anchor[1] - TOPS),
-    slide,
+    slide: [s1, s2, s3],
     // Open's number, where a tier leads it out, starts the leader there: its threshold and move.
     ...(!dot && own.out
       ? {
@@ -322,6 +353,16 @@ function penLeaderOf(
       : {}),
   };
 }
+
+/**
+ * The slide by band, as the label and the leader's number carry it: px without the unit, which the
+ * stylesheet turns into --pen-slide at the strip's scale (app/globals.css, "The pen's words").
+ */
+export const slideVars = ({ slide: [s1, s2, s3] }: PenLeader) => ({
+  "--pen-s1": s1,
+  "--pen-s2": s2,
+  "--pen-s3": s3,
+});
 
 /** The leader on the sheet's wide drawing, as components/lines-plan.tsx draws it (`linesPlans`). */
 export function penLeaderFor(

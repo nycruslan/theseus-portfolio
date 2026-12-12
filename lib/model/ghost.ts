@@ -371,11 +371,11 @@ const PEN_VARS = ["--pen-dot", "--pen-slide3", "--pen-gap3a", "--pen-gap3b"];
  * The pen's leader over the model at rest (.crew/sprint/111/decisions.md 9): the server chose its
  * slide against the 2D's numbers, so here the same rule runs against the numbers as they ride the
  * hull. The nearest slide, 12 px steps to 156 away from the words first, inside the band's room,
- * that keeps 4 px off every other number's text; else the nearest whose every near number it
- * passes under, through the chip's top and foot 3 px inside its film; else the one that keeps
- * farthest, or, where every line runs through a number set on the dot, under that number's chip;
- * never touching its own number. The slide goes on the key and the number, where the
- * stylesheet takes it, and each number it passes under gets the chip and the break.
+ * that keeps 4 px off every other number's text and its own words'; else the nearest whose every
+ * near number it passes under, through the chip's top and foot 3 px inside its film; else the one
+ * that keeps farthest, or, where every line runs through a number set on the dot, under that
+ * number's chip; never touching its own number. The slide goes on the key and the number, where
+ * the stylesheet takes it, and each number it passes under gets the chip and the break.
  */
 function penAtRest(spans: readonly HTMLElement[]) {
   const lead = spans.find((span) => span.dataset.penLeader);
@@ -397,11 +397,28 @@ function penAtRest(spans: readonly HTMLElement[]) {
   const ey = words.top + 9.5;
   const band = key.getBoundingClientRect();
   const away = words.right <= sx ? 12 : -12;
-  let best = { score: -1, d: 0, under: [] as [HTMLElement, number][] };
+  // The slide the words stand at now (the server's for the band, or this choice's last), since they
+  // move with the elbow.
+  const css = getComputedStyle(pen);
+  const now = Number.parseFloat(
+    key.style.getPropertyValue("--pen-slide3") ||
+      css.getPropertyValue("--pen-slide"),
+  );
+  // And the room they keep on their side, which the elbow widens or narrows as it slides (at most
+  // 520 px): a slide that leaves line 1 less than it takes would run it past the elbow.
+  const wide = Math.max(...[...pen.children].map((line) => line.scrollWidth));
+  const room = Number.parseFloat(css.maxWidth);
+  const side = words.right < sx + now ? 1 : -1;
+  let best = { score: -1, d: now, under: [] as [HTMLElement, number][] };
   for (let k = 0; k < 27; k++) {
     const d = (k % 2 ? -away : away) * Math.ceil(k / 2);
     const ex = sx + d;
-    if (ex < band.left + 293 || ex > band.right - 34) continue;
+    if (
+      ex < band.left + 293 ||
+      ex > band.right - 34 ||
+      wide + 4 > Math.min(520, room + side * (d - now))
+    )
+      continue;
     // How near the line from the start up to the elbow comes to a box.
     const near = (l: number, t: number, r: number, b: number) => {
       let least = 99;
@@ -414,10 +431,19 @@ function penAtRest(spans: readonly HTMLElement[]) {
       }
       return least;
     };
-    let clear =
+    let clear = Math.min(
       near(own.left + 2, own.top - 2, own.right - 2, own.bottom + 1) < 1
         ? -1
-        : 9;
+        : 9,
+      // Its own words' characters, a pixel over line 1 to line 2's foot, kept 4 px off and the
+      // ink's pixel more (decisions.md 11).
+      near(
+        words.left + 2 + d - now,
+        words.top + 1,
+        words.right - 2 + d - now,
+        words.bottom - 2,
+      ) - 1,
+    );
     const under: [HTMLElement, number][] = [];
     let held = false;
     for (const span of spans) {

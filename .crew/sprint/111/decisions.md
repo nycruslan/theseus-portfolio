@@ -210,3 +210,60 @@ number's 3D offset as the live label rides the dot. Fix round 1: the label's two
 clearance set the server and the chunk choose the slide against (4 px off its glyphs, Off and
 Full), and the open label rides the number's 3D offset. Seat 4.0 at 1024 in Full ("105" set on the
 dot) is accepted for merge as a named exception, and the 51° angle stands.
+
+## 12. Fix round 1: the label in the clearance set, a slide per band, open's ride (Forge)
+
+- **The label's two lines are in the clearance set.** The server (`lib/pen-leader.ts`) and the
+  chunk (`penAtRest`) both read them. The words' text starts 12 px from the elbow (the fill 10 px
+  off it, then its 2 px). Their characters run from a pixel above line 1 to line 2's foot, 1 to
+  32 px under the band's rule. The leader keeps 4 px off them, plus 1 px for its ink's width, so a
+  slide that leans toward the words passes only under line 2. The foot meets the words by design.
+- **One slide can't serve every window.** The words change sides with the window: 4.0 and 6.0 run
+  aft at 1366 × 625 and fore at 1024 and 1440. So 4.0's +108 and 6.0's +132, clean at 1024 and
+  1440, ran through line 2 at 1366. The leaning slides of 4.1 (+120) and 3.3 (+60) crossed it at
+  every window.
+- **So the server chooses a slide for each band of scales**, as it already chose the chips: below
+  0.85 px a unit (1024 × 768), to 1.1 (1366 × 625), and from there (1440 × 900). The rule is the
+  same in each band: the nearest slide that clears every number and the words; else the nearest
+  that crosses chips cleanly; else the farthest. In this record no band falls back to farthest.
+  - The page carries the three slides as `--pen-s1`, `--pen-s2` and `--pen-s3`.
+  - The stylesheet turns them into `--pen-slide`, a registered length, for the window's band: from
+    `--strip-s` on the label, and from the strip's width (1196.8 and 1548.8 px, the chips' bands)
+    on the leader's number.
+  - The chunk reads that resolved px as the slide the words stand at now.
+- **The table, live and open**, as three slides by band, with chipped numbers by band where there
+  are any. Every seat not listed slides 0, 0, 0 with no chips. This supersedes 8's Off column.
+  - Live:
+    - 5.1: 0, 0, +24; under 4.1's number in bands 1 and 2.
+    - 6.0: −36, −48, 0; under 5.1's in 1 and 2.
+    - 4.2: 0, 0, 0; under 3.3's in 1, 2 and 3.
+    - 2.0: −24, 0, 0.
+    - 5.2: 0, 0, 0; under 2.2's and 4.2's in 1, 2 and 3.
+    - 4.0: 0, −12, +12; under 3.1's in 1 and 2.
+    - 4.1: −48, +12, 0; under 3.2's in band 1.
+    - 2.2: 0, 0, −48; under 1.3's in 1 and 2.
+    - 3.3: −156, −48, −48.
+    - 1.0: 0, 0, +120; under 0.0's in 1 and 2.
+  - Open:
+    - 6.0: +96, −60, 0; under 5.1's in band 3.
+    - 4.2: 0, −132, −108; under 2.2's in band 1.
+    - 5.2: +12, 0, 0.
+    - 2.1: −60, −36, −24.
+    - 3.1: +24, +12, 0.
+    - 5.0: +24, +24, +12.
+    - 3.3: +12, 0, 0.
+  - The live exceptions at 4.0 (3.2 px) and 6.0 (3.97 px) are gone: both now pass under a chip in
+    bands 1 and 2 and clear in band 3.
+  - The chipped numbers are the same in every band that has chips at each seat. That is what lets
+    the 2D's breaks keep one set of places and a list of bands.
+- **In Full the chunk also keeps the words' room.** The label's max-width is the room on its side
+  of the elbow, so it narrows as the elbow slides toward the words' edge. At 1366 in Full, seat
+  1.1's chunk slide of −60 left its 72-character line 1 less room than it takes, and the line ran
+  past the elbow into the leader. The chunk now skips any slide that leaves the widest line less
+  than its width, at most 520 px.
+- **Open's label rides the number as the 3D sets it.** Under the lofted model the number rides the
+  hull from its own place, not from where a tier led it out. The label added the tier's lead
+  (`--lead`) to the ridden place: at 6.1 at 1024 in Full that was 154 px, so the words stood over
+  the led-out place while the leader rose from "102" at x 591. The label's ride now takes the lead
+  back out, so its elbow is the number's.
+- **The chunk** is 179,420 B (+812) and 181,008 B (+904) gzip -9, inside the +1,024.

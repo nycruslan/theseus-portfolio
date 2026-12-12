@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { PenLeader } from "@/lib/pen-leader";
+import { type PenLeader, slideVars } from "@/lib/pen-leader";
 import type { PenWords as Words } from "@/lib/pen-words";
 
 /**
@@ -37,7 +37,7 @@ export function PenWords({
       style={
         {
           "--pen-at": leader.at,
-          "--pen-slide": `${leader.slide}px`,
+          ...slideVars(leader),
           ...(leader.tier === undefined
             ? {}
             : { "--pen-tier": `${leader.tier}px`, "--pen-dx": leader.dx }),

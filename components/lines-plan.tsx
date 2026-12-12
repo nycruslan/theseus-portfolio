@@ -9,7 +9,7 @@ import {
   pagePlan,
   theseusPlan,
 } from "@/lib/lines-plan";
-import type { PenLeader } from "@/lib/pen-leader";
+import { type PenLeader, slideVars } from "@/lib/pen-leader";
 import type { Replay, Wash } from "@/lib/ship-key";
 
 /** The sprint in progress on the sheet's drawing (lib/live-layer.ts). */
@@ -682,7 +682,7 @@ function Drawing({
                       "--pen-x": leader.x,
                       "--pen-y": leader.y,
                       "--pen-v": leader.v,
-                      "--pen-slide": `${leader.slide}px`,
+                      ...slideVars(leader),
                       ...(leader.gaps
                         ? {
                             "--pen-gap": leader.gaps.at[0],
