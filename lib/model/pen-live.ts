@@ -1,0 +1,253 @@
+// The pen's words live while you look (.crew/sprint/112/contract.md, "The rule"; decisions.md): on
+// `/` in Full, the chunk asks /api/crew about every 30 s while the crew is at work and the tab is
+// shown, and swaps the label from 1024 and the crew line below it to what the server would render
+// for each answer, by the server's own rules (lib/pen-words.ts). A swap writes the page layer only,
+// never the drawing or the canvas, so it draws no WebGL frame, and the label is laid on the band,
+// so nothing moves (CLS 0). The leader stays only where the page draws what it starts from: live
+// to open turns it graphite from the pencil's number, and rest, down or open to live, or another
+// sprint, stand the words alone, since the copper dot or the number comes with the next render
+// (.crew/sprint/112/decisions.md 7). Only setTimeout, clearTimeout and Date.now() keep time, so a
+// test's clock drives it, as /crew's poller (components/crew-live.tsx).
+
+import type { RoleLine, Run } from "@/lib/crew-run";
+import { numberX, ORDER, WIDE } from "@/lib/hull-layouts";
+import {
+  atWorkLine,
+  atWorkOf,
+  isRole,
+  type PenWords,
+  REST_LINE,
+} from "@/lib/pen-words";
+
+/** While live or open, two asks a minute (the route's CDN holds an answer 30 s). */
+const TICK_MS = 30_000;
+/** A served live or open render this young waits for the first tick (Iris's answer 8). */
+const FRESH_MS = 60_000;
+/** Past this with nothing newer told, the words are stale and read as down (lib/crew-feed.ts). */
+const STALE_MS = 600_000;
+/** A request still unanswered after this counts as failed: no change, and the next tick asks. */
+const ABORT_MS = 10_000;
+
+/**
+ * The asking has stopped for this visit: an answer said resting or down, the words went stale, or
+ * the mode left Full. A later mount (Full pressed again) doesn't ask; a reload does.
+ */
+let ended = false;
+
+/** An answer as the words read it, its clock the browser's at its arrival (decisions.md). */
+type Said =
+  | { state: "down" }
+  | {
+      state: "live" | "open" | "resting";
+      run: Pick<Run, "sprint" | "now" | "roles"> & {
+        health: Pick<Run["health"], "line">;
+      };
+      feed: { asOf: string };
+    };
+
+type Json = Record<string, unknown>;
+const str = (value: unknown) => (typeof value === "string" ? value : null);
+
+/**
+ * An /api/crew answer, or null where the poll failed: `crewOfAnswer`'s acceptance, and of the run
+ * the four fields the words read, the roles they can name. A run of the wrong shape throws here,
+ * which the request's catch reads as a failed poll. The route sends `runOf`'s run (one entry a
+ * role, known states), so that is the server's read. Written here, not imported from
+ * lib/crew-run.ts: that module is /crew's client code too, and sharing it splits it into a second
+ * file on `/`, past the one-file pins and the loader's bytes (B2.10).
+ */
+function said(answer: unknown): Said | null {
+  const { version, state, run } = answer as Json;
+  if (version !== 1) return null;
+  if (state === "down") return run === null ? { state } : null;
+  if (state !== "live" && state !== "open" && state !== "resting") return null;
+  const { sprint, now, roles, health } = run as Json;
+  return {
+    state,
+    run: {
+      sprint:
+        Number.isInteger(sprint) && (sprint as number) > 0
+          ? (sprint as number)
+          : null,
+      now: str(now),
+      roles: (roles as Json[]).flatMap((entry) =>
+        isRole(entry?.role)
+          ? [{ ...entry, line: str(entry.line) } as RoleLine]
+          : [],
+      ),
+      health: { line: str((health as Json).line) },
+    },
+    feed: { asOf: new Date().toISOString() },
+  };
+}
+
+/** Text as the HTML serializer writes it, so a line with markup in it stays text. */
+const esc = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** The label's lines as components/pen-words.tsx renders them. */
+function linesOf({ name, line, narrow, crew }: PenWords) {
+  const first = name === null ? esc(line) : `<b>${esc(name)}:</b> ${esc(line)}`;
+  return `${
+    narrow === null
+      ? `<span data-pen-line="">${first}</span>`
+      : `<span data-pen-line="" class="pen-wide">${first}</span><span data-pen-line="" class="pen-narrow">${esc(narrow)}</span>`
+  }<span class="sr-only">. </span><span data-pen-crew="">${esc(crew)}</span>`;
+}
+
+/**
+ * Where the words stand on a seat whose leader this page doesn't draw (decisions.md 7): over the
+ * pencil number's anchor on the wide drawing, in its units (lib/pen-leader.ts's `at` in open; live
+ * stands them at the copper dot, a few units off, which isn't drawn here), with no slide (the
+ * stylesheet's fallbacks). No leader is drawn: the dot or number it would start at comes with the
+ * next render.
+ */
+const standOf = (seat: string) =>
+  `--pen-at:${WIDE.ox + numberX(seat, true) * WIDE.s}`;
+
+/**
+ * Starts asking for `/`'s sheet, mounted in Full; `merged` is the drawing's merged sprints in order
+ * (its `data-merged`), which seat a told sprint, and `repen` chooses the leader's slide again over
+ * the model at rest against the label's new widths. Returns the stop for a mode that leaves Full.
+ */
+export function livePen(
+  sheet: Element,
+  merged: readonly number[],
+  repen: () => void,
+) {
+  const key = sheet.querySelector<HTMLElement>(":scope > [data-ship-key]");
+  const plan = sheet.querySelector(":scope > [data-plan]");
+  if (ended || !key || !plan) return () => {};
+  const served = key.querySelector<HTMLElement>(":scope > [data-pen]");
+  /** The leader the server drew, while it still leads from what the page draws. */
+  let lead = plan.querySelector<HTMLElement>("[data-pen-leader]");
+  const drawn = plan
+    .querySelector("path[data-pencil]")
+    ?.getAttribute("data-sprint");
+  /** The newest told clock: the served words' asOf, then each answer's arrival. */
+  let clock = served ? Number(served.dataset.penAs) * 1000 : 0;
+  /** When the last request went, or 0: shown again past a tick, it asks at once. */
+  let asked = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let flight: AbortController | undefined;
+  const visible = () => document.visibilityState === "visible";
+
+  /** The page as the server would render `crew` now, in the label and the crew line alone. */
+  const show = (crew: Said) => {
+    const sprint = crew.state === "down" ? null : crew.run.sprint;
+    const words = atWorkOf(
+      crew,
+      sprint === null
+        ? { state: "down" }
+        : { state: "pencil", pencil: { sprint } },
+    );
+    const pen = words?.pen;
+    // The leader stays while it leads from what the page draws: the served number of the sprint
+    // told, from its dot while live and the dot is drawn, else in open from the number itself
+    // (Probe's V1; decisions.md 7). Otherwise it goes, with its chips and the chunk's ride, and the
+    // words stand alone. Its chips are chosen again for where it now runs (the 2D's breaks, which
+    // show only without the model, stay as the server chose them).
+    const was = lead?.dataset.penLeader;
+    const kept =
+      pen &&
+      `${sprint}` === drawn &&
+      (pen.state === "open" || pen.state === was);
+    if (lead && !(kept && pen?.state === was)) {
+      for (const span of plan.querySelectorAll(
+        "[data-pen-chip], [data-pen-chip3]",
+      )) {
+        span.removeAttribute("data-pen-chip");
+        span.removeAttribute("data-pen-chip3");
+      }
+      key.style.removeProperty("--pen-slide3");
+      if (kept) {
+        // Live to open: from the number as it rides the hull now, on the drawing, where the
+        // chunk's slide reads the start (lib/model/ghost.ts, penAtRest).
+        const own = lead.getBoundingClientRect();
+        key.style.setProperty(
+          "--pen-dot",
+          `${(own.left + own.right) / 2 - (lead.parentElement as Element).getBoundingClientRect().left}px`,
+        );
+        lead.dataset.penLeader = "open";
+      } else {
+        lead.removeAttribute("data-pen-leader");
+        key.style.removeProperty("--pen-dot");
+        lead = null;
+      }
+    }
+    // Each as the server's markup, written whole: a box rewritten in place that moves or resizes
+    // counts as a layout shift, a new one doesn't (live to open moved the label 74 px).
+    const names = words?.names ?? null;
+    const text = names === null ? REST_LINE : atWorkLine(names);
+    const line = sheet.querySelector("[data-crew-line]");
+    if (line && line.textContent !== text)
+      line.outerHTML = `<p data-crew-line=""${names === null ? ' class="rebuilt">' : ' data-at-work="" class="rebuilt rebuilt-now"><span aria-hidden="true" class="rebuilt-dot"></span>'}${esc(text)}</p>`;
+    const label = key.querySelector(":scope > [data-pen]");
+    if (!pen || sprint === null) return label?.remove();
+    const i = merged.indexOf(sprint);
+    // The served clock stays through swaps, as the hook's one reader, a mount, takes it.
+    const html = `<p data-pen="${pen.state}" data-pen-as="${label?.getAttribute("data-pen-as") ?? pen.asOf}"${pen.wide ? ' data-pen-wide=""' : ""} class="pen" style="${
+      lead && pen.state === was
+        ? label?.getAttribute("style")
+        : standOf(ORDER[(i < 0 ? merged.length : i) % ORDER.length] ?? "")
+    }">${linesOf(pen)}</p>`;
+    lead?.toggleAttribute("data-pen-wide", pen.wide);
+    if (label?.outerHTML === html) return;
+    if (label) label.outerHTML = html;
+    else key.lastElementChild?.insertAdjacentHTML("beforebegin", html);
+    if (lead) repen();
+  };
+
+  const wait = (ms: number) => {
+    clearTimeout(timer);
+    if (!ended && visible()) timer = setTimeout(ask, ms);
+  };
+
+  // The visibility listener stays: once ended, it asks nothing.
+  const end = () => {
+    ended = true;
+    clearTimeout(timer);
+    flight?.abort();
+  };
+
+  async function ask() {
+    clearTimeout(timer);
+    if (ended || flight) return;
+    asked = Date.now();
+    const abort = new AbortController();
+    flight = abort;
+    // A timer, not AbortSignal.timeout, so a test's clock drives it as it drives the schedule.
+    // Aborting a request that has settled does nothing, so the timer is left to run out.
+    setTimeout(() => abort.abort(), ABORT_MS);
+    let crew = await fetch("/api/crew", {
+      cache: "no-store",
+      signal: abort.signal,
+    })
+      .then((response) =>
+        response.status === 200 ? response.json().then(said) : null,
+      )
+      // Unreachable, aborted or not JSON: no change.
+      .catch(() => null);
+    flight = undefined;
+    if (ended) return;
+    if (crew) clock = Date.now();
+    else if (Date.now() - clock > STALE_MS) crew = { state: "down" };
+    if (crew) show(crew);
+    if (crew && crew.state !== "live" && crew.state !== "open") end();
+    else wait(TICK_MS);
+  }
+
+  function onVisibility() {
+    if (!visible()) clearTimeout(timer);
+    else if (Date.now() - asked >= TICK_MS) void ask();
+    else wait(TICK_MS);
+  }
+
+  document.addEventListener("visibilitychange", onVisibility);
+  // A served render that is fresh, live or open, waits a tick; any other asks once at load.
+  if (served && Date.now() - clock <= FRESH_MS) {
+    asked = Date.now();
+    wait(TICK_MS);
+  } else if (visible()) void ask();
+  return end;
+}
