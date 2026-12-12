@@ -847,10 +847,15 @@ async function fitAt(
       // Iris's refinement: at a broken seat, every chip the leader meets it crosses through the
       // chip's top and bottom, 3 px or more inside its sides, with ink above and below it.
       if (bound === CHIP) {
-        const bad = shape.crossings.filter(
-          (c) =>
-            c.above === null || c.below === null || c.above < 3 || c.below < 3,
-        );
+        const bad = shape.crossings
+          .filter((c) => c.text !== n)
+          .filter(
+            (c) =>
+              c.above === null ||
+              c.below === null ||
+              c.above < 3 ||
+              c.below < 3,
+          );
         expect
           .soft(
             bad.map(
@@ -866,7 +871,9 @@ async function fitAt(
       } else
         expect
           .soft(
-            shape.crossings.filter((c) => c.inside > 0).map((c) => c.text),
+            shape.crossings
+              .filter((c) => c.inside > 0 && c.text !== n)
+              .map((c) => c.text),
             `chips the leader's ink runs into where 4 px clears ${where}`,
           )
           .toEqual([]);

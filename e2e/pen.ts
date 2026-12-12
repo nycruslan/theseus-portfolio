@@ -842,7 +842,12 @@ export function leaderShape(
     const inside = pts.filter(
       (p) => within(p) && p.y >= chip.top && p.y <= chip.bottom,
     );
-    if (above.length + below.length + inside.length === 0) return [];
+    // A crossing: ink within the chip's sides from 4 rows over it to 4 under. Ink only beside
+    // the chip (outside its sides) passes it, and the glyph gap reads that.
+    const meets = pts.some(
+      (p) => within(p) && p.y >= chip.top - 4 && p.y <= chip.bottom + 4,
+    );
+    if (!meets) return [];
     const side = (list: { x: number }[]) =>
       list.length
         ? Math.min(
