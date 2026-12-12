@@ -10,7 +10,7 @@ import { CREW_LINE_WORDS } from "./ship";
 // roster key and a known state, the first entry per key, in the feed's order).
 
 /** The crew's names by role (the contract's "Names"). */
-export const NAMES: Readonly<Record<string, string>> = {
+const NAMES: Readonly<Record<string, string>> = {
   lead: "Atlas",
   "product-owner": "Quill",
   engineer: "Forge",
@@ -33,8 +33,7 @@ export const CAP_WIDE = 72;
 export const CAP_NARROW = 51;
 export const WIDE_FROM = 1366;
 /** The cap at a window `width` px wide. */
-export const capAt = (width: number) =>
-  width >= WIDE_FROM ? CAP_WIDE : CAP_NARROW;
+const capAt = (width: number) => (width >= WIDE_FROM ? CAP_WIDE : CAP_NARROW);
 
 /** The crew line's cap below 1024: three five-letter names meet it exactly. */
 export const CREW_CAP = 51;
@@ -75,7 +74,7 @@ function rolesOf(run: Json) {
 }
 
 /** The names form: one, two, three, then the first and the count of the rest. */
-export function namesForm(names: readonly string[]) {
+function namesForm(names: readonly string[]) {
   const [first = "", second = "", third = ""] = names;
   if (names.length === 1) return first;
   if (names.length === 2) return `${first} and ${second}`;
@@ -171,7 +170,7 @@ export function penFor(
 /** The label. */
 export const PEN = "[data-pen]";
 /** Its leader, an svg in the page's layer. */
-export const LEADER = "[data-pen-leader]";
+const LEADER = "[data-pen-leader]";
 
 /** Characters on one laid-out line share a top within this, px. */
 const SAME_LINE = 2;
@@ -604,7 +603,10 @@ export async function leaderInk(page: Page, ink: number[]) {
 
 export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
 
-/** The shown drawing's plank numbers' boxes and words (page px). */
+/**
+ * The shown drawing's plank numbers: their words and their glyphs' box (the text's own rects, not
+ * the chip of film around it), page px.
+ */
 export function numbersRead(page: Page) {
   return page.evaluate(() => {
     const view = [
@@ -613,13 +615,19 @@ export function numbersRead(page: Page) {
     return [...(view?.querySelectorAll(":scope > span.plan-plank") ?? [])]
       .filter((n) => n.getClientRects().length > 0)
       .map((n) => {
-        const r = n.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        const r = rects.length ? rects : [n.getBoundingClientRect()];
+        const c = n.getBoundingClientRect();
         return {
           text: (n.textContent ?? "").trim(),
-          left: r.left,
-          top: r.top,
-          right: r.right,
-          bottom: r.bottom,
+          /** The number's chip: its box, the film around its glyphs. */
+          chip: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
+          left: Math.min(...r.map((x) => x.left)),
+          top: Math.min(...r.map((x) => x.top)),
+          right: Math.max(...r.map((x) => x.right)),
+          bottom: Math.max(...r.map((x) => x.bottom)),
         };
       });
   });
@@ -637,14 +645,12 @@ const toBox = (n: NumberBox, x: number, y: number) =>
  * The leader's shape from its pixels (those covering a quarter or more): its start, the lowest
  * pixel; its foot, the run of pixels at line 1's middle (`mid`), its elbow the end the rest of the
  * leader meets and its end the other; its width, the coverage summed down the foot's middle
- * column; and the numbers (but `own`, the pencil's) its pixels come within `clear` px of.
+ * column; and each number's gap from the leader's ink to its glyphs.
  */
 export function leaderShape(
   ink: LeaderInk,
   mid: number,
   numbers: readonly NumberBox[],
-  own: string,
-  clear: number,
 ) {
   const pts = ink.points.filter((p) => p.cover >= 0.25);
   if (pts.length === 0) return null;
@@ -664,26 +670,50 @@ export function leaderShape(
   const width = foot
     .filter((p) => Math.abs(p.x - column) < 0.5)
     .reduce((s, p) => s + p.cover, 0);
-  const near = numbers
-    .filter(
-      (n) =>
-        n.text !== own && pts.some((p) => toBox(n, p.x, p.y) < clear - 0.5),
-    )
-    .map((n) => n.text);
-  const ownGap = Math.min(
-    ...numbers
-      .filter((n) => n.text === own)
-      .flatMap((n) => pts.map((p) => toBox(n, p.x, p.y))),
-    Number.POSITIVE_INFINITY,
-  );
+  // Each number's nearest leader ink: a pixel's centre less half a pixel, to the glyphs' box.
+  const gaps = numbers.map((n) => ({
+    text: n.text,
+    gap: Math.min(...pts.map((p) => toBox(n, p.x, p.y) - 0.5)),
+  }));
+  // Where the leader passes a number's chip: its ink in the 3 rows over the chip's top and under
+  // its bottom, within the chip's sides grown 3 px (a nick at a corner shows there too).
+  const crossings = numbers.flatMap((n) => {
+    const { chip } = n;
+    const span = (p: { x: number }) =>
+      p.x > chip.left - 3 && p.x < chip.right + 3;
+    const above = pts.filter(
+      (p) => span(p) && p.y < chip.top && p.y >= chip.top - 3,
+    );
+    const below = pts.filter(
+      (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 3,
+    );
+    const inside = pts.filter(
+      (p) => span(p) && p.y >= chip.top && p.y <= chip.bottom,
+    );
+    if (above.length + below.length + inside.length === 0) return [];
+    const side = (list: { x: number }[]) =>
+      list.length
+        ? Math.min(
+            ...list.map((p) => Math.min(p.x - chip.left, chip.right - p.x)),
+          )
+        : null;
+    return [
+      {
+        text: n.text,
+        above: side(above),
+        below: side(below),
+        inside: inside.length,
+      },
+    ];
+  });
   return {
+    crossings,
     start,
     elbow,
     end,
     run: right - left,
     width,
-    near,
-    ownGap,
+    gaps,
     points: pts,
   };
 }
