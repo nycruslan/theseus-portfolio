@@ -112,16 +112,36 @@ function watchMount() {
   );
 }
 
-async function fulfil(route: Route, reply: Reply, t: number) {
+/**
+ * The page's own clock each time it calls fetch for `/api/crew` (`window.__asked`), read in the
+ * call itself: the route then answers at once, never behind a page.evaluate that queues behind the
+ * chunk's build and first frames (about 2 s under SwiftShader, Pixel's measure on pixel/112).
+ */
+function stampAsks() {
+  const w = window as Window & { __asked?: number[] };
+  w.__asked = [];
+  const original = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const href =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    if (new URL(href, location.href).pathname === "/api/crew")
+      w.__asked?.push(Date.now());
+    return original(input, init);
+  };
+}
+
+async function fulfil(route: Route, reply: Reply) {
   if ("hold" in reply) return;
-  // The answer's own clock, as a server's would be: the page's clock when it asked.
-  const date = new Date(t).toUTCString();
   if ("json" in reply) {
     await route
       .fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "cache-control": "public, max-age=0, s-maxage=30", date },
+        headers: { "cache-control": "public, max-age=0, s-maxage=30" },
         body: JSON.stringify(reply.json),
       })
       .catch(() => undefined);
@@ -131,7 +151,7 @@ async function fulfil(route: Route, reply: Reply, t: number) {
     .fulfill({
       status: reply.status,
       contentType: "application/json",
-      headers: { "cache-control": "no-store", date },
+      headers: { "cache-control": "no-store" },
       body: '{"error":"Not answering"}',
     })
     .catch(() => undefined);
@@ -183,20 +203,35 @@ export async function openPen(
     options.hidden ? "hidden" : "visible",
   );
   await context.addInitScript(watchMount);
+  await context.addInitScript(stampAsks);
   let next = options.first;
   const asked: Asked[] = [];
   let mark = 0;
-  const held: { route: Route; t: number }[] = [];
+  const held: { route: Route; entry: Asked; k: number }[] = [];
   const answering: Promise<void>[] = [];
+  /**
+   * The k-th request's clock, from the page's own stamp, read after the answer has gone; NaN where
+   * the page asked by something other than fetch (then nothing stamped it).
+   */
+  const stamp = async (entry: Asked, k: number) => {
+    entry.t = await page
+      .evaluate(
+        (i) => (window as Window & { __asked?: number[] }).__asked?.[i],
+        k,
+      )
+      .then((t) => t ?? Number.NaN)
+      .catch(() => Number.NaN);
+  };
   await page.route("**/api/crew", async (route) => {
     if (route.request().method() !== "GET") return route.continue();
-    const t = await page.evaluate(() => Date.now()).catch(() => Number.NaN);
-    asked.push({ t, path: new URL(page.url()).pathname });
+    const entry: Asked = { t: Number.NaN, path: new URL(page.url()).pathname };
+    const k = asked.push(entry) - 1;
     if ("hold" in next) {
-      held.push({ route, t });
+      held.push({ route, entry, k });
       return;
     }
-    const done = fulfil(route, next, t);
+    // Answered first, stamped after: the answer never waits on the page.
+    const done = fulfil(route, next).then(() => stamp(entry, k));
     answering.push(done);
     return done;
   });
@@ -238,7 +273,11 @@ export async function openPen(
     },
     async release(reply) {
       const routes = held.splice(0);
-      await Promise.all(routes.map((h) => fulfil(h.route, reply, h.t)));
+      await Promise.all(
+        routes.map((h) =>
+          fulfil(h.route, reply).then(() => stamp(h.entry, h.k)),
+        ),
+      );
       await pause(SETTLE);
     },
     async tick(ms) {
