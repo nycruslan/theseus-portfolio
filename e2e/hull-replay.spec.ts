@@ -74,12 +74,14 @@ const STILL_FRAMES = 4;
 const ORDER_SLACK = 1;
 /**
  * The leaving order allows a seat 9 frames (144 ms) ahead of the seat before it (Atlas's call (b),
- * sprint 107). A seat's first change can be another seat's leaving plank passing over it, since both
- * are pencil hatch: on the integrated head (d93ffa8) 5.1's plank 68 drifts astern over 4.0, which
- * read 6 frames before 1.3 at 1440 and 9 at 390, and the thin 1.0 read 3 after 5.1, while the chunk
- * starts seat i at i x 30 ms. LEAVE_SPREAD keeps it honest: from SPREAD_FROM read seats on, the last
- * seat's first change comes more than the slack after the first's, so a reversed or shuffled ripple
- * still goes red (the reversed mutant in .crew/sprint/107/probe.md).
+ * sprint 107), while the chunk starts seat i at i x 30 ms. A seat's leave is dated from the frame it
+ * goes LEFT_SHARE off its rewound frame and never comes back to it before the open (`beatsOf`), so
+ * another seat's leaving plank passing over it (both are pencil hatch) no longer dates it: with 111
+ * seated on 1.0 (sprint 111's close-out, 9712ab2), 1.1's plank 70 crossed the thin 1.0 at frame 24
+ * and 1.0 showed its rewound plank again until its own leave at 47. The slack still covers a plank
+ * that crosses a seat and stays over it until that seat leaves. LEAVE_SPREAD keeps it honest: from
+ * SPREAD_FROM read seats on, the last seat's leave comes more than the slack after the first's, so a
+ * reversed or shuffled ripple still goes red (the reversed mutant in .crew/sprint/107/probe.md).
  */
 const LEAVE_SLACK = 9;
 const SPREAD_FROM = 10;
@@ -191,14 +193,24 @@ async function beatsOf(
           !sameFill(medians.get(k)?.get(seat), final.get(seat)),
       ),
   );
-  // A seat has left at its first frame LEFT_SHARE off the rewound frame. That can be another
-  // seat's plank passing over it (4.0 under 5.1's 68 on de71f1f, 6 frames early at 1440, 9 at 390),
-  // so the leaving order is read from the leaving numbers (`liftsOf`), and this read stands for
-  // "every replayed seat's pixels change". Reading "stays left until the open" instead dated a
-  // seat's last return into the band on 317e39a (63 inverted pairs at 1440): with 21 planks
-  // crossing the stern over an open hull, a seat's pixels go in and out of it several times.
+  // A seat has left at the first frame LEFT_SHARE off its rewound frame from which it never shows
+  // its own plank again (at most 1 - LEFT_SHARE off) before the open. A plank passing over a seat
+  // gives it back once it has passed: crossings come back to 0.00 to 0.11 off, while a seat whose
+  // plank has left stays 0.35 off or more until the open (1.0 under 1.1's 70 at frame 24 on
+  // 9712ab2, back until frame 47). Only the frames before the open are read: with 21 planks
+  // crossing the stern over an open hull, a seat's pixels go in and out of it several times after
+  // (reading "stays left" through the open dated a seat's last return, 63 inverted pairs at 1440 on
+  // 317e39a).
+  const openFrom = open[0] ?? Number.POSITIVE_INFINITY;
   for (const seat of read) {
-    left.set(seat, ks.find((k) => off(k, seat) >= LEFT_SHARE) ?? null);
+    let gone: number | null = null;
+    for (const k of ks) {
+      if (k >= openFrom) break;
+      const v = off(k, seat);
+      if (v <= 1 - LEFT_SHARE) gone = null;
+      else if (v >= LEFT_SHARE && gone === null) gone = k;
+    }
+    left.set(seat, gone);
     most.set(
       seat,
       Math.max(0, ...ks.map((k) => offRef.get(k)?.get(seat) ?? 0)),
