@@ -46,3 +46,11 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   leader's start rode the 3D dot, so it slanted 11° at 1440 and 6° at 1024. The chunk now writes the
   dot's offset and the words ride it, which changes the contract's "chunk unchanged" to at most
   +512 B gzip, inside the milestone's +4 KB (Atlas).
+
+## 5. Rulings on the leader's sweep (Atlas)
+
+- **Vertical within 1 px is read where the elbow doesn't slide.** A slid leader's angle (30° to
+  45° at +108 to +132 px) is the drafted elbow Iris accepted, not the 6° to 12° drift that was the
+  bug. At slid seats the check reads that the leader starts on the 3D dot within 1 px.
+- **The copper dot over its own number at seat 6.0 at 1440** is the drawing's tip as it was before
+  Ga (`PENCIL.tip`). Ga doesn't move it; it is named in the check and left as a follow-up.
