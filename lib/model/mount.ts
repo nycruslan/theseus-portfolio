@@ -690,11 +690,16 @@ function start(
    * pencil's seat never replays, as in Fb, since its holder isn't drawn), in merge order as Fb's:
    * those merged before Fb's base in sprint order, then Fb's own in its order. Each seat's leaving
    * plank is its holder at the base, `seatPlanks` over the merged sprints up to it (a prefix, so
-   * each keeps its own place in ORDER), or its original. A leaving plank is lettered only where the
-   * chunk can draw it as it was: an original, unnumbered as ever, or one of Fb's leaving planks,
-   * whose wash the wrapper gives. Any other has left the records' page, so it leaves unnumbered in
-   * the oldest wash, three weeks or more (Pixel's call, .crew/sprint/109/), and no number rides a
-   * plank that isn't its own. Empty when nothing was replaced since: no replay, no rim.
+   * each keeps its own place in ORDER), or its original. Empty when nothing was replaced since: no
+   * replay, no rim.
+   *
+   * A leaving plank is lettered only where the chunk can draw it as it was, its wash known: an
+   * original never is, one of Fb's leaving planks takes the wash the wrapper gives, and any other
+   * (it has left the page) takes the washes on either side of it in merge order, the planks aboard
+   * and Fb's, since a wash only deepens with age: where both agree that is its wash. Where they
+   * don't, it leaves unnumbered in the newer side's (the youngest it can be, the nearest to how the
+   * visitor last saw it), so no number rides a plank in a wash that isn't its own (Pixel's call,
+   * .crew/sprint/109/).
    */
   const returning = ((): Laying[] | null => {
     const base = visit?.base;
@@ -704,13 +709,31 @@ function start(
       const seat = ORDER[i % ORDER.length];
       if (seat && sprint <= base) then.set(seat, sprint);
     });
-    const washes = new Map(
-      fb.flatMap((each) =>
-        each.number !== null && each.was !== null
-          ? [[each.number, each.was] as const]
-          : [],
-      ),
-    );
+    // Every wash the page gives, by sprint: the planks aboard and Fb's leaving ones.
+    const washes = new Map<number, number>();
+    for (const path of sheets.wide.drawing.querySelectorAll(
+      "path[data-plank][data-sprint][data-wash]:not([data-pencil])",
+    )) {
+      washes.set(
+        Number(path.getAttribute("data-sprint")),
+        Number(path.getAttribute("data-wash")),
+      );
+    }
+    for (const each of fb) {
+      if (each.number !== null && each.was !== null) {
+        washes.set(Number(each.number), each.was);
+      }
+    }
+    const known = [...washes].sort(([a], [b]) => a - b);
+    const leaving = (held: number) => {
+      const own = washes.get(held);
+      const newer = known.find(([sprint]) => sprint > held)?.[1] ?? OLDEST;
+      const older = known.findLast(([sprint]) => sprint < held)?.[1] ?? OLDEST;
+      return {
+        number: own !== undefined || newer === older ? String(held) : null,
+        was: own ?? newer,
+      };
+    };
     const rank = new Map(fb.map((each, i) => [Number(each.into), i]));
     return [
       ...sheets.wide.drawing.querySelectorAll(
@@ -734,14 +757,9 @@ function start(
       })
       .map(([seat, sprint]): Laying => {
         const held = then.get(seat);
-        const out = held === undefined ? "original" : String(held);
-        const wash = washes.get(out);
-        return {
-          into: String(sprint),
-          out,
-          number: wash === undefined ? null : out,
-          was: held === undefined ? null : (wash ?? OLDEST),
-        };
+        return held === undefined
+          ? { into: String(sprint), out: "original", number: null, was: null }
+          : { into: String(sprint), out: String(held), ...leaving(held) };
       });
   })();
   const replay = (() => {
