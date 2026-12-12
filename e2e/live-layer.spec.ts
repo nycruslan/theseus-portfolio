@@ -578,7 +578,7 @@ test("B4.15 the pencil plank: on the live fixture (31), with sprint 999 and on t
   }
 });
 
-test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the first row is tr[data-pencil] with Rev n, one link to /crew in Description holding the goal whole, the oracle's signatures, then the four newest retros without n; one line from 1024, folded with labels at 390; the link lands on /crew; drawing now whole, uncut and within the viewport's width in live only; Waiting for owner in open, — when quiet; none of the feed's other words on /", async ({
+test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the first row is tr[data-pencil] with Rev n, one link to /crew in Description holding the goal whole, the oracle's signatures, then the four newest retros without n; one line from 1024, folded with labels at 390; the link lands on /crew; drawing now whole, uncut and within the viewport's width in live only; Waiting for owner in open, — when quiet; none of the feed's other words on / (since sprint 111 a role line only inside [data-pen], the pen's label)", async ({
   page,
   crew,
 }) => {
@@ -725,21 +725,40 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
   await page.waitForURL(/\/crew$/);
   await expect(page.locator("h1")).toHaveText("Crew");
 
-  // On the live site's /, none of the feed's now line, role lines, health line or moments.
+  // On the live site's /, none of the feed's now line, role lines, health line or moments. Since
+  // sprint 111 (Ga, .crew/sprint/110/decisions.md 3) the pen's label, [data-pen], letters the
+  // working agent's own line: a role line may appear there and nowhere else (L1 in
+  // e2e/home-pen.spec.ts says which), and none of the other words appears even there.
   const body = crew.feed.body("home-live");
   const current = body.current as Record<string, unknown>;
-  const words = [
+  const lines = (current.roles as Record<string, unknown>[])
+    .map((r) => r.line)
+    .filter((w): w is string => typeof w === "string" && w !== "");
+  const others = [
     current.now,
     (current.health as Record<string, unknown>).line,
-    ...(current.roles as Record<string, unknown>[]).map((r) => r.line),
     ...(current.moments as Record<string, unknown>[]).map((m) => m.text),
   ].filter((w): w is string => typeof w === "string" && w !== "");
   await openHome(page, live);
-  const text = await page.evaluate(() => document.body.innerText);
+  const read = await page.evaluate(() => {
+    const pen = document.querySelector<HTMLElement>("[data-pen]");
+    const inPen = pen?.innerText ?? "";
+    const was = pen?.style.display ?? "";
+    if (pen) pen.style.display = "none";
+    const outside = document.body.innerText;
+    if (pen) pen.style.display = was;
+    return { inPen, outside };
+  });
   expect
     .soft(
-      words.filter((w) => text.includes(w)),
-      "the feed's now line, role lines, health line and moments on / of the live site",
+      [...lines, ...others].filter((w) => read.outside.includes(w)),
+      "the feed's now line, role lines, health line and moments on / of the live site, outside [data-pen]",
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      others.filter((w) => read.inPen.includes(w)),
+      "the feed's now line, health line and moments in [data-pen] on the live site",
     )
     .toEqual([]);
 });
