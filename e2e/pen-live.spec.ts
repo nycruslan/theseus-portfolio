@@ -944,9 +944,23 @@ async function swapStill(
   swap: (() => Promise<unknown>) | null,
   where: string,
   width: number,
+  focused: string | null = null,
 ) {
   const before = await stillRead(live.page);
   await swap?.();
+  // Read first: the fit reads below hide the page (visibility), which would blur it themselves.
+  if (focused)
+    expect
+      .soft(
+        await live.page.evaluate(
+          (goal) =>
+            document.activeElement?.matches(goal) === true &&
+            document.activeElement.isConnected,
+          focused,
+        ),
+        `focus on ${focused} through the swap, ${where} (now ${await live.page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) ?? "none")})`,
+      )
+      .toBe(true);
   const after = await stillRead(live.page);
   await wordsTrue(live.page, pen, null, `swapped, ${where}`, width);
   expect
@@ -1036,21 +1050,8 @@ for (const [width, height] of [
             () => swapTo(page, routed(feed)),
             where(`${name} on ${live.where}`),
             width,
+            focusing ? GOAL : null,
           );
-          if (focusing)
-            expect
-              .soft(
-                await page.page.evaluate(
-                  (goal) =>
-                    document.activeElement?.matches(goal) === true &&
-                    document.activeElement.isConnected,
-                  GOAL,
-                ),
-                where(
-                  `focus on ${GOAL} after live to open on ${live.where} (now ${await page.page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) ?? "none")})`,
-                ),
-              )
-              .toBe(true);
         }
         expect.soft(page.run.errors, where("console errors")).toEqual([]);
       } finally {
