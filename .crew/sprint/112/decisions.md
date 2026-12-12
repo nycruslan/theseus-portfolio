@@ -33,3 +33,15 @@
    bounded) stays; only its share grows, by design.
 10. **The contract mutant turned none of 66 kept checks red** (`mutant.md`): the load request on the
     down server reads in no stillness check, so the contract needs no amendment for it.
+11. **Iris's read: changes, 9.1 against production's 9.1 at 1440** (9.2 after two fixes). Taken as
+    fix round 1, both in the chunk's swap:
+    - leaving live (to open, resting, down or stale) also removes `[data-drawing]` (the foot's and
+      the revision block's) and the key's `li[data-pencil]`: copper means live now only, and the
+      contract's "today's resting words" from 1024 was not met while they stayed;
+    - the open swap writes the dot offset the rider writes, on the number as on the key, so the
+      graphite leader stands upright without waiting for a frame the still model never draws.
+    Gb's share rises to 2,176 B for this (G7's to 3,200 B): the milestone keeps about 1 KB.
+12. **Left for later, from Iris's read:** the leaderless label after rest or down is kept for Gb;
+    the pencil arriving in its seat at a state change, and the foot's "Crew resting." under a live
+    label, are Gd's. Open's slid leaders slant about 8° at 1366 and 35° at 1024 (Ga's chooser,
+    already open in `ROADMAP.md`). The write-on of line 1 is an idea for Gc or later.
