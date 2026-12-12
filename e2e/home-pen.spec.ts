@@ -1003,6 +1003,13 @@ async function fitAt(
             `the unslid leader vertical within 1 px ${where} (its rows' ink centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
           )
           .toBeLessThanOrEqual(1);
+        // The same read of the canvas's dot as the slid seats', for scale (reported).
+        const dot = await canvasDot(run.page, shape.start.x);
+        note(
+          test.info(),
+          "dot ride",
+          `unslid seat ${seat} ${where}: the leader's lowest row at ${shape.start.x.toFixed(1)}, ${shape.start.y.toFixed(1)}; the canvas's dot ${JSON.stringify(dot)}`,
+        );
       } else if (shape) {
         const dot = await canvasDot(run.page, shape.start.x);
         expect

@@ -686,7 +686,8 @@ export async function numbersRead(page: Page) {
   const style = await page.addStyleTag({
     content: `body * { visibility: hidden !important; transition: none !important; }
       main > [data-plan] .plan-view > span.plan-plank,
-      main > [data-plan] .plan-view > span.plan-plank * { visibility: visible !important; }`,
+      main > [data-plan] .plan-view > span.plan-plank * { visibility: visible !important; }
+      ${LEADER}::before, ${LEADER}::after { visibility: hidden !important; }`,
   });
   const area = {
     x: clip.x,
@@ -831,6 +832,7 @@ export function leaderShape(
     const { chip } = n;
     const span = (p: { x: number }) =>
       p.x > chip.left - 3 && p.x < chip.right + 3;
+    const within = (p: { x: number }) => p.x > chip.left && p.x < chip.right;
     const above = pts.filter(
       (p) => span(p) && p.y < chip.top && p.y >= chip.top - 4,
     );
@@ -838,7 +840,7 @@ export function leaderShape(
       (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 4,
     );
     const inside = pts.filter(
-      (p) => span(p) && p.y >= chip.top && p.y <= chip.bottom,
+      (p) => within(p) && p.y >= chip.top && p.y <= chip.bottom,
     );
     if (above.length + below.length + inside.length === 0) return [];
     const side = (list: { x: number }[]) =>
