@@ -1,0 +1,80 @@
+{
+  "sprint": 109,
+  "pr": 191,
+  "goal": "Show a returning visitor only what changed since they looked",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 1,
+  "minutes": 170,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 404022,
+      "minutes": 62
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 305044,
+      "minutes": 40
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 252404,
+      "minutes": 39
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 205797,
+      "minutes": 34
+    }
+  ],
+  "lens": {
+    "runs": 2,
+    "tokens": 11268195,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 3
+  },
+  "wentWrong": [
+    {
+      "what": "The planned words for a returning visitor didn't fit a phone or a laptop's caption",
+      "evidence": "Forge's measure: 293 px in a 288 px column at 320, and 4 lines for 3 at 1366 x 625; Iris rewrote them (.crew/sprint/109/iris.md, decisions.md 2 and 3)"
+    },
+    {
+      "what": "A stylesheet minifier dropped a motion step, turning a cut into a slide",
+      "evidence": "lightningcss 1.32 drops translate beside transform; M1 and M2 went red until c52d687 (decisions.md 8)"
+    },
+    {
+      "what": "Pressing Off after the new sentence showed kept it beside the drawing's other marks",
+      "evidence": "Lens on 54a07c1 (Important); Probe's N4b red, Pixel's 1efa3bb restores the server's sentence on Off and in print"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Iris",
+      "what": "Forced colours, WebKit and Firefox in the returning state, unread"
+    },
+    {
+      "who": "Pixel",
+      "what": "Key the sentence's restore on the DOM, not the mount: Off pressed during a remount's idle wait, or print before frame 1, can still keep the returning words (Lens's nit, lib/model/mount.ts:501)"
+    },
+    {
+      "who": "Probe",
+      "what": "Read the swap at 21 and 24 px reader fonts at 1440 x 900: the hold covers only a shorter sentence (Lens's nit, lib/since-visit.ts:63)"
+    },
+    {
+      "who": "Probe",
+      "what": "Shard 2 ran 25.8 and shard 4 25.4 of 30 minutes on 5812f2e; place the next spec on / with care"
+    }
+  ]
+}

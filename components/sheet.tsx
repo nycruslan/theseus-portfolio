@@ -102,6 +102,7 @@ export function Sheet({
           seats={seats}
           pencil={pencil}
           newest={seat}
+          merged={merged}
           replay={key.replay}
           washes={washOf(entries, feed)}
         />
