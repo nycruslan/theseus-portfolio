@@ -144,6 +144,9 @@ makes stale.
     an edge half a pixel or more past a whole pixel leaves the first glyphs outside it, and a 2 px
     reach fixed it (`.crew/sprint/45/decisions.md` 8). To see CI's LCD text here, point
     `FONTCONFIG_FILE` at a config that sets `rgba` to `rgb` (`.crew/sprint/39/decisions.md` 8).
+    A check that reads glyphs' painted boxes counts the LCD colour fringe as ink unless it reads a
+    pixel by its channels' mean with the text at opacity 0.99, which Chromium smooths in grayscale:
+    sprint 111's L2 passed here and failed at three seats in CI on 1 px (`.crew/sprint/111/decisions.md` 17, 18).
   - A kept check that reads what a new state restyles races it: B1.4 read the lettering the hollow
     rule hides and lost to the idle import once. Read such things on the Off path (sprint 25).
   - The stepping rule runs under load: a check that reads the canvas's ratio mid-move sees 1× on a
