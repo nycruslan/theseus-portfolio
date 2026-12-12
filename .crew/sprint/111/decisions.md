@@ -398,3 +398,18 @@ read now counts a pixel by the mean of its channels, and the shots that read gly
 opacity 0.99, which Chromium smooths in grayscale under either fontconfig. Positions don't move.
 L2 passes 4 of 4 with and without CI's LCD fontconfig. With the leader's chip mask removed, it goes
 red at 11 reads, the leader −0.5 px into 110, 99, 109 and 106.
+
+## 19. Shard 4 at its cap is the runner, not Ga (Forge, Atlas)
+
+On aec6273 shard 4 ran past its 30-minute cap twice, with every test it reached passing. Main's took
+25.4 minutes and e6501e4's 28.5. Per spec, almost everything ran 20 to 35% slower than main's shard
+4, including specs that run none of Ga's code (`read` +15%, `plates` +17%, `plain-words` +38%).
+Forge measured main against this head on one machine, alternating 6 runs each:
+- `/` reaches rest within 0 to 4% of main's time, at 1440 and 390, on the default server and live;
+- no frame draws in the 2 s after rest, on either;
+- the main thread's work is the same within noise;
+- `ship-moment` (282 s against 284) and `since-visit` (160 against 160) take the same wall time.
+
+So the cap is the runner's speed against a shard with no margin left. The 8 new tests fall in
+shard 1, and the count split moves 2 tests into each later shard. Raising the cap, or a fifth
+shard, is the owner's (`ci.yml`), proposed in the retro. Meanwhile a later run of `check` reruns it.

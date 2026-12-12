@@ -54,7 +54,12 @@
       "evidence": "CI on 1e87a53: L2's slides 3.0 to 3.8 px against 4, and G3 read a passing plank as seat 1.0 leaving early (decisions.md 15)"
     }
   ],
-  "proposals": [],
+  "proposals": [
+    {
+      "change": "Raise the e2e shards' timeout-minutes from 30 to 40 in .github/workflows/ci.yml, or split into five shards",
+      "moves": "Shard 4 ran 28.5 min on e6501e4 and past 30 twice on aec6273 with every test passing; main's took 25.4 (decisions.md 19)"
+    }
+  ],
   "followUps": [
     {
       "who": "Quill",
@@ -75,6 +80,10 @@
     {
       "who": "Iris",
       "what": "In Off the leader can run beside a station line and read as a doubled rule; Safari, Firefox and a real GPU unread"
+    },
+    {
+      "who": "Probe",
+      "what": "Shard 4 has no time margin: 28.5 to 30+ minutes on this PR's heads; watch where new specs land"
     }
   ]
 }
