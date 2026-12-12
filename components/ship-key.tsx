@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { PenWords } from "@/components/pen-words";
 import { SinceSentence } from "@/components/since-sentence";
+import type { PenLeader } from "@/lib/pen-leader";
+import type { PenWords as Words } from "@/lib/pen-words";
 import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
 
 /**
@@ -17,8 +20,18 @@ import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
  * The caption's second sentence says what the crew replaced since the key's oldest week, in ink
  * (.crew/sprint/106/contract.md, "The words"): it takes the place of the old one's "of N laid",
  * which the foot still says, so the caption keeps its lines.
+ *
+ * While the crew is at work, the pen's words stand beside the caption on its first line, laid on
+ * the band as the key is (components/pen-words.tsx, .crew/sprint/111/contract.md); `pen` is null
+ * in every other state, so the key's HTML is today's.
  */
-export function ShipKey({ shipKey }: { shipKey: Key }) {
+export function ShipKey({
+  shipKey,
+  pen = null,
+}: {
+  shipKey: Key;
+  pen?: { words: Words; leader: PenLeader } | null;
+}) {
   const { laid, aboard, weeks, drawing, since } = shipKey;
   return (
     <div data-ship-key="" className="band-key">
@@ -72,6 +85,7 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
           )}
         </ul>
       </div>
+      {pen === null ? null : <PenWords words={pen.words} leader={pen.leader} />}
       {/* The words in a span of their own, which carries their film fill over the canvas. */}
       <p data-keel="" className="band-keel">
         <span>Keel: his rules</span>

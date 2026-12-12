@@ -17,6 +17,8 @@ import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
 import { seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
+import { penLeaderFor } from "@/lib/pen-leader";
+import type { AtWork } from "@/lib/pen-words";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
@@ -43,16 +45,19 @@ const person = {
  * site builds it, never a copy that drifts. `entries` is the sprint log, newest first; the planks
  * are seated oldest first. The layer decides only pencil, copper and the rest line; `feed`, what the
  * feed says while the layer is told, only the merge time the records lack, for the ship's key and
- * the planks' wash, which date a sprint alike.
+ * the planks' wash, which date a sprint alike; `atWork`, who is at work and what they're doing,
+ * the pen's words (lib/pen-words.ts), null wherever / says today's.
  */
 export function Sheet({
   entries,
   layer,
   feed = null,
+  atWork = null,
 }: {
   entries: readonly SprintEntry[];
   layer: Layer;
   feed?: Feed | null;
+  atWork?: AtWork | null;
 }) {
   const merged = entries.map((entry) => entry.sprint).reverse();
   const seats = seatPlanks(merged);
@@ -62,6 +67,14 @@ export function Sheet({
   const seat = newest === undefined ? undefined : seatOf(merged, newest);
   // The planks laid since the base: the 3D's replay plays them (.crew/sprint/107/contract.md).
   const key = shipKey(entries, pencil, feed);
+  // The pen's words from 1024, led out from the pencil's dot (or its number in open) by a leader
+  // the wide drawing draws and the label ends (.crew/sprint/111/contract.md, "The place").
+  const words = atWork?.pen ?? null;
+  const leader =
+    words && pencil
+      ? penLeaderFor(seats, pencil, words.state === "live")
+      : null;
+  const pen = words && leader ? { words, leader } : null;
 
   return (
     <>
@@ -105,9 +118,10 @@ export function Sheet({
           merged={merged}
           replay={key.replay}
           washes={washOf(entries, feed)}
+          leader={pen?.leader ?? null}
         />
         <Model seated={[...seats.keys()]} />
-        <TitleBlock since={key.since} />
+        <TitleBlock since={key.since} names={atWork?.names ?? null} />
         {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links
@@ -127,7 +141,7 @@ export function Sheet({
           record. After everything that sets the band's place and before the revisions, whose
           heading the first paint waits for, so it is in the first paint; after the model's layer,
           whose state moves the keel's lettering onto the 3D keel. */}
-        <ShipKey shipKey={key} />
+        <ShipKey shipKey={key} pen={pen} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}
