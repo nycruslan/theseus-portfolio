@@ -58,8 +58,8 @@ stages. Its stills are in `.crew/sprint/110/design/` for the Studio.
 | Dark 1440 / Off 1440 | 9.1 / 8.9 | 8.6 / 8.6 |
 
 **The stop rules, measured on the canvas:**
-- **Clear of the hull:** the label is 39.9 px clear at 1440, 27.2 at 1366 and 13.8 at 1024, at
-  today's seat, a bow seat and a low seat.
+- **Clear of the hull:** the label is 39.9 px clear at 1440, 27.2 at 1366 and 13.8 at 1024 at
+  today's seat, and at a bow and a low seat at 1440 only. Ga's 22-seat sweep gates "any seat".
 - **The phone line:** 43 characters with two names, 50 with three.
 - **The contact links' feet:** unmoved (868.2, 598.1, 751.0, 640.9 and 549.5).
 - **Above the band:** nothing moves at 1440 × 900 or 1366 × 625.
@@ -75,6 +75,9 @@ stages. Its stills are in `.crew/sprint/110/design/` for the Studio.
 - **The Studio:** its moment counts for a live and a resting run are unread (Gc's first step).
 - **Vercel's edge-request cost** of a 30 s poll on `/` is unread. The Studio's own load is
   unchanged, since `/api/crew` answers from the edge cache.
+
+**Lens: ship** on 3cf5b27, with two nits on the plan's text: the overstated seat clause is
+reworded in the close-out, and the phone line's copper dot goes to Ga's contract.
 
 No product code, owner path or `content/` changes.
 

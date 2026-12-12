@@ -188,7 +188,8 @@ in Ga's contract.
 - **On the canvas, before Ga:**
   - the label fits the clear strip at 1440 × 900, 1366 × 625 and 1024 × 768 without touching a
     plank number, at any pencil seat (measured: 74, 63 and 58 px clear, against a 38 px label);
-    met on the canvas, 39.9, 27.2 and 13.8 px clear of the hull, at today's, a bow and a low seat;
+    met on the canvas at today's seat (39.9, 27.2 and 13.8 px clear of the hull), and at a bow and
+    a low seat at 1440 only; Ga's sweep of all 22 seats at 1366 and 1024 is the gate for "any seat";
   - the phone's live words hold within 51 characters at 390 × 664 and 320 × 568, with their
     fallback;
   - every contact link stays in each pinned window, and nothing above the band moves at 1440 × 900
@@ -218,6 +219,9 @@ pick is the direction itself, with the canvas link, as for any L work.
 - [x] Sprint 110 (#192, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
 - [ ] Ga (M, Forge): the pen's words, server-rendered, from 1024 in the strip and below 1024 in the
   crew line, live and open only, with 0 B of script.
+  - Its contract settles the phone line's copper dot: drop it, or name it as a widening of B4.17
+    read at a phone width, since B4.17 runs at 1280 where the crew line is hidden (Lens's nit on
+    3cf5b27). A dot is 8 px with a 4 px border, not 7 (Iris's memory, sprint 34).
 - [ ] Gb (M, Pixel with Forge): live while you look. The chunk polls `/api/crew` every 30 s on `/`
   while a run is live and the tab is shown, and swaps the words in place.
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
