@@ -152,13 +152,6 @@ export type ShipKey = {
 };
 
 /**
- * "19 of the 22" in the key, "19 of 22" where `of` drops "the" (the phone's line and /read,
- * components/since-sentence.tsx), or "all 22" once every seat was laid since the base.
- */
-export const sinceTally = ({ count, total }: Since, of: "of the" | "of") =>
-  count === total ? `all ${total}` : `${count} ${of} ${total}`;
-
-/**
  * The hooks on the one element that prints either sentence (.crew/sprint/106/decisions.md 2), so a
  * check reads the figures the words were made from.
  */
