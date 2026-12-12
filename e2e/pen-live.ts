@@ -158,6 +158,24 @@ async function fulfil(route: Route, reply: Reply) {
 }
 
 /**
+ * Pauses the flowing clock a moment ahead of the page's now. On a loaded machine the clock can pass
+ * a target read a moment earlier before the call lands ("Cannot fast-forward to the past", V1 on the
+ * integrated head beside two builds), so the target is PAUSE_AHEAD ahead and a miss reads now again.
+ */
+const PAUSE_AHEAD = 500;
+async function pauseSoon(page: Page) {
+  for (let attempt = 1; ; attempt++) {
+    const now = await page.evaluate(() => Date.now());
+    try {
+      await page.clock.pauseAt(now + PAUSE_AHEAD * attempt);
+      return;
+    } catch (error) {
+      if (attempt >= 5 || !/past/i.test(String(error))) throw error;
+    }
+  }
+}
+
+/**
  * The served render's asOf (ms) on `base`'s `/`, from [data-pen]'s PEN_AS in its HTML, after one
  * request that lets a stale render regenerate behind it; null where the label or the hook isn't.
  */
@@ -253,8 +271,7 @@ export async function openPen(
     .catch(() => undefined);
   await Promise.all(answering);
   await pause(SETTLE);
-  const t = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(t + 50);
+  await pauseSoon(page);
 
   const waitAsk = async (before: number, ms: number) => {
     const started = Date.now();
