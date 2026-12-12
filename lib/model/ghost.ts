@@ -1906,12 +1906,10 @@ export function riders(
           // On `/` the pen's words ride the dot along the band, and their leader's elbow with them,
           // so the leader stands upright over the hull (.crew/sprint/111/decisions.md): the dot's x
           // on the drawing, on the number and on the ship's key, which holds the words.
-          // On a device pixel's middle, as the chunk paints its own leaders, so it is 1 px of ink.
           const key = keyOf(label.span);
           if (key) {
-            const at = `${paintedX(dot[0])}px`;
-            style.setProperty("--pen-dot", at);
-            key.style.setProperty("--pen-dot", at);
+            style.setProperty("--pen-dot", `${dot[0]}px`);
+            key.style.setProperty("--pen-dot", `${dot[0]}px`);
           }
         }
       });

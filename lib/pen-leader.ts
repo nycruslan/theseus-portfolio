@@ -63,11 +63,14 @@ const CLEAR_PX = 4;
  */
 const OWN_PX = 1;
 /**
- * A number the leader can't clear it passes under, through its chip: the film reaching 2 px past
- * the number's text box on every side (app/globals.css), entered by its top and left by its foot 3
- * px or more inside its sides, so the break has ink on both sides and reads as the leader passing.
+ * A number the leader can't clear it passes under, through its chip: the film over its line box 1
+ * px taller each way and 2 px wider each side (app/globals.css), which the leader's ink breaks for,
+ * 2 px clear of the digits' ink (1 px under the box's top, 3 over its foot), entered by its top and
+ * left by its foot 3 px or more inside the film's sides (Iris), so the break has ink on both sides
+ * and reads as the leader passing.
  */
-const CHIP_PX = 2;
+const CHIP_PX = 1;
+const FILM_PX = 2;
 const CROSS_PX = 3;
 const STEP_PX = 12;
 const MAX_PX = 160;
@@ -146,21 +149,20 @@ function segmentToBox(a: Point, b: Point, box: Box) {
 }
 
 /**
- * How far inside its chip's sides the leader from a (its start, below) to b (the elbow, above)
- * passes through a number's box: the least of its x's insets at the chip's top and foot; -1 where
- * it doesn't run the chip's whole height.
+ * How far inside a number's sides the leader from a (its start, below) to b (the elbow, above)
+ * passes through its chip, the least of its x's insets at the chip's top and foot; -1 where it
+ * doesn't run the chip's whole height. The chip is the number's line box, 1 px taller each way, and
+ * 2 px wider each side (app/globals.css); the inset is read from the film's sides.
  */
 function crossing(a: Point, b: Point, box: Box) {
-  const chip = {
-    x0: box.x0 - CHIP_PX,
-    y0: box.y0 - CHIP_PX,
-    x1: box.x1 + CHIP_PX,
-    y1: box.y1 + CHIP_PX,
-  };
-  if (!(a[1] > chip.y1 && b[1] < chip.y0)) return -1;
+  const [y0, y1] = [box.y0 - CHIP_PX, box.y1 + CHIP_PX];
+  if (!(a[1] > y1 && b[1] < y0)) return -1;
   const at = (y: number) => a[0] + ((b[0] - a[0]) * (a[1] - y)) / (a[1] - b[1]);
-  const [top, foot] = [at(chip.y0), at(chip.y1)];
-  return Math.min(Math.min(top, foot) - chip.x0, chip.x1 - Math.max(top, foot));
+  const [top, foot] = [at(y0), at(y1)];
+  return Math.min(
+    Math.min(top, foot) - (box.x0 - FILM_PX),
+    box.x1 + FILM_PX - Math.max(top, foot),
+  );
 }
 
 type Number_ = LinesPlan["lettering"][number];
@@ -252,7 +254,7 @@ function penLeaderOf(
         const near = segmentToBox(a, b, box);
         if (near >= CLEAR_PX) continue;
         clear = Math.min(clear, near);
-        const through = crossing(a, b, box);
+        const through = crossing(a, b, boxOf(letter, s));
         if (through < CROSS_PX) crosses = false;
         else if (letter.plank) {
           inset = Math.min(inset, through);

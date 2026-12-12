@@ -3799,11 +3799,11 @@ main:has(> [data-model]) {
     --f0: calc(var(--e0) + 0.5px - var(--f));
     --f1: calc(var(--e0) + 8px - var(--f) * 16);
     --pen-h: calc(var(--vy) + 0.5px);
-    /* Where it breaks under a number's chip, in the box: the chip's top, 2 px over the number's
-       text, which stands 2 px over its 13 px line box, whose middle is 1 px under its anchor;
-       the chip is 20 px deep (the text's 16 and 2 px either side). */
-    --g1: calc(var(--pen-gap, 0) * var(--u) - 10px - var(--ly) - var(--ey));
-    --g2: calc(var(--pen-gap2, 0) * var(--u) - 10px - var(--ly) - var(--ey));
+    /* Where it breaks under a number's chip, in the box: the chip's top, 1 px over the number's
+       13 px line box, whose middle is 1 px under its anchor; the chip is 15 px deep, 2 px clear
+       of the digits' ink (1 px under the box's top, 3 over its foot). */
+    --g1: calc(var(--pen-gap, 0) * var(--u) - 7px - var(--ly) - var(--ey));
+    --g2: calc(var(--pen-gap2, 0) * var(--u) - 7px - var(--ly) - var(--ey));
     content: "";
     position: absolute;
     top: calc(50% - var(--led, 0) * 50%);
@@ -3838,8 +3838,8 @@ main:has(> [data-model]) {
 }
 
 /* A number the leader can't clear by 4 px it passes under (lib/pen-leader.ts; Iris's ruling,
-   .crew/sprint/111/decisions.md 6): in the 2D the number takes a film chip reaching 2 px past its
-   text on every side (its text stands 2 px over its line box and 1 px under), shadows so nothing
+   .crew/sprint/111/decisions.md 6): in the 2D the number takes a film chip, its line box 1 px
+   taller each way and 2 px wider each side, 2 px clear of its digits' ink, shadows so nothing
    moves, above the leader, and the leader breaks for
    the chip's depth, so it enters by its top and leaves by its foot with ink on both sides. Only at the strip's scales where it
    passes (1: the scale 1024 x 768 sets, 2: 1366 x 625's, 3: 1440 x 900's, split at 0.85 and 1.1
@@ -3852,9 +3852,9 @@ main:has(> [data-model]) {
     z-index: 2;
     background: var(--background);
     box-shadow:
-      0 0 0 2px var(--background),
-      0 -2px 0 2px var(--background),
-      0 1px 0 2px var(--background);
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
   }
 
   .sheet
@@ -3864,12 +3864,12 @@ main:has(> [data-model]) {
     mask-image: linear-gradient(
       var(--foreground) var(--g1),
       transparent var(--g1),
-      transparent calc(var(--g1) + 20px),
-      var(--foreground) calc(var(--g1) + 20px),
+      transparent calc(var(--g1) + 15px),
+      var(--foreground) calc(var(--g1) + 15px),
       var(--foreground) var(--g2),
       transparent var(--g2),
-      transparent calc(var(--g2) + 20px),
-      var(--foreground) calc(var(--g2) + 20px)
+      transparent calc(var(--g2) + 15px),
+      var(--foreground) calc(var(--g2) + 15px)
     );
   }
 }
@@ -3882,9 +3882,9 @@ main:has(> [data-model]) {
     z-index: 2;
     background: var(--background);
     box-shadow:
-      0 0 0 2px var(--background),
-      0 -2px 0 2px var(--background),
-      0 1px 0 2px var(--background);
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
   }
 
   .sheet
@@ -3894,12 +3894,12 @@ main:has(> [data-model]) {
     mask-image: linear-gradient(
       var(--foreground) var(--g1),
       transparent var(--g1),
-      transparent calc(var(--g1) + 20px),
-      var(--foreground) calc(var(--g1) + 20px),
+      transparent calc(var(--g1) + 15px),
+      var(--foreground) calc(var(--g1) + 15px),
       var(--foreground) var(--g2),
       transparent var(--g2),
-      transparent calc(var(--g2) + 20px),
-      var(--foreground) calc(var(--g2) + 20px)
+      transparent calc(var(--g2) + 15px),
+      var(--foreground) calc(var(--g2) + 15px)
     );
   }
 }
@@ -3912,9 +3912,9 @@ main:has(> [data-model]) {
     z-index: 2;
     background: var(--background);
     box-shadow:
-      0 0 0 2px var(--background),
-      0 -2px 0 2px var(--background),
-      0 1px 0 2px var(--background);
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
   }
 
   .sheet
@@ -3924,12 +3924,12 @@ main:has(> [data-model]) {
     mask-image: linear-gradient(
       var(--foreground) var(--g1),
       transparent var(--g1),
-      transparent calc(var(--g1) + 20px),
-      var(--foreground) calc(var(--g1) + 20px),
+      transparent calc(var(--g1) + 15px),
+      var(--foreground) calc(var(--g1) + 15px),
       var(--foreground) var(--g2),
       transparent var(--g2),
-      transparent calc(var(--g2) + 20px),
-      var(--foreground) calc(var(--g2) + 20px)
+      transparent calc(var(--g2) + 15px),
+      var(--foreground) calc(var(--g2) + 15px)
     );
   }
 }

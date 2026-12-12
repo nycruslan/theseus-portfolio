@@ -98,27 +98,40 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   before the words, its margins taking back its 13 px, so the names form keeps the column's whole
   304 px at 320 x 568; the widest triple of names sets 283 px of text there.
 
-## 6. The leader's slide at every seat (Forge, on Atlas's and Iris's ruling)
+## 6. The leader's slide at every seat (Forge, on Atlas's and Iris's rulings)
 
 The server reads each slide (0, then 12 px steps to ±156, away from the words first) against the 2D
 numbers at the pinned windows' scales (0.770, 0.935, 1.237 px a unit), with each seat's sprint the
-record's (as L2 sets it). It takes the nearest slide that keeps 4 px from every other number; else
-the nearest that passes every number it can't clear through that number's chip, entering by its top
-and leaving by its foot 3 px or more inside its sides (the chip: film reaching 2 px past the
-number's box, in the 2D only, above the leader); else the one that keeps farthest. The pencil's own
-number: the leader never touches its glyphs' box (Iris: it is that number's own leader). Off's geometry, live and open (the leader runs from the number in open):
+record's (as L2 sets it), each number read by its text's box (the face's content area, 2 px over
+its 13 px line box and 1 px under it). It takes the nearest slide that keeps 4 px from every other
+number; else the nearest that passes every number it can't clear through that number's chip,
+entering by its top and leaving by its foot 3 px or more inside the chip's sides; else the one that
+keeps farthest. The chip, in the 2D only and above the leader, is film over the number's line box 1
+px taller each way and 2 px wider each side, and the leader's ink breaks for its height, so the ink
+keeps 2 px off the digits' ink (1 px under the box's top, 3 over its foot). The pencil's own number:
+the leader never touches its text (Iris: it is that number's own leader). Off's geometry, live and
+open (open's leader runs from the number):
 
-- **Clear by 4 px with no slide:** live 3.2, 1.1, 0.1, 3.0, 1.3, 0.2, 6.1, 2.1, 1.2, 3.1, 5.0, 0.0;
-  open 5.1, 3.2, 1.1, 0.1, 2.0, 3.0, 1.3, 4.0, 0.2, 1.2, 4.1, 2.2, 0.0, 1.0.
-- **Clear by 4 px with a slide:** live 2.0 (-24), 3.3 (+60), 6.0 (+120), 4.1 (+120); open 2.1
-  (-60), 3.1 (+24), 3.3, 5.0 and 5.2 (+12), 4.2 (+132).
+- **Clear by 4 px with no slide:** live 3.2, 1.1, 0.1, 3.0, 1.3, 0.2, 6.1, 2.1, 1.2, 3.1, 5.0,
+  0.0; open 5.1, 3.2, 1.1, 0.1, 2.0, 3.0, 1.3, 4.0, 0.2, 1.2, 4.1, 2.2, 0.0, 1.0.
+- **Clear by 4 px with a slide:** live 2.0 (-24), 3.3 (+60), 4.1 (+120); open 2.1 (-60), 3.1
+  (+24), 3.3, 5.0 and 5.2 (+12), 4.2 (+132).
 - **Under a chip** (no slide clears; the crossing's least inset from the chip's sides): live 1.0
   under 0.0's number, 6.1 px; 2.2 under 1.3's, 4.1 px; 4.2 under 3.3's, 9.7 px; 5.1 (-36) under
-  4.1's, 4.0 px; 5.2 under 2.2's and 4.2's, 5.3 px; open 6.0 under 5.1's, 8.3 px; 6.1 (+108) under
-  4.1's at 1366 and 1440, 6.6 px.
-- **The one measured exception (Iris accepted it):** live 4.0 keeps 3.9 px from a number at slide
-  +108, where no slide clears 4 px and no crossing exists. Probe's check names this seat and its
-  3.9 px rather than loosening 4 px for every seat.
+  4.1's, 4.2 px; 5.2 under 2.2's and 4.2's, 5.3 px; open 6.0 under 5.1's, 8.3 px, all at every
+  pinned window; open 6.1 (+120) under 4.1's at 1366 and 1440, 4.6 px.
+- **Named exceptions** (no slide clears and no crossing exists; Atlas, for Iris's crops): live 4.0
+  keeps 3.2 px from a number at +108; live 6.0 keeps 3.97 px at +132.
 - **The pencil's own number:** live 3.0 at 1024 x 768, whose copper dot sits on its own "97": the
-  leader's start, 3 px above the dot's top as the contract puts it, is 1.1 px from the glyphs' box
-  (3.05 at 1366, 6.6 at 1440), about 2 px from their ink; it touches nowhere, Iris's floor there.
+  leader's start, 3 px above the dot's top as the contract puts it, is 1.1 px from its box, and
+  touches nowhere.
+- **Full:** the slide is the 2D's, and the 3D's numbers ride elsewhere, so in Full the leader's
+  clearance from them is reported and cropped for Iris, not asserted (Atlas); a slide the chunk
+  chooses in Full is a follow-up. Over the settled model the leader starts and bends at the
+  chunk's own dot x (`--pen-dot`, unrounded: rounding it to a canvas pixel's middle put the slid
+  leaders' start 1.1 to 1.6 px off the dot, since the canvas lies on the drawing's fractional box),
+  so it is vertical where the slide is 0. The copper dot's own place (PENCIL.tip) within 2 px of
+  its number's glyphs at 3.0 (1366, 1024) and 6.0 (1440) is a pre-existing exception (Atlas).
+- **The chunk:** the two built chunks that carry ghost.ts, gzip -9, 178,608 B before Ga and
+  178,641 after (+33 B), and 180,104 and 180,176 (+72 B), within the amended +512 B (G7 reads /'s
+  by B3.6's method).
