@@ -436,40 +436,47 @@ function penAtRest(spans: readonly HTMLElement[]) {
         ? -1
         : 9,
       // Its own words' characters, a pixel over line 1 to line 2's foot, kept 4 px off and the
-      // ink's pixel more (decisions.md 11).
+      // ink's pixel more (decisions.md 11), as every number is (decisions.md 16).
       near(
         words.left + 2 + d - now,
         words.top + 1,
         words.right - 2 + d - now,
         words.bottom - 2,
-      ) - 1,
+      ),
     );
     const under: [HTMLElement, number][] = [];
     let held = false;
     for (const span of spans) {
       const r = span.getBoundingClientRect();
       if (span === lead || !r.width) continue;
+      // The text's box, a pixel tighter than the painted glyphs the 4 px is read from: 5 px.
       const gap = near(r.left, r.top - 2, r.right, r.bottom + 1);
-      if (gap >= 4) continue;
-      // Through the chip's top and foot, or it counts as near.
+      if (gap >= 5) continue;
+      // Through the chip's top and foot, or it counts as near: the chip as Iris reads it is the
+      // text's box grown 2 px (4 px over the span, 3 under), and the line keeps 3 px inside its
+      // sides and half a pixel more from 4 rows over it to 4 under (decisions.md 13).
       const [top, foot] = [r.top - 1, r.bottom + 1];
       const at = (y: number) => ex + ((sx - ex) * (y - ey)) / (sy - ey);
+      const [hi, lo] = [
+        at(Math.max(r.top - 8, ey)),
+        at(Math.min(r.bottom + 7, sy)),
+      ];
       const inset = Math.min(
-        Math.min(at(top), at(foot)) - r.left,
-        r.right - Math.max(at(top), at(foot)),
+        Math.min(hi, lo) - r.left,
+        r.right - Math.max(hi, lo),
       );
-      // Ink on both sides, and the line's 1 px a pixel inside the 3 px the film's sides keep.
-      if (top - 2 > ey && top < sy && inset >= 2) {
+      if (r.top - 5 > ey && top < sy && inset >= 1.5) {
         under.push([span, top]);
         // The start inside the chip's reach, where the 3D sets a number on the dot: no ink can
         // show under it, so the chip only beats a line through the digits.
         if (foot + 2 >= sy) held = true;
       } else clear = Math.min(clear, gap);
     }
-    // Clear, else passing under, else the farthest kept; the nearest slide of a kind first.
+    // Clear, else passing under, else the farthest kept, under the chips it passes cleanly; the
+    // nearest slide of a kind first.
     const score =
-      clear < 4 ? clear : held ? 0.5 : (under.length ? 500 : 1000) - k;
-    if (score > best.score) best = { score, d, under: clear >= 4 ? under : [] };
+      clear < 5 ? clear : held ? 0.5 : (under.length ? 500 : 1000) - k;
+    if (score > best.score) best = { score, d, under };
   }
   key.style.setProperty("--pen-slide3", `${best.d}px`);
   style.setProperty("--pen-slide3", `${best.d}px`);

@@ -70,6 +70,12 @@ const AIR_PX = 3;
 /** Clear of every number by this, px (Iris's notes), or else passing under its chip. */
 const CLEAR_PX = 4;
 /**
+ * And chosen a pixel past it: the box read here is the digits' text box at the drawing's place,
+ * about a pixel tighter than the glyphs the suite reads from the paint (sprint 111's close-out
+ * renumbered the hull and set six slides 3.0 to 3.8 px off).
+ */
+const NUMBER_PX = CLEAR_PX + 1;
+/**
  * The pencil's own number, beside the dot: the leader rising past it is that number's own, so it
  * only never touches its glyphs' box (1 px, about 2 to the ink past the digits' bearings; Iris).
  */
@@ -111,6 +117,11 @@ const CHAR_PX = 6.4;
 const KEY_PX = 236;
 const STEP_PX = 12;
 const MAX_PX = 160;
+/**
+ * The steepest a slid leader runs, its run over its rise (50°): past it the start's lowest row reads
+ * more than 2 px off the dot (Atlas's bound past 45°; 1.0 at 1440 x 900 read 2.0 at 53°).
+ */
+const SLANT = 1.19;
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type Point = readonly [number, number];
 
@@ -303,7 +314,10 @@ function penLeaderOf(
       // Turned, the words must fit the room on their new side.
       const e = onBand(a[0] / s, window) + d;
       const room = aft ? e - 57 - KEY_PX : window.w + 16 - e;
-      if (flip && Math.min(520, room) < (chars[band] ?? 99) * CHAR_PX + 4)
+      if (
+        (flip && Math.min(520, room) < (chars[band] ?? 99) * CHAR_PX + 4) ||
+        Math.abs(d) > SLANT * (a[1] - b[1])
+      )
         clear = -2;
       // The pencil's own number: the dot may sit on its chip, the leader 2 px off its glyphs.
       if (live && segmentToBox(a, b, boxOf(own, s, true)) < OWN_PX) {
@@ -320,7 +334,7 @@ function penLeaderOf(
         if (letter === own) continue;
         const box = boxOf(letter, s, true);
         const near = segmentToBox(a, b, box);
-        if (near >= CLEAR_PX) continue;
+        if (near >= NUMBER_PX) continue;
         if (letter.plank && crossing(a, b, boxOf(letter, s)) >= CROSS_LINE_PX)
           chips.set(letter.plank, [band + 1]);
         else {
