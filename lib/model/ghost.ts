@@ -384,8 +384,9 @@ function penAtRest(spans: readonly HTMLElement[]) {
   if (!lead || !key || !pen) return;
   const style = lead.style;
   const own = lead.getBoundingClientRect();
-  const dot = style.getPropertyValue("--dot-y");
-  // The start: 3 px over the dot's top, or open's number's.
+  const dot =
+    lead.dataset.penLeader === "live" && style.getPropertyValue("--dot-y");
+  // The start: 3 px over the dot's top, or open's number's (a live one a swap turned open too).
   const sx = dot
     ? (lead.parentElement as Element).getBoundingClientRect().left +
       Number.parseFloat(style.getPropertyValue("--pen-dot"))
@@ -2037,21 +2038,18 @@ export function riders(
           const hang = label.below ? (heights[i] ?? 0) / 2 : 0;
           style.setProperty("--dot-x", `${dot[0] - x0 - gx}px`);
           style.setProperty("--dot-y", `${dot[1] - y0 - gy - hang}px`);
-          // On `/` the pen's words ride the dot along the band, and their leader's elbow with them,
-          // so the leader stands upright over the hull (.crew/sprint/111/decisions.md): the dot's x
-          // on the drawing, on the number and on the ship's key, which holds the words.
-          // Only while the number leads the words: a swap that leaves no leader leaves them at the
-          // server's place (lib/model/pen-live.ts).
-          const key = label.span.dataset.penLeader && keyOf(label.span);
-          if (key) {
-            style.setProperty("--pen-dot", `${dot[0]}px`);
-            key.style.setProperty("--pen-dot", `${dot[0]}px`);
-          }
-        } else if (label.span.dataset.penLeader === "open") {
-          // Open's leader starts at the number, which rides: the words ride with it.
-          const at = `${x0 + gx}px`;
-          style.setProperty("--pen-dot", at);
-          keyOf(label.span)?.style.setProperty("--pen-dot", at);
+        }
+        // On `/` the pen's words ride the dot along the band, and their leader's elbow with them,
+        // so the leader stands upright over the hull (.crew/sprint/111/decisions.md): the dot's x
+        // on the drawing, on the number and on the ship's key, which holds the words. Open's
+        // leader starts at the number, which rides: the words ride with it. By the leader's state
+        // now, which a swap can turn to open or take away (lib/model/pen-live.ts).
+        const lead = label.span.dataset.penLeader;
+        const ride = lead === "live" ? dot?.[0] : lead === "open" && x0 + gx;
+        const key = keyOf(label.span);
+        if (key && ride) {
+          style.setProperty("--pen-dot", `${ride}px`);
+          key.style.setProperty("--pen-dot", `${ride}px`);
         }
       });
     },

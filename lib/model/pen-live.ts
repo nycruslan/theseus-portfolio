@@ -3,15 +3,14 @@
 // shown, and swaps the label from 1024 and the crew line below it to what the server would render
 // for each answer, by the server's own rules (lib/pen-words.ts). A swap writes the page layer only,
 // never the drawing or the canvas, so it draws no WebGL frame, and the label is laid on the band,
-// so nothing moves (CLS 0). Where the answer's state or sprint isn't the one the page draws (rest
-// or down to live, live to open), the words stand alone where the server would stand them, with
-// no leader: the copper dot or the pencil number it starts from comes with the next render
-// (.crew/sprint/112/decisions.md). Only setTimeout, clearTimeout and Date.now() keep time, so a
+// so nothing moves (CLS 0). The leader stays only where the page draws what it starts from: live
+// to open turns it graphite from the pencil's number, and rest, down or open to live, or another
+// sprint, stand the words alone, since the copper dot or the number comes with the next render
+// (.crew/sprint/112/decisions.md 7). Only setTimeout, clearTimeout and Date.now() keep time, so a
 // test's clock drives it, as /crew's poller (components/crew-live.tsx).
 
 import type { RoleLine, Run } from "@/lib/crew-run";
-import { LENGTH } from "@/lib/half-model";
-import { numberX, ORDER, PLANKS, WIDE } from "@/lib/hull-layouts";
+import { numberX, ORDER, WIDE } from "@/lib/hull-layouts";
 import {
   atWorkLine,
   atWorkOf,
@@ -19,7 +18,6 @@ import {
   type PenWords,
   REST_LINE,
 } from "@/lib/pen-words";
-import { dotOf } from "./pencil";
 
 /** While live or open, two asks a minute (the route's CDN holds an answer 30 s). */
 const TICK_MS = 30_000;
@@ -48,43 +46,36 @@ type Said =
     };
 
 type Json = Record<string, unknown>;
-const isJson = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 const str = (value: unknown) => (typeof value === "string" ? value : null);
 
 /**
  * An /api/crew answer, or null where the poll failed: `crewOfAnswer`'s acceptance, and of the run
- * the four fields the words read, the roles they can name. The route sends `runOf`'s run (one
- * entry a role, known states), so that is the server's read. Written here, not imported from
+ * the four fields the words read, the roles they can name. A run of the wrong shape throws here,
+ * which the request's catch reads as a failed poll. The route sends `runOf`'s run (one entry a
+ * role, known states), so that is the server's read. Written here, not imported from
  * lib/crew-run.ts: that module is /crew's client code too, and sharing it splits it into a second
  * file on `/`, past the one-file pins and the loader's bytes (B2.10).
  */
 function said(answer: unknown): Said | null {
-  const { version, state, run } = isJson(answer) ? answer : {};
+  const { version, state, run } = answer as Json;
   if (version !== 1) return null;
   if (state === "down") return run === null ? { state } : null;
-  if (
-    (state !== "live" && state !== "open" && state !== "resting") ||
-    !isJson(run) ||
-    !Array.isArray(run.roles) ||
-    !isJson(run.health)
-  )
-    return null;
-  const { sprint } = run;
+  if (state !== "live" && state !== "open" && state !== "resting") return null;
+  const { sprint, now, roles, health } = run as Json;
   return {
     state,
     run: {
       sprint:
-        typeof sprint === "number" && Number.isInteger(sprint) && sprint > 0
-          ? sprint
+        Number.isInteger(sprint) && (sprint as number) > 0
+          ? (sprint as number)
           : null,
-      now: str(run.now),
-      roles: run.roles.flatMap((entry: unknown) =>
-        isJson(entry) && isRole(entry.role)
+      now: str(now),
+      roles: (roles as Json[]).flatMap((entry) =>
+        isRole(entry?.role)
           ? [{ ...entry, line: str(entry.line) } as RoleLine]
           : [],
       ),
-      health: { line: str(run.health.line) },
+      health: { line: str((health as Json).line) },
     },
     feed: { asOf: new Date().toISOString() },
   };
@@ -105,17 +96,14 @@ function linesOf({ name, line, narrow, crew }: PenWords) {
 }
 
 /**
- * Where the server stands the words on a seat whose leader this page doesn't draw (decisions.md):
- * the leader's start on the wide drawing, in its units (lib/pen-leader.ts's `at`), the copper
- * dot's while live and the pencil number's anchor in open, with no slide (the stylesheet's
- * fallbacks). No leader is drawn: the dot or number it would start at isn't on the page until the
+ * Where the words stand on a seat whose leader this page doesn't draw (decisions.md 7): over the
+ * pencil number's anchor on the wide drawing, in its units (lib/pen-leader.ts's `at` in open; live
+ * stands them at the copper dot, a few units off, which isn't drawn here), with no slide (the
+ * stylesheet's fallbacks). No leader is drawn: the dot or number it would start at comes with the
  * next render.
  */
-function standOf(seat: string, live: boolean) {
-  const plank = PLANKS.find((each) => each.id === seat);
-  const dot = live && plank ? dotOf(plank, WIDE) : null;
-  return `--pen-at:${WIDE.ox + (dot ? dot[0] + LENGTH / 2 : numberX(seat, true)) * WIDE.s}`;
-}
+const standOf = (seat: string) =>
+  `--pen-at:${WIDE.ox + numberX(seat, true) * WIDE.s}`;
 
 /**
  * Starts asking for `/`'s sheet, mounted in Full; `merged` is the drawing's merged sprints in order
@@ -154,54 +142,59 @@ export function livePen(
         : { state: "pencil", pencil: { sprint } },
     );
     const pen = words?.pen;
-    // The leader stays while it leads the words of the state and sprint the page draws; else it
-    // goes, with its chips and the chunk's ride, and the words stand alone.
-    if (
-      lead &&
-      !(pen?.state === lead.dataset.penLeader && `${sprint}` === drawn)
-    ) {
-      lead.removeAttribute("data-pen-leader");
+    // The leader stays while it leads from what the page draws: the served number of the sprint
+    // told, from its dot while live and the dot is drawn, else in open from the number itself
+    // (Probe's V1; decisions.md 7). Otherwise it goes, with its chips and the chunk's ride, and the
+    // words stand alone. Its chips are chosen again for where it now runs (the 2D's breaks, which
+    // show only without the model, stay as the server chose them).
+    const was = lead?.dataset.penLeader;
+    const kept =
+      pen &&
+      `${sprint}` === drawn &&
+      (pen.state === "open" || pen.state === was);
+    if (lead && !(kept && pen?.state === was)) {
       for (const span of plan.querySelectorAll(
         "[data-pen-chip], [data-pen-chip3]",
       )) {
         span.removeAttribute("data-pen-chip");
         span.removeAttribute("data-pen-chip3");
       }
-      key.style.removeProperty("--pen-dot");
       key.style.removeProperty("--pen-slide3");
-      lead = null;
+      if (kept) {
+        // Live to open: from the number as it rides the hull now, on the drawing, where the
+        // chunk's slide reads the start (lib/model/ghost.ts, penAtRest).
+        const own = lead.getBoundingClientRect();
+        key.style.setProperty(
+          "--pen-dot",
+          `${(own.left + own.right) / 2 - (lead.parentElement as Element).getBoundingClientRect().left}px`,
+        );
+        lead.dataset.penLeader = "open";
+      } else {
+        lead.removeAttribute("data-pen-leader");
+        key.style.removeProperty("--pen-dot");
+        lead = null;
+      }
     }
+    // Each as the server's markup, written whole: a box rewritten in place that moves or resizes
+    // counts as a layout shift, a new one doesn't (live to open moved the label 74 px).
     const names = words?.names ?? null;
     const text = names === null ? REST_LINE : atWorkLine(names);
     const line = sheet.querySelector("[data-crew-line]");
-    if (line && line.textContent !== text) {
-      line.classList.toggle("rebuilt-now", names !== null);
-      line.toggleAttribute("data-at-work", names !== null);
-      line.innerHTML = `${names === null ? "" : '<span aria-hidden="true" class="rebuilt-dot"></span>'}${esc(text)}`;
-    }
-    const label = key.querySelector<HTMLElement>(":scope > [data-pen]");
+    if (line && line.textContent !== text)
+      line.outerHTML = `<p data-crew-line=""${names === null ? ' class="rebuilt">' : ' data-at-work="" class="rebuilt rebuilt-now"><span aria-hidden="true" class="rebuilt-dot"></span>'}${esc(text)}</p>`;
+    const label = key.querySelector(":scope > [data-pen]");
     if (!pen || sprint === null) return label?.remove();
-    // A new label for any change, never the old one rewritten: a box that moves or resizes in
-    // place counts as a layout shift, one that appears doesn't (live to open moved it 74 px).
-    const next = document.createElement("p");
-    next.dataset.pen = pen.state;
-    if (pen.wide) next.dataset.penWide = "";
-    next.className = "pen";
     const i = merged.indexOf(sprint);
-    next.setAttribute(
-      "style",
-      lead
-        ? (label?.getAttribute("style") ?? "")
-        : standOf(
-            ORDER[(i < 0 ? merged.length : i) % ORDER.length] ?? "",
-            pen.state === "live",
-          ),
-    );
-    next.innerHTML = linesOf(pen);
+    // The served clock stays through swaps, as the hook's one reader, a mount, takes it.
+    const html = `<p data-pen="${pen.state}" data-pen-as="${label?.getAttribute("data-pen-as") ?? pen.asOf}"${pen.wide ? ' data-pen-wide=""' : ""} class="pen" style="${
+      lead && pen.state === was
+        ? label?.getAttribute("style")
+        : standOf(ORDER[(i < 0 ? merged.length : i) % ORDER.length] ?? "")
+    }">${linesOf(pen)}</p>`;
     lead?.toggleAttribute("data-pen-wide", pen.wide);
-    if (label?.outerHTML === next.outerHTML) return;
-    if (label) label.replaceWith(next);
-    else key.lastElementChild?.before(next);
+    if (label?.outerHTML === html) return;
+    if (label) label.outerHTML = html;
+    else key.lastElementChild?.insertAdjacentHTML("beforebegin", html);
     if (lead) repen();
   };
 
@@ -210,11 +203,11 @@ export function livePen(
     if (!ended && visible()) timer = setTimeout(ask, ms);
   };
 
+  // The visibility listener stays: once ended, it asks nothing.
   const end = () => {
     ended = true;
     clearTimeout(timer);
     flight?.abort();
-    document.removeEventListener("visibilitychange", onVisibility);
   };
 
   async function ask() {
@@ -224,7 +217,8 @@ export function livePen(
     const abort = new AbortController();
     flight = abort;
     // A timer, not AbortSignal.timeout, so a test's clock drives it as it drives the schedule.
-    const late = setTimeout(() => abort.abort(), ABORT_MS);
+    // Aborting a request that has settled does nothing, so the timer is left to run out.
+    setTimeout(() => abort.abort(), ABORT_MS);
     let crew = await fetch("/api/crew", {
       cache: "no-store",
       signal: abort.signal,
@@ -234,7 +228,6 @@ export function livePen(
       )
       // Unreachable, aborted or not JSON: no change.
       .catch(() => null);
-    clearTimeout(late);
     flight = undefined;
     if (ended) return;
     if (crew) clock = Date.now();
@@ -247,7 +240,7 @@ export function livePen(
   function onVisibility() {
     if (!visible()) clearTimeout(timer);
     else if (Date.now() - asked >= TICK_MS) void ask();
-    else wait(asked + TICK_MS - Date.now());
+    else wait(TICK_MS);
   }
 
   document.addEventListener("visibilitychange", onVisibility);

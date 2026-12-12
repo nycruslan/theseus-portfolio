@@ -481,9 +481,9 @@ export function mount(
   open: Open,
 ) {
   const seats = new Set(seated);
-  let model = start(host, seats, open, false);
   // `/`'s pen's words live while you look, in Full only (.crew/sprint/112/contract.md): Calm opens
-  // settled, and leaving Full stops the asking for the visit.
+  // settled, and leaving Full stops the asking for the visit. Before the build, so a load's request
+  // leaves ahead of its work.
   const sheet = host.parentElement;
   const unpen =
     open === "settled" || !sheet
@@ -493,6 +493,7 @@ export function mount(
           runsOf(host.previousElementSibling, "data-merged").map(Number),
           () => model.pen(),
         );
+  let model = start(host, seats, open, false);
   const hide = () => model.stop();
   const show = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
