@@ -521,13 +521,28 @@ test("L1 the words, at 1440 x 900 (the wide cap) and 1280 x 800 (the narrow cap)
     try {
       await off.setViewportSize({ width: 1440, height: 900 });
       await off.goto(`${shown.base}/`);
+      const offAt = Date.now();
       const offRead = await penRead(off);
+      // Line 2's clock is the render's, which may be a newer one than the scripts-on read's.
       expect
         .soft(
-          lineTexts(offRead),
-          `${PEN}'s lines with scripts off at 1440 on ${shown.where}`,
+          lineTexts(offRead)[0] ?? null,
+          `${PEN}'s line 1 with scripts off at 1440 on ${shown.where}`,
         )
-        .toEqual(pen.label ? lineTexts(read) : []);
+        .toBe(pen.label ? (lineTexts(read)[0] ?? "") : null);
+      if (pen.label)
+        expect
+          .soft(
+            lineTexts(offRead).length === 2 &&
+              line2Holds(
+                lineTexts(offRead)[1],
+                pen.label.sprint,
+                shown.ageMs,
+                offAt,
+              ),
+            `${PEN}'s line 2 with scripts off at 1440 on ${shown.where}: ${JSON.stringify(lineTexts(offRead))}`,
+          )
+          .toBe(true);
       await off.setViewportSize({ width: 390, height: 664 });
       const offLine = await crewLineRead(off, "main > header");
       expect
@@ -964,14 +979,11 @@ async function fitAt(
         .toBe(true);
       const slid = slides.get(`${width}`);
       if (shape && slid !== undefined && Math.abs(slid) < 1) {
-        const upright = shape.points.filter(
-          (p) => p.cover >= 0.5 && p.y - mid > 2,
-        );
-        const xs = upright.map((p) => p.x);
+        const xs = shape.rows.filter((r) => r.cover >= 0.5).map((r) => r.x);
         expect
           .soft(
             xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
-            `the unslid leader vertical within 1 px ${where} (its pixels' centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
+            `the unslid leader vertical within 1 px ${where} (its rows' ink centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
           )
           .toBeLessThanOrEqual(1);
       } else if (shape) {
@@ -1304,7 +1316,21 @@ test(`L4 the phone line: below 1024 (320 x 568, 390 x 664, 768 x 1024 and 1023 x
         .soft(line.text.length, `${CREW_LINE}'s characters ${where}`)
         .toBeLessThanOrEqual(CREW_CAP);
       const accent = (await resolveColors(page))["--accent"]?.rgba ?? [];
-      const copper = line.box ? await copperPixels(page, line.box, accent) : 0;
+      // The dot may hang outside the line's box (in the margin): read the line's and its parts'.
+      const reach = await page.evaluate((selector) => {
+        const el = document.querySelector(`main > header ${selector}`);
+        if (!el || el.getClientRects().length === 0) return null;
+        const boxes = [el, ...el.querySelectorAll("*")]
+          .filter((e) => e.getClientRects().length > 0)
+          .map((e) => e.getBoundingClientRect());
+        return {
+          left: Math.min(...boxes.map((b) => b.left)),
+          top: Math.min(...boxes.map((b) => b.top)),
+          right: Math.max(...boxes.map((b) => b.right)),
+          bottom: Math.max(...boxes.map((b) => b.bottom)),
+        };
+      }, CREW_LINE);
+      const copper = reach ? await copperPixels(page, reach, accent) : 0;
       if (shown.pen.dot)
         expect
           .soft(copper, `copper pixels of the dot in ${CREW_LINE} ${where}`)
