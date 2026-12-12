@@ -223,9 +223,13 @@ async function wordsTrue(
         expect
           .soft(
             lines[1],
-            `line 2 ${where}, at the answer's clock ${new Date(t).toISOString()}`,
+            `line 2 ${where}, at the answer's clock ${Number.isFinite(t) ? new Date(t).toISOString() : "(no answer)"}`,
           )
-          .toBe(line2(pen.label.sprint, t));
+          .toBe(
+            Number.isFinite(t)
+              ? line2(pen.label.sprint, t)
+              : "(no answer to date it)",
+          );
       expect
         .soft(
           lines.length,
