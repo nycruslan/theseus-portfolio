@@ -37,7 +37,7 @@ lists 572, 143 × 4), oracle and reads in `e2e/pen.ts`, and a production-shaped 
 - **L4, the phone line:** one line at 320, at most 51 characters, copper only while live.
 - **L5, the sweeps:** axe, contrast and overflow.
 
-**Results:** CI on 9712ab2 passed `verify` and shards 2 to 4. On the close-out head, L2's four quarters pass after the chooser's margin (Forge, `decisions.md` 15 and 16), and G3 and G4 pass with the read fix (Probe). The whole suite is read in CI on this head.
+**Results:** CI on 9712ab2 passed `verify` and shards 2 to 4. On the close-out head, L2's four quarters pass after the chooser's margin (Forge, `decisions.md` 15 and 16), G3 and G4 pass with the read fix (Probe), and L2 passes with and without CI's LCD fontconfig once the glyph read stops counting the subpixel fringe as ink (`decisions.md` 17, 18). The whole suite is read in CI on this head.
 
 ### Kept checks rewritten (for Lens)
 

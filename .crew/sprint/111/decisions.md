@@ -389,3 +389,12 @@ red in shard 2. Every check had been green on the builds before it.
   number (the pre-Ga tip, `DOT_BEFORE_GA`). A larger margin offers no other slide there. Whether
   the suite should read a fringe pixel as ink, or name these three, is the suite's call (Probe and
   Atlas).
+
+## 18. The glyph read, the same in both renderings (Probe, Atlas)
+
+Forge's evidence in 17 showed CI's last three reds were the read: CI's LCD text widens each digit's
+painted box by a pixel on each side, and the read counted any channel past 24 levels as ink. Probe's
+read now counts a pixel by the mean of its channels, and the shots that read glyphs set the text at
+opacity 0.99, which Chromium smooths in grayscale under either fontconfig. Positions don't move.
+L2 passes 4 of 4 with and without CI's LCD fontconfig. With the leader's chip mask removed, it goes
+red at 11 reads, the leader −0.5 px into 110, 99, 109 and 106.
