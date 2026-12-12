@@ -51,7 +51,8 @@ import { at } from "./window";
 // data-at-work and its aria-hidden dot) and one Gb adds, named by Atlas (decisions.md 6):
 // `data-pen-as` on [data-pen], the served answer's asOf in epoch seconds. A polled answer carries
 // no asOf (B4.25), so its clock is the browser's on arrival: line 2 after a swap reads the page's
-// clock at the answer, HH:MM UTC (the route also sends that time as the answer's Date header).
+// clock at the answer, HH:MM UTC, as the page stamps its own clock when it calls fetch
+// (e2e/pen-live.ts).
 //
 // The served render is the feed harness's (e2e/crew-feed.ts): B4's kept `home-live` and
 // `home-resting` sites, and the suite's own server, which is down.
