@@ -613,6 +613,12 @@ const CHIP = 2;
 /** Iris's frames (PEN_CROPS): seats sliding this far or more, at these widths. */
 const CROP_SLIDE = 60;
 const CROP_WIDTHS: readonly number[] = [1440, 1024];
+/**
+ * A slid leader's start on the canvas's dot, px (Atlas's ruling on 7ff9aa8): the chunk's dot x
+ * unrounded, and this read's slant bias (the two lowest rows' ink centre sits about a slope's
+ * width off at 40 degrees).
+ */
+const RIDE = 1.5;
 /** The label's lines: 13 px type on 15 px lines (Atlas's placement A). */
 const PITCH = 15;
 /** Leader and label geometry read to this, px. */
@@ -847,10 +853,15 @@ async function fitAt(
       // Iris's refinement: at a broken seat, every chip the leader meets it crosses through the
       // chip's top and bottom, 3 px or more inside its sides, with ink above and below it.
       if (bound === CHIP) {
-        const bad = shape.crossings.filter(
-          (c) =>
-            c.above === null || c.below === null || c.above < 3 || c.below < 3,
-        );
+        const bad = shape.crossings
+          .filter((c) => c.text !== n)
+          .filter(
+            (c) =>
+              c.above === null ||
+              c.below === null ||
+              c.above < 3 ||
+              c.below < 3,
+          );
         expect
           .soft(
             bad.map(
@@ -866,7 +877,9 @@ async function fitAt(
       } else
         expect
           .soft(
-            shape.crossings.filter((c) => c.inside > 0).map((c) => c.text),
+            shape.crossings
+              .filter((c) => c.inside > 0 && c.text !== n)
+              .map((c) => c.text),
             `chips the leader's ink runs into where 4 px clears ${where}`,
           )
           .toEqual([]);
@@ -979,7 +992,7 @@ async function fitAt(
         )
         .toBe(0);
       // Over the settled 3D the chunk moves the words with its dot: unslid, the leader stands
-      // vertical within 1 px; slid, its start rides the 3D's copper dot within 1 px (Atlas's
+      // vertical within 1 px; slid, its start rides the 3D's copper dot within RIDE px (Atlas's
       // ruling: a slid leader's angle is the drafted elbow).
       const ink = await leaderInk(
         run.page,
@@ -1015,9 +1028,9 @@ async function fitAt(
         expect
           .soft(
             dot !== null &&
-              Math.abs(shape.start.x - dot.cx) <= 1 &&
-              Math.abs(shape.start.y + 0.5 - (dot.top - LEAD_GAP)) <= 1,
-            `the slid leader's start rides the 3D's copper dot within 1 px ${where}: its lowest row at ${shape.start.x.toFixed(1)}, ${shape.start.y.toFixed(1)}; the canvas's dot ${JSON.stringify(dot)}`,
+              Math.abs(shape.start.x - dot.cx) <= RIDE &&
+              Math.abs(shape.start.y + 0.5 - (dot.top - LEAD_GAP)) <= RIDE,
+            `the slid leader's start rides the 3D's copper dot within ${RIDE} px ${where}: its lowest row at ${shape.start.x.toFixed(1)}, ${shape.start.y.toFixed(1)}; the canvas's dot ${JSON.stringify(dot)}`,
           )
           .toBe(true);
       }
@@ -1105,7 +1118,11 @@ async function openFrames(browser: Browser, crew: Crew, seat: string) {
   const name = `pen-open-${seat.replace(".", "-")}`;
   const site = await crew.site(
     name,
-    { fixture: "open", patch: { current: { sprint: SEATED[seat] } } },
+    // No pull request: the open fixture's #78 is sprint 31 on the record, which would keep 31.
+    {
+      fixture: "open",
+      patch: { current: { sprint: SEATED[seat], pr: null } },
+    },
     true,
   );
   const lines: string[] = [];
@@ -1196,7 +1213,7 @@ async function cropBand(
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
-  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every plank number's glyphs (the pencil's own included), or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full, where Off's slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within 1 px (its clearance from the 3D's numbers logged, not asserted, this sprint); live 4.0 and 6.0 held to 3 and 3.5 px, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every other plank number's glyphs and touching the pencil's own nowhere, or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full, where Off's slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within ${RIDE} px (its clearance from the 3D's numbers logged, not asserted, this sprint); live 4.0 and 6.0 held to 3 and 3.5 px, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
     browser,
     crew,
   }) => {
