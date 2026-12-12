@@ -126,7 +126,8 @@ script to `/` outside the 3D chunk.
     keeps one base in `sessionStorage`. First visits, Off, refused WebGL, no script and `/read` are
     unchanged. Iris: 8.9.
   - **Costs:** the chunk +1,204 B gzip; `/`'s HTML +80 B of E23's 256; script on `/` unchanged.
-  - **Left open:** shard 4 at 27.7 of 30 minutes; forced colours, WebKit and Firefox unread; at
+  - **Left open:** two short windows where Off or print keeps the returning words (Lens's nit);
+    the swap at 21 and 24 px reader fonts unread; forced colours, WebKit and Firefox unread; at
     1424 × 700 and 1456 × 711 the held caption leaves a blank line until reload (decision 4).
 - [ ] Fe (S, Quill, notes only): the demo as a returning visitor, over two visits days apart.
   - **Its baseline is Quill's read on or after 13 Dec 20:58 UTC,** seven days after Ea. It reads

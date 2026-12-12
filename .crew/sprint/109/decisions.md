@@ -33,3 +33,6 @@
     the crew has a sprint in pencil, its seat is left out of the returning count, as Fb leaves it
     out of the first visit's, so a visitor 22 or more merges back reads "21 of 22" then. The pencil
     seat holds a plank in progress, not a replaced one.
+11. **Lens round 2 (5812f2e): ship,** with two nits carried to the next sprint on this code
+    (`retro.json` followUps): the restore keyed on the mount leaves two short windows, and the swap
+    at large reader fonts is unread.

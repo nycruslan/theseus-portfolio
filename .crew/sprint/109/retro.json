@@ -6,7 +6,7 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 1,
-  "minutes": 175,
+  "minutes": 170,
   "agents": [
     {
       "role": "creative-engineer",
@@ -35,10 +35,10 @@
   ],
   "lens": {
     "runs": 2,
-    "tokens": 4806581,
+    "tokens": 11268195,
     "important": 1,
     "actedOn": 1,
-    "nits": 1
+    "nits": 3
   },
   "wentWrong": [
     {
@@ -61,12 +61,20 @@
       "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
     },
     {
-      "who": "Probe",
-      "what": "Shard 4 took 27.7 of 30 minutes on 67a30b4 (N2 to N8 landed there); rebalance before the next spec on /"
-    },
-    {
       "who": "Iris",
       "what": "Forced colours, WebKit and Firefox in the returning state, unread"
+    },
+    {
+      "who": "Pixel",
+      "what": "Key the sentence's restore on the DOM, not the mount: Off pressed during a remount's idle wait, or print before frame 1, can still keep the returning words (Lens's nit, lib/model/mount.ts:501)"
+    },
+    {
+      "who": "Probe",
+      "what": "Read the swap at 21 and 24 px reader fonts at 1440 x 900: the hold covers only a shorter sentence (Lens's nit, lib/since-visit.ts:63)"
+    },
+    {
+      "who": "Probe",
+      "what": "Shard 2 ran 25.8 and shard 4 25.4 of 30 minutes on 5812f2e; place the next spec on / with care"
     }
   ]
 }
