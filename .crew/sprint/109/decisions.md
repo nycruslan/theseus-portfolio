@@ -27,3 +27,9 @@
    Pixel's two calls: 86 leaves unnumbered rather than in a guessed wash, and the words swap at
    the loft's first frame, when the chunk commits to the 3D, so a late WebGL refusal keeps the
    server's sentence.
+10. **Lens round 1 (54a07c1): changes.** Important: after the swap, Off or print leaves the
+    returning words over the 2D drawing's first-visit rims. Pixel restores the server's sentence
+    when the model stops for Off and around print; Probe adds the check. Nit, settled here: while
+    the crew has a sprint in pencil, its seat is left out of the returning count, as Fb leaves it
+    out of the first visit's, so a visitor 22 or more merges back reads "21 of 22" then. The pencil
+    seat holds a plank in progress, not a replaced one.

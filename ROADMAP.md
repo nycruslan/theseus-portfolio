@@ -125,7 +125,7 @@ script to `/` outside the 3D chunk.
     replaced.", "… all 22 replaced." or "… no plank replaced." (Iris's words, `iris.md`). One visit
     keeps one base in `sessionStorage`. First visits, Off, refused WebGL, no script and `/read` are
     unchanged. Iris: 8.9.
-  - **Costs:** the chunk +858 B gzip; `/`'s HTML +80 B of E23's 256; script on `/` unchanged.
+  - **Costs:** the chunk +1,204 B gzip; `/`'s HTML +80 B of E23's 256; script on `/` unchanged.
   - **Left open:** shard 4 at 27.7 of 30 minutes; forced colours, WebKit and Firefox unread; at
     1424 × 700 and 1456 × 711 the held caption leaves a blank line until reload (decision 4).
 - [ ] Fe (S, Quill, notes only): the demo as a returning visitor, over two visits days apart.

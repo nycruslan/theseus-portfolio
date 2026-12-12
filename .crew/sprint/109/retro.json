@@ -5,15 +5,41 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 0,
-  "minutes": 130,
+  "fixRounds": 1,
+  "minutes": 175,
   "agents": [
-    { "role": "creative-engineer", "model": "opus", "tokens": 404022, "minutes": 62 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 305044, "minutes": 40 },
-    { "role": "engineer", "model": "opus", "tokens": 252404, "minutes": 39 },
-    { "role": "design-director", "model": "opus", "tokens": 205797, "minutes": 34 }
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 404022,
+      "minutes": 62
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 305044,
+      "minutes": 40
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 252404,
+      "minutes": 39
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 205797,
+      "minutes": 34
+    }
   ],
-  "lens": { "runs": 1, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 2,
+    "tokens": 4806581,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 1
+  },
   "wentWrong": [
     {
       "what": "The planned words for a returning visitor didn't fit a phone or a laptop's caption",
@@ -22,12 +48,25 @@
     {
       "what": "A stylesheet minifier dropped a motion step, turning a cut into a slide",
       "evidence": "lightningcss 1.32 drops translate beside transform; M1 and M2 went red until c52d687 (decisions.md 8)"
+    },
+    {
+      "what": "Pressing Off after the new sentence showed kept it beside the drawing's other marks",
+      "evidence": "Lens on 54a07c1 (Important); Probe's N4b red, Pixel's 1efa3bb restores the server's sentence on Off and in print"
     }
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Quill", "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101" },
-    { "who": "Probe", "what": "Shard 4 took 27.7 of 30 minutes on 67a30b4 (N2 to N8 landed there); rebalance before the next spec on /" },
-    { "who": "Iris", "what": "Forced colours, WebKit and Firefox in the returning state, unread" }
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Probe",
+      "what": "Shard 4 took 27.7 of 30 minutes on 67a30b4 (N2 to N8 landed there); rebalance before the next spec on /"
+    },
+    {
+      "who": "Iris",
+      "what": "Forced colours, WebKit and Firefox in the returning state, unread"
+    }
   ]
 }

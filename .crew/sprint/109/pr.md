@@ -16,13 +16,16 @@ A visitor who comes back to `/` where the 3D plays now sees only what the crew r
 | N5 one visit, one base | pass |
 | N6 none since: no replay, no rim, no swatch | pass |
 | N7 CLS 0 and links still at six windows, incl. 1424 × 700 | pass |
+| N4b Off or print after the swap: the server's sentence back (Lens round 1) | pass (Pixel, port 3447) |
 | N8 `data-merged`, HTML independent of storage, B4.20 | pass |
 
 Kept: B3.2–B3.4, M1–M6, G1–G7, E22 pass on Pixel's integrated build; `phone-ship`, `read`, `plan-replay`, `ship-moment` on Forge's. `pnpm verify` passes on 5c1fa99. The full suite runs in CI.
 
-**Budgets:** the 3D chunk +858 B gzip (179,758; milestone total about 2.2 KB of 6 KB); script on `/` outside the chunk unchanged (2,039 B); the early site's `/` 28,808 B gzip against E23's 28,728 pin (+80 of 256, no re-record); at most 5 draws a frame; CLS 0; LCP still text.
+**Budgets:** the 3D chunk +1,204 B gzip (180,104; milestone total about 2.5 KB of 6 KB); script on `/` outside the chunk unchanged (2,039 B); the early site's `/` 28,808 B gzip against E23's 28,728 pin (+80 of 256, no re-record); at most 5 draws a frame; CLS 0; LCP still text.
 
 **Riders (Lens's nits on #190):** `[style*="--i"]`; the 2D beats end holding nothing. Fixing the second exposed a lightningcss 1.32 bug that drops `translate` beside `transform` (c52d687), which had also turned main's laid-ride cut into a slide.
+
+**Lens round 1:** one Important (Off or print kept the returning words over the first visit's rims), fixed in 1efa3bb with Probe's N4b; the pencil-seat nit is settled in `decisions.md` 10 (left out, as in Fb).
 
 **Retired checks:** none. `replayLoad` moved from `e2e/hull-replay.spec.ts` to `e2e/replay.ts` unchanged.
 
