@@ -113,6 +113,27 @@ const OPEN = () =>
     },
   });
 const RESTING = () => feedOf("resting");
+/**
+ * The run in progress as production's is during a sprint: unmerged (999, another repository's PR),
+ * so its pencil is on the next seat, where the 3D dot rides off the 2D's at 1440 and the rider's
+ * offset shows (decisions.md 11, Iris's read: the open leader slanting from x 720 to 710).
+ */
+const NEXT = { sprint: 999 };
+const LIVE_NEXT = () => feedOf("live", { current: NEXT });
+const OPEN_NEXT = () =>
+  feedOf("live", {
+    current: {
+      ...NEXT,
+      live: false,
+      now: null,
+      health: {
+        state: "waiting",
+        label: "Waiting on the owner",
+        line: "The pull request waits for the owner.",
+        quote: false,
+      },
+    },
+  });
 const routed = (feed: unknown): Reply => ({
   json: toAnswer(feed, FIXTURE_STUDIO),
 });
@@ -128,6 +149,7 @@ type Site = { base: string; where: string; penAt: (width: number) => Pen };
 const SITES: Record<string, Partial<Answer>> = {
   "home-live": { fixture: "live" },
   "home-resting": { fixture: "resting" },
+  "pen-live-next": { fixture: "live", patch: { current: NEXT } },
 };
 
 function reach(crew: Crew, name: string) {
@@ -272,9 +294,69 @@ async function swapTo(live: PenLive, reply: Reply) {
   return live.tick(TICK);
 }
 
+/** The leader's rows' ink centres (cover 0.5 or more), painted in `token`, as L2's Full read takes them. */
+async function leaderRows(live: PenLive, token: "--foreground" | "--muted") {
+  const ink = await leaderInk(
+    live.page,
+    (await resolveColors(live.page))[token]?.rgba ?? [0, 0, 0, 1],
+  );
+  const first = (await penRead(live.page)).lines[0];
+  const shape =
+    ink && first
+      ? leaderShape(
+          ink,
+          (first.top + first.bottom) / 2,
+          await numbersRead(live.page),
+        )
+      : null;
+  const xs = (shape?.rows ?? []).filter((r) => r.cover >= 0.5).map((r) => r.x);
+  return {
+    xs,
+    span: xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
+    said: `${ink ? `${ink.points.length} px, colours ${ink.colours.join(" ")}` : "no leader painted"}; rows ${xs.length} from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)}, start ${shape?.start.x.toFixed(1)} at ${shape?.start.y.toFixed(1)}, elbow ${shape?.elbow.toFixed(1)}`,
+  };
+}
+
+/**
+ * V1's reads after a swap to open from 1024, taken as the swap leaves the page, the clock unmoved
+ * (a tick would run the rider's frame, which the still model never draws on its own; decisions.md
+ * 11): no live marks left; the leader shown in --muted; and, where `upright` (the served live
+ * leader stood upright, unslid), the graphite leader upright within 1 px as Ga's rule reads it.
+ */
+async function openTrue(
+  live: PenLive,
+  where: string,
+  width: number,
+  upright = width === 1440,
+) {
+  const rows = await leaderRows(live, "--muted");
+  note(test.info(), "V1 open leader", `${where}: ${rows.said}`);
+  if (upright)
+    expect
+      .soft(
+        rows.span,
+        `the graphite leader upright within 1 px ${where}, the clock unmoved since the swap (${rows.said})`,
+      )
+      .toBeLessThanOrEqual(1);
+  expect
+    .soft(
+      await liveMarks(live.page),
+      `[data-drawing] and the key's li[data-pencil] ${where} (copper means live only)`,
+    )
+    .toEqual({ drawing: 0, keyPencil: 0 });
+  const muted = (await resolveColors(live.page))["--muted"]?.computed;
+  const hooks = await labelHooks(live.page);
+  expect
+    .soft(hooks.leaders, `shown [data-pen-leader]s ${where}`)
+    .toBeGreaterThan(0);
+  expect
+    .soft(hooks.colours, `the leader's paint ${where} (--muted)`)
+    .toEqual([muted]);
+}
+
 // ---------------------------------------------------------------------------------------------
 
-test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted), at 1440 upright within 1 px as the swap leaves it (the clock unmoved), and no [data-drawing] or [data-ship-key] li[data-pencil] left (decisions.md 11); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
+test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted), at 1440 upright within 1 px as the swap leaves it (the clock stopped at the request), on the live fixture's seat and on the next seat, a run in progress's, where the 3D dot rides off the 2D's, and no [data-drawing] or [data-ship-key] li[data-pencil] left (decisions.md 11); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
   browser,
   crew,
 }) => {
@@ -316,7 +398,9 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
       expect(penOf(open, width).home, "OPEN reads open by Ga's rule").toBe(
         "open",
       );
-      await swapTo(page, routed(open));
+      // Stopped at the request, so nothing runs a frame after the swap lands.
+      page.answer(routed(open));
+      await page.tickToAsk();
       await wordsTrue(
         page.page,
         penOf(open, width),
@@ -324,52 +408,41 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
         `after open ${where}`,
         width,
       );
-      if (width >= LABEL_FROM) {
-        // Read as the swap leaves it, the clock unmoved: a tick would run the rider's frame, which
-        // the still model never draws on its own (decisions.md 11).
-        const colours = await resolveColors(page.page);
-        const muted = colours["--muted"]?.computed;
-        const first = (await penRead(page.page)).lines[0];
-        const ink = await leaderInk(
-          page.page,
-          colours["--muted"]?.rgba ?? [0, 0, 0, 1],
-        );
-        const shape =
-          ink && first
-            ? leaderShape(
-                ink,
-                (first.top + first.bottom) / 2,
-                await numbersRead(page.page),
-              )
-            : null;
-        const xs = (shape?.rows ?? [])
-          .filter((r) => r.cover >= 0.5)
-          .map((r) => r.x);
-        if (width === 1440)
-          expect
-            .soft(
-              xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
-              `the graphite leader upright within 1 px after open ${where}, the clock unmoved since the swap (its rows' ink centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)}, start ${shape?.start.x.toFixed(1)}, elbow ${shape?.elbow.toFixed(1)})`,
-            )
-            .toBeLessThanOrEqual(1);
-        expect
-          .soft(
-            await liveMarks(page.page),
-            `[data-drawing] and the key's li[data-pencil] after open ${where} (copper means live only)`,
-          )
-          .toEqual({ drawing: 0, keyPencil: 0 });
-        const hooks = await labelHooks(page.page);
-        expect
-          .soft(hooks.leaders, `shown [data-pen-leader]s after open ${where}`)
-          .toBeGreaterThan(0);
-        expect
-          .soft(
-            hooks.colours,
-            `the leader's paint after open ${where} (--muted)`,
-          )
-          .toEqual([muted]);
-      }
+      if (width >= LABEL_FROM)
+        await openTrue(page, `after open ${where}`, width);
       expect.soft(page.run.errors, `console errors ${where}`).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  }
+  // The open swap on the seat a run in progress takes (decisions.md 11): from the next-seat site served
+  // live, where Full's leader stands upright over the settled 3D, answered open with the clock
+  // stopped at the request.
+  {
+    const prod = await siteOn(crew, "pen-live-next");
+    const where = `at 1440 x 900 in Full on ${prod.where}`;
+    const page = await openAged(browser, prod.base, TICK, {
+      width: 1440,
+      height: 900,
+      first: routed(LIVE_NEXT()),
+    });
+    try {
+      const served = await leaderRows(page, "--foreground");
+      note(test.info(), "V1 served leader", `${where}: ${served.said}`);
+      const open = OPEN_NEXT();
+      expect(penOf(open, 1440).home, "OPEN_NEXT reads open by Ga's rule").toBe(
+        "open",
+      );
+      page.answer(routed(open));
+      await page.tickToAsk();
+      await wordsTrue(
+        page.page,
+        penOf(open, 1440),
+        lastAsked(page),
+        `after open ${where}`,
+        1440,
+      );
+      await openTrue(page, `after open ${where}`, 1440, served.span <= 1);
     } finally {
       await page.close();
     }

@@ -33,6 +33,12 @@ export type PenLive = {
   release(reply: Reply): Promise<void>;
   /** Runs the clock `ms`, waits for a request it fires to reach the route and settle; the new ones. */
   tick(ms: number): Promise<number>;
+  /**
+   * Runs the clock up to `ms` in `step` ms slices and stops at the first slice that sends a
+   * request, then waits for its answer to land with the clock still: the frames after the swap
+   * are never run (decisions.md 11, the rider's frame). The new requests.
+   */
+  tickToAsk(ms?: number, step?: number): Promise<number>;
   /** `count` ticks of `ms`; the new requests over all of them. */
   ticks(count: number, ms?: number): Promise<number>;
   /**
@@ -301,6 +307,15 @@ export async function openPen(
       await Promise.all(answering);
       const before = asked.length;
       await page.clock.runFor(ms);
+      return waitAsk(before, REACH);
+    },
+    async tickToAsk(ms = 30_000, step = 250) {
+      await Promise.all(answering);
+      const before = asked.length;
+      for (let ran = 0; ran < ms && asked.length === before; ran += step) {
+        await page.clock.runFor(Math.min(step, ms - ran));
+        await pause(20);
+      }
       return waitAsk(before, REACH);
     },
     async ticks(count, ms = 30_000) {
