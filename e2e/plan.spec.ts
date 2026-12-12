@@ -540,6 +540,10 @@ async function readers(browser: Browser) {
     try {
       await run.goto();
       if (print) await run.page.emulateMedia({ media: "print" });
+      // Since Fc (sprint 108) WebGL refused and scripts off play the week's replay in CSS, each laid
+      // seat's number hidden until its plank inks: the lettering read is the settled one after it.
+      if (how === "WebGL refused" || how === "scripts off")
+        await beatsDone(run.page);
       if (how === "reduced motion")
         await run.waitFor(REST, FIRST).catch(() => undefined);
       const where = `at 1440 x 900, ${how}`;
@@ -612,6 +616,9 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
   const expectedIds = [...PLANK_IDS].sort();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await open(page, width);
+    // Since Fc (sprint 108) the refused page plays the week's replay in CSS, hiding each laid
+    // seat's number until its plank inks: the drawing read here is the one after it (beatsDone).
+    await beatsDone(page);
     const where = `${width} px`;
     const plan = await readPlan(page);
     expect(plan, `${PLAN} at ${where}`).not.toBeNull();
@@ -750,6 +757,7 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
     await open(page, 1440);
+    await beatsDone(page);
     const plan = await readPlan(page);
     const ink = await tokens(page);
     const ground = rgbOf(ink.background);
@@ -878,6 +886,7 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
       for (const [width, height] of E4_WINDOWS) {
         const where = `on / at ${width} x ${height}, WebGL refused`;
         await open(page, width, height);
+        await beatsDone(page);
         const read = await simplified(page);
         note(test.info(), "E4", `${where}: ${JSON.stringify(read)}`);
         expect.soft(read.wake, `[data-wake] elements ${where}`).toBe(0);
@@ -968,6 +977,9 @@ async function washFills(browser: Browser) {
       try {
         if (how === "print") await run.page.emulateMedia({ media: "print" });
         await run.goto();
+        // Since Fc (sprint 108) the refused page's beats set each laid plank's fill as they play:
+        // the fill read is the settled one after them (beatsDone).
+        if (how === "WebGL refused") await beatsDone(run.page);
         const where = `at 1440 x 900, ${how}, ${scheme}`;
         const tokens = await tokenColors(run.page, [
           "--card",

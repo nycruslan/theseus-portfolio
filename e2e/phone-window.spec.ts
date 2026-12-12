@@ -42,8 +42,9 @@ import {
   SHOWN,
   whole,
 } from "./model";
+import { type Replay as OracleReplay, replayOf } from "./moment";
 import { decodePng, deltaE, type Image, pixel } from "./pixels";
-import { PLAN } from "./plan";
+import { beatsDone, PLAN } from "./plan";
 import { MERGED, ORDER } from "./retros";
 import {
   addedMarkup,
@@ -1203,6 +1204,7 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
   const seats = seatNumbers(layerFor(null, null));
   for (const [width, height] of LETTERING_WINDOWS) {
     await openHome(page, width, height);
+    await beatsDone(page);
     const read = await letteringRead(page, seats);
     note(
       test.info(),
@@ -1276,7 +1278,22 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
     // (e2e/wash.ts's washesOf): passed as LinesPlan's `washes`, so today's records draw what `/`
     // serves. A variable, not a literal, so the prop type-checks before and after it lands.
     const washes = washesOf(MERGED.slice(0, i + 1));
-    const props = { seats, newest, washes };
+    // Since Fc (sprint 108) / draws the planks laid since the base in a group of their own, with
+    // their beats' hooks, from the sheet's replay (components/sheet.tsx passes shipKey's): passed
+    // here as the oracle has it (e2e/moment.ts's replayOf; "original" is the prop's null), so
+    // today's records still draw what / serves. Live, the pencil's seat never replays.
+    const asProp = (r: OracleReplay | null) =>
+      r && {
+        into: r.in,
+        out: r.out.map((o) => (o === "original" ? null : o)),
+      };
+    const records = MERGED.slice(0, i + 1);
+    const props = {
+      seats,
+      newest,
+      washes,
+      replay: asProp(replayOf(records)),
+    };
     return {
       newest,
       seats: Object.fromEntries(seats),
@@ -1284,7 +1301,13 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
       pencil,
       html: renderToStaticMarkup(createElement(LinesPlan, props)),
       live: renderToStaticMarkup(
-        createElement(LinesPlan, { ...props, pencil }),
+        createElement(LinesPlan, {
+          ...props,
+          pencil,
+          replay: asProp(
+            replayOf(records, null, { sprint: pencil.sprint, live: true }),
+          ),
+        }),
       ),
     };
   });
@@ -1946,6 +1969,9 @@ async function everyPlank(page: Page, state: ShipState) {
   ] as const) {
     const on = `on ${where} at ${at(width, height)}, WebGL refused`;
     await openHome(page, width, height, state.base);
+    // Since Fc (sprint 108) the refused page plays the week's replay in CSS, each laid seat's number
+    // hidden until its plank inks: the lettering read is the settled one after it (beatsDone).
+    await beatsDone(page);
     const read = await letteringRead(page, seats);
     expect
       .soft(

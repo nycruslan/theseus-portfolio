@@ -97,7 +97,15 @@ const EARLY = MERGED[15]?.sprint ?? 0;
  * early site's / as served, gzip at Node's default level. G7 holds the build to them. A later
  * sprint that changes /'s client code or markup re-records them on its own base, and says so.
  */
-const BASE = { scriptOver404: 2039, earlyHtmlGzip: 28_410 };
+/**
+ * Sprint 108 (Fc) re-records the early site's HTML pin, Atlas's call (.crew/sprint/108/decisions.md
+ * 5): Fc adds 601 B gzip, 329 B for the rim's two feMorphology filters (one per drawing, kept in the
+ * page since Safari is unreliable on data-URL filter references) and 272 B for the beats' markup,
+ * past the old base (28,410) plus 256. The base is Fc's final build as served, 28,728 B (G7's
+ * own read on a328f79; Pixel's measure was 28,726), and the +256 B budget runs from it as before.
+ * The script figure is unchanged: Fc adds no script.
+ */
+const BASE = { scriptOver404: 2039, earlyHtmlGzip: 28_728 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
 /**

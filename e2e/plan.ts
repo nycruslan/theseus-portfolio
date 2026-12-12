@@ -191,37 +191,53 @@ export async function readPlan(page: Page) {
 }
 
 /**
- * Fc's beats (.crew/sprint/108/contract.md): with WebGL refused, `/`'s 2D drawing plays the week's
- * replay in CSS once the control turns refused (Full and Calm disabled), for up to 2.8 s. A read of
- * the drawing "with WebGL refused" means the settled drawing, so it waits here: for the refusal (up
- * to `timeout` ms; with WebGL refused it comes on idle after load), then for every animation on the
- * document's timeline in main > [data-plan] to finish. On a page with no beats (main before Fc, Off,
- * reduced motion, print) it returns as soon as the refusal is seen or the wait runs out. Returns how
+ * Fc's beats (.crew/sprint/108/contract.md): with WebGL refused (once the control turns refused,
+ * Full and Calm disabled) or with no script (from first paint), `/`'s 2D drawing plays the week's
+ * replay in CSS for up to 2.8 s. A read of the drawing there means the settled drawing, so it waits
+ * here: up to `timeout` ms for the refusal or for the beats to be running, then, from the test (no
+ * page timer runs with scripts off), for every animation on the document's timeline in
+ * main > [data-plan] to pass its end, and a frame more. On a page with no beats (main before Fc,
+ * Off, reduced motion, print) it returns once the refusal is seen or the wait runs out. Returns how
  * many animations it waited for. Asserts nothing.
  */
 export async function beatsDone(page: Page, timeout = 5000) {
-  await page
-    .waitForFunction(
-      () => document.querySelector("[data-motion] button:disabled") !== null,
-      null,
-      { timeout },
-    )
-    .catch(() => undefined);
-  return page.evaluate(async () => {
-    const beats = document.getAnimations().filter((a) => {
-      const target = (a.effect as KeyframeEffect | null)?.target;
-      return (
-        a.timeline === document.timeline &&
-        Boolean(target?.closest("main > [data-plan]"))
-      );
+  const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  const read = () =>
+    page.evaluate(() => {
+      const beats = document.getAnimations().filter((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        return (
+          a.timeline === document.timeline &&
+          Boolean(target?.closest("main > [data-plan]"))
+        );
+      });
+      const left = beats
+        .filter((a) => a.playState !== "finished" && a.playState !== "idle")
+        .map(
+          (a) =>
+            Number(a.effect?.getComputedTiming().endTime ?? 0) -
+            Number(a.currentTime ?? 0),
+        );
+      return {
+        refused:
+          document.querySelector("[data-motion] button:disabled") !== null,
+        count: beats.length,
+        left: left.length ? Math.max(...left) : 0,
+      };
     });
-    // A cancelled animation's finished rejects: it has stopped, so it counts as done.
-    await Promise.all(beats.map((a) => a.finished.catch(() => undefined)));
-    await new Promise((done) =>
-      requestAnimationFrame(() => requestAnimationFrame(done)),
-    );
-    return beats.length;
-  });
+  const end = Date.now() + timeout;
+  let now = await read();
+  while (!now.refused && now.count === 0 && Date.now() < end) {
+    await sleep(50);
+    now = await read();
+  }
+  const count = now.count;
+  for (let i = 0; i < 50 && now.left > 0; i++) {
+    await sleep(Math.min(Math.max(now.left, 0) + 20, 1000));
+    now = await read();
+  }
+  await sleep(50);
+  return count;
 }
 
 /**

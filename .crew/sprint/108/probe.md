@@ -211,8 +211,57 @@ return at once.
   plank (2.2) out of the map ("no place to press"). The held page draws the same drawing in the
   same place as Off: on the sprint's base its drawing is Off's, pixel for pixel, at 1440 x 900 and
   390 x 664.
-- **B1.4 / E10 and E1: not edited yet.** Each depends on how Pixel builds the beats. E10 reads
-  each plank's computed `fill` with WebGL refused right after load, so it turns red only if the
-  beats animate the path's own `fill`. E1 renders `LinesPlan` and compares it with `/`'s served
-  drawing, so it turns red only if per-path attributes come from the replay. I'll judge both on
-  Pixel's first build: E10 would wait `beatsDone`, and E1 would pass the replay to its render.
+- **B1.4 and E10** (`plan.spec.ts`), on Pixel's build. B1.4's WebGL-refused page calls
+  `beatsDone` after each load whose drawing it reads: the five widths' seats and lettering, the
+  numbers' contrast in both schemes, and E4's simplified drawing. The legend's words aren't read
+  from the drawing, so that load doesn't wait. E10's "WebGL refused" load calls `beatsDone` too;
+  Off and print have no beats. Why: Pixel's beats hide each laid seat's number until its plank
+  inks, and set each laid plank's `fill` while they play. The settled drawing is what both read.
+- **E1** (`phone-window.spec.ts`), on Pixel's build. Its own renders of `LinesPlan` now pass the
+  replay, as `components/sheet.tsx` passes `shipKey(...).replay`. It comes from the oracle,
+  `replayOf` over the records up to each newest merge, as `{ into, out }` with "original" as null.
+  The live render passes the pencil, whose seat never replays. Why: since Fc, `/` draws the laid
+  planks in a group of their own, with a rect, a filter and `--i` vars. Without the replay the guard
+  "today's records draw what / serves" compares two different drawings.
+- **B1.8's lettering read** (`plan.spec.ts`, the "Off, no WebGL, scripts off, print and reduced
+  motion" loop) calls `beatsDone` for WebGL refused and scripts off. Why: on Pixel's build "plank
+  numbers shown" read fewer than 22 there, because laid seats' numbers stay hidden until their
+  planks ink. `beatsDone` now waits from the test, with no page timer, so it also works with scripts
+  off: it reads each animation's end against its `currentTime`.
+- **B3.19** (`motion.spec.ts`): with Off stored, "the sheet below the bar is the refused page's to
+  the pixel" is now read against WebGL refused with reduced motion. Why: since Fc, Off is the marked
+  still, and so is WebGL refused with reduced motion, while WebGL refused alone plays the replay and
+  ends unrimmed. On Pixel's build the rims differed in both schemes at both sizes. The meaning holds:
+  Off draws what a visitor with no WebGL who sees no motion sees. The title says so.
+- **W10** (`phone-window.spec.ts`): `everyPlank` (the open and resting fixtures at 1440 and 390)
+  and the lettering-rule loop call `beatsDone` after loading `/` with WebGL refused. Why: on Pixel's
+  build "the plank numbers lettered on the open / resting fixture at 390 x 664, one each" and "the
+  newest's place on the phone" were read mid-beats, with laid numbers hidden until their planks ink.
+- **B3.5's "Off paths download nothing"** (`model-off.spec.ts`, not Fc's): its print read after
+  the model settled now waits `restPlayed`, not `data-state` at rest. Why: since Fb, settled isn't
+  still. The 3D replay plays after it and hides its new numbers until each plank inks. On two
+  workers it read "plank numbers hidden in print after the model settled" (16 to 23) in two of my
+  three runs, and it passed alone. Fb's list of kept checks missed it (`.crew/sprint/107/probe.md`).
+- **G7 / E23** (`ship-moment.spec.ts`): the early site's HTML pin is re-recorded from 28,410 to
+  28,728 B gzip, by Atlas's call (decisions.md 5). That is G7's own read of Fc's final build
+  (a328f79); Pixel measured 28,726. The +256 B budget runs from it, as before. Fc adds 601 B: 329 B for the rim's two
+  `feMorphology` filters, kept in the page because Safari is unreliable on data-URL filters, and
+  272 B for the beats' markup. The script pin (2,039 B) is unchanged.
+
+Run on the sprint head (`a141739`: Forge's legend, no beats or rims yet), fresh build, the first
+five edits with `--grep "B3.15|B3.5|B3.19|B1.8|E22|M5|M6|M3"` on two workers:
+
+- B1.8, B3.15, both B3.5s' 700 px narrowing, B3.19, E22, M5 and M6 passed.
+- M3 failed as it should: no rims yet.
+- B3.5's "Off paths download nothing" failed on "plank numbers hidden in print after the model
+  settled" (23 hidden). Run alone it passed (22.5 s). It is the Full page read mid-way through Fb's
+  replay on a loaded machine, as on the scratch build. That is Fb's timing, not Fc's, and it isn't
+  edited here.
+
+Run on Pixel's build: a328f79's product code (the same as 42a6377's), built fresh, with this
+branch's e2e. Seven specs (`plan-replay`, `plan`, `ship-moment`, `phone-window`, `model-off`,
+`model-fallback`, `read`) on two workers: 32 passed, 2 failed. The failures were W10 (fixed above,
+then green run alone) and B3.5's Off paths (Fb's timing, fixed above, then green twice on two
+workers). G7 read the early site's `/` at 28,728 B gzip against the new base, with E23 and the
+2,039 B script figure kept. M1 to M6 all passed. Before that, B1.4, B1.8, B3.15, B3.5's narrowing
+and B3.19 passed together on the same build.
