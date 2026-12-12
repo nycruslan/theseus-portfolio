@@ -72,6 +72,11 @@ export function heldOf(
  *   last, two at one time the lower sprint first);
  * - each seat's leaving plank is its holder at `seen` (seatPlanks over the merged sprints up to
  *   `seen`), or an original where it had none.
+ * The pencil's seat is never among them and its sprint is never counted, as Fb's replay leaves it
+ * out (e2e/moment.ts's replayOf; Atlas's decision on Lens's nit, sprint 109 fix round 1). Every
+ * check here reads the default server, whose feed is down and which draws no pencil, so the oracle
+ * takes none; a check on a live fixture drops the pencil's seat from `seats`, `in` and `out` and
+ * counts one fewer.
  * Null where `seen` isn't held.
  */
 export function sinceVisit(

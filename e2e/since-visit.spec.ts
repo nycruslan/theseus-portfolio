@@ -1,5 +1,7 @@
 import { type Browser, expect, test } from "@playwright/test";
+import { pressMode } from "./crew-model";
 import { firstScreen } from "./first-screen";
+import { motionReady } from "./helpers";
 import { DURATION, FIRST, note, pause, REST, runTo } from "./model";
 import {
   CLOCK_FRAME,
@@ -48,6 +50,7 @@ import { at } from "./window";
 // load. The oracle is e2e/since-visit.ts (the contract's rule over seatPlanks and the records); the
 // words are Iris's (.crew/sprint/109/iris.md). Written before the build, red on the sprint's head
 // (ba4dff9) but for the clauses the contract says hold as today (check 3, and check 8's B4.20 half).
+// N4b (fix round 1, Lens on #191): Off and print give the server's words back, red on 54a07c1.
 
 /** Share of the canvas's covered pixels two stills may differ at and still be the same picture (G6's). */
 const OFF_SETTLED = 0.01;
@@ -313,6 +316,91 @@ test(`N4 the write: at 1440 x 900, on Playwright's clock in Full with theseus:se
     expect.soft(run.errors, `console errors, ${name}`).toEqual([]);
     await run.close();
   }
+});
+
+// ---------------------------------------------------------------------------------------------
+// N4b (fix round 1: Lens on #191, Important)
+
+/**
+ * Every [data-since] in the document, in order: its words, its hooks, whether it shows, and its
+ * paragraph's height and inline min-height (the swap's hold, lib/since-visit.ts).
+ */
+function everySince(page: ModelRun["page"]) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("[data-since]")].map((el) => {
+      const p = el.closest("p") as HTMLElement | null;
+      return {
+        text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+        base: el.getAttribute("data-base"),
+        seen: el.getAttribute("data-seen"),
+        count: el.getAttribute("data-count"),
+        total: el.getAttribute("data-total"),
+        shown:
+          el.getClientRects().length > 0 &&
+          el.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          }),
+        height: Math.round((p?.getBoundingClientRect().height ?? 0) * 2) / 2,
+        minHeight: p?.style.minHeight ?? "",
+      };
+    }),
+  );
+}
+
+/** The reads compared: everything but the inline min-height, which is noted (its box is the height). */
+const words = (reads: Awaited<ReturnType<typeof everySince>>) =>
+  reads.map(({ minHeight: _, ...rest }) => rest);
+
+test(`N4b Off and print give the server's words back: at 1440 x 900 in Full with theseus:seen ${SEEN_SOME}, once the sentence has swapped, under print emulation and then after a press of Off, every [data-since] (the key's and the crew line's) is the server's as a first visit with WebGL refused shows it in the same medium: its words, data-base present, no data-seen, the server's data-count and data-total, shown where it shows, and its paragraph the server's height (no min-height left holding a returning box)`, async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  // The server's sentences, on screen and in print: a first visit with no 3D.
+  const ref = await openModel(browser, { ...DESK, refuse: true });
+  await ref.goto();
+  const server = await everySince(ref.page);
+  await ref.page.emulateMedia({ media: "print" });
+  const serverPrint = await everySince(ref.page);
+  await ref.close();
+  expect(server.length, "[data-since] on the server's /").toBeGreaterThan(0);
+  expect
+    .soft(
+      server.map((s) => [s.base !== null, s.seen]),
+      "the reference is the server's sentence (data-base, no data-seen)",
+    )
+    .toEqual(server.map(() => [true, null]));
+
+  const run = await visit(browser, { visited: String(SEEN_SOME) });
+  const swapped = await untilSwapped(run.page, 15_000);
+  expect
+    .soft(swapped.seen, "the returning swap happened before the reads")
+    .toBe(String(SEEN_SOME));
+  await run.page.emulateMedia({ media: "print" });
+  await pause(300);
+  const printed = await everySince(run.page);
+  await run.page.emulateMedia({ media: null });
+  await motionReady(run.page);
+  const pressed = await pressMode(run.page, "Off");
+  await pause(1000);
+  const off = await everySince(run.page);
+  note(
+    testInfo,
+    "N4b",
+    `server ${JSON.stringify(server)}; print ${JSON.stringify(printed)}; Off (pressed ${pressed}) ${JSON.stringify(off)}`,
+  );
+  expect
+    .soft(
+      words(printed),
+      "every [data-since] under print, the server's in print",
+    )
+    .toEqual(words(serverPrint));
+  expect(pressed, "Off pressed in the shown motion slot").toBe(true);
+  expect
+    .soft(words(off), "every [data-since] after a press of Off, the server's")
+    .toEqual(words(server));
+  expect.soft(run.errors, "console errors").toEqual([]);
+  await run.close();
 });
 
 // ---------------------------------------------------------------------------------------------
