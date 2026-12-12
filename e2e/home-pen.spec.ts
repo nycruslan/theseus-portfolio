@@ -586,15 +586,29 @@ const FLIP = 80;
  */
 const BROKEN: readonly string[] = ["1.0", "2.2", "4.2", "5.1", "5.2"];
 /**
- * Named exceptions Iris accepted, by seat: live 4.0's leader passes a number 3.9 px off at slide
- * +108 (Forge's measure), so it is held to 3.5 px there.
+ * Named exceptions, by seat, live (Atlas's ruling on Forge's table at 6f44f07, Iris to read their
+ * frames): 4.0's best slide passes a number 3.2 px off, 6.0's (+132) 3.97 px; each held to its
+ * measure, rounded down to half a pixel.
  */
-const NEAR_ACCEPTED: Readonly<Record<string, number>> = { "4.0": 3.5 };
+const NEAR_ACCEPTED: Readonly<Record<string, number>> = {
+  "4.0": 3,
+  "6.0": 3.5,
+};
+/**
+ * Open's named exception: at 6.1 the leader from the pencil's number passes another 0.3 px off at
+ * slide -120 with no crossing (Forge's measure). L2 sweeps live; these open seats are read for
+ * Iris's frames, their gaps logged, the label's fit asserted.
+ */
+const OPEN_SEATS: readonly string[] = ["6.1"];
 /**
  * The drawing's own tip (PENCIL.tip), drawn before Ga and untouched by it, comes within 2 px of its
  * own number at these seat and window: a follow-up Atlas lists, reported here and not failed.
  */
-const DOT_BEFORE_GA: readonly string[] = ["6.0 at 1440 x 900"];
+const DOT_BEFORE_GA: readonly string[] = [
+  "6.0 at 1440 x 900",
+  "3.0 at 1366 x 625",
+  "3.0 at 1024 x 768",
+];
 const CHIP = 2;
 /** Iris's frames (PEN_CROPS): seats sliding this far or more, at these widths. */
 const CROP_SLIDE = 60;
@@ -645,6 +659,7 @@ async function eachSeat(
   crew: Crew,
   seats: readonly string[],
   read: (seat: string, shown: Shown) => Promise<void>,
+  open?: (seat: string) => Promise<void>,
 ) {
   const queue = [...seats];
   const worker = async () => {
@@ -673,6 +688,7 @@ async function eachSeat(
       } finally {
         await site.stop();
       }
+      if (OPEN_SEATS.includes(seat) && open) await open(seat);
     }
   };
   await Promise.all(Array.from({ length: POOL }, worker));
@@ -920,6 +936,7 @@ async function fitAt(
       // Iris's frames: every seat whose elbow slides 60 px or more, or whose leader crosses a chip.
       if (
         Math.abs(slide) >= CROP_SLIDE ||
+        NEAR_ACCEPTED[seat] !== undefined ||
         (bound === CHIP && shape.crossings.length > 0)
       ) {
         const crossings = shape.crossings
@@ -997,15 +1014,16 @@ async function fitAt(
           )
           .toBe(true);
       }
-      const bound = boundAt(seat);
-      expect
-        .soft(
-          (shape?.gaps ?? [])
-            .filter((g) => g.text !== n && g.gap < bound)
-            .map((g) => `${g.text} ${g.gap.toFixed(1)} px`),
-          `the 3D's plank numbers' glyphs within ${bound} px of the leader's ink ${where}`,
-        )
-        .toEqual([]);
+      // The slide is the server's, chosen against the 2D's numbers: the 3D's are logged for Iris's
+      // frames this sprint, not asserted (Atlas's ruling; a chunk-chosen slide is Pixel's follow-up).
+      const near3d = (shape?.gaps ?? [])
+        .filter((g) => g.text !== n)
+        .sort((a, b) => a.gap - b.gap)[0];
+      note(
+        test.info(),
+        "3D clearance",
+        `seat ${seat} ${where}: nearest 3D number ${near3d ? `${near3d.text} ${near3d.gap.toFixed(1)} px` : "none"}`,
+      );
       const off = framed.get(`${width}`);
       if (off !== undefined)
         await cropBand(run.page, seat, width, height, "full", off);
@@ -1073,6 +1091,70 @@ async function canvasDot(page: Page, x: number) {
 }
 
 /**
+ * An open seat's frames (OPEN_SEATS): the open fixture's run pencilled on the seat, at 1440 x 900
+ * and 1024 x 768, in Off and Full; the label's fit asserted, the leader's nearest number logged.
+ */
+async function openFrames(browser: Browser, crew: Crew, seat: string) {
+  const name = `pen-open-${seat.replace(".", "-")}`;
+  const site = await crew.site(
+    name,
+    { fixture: "open", patch: { current: { sprint: SEATED[seat] } } },
+    true,
+  );
+  const lines: string[] = [];
+  try {
+    const body = crew.feed.body(name);
+    const origin = crew.feed.origin;
+    const home = await untilHome(site.baseURL, "open", STATE_WAIT);
+    expect
+      .soft(home.seen, `the state / shows on the ${name} site`)
+      .toBe("open");
+    const n = String(SEATED[seat] ?? "");
+    for (const [width, height] of FIT_WINDOWS) {
+      if (!CROP_WIDTHS.includes(width)) continue;
+      const want = penFor(body, origin, width).label?.line1 ?? "";
+      for (const mode of ["off", "full"] as const) {
+        const where = `at ${at(width, height)} in ${mode === "off" ? "Off" : "Full"}, open seat ${seat} (sprint ${n})`;
+        const run = await openModel(browser, {
+          width,
+          height,
+          refuse: mode === "off",
+        });
+        try {
+          await run.goto(`${site.baseURL}/`);
+          if (mode === "full") await restPlayed(run);
+          const { label } = await labelFits(run.page, where, want);
+          const ink = await leaderInk(
+            run.page,
+            (await resolveColors(run.page))["--muted"]?.rgba ?? [0, 0, 0, 1],
+          );
+          const first = label.lines[0];
+          const shape =
+            ink && first
+              ? leaderShape(
+                  ink,
+                  (first.top + first.bottom) / 2,
+                  await numbersRead(run.page),
+                )
+              : null;
+          const near = (shape?.gaps ?? [])
+            .filter((g) => g.text !== n)
+            .sort((a, b) => a.gap - b.gap)[0];
+          const line = `${where}: slide ${shape ? (shape.elbow - shape.start.x).toFixed(0) : "none"}, nearest number ${near ? `${near.text} ${near.gap.toFixed(1)} px` : "none"}${shape?.crossings.length ? `; crossings ${shape.crossings.map((c) => `${c.text} above ${c.above?.toFixed(1) ?? "none"}, below ${c.below?.toFixed(1) ?? "none"}`).join("; ")}` : ""}`;
+          lines.push(line);
+          await cropBand(run.page, `${seat}-open`, width, height, mode, line);
+        } finally {
+          await run.close();
+        }
+      }
+    }
+  } finally {
+    await site.stop();
+  }
+  return lines;
+}
+
+/**
  * Saves the band at this window to PEN_CROPS (a folder outside the repository, when set), with a
  * line for it in the folder's list.txt: Iris's frames of the seats she reads before the merge.
  */
@@ -1107,16 +1189,23 @@ async function cropBand(
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
-  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every plank number's glyphs (the pencil's own included), or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full the leader stands vertical within 1 px under line 1; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every plank number's glyphs (the pencil's own included), or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full, where Off's slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within 1 px (its clearance from the 3D's numbers logged, not asserted, this sprint); live 4.0 and 6.0 held to 3 and 3.5 px, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
     browser,
     crew,
   }) => {
     test.setTimeout(600_000);
     const lines: string[] = [];
     const crossed: string[] = [];
-    await eachSeat(crew, seats, async (seat, shown) => {
-      lines.push(...(await fitAt(browser, seat, shown, crossed)));
-    });
+    await eachSeat(
+      crew,
+      seats,
+      async (seat, shown) => {
+        lines.push(...(await fitAt(browser, seat, shown, crossed)));
+      },
+      async (seat) => {
+        lines.push(...(await openFrames(browser, crew, seat)));
+      },
+    );
     note(test.info(), "fit", lines.sort().join("; "));
     // For Iris: the broken seats' crossings, each one's distance from its chip's sides.
     note(

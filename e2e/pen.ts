@@ -622,8 +622,8 @@ export async function leaderInk(page: Page, ink: number[]) {
 export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
 
 /**
- * The shown drawing's plank numbers: their words, their chip (the span's box, the film around the
- * digits) and their glyphs' box, page px. The glyphs are read as painted: the band shot with only
+ * The shown drawing's plank numbers: their words, their chip (the film around the digits, as
+ * drawn) and their glyphs' box, page px. The glyphs are read as painted: the band shot with only
  * the numbers shown (their chips the ground's colour), each number's glyphs the box of the pixels
  * in its chip off the ground, since a text box's line height reaches past the digits' ink.
  */
@@ -652,10 +652,20 @@ export async function numbersRead(page: Page) {
           }),
       )
       .map((n) => {
-        const c = n.getBoundingClientRect();
+        // The chip as drawn: the text's range rect grown 2 px on every side (Atlas's ruling on
+        // Forge's drawing; Sofia Sans' range rect stands 2 px above and 1 px below the span's box).
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        const c = rects.length ? rects : [n.getBoundingClientRect()];
         return {
           text: (n.textContent ?? "").trim(),
-          chip: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
+          chip: {
+            left: Math.min(...c.map((r) => r.left)) - 2,
+            top: Math.min(...c.map((r) => r.top)) - 2,
+            right: Math.max(...c.map((r) => r.right)) + 2,
+            bottom: Math.max(...c.map((r) => r.bottom)) + 2,
+          },
         };
       });
     return {
