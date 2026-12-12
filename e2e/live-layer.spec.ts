@@ -1685,7 +1685,10 @@ function chunkWithin(
   const chunk = on.list
     .map(([path]) => path)
     .filter((path) => !refused.has(path));
-  const bytes = chunk.reduce((n, path) => n + (on.gzip.get(path) ?? 0), 0);
+  const bytes = chunk.reduce(
+    (n, path) => n + (on.gzip.get(path) ?? Number.NaN),
+    0,
+  );
   note(
     test.info(),
     "B4.23 chunk",
@@ -1694,6 +1697,12 @@ function chunkWithin(
   expect
     .soft(chunk.length, "script files / fetches with WebGL on beyond refused")
     .toBeGreaterThan(0);
+  expect
+    .soft(
+      chunk.filter((path) => !on.gzip.has(path)),
+      "chunk files whose body was never read (no gzip size)",
+    )
+    .toEqual([]);
   expect
     .soft(
       bytes - MILESTONE_BASE_CHUNK,
@@ -1708,7 +1717,7 @@ function chunkWithin(
     .toBeLessThanOrEqual(GB_BUDGET);
 }
 
-test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused / requests the default server's script files by path with the same bytes, and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gb's share at most +${GB_BUDGET} B over main's ${GB_BASE_CHUNK} B`, async ({
+test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gb's share at most +${GB_BUDGET} B over main's ${GB_BASE_CHUNK} B`, async ({
   page,
   browser,
   crew,
@@ -1752,17 +1761,15 @@ test(`B4.23 server-rendered, no new client code: on the live fixture with script
     const reference = await scriptsOf(browser, "", refuse);
     const fixture = await scriptsOf(browser, live.base, refuse);
     expect(reference.status, "status of / on the default server").toBe(200);
-    if (!refuse) {
-      chunkWithin(fixture, refusedPaths);
-      continue;
-    }
-    refusedPaths = new Set(fixture.list.map(([path]) => path));
     expect
       .soft(
         fixture.list,
         `script files and decoded bytes on / of the live site against the default server's, WebGL ${refuse ? "refused" : "on"}`,
       )
       .toEqual(reference.list);
+    // With WebGL on, both servers carry the chunk and its poll; the milestone's budget holds it.
+    if (refuse) refusedPaths = new Set(fixture.list.map(([path]) => path));
+    else chunkWithin(fixture, refusedPaths);
   }
 });
 

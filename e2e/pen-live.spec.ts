@@ -75,6 +75,8 @@ const STALE_MS = 10 * 60_000;
 const LABEL_FROM = 1024;
 /** Boxes that must not move, to this, px. */
 const STILL = 0.5;
+/** The pencil row's goal link, which a swap must not take focus from. */
+const GOAL = "tr[data-pencil] .rev-goal";
 /** Clear of the hull and the plank numbers, as L2 reads it. */
 const CLEAR = 4;
 /** The leader starts on the rider's dot, the pencil's number's centre, to this, px. */
@@ -159,6 +161,19 @@ const SITES: Record<string, Partial<Answer>> = {
   "home-live": { fixture: "live" },
   "home-resting": { fixture: "resting" },
   "pen-live-next": { fixture: "live", patch: { current: NEXT } },
+  // Live with nobody at work: every role the live fixture has working, waiting.
+  "pen-live-idle": {
+    fixture: "live",
+    patch: {
+      current: {
+        roles: [
+          { role: "lead", state: "waiting", line: "Briefing Probe" },
+          { role: "engineer", state: "done", line: "Built the label" },
+          { role: "qa-engineer", state: "waiting", line: "Writes the checks" },
+        ],
+      },
+    },
+  },
 };
 
 function reach(crew: Crew, name: string) {
@@ -303,7 +318,6 @@ async function swapTo(live: PenLive, reply: Reply) {
   return live.tick(TICK);
 }
 
-/** The leader's rows' ink centres (cover 0.5 or more), painted in `token`, as L2's Full read takes them. */
 /** The pencil's number, which the leader is drawn from (its ::after): its box's centre, as shown. */
 function pencilNumber(page: Page) {
   return page.evaluate(() => {
@@ -319,6 +333,10 @@ function pencilNumber(page: Page) {
   });
 }
 
+/**
+ * The leader's rows' ink centres (cover 0.5 or more), painted in `token`, as L2's Full read takes
+ * them, its shape, and the pencil's number it is drawn from.
+ */
 async function leaderRows(live: PenLive, token: "--foreground" | "--muted") {
   const ink = await leaderInk(
     live.page,
@@ -665,7 +683,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   }
 });
 
-test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down) with /api/crew answering live, the first request goes at load and the live words show within 2 s of the chunk's mount (by the page's clock), [data-pen] one box on the band's rule inside [data-plan] with no leader shown; on the live site with the served asOf 5 minutes before the page's clock, a request at load; 30 s before it, none until the first 30 s tick, then one", async ({
+test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down) with /api/crew answering live, the first request goes at load and the live words show within 2 s of the chunk's mount (by the page's clock), [data-pen] one box on the band's rule inside [data-plan] with no leader shown; on the live site with the served asOf 5 minutes before the page's clock, a request at load; 30 s before it, none until the first 30 s tick, then one; live with nobody at work (no label, the live marks drawn), a failed load ask keeps the marks and the next tick asks again", async ({
   browser,
   crew,
 }) => {
@@ -758,6 +776,42 @@ test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down)
           )
           .toBe(1);
       }
+    } finally {
+      await page.close();
+    }
+  }
+
+  // Live with nobody at work: no label (Ga's today's words) but the live marks drawn. Its load ask
+  // failing is no change (Lens on e85e347): the marks stay and the next tick asks again.
+  {
+    const idle = await siteOn(crew, "pen-live-idle");
+    const where = `on ${idle.where} (live, nobody at work), its load ask failing, at ${at(width, height)} in Full`;
+    const page = await openAged(browser, idle.base, 0, {
+      width,
+      height,
+      first: FAILING,
+    });
+    try {
+      expect
+        .soft(await page.page.locator(PEN).count(), `${PEN} ${where}`)
+        .toBe(0);
+      const marks = await liveMarks(page.page);
+      expect
+        .soft(
+          marks.drawing > 0 && marks.keyPencil > 0,
+          `the live marks after the failed load ask ${where}: ${JSON.stringify(marks)}`,
+        )
+        .toBe(true);
+      expect.soft(page.asked.length, `requests at load ${where}`).toBe(1);
+      expect
+        .soft(await page.tick(TICK), `requests at the next 30 s tick ${where}`)
+        .toBe(1);
+      expect
+        .soft(
+          await liveMarks(page.page),
+          `the live marks after the tick's failed ask too ${where}`,
+        )
+        .toEqual(marks);
     } finally {
       await page.close();
     }
@@ -936,7 +990,7 @@ for (const [width, height] of [
   [1024, 768],
   [390, 664],
 ] as const) {
-  test(`V5 nothing moves, at ${at(width, height)}: in Full through every swap of V1 to V3 (the live site's A to B, to open and to resting at the 30 s ticks; the default server's down render to live at its load request), CLS stays 0 (from load, for the load's swap), the canvas draws no frame for a tick's swap, every box above the band and every contact link stays where it loaded (0.5 px; for the load's swap, where the default server lays them out with no swap), and from 1024 the label is one box clear of the canvas's hull and every plank number by 4 px as L2 reads it`, async ({
+  test(`V5 nothing moves, at ${at(width, height)}: in Full through every swap of V1 to V3 (the live site's A to B, to open and to resting at the 30 s ticks; the default server's down render to live at its load request), CLS stays 0 (from load, for the load's swap), the canvas draws no frame for a tick's swap, every box above the band and every contact link stays where it loaded (0.5 px; for the load's swap, where the default server lays them out with no swap), and from 1024 the label is one box clear of the canvas's hull and every plank number by 4 px as L2 reads it, and focus on the pencil row's goal link stays on it through the swap to open`, async ({
     browser,
     page: plain,
     crew,
@@ -960,7 +1014,21 @@ for (const [width, height] of [
           ["A to B", B()],
           ["live to open", OPEN()],
           ["open to resting", RESTING()],
-        ] as const)
+        ] as const) {
+          // From 1024 a visitor on the pencil row's goal link keeps it through the swap to open
+          // (Lens on e85e347): focused without scrolling, so the boxes read where they loaded.
+          const focusing = name === "live to open" && width >= LABEL_FROM;
+          if (focusing)
+            expect
+              .soft(
+                await page.page.evaluate((goal) => {
+                  const a = document.querySelector<HTMLElement>(goal);
+                  a?.focus({ preventScroll: true });
+                  return document.activeElement === a && a !== null;
+                }, GOAL),
+                where(`${GOAL} focused before live to open`),
+              )
+              .toBe(true);
           await swapStill(
             page,
             first,
@@ -969,6 +1037,21 @@ for (const [width, height] of [
             where(`${name} on ${live.where}`),
             width,
           );
+          if (focusing)
+            expect
+              .soft(
+                await page.page.evaluate(
+                  (goal) =>
+                    document.activeElement?.matches(goal) === true &&
+                    document.activeElement.isConnected,
+                  GOAL,
+                ),
+                where(
+                  `focus on ${GOAL} after live to open on ${live.where} (now ${await page.page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) ?? "none")})`,
+                ),
+              )
+              .toBe(true);
+        }
         expect.soft(page.run.errors, where("console errors")).toEqual([]);
       } finally {
         await page.close();

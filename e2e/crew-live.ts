@@ -68,7 +68,7 @@ export type Patch = { top?: Json; current?: Json; last?: Json };
  * fixtures' origin, FIXTURE_STUDIO.
  */
 export function feedOf(
-  fixture: "live" | "open" | "resting" | "production",
+  fixture: "live" | "open" | "resting",
   patch: Patch = {},
 ) {
   const feed = JSON.parse(
