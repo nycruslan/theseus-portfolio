@@ -1,0 +1,1066 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import { type Browser, expect, type Page } from "@playwright/test";
+import {
+  type Answer,
+  type Crew,
+  crewOf,
+  STATE_WAIT,
+  crewTest as test,
+  untilHome,
+} from "./crew-feed";
+import {
+  composite,
+  contrast,
+  horizontalOverflow,
+  installRgba,
+  type Rgb,
+  resolveColors,
+  SCHEMES,
+  watchLayoutShift,
+} from "./helpers";
+import { note, pause } from "./model";
+import {
+  bandRead,
+  CAP,
+  CREW_CAP,
+  copperBeyond,
+  hullInk,
+  line2,
+  lineAtCap,
+  PEN,
+  type Pen,
+  type PenRead,
+  penFor,
+  penRead,
+  placesRead,
+} from "./pen";
+import { decodePng, deltaE } from "./pixels";
+import { beatsDone } from "./plan";
+import { ORDER, SEATED } from "./retros";
+import { CREW_LINE, crewLineRead } from "./ship";
+import { refuseWebGl } from "./webgl";
+import { at } from "./window";
+
+// Sprint 111, Ga: the pen's words (.crew/sprint/111/contract.md, checks 1 to 5, written before the
+// build). A visitor who lands on / while the crew is at work reads who is working and what they're
+// doing: from 1024 two lines lettered in the band's clear strip, led out in ink from the copper
+// tip; below 1024 the crew line names who is at work. Server HTML, 0 B of script; at rest and with
+// the feed down, / is today's.
+//
+// The oracle is e2e/pen.ts, the contract's rule in this suite's own lines over the answer the
+// fixture server sends; it imports nothing from the page. The hooks are Ga's brief's: the label is
+// `[data-pen]`, its leader `[data-pen-leader]`, an svg in the page's layer; the crew line is kept's
+// `p[data-crew-line]`. Every read is on the feed's harness (e2e/crew-feed.ts): a `next start` of the
+// checkout's build per answer, read until / shows the state; the suite's webServer is the down
+// state. The 2D reads refuse WebGL (the drawing the 3D lands on; the label is the page's, never the
+// canvas's).
+
+test.describe.configure({ mode: "default" });
+test.skip(
+  Boolean(process.env.PLAYWRIGHT_BASE_URL),
+  "PLAYWRIGHT_BASE_URL is set: these checks need this checkout's build, served without a feed (the down state) and from copies pointed at the fixture server",
+);
+test.use({ timezoneId: "America/Los_Angeles" });
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(installRgba);
+  await context.addInitScript(refuseWebGl);
+});
+
+const AXE_TAGS = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa",
+  "best-practice",
+];
+
+const FIXTURE_DIR = join(process.cwd(), "e2e", "fixtures", "crew");
+const fixtureRun = (name: string) =>
+  (
+    JSON.parse(readFileSync(join(FIXTURE_DIR, `${name}.json`), "utf8")) as {
+      current: {
+        roles: { role: string; state: string; line: string | null }[];
+      };
+    }
+  ).current;
+
+/** How old the production-shaped answer is when served: line 2 tells the answer's clock, not now. */
+const PRODUCTION_AGE = 5 * 60_000;
+
+/**
+ * The answers the words are read on, each a site of its own (the kept fixtures' names are the
+ * other specs', so a worker that ran them serves them at once):
+ * - live: `now` names nobody, so the first at work (Atlas, "Briefing Probe"); three names, 51.
+ * - open: health's line, graphite leader; the crew line keeps today's words.
+ * - pen-production: production's shape, `now` naming Quill at work, her 46-character line in the
+ *   role form; four at work, "Atlas and 3 others"; answered 5 minutes old.
+ * - pen-fallback: `now` naming Iris, whose 101-character line is past the cap, so the names form;
+ *   two at work.
+ * - pen-one: `now` naming Lens, who isn't at work, so the first at work, Iris, who has no line: the
+ *   names form with one name.
+ * - pen-idle: live with no role at work: today's words everywhere.
+ */
+const ANSWERS: Record<string, Partial<Answer>> = {
+  "home-live": { fixture: "live" },
+  "home-open": { fixture: "open" },
+  "home-resting": { fixture: "resting" },
+  "pen-production": { fixture: "production", ageMs: PRODUCTION_AGE },
+  "pen-fallback": {
+    fixture: "production",
+    patch: {
+      current: {
+        now: "Iris is cropping the 1440 frame. One other is at work too.",
+        roles: [
+          { role: "lead", state: "working", line: "List non-log sitemap URLs" },
+          ...fixtureRun("production").roles.filter(
+            (r) =>
+              r.role !== "lead" &&
+              r.role !== "product-owner" &&
+              r.role !== "qa-engineer",
+          ),
+        ],
+      },
+    },
+  },
+  "pen-one": {
+    fixture: "production",
+    patch: {
+      current: {
+        now: "Lens is reading the diff.",
+        roles: [
+          { role: "lead", state: "done", line: "Briefed the crew" },
+          { role: "code-reviewer", state: "waiting", line: "Reads the diff" },
+          { role: "design-director", state: "working", line: null },
+        ],
+      },
+    },
+  },
+  "pen-idle": {
+    fixture: "production",
+    patch: {
+      current: {
+        now: "Waiting on the owner.",
+        roles: fixtureRun("production").roles.map((r) =>
+          r.state === "working" ? { ...r, state: "waiting" } : r,
+        ),
+      },
+    },
+  },
+};
+
+type Shown = { base: string; where: string; pen: Pen; ageMs: number };
+
+/** The suite's webServer: no feed URL, so down. */
+const DOWN: Shown = {
+  base: "",
+  where: "the default server (down)",
+  pen: penFor(null, null),
+  ageMs: 0,
+};
+
+/** A site of its own on channel `name`, read until / shows the oracle's state; asserts nothing. */
+function reach(crew: Crew, name: string, answer: Partial<Answer>) {
+  return crew.once(`pen ${name}`, async () => {
+    const site = await crew.site(name, answer, true);
+    const pen = penFor(crew.feed.body(name), crew.feed.origin);
+    const home = await untilHome(site.baseURL, pen.home, STATE_WAIT);
+    return { base: site.baseURL, pen, home };
+  });
+}
+
+/** The site for `name`, asserted to show its state on /. */
+async function shownOn(crew: Crew, name: string): Promise<Shown> {
+  const answer = ANSWERS[name] ?? {};
+  const reached = await reach(crew, name, answer);
+  note(
+    test.info(),
+    "state-wait",
+    `${name}: / ${reached.home.seen} after ${reached.home.ms} ms`,
+  );
+  expect(
+    reached.home.seen,
+    `the state / shows on the ${name} site within ${STATE_WAIT} ms`,
+  ).toBe(reached.pen.home);
+  return {
+    base: reached.base,
+    where: `the ${name} site`,
+    pen: reached.pen,
+    ageMs: answer.ageMs ?? 0,
+  };
+}
+
+test.beforeAll(async () => {
+  const crew = await crewOf();
+  for (const [name, answer] of Object.entries(ANSWERS))
+    void reach(crew, name, answer);
+});
+
+/**
+ * Asks for / once and waits, so the read after it is a render of the last half-minute (the page
+ * regenerates behind the request that finds it stale), and line 2's clock can be read in a window.
+ */
+async function fresh(base: string) {
+  if (base === "") return;
+  await fetch(`${base}/`).catch(() => undefined);
+  await pause(2000);
+}
+
+async function openHome(
+  page: Page,
+  shown: Shown,
+  width: number,
+  height: number,
+) {
+  await page.setViewportSize({ width, height });
+  const response = await page.goto(`${shown.base}/`);
+  expect(response?.status(), `status of / on ${shown.where}`).toBe(200);
+  await page.evaluate(() => document.fonts.ready);
+  await beatsDone(page);
+}
+
+/** Line 2 is the oracle's for a clock this answer could have carried when / was rendered. */
+function line2Holds(
+  text: string | undefined,
+  sprint: number,
+  ageMs: number,
+  readAt: number,
+) {
+  for (
+    let t = readAt - ageMs - 120_000;
+    t <= readAt - ageMs + 30_000;
+    t += 30_000
+  )
+    if (text === line2(sprint, t)) return true;
+  return false;
+}
+
+const lineTexts = (read: PenRead) => read.lines.map((l) => l.text);
+
+/** L1's assertions on the label from 1024. */
+async function labelTrue(
+  page: Page,
+  shown: Shown,
+  where: string,
+  readAt: number,
+) {
+  const read = await penRead(page);
+  const { label } = shown.pen;
+  if (label === null) {
+    expect
+      .soft(read.count, `${PEN} on / ${where}: today's words, no label`)
+      .toBe(0);
+    return read;
+  }
+  expect.soft(read.count, `one ${PEN} ${where}`).toBe(1);
+  expect.soft(read.shown, `${PEN} shown ${where}`).toBe(true);
+  const [first, second] = read.lines;
+  expect
+    .soft(
+      lineTexts(read).length,
+      `${PEN}'s laid-out lines ${where}: ${JSON.stringify(lineTexts(read))}`,
+    )
+    .toBe(2);
+  expect.soft(first?.text, `line 1 ${where}`).toBe(label.line1);
+  expect
+    .soft(
+      line2Holds(second?.text, label.sprint, shown.ageMs, readAt),
+      `line 2 ${where} reads "${second?.text}", the oracle's "${line2(label.sprint, readAt - shown.ageMs)}" at the answer's clock (HH:MM UTC within 2 minutes)`,
+    )
+    .toBe(true);
+  expect
+    .soft(read.focusable, `links, buttons and Tab stops in ${PEN} ${where}`)
+    .toBe(0);
+  const tokens = await resolveColors(page);
+  const ink = tokens["--foreground"]?.computed;
+  const muted = tokens["--muted"]?.computed;
+  if (first) {
+    const nameChars = label.name?.length ?? 0;
+    const heavy = first.chars.slice(0, nameChars);
+    const rest = first.chars.slice(nameChars).filter((c) => c.ch.trim() !== "");
+    if (label.name !== null)
+      expect
+        .soft(
+          heavy.map((c) => c.weight),
+          `"${label.name}" at weight 600 ${where}`,
+        )
+        .toEqual(heavy.map(() => 600));
+    expect
+      .soft(
+        rest
+          .filter((c) => c.weight >= 600)
+          .map((c) => c.ch)
+          .join(""),
+        `line 1's words after the name at the text weight ${where}`,
+      )
+      .toBe(
+        label.name === null
+          ? rest
+              .filter((c) => c.weight >= 600)
+              .map((c) => c.ch)
+              .join("")
+          : "",
+      );
+    expect
+      .soft(
+        [...new Set(first.chars.map((c) => c.color))],
+        `line 1 in ink (--foreground ${ink}) ${where}`,
+      )
+      .toEqual([ink]);
+  }
+  if (second)
+    expect
+      .soft(
+        [...new Set(second.chars.map((c) => c.color))],
+        `line 2 in graphite (--muted ${muted}) ${where}`,
+      )
+      .toEqual([muted]);
+  return read;
+}
+
+// ---------------------------------------------------------------------------------------------
+
+test("L1 the words: on the live, open, resting and down states and the production-shaped live fixture (its now naming an agent at work, role lines of 25, 46, 75 and 101 characters: the role form, its fallback past the cap, one name with no line, and no one at work), [data-pen]'s two laid-out lines from 1024 equal the oracle's (line 1 the agent's name and colon at 600 and its line in ink, or At work now: and the names form, or health's line in open; line 2 His AI crew, sprint n · HH:MM UTC in graphite at the answer's clock), with no link or Tab stop and in the accessibility tree once as text; below 1024 the label is not shown and p[data-crew-line] reads His AI crew is at work now: and the names form while live with someone at work and today's words otherwise; the label is absent in resting, down and live with no one at work; and with scripts off every read is the same", async ({
+  page,
+  browser,
+  crew,
+}) => {
+  test.setTimeout(600_000);
+  const states: Shown[] = [DOWN];
+  for (const name of Object.keys(ANSWERS))
+    states.push(await shownOn(crew, name));
+  for (const shown of states) {
+    const { pen } = shown;
+    note(
+      test.info(),
+      "oracle",
+      `${shown.where}: ${pen.home}; label ${pen.label ? `"${pen.label.line1}" / sprint ${pen.label.sprint}` : "none"}; crew line "${pen.crew}"`,
+    );
+    await fresh(shown.base);
+    const readAt = Date.now();
+    await openHome(page, shown, 1440, 900);
+    const read = await labelTrue(
+      page,
+      shown,
+      `at 1440 x 900 on ${shown.where}`,
+      readAt,
+    );
+    if (pen.label) {
+      const tree = await page.locator("main").ariaSnapshot();
+      const times = (s: string) => tree.split(s).length - 1;
+      expect
+        .soft(
+          times(pen.label.line1),
+          `line 1 in main's accessibility tree at 1440 on ${shown.where}`,
+        )
+        .toBe(1);
+      expect
+        .soft(
+          tree
+            .split("\n")
+            .filter(
+              (l) =>
+                l.includes(pen.label?.line1 ?? "") &&
+                /\b(link|button)\b/.test(l),
+            ),
+          `line 1 as a link or button in the tree on ${shown.where}`,
+        )
+        .toEqual([]);
+      const second = read.lines[1]?.text ?? "";
+      expect
+        .soft(
+          times(second),
+          `line 2 in main's accessibility tree at 1440 on ${shown.where}`,
+        )
+        .toBe(1);
+      // The leader: 1 px ink from the copper tip in live, graphite from the pencil's number in open.
+      const places = await placesRead(page, {
+        clear: CLEAR,
+        step: STEP,
+        foot: FOOT,
+      });
+      const tokens = await resolveColors(page);
+      const stroke = pen.label.from === "tip" ? "--foreground" : "--muted";
+      expect
+        .soft(
+          places.leader?.strokes,
+          `[data-pen-leader]'s stroke in ${stroke} at 1440 on ${shown.where}`,
+        )
+        .toEqual([tokens[stroke]?.computed]);
+      expect
+        .soft(
+          places.leader?.widths.every((w) => Math.abs(w - 1) <= 0.1),
+          `[data-pen-leader] 1 px (${JSON.stringify(places.leader?.widths)}) at 1440 on ${shown.where}`,
+        )
+        .toBe(true);
+      if (pen.label.from === "number") {
+        const from = await page.evaluate((n) => {
+          const view = [
+            ...document.querySelectorAll("main > [data-plan] .plan-view"),
+          ].find((v) => v.getClientRects().length > 0);
+          const number = [
+            ...(view?.querySelectorAll(":scope > span.plan-plank") ?? []),
+          ].find((s) => (s.textContent ?? "").trim() === String(n));
+          const r = number?.getBoundingClientRect();
+          return r
+            ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+            : null;
+        }, pen.label.sprint);
+        const [x, y] = places.leader?.start ?? [Number.NaN, Number.NaN];
+        const gap = from
+          ? Math.hypot(
+              Math.max(0, from.left - x, x - from.right),
+              Math.max(0, from.top - y, y - from.bottom),
+            )
+          : Number.NaN;
+        expect
+          .soft(
+            gap,
+            `the open leader starts at the pencil's number ${pen.label.sprint} (${JSON.stringify(from)}) at 1440 on ${shown.where}`,
+          )
+          .toBeLessThanOrEqual(6);
+      }
+    }
+    for (const [width, height] of [
+      [1023, 768],
+      [390, 664],
+    ] as const) {
+      await openHome(page, shown, width, height);
+      const where = `at ${at(width, height)} on ${shown.where}`;
+      const below = await penRead(page);
+      expect.soft(below.shown, `${PEN} shown below 1024 ${where}`).toBe(false);
+      const line = await crewLineRead(page, "main > header");
+      expect.soft(line.shown, `${CREW_LINE} shown ${where}`).toBe(true);
+      expect.soft(line.text, `${CREW_LINE}'s words ${where}`).toBe(pen.crew);
+    }
+
+    // Scripts off: the server's HTML says the same.
+    const context = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      javaScriptEnabled: false,
+      timezoneId: "America/Los_Angeles",
+    });
+    const off = await context.newPage();
+    try {
+      await off.setViewportSize({ width: 1440, height: 900 });
+      await off.goto(`${shown.base}/`);
+      const offRead = await penRead(off);
+      expect
+        .soft(
+          lineTexts(offRead),
+          `${PEN}'s lines with scripts off at 1440 on ${shown.where}`,
+        )
+        .toEqual(pen.label ? lineTexts(read) : []);
+      await off.setViewportSize({ width: 390, height: 664 });
+      const offLine = await crewLineRead(off, "main > header");
+      expect
+        .soft(
+          offLine.text,
+          `${CREW_LINE}'s words with scripts off at 390 x 664 on ${shown.where}`,
+        )
+        .toBe(pen.crew);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// L2: the fit, at every pencil seat. The pencil walks the hull a seat a merge (ORDER[i mod 22]), so
+// a site per seat pencils the live fixture's run on that seat: its sprint is the newest merged
+// sprint the seat holds (its retro's seat never moves), and the lead's line makes line 1 exactly
+// CAP characters, the longest line the rule lets through.
+
+const FIT_WINDOWS = [
+  [1440, 900],
+  [1366, 625],
+  [1024, 768],
+] as const;
+/** The contract's clearances, px. */
+const CLEAR = 4;
+/** The leader: from 3 px above the dot's top, its elbow slid in 12 px steps up to 160, then 8 px. */
+const LEAD_GAP = 3;
+const STEP = 12;
+const MAX_SLIDE = 160;
+const FOOT = 8;
+/** Past this from the band's middle toward the bow, the words run aft, right-aligned. */
+const FLIP = 80;
+/** Leader and label geometry read to this, px. */
+const SLACK = 1.5;
+/** Sites per seat started at once. */
+const POOL = 3;
+
+const liveRoles = fixtureRun("live").roles;
+const seatAnswer = (seat: string): Partial<Answer> => ({
+  fixture: "live",
+  patch: {
+    current: {
+      sprint: SEATED[seat],
+      roles: liveRoles.map((r, i) =>
+        i === 0 && r.role === "lead" ? { ...r, line: lineAtCap("Atlas") } : r,
+      ),
+    },
+  },
+});
+
+const QUARTERS = [
+  ORDER.slice(0, 6),
+  ORDER.slice(6, 12),
+  ORDER.slice(12, 17),
+  ORDER.slice(17),
+];
+
+/** Each seat's site, POOL at a time; each read and stopped before the next starts. */
+async function eachSeat(
+  crew: Crew,
+  seats: readonly string[],
+  read: (seat: string, shown: Shown) => Promise<void>,
+) {
+  const queue = [...seats];
+  const worker = async () => {
+    for (let seat = queue.shift(); seat !== undefined; seat = queue.shift()) {
+      const name = `pen-seat-${seat.replace(".", "-")}`;
+      const answer = seatAnswer(seat);
+      const site = await crew.site(name, answer, true);
+      try {
+        const pen = penFor(crew.feed.body(name), crew.feed.origin);
+        const home = await untilHome(site.baseURL, pen.home, STATE_WAIT);
+        expect
+          .soft(
+            home.seen,
+            `the state / shows on the ${name} site within ${STATE_WAIT} ms`,
+          )
+          .toBe("live");
+        await read(seat, {
+          base: site.baseURL,
+          where: `seat ${seat} (sprint ${SEATED[seat]})`,
+          pen,
+          ageMs: 0,
+        });
+      } finally {
+        await site.stop();
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: POOL }, worker));
+}
+
+async function fitAt(browser: Browser, seat: string, shown: Shown) {
+  const context = await browser.newContext({
+    timezoneId: "America/Los_Angeles",
+  });
+  await context.addInitScript(installRgba);
+  await context.addInitScript(refuseWebGl);
+  const page = await context.newPage();
+  const lines: string[] = [];
+  try {
+    for (const [width, height] of FIT_WINDOWS) {
+      const where = `at ${at(width, height)}, ${shown.where}`;
+      await openHome(page, shown, width, height);
+      const label = await penRead(page);
+      const band = await bandRead(page);
+      const want = shown.pen.label?.line1 ?? "";
+      expect.soft(label.count, `one ${PEN} ${where}`).toBe(1);
+      expect.soft(band.labelRects, `${PEN} one box ${where}`).toBe(1);
+      expect
+        .soft(
+          label.lines[0]?.text,
+          `line 1 (${want.length} characters) on one line ${where}`,
+        )
+        .toBe(want);
+      expect
+        .soft(label.lines.length, `${PEN}'s laid-out lines ${where}`)
+        .toBe(2);
+      expect
+        .soft(band.clipped, `${PEN} clipped by an ancestor ${where}`)
+        .toEqual([]);
+      const box = label.box;
+      const plan = band.plan;
+      expect
+        .soft(
+          box !== null &&
+            plan !== null &&
+            box.left >= plan.left - 0.5 &&
+            box.top >= plan.top - 0.5 &&
+            box.right <= plan.right + 0.5 &&
+            box.bottom <= plan.bottom + 0.5,
+          `${PEN} inside [data-plan] ${where}: ${JSON.stringify(box)} in ${JSON.stringify(plan)}`,
+        )
+        .toBe(true);
+      expect
+        .soft(
+          band.numbersNear,
+          `plank numbers within ${CLEAR} px of ${PEN} ${where}`,
+        )
+        .toEqual([]);
+      expect
+        .soft(band.letteringMet, `other band lettering ${PEN} meets ${where}`)
+        .toEqual([]);
+      const ink = await hullInk(page, CLEAR);
+      expect
+        .soft(
+          ink.pixels,
+          `pixels of the hull or a number's leader within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(ink.first)})`,
+        )
+        .toBe(0);
+      const places = await placesRead(page, {
+        clear: CLEAR,
+        step: STEP,
+        foot: FOOT,
+      });
+      const leader = places.leader;
+      expect
+        .soft(leader !== null, `${"[data-pen-leader]"} drawn ${where}`)
+        .toBe(true);
+      if (leader && places.dot && label.lines[0]) {
+        const mid = (label.lines[0].top + label.lines[0].bottom) / 2;
+        const [sx, sy] = leader.start;
+        const [ex, ey] = leader.end;
+        const [kx] = leader.elbow;
+        expect
+          .soft(
+            Math.abs(sx - places.dot.cx) <= SLACK &&
+              Math.abs(sy - (places.dot.top - LEAD_GAP)) <= SLACK,
+            `the leader starts ${LEAD_GAP} px above the dot's top ${where}: at ${sx.toFixed(1)}, ${sy.toFixed(1)}; the dot's centre ${places.dot.cx.toFixed(1)}, top ${places.dot.top.toFixed(1)}`,
+          )
+          .toBe(true);
+        expect
+          .soft(
+            Math.abs(ey - mid),
+            `the leader ends at line 1's middle ${where} (${ey.toFixed(1)} against ${mid.toFixed(1)})`,
+          )
+          .toBeLessThanOrEqual(SLACK);
+        expect
+          .soft(
+            Math.abs(Math.abs(ex - kx) - FOOT),
+            `the leader's foot ${FOOT} px from its elbow ${where}`,
+          )
+          .toBeLessThanOrEqual(SLACK);
+        const slide = Math.abs(kx - sx);
+        const steps = Math.round(slide / STEP);
+        expect
+          .soft(
+            Math.abs(slide - steps * STEP) <= SLACK &&
+              slide <= MAX_SLIDE + SLACK,
+            `the elbow slid ${slide.toFixed(1)} px, in ${STEP} px steps up to ${MAX_SLIDE}, ${where}`,
+          )
+          .toBe(true);
+        expect
+          .soft(
+            leader.numbersNear,
+            `plank numbers within ${CLEAR} px of the leader ${where}`,
+          )
+          .toEqual([]);
+        expect
+          .soft(
+            places.lessClears,
+            `the leader one step less slid would clear every number (the slide stops at the first that does) ${where}`,
+          )
+          .toBe(false);
+        expect
+          .soft(
+            leader.onDot,
+            `the leader or ${PEN} over the copper dot ${where}`,
+          )
+          .toBe(false);
+        const right = ex - kx > 0;
+        const toBow = places.dot.cx - (band.middle ?? 0) > FLIP;
+        expect
+          .soft(
+            right,
+            `the words run ${toBow ? "aft (the dot more than 80 px toward the bow)" : "toward the bow"} ${where}: the dot ${(places.dot.cx - (band.middle ?? 0)).toFixed(1)} px from the band's middle`,
+          )
+          .toBe(!toBow);
+        if (box)
+          expect
+            .soft(
+              right
+                ? box.left >= ex - SLACK
+                : Math.abs(box.right - ex) <= 2 * SLACK + 2,
+              `${PEN} ${right ? "after the leader's foot" : "right-aligned at the leader's foot"} ${where}: ${JSON.stringify(box)}, foot at ${ex.toFixed(1)}`,
+            )
+            .toBe(true);
+        lines.push(
+          `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} x ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}`,
+        );
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  return lines;
+}
+
+for (const [i, seats] of QUARTERS.entries()) {
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, WebGL refused, with the pencil on each seat and line 1 at the cap (${CAP} characters), [data-pen] is one box inside [data-plan], line 1 on one line and clipped by nothing, clear of the hull's painted pixels, every plank number and every number's leader by ${CLEAR} px, and meeting no other band lettering; its leader starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, no further than the first step whose leader clears every number by ${CLEAR} px, then ${FOOT} px toward the words, covering no part of the dot; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+    browser,
+    crew,
+  }) => {
+    test.setTimeout(600_000);
+    const lines: string[] = [];
+    await eachSeat(crew, seats, async (seat, shown) => {
+      lines.push(...(await fitAt(browser, seat, shown)));
+    });
+    note(test.info(), "fit", lines.sort().join("; "));
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** L3's windows: every pinned window the contract names. */
+const FIRST_WINDOWS = [
+  [1440, 900],
+  [1366, 625],
+  [1024, 768],
+  [792, 575],
+  [768, 1024],
+  [390, 664],
+  [375, 548],
+  [360, 560],
+  [390, 844],
+  [320, 568],
+] as const;
+
+type Boxes = Record<string, [number, number, number, number] | null>;
+
+/** The contact links and every shown box above the band, by name, and CLS after load plus 2 s. */
+async function firstWindow(
+  browser: Browser,
+  shown: Shown,
+  width: number,
+  height: number,
+) {
+  const context = await browser.newContext({
+    timezoneId: "America/Los_Angeles",
+  });
+  await context.addInitScript(installRgba);
+  await context.addInitScript(refuseWebGl);
+  const page = await context.newPage();
+  try {
+    await watchLayoutShift(page);
+    await openHome(page, shown, width, height);
+    await pause(2000);
+    return await page.evaluate(() => {
+      const quad = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height].map(
+          (v) => Math.round(v * 10) / 10,
+        ) as [number, number, number, number];
+      };
+      const shownEl = (el: Element) => el.getClientRects().length > 0;
+      const links: Boxes = {};
+      for (const a of document.querySelectorAll(
+        "main > header .title-contact a",
+      ))
+        links[a.getAttribute("href") ?? ""] = shownEl(a) ? quad(a) : null;
+      const plan = document.querySelector("main > [data-plan]");
+      const bandTop = plan?.getBoundingClientRect().top ?? 0;
+      const above: Boxes = {};
+      const named = [
+        ["h1", "main > header h1"],
+        ["role", "main > header .title-role"],
+        ["lead", "main > header .title-lead"],
+        ["notes", "main > header [data-notes]"],
+        ["key plan", "main > [data-key-plan]"],
+        ["bar", "body > header"],
+        ["motion", "main [data-motion]"],
+      ] as const;
+      for (const [name, selector] of named)
+        for (const [i, el] of [
+          ...document.querySelectorAll(selector),
+        ].entries())
+          if (shownEl(el) && el.getBoundingClientRect().bottom <= bandTop + 0.5)
+            above[`${name} ${i}`] = quad(el);
+      above.plan = plan ? quad(plan) : null;
+      return {
+        links,
+        above,
+        cls: (window as Window & { __cls?: number }).__cls ?? -1,
+      };
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+test("L3 the links and the first window: at 1440 x 900, 1366 x 625, 1024 x 768, 792 x 575, 768 x 1024, 390 x 664, 375 x 548, 360 x 560, 390 x 844 and 320 x 568, WebGL refused, on the live, open and production-shaped live fixtures, every contact link in main > header's contact row has the box it has on the down server, every shown box above [data-plan] (the h1, role, lead, notes, key plan, bar and motion control) and [data-plan]'s own are the down server's, to 0.5 px, and CLS over load plus 2 s is 0", async ({
+  browser,
+  crew,
+}) => {
+  test.setTimeout(600_000);
+  const states = [
+    await shownOn(crew, "home-live"),
+    await shownOn(crew, "home-open"),
+    await shownOn(crew, "pen-production"),
+  ];
+  const moved = (a: Boxes, b: Boxes) =>
+    [...new Set([...Object.keys(a), ...Object.keys(b)])]
+      .filter((k) => {
+        const [p, q] = [a[k], b[k]];
+        if (!p || !q) return p !== q;
+        return p.some((v, i) => Math.abs(v - (q[i] ?? Number.NaN)) > 0.5);
+      })
+      .map(
+        (k) => `${k}: ${JSON.stringify(a[k])} against ${JSON.stringify(b[k])}`,
+      );
+  for (const [width, height] of FIRST_WINDOWS) {
+    const base = await firstWindow(browser, DOWN, width, height);
+    expect
+      .soft(base.cls, `CLS on ${DOWN.where} at ${at(width, height)}`)
+      .toBe(0);
+    for (const shown of states) {
+      const where = `at ${at(width, height)} on ${shown.where}`;
+      const read = await firstWindow(browser, shown, width, height);
+      expect
+        .soft(
+          moved(read.links, base.links),
+          `contact links moved from the down server's ${where}`,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          moved(read.above, base.above),
+          `boxes above the band moved from the down server's ${where}`,
+        )
+        .toEqual([]);
+      expect.soft(read.cls, `CLS over load plus 2 s ${where}`).toBe(0);
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+
+/** L4's windows below 1024: the phone the contract names first, then where the line lives. */
+const PHONE_WINDOWS = [
+  [320, 568],
+  [390, 664],
+  [768, 1024],
+  [1023, 768],
+] as const;
+
+/** Copper pixels in the crew line's box, against --accent within this ΔE. */
+const COPPER_DE = 12;
+
+test(`L4 the phone line: below 1024 (320 x 568, 390 x 664, 768 x 1024 and 1023 x 768), WebGL refused, on the live fixtures with someone at work p[data-crew-line] is one line of at most ${CREW_CAP} characters, its words the oracle's; its copper dot shows (copper pixels in its box, and --accent painted only inside it beyond B4.17's parts) only while live, never on the open, resting, idle or down states; and neither the crew line nor the label covers any part of the drawing's copper dot (W12's)`, async ({
+  page,
+  crew,
+}) => {
+  test.setTimeout(600_000);
+  const states: Shown[] = [DOWN];
+  for (const name of Object.keys(ANSWERS))
+    states.push(await shownOn(crew, name));
+  for (const shown of states) {
+    for (const [width, height] of PHONE_WINDOWS) {
+      const where = `at ${at(width, height)} on ${shown.where}`;
+      await openHome(page, shown, width, height);
+      const line = await crewLineRead(page, "main > header");
+      expect
+        .soft(line.text, `${CREW_LINE}'s words ${where}`)
+        .toBe(shown.pen.crew);
+      expect.soft(line.lines, `${CREW_LINE}'s lines ${where}`).toBe(1);
+      expect
+        .soft(line.text.length, `${CREW_LINE}'s characters ${where}`)
+        .toBeLessThanOrEqual(CREW_CAP);
+      const accent = (await resolveColors(page))["--accent"]?.rgba ?? [];
+      const copper = line.box ? await copperPixels(page, line.box, accent) : 0;
+      if (shown.pen.dot)
+        expect
+          .soft(copper, `copper pixels of the dot in ${CREW_LINE} ${where}`)
+          .toBeGreaterThan(8);
+      else
+        expect.soft(copper, `copper pixels in ${CREW_LINE} ${where}`).toBe(0);
+      expect
+        .soft(
+          await copperBeyond(page, accent, CREW_LINE),
+          `--accent painted beyond B4.17's parts and ${CREW_LINE} ${where}`,
+        )
+        .toEqual([]);
+      const cover = await page.evaluate(
+        ({ selector, pen }) => {
+          const tip = [...document.querySelectorAll("[data-tip]")].find(
+            (el) => el.getClientRects().length > 0,
+          );
+          if (!tip) return { tip: false, over: [] as string[] };
+          const t = tip.getBoundingClientRect();
+          const over: string[] = [];
+          for (const [what, el] of [
+            [
+              "the crew line",
+              document.querySelector(`main > header ${selector}`),
+            ],
+            ["the label", document.querySelector(pen)],
+          ] as const) {
+            if (!el || el.getClientRects().length === 0) continue;
+            const b = el.getBoundingClientRect();
+            if (
+              b.left < t.right &&
+              b.right > t.left &&
+              b.top < t.bottom &&
+              b.bottom > t.top
+            )
+              over.push(
+                `${what} ${JSON.stringify([b.left, b.top, b.right, b.bottom])} over the tip ${JSON.stringify([t.left, t.top, t.right, t.bottom])}`,
+              );
+          }
+          return { tip: true, over };
+        },
+        { selector: CREW_LINE, pen: PEN },
+      );
+      expect.soft(cover.over, `words over the copper dot ${where}`).toEqual([]);
+    }
+  }
+});
+
+/** Pixels within `COPPER_DE` of --accent in `box`, on a screenshot. */
+async function copperPixels(
+  page: Page,
+  box: { left: number; top: number; right: number; bottom: number },
+  accent: number[],
+) {
+  const clip = {
+    x: Math.max(0, box.left - 1),
+    y: Math.max(0, box.top - 1),
+    width: box.right - box.left + 2,
+    height: box.bottom - box.top + 2,
+  };
+  if (clip.width <= 0 || clip.height <= 0) return 0;
+  const image = decodePng(await page.screenshot({ clip }));
+  let n = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if (
+      deltaE(
+        [image.data[i] ?? 0, image.data[i + 1] ?? 0, image.data[i + 2] ?? 0],
+        accent,
+      ) <= COPPER_DE
+    )
+      n++;
+  return n;
+}
+
+// ---------------------------------------------------------------------------------------------
+
+test("L5 the sweeps: at 1440 x 900 and 390 x 664, light and dark, WebGL refused, on the live, open and production-shaped live fixtures, axe with B4.24's strict tags is clean, nothing overflows sideways, every character of [data-pen] and p[data-crew-line] is 13 px or more, and each of the label's two lines and the crew line meets 4.5:1 against the ground it is set on", async ({
+  page,
+  crew,
+}) => {
+  test.setTimeout(600_000);
+  const states = [
+    await shownOn(crew, "home-live"),
+    await shownOn(crew, "home-open"),
+    await shownOn(crew, "pen-production"),
+  ];
+  for (const shown of states) {
+    for (const scheme of SCHEMES) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const [width, height] of [
+        [1440, 900],
+        [390, 664],
+      ] as const) {
+        const where = `at ${at(width, height)}, ${scheme}, on ${shown.where}`;
+        await openHome(page, shown, width, height);
+        const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        expect
+          .soft(
+            axe.violations.map(
+              (v) =>
+                `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+            ),
+            `axe ${where}`,
+          )
+          .toEqual([]);
+        expect
+          .soft(await horizontalOverflow(page), `sideways overflow ${where}`)
+          .toBeLessThanOrEqual(0);
+        const reads = await page.evaluate(
+          ({ pen, crewLine }) => {
+            const rgba = (
+              window as Window & { __rgba?: (c: string) => number[] | null }
+            ).__rgba;
+            const groundOf = (el: Element) => {
+              // The first opaque background up the tree, layered over by every translucent one.
+              const layers: number[][] = [];
+              for (let e: Element | null = el; e; e = e.parentElement) {
+                const c = rgba?.(getComputedStyle(e).backgroundColor);
+                if (c && c[3] !== undefined && c[3] > 0) {
+                  layers.push(c);
+                  if (c[3] >= 1) break;
+                }
+              }
+              const root = rgba?.(
+                getComputedStyle(document.documentElement).backgroundColor,
+              ) ?? [255, 255, 255, 1];
+              return { layers, root };
+            };
+            const out: {
+              what: string;
+              size: number;
+              color: number[] | null;
+              ground: ReturnType<typeof groundOf>;
+            }[] = [];
+            for (const [what, selector] of [
+              ["the label", pen],
+              ["the crew line", `main > header ${crewLine}`],
+            ] as const) {
+              const root = document.querySelector(selector);
+              if (!root || root.getClientRects().length === 0) continue;
+              const walker = document.createTreeWalker(
+                root,
+                NodeFilter.SHOW_TEXT,
+              );
+              for (
+                let node = walker.nextNode();
+                node;
+                node = walker.nextNode()
+              ) {
+                const parent = node.parentElement;
+                if (!parent || !(node.textContent ?? "").trim()) continue;
+                const style = getComputedStyle(parent);
+                out.push({
+                  what: `${what}: "${(node.textContent ?? "").trim().slice(0, 30)}"`,
+                  size: Number.parseFloat(style.fontSize),
+                  color: rgba?.(style.color) ?? null,
+                  ground: groundOf(parent),
+                });
+              }
+            }
+            return out;
+          },
+          { pen: PEN, crewLine: CREW_LINE },
+        );
+        expect
+          .soft(
+            reads.length,
+            `texts of the label (from 1024) and the crew line (below) ${where}`,
+          )
+          .toBeGreaterThan(0);
+        for (const r of reads) {
+          expect
+            .soft(r.size, `${r.what}'s size ${where}`)
+            .toBeGreaterThanOrEqual(13);
+          let ground: Rgb = [
+            r.ground.root[0] ?? 255,
+            r.ground.root[1] ?? 255,
+            r.ground.root[2] ?? 255,
+          ];
+          for (const layer of [...r.ground.layers].reverse())
+            ground = composite(
+              layer as [number, number, number, number],
+              ground,
+            );
+          const color = r.color
+            ? composite(r.color as [number, number, number, number], ground)
+            : null;
+          const ratio = color ? contrast(color, ground) : 0;
+          expect
+            .soft(
+              ratio,
+              `${r.what}'s contrast ${where} (${JSON.stringify(color?.map(Math.round))} on ${JSON.stringify(ground.map(Math.round))})`,
+            )
+            .toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  }
+});
