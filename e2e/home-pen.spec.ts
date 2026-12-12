@@ -20,7 +20,7 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
-import { note, pause, restPlayed } from "./model";
+import { FIRST, note, pause, restPlayed } from "./model";
 import {
   bandRead,
   CAP_NARROW,
@@ -48,7 +48,7 @@ import { decodePng, deltaE } from "./pixels";
 import { beatsDone } from "./plan";
 import { ORDER, SEATED } from "./retros";
 import { CREW_LINE, crewLineRead } from "./ship";
-import { openModel, refuseWebGl } from "./webgl";
+import { type ModelRun, openModel, refuseWebGl } from "./webgl";
 import { at } from "./window";
 
 // Sprint 111, Ga: the pen's words (.crew/sprint/111/contract.md, checks 1 to 5, written before the
@@ -982,7 +982,7 @@ async function fitAt(
     const run = await openModel(browser, { width, height });
     try {
       await run.goto(`${shown.base}/`);
-      await restPlayed(run);
+      await chosen(run);
       const { label } = await labelFits(run.page, where, wantAt(width));
       const hull = await hullInk(run.page, CLEAR, HULL_3D);
       expect
@@ -1007,8 +1007,23 @@ async function fitAt(
       expect
         .soft(shape !== null, `[data-pen-leader] painted ${where}`)
         .toBe(true);
-      const slid = slides.get(`${width}`);
-      if (shape && slid !== undefined && Math.abs(slid) < 1) {
+      // Full's own slide, the chunk's: read from the leader as painted (its elbow from its start),
+      // with the chunk's --pen-slide3 beside it in the log.
+      const slid = shape ? shape.elbow - shape.start.x : undefined;
+      note(
+        test.info(),
+        "full slide",
+        `seat ${seat} ${where}: painted ${slid?.toFixed(1) ?? "none"} px, --pen-slide3 ${await run.page.evaluate(
+          (s) =>
+            document.querySelector(s)
+              ? getComputedStyle(document.querySelector(s) as Element)
+                  .getPropertyValue("--pen-slide3")
+                  .trim() || "unset"
+              : "no leader",
+          "[data-pen-leader]",
+        )}, Off's ${slides.get(`${width}`)?.toFixed(1) ?? "none"}`,
+      );
+      if (shape && slid !== undefined && Math.abs(slid) < STEP / 2) {
         const xs = shape.rows.filter((r) => r.cover >= 0.5).map((r) => r.x);
         expect
           .soft(
@@ -1097,6 +1112,36 @@ function uncleared(
       const c = shape.crossings.find((x) => x.text === g.text);
       return `${g.text} ${g.gap.toFixed(1)} px${c ? `, above ${c.above?.toFixed(1) ?? "none"}, below ${c.below?.toFixed(1) ?? "none"} from its chip's sides` : ""}`;
     });
+}
+
+/**
+ * Full at rest with its replay done (data-moment "done", or none where nothing replays): the chunk
+ * chooses the leader's slide only then (Atlas, relaying Forge).
+ */
+async function chosen(run: ModelRun) {
+  await restPlayed(run);
+  const end = Date.now() + FIRST;
+  for (;;) {
+    const moment = await run.page.evaluate(
+      () =>
+        document.querySelector("[data-model]")?.getAttribute("data-moment") ??
+        null,
+    );
+    if (moment === null || moment === "done") break;
+    if (Date.now() > end) {
+      expect
+        .soft(moment, "[data-model]'s data-moment at rest in Full")
+        .toBe("done");
+      break;
+    }
+    await pause(100);
+  }
+  await run.page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
 }
 
 /** The leader's clearance from other numbers at a seat (BROKEN, NEAR_ACCEPTED, else CLEAR). */
@@ -1191,7 +1236,7 @@ async function openFrames(browser: Browser, crew: Crew, seat: string) {
         });
         try {
           await run.goto(`${site.baseURL}/`);
-          if (mode === "full") await restPlayed(run);
+          if (mode === "full") await chosen(run);
           const { label } = await labelFits(run.page, where, want);
           const ink = await leaderInk(
             run.page,
@@ -1265,7 +1310,7 @@ async function cropBand(
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
-  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every other plank number's glyphs and touching the pencil's own nowhere, or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full, where Off's slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within ${RIDE} px (and the 3D's numbers, as the model sets them, cleared by ${CLEAR} px or crossed by the chip rule, the pencil's own untouched, the slide at most ${MAX_SLIDE} px from the start); live 4.0 and 6.0 held to 3 and 3.5 px, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris, its slide at most ${MAX_SLIDE} px from the leader's start; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every other plank number's glyphs and touching the pencil's own nowhere, or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full at rest with the replay done, where Full's own slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within ${RIDE} px (and the 3D's numbers, as the model sets them, cleared by ${CLEAR} px or crossed by the chip rule, the pencil's own untouched, the slide at most ${MAX_SLIDE} px from the start); live 4.0 and 6.0 held to 3 and 3.5 px, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris, its slide at most ${MAX_SLIDE} px from the leader's start; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
     browser,
     crew,
   }) => {
