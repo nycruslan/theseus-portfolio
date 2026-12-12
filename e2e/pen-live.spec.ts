@@ -9,7 +9,7 @@ import {
 } from "./crew-feed";
 import { FIXTURE_STUDIO, feedOf, toAnswer } from "./crew-live";
 import { resolveColors } from "./helpers";
-import { note } from "./model";
+import { note, pause } from "./model";
 import {
   bandRead,
   HULL_3D,
@@ -77,6 +77,15 @@ const LABEL_FROM = 1024;
 const STILL = 0.5;
 /** Clear of the hull and the plank numbers, as L2 reads it. */
 const CLEAR = 4;
+/** The leader starts on the rider's dot, the pencil's number's centre, to this, px. */
+const RIDER = 1;
+/** The frames run to let the rider set the number where the 3D dot is: 100 ms, six frames. */
+const RIDER_FRAMES = 100;
+/** Ga's slide: whole steps of 12 px, up to 160 px (L2's STEP and MAX_SLIDE). */
+const SLIDE_STEP = 12;
+const MAX_SLIDE = 160;
+/** Ga's foot: from the elbow toward the words, px. */
+const FOOT = 8;
 
 // The answers the route gives, each a feed answer the oracle reads (FIXTURE_STUDIO's origin):
 // - A, the live fixture as the home-live site serves it: Atlas first at work, three names.
@@ -295,6 +304,21 @@ async function swapTo(live: PenLive, reply: Reply) {
 }
 
 /** The leader's rows' ink centres (cover 0.5 or more), painted in `token`, as L2's Full read takes them. */
+/** The pencil's number, which the leader is drawn from (its ::after): its box's centre, as shown. */
+function pencilNumber(page: Page) {
+  return page.evaluate(() => {
+    const el = [...document.querySelectorAll("[data-pen-leader]")].find(
+      (e) => e.getClientRects().length > 0,
+    );
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      text: (el.textContent ?? "").trim(),
+      centre: (r.left + r.right) / 2,
+    };
+  });
+}
+
 async function leaderRows(live: PenLive, token: "--foreground" | "--muted") {
   const ink = await leaderInk(
     live.page,
@@ -310,8 +334,11 @@ async function leaderRows(live: PenLive, token: "--foreground" | "--muted") {
         )
       : null;
   const xs = (shape?.rows ?? []).filter((r) => r.cover >= 0.5).map((r) => r.x);
+  const number = await pencilNumber(live.page);
   return {
     xs,
+    shape,
+    number,
     span: xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
     said: `${ink ? `${ink.points.length} px, colours ${ink.colours.join(" ")}` : "no leader painted"}; rows ${xs.length} from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)}, start ${shape?.start.x.toFixed(1)} at ${shape?.start.y.toFixed(1)}, elbow ${shape?.elbow.toFixed(1)}`,
   };
@@ -327,17 +354,78 @@ async function openTrue(
   live: PenLive,
   where: string,
   width: number,
-  upright = width === 1440,
+  shapeRead = width === 1440,
 ) {
   const rows = await leaderRows(live, "--muted");
-  note(test.info(), "V1 open leader", `${where}: ${rows.said}`);
-  if (upright)
+  const { shape, number } = rows;
+  note(
+    test.info(),
+    "V1 open leader",
+    `${where}: ${rows.said}; the pencil's number "${number?.text}" centred at ${number?.centre.toFixed(2)}`,
+  );
+  if (shapeRead) {
+    // The rider's dot: where the model's rider sets the pencil's number on its next frame. The bug
+    // this guards is the swap not writing it, so the number and its leader stand off the 3D dot
+    // until a frame the still model never draws (56355fe: start and number both at 711, the rider's
+    // dot elsewhere). So the start is read with the clock still, then a few frames are run and the
+    // number read again.
+    await live.page.clock.runFor(RIDER_FRAMES);
+    await pause(100);
+    const ridden = await pencilNumber(live.page);
+    note(
+      test.info(),
+      "V1 open rider",
+      `${where}: the number centred at ${number?.centre.toFixed(2)} as the swap left it, ${ridden?.centre.toFixed(2)} after ${RIDER_FRAMES} ms of frames`,
+    );
     expect
       .soft(
-        rows.span,
-        `the graphite leader upright within 1 px ${where}, the clock unmoved since the swap (${rows.said})`,
+        shape && ridden ? Math.abs(shape.start.x - ridden.centre) : Number.NaN,
+        `the graphite leader's start, as the swap left it, within ${RIDER} px of the rider's dot (the pencil's number's centre after ${RIDER_FRAMES} ms of frames) ${where}: start ${shape?.start.x.toFixed(2)}, the rider's dot ${ridden?.centre.toFixed(2)}`,
       )
-      .toBeLessThanOrEqual(1);
+      .toBeLessThanOrEqual(RIDER);
+    // Ga's foot: from the elbow FOOT px toward the words, ending at the label's near side. The bug
+    // shows here: on 56355fe the number kept the live tip's --pen-dot and --pen-at, and the foot ran
+    // from the elbow (722.9) back to 715, away from the label at 732.9; on 9b3ca2d it ends at 731.0.
+    const label = (await penRead(live.page)).box;
+    const toward =
+      label && shape
+        ? label.left >= shape.elbow - 1
+          ? { side: label.left, sign: 1 }
+          : label.right <= shape.elbow + 1
+            ? { side: label.right, sign: -1 }
+            : null
+        : null;
+    expect
+      .soft(
+        Boolean(
+          shape &&
+            toward &&
+            Math.abs(shape.run - FOOT) <= 1.5 &&
+            Math.sign(shape.end - shape.elbow) === toward.sign &&
+            Math.abs(toward.side - shape.end) <= CLEAR,
+        ),
+        `the graphite leader's foot ${FOOT} px from its elbow toward the words, ending within ${CLEAR} px of the label's near side, ${where}, the clock unmoved since the swap: elbow ${shape?.elbow.toFixed(1)}, end ${shape?.end.toFixed(1)}, run ${shape?.run.toFixed(1)}, the label ${label?.left.toFixed(1)} to ${label?.right.toFixed(1)}`,
+      )
+      .toBe(true);
+    // Then Ga's leader rule (decisions.md 13): upright, or its elbow slid in whole 12 px steps up
+    // to 160 px, every other plank number's glyphs 4 px or more off its ink (L2's read).
+    const slide = shape ? shape.elbow - shape.start.x : Number.NaN;
+    const steps = Math.round(slide / SLIDE_STEP);
+    const upright = rows.span <= 1;
+    const slid =
+      steps !== 0 &&
+      Math.abs(slide - steps * SLIDE_STEP) <= 1 &&
+      Math.abs(slide) <= MAX_SLIDE + 1;
+    const near = (shape?.gaps ?? []).filter(
+      (g) => g.text !== number?.text && g.gap < CLEAR,
+    );
+    expect
+      .soft(
+        upright || (slid && near.length === 0),
+        `the graphite leader upright within 1 px, or slid by whole ${SLIDE_STEP} px steps up to ${MAX_SLIDE} px clear of every other number by ${CLEAR} px, ${where}, the clock unmoved since the swap (${rows.said}; slide ${slide.toFixed(1)}; numbers nearer than ${CLEAR} px: ${JSON.stringify(near)})`,
+      )
+      .toBe(true);
+  }
   expect
     .soft(
       await liveMarks(live.page),
@@ -356,7 +444,7 @@ async function openTrue(
 
 // ---------------------------------------------------------------------------------------------
 
-test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted), at 1440 upright within 1 px as the swap leaves it (the clock stopped at the request), on the live fixture's seat and on the next seat, a run in progress's, where the 3D dot rides off the 2D's, and no [data-drawing] or [data-ship-key] li[data-pencil] left (decisions.md 11); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
+test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted), at 1440, as the swap leaves it (the clock stopped at the request), starting within 1 px of the rider's dot (the pencil's number's centre once the rider has run), its foot 8 px from the elbow toward the words and ending within 4 px of the label, and upright within 1 px or slid by whole 12 px steps up to 160 px clear of every other number by 4 px (decisions.md 13), on the live fixture's seat and on the next seat, a run in progress's, where the 3D dot rides off the 2D's, and no [data-drawing] or [data-ship-key] li[data-pencil] left (decisions.md 11); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
   browser,
   crew,
 }) => {
@@ -442,7 +530,7 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
         `after open ${where}`,
         1440,
       );
-      await openTrue(page, `after open ${where}`, 1440, served.span <= 1);
+      await openTrue(page, `after open ${where}`, 1440);
     } finally {
       await page.close();
     }
