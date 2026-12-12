@@ -27,3 +27,9 @@
    a reader of the answer, the swap and the schedule are each function, not slack, and sharing
    `crewOfAnswer` would split `crew-run` into a second file on `/` (B2.10). The milestone's 4 KB
    stands at 2,906 B spent, leaving about 1.19 KB for Gc and Gd.
+9. **G7's chunk clause holds Ga's and Gb's shares** (Probe's finding): `ship-moment.spec.ts` G7 held
+   the chunk to Ga's +1,024 B over 180,954 B, which any Gb turns red. It becomes +3,072 B, Ga's and
+   Gb's together, with B4.23 holding the milestone's +4,096 B. The behaviour G7 guards (one chunk,
+   bounded) stays; only its share grows, by design.
+10. **The contract mutant turned none of 66 kept checks red** (`mutant.md`): the load request on the
+    down server reads in no stillness check, so the contract needs no amendment for it.
