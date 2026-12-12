@@ -1,0 +1,64 @@
+{
+  "sprint": 110,
+  "pr": 192,
+  "goal": "Plan the next change: the crew's live work shown on the ship",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: the next milestone planned, Drawing now, with a canvas of seven artboards and the owner's pick built as recommended",
+  "fixRounds": 0,
+  "minutes": 55,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 410655,
+      "minutes": 20
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 730359,
+      "minutes": 44
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 715503,
+    "important": 0,
+    "actedOn": 1,
+    "nits": 2
+  },
+  "wentWrong": [
+    {
+      "what": "The milestone's last read waits on a date, so this run planned the next one first",
+      "evidence": "decisions.md 1: Fe's baseline opens 13 Dec 20:58 UTC; the run started 12 Dec 07:06 UTC"
+    },
+    {
+      "what": "The proposal's live words didn't fit a phone, and the feed's own line arrived cut mid-word",
+      "evidence": "plan.md: 1 of 8 logged lines fit 51 characters; direction-iris.md: the Studio clipped the line at 07:25 (decisions.md 6)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Quill",
+      "what": "Ga's contract settles the phone line's copper dot against B4.17, read at a phone width (Lens's nit)"
+    },
+    {
+      "who": "Probe",
+      "what": "Ga's contract mutant: the bare label against the unedited suite, with a sweep of all 22 pencil seats"
+    },
+    {
+      "who": "Pixel",
+      "what": "Gc's first step: the Studio's moment counts, and whether ticks draw in the page or past B4.21's 5 px"
+    },
+    {
+      "who": "Iris",
+      "what": "Draw the open state (no agent at work) before Ga's contract pins it"
+    }
+  ]
+}
