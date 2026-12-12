@@ -600,7 +600,14 @@ const DOT_BEFORE_GA: readonly string[] = [
   "3.0 at 1366 x 625",
   "3.0 at 1024 x 768",
 ];
+/**
+ * A crossed number's glyphs keep CHIP px off the leader's ink (and the copper dot off its own),
+ * read to CHIP less CHIP_READ: the glyphs' box is whole-pixel, from the painted digits, so a
+ * true 2 px gap can read a fraction under (105 at 4.0, 1366, read just under 2 on 9ccbaf7;
+ * Atlas's ruling).
+ */
 const CHIP = 2;
+const CHIP_READ = 0.25;
 /** Iris's frames (PEN_CROPS): seats sliding this far or more, at these widths. */
 const CROP_SLIDE = 60;
 const CROP_WIDTHS: readonly number[] = [1440, 1024];
@@ -893,7 +900,7 @@ async function fitAt(
             dotGap,
             `the copper dot off its own number ${n}'s glyphs ${where}`,
           )
-          .toBeGreaterThanOrEqual(CHIP);
+          .toBeGreaterThanOrEqual(CHIP - CHIP_READ);
       expect
         .soft(
           shape.points.filter(
@@ -1079,7 +1086,7 @@ async function fitAt(
               gap,
               `the leader's ink off ${chipped}'s glyphs, set on the dot (FULL_CHIPPED) ${where}`,
             )
-            .toBeGreaterThanOrEqual(CHIP);
+            .toBeGreaterThanOrEqual(CHIP - CHIP_READ);
           // Read in the page (openModel's context has no __rgba): the span's own fill or its
           // pseudo-elements', any of them opaque in the ground's colour.
           const chip = await run.page.evaluate((text) => {
@@ -1183,7 +1190,7 @@ function uncleared(
         c.below !== null &&
         c.above >= 3 &&
         c.below >= 3;
-      return !(crossed && g.gap >= CHIP);
+      return !(crossed && g.gap >= CHIP - CHIP_READ);
     })
     .map((g) => {
       const c = shape.crossings.find((x) => x.text === g.text);
