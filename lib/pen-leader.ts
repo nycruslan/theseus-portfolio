@@ -75,13 +75,16 @@ const OWN_PX = 1;
 /**
  * A number the leader can't clear it passes under, through its chip: the film over its line box 1
  * px taller each way and 2 px wider each side (app/globals.css), which the leader's ink breaks for,
- * 2 px clear of the digits' ink (1 px under the box's top, 3 over its foot), entered by its top and
- * left by its foot 3 px or more inside the film's sides (Iris), so the break has ink on both sides
- * and reads as the leader passing.
+ * 2 px clear of the digits' ink (1 px under the box's top, 3 over its foot). The chip as Iris reads
+ * it is the digits' text box (2 px over the line box, 1 under) grown 2 px, so 4 px over the line
+ * box and 3 under: the leader enters by its top and leaves by its foot, with ink beyond both, and
+ * keeps 3 px inside its sides from 4 rows over it to 4 under, the ink's pixel more (FILM_PX,
+ * READ_PX), so the break reads as the leader passing, never as a nick at a corner.
  */
-const CHIP_PX = 1;
 const FILM_PX = 2;
 const CROSS_PX = 3;
+const CHIP_EDGE_PX = [4, 3] as const;
+const READ_PX = 4;
 /**
  * Its own words (Iris's final look, .crew/sprint/111/decisions.md 11): their text starts 12 px from
  * the elbow (the fill 10 px off it, then its 2 px), and the lines run 2 to 32 px under the band's
@@ -167,19 +170,24 @@ function segmentToBox(a: Point, b: Point, box: Box) {
 }
 
 /**
- * How far inside a number's sides the leader from a (its start, below) to b (the elbow, above)
- * passes through its chip, the least of its x's insets at the chip's top and foot; -1 where it
- * doesn't run the chip's whole height. The chip is the number's line box, 1 px taller each way, and
- * 2 px wider each side (app/globals.css); the inset is read from the film's sides.
+ * How far inside a number's chip's sides the leader from a (its start, below) to b (the elbow,
+ * above) keeps from READ_PX rows over the chip to READ_PX under it, less the ink's pixel; -1 where
+ * it doesn't run past the chip both ways. `box` is the number's line box (CHIP_EDGE_PX).
  */
 function crossing(a: Point, b: Point, box: Box) {
-  const [y0, y1] = [box.y0 - CHIP_PX, box.y1 + CHIP_PX];
-  if (!(a[1] > y1 && b[1] < y0)) return -1;
+  const [y0, y1] = [box.y0 - CHIP_EDGE_PX[0], box.y1 + CHIP_EDGE_PX[1]];
+  if (!(a[1] > y1 + 1 && b[1] < y0 - 1)) return -1;
   const at = (y: number) => a[0] + ((b[0] - a[0]) * (a[1] - y)) / (a[1] - b[1]);
-  const [top, foot] = [at(y0), at(y1)];
-  return Math.min(
-    Math.min(top, foot) - (box.x0 - FILM_PX),
-    box.x1 + FILM_PX - Math.max(top, foot),
+  const [top, foot] = [
+    at(Math.max(y0 - READ_PX, b[1])),
+    at(Math.min(y1 + READ_PX, a[1])),
+  ];
+  return (
+    -INK_PX +
+    Math.min(
+      Math.min(top, foot) - (box.x0 - FILM_PX),
+      box.x1 + FILM_PX - Math.max(top, foot),
+    )
   );
 }
 
