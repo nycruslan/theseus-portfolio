@@ -16,6 +16,7 @@ import {
   PLANKS,
   WIDE,
 } from "@/lib/hull-layouts";
+import { swapSince } from "@/lib/since-visit";
 import {
   byScale,
   DURATION,
@@ -269,6 +270,74 @@ const remember = (key: string, value = LOFTED) => {
   }
 };
 
+/**
+ * Since your visit (.crew/sprint/109/contract.md, "The rule"). `theseus:seen` in localStorage is
+ * the newest merged sprint this browser was shown on `/`, and the one thing kept there. A visit reads
+ * one base: its first open of `/` reads `theseus:seen` and keeps what it held for the rest of the
+ * visit in sessionStorage, `theseus:base` (the sprint, or FIRST for a first visit), the scope of the
+ * loft's own flag above, so every later load of `/` in the visit counts from the same base and says
+ * the same words though the first one wrote `theseus:seen` on. Only the chunk on `/` reads or writes
+ * either key: Off, Save-Data, refused WebGL and no script never load it, `/read` and the other routes
+ * never take this path, and a first visit is Fb's replay, marks and sentence as they were. With
+ * sessionStorage blocked each load is a visit of its own, as it is for the loft.
+ */
+const SEEN = "theseus:seen";
+const BASE = "theseus:base";
+const FIRST = "first";
+
+/** A stored value as a merged sprint: an integer as the chunk writes one, on the records. */
+const heldIn = (merged: readonly number[], value: string | null) => {
+  const sprint = Number(value);
+  return value !== null && String(sprint) === value && merged.includes(sprint)
+    ? sprint
+    : null;
+};
+
+/** The sprint this visit counts from, or null for a first visit. */
+function visitBase(merged: readonly number[]): number | null {
+  const kept = stored(BASE);
+  if (kept === FIRST) return null;
+  const visit = heldIn(merged, kept);
+  if (visit !== null) return visit;
+  let seen: string | null = null;
+  try {
+    seen = localStorage.getItem(SEEN);
+  } catch {
+    // Storage is blocked: a first visit.
+  }
+  const base = heldIn(merged, seen);
+  try {
+    sessionStorage.setItem(BASE, base === null ? FIRST : String(base));
+  } catch {
+    // Storage is blocked: the next load reads `theseus:seen` afresh.
+  }
+  return base;
+}
+
+/** A list on the plan's wrapper as the server writes it: a run of sprints "a-b" is a, a + 1, ..., b. */
+const runsOf = (plan: Element | null | undefined, name: string) =>
+  (plan?.getAttribute(name) ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .flatMap((token) => {
+      const [a, b] = token.split("-").map(Number);
+      if (b === undefined || !(a && b > a)) return [token];
+      return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
+    });
+
+/**
+ * Each sentence's count as the server wrote it: a returning visitor's swap rewrites `data-count`,
+ * and a later mount in the same document (a press of Full, a Back) still reads Fb's replay off it.
+ */
+const serverCounts = new WeakMap<Element, string | null>();
+const serverCount = (sentence: Element | null | undefined) => {
+  if (!sentence) return null;
+  if (!serverCounts.has(sentence)) {
+    serverCounts.set(sentence, sentence.getAttribute("data-count"));
+  }
+  return serverCounts.get(sentence) ?? null;
+};
+
 /** The sheet's tokens as the page computes them now (contract, "Colours come from the tokens"). */
 function palette(): Palette {
   const css = getComputedStyle(document.documentElement);
@@ -289,6 +358,8 @@ function palette(): Palette {
 
 /** The washes, newest first (.crew/sprint/102/contract.md, "The rule"): 3 is three weeks or more. */
 const WEEKS = [0, 1, 2, 3] as const;
+/** The oldest wash, three weeks or more. */
+const OLDEST = WEEKS[3];
 const NO_WASHES: Washes = new Map();
 
 /** Each seated plank's week on `/`, as the drawing's `data-wash` says (.crew/sprint/102/interface.md). */
@@ -551,26 +622,23 @@ function start(
    * whoever doesn't see it ends on the marked still. The drawing's wrapper names them: the replayed
    * sprints in the order, each seat's leaving plank aligned (a sprint, or "original"), and each
    * leaving plank's wash, one value for all if it gives one (data-in, data-out, data-out-wash;
-   * .crew/sprint/107/decisions.md 2). Ec's one-plank moment is its case of one.
+   * .crew/sprint/107/decisions.md 2). Ec's one-plank moment is its case of one. Each laying is a
+   * sprint going in, the record of its seat's leaving plank, the number lettered on that plank
+   * (none for an original) and its wash (null, an original's face).
    */
-  const replay = (() => {
-    if (crew || ghost) return null;
-    // Each list as the server writes it: a run of sprints "a-b" is a, a + 1, ..., b.
-    const list = (name: string) =>
-      (plan?.getAttribute(name) ?? "")
-        .split(" ")
-        .filter(Boolean)
-        .flatMap((token) => {
-          const [a, b] = token.split("-").map(Number);
-          if (b === undefined || !(a && b > a)) return [token];
-          return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
-        });
+  type Laying = {
+    into: string;
+    out: string;
+    number: string | null;
+    was: number | null;
+  };
+  const fb = ((): Laying[] => {
+    if (crew || ghost) return [];
+    const list = (name: string) => runsOf(plan, name);
     // The replayed sprints: as the wrapper lists them, or where it doesn't (their merge order is
     // their sprint order), the sentence's count of the newest planks aboard, oldest first.
     const count = Number(
-      host.parentElement
-        ?.querySelector("[data-since]")
-        ?.getAttribute("data-count"),
+      serverCount(host.parentElement?.querySelector("[data-since]")),
     );
     const aboard = [
       ...sheets.wide.drawing.querySelectorAll(
@@ -588,38 +656,152 @@ function start(
     const given = list("data-out");
     const out = given.length === 1 ? into.map(() => given[0] ?? "") : given;
     const was = list("data-out-wash");
-    if (!into.length || !plan?.hasAttribute("data-out")) return null;
-    if (out.length !== into.length) return null;
-    const seats = into.map((sprint, i) => {
-      const path = sheets.wide.drawing.querySelector(
-        `path[data-plank][data-sprint="${sprint}"]:not([data-pencil])`,
-      );
-      const seat = path?.getAttribute("data-plank") ?? "";
-      const slot = PLANKS.findIndex((plank) => plank.id === seat);
+    if (!into.length || !plan?.hasAttribute("data-out")) return [];
+    if (out.length !== into.length) return [];
+    return into.map((sprint, i) => {
       const leaving = out[i] ?? "original";
       const wash = Number(was.length === 1 ? was[0] : was[i]);
       return {
-        seat,
-        slot,
         into: sprint,
         out: leaving,
+        number: leaving === "original" ? null : leaving,
         was:
           leaving === "original" || !WEEKS.some((n) => n === wash)
             ? null
             : wash,
-        ...seatFrame(seat),
       };
+    });
+  })();
+  /**
+   * Since your visit (.crew/sprint/109/contract.md, "The rule"): on `/`, every merged sprint on the
+   * records (the wrapper's data-merged, ascending) and the sprint this visit counts from, null for
+   * a first visit, which replays Fb's week as before.
+   */
+  const visit = (() => {
+    if (crew || ghost) return null;
+    const merged = runsOf(plan, "data-merged").map(Number);
+    const newest = merged.at(-1);
+    if (newest === undefined) return null;
+    return { merged, newest, base: visitBase(merged) };
+  })();
+  /**
+   * A returning visitor's replay, in the rule's words: the seats whose holder now is a sprint after
+   * the base, read off the drawing, which seats every merged sprint as `seatPlanks` does (the
+   * pencil's seat never replays, as in Fb, since its holder isn't drawn), in merge order as Fb's:
+   * those merged before Fb's base in sprint order, then Fb's own in its order. Each seat's leaving
+   * plank is its holder at the base, `seatPlanks` over the merged sprints up to it (a prefix, so
+   * each keeps its own place in ORDER), or its original. A leaving plank is lettered only where the
+   * chunk can draw it as it was: an original, unnumbered as ever, or one of Fb's leaving planks,
+   * whose wash the wrapper gives. Any other has left the records' page, so it leaves unnumbered in
+   * the oldest wash, three weeks or more (Pixel's call, .crew/sprint/109/), and no number rides a
+   * plank that isn't its own. Empty when nothing was replaced since: no replay, no rim.
+   */
+  const returning = ((): Laying[] | null => {
+    const base = visit?.base;
+    if (!visit || base == null) return null;
+    const then = new Map<string, number>();
+    visit.merged.forEach((sprint, i) => {
+      const seat = ORDER[i % ORDER.length];
+      if (seat && sprint <= base) then.set(seat, sprint);
+    });
+    const washes = new Map(
+      fb.flatMap((each) =>
+        each.number !== null && each.was !== null
+          ? [[each.number, each.was] as const]
+          : [],
+      ),
+    );
+    const rank = new Map(fb.map((each, i) => [Number(each.into), i]));
+    return [
+      ...sheets.wide.drawing.querySelectorAll(
+        "path[data-plank][data-sprint]:not([data-pencil])",
+      ),
+    ]
+      .map(
+        (path) =>
+          [
+            path.getAttribute("data-plank") ?? "",
+            Number(path.getAttribute("data-sprint")),
+          ] as const,
+      )
+      .filter(([, sprint]) => sprint > base)
+      .sort(([, a], [, b]) => {
+        const [i, j] = [rank.get(a), rank.get(b)];
+        if (i === undefined || j === undefined) {
+          return i === j ? a - b : i === undefined ? -1 : 1;
+        }
+        return i - j;
+      })
+      .map(([seat, sprint]): Laying => {
+        const held = then.get(seat);
+        const out = held === undefined ? "original" : String(held);
+        const wash = washes.get(out);
+        return {
+          into: String(sprint),
+          out,
+          number: wash === undefined ? null : out,
+          was: held === undefined ? null : (wash ?? OLDEST),
+        };
+      });
+  })();
+  const replay = (() => {
+    const order = returning ?? fb;
+    if (!order.length) return null;
+    const seats = order.map((laying) => {
+      const path = sheets.wide.drawing.querySelector(
+        `path[data-plank][data-sprint="${laying.into}"]:not([data-pencil])`,
+      );
+      const seat = path?.getAttribute("data-plank") ?? "";
+      const slot = PLANKS.findIndex((plank) => plank.id === seat);
+      return { seat, slot, ...laying, ...seatFrame(seat) };
     });
     if (seats.some((seat) => seat.slot < 0)) return null;
     return {
       seats,
       schedule: scheduleOf(seats.length),
-      into: into.join(" "),
-      out: out.join(" "),
+      into: order.map((laying) => laying.into).join(" "),
+      out: order.map((laying) => laying.out).join(" "),
     };
   })();
   /** Each replayed seat's place in the order. */
   const replayed = new Map(replay?.seats.map((seat, j) => [seat.seat, j]));
+  /**
+   * The visit is seen (Fd's write): `theseus:seen` takes the newest merged sprint once the replay
+   * plays to its last ink or the marked still shows (Calm, reduced motion, a stalled loft, a cut
+   * replay), never before; once a mount, since the value can only be the records' newest.
+   */
+  let saw = false;
+  const sawAll = () => {
+    if (saw || !visit) return;
+    saw = true;
+    try {
+      localStorage.setItem(SEEN, String(visit.newest));
+    } catch {
+      // Storage is blocked: the next visit is a first visit.
+    }
+  };
+  /**
+   * A returning visitor's words, once the model shows (frame 1, or a restored context's): every
+   * `[data-since]` on the page, the key's and the crew line's, each in its own form
+   * (lib/since-visit.ts). A first visit keeps the server's. Not undone by a teardown: a press of
+   * Full mounts again, and words flicking back to the server's for its build would be a change
+   * the visitor didn't make. A load in Off never mounts, so it keeps the server's.
+   */
+  let worded = false;
+  const sinceWords = () => {
+    if (worded || !returning || visit?.base == null) return;
+    worded = true;
+    const figures = {
+      seen: visit.base,
+      count: returning.length,
+      total: PLANKS.length,
+    };
+    for (const sentence of host.parentElement?.querySelectorAll(
+      "[data-since]",
+    ) ?? []) {
+      swapSince(sentence, figures);
+    }
+  };
   /** Where the replay is: waiting for the loft's settled frame, playing, or done. */
   type MomentState = "waiting" | "playing" | "done";
   // A settled open is known at mount (Calm, a Back, this visit's loft already played): done from
@@ -654,13 +836,13 @@ function start(
   /**
    * Each leaving plank's number, which rides it out, as the drawing letters a plank: the chunk's
    * own span in the layer, since the drawing has no number for a plank no longer aboard. An
-   * original has none.
+   * original has none, nor has a returning visitor's leaving plank the chunk can't letter.
    */
   const outNumbers = (replay?.seats ?? []).map((seat) => {
-    if (seat.out === "original") return null;
+    if (seat.number === null) return null;
     const span = document.createElement("span");
     span.className = "model-number";
-    span.textContent = seat.out;
+    span.textContent = seat.number;
     if (seat.was !== null) span.dataset.wash = String(seat.was);
     span.hidden = true;
     host.append(span);
@@ -1367,7 +1549,8 @@ function start(
    * place: inside the plank at 1440, led out on its leader where the drawing leads it out, that
    * sprint's number and wash in the span's own text and ink, swapped in one frame (Iris's E24 read,
    * .crew/sprint/103/decisions.md 3.5: two numbers in one box are a smear, and two side by side
-   * read as one). An original has no number: the span is blank then.
+   * read as one). An original has no number, nor a leaving plank the chunk can't letter (Fd's
+   * `returning`): the span is blank then.
    */
   const holding = new Map<HTMLElement, { text: string; wash: string | null }>();
   const swap = (span: HTMLElement, held: boolean, j: number) => {
@@ -1378,8 +1561,8 @@ function start(
         text: span.textContent ?? "",
         wash: span.getAttribute("data-wash"),
       });
-      if (seat.out === "original") span.style.opacity = "0";
-      else span.textContent = seat.out;
+      if (seat.number === null) span.style.opacity = "0";
+      else span.textContent = seat.number;
       if (seat.was === null) span.removeAttribute("data-wash");
       else span.setAttribute("data-wash", String(seat.was));
     } else if (!held && own) {
@@ -1587,7 +1770,7 @@ function start(
     replay.seats.forEach((seat, j) => {
       const beat = beats?.[j];
       const shown = heldAt(beat)
-        ? seat.out !== "original"
+        ? seat.number !== null
         : (beat?.numbers.into ?? 1) >= 0.5;
       if (!shown) hidden.add(seat.seat);
     });
@@ -1619,7 +1802,7 @@ function start(
    * The marked still (.crew/sprint/107/contract.md; decisions.md 3): at rest after an open that
    * didn't play the replay to its last ink this visit, every replayed plank's pencil rim, and
    * `data-marked`, the replayed sprints in the order. None while the context is lost, where the
-   * drawing is the page, or once the replay has played this visit.
+   * drawing is the page, or once the replay has played this visit. Its showing is seen.
    */
   const markNow = () => {
     const shown =
@@ -1630,13 +1813,15 @@ function start(
       !replayedHere &&
       stored(key) !== REPLAYED;
     stage?.rim(shown);
-    if (shown && replay) host.dataset.marked = replay.into;
-    else delete host.dataset.marked;
+    if (shown && replay) {
+      host.dataset.marked = replay.into;
+      sawAll();
+    } else delete host.dataset.marked;
   };
 
   /**
    * The replay is done: its numbers back as the drawing has them, its hook done, and, once it has
-   * played to its last ink, remembered for the visit; else the marked still.
+   * played to its last ink, remembered for the visit and seen; else the marked still.
    */
   const endMoment = (played = false) => {
     unmoment();
@@ -1644,6 +1829,7 @@ function start(
     if (played) {
       replayedHere = true;
       remember(key, REPLAYED);
+      sawAll();
     }
     markNow();
   };
@@ -1829,6 +2015,7 @@ function start(
     // The page may have crossed 768 px while the chunk downloaded or the scene built.
     if (on !== sheet) register();
     flush(canvas);
+    sinceWords();
     // A press of Full asked for the loft: it counts as this visit's, shown or not.
     if (open === "loft") remember(key);
     if (
@@ -2022,6 +2209,7 @@ function start(
     blank = false;
     if (!alive || !built) return;
     if (on !== sheet) register();
+    sinceWords();
     rest(resume);
   };
 

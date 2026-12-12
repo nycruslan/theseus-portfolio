@@ -1069,7 +1069,7 @@ nav > [data-motion] {
 /* A laid seat's times: its plank leaves from --t0, turns pencil at --t-pencil and lifts from
    --t-lift; its new plank comes in from --t-in and washes, its number inking, from --t-ink (Fb's
    PENCILLED share at its midpoint and its end, and INK_FROM). */
-.sheet > [data-plan] :is(g[clip-path] > g > [tabindex], [style*="--i:"]) {
+.sheet > [data-plan] :is(g[clip-path] > g > [tabindex], [style*="--i"]) {
   --t0: calc(var(--i) * var(--o-step));
   --t-pencil: calc(var(--t0) + 0.15 * var(--o-plank));
   --t-lift: calc(var(--t0) + 0.3 * var(--o-plank));
@@ -1134,15 +1134,17 @@ nav > [data-motion] {
 
 /* Each laid plank's link carries its moves: the leaving plank lifts off its seat and drifts astern
    as it fades (beat 3), then the new one comes in from forward, proud of the seat, and is driven
-   home (beat 5). */
+   home (beat 5). Neither holds its end, so done is the server's drawing with no animation left on
+   it (Lens's nit on #190): laid-out, last in the list, wins until it ends gone, then laid-in's
+   first frame (gone, astern) holds the seat empty until it plays; its last frame is the drawing's. */
 .sheet > [data-plan] g[clip-path] > g > [tabindex] {
   animation-name:
-    var(--beats) laid-out,
-    laid-in;
-  animation-duration: var(--o-plank), var(--i-plank);
-  animation-delay: var(--t0), var(--t-in);
+    var(--beats) laid-in,
+    laid-out;
+  animation-duration: var(--i-plank), var(--o-plank);
+  animation-delay: var(--t-in), var(--t0);
   animation-timing-function: linear;
-  animation-fill-mode: both, forwards;
+  animation-fill-mode: backwards;
   filter: var(--marked) var(--rim);
 }
 
@@ -1187,7 +1189,7 @@ nav > [data-motion] {
 /* A laid seat's number waits for its plank's ink, then inks (beat 5), as its leader and dot do. On
    the strip a led-out leaving number keeps its leader until its plank lifts; an original has no
    number to lead, nor has the phone's drawing (below). */
-.sheet > [data-plan] svg [style*="--i:"] {
+.sheet > [data-plan] svg [style*="--i"] {
   animation: var(--beats) laid-hidden 0s var(--t-ink) backwards;
 }
 
@@ -1195,7 +1197,7 @@ nav > [data-motion] {
   > [data-plan]:not([data-out="original"])
   > .plan-wide
   svg
-  [style*="--i:"] {
+  [style*="--i"] {
   animation-name:
     var(--beats) laid-hidden,
     laid-shown;
@@ -1204,7 +1206,7 @@ nav > [data-motion] {
   animation-fill-mode: backwards;
 }
 
-.sheet > [data-plan] .plan-view > span[style*="--i:"] {
+.sheet > [data-plan] .plan-view > span[style*="--i"] {
   animation-name:
     var(--beats) laid-hidden,
     laid-ink;
@@ -1235,10 +1237,11 @@ nav > [data-motion] {
     var(--beats) laid-shown,
     laid-ride,
     laid-number;
-  animation-duration: 0s, var(--o-plank), 0s;
+  animation-duration:
+    0s, var(--o-plank), calc(var(--t0) + var(--o-plank) - var(--t-pencil));
   animation-delay: calc(var(--t0) + var(--o-plank)), var(--t0), var(--t-pencil);
   animation-timing-function: linear;
-  animation-fill-mode: backwards, both, forwards;
+  animation-fill-mode: backwards, backwards, none;
 }
 
 /* The rim (Iris's call 4): each laid plank, clipped to the hull on its own so the rim follows the
@@ -1411,7 +1414,10 @@ nav > [data-motion] {
   }
 }
 
+/* Pencil from its plank's turn until the number is gone with it: held for the whole run, so it ends
+   holding nothing. */
 @keyframes laid-number {
+  from,
   to {
     color: var(--muted);
     background: var(--background);
