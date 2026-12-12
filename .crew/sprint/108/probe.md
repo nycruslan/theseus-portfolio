@@ -265,3 +265,14 @@ then green run alone) and B3.5's Off paths (Fb's timing, fixed above, then green
 workers). G7 read the early site's `/` at 28,728 B gzip against the new base, with E23 and the
 2,039 B script figure kept. M1 to M6 all passed. Before that, B1.4, B1.8, B3.15, B3.5's narrowing
 and B3.19 passed together on the same build.
+
+## Iris's read (`.crew/sprint/108/iris.md`), applied to the checks
+
+- **C, the crew line's words** (decisions.md 6, replacing decision 4's change): the phone's and
+  /read's sentence is "Since <date> his crew has replaced <n> of <total>." (or "… has replaced all
+  <total>."). `e2e/ship.ts`'s `phone` oracle, F4's title and `phone-ship.spec.ts`'s header comment
+  read it so. The desk's "it has replaced <n> of the <total>." is unchanged. M5 finds the count
+  from the words it expects, so the phone's "21 of 22" is found as the desk's "21 of the 22" is.
+- **B, no legend on /read:** M5's /read visit (390 x 844) now expects no aria-hidden element in
+  `[data-since]`, and reads none of the swatch's clauses there. Its words are still the oracle's.
+

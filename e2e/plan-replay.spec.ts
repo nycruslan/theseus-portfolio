@@ -1123,7 +1123,7 @@ function legendRead(page: Page, tally: string) {
   }, tally);
 }
 
-test(`M5 the legend: on / at 1024 x 768, 1440 x 900 (the key's caption), 390 x 664 and 320 x 568 (the phone's caption), WebGL refused, and at 320 x 568 with no script, and on /read at 390 x 844: the shown [data-since] carries one aria-hidden element, the swatch, with no text, shown, ${SWATCH[0]} x ${SWATCH[1]} (within 0.5 px), before the count in the DOM and left of its first glyph on its line, painting something; the sentence's words (its text, the swatch's none) are the oracle's; its lines are the same with the swatch as without it, one on the phone's caption, within ${LINE_CHARS} characters; and at 1440 x 900 the key keeps the oracle's rows`, async ({
+test(`M5 the legend: on / at 1024 x 768, 1440 x 900 (the key's caption), 390 x 664 and 320 x 568 (the phone's caption), WebGL refused, and at 320 x 568 with no script, and on /read at 390 x 844 (where the sentence carries none: Iris's read B, sprint 108): the shown [data-since] carries one aria-hidden element, the swatch, with no text, shown, ${SWATCH[0]} x ${SWATCH[1]} (within 0.5 px), before the count in the DOM and left of its first glyph on its line, painting something; the sentence's words (its text, the swatch's none) are the oracle's; its lines are the same with the swatch as without it, one on the phone's caption, within ${LINE_CHARS} characters; and at 1440 x 900 the key keeps the oracle's rows`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -1149,10 +1149,19 @@ test(`M5 the legend: on / at 1024 x 768, 1440 x 900 (the key's caption), 390 x 6
     });
     try {
       await run.goto(path);
-      const read = await legendRead(run.page, since.tally);
+      // The count as these words say it: the phone's drops "the" (decisions.md 6).
+      const tally = words.slice(words.indexOf(" replaced ") + 10, -1);
+      const read = await legendRead(run.page, tally);
       expect.soft(read.shown, `[data-since] shown, ${where}`).toBe(1);
       if (read.text === null) continue;
       expect.soft(read.text, `the sentence's words, ${where}`).toBe(words);
+      // Iris's read B (.crew/sprint/108/iris.md): /read draws no rims, so its sentence has no legend.
+      if (path === "/read") {
+        expect
+          .soft(read.hidden, `aria-hidden elements in the sentence, ${where}`)
+          .toBe(0);
+        continue;
+      }
       expect
         .soft(
           read.hidden,
