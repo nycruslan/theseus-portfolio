@@ -235,12 +235,12 @@ dot) is accepted for merge as a named exception, and the 51° angle stands.
   are any. Every seat not listed slides 0, 0, 0 with no chips. This supersedes 8's Off column.
   - Live:
     - 5.1: 0, 0, +24; under 4.1's number in bands 1 and 2.
-    - 6.0: −36, −48, 0; under 5.1's in 1 and 2.
+    - 6.0: +132, +120 with the words turned fore, 0 (fix round 2).
     - 4.2: 0, 0, 0; under 3.3's in 1, 2 and 3.
     - 2.0: −24, 0, 0.
     - 5.2: 0, 0, 0; under 2.2's and 4.2's in 1, 2 and 3.
-    - 4.0: 0, −12, +12; under 3.1's in 1 and 2.
-    - 4.1: −48, +12, 0; under 3.2's in band 1.
+    - 4.0: 0, +60 with the words turned fore, +12; under 3.1's in band 1 (fix round 2).
+    - 4.1: +36, +12, 0; under 1.2's in band 1 (fix round 2).
     - 2.2: 0, 0, −48; under 1.3's in 1 and 2.
     - 3.3: −156, −48, −48.
     - 1.0: 0, 0, +120; under 0.0's in 1 and 2.
@@ -252,8 +252,8 @@ dot) is accepted for merge as a named exception, and the 51° angle stands.
     - 3.1: +24, +12, 0.
     - 5.0: +24, +24, +12.
     - 3.3: +12, 0, 0.
-  - The live exceptions at 4.0 (3.2 px) and 6.0 (3.97 px) are gone: both now pass under a chip in
-    bands 1 and 2 and clear in band 3.
+  - The live exceptions at 4.0 (3.2 px) and 6.0 (3.97 px) are gone. 4.0 passes under a chip in
+    bands 1 and 2 and clears in band 3. 6.0 is in fix round 2 below.
   - The chipped numbers are the same in every band that has chips at each seat. That is what lets
     the 2D's breaks keep one set of places and a list of bands.
 - **In Full the chunk also keeps the words' room.** The label's max-width is the room on its side
@@ -267,3 +267,38 @@ dot) is accepted for merge as a named exception, and the 51° angle stands.
   the led-out place while the leader rose from "102" at x 591. The label's ride now takes the lead
   back out, so its elbow is the number's.
 - **The chunk** is 179,420 B (+812) and 181,008 B (+904) gzip -9, inside the +1,024.
+
+## 13. Fix round 2: a crossing read where the paint reads it, and a 1 px slant (Forge)
+
+- **The server reads a crossing over the rows Iris reads.** At 6.0 (1024 and 1366) and 4.1 (1024)
+  the slanted leader left a chip's foot 1.6 px inside its side. The server had read the inset only
+  at the film's top and foot, the line box ±1 px. The chip as Iris and the suite read it is the
+  digits' text box grown 2 px: 4 px over the line box and 3 under. The leader must keep 3 px inside
+  its sides from 4 rows over that chip to 4 rows under it. The server now reads the line there and
+  holds it 3 px inside (`CROSS_LINE_PX`). The paint follows the line to within a few tenths: on
+  9ccbaf7, 4.0 at 1366 had its line at 2.82 and read 2.98; the three nicks were 1.13 to 2.0 on the
+  line.
+- **Where nothing clears or crosses so, the farthest is now measured by what it neither clears nor
+  crosses.** Before, a number it crossed cleanly counted as 0. The chips it does cross cleanly come
+  with it.
+  - 6.0 at 1024: +132, its nearest number's text box 3.97 px off, which is the old named exception.
+  - 4.1 at 1024: +36, cleanly under 1.2's chip, 3.2's text box 3.41 px off. Its digits' ink stands
+    0.5 to 3 px inside that box. Every slide that clears 3.2 runs into the words, which stand aft
+    there.
+  - No other seat changed.
+- **Where no slide clears on the words' own side, they may turn (Atlas's suggestion).** The flip is
+  80 px past the band's middle, and it put 4.0 0.2 px aft at 1366 and 6.0 aft at 1366 only. At a
+  band where no slide clears with the words on the window's side, the server tries the other side.
+  It turns them only where the room holds them: their widest line at 6.4 px a character plus the
+  fill. The order is: clear on their own side, clear turned, chips on their own side, chips turned,
+  then the farthest either way.
+  - The page carries the turn by band as `--pen-o1` to `--pen-o3`. The stylesheet turns `--f` with
+    them, on the label and on the leader's foot.
+  - 6.0 at 1366 now slides +120 and 4.0 at 1366 slides +60, both clean with the words fore.
+  - No other seat or band turns.
+- **A slid leader is 1 px square to its line.** The line's polygon was 1 px wide across a row, so a
+  slant drew it thinner: 0.64 px at 50°. L1's foot read 0.60 at 1440 on the production fixture,
+  where 1.0 now slides +120. Its half width across a row is now 0.5 px over the cosine of its angle
+  (`--hw`).
+- **The chunk's crossing read is unchanged.** It holds 4 px inside the chip at the film's top and
+  foot, and every Full read passed on 9ccbaf7. The chunk is 179,420 B (+812) and 181,008 B (+904).

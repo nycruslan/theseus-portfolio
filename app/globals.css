@@ -3695,17 +3695,29 @@ main:has(> [data-model]) {
       var(--strip-s) +
       var(--lead)
     );
-    /* The band's slide: 1366 x 625's from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. */
+    /* The band's slide, and whether the words turn there (--o, 1px where they do): 1366 x 625's
+       from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. */
+    --b2: clamp(0px, (var(--strip-s) - 0.85px) * 1000000, 1px);
+    --b3: clamp(0px, (var(--strip-s) - 1.1px) * 1000000, 1px);
     --pen-slide: calc(
       var(--pen-s1) *
       1px +
       (var(--pen-s2) - var(--pen-s1)) *
-      clamp(0px, (var(--strip-s) - 0.85px) * 1000000, 1px) +
+      var(--b2) +
       (var(--pen-s3) - var(--pen-s2)) *
-      clamp(0px, (var(--strip-s) - 1.1px) * 1000000, 1px)
+      var(--b3)
+    );
+    --o: calc(
+      var(--pen-o1) *
+      1px +
+      (var(--pen-o2) - var(--pen-o1)) *
+      var(--b2) +
+      (var(--pen-o3) - var(--pen-o2)) *
+      var(--b3)
     );
     --e: calc(var(--x) + var(--pen-slide));
-    --f: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
+    --side: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
+    --f: max(var(--side) - var(--o), var(--o) - var(--side));
     /* Over the settled model, the start's ride from its 2D place (the chunk's --pen-dot, its x
        on the drawing) and the slide the chunk chose there (--pen-slide3) for the slide the server
        chose (.crew/sprint/111/decisions.md 9), which the words take by translate, so nothing
@@ -3778,16 +3790,26 @@ main:has(> [data-model]) {
    * settled model the chunk sets --pen-dot, the dot's x on the drawing, and the elbow rides with
    * it, as the words do, so the leader stands as it does over the 2D.
    */
-  /* The band's slide on the leader's number: the strip is 1408 units at its scale, so 0.85 px a
-     unit is 1196.8 px across it and 1.1 is 1548.8 (the chips' bands). */
+  /* The band's slide and turn on the leader's number: the strip is 1408 units at its scale, so
+     0.85 px a unit is 1196.8 px across it and 1.1 is 1548.8 (the chips' bands). */
   .sheet > [data-plan] > .plan-wide > [data-pen-leader] {
+    --b2: clamp(0px, (100cqw - 1196.8px) * 1000000, 1px);
+    --b3: clamp(0px, (100cqw - 1548.8px) * 1000000, 1px);
     --pen-slide: calc(
       var(--pen-s1) *
       1px +
       (var(--pen-s2) - var(--pen-s1)) *
-      clamp(0px, (100cqw - 1196.8px) * 1000000, 1px) +
+      var(--b2) +
       (var(--pen-s3) - var(--pen-s2)) *
-      clamp(0px, (100cqw - 1548.8px) * 1000000, 1px)
+      var(--b3)
+    );
+    --o: calc(
+      var(--pen-o1) *
+      1px +
+      (var(--pen-o2) - var(--pen-o1)) *
+      var(--b2) +
+      (var(--pen-o3) - var(--pen-o2)) *
+      var(--b3)
     );
   }
 
@@ -3802,13 +3824,14 @@ main:has(> [data-model]) {
       var(--pen-at) *
       var(--u)
     );
-    /* The label's --f: 1px where the words run aft of the elbow. */
-    --f: clamp(
+    /* The label's --f: 1px where the words run aft of the elbow, turned where the band turns them. */
+    --side: clamp(
       0px,
       (var(--pen-band) / 2 - 108px - (931.4 - var(--pen-at)) * var(--u)) *
       1000,
       1px
     );
+    --f: max(var(--side) - var(--o), var(--o) - var(--side));
     /* The elbow, the slide from the start (over the model, the chunk's slide); its height from the
        number's reference point: the stations' tops are 29 px under the rule, its anchor pen-v
        units under them, and its middle 1 px under the anchor. */
@@ -3835,6 +3858,9 @@ main:has(> [data-model]) {
     );
     --vx: calc(var(--ex) - var(--sx));
     --vy: calc(var(--sy) - var(--ey));
+    /* The line's half width across a row: half a pixel square to the line, so a slid leader is as
+       wide as an upright one (1 px at 0°, 1.56 px a row at 50°). */
+    --hw: calc(0.5px / cos(atan2(var(--vx), var(--vy))));
     --ax: max(var(--vx), -1 * var(--vx));
     --bx: calc(min(var(--sx), var(--ex)) - 8px);
     /* In the box: the start's and the elbow's x, and the foot's two ends. */
@@ -3859,17 +3885,17 @@ main:has(> [data-model]) {
     /* The line, 1 px across, from the start up to the foot's top; then, by a bridge of no area,
        the foot, 1 px deep, from the line's side 8 px toward the words. */
     clip-path: polygon(
-      calc(var(--s0) - 0.5px) var(--pen-h),
-      calc(var(--e0) - 0.5px) 0,
-      calc(var(--e0) + 0.5px) 0,
-      calc(var(--s0) + 0.5px) var(--pen-h),
-      calc(var(--s0) - 0.5px) var(--pen-h),
+      calc(var(--s0) - var(--hw)) var(--pen-h),
+      calc(var(--e0) - var(--hw)) 0,
+      calc(var(--e0) + var(--hw)) 0,
+      calc(var(--s0) + var(--hw)) var(--pen-h),
+      calc(var(--s0) - var(--hw)) var(--pen-h),
       var(--f0) 0,
       var(--f1) 0,
       var(--f1) 1px,
       var(--f0) 1px,
       var(--f0) 0,
-      calc(var(--s0) - 0.5px) var(--pen-h)
+      calc(var(--s0) - var(--hw)) var(--pen-h)
     );
   }
 

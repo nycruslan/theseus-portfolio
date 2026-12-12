@@ -47,6 +47,17 @@ export type PenWords = {
   crew: string;
 };
 
+/**
+ * The label's widest line in characters at each band of the strip's scale (lib/pen-leader.ts): line
+ * 1 below 1366 is the names form where there is one, and the role form from there.
+ */
+export function penChars({ name, line, narrow, crew }: PenWords) {
+  const first = (name === null ? 0 : name.length + 2) + line.length;
+  const below = Math.max(narrow?.length ?? first, crew.length);
+  const from = Math.max(first, crew.length);
+  return [below, from, from] as const;
+}
+
 /** What / says of the crew at work, in every width's words; null where it says today's. */
 export type AtWork = {
   /** From 1024: the label; null where it isn't shown. */

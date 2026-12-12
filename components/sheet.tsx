@@ -18,7 +18,7 @@ import { PLANKS } from "@/lib/hull-layouts";
 import { seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
 import { penLeaderFor } from "@/lib/pen-leader";
-import type { AtWork } from "@/lib/pen-words";
+import { type AtWork, penChars } from "@/lib/pen-words";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
@@ -72,7 +72,7 @@ export function Sheet({
   const words = atWork?.pen ?? null;
   const leader =
     words && pencil
-      ? penLeaderFor(seats, pencil, words.state === "live")
+      ? penLeaderFor(seats, pencil, words.state === "live", penChars(words))
       : null;
   const pen =
     words && leader
