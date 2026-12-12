@@ -110,28 +110,44 @@ keeps farthest. The chip, in the 2D only and above the leader, is film over the 
 px taller each way and 2 px wider each side, and the leader's ink breaks for its height, so the ink
 keeps 2 px off the digits' ink (1 px under the box's top, 3 over its foot). The pencil's own number:
 the leader never touches its text (Iris: it is that number's own leader). Off's geometry, live and
-open (open's leader runs from the number):
+open (open's leader runs from the number, where a tier leads it out too; 7):
 
 - **Clear by 4 px with no slide:** live 3.2, 1.1, 0.1, 3.0, 1.3, 0.2, 6.1, 2.1, 1.2, 3.1, 5.0,
-  0.0; open 5.1, 3.2, 1.1, 0.1, 2.0, 3.0, 1.3, 4.0, 0.2, 1.2, 4.1, 2.2, 0.0, 1.0.
+  0.0; open 5.1, 3.2, 1.1, 0.1, 2.0, 3.0, 1.3, 4.0, 0.2, 6.1, 1.2, 4.1, 2.2, 0.0, 1.0.
 - **Clear by 4 px with a slide:** live 2.0 (-24), 3.3 (+60), 4.1 (+120); open 2.1 (-60), 3.1
-  (+24), 3.3, 5.0 and 5.2 (+12), 4.2 (+132).
+  and 5.0 (+24), 3.3 and 5.2 (+12), 4.2 (+132).
 - **Under a chip** (no slide clears; the crossing's least inset from the chip's sides): live 1.0
   under 0.0's number, 6.1 px; 2.2 under 1.3's, 4.1 px; 4.2 under 3.3's, 9.7 px; 5.1 (-36) under
   4.1's, 4.2 px; 5.2 under 2.2's and 4.2's, 5.3 px; open 6.0 under 5.1's, 8.3 px, all at every
-  pinned window; open 6.1 (+120) under 4.1's at 1366 and 1440, 4.6 px.
+  pinned window.
 - **Named exceptions** (no slide clears and no crossing exists; Atlas, for Iris's crops): live 4.0
   keeps 3.2 px from a number at +108; live 6.0 keeps 3.97 px at +132.
 - **The pencil's own number:** live 3.0 at 1024 x 768, whose copper dot sits on its own "97": the
   leader's start, 3 px above the dot's top as the contract puts it, is 1.1 px from its box, and
   touches nowhere.
-- **Full:** the slide is the 2D's, and the 3D's numbers ride elsewhere, so in Full the leader's
-  clearance from them is reported and cropped for Iris, not asserted (Atlas); a slide the chunk
-  chooses in Full is a follow-up. Over the settled model the leader starts and bends at the
-  chunk's own dot x (`--pen-dot`, unrounded: rounding it to a canvas pixel's middle put the slid
-  leaders' start 1.1 to 1.6 px off the dot, since the canvas lies on the drawing's fractional box),
-  so it is vertical where the slide is 0. The copper dot's own place (PENCIL.tip) within 2 px of
-  its number's glyphs at 3.0 (1366, 1024) and 6.0 (1440) is a pre-existing exception (Atlas).
-- **The chunk:** the two built chunks that carry ghost.ts, gzip -9, 178,608 B before Ga and
-  178,641 after (+33 B), and 180,104 and 180,176 (+72 B), within the amended +512 B (G7 reads /'s
-  by B3.6's method).
+- **Full:** see 7: the chunk chooses its own slide against the numbers as they ride the hull.
+
+## 7. Iris's two must-fixes from the seat frames (Forge, on Atlas's rulings)
+
+- **The slide in Full is the chunk's.** The server's slide is read against the 2D numbers, and in
+  Full the numbers ride the 3D hull: Iris's frames of 8dc7ff3 showed the leader through "106" (6.0),
+  "95" and "105" (4.0), "99" (2.2, unslid) and "101" (5.2). Once the model is at rest
+  (`lib/model/ghost.ts`, `penAtRest`), the chunk reads every number's box as it rides, the start
+  (3 px over the 3D dot's top, or open's number's) and the label's first line, and runs the same
+  rule: the nearest of 0 and 12 px steps to ±156, away from the words first and inside the band's
+  room, that keeps 4 px off every other number's text; else the nearest whose every near number it
+  passes under, through the chip's top and foot, 1 px inside the number's sides (3 inside its
+  film); else the farthest; never touching its own number. It writes `--pen-slide3` on the key and
+  the number, which the stylesheet takes by translate (the words) and in the leader's elbow, and
+  marks each number it passes under (`data-pen-chip3`, the same film chip) with the break's place
+  (`--pen-gap3a`, `b`). Off, WebGL refused and scripts off keep the server's 2D choice.
+- **Open's leader runs from where it starts.** Open 6.1 at 1024 x 768 in Off slid -273 px: its
+  number, "102", is led out below the keel there, and the elbow was set from its anchor. The run is
+  now measured from the led-out number: the server reads the start where the tier leads it, the
+  leader's elbow is the start plus the slide, and the words stand over it (the label reads the
+  tier's threshold and move, `--pen-tier` and `--pen-dx`, and takes them below that scale, as the
+  drawing's query does), so the flip is chosen from there too. In Full the chunk writes open's
+  ridden anchor as `--pen-dot`, so the words ride with the number.
+- **The chunk's budget** is +1,024 B gzip -9 for Ga (Atlas, inside the milestone's +4 KB): the two
+  built chunks that carry ghost.ts were 178,608 and 180,104 B before Ga and are 179,275 (+667) and
+  180,844 (+740) on 3ee81a3.
