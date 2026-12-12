@@ -656,6 +656,9 @@ function Drawing({
               ? {
                   "data-pen-leader": leader.state,
                   ...(leader.wide ? { "data-pen-wide": "" } : {}),
+                  ...(leader.gaps
+                    ? { "data-pen-gaps": leader.gaps.bands }
+                    : {}),
                 }
               : {})}
             // A number the leader passes under, at the strip's scale bands it does: its chip there.
@@ -680,6 +683,13 @@ function Drawing({
                       "--pen-y": leader.y,
                       "--pen-v": leader.v,
                       "--pen-slide": `${leader.slide}px`,
+                      ...(leader.gaps
+                        ? {
+                            "--pen-gap": leader.gaps.at[0],
+                            "--pen-gap2":
+                              leader.gaps.at[1] ?? leader.gaps.at[0],
+                          }
+                        : {}),
                     }
                   : {}),
               } as CSSProperties

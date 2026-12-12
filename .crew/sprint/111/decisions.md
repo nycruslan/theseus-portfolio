@@ -106,9 +106,9 @@ record's (as L2 sets it). It takes the nearest slide that keeps 4 px from every 
 the nearest that passes every number it can't clear through that number's chip, entering by its top
 and leaving by its foot 3 px or more inside its sides (the chip: film reaching 2 px past the
 number's box, in the 2D only, above the leader); else the one that keeps farthest. The pencil's own
-number: 2 px off its glyphs. Off's geometry, live and open (the leader runs from the number in open):
+number: the leader never touches its glyphs' box (Iris: it is that number's own leader). Off's geometry, live and open (the leader runs from the number in open):
 
-- **Clear by 4 px with no slide:** live 3.2, 1.1, 0.1, 1.3, 0.2, 6.1, 2.1, 1.2, 3.1, 5.0, 0.0;
+- **Clear by 4 px with no slide:** live 3.2, 1.1, 0.1, 3.0, 1.3, 0.2, 6.1, 2.1, 1.2, 3.1, 5.0, 0.0;
   open 5.1, 3.2, 1.1, 0.1, 2.0, 3.0, 1.3, 4.0, 0.2, 1.2, 4.1, 2.2, 0.0, 1.0.
 - **Clear by 4 px with a slide:** live 2.0 (-24), 3.3 (+60), 6.0 (+120), 4.1 (+120); open 2.1
   (-60), 3.1 (+24), 3.3, 5.0 and 5.2 (+12), 4.2 (+132).
@@ -116,7 +116,9 @@ number: 2 px off its glyphs. Off's geometry, live and open (the leader runs from
   under 0.0's number, 6.1 px; 2.2 under 1.3's, 4.1 px; 4.2 under 3.3's, 9.7 px; 5.1 (-36) under
   4.1's, 4.0 px; 5.2 under 2.2's and 4.2's, 5.3 px; open 6.0 under 5.1's, 8.3 px; 6.1 (+108) under
   4.1's at 1366 and 1440, 6.6 px.
-- **Neither, the farthest kept:** live 4.0, 3.9 px from a number at slide +108 (no crossing
-  exists); live 3.0, whose copper dot sits on its own number at 1024 x 768: the leader's start, 3 px
-  above the dot's top, is 1.1 px from "97"'s glyph box there (3.05 at 1366, 6.6 at 1440), so the
-  2 px rule can't hold at 1024 with the leader starting where the contract puts it.
+- **The one measured exception (Iris accepted it):** live 4.0 keeps 3.9 px from a number at slide
+  +108, where no slide clears 4 px and no crossing exists. Probe's check names this seat and its
+  3.9 px rather than loosening 4 px for every seat.
+- **The pencil's own number:** live 3.0 at 1024 x 768, whose copper dot sits on its own "97": the
+  leader's start, 3 px above the dot's top as the contract puts it, is 1.1 px from the glyphs' box
+  (3.05 at 1366, 6.6 at 1440), about 2 px from their ink; it touches nowhere, Iris's floor there.

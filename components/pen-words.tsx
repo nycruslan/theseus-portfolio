@@ -54,6 +54,8 @@ export function PenWords({
           </span>
         </>
       )}
+      {/* Read, not shown: the two lines are two sentences to a screen reader, not one run. */}
+      <span className="sr-only">. </span>
       <span data-pen-crew="">{words.crew}</span>
     </p>
   );

@@ -33,6 +33,11 @@ export type PenLeader = {
    * strip's at 1024 x 768, 2 at 1366 x 625, 3 at 1440 x 900): they take a chip there.
    */
   chips?: Record<string, string>;
+  /**
+   * Where the leader breaks for them: each such number's anchor under the pencil number's, in
+   * units (one or two), and the bands it breaks at.
+   */
+  gaps?: { at: number[]; bands: string };
 };
 
 /** The viewBox's width and height (WIDE): a lettering's place is in % of them. */
@@ -50,8 +55,11 @@ const DOT_PX = 4;
 const AIR_PX = 3;
 /** Clear of every number by this, px (Iris's notes), or else passing under its chip. */
 const CLEAR_PX = 4;
-/** The pencil's own number, beside the dot: the leader keeps 2 px off its glyphs (Iris). */
-const OWN_PX = 2;
+/**
+ * The pencil's own number, beside the dot: the leader rising past it is that number's own, so it
+ * only never touches its glyphs' box (1 px, about 2 to the ink past the digits' bearings; Iris).
+ */
+const OWN_PX = 1;
 /**
  * A number the leader can't clear it passes under, through its chip: the film reaching 2 px past
  * the number's box on every side (app/globals.css), entered by its top and left by its foot 3 px
@@ -276,6 +284,13 @@ function penLeaderOf(
     slide,
     ...(chips.size
       ? {
+          gaps: {
+            at: numbers
+              .filter((letter) => letter.plank && chips.has(letter.plank))
+              .map((letter) => round((letter.top / 100) * BOX[1] - anchor[1]))
+              .sort((a, b) => a - b),
+            bands: [...new Set([...chips.values()].flat())].sort().join(" "),
+          },
           chips: Object.fromEntries(
             [...chips].map(([plank, bands]) => [
               plank,
