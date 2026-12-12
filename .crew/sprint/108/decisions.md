@@ -54,16 +54,21 @@
      on the one-seat records. A seat that has turned already shows the inside through its outline.
    - **The open beat** is the hull's inside under every plank, `#8c9491` light and `#080e10` dark
      (Fb's `INSIDE_LIGHT` and `REPLAY_INSIDE_DARK`), shown only while the beats play. With all 22
-     replayed it is the whole hull for 300 ms, as the 3D's unlit back faces are.
+     replayed it is the whole hull for 300 ms, as the 3D's unlit back faces are. Since Iris's read
+     (`iris.md`, D) the hull's frames stand across it: a second path with the stations' `d`, right
+     after the inside's rect and shown exactly while it is. It is `--muted` 1.5 px on the strip and
+     1 px on the phone, and `--pencil` in dark.
    - **The rim:** an SVG filter per drawing on each laid plank's link. It erodes the plank's own alpha
      twice and lays the band between in `--pencil` (the swatch's token, light and dark) over the
-     plank. On the strip that's 2.25 to 3.75 units in, about 1.5 px wide and 2.25 px in at 1440; on
+     plank, and in dark `--background` (Iris's A, on screen only; the swatch's outline follows it).
+     On the strip that's 2.25 to 3.75 units in, about 1.5 px wide and 2.25 px in at 1440; on
      the phone 0.9 to 1.8 units, about 1 px and 1 px (Fb's `RIM_WIDE` and `RIM_NARROW`). The path is
      clipped to the hull on its own, so the rim follows the sheer and the keel too. It stands in for
      Iris's stroke, clip and stroke, which needs a clip path per plank. Strokes without one bleed
      across two laid neighbours of different washes.
    - **The bytes** (decision 5): the early site serves 28,726 B gzip, +601 B over this branch's base
      (329 B for the two filters, 272 B for the beats' markup). Today's `/` serves 29,851 B, +795 B.
+     Iris's frames (D) add 45 B on the early site (28,773 B, +663 B raw) and 40 B today (29,894 B).
      The script bytes are unchanged (M6), and so is the 3D chunk.
 4. **The phone's sentence drops "has" (Atlas, on Forge's measure).** The legend's 22 px wraps
    "Since 30 Nov his crew has replaced 21 of the 22." at 320 × 568 in the suite's Chromium (277 px
