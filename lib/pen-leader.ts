@@ -29,6 +29,12 @@ export type PenLeader = {
   /** Drawn from 1366 only, with words shown there alone (open's line past the narrow cap). */
   wide?: boolean;
   /**
+   * Open's number, led out below a scale of `tier` px a unit, `dx` units from its anchor: the
+   * leader starts there, and the words stand over it.
+   */
+  tier?: number;
+  dx?: number;
+  /**
    * The numbers the leader passes under, by seat, each with the bands of scale it does at (1 the
    * strip's at 1024 x 768, 2 at 1366 x 625, 3 at 1440 x 900): they take a chip there.
    */
@@ -114,14 +120,18 @@ const onBand = (at: number, { w, s }: (typeof WINDOWS)[number]) =>
 const aftAt = (at: number, window: (typeof WINDOWS)[number]) =>
   onBand(at, window) > window.w / 2 + 25 + 80;
 
-/** The slides that keep the elbow in the strip's room at every pinned window, away from the words. */
-function slidesFor(at: number) {
-  const sign = aftAt(at, WINDOWS[0] ?? { w: 942, s: 0.77 }) ? 1 : -1;
+/**
+ * The slides that keep the elbow in the strip's room at every pinned window, away from the words
+ * first; `at` is the leader's start in units at a window's scale.
+ */
+function slidesFor(at: (s: number) => number) {
+  const first = WINDOWS[0] ?? { w: 942, s: 0.77 };
+  const sign = aftAt(at(first.s), first) ? 1 : -1;
   return STEPS.flatMap((step) =>
     step ? [sign * step, -sign * step] : [0],
   ).filter((d) =>
     WINDOWS.every((window) => {
-      const e = onBand(at, window) + d;
+      const e = onBand(at(window.s), window) + d;
       return e >= ELBOW_MIN_PX && e <= window.w + ELBOW_EDGE_PX;
     }),
   );
@@ -233,8 +243,8 @@ function penLeaderOf(
           const box = boxOf(own, s);
           return [(box.x0 + box.x1) / 2, box.y0 - AIR_PX];
         })();
-    const x = (dot ? dot[0] : anchor[0]) * s + d;
-    return [start, [x, TOPS * s - TOPS_PX + ELBOW_PX]];
+    // The elbow from where the leader starts: in open, a number a tier leads out starts it there.
+    return [start, [start[0] + d, TOPS * s - TOPS_PX + ELBOW_PX]];
   };
   // Each slide read at the pinned scales: how near it comes to a number it doesn't cross cleanly,
   // and the numbers whose chip it passes under, by the scale's band.
@@ -270,7 +280,7 @@ function penLeaderOf(
   // The nearest slide that clears every number by 4 px; else the nearest whose every near number
   // it crosses through its chip (Iris: ink on both sides, 3 px or more inside the chip's sides);
   // else the one that keeps farthest.
-  const slides = slidesFor(dot ? dot[0] : anchor[0]);
+  const slides = slidesFor((s) => leader(s, 0)[0][0] / s);
   const readings = slides.map((d) => ({ d, ...read(d) }));
   const chosen =
     readings.find((r) => r.crosses && r.chips.size === 0) ??
@@ -286,6 +296,13 @@ function penLeaderOf(
     y: dot ? round(dot[1] - anchor[1]) : 0,
     v: round(anchor[1] - TOPS),
     slide,
+    // Open's number, where a tier leads it out, starts the leader there: its threshold and move.
+    ...(!dot && own.out
+      ? {
+          tier: own.out.tier,
+          dx: round((own.out.dx / 100) * BOX[0]),
+        }
+      : {}),
     ...(chips.size
       ? {
           gaps: {

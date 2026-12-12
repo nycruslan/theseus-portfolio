@@ -3672,15 +3672,33 @@ main:has(> [data-model]) {
   .band-key > .pen {
     /* The caption's width, which fit 2 widens (below): words aft of the elbow stop 24 px short. */
     --key: 204px;
-    --x: calc(100cqw - 3px - (931.4 - var(--pen-at)) * var(--strip-s));
+    /* Open's number led out (below --pen-tier px a unit, --pen-dx units from its anchor), as
+       its tier's query leads it in the drawing: the leader starts there, so the words stand over
+       it. --on is 1px where it is led out, 0 elsewhere. */
+    --on: clamp(0px, (var(--pen-tier, 0px) - var(--strip-s)) * 1000000, 1px);
+    --lead: calc(
+      min(max(var(--pen-dx, 0) * var(--strip-s), 0px), var(--on) * 1000000) +
+      max(min(var(--pen-dx, 0) * var(--strip-s), 0px), var(--on) * -1000000)
+    );
+    --x: calc(
+      100cqw -
+      3px -
+      (931.4 - var(--pen-at)) *
+      var(--strip-s) +
+      var(--lead)
+    );
     --e: calc(var(--x) + var(--pen-slide));
     --f: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
-    /* Over the settled model, the dot's ride from its 2D place (the chunk's --pen-dot, its x on
-       the drawing), which the words take by translate, so nothing shifts; 0 elsewhere. */
+    /* Over the settled model, the start's ride from its 2D place (the chunk's --pen-dot, its x
+       on the drawing) and the slide the chunk chose there (--pen-slide3) for the slide the server
+       chose (.crew/sprint/111/decisions.md 7), which the words take by translate, so nothing
+       shifts; 0 elsewhere. */
     --ride: calc(
       var(--pen-dot, calc(var(--pen-at) * var(--strip-s))) -
       var(--pen-at) *
-      var(--strip-s)
+      var(--strip-s) +
+      var(--pen-slide3, var(--pen-slide)) -
+      var(--pen-slide)
     );
     /* The room each way, the other made too small to win the max() below. */
     --fore: calc(100cqw + 16px - var(--e) - var(--ride) - var(--f) * 1000000);
@@ -3749,7 +3767,9 @@ main:has(> [data-model]) {
     --ride: calc(
       var(--pen-dot, calc(var(--pen-at) * var(--u))) -
       var(--pen-at) *
-      var(--u)
+      var(--u) +
+      var(--pen-slide3, var(--pen-slide)) -
+      var(--pen-slide)
     );
     /* The label's --f: 1px where the words run aft of the elbow. */
     --f: clamp(
@@ -3830,10 +3850,42 @@ main:has(> [data-model]) {
   }
 
   /* Open: from 3 px above the number's top, in graphite. */
+  /* Open: from 3 px above the number's top, in graphite, the elbow the slide from there (the
+     number, led out or riding the model, is where the leader starts). */
   .sheet > [data-plan] > .plan-wide > [data-pen-leader="open"]::after {
     --sx: 0px;
     --sy: calc(var(--led, 0) * 6.5px - 9.5px);
+    --ex: var(--pen-slide3, var(--pen-slide));
     background-color: var(--muted);
+  }
+
+  /* Over the model the chunk chooses the slide against the numbers as they ride the hull, and
+     where the leader passes under a number's chip it marks the number (data-pen-chip3) and writes
+     the chip's top in the leader's box (--pen-gap3a, b): the same film and break as the 2D's.
+     With no gap the mask is invalid, so none. */
+  .sheet > [data-plan] > .plan-wide > [data-pen-chip3] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
+  }
+
+  .sheet
+    > [data-plan]:has(+ [data-model][data-state])
+    > .plan-wide
+    > [data-pen-leader]::after {
+    mask-image: linear-gradient(
+      var(--foreground) var(--pen-gap3a),
+      transparent var(--pen-gap3a),
+      transparent calc(var(--pen-gap3a) + 15px),
+      var(--foreground) calc(var(--pen-gap3a) + 15px),
+      var(--foreground) var(--pen-gap3b),
+      transparent var(--pen-gap3b),
+      transparent calc(var(--pen-gap3b) + 15px),
+      var(--foreground) calc(var(--pen-gap3b) + 15px)
+    );
   }
 }
 

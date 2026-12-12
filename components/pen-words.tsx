@@ -38,6 +38,9 @@ export function PenWords({
         {
           "--pen-at": leader.at,
           "--pen-slide": `${leader.slide}px`,
+          ...(leader.tier === undefined
+            ? {}
+            : { "--pen-tier": `${leader.tier}px`, "--pen-dx": leader.dx }),
         } as CSSProperties
       }
     >
