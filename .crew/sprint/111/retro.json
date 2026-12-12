@@ -6,7 +6,7 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 2,
-  "minutes": 400,
+  "minutes": 545,
   "agents": [
     {
       "role": "engineer",
@@ -34,11 +34,11 @@
     }
   ],
   "lens": {
-    "runs": 0,
-    "tokens": 0,
+    "runs": 1,
+    "tokens": 6307406,
     "important": 0,
     "actedOn": 0,
-    "nits": 0
+    "nits": 4
   },
   "wentWrong": [
     {
@@ -84,6 +84,14 @@
     {
       "who": "Probe",
       "what": "Shard 4 has no time margin: 28.5 to 30+ minutes on this PR's heads; watch where new specs land"
+    },
+    {
+      "who": "Forge",
+      "what": "Lens's nits on 8ef9af9: the chunk tries slides toward the words first (lib/model/ghost.ts:414); the mask tile misses the dot for .plan-end (app/globals.css:2010); 2D leader breaks pooled across bands (lib/pen-leader.ts:398)"
+    },
+    {
+      "who": "Probe",
+      "what": "Lens's nit: stale 'svg in the page's layer' comments on the leader (e2e/pen.ts:167, 172; e2e/home-pen.spec.ts:63)"
     }
   ]
 }

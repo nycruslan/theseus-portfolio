@@ -59,7 +59,7 @@ lists 572, 143 × 4), oracle and reads in `e2e/pen.ts`, and a production-shaped 
   turns it red (−35 frames at both windows).
 - `e2e/crew-feed.ts`'s `Answer.fixture` accepts `"production"`.
 
-No check is retired or skipped.
+No check is retired or skipped. `home-pen.spec.ts` carries the suite's usual describe-level skip for runs against a deployment (`PLAYWRIGHT_BASE_URL`, as `crew-replay-home.spec.ts` does); CI never sets it, so L1 to L5 run in every shard.
 
 ### Budgets
 
@@ -82,6 +82,10 @@ The ones that matter are in `.crew/sprint/111/decisions.md`:
 - Seat 4.0 at 1024 in Full: the 3D sets "105" on the dot, so the leader starts inside its chip.
 - Seat 4.1 at 1024 in Off: the leader passes 3.6 px from line 2's "UTC".
 - The copper tip near its own number at 6.0 and 3.0: that's the drawing's tip from before Ga.
+
+### Lens's verdict
+
+**Ship** on 8ef9af9, with no Important finding and four nits that ride with Gb (`retro.json`'s follow-ups). CI's `check` passed on the same head.
 
 ### Iris's verdict
 

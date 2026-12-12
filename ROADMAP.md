@@ -232,7 +232,9 @@ pick is the direction itself, with the canvas link, as for any L work.
   - **Left open:** cap the slant near 45°; prefer no slide with a chip over a slide under 15°;
     open's long graphite leader at 1024 in Off; the 3D sets "105" on the tip at 4.0 (Pixel); the
     leader beside a station line in Off; a per-seat cap from 1024 to 1365; an exact label width
-    so 4.1 at 1024 can turn (its 3.6 px is a named exception).
+    so 4.1 at 1024 can turn (its 3.6 px is a named exception); Lens's nits on 8ef9af9 (the chunk
+    tries slides toward the words first, `.plan-end`'s mask tile, 2D breaks pooled across bands);
+    shard 4 at its 30-minute cap (`retro.json`'s proposal).
 - [ ] Gb (M, Pixel with Forge): live while you look. The chunk polls `/api/crew` every 30 s on `/`
   while a run is live and the tab is shown, and swaps the words in place.
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
