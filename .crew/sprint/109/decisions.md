@@ -23,3 +23,7 @@
    that also sets `transform`. Fixing Lens's fill-mode nit exposed it (M1, M2 red); the same bug had
    turned main's laid-ride cut into a slide. With WebGL refused, main ends the 2D beats holding 88
    animations at 1440; this branch holds 0 and is pixel-identical to the server's drawing.
+9. **Iris's read: ship, 8.9** (`/tmp` evidence named in her report; summary in the PR). She accepted
+   Pixel's two calls: 86 leaves unnumbered rather than in a guessed wash, and the words swap at
+   the loft's first frame, when the chunk commits to the 3D, so a late WebGL refusal keeps the
+   server's sentence.
