@@ -1,4 +1,5 @@
 import { SinceSentence } from "@/components/since-sentence";
+import { atWorkLine, REST_LINE } from "@/lib/pen-words";
 import { type Since, sinceHooks } from "@/lib/ship-key";
 
 /**
@@ -14,6 +15,8 @@ import { type Since, sinceHooks } from "@/lib/ship-key";
  * While the crew is live and someone is at work, the line names who, after a copper dot, in ink
  * (.crew/sprint/111/contract.md, "The rule": "His AI crew is at work now: Atlas and Iris.", at
  * most 51 characters); `names` is null in every other state and on /read, which keep today's words.
+ * On `/` the 3D chunk swaps it between the two as the crew's answers change (lib/model/pen-live.ts),
+ * from the same words (lib/pen-words.ts).
  */
 export function CrewLine({
   since,
@@ -30,12 +33,12 @@ export function CrewLine({
     <>
       {names === null ? (
         <p data-crew-line="" className="rebuilt">
-          Rebuilt in public by his AI crew, a plank a sprint.
+          {REST_LINE}
         </p>
       ) : (
         <p data-crew-line="" data-at-work="" className="rebuilt rebuilt-now">
           <span aria-hidden="true" className="rebuilt-dot" />
-          {`His AI crew is at work now: ${names}.`}
+          {atWorkLine(names)}
         </p>
       )}
       {since === null ? null : (
