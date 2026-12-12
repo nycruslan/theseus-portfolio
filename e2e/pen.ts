@@ -23,13 +23,18 @@ export const NAMES: Readonly<Record<string, string>> = {
 const AGENT_STATES = ["working", "waiting", "done", "not-called"];
 
 /**
- * The character cap on line 1 from 1024 (the contract's "The character cap"): the longest line 1
- * that holds one line at 1024 x 768 in the suite's headless shell at the label's measure, and no
- * more than 72. AWAITING forge/111: Forge measures it and writes it in
- * .crew/sprint/111/decisions.md, and this constant takes the same number; until then it is the
- * contract's ceiling.
+ * The character caps on line 1's role form (the contract's "The character cap", Atlas's amendment
+ * on forge/111's measure): up to CAP_WIDE characters from WIDE_FROM px wide, up to CAP_NARROW from
+ * 1024 to WIDE_FROM - 1. A role form between the two is in the server's HTML in both forms, the one
+ * not used at the width display: none, so the oracle picks by width. Named constants: if Forge's
+ * measure in .crew/sprint/111/decisions.md settles other numbers, these take them.
  */
-export const CAP = 72;
+export const CAP_WIDE = 72;
+export const CAP_NARROW = 51;
+export const WIDE_FROM = 1366;
+/** The cap at a window `width` px wide. */
+export const capAt = (width: number) =>
+  width >= WIDE_FROM ? CAP_WIDE : CAP_NARROW;
 
 /** The crew line's cap below 1024: three five-letter names meet it exactly. */
 export const CREW_CAP = 51;
@@ -39,11 +44,11 @@ const CAP_WORDS =
   "Read the live layer and the feed exports, then measure the label at every seat and window";
 
 /**
- * A role's line that makes line 1 exactly CAP characters for `name` ("Atlas: " and the rest), cut
+ * A role's line that makes line 1 exactly `cap` characters for `name` ("Atlas: " and the rest), cut
  * from CAP_WORDS at a letter, so the fit checks read the longest line 1 the rule lets through.
  */
-export function lineAtCap(name: string) {
-  const room = CAP - `${name}: `.length;
+export function lineAtCap(name: string, cap: number) {
+  const room = cap - `${name}: `.length;
   return CAP_WORDS.slice(0, room).replace(/ $/, "s");
 }
 
@@ -103,8 +108,16 @@ export type Pen = {
   dot: boolean;
 };
 
-/** What `/` must letter for the feed answer `feed` (null: no feed URL), served from `origin`. */
-export function penFor(feed: unknown, origin: string | null): Pen {
+/**
+ * What `/` must letter for the feed answer `feed` (null: no feed URL), served from `origin`, in a
+ * window `width` px wide (the label's cap is the width's).
+ */
+export function penFor(
+  feed: unknown,
+  origin: string | null,
+  width = 1440,
+): Pen {
+  const cap = capAt(width);
   const layer = layerFor(feed, origin);
   const today: Pen = {
     home: layer.home,
@@ -123,7 +136,7 @@ export function penFor(feed: unknown, origin: string | null): Pen {
     const health = isObject(run.health) ? run.health : {};
     const line = typeof health.line === "string" ? health.line : null;
     // "Today's words if it is null or past the cap": today there is no label.
-    if (line === null || line.length > CAP) return today;
+    if (line === null || line.length > cap) return today;
     return {
       ...today,
       label: { line1: line, name: null, sprint: layer.n, from: "number" },
@@ -136,7 +149,7 @@ export function penFor(feed: unknown, origin: string | null): Pen {
   const name = NAMES[agent?.role ?? ""] ?? "";
   const roleForm = agent?.line ? `${name}: ${agent.line}` : null;
   const fallback = `At work now: ${namesForm(names)}.`;
-  const role = roleForm !== null && roleForm.length <= CAP;
+  const role = roleForm !== null && roleForm.length <= cap;
   return {
     home: layer.home,
     label: {
