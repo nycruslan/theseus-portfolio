@@ -81,9 +81,11 @@ function said(answer: unknown): Said | null {
   };
 }
 
-/** Text as the HTML serializer writes it, so a line with markup in it stays text. */
-const esc = (text: string) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/**
+ * Text that stays text in markup. The serializer also writes ">" as "&gt;", so a line with one in
+ * it reads as changed at every answer and is written again, the same, unseen.
+ */
+const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 /** The label's lines as components/pen-words.tsx renders them. */
 function linesOf({ name, line, narrow, crew }: PenWords) {
@@ -96,14 +98,13 @@ function linesOf({ name, line, narrow, crew }: PenWords) {
 }
 
 /**
- * Where the words stand on a seat whose leader this page doesn't draw (decisions.md 7): over the
- * pencil number's anchor on the wide drawing, in its units (lib/pen-leader.ts's `at` in open; live
- * stands them at the copper dot, a few units off, which isn't drawn here), with no slide (the
- * stylesheet's fallbacks). No leader is drawn: the dot or number it would start at comes with the
- * next render.
+ * Where the words stand when the leader the server drew doesn't lead them as it was (decisions.md
+ * 7): the pencil number's anchor on the wide drawing, in its units (lib/pen-leader.ts's `at` in
+ * open), with no slide or turn (the stylesheet's fallbacks), the chunk choosing the slide where a
+ * leader runs. Leaderless after rest, down or open, since live stands them at a copper dot this
+ * page doesn't draw.
  */
-const standOf = (seat: string) =>
-  `--pen-at:${WIDE.ox + numberX(seat, true) * WIDE.s}`;
+const anchorOf = (seat: string) => WIDE.ox + numberX(seat, true) * WIDE.s;
 
 /**
  * Starts asking for `/`'s sheet, mounted in Full; `merged` is the drawing's merged sprints in order
@@ -142,6 +143,24 @@ export function livePen(
         : { state: "pencil", pencil: { sprint } },
     );
     const pen = words?.pen;
+    // Copper means live now: leaving it, "drawing now" goes from the foot and the revision block,
+    // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). A line
+    // that loses it is written anew: the words left on it move (the foot's goal ellipsis widens at
+    // 1024), and a moved box counts as a layout shift where a new one doesn't.
+    if (crew.state !== "live") {
+      for (const node of sheet.querySelectorAll("[data-drawing]")) {
+        const line = node.closest("p, tr") as Element;
+        line.outerHTML = line.outerHTML.replace(
+          / <span data-drawing.*?now<\/span>/,
+          "",
+        );
+      }
+      sheet.querySelector("li[data-pencil]")?.remove();
+    }
+    const i = merged.indexOf(sprint ?? 0);
+    const at = anchorOf(
+      ORDER[(i < 0 ? merged.length : i) % ORDER.length] ?? "",
+    );
     // The leader stays while it leads from what the page draws: the served number of the sprint
     // told, from its dot while live and the dot is drawn, else in open from the number itself
     // (Probe's V1; decisions.md 7). Otherwise it goes, with its chips and the chunk's ride, and the
@@ -161,13 +180,28 @@ export function livePen(
       }
       key.style.removeProperty("--pen-slide3");
       if (kept) {
-        // Live to open: from the number as it rides the hull now, on the drawing, where the
-        // chunk's slide reads the start (lib/model/ghost.ts, penAtRest).
-        const own = lead.getBoundingClientRect();
-        key.style.setProperty(
-          "--pen-dot",
-          `${(own.left + own.right) / 2 - (lead.parentElement as Element).getBoundingClientRect().left}px`,
-        );
+        // Live to open: from the number as it rides the hull now, on the number and the key, as
+        // the chunk's rider writes it on a frame (lib/model/ghost.ts, its share of the drawing's
+        // width and its ride), which a still model doesn't draw. The number stands where the label
+        // does, with no turn, so the foot points to the words.
+        const { style } = lead;
+        const ride = `${
+          (
+            Number.parseFloat(style.left) *
+              (lead.parentElement as Element).getBoundingClientRect().width
+          ) /
+            100 +
+          (Number.parseFloat(style.getPropertyValue("--ghost-x")) || 0)
+        }px`;
+        for (const [name, value] of [
+          ["--pen-dot", ride],
+          ["--pen-at", `${at}`],
+          ["--pen-o1", "0"],
+          ["--pen-o2", "0"],
+          ["--pen-o3", "0"],
+        ] as const)
+          style.setProperty(name, value);
+        key.style.setProperty("--pen-dot", ride);
         lead.dataset.penLeader = "open";
       } else {
         lead.removeAttribute("data-pen-leader");
@@ -184,12 +218,11 @@ export function livePen(
       line.outerHTML = `<p data-crew-line=""${names === null ? ' class="rebuilt">' : ' data-at-work="" class="rebuilt rebuilt-now"><span aria-hidden="true" class="rebuilt-dot"></span>'}${esc(text)}</p>`;
     const label = key.querySelector(":scope > [data-pen]");
     if (!pen || sprint === null) return label?.remove();
-    const i = merged.indexOf(sprint);
     // The served clock stays through swaps, as the hook's one reader, a mount, takes it.
     const html = `<p data-pen="${pen.state}" data-pen-as="${label?.getAttribute("data-pen-as") ?? pen.asOf}"${pen.wide ? ' data-pen-wide=""' : ""} class="pen" style="${
       lead && pen.state === was
         ? label?.getAttribute("style")
-        : standOf(ORDER[(i < 0 ? merged.length : i) % ORDER.length] ?? "")
+        : `--pen-at:${at}`
     }">${linesOf(pen)}</p>`;
     lead?.toggleAttribute("data-pen-wide", pen.wide);
     if (label?.outerHTML === html) return;
