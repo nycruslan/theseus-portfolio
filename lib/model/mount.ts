@@ -326,17 +326,63 @@ const runsOf = (plan: Element | null | undefined, name: string) =>
     });
 
 /**
- * Each sentence's count as the server wrote it: a returning visitor's swap rewrites `data-count`,
- * and a later mount in the same document (a press of Full, a Back) still reads Fb's replay off it.
+ * Each sentence as the server wrote it, read before any swap: its children, its attributes, and its
+ * paragraph's inline style, where the swap holds a min-height (lib/since-visit.ts). A later mount in
+ * the same document (a press of Full, a Back) still reads Fb's replay off its count, and Off and
+ * print put it back (`unswapSince`).
  */
-const serverCounts = new WeakMap<Element, string | null>();
-const serverCount = (sentence: Element | null | undefined) => {
-  if (!sentence) return null;
-  if (!serverCounts.has(sentence)) {
-    serverCounts.set(sentence, sentence.getAttribute("data-count"));
-  }
-  return serverCounts.get(sentence) ?? null;
+type Served = {
+  children: readonly Node[];
+  attributes: readonly (readonly [string, string])[];
+  box: string | null;
 };
+const served = new WeakMap<Element, Served>();
+const serve = (sentence: Element) => {
+  const found = served.get(sentence);
+  if (found) return found;
+  const made: Served = {
+    children: [...sentence.childNodes].map((node) => node.cloneNode(true)),
+    attributes: [...sentence.attributes].map((a) => [a.name, a.value] as const),
+    box: sentence.closest("p")?.getAttribute("style") ?? null,
+  };
+  served.set(sentence, made);
+  return made;
+};
+const serverCount = (sentence: Element | null | undefined) =>
+  (sentence &&
+    serve(sentence).attributes.find(([name]) => name === "data-count")?.[1]) ??
+  null;
+
+/**
+ * The server's sentences back where a swap rewrote them (Lens on 54a07c1): wherever the 2D drawing
+ * is the page again (a press of Off, print) it rims the first visit's planks, which the server's
+ * words and swatch count, so the returning words would contradict it. Its paragraph's held
+ * min-height goes with them: the server's words never set fewer lines, so nothing moves.
+ */
+function unswapSince(root: Element | null | undefined) {
+  for (const sentence of root?.querySelectorAll("[data-since][data-seen]") ??
+    []) {
+    const was = served.get(sentence);
+    if (!was) continue;
+    sentence.replaceChildren(
+      ...was.children.map((node) => node.cloneNode(true)),
+    );
+    for (const name of sentence.getAttributeNames()) {
+      if (!was.attributes.some(([kept]) => kept === name)) {
+        sentence.removeAttribute(name);
+      }
+    }
+    for (const [name, value] of was.attributes)
+      sentence.setAttribute(name, value);
+    const box = sentence.closest("p");
+    if (was.box === null) box?.removeAttribute("style");
+    else box?.setAttribute("style", was.box);
+  }
+}
+
+/** Off is the mode now: the control's own hook, which React commits before the effect stops us. */
+const offNow = () =>
+  document.querySelector('[data-motion][data-mode="off"]') !== null;
 
 /** The sheet's tokens as the page computes them now (contract, "Colours come from the tokens"). */
 function palette(): Palette {
@@ -444,10 +490,15 @@ export function mount(
   addEventListener("pagehide", hide);
   addEventListener("pageshow", show);
   return {
+    // The loader stops the model for Off or for a press of Full, which mounts it again; a pagehide
+    // stops only `model`. Off makes the 2D drawing the page, so the server's sentence comes back
+    // there, and nowhere else: a Back would show the server's words until frame 1, and a press of
+    // Full until its build.
     stop() {
       removeEventListener("pagehide", hide);
       removeEventListener("pageshow", show);
       model.stop();
+      if (offNow()) unswapSince(host.parentElement);
     },
     settle: () => model.settle(),
   };
@@ -801,13 +852,19 @@ function start(
   /**
    * A returning visitor's words, once the model shows (frame 1, or a restored context's): every
    * `[data-since]` on the page, the key's and the crew line's, each in its own form
-   * (lib/since-visit.ts). A first visit keeps the server's. Not undone by a teardown: a press of
-   * Full mounts again, and words flicking back to the server's for its build would be a change
-   * the visitor didn't make. A load in Off never mounts, so it keeps the server's.
+   * (lib/since-visit.ts). A first visit keeps the server's. A load in Off never mounts, so it keeps
+   * the server's, and a press of Off puts them back (`mount`'s stop). Print shows the 2D drawing
+   * rimmed as the first visit's, so the server's words print, and the visitor's come back after.
    */
+  // Print, by its events and by the print media query, which an emulated print turns too: the
+  // server's words while it applies, the visitor's again after, once frame 1 has asked for them.
+  const paper = matchMedia("print");
+  /** Frame 1 has asked for the visitor's words; they are on the page now. */
+  let wanted = false;
   let worded = false;
-  const sinceWords = () => {
-    if (worded || !returning || visit?.base == null) return;
+  const reword = () => {
+    if (!wanted || worded || paper.matches || !returning) return;
+    if (visit?.base == null) return;
     worded = true;
     const figures = {
       seen: visit.base,
@@ -817,9 +874,25 @@ function start(
     for (const sentence of host.parentElement?.querySelectorAll(
       "[data-since]",
     ) ?? []) {
+      serve(sentence);
       swapSince(sentence, figures);
     }
   };
+  const sinceWords = () => {
+    wanted = true;
+    reword();
+  };
+  const printing = () => {
+    if (!worded) return;
+    worded = false;
+    unswapSince(host.parentElement);
+  };
+  const reprint = () => (paper.matches ? printing() : reword());
+  if (returning) {
+    addEventListener("beforeprint", printing);
+    addEventListener("afterprint", reword);
+    paper.addEventListener("change", reprint);
+  }
   /** Where the replay is: waiting for the loft's settled frame, playing, or done. */
   type MomentState = "waiting" | "playing" | "done";
   // A settled open is known at mount (Calm, a Back, this visit's loft already played): done from
@@ -3175,6 +3248,9 @@ function start(
     sized.disconnect();
     watched?.disconnect();
     removeEventListener("resize", refit);
+    removeEventListener("beforeprint", printing);
+    removeEventListener("afterprint", reword);
+    paper.removeEventListener("change", reprint);
     scheme.removeEventListener("change", recolour);
     forced.removeEventListener("change", unforced);
     document.removeEventListener("visibilitychange", shown);
