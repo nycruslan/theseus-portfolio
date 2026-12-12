@@ -358,6 +358,132 @@ const CHIP = 2;
 /** What an "in" number's chip keeps clear of the copper dot's centre: its radius and 2 px of air. */
 const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
 
+/** The sheet's ship's key, which holds the pen's words; none off `/` (the Log, /crew). */
+const keyOf = (span: Element) =>
+  span
+    .closest(".sheet")
+    ?.querySelector<HTMLElement>(":scope > [data-ship-key]") ?? null;
+
+/** What the pen's leader writes on its number and the key, cleared with the offsets. */
+const PEN_VARS = ["--pen-dot", "--pen-slide3", "--pen-gap3a", "--pen-gap3b"];
+
+/**
+ * The pen's leader over the model at rest (.crew/sprint/111/decisions.md 9): the server chose its
+ * slide against the 2D's numbers, so here the same rule runs against the numbers as they ride the
+ * hull. The nearest slide, 12 px steps to 156 away from the words first, inside the band's room,
+ * that keeps 4 px off every other number's text and its own words'; else the nearest whose every
+ * near number it passes under, through the chip's top and foot 3 px inside its film; else the one
+ * that keeps farthest, or, where every line runs through a number set on the dot, under that
+ * number's chip; never touching its own number. The slide goes on the key and the number, where
+ * the stylesheet takes it, and each number it passes under gets the chip and the break.
+ */
+function penAtRest(spans: readonly HTMLElement[]) {
+  const lead = spans.find((span) => span.dataset.penLeader);
+  const key = lead && keyOf(lead);
+  const pen = key?.querySelector("[data-pen]");
+  if (!lead || !key || !pen) return;
+  const style = lead.style;
+  const own = lead.getBoundingClientRect();
+  const dot = style.getPropertyValue("--dot-y");
+  // The start: 3 px over the dot's top, or open's number's.
+  const sx = dot
+    ? (lead.parentElement as Element).getBoundingClientRect().left +
+      Number.parseFloat(style.getPropertyValue("--pen-dot"))
+    : (own.left + own.right) / 2;
+  const sy = dot
+    ? (own.top + own.bottom) / 2 + Number.parseFloat(dot) - 7
+    : own.top - 3;
+  const words = pen.getBoundingClientRect();
+  const ey = words.top + 9.5;
+  const band = key.getBoundingClientRect();
+  const away = words.right <= sx ? 12 : -12;
+  // The slide the words stand at now (the server's for the band, or this choice's last), since they
+  // move with the elbow.
+  const css = getComputedStyle(pen);
+  const now = Number.parseFloat(
+    key.style.getPropertyValue("--pen-slide3") ||
+      css.getPropertyValue("--pen-slide"),
+  );
+  // And the room they keep on their side, which the elbow widens or narrows as it slides (at most
+  // 520 px): a slide that leaves line 1 less than it takes would run it past the elbow.
+  const wide = Math.max(...[...pen.children].map((line) => line.scrollWidth));
+  const room = Number.parseFloat(css.maxWidth);
+  const side = words.right < sx + now ? 1 : -1;
+  let best = { score: -1, d: now, under: [] as [HTMLElement, number][] };
+  for (let k = 0; k < 27; k++) {
+    const d = (k % 2 ? -away : away) * Math.ceil(k / 2);
+    const ex = sx + d;
+    if (
+      ex < band.left + 293 ||
+      ex > band.right - 34 ||
+      wide + 4 > Math.min(520, room + side * (d - now))
+    )
+      continue;
+    // How near the line from the start up to the elbow comes to a box.
+    const near = (l: number, t: number, r: number, b: number) => {
+      let least = 99;
+      for (let y = ey; y <= sy; y++) {
+        const x = ex + ((sx - ex) * (y - ey)) / (sy - ey);
+        least = Math.min(
+          least,
+          Math.hypot(Math.max(l - x, 0, x - r), Math.max(t - y, 0, y - b)),
+        );
+      }
+      return least;
+    };
+    let clear = Math.min(
+      near(own.left + 2, own.top - 2, own.right - 2, own.bottom + 1) < 1
+        ? -1
+        : 9,
+      // Its own words' characters, a pixel over line 1 to line 2's foot, kept 4 px off and the
+      // ink's pixel more (decisions.md 11).
+      near(
+        words.left + 2 + d - now,
+        words.top + 1,
+        words.right - 2 + d - now,
+        words.bottom - 2,
+      ) - 1,
+    );
+    const under: [HTMLElement, number][] = [];
+    let held = false;
+    for (const span of spans) {
+      const r = span.getBoundingClientRect();
+      if (span === lead || !r.width) continue;
+      const gap = near(r.left, r.top - 2, r.right, r.bottom + 1);
+      if (gap >= 4) continue;
+      // Through the chip's top and foot, or it counts as near.
+      const [top, foot] = [r.top - 1, r.bottom + 1];
+      const at = (y: number) => ex + ((sx - ex) * (y - ey)) / (sy - ey);
+      const inset = Math.min(
+        Math.min(at(top), at(foot)) - r.left,
+        r.right - Math.max(at(top), at(foot)),
+      );
+      // Ink on both sides, and the line's 1 px a pixel inside the 3 px the film's sides keep.
+      if (top - 2 > ey && top < sy && inset >= 2) {
+        under.push([span, top]);
+        // The start inside the chip's reach, where the 3D sets a number on the dot: no ink can
+        // show under it, so the chip only beats a line through the digits.
+        if (foot + 2 >= sy) held = true;
+      } else clear = Math.min(clear, gap);
+    }
+    // Clear, else passing under, else the farthest kept; the nearest slide of a kind first.
+    const score =
+      clear < 4 ? clear : held ? 0.5 : (under.length ? 500 : 1000) - k;
+    if (score > best.score) best = { score, d, under: clear >= 4 ? under : [] };
+  }
+  key.style.setProperty("--pen-slide3", `${best.d}px`);
+  style.setProperty("--pen-slide3", `${best.d}px`);
+  for (const span of spans) span.removeAttribute("data-pen-chip3");
+  const tops = best.under
+    .sort((a, b) => a[1] - b[1])
+    .map(([span, top]) => {
+      span.setAttribute("data-pen-chip3", "");
+      return `${top - ey + 0.5}px`;
+    });
+  style.setProperty("--pen-gap3a", tops[0] ?? "");
+  style.setProperty("--pen-gap3b", tops[1] ?? tops[0] ?? "");
+}
+
 /**
  * How far an "in" number's centre stays above its plank's lower edge, in CSS px: inside the hull's
  * outline by more than the outline's half width and a device pixel's rounding of the offset, and
@@ -806,6 +932,8 @@ export function riders(
   let corner: readonly [number, number] = [0, 0];
   /** The drawing's CSS px a unit (`place`'s `k`). */
   let scale = 1;
+  /** The pen's leader's slide is chosen for this rest (`penAtRest`). */
+  let penned = false;
 
   /**
    * Where a leader or dot at canvas x is painted at rest: on a device pixel's middle (mount.ts,
@@ -1781,6 +1909,7 @@ export function riders(
     /** A new fit or loft: the places are solved again at the next frame. */
     reset() {
       targets = null;
+      penned = false;
     },
     /**
      * Sets each number at eased progress e on `loft`, whose drawing is `k` CSS px a unit, clear of
@@ -1897,8 +2026,27 @@ export function riders(
           const hang = label.below ? (heights[i] ?? 0) / 2 : 0;
           style.setProperty("--dot-x", `${dot[0] - x0 - gx}px`);
           style.setProperty("--dot-y", `${dot[1] - y0 - gy - hang}px`);
+          // On `/` the pen's words ride the dot along the band, and their leader's elbow with them,
+          // so the leader stands upright over the hull (.crew/sprint/111/decisions.md): the dot's x
+          // on the drawing, on the number and on the ship's key, which holds the words.
+          const key = keyOf(label.span);
+          if (key) {
+            style.setProperty("--pen-dot", `${dot[0]}px`);
+            key.style.setProperty("--pen-dot", `${dot[0]}px`);
+          }
+        } else if (label.span.dataset.penLeader === "open") {
+          // Open's leader starts at the number, which rides: the words ride with it.
+          const at = `${x0 + gx}px`;
+          style.setProperty("--pen-dot", at);
+          keyOf(label.span)?.style.setProperty("--pen-dot", at);
         }
       });
+    },
+    /** Once a rest is drawn and its replay done, the pen's leader's slide (`penAtRest`). */
+    pen() {
+      if (penned) return;
+      penned = true;
+      penAtRest(labels.map((label) => label.span));
     },
     /**
      * The led-out numbers' leaders at eased progress e, each with its seat, as polylines in the
@@ -1921,11 +2069,20 @@ export function riders(
     /** Every number back at its place in the drawing. */
     clear() {
       for (const { span } of labels) {
-        for (const name of ["--ghost-x", "--ghost-y", "--dot-x", "--dot-y"]) {
+        for (const name of [
+          "--ghost-x",
+          "--ghost-y",
+          "--dot-x",
+          "--dot-y",
+          ...PEN_VARS,
+        ]) {
           span.style.removeProperty(name);
         }
+        for (const name of PEN_VARS) keyOf(span)?.style.removeProperty(name);
         span.removeAttribute("data-led");
+        span.removeAttribute("data-pen-chip3");
       }
+      penned = false;
     },
   };
 }

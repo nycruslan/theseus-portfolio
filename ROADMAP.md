@@ -217,11 +217,22 @@ No sprint needs an owner answer to start, touches an owner path or edits `conten
 pick is the direction itself, with the canvas link, as for any L work.
 
 - [x] Sprint 110 (#192, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
-- [ ] Ga (M, Forge): the pen's words, server-rendered, from 1024 in the strip and below 1024 in the
-  crew line, live and open only, with 0 B of script.
-  - Its contract settles the phone line's copper dot: drop it, or name it as a widening of B4.17
-    read at a phone width, since B4.17 runs at 1280 where the crew line is hidden (Lens's nit on
-    3cf5b27). A dot is 8 px with a 4 px border, not 7 (Iris's memory, sprint 34).
+- [x] Ga, sprint 111 (M, #193; Forge, with Probe's checks and Iris's reads): the pen's words.
+  - **Shipped:** from 1024, during a run, two lines lettered on the band's rule, led out in 1 px
+    ink from the copper tip: the working agent's own line, then "His AI crew, sprint N · HH:MM
+    UTC". Past the cap (72 characters from 1366, 51 below) line 1 names who is at work. Open shows
+    `health`'s line with a graphite leader. Below 1024 the crew line names who is at work, after an
+    8 px copper dot hung in the margin. At rest, down, stale and on `/read` the page is today's.
+  - **The leader:** vertical over the 3D dot. Where a number is in the way it slides in 12 px steps
+    up to 160 px, or passes behind the number's chip. It keeps 4 px off its own label. The server
+    chooses the slide for the 2D, per band of windows; the chunk chooses again in Full at rest.
+  - **Iris:** 9.0 at 1440, ship, after placement A and four reads (`.crew/sprint/111/
+    decisions.md`). **Costs:** 0 B of script on `/`; the chunk +904 B gzip of the milestone's
+    +4 KB; E23 +74 B of 256.
+  - **Left open:** cap the slant near 45°; prefer no slide with a chip over a slide under 15°;
+    open's long graphite leader at 1024 in Off; the 3D sets "105" on the tip at 4.0 (Pixel); the
+    leader beside a station line in Off; a per-seat cap from 1024 to 1365; an exact label width
+    so 4.1 at 1024 can turn (its 3.6 px is a named exception).
 - [ ] Gb (M, Pixel with Forge): live while you look. The chunk polls `/api/crew` every 30 s on `/`
   while a run is live and the tab is shown, and swaps the words in place.
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,

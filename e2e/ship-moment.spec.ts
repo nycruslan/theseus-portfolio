@@ -115,6 +115,15 @@ const HTML_BUDGET = 256;
  */
 const MAIN_CHUNK = 178_427;
 const CHUNK_BUDGET = 6 * 1024;
+/**
+ * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
+ * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
+ * dot and, since Iris read the frames, chooses the leader's slide in Full against the numbers the
+ * 3D sets, with the chip's break: at most 1,024 B gzip -9 (Atlas's ruling, raised from 512; Forge's
+ * build measured +740 B).
+ */
+const GA_BASE_CHUNK = 180_954;
+const GA_BUDGET = 1024;
 const OFF_SETTLED = 0.01;
 /** The pencil's plank and tip at rest, as a share of the hull: one plank's at most (B4.21's). */
 const PLANK_SHARE = 0.05;
@@ -1028,7 +1037,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B and stays under 250,000 B`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B, and stays under 250,000 B`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1211,6 +1220,12 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
       "the 3D chunk's growth over main's, gzip -9 bytes",
     )
     .toBeLessThanOrEqual(CHUNK_BUDGET);
+  expect
+    .soft(
+      gzip9 - GA_BASE_CHUNK,
+      `the 3D chunk's growth over Ga's base's ${GA_BASE_CHUNK} B, gzip -9 bytes`,
+    )
+    .toBeLessThanOrEqual(GA_BUDGET);
   expect
     .soft(gzip9, "the 3D chunk, gzip -9 bytes")
     .toBeLessThanOrEqual(250_000);
