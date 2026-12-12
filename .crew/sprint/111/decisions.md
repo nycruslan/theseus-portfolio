@@ -200,3 +200,13 @@ open (open's leader runs from the number, where a tier leads it out too; 9):
   the working agent's own line by design (sprint 110, `decisions.md` 3: the lines are already
   public on `/crew` and the Studio). It now allows a role line only inside `[data-pen]`, where L1
   asserts which one, and every other role line still appears nowhere on `/`.
+
+## 11. Iris's final look: the leader keeps off its own label (Iris, Atlas)
+
+On 081a563 Iris scored the served seat 9.0 at 1440, but 8.0 at two 1024 frames in Full, where the
+leader ran through its own words: 2.2's +144 leader (about 51°) through line 2's "UTC", and open
+6.1's graphite leader up through line 2 into line 1, because the open label didn't ride the pencil
+number's 3D offset as the live label rides the dot. Fix round 1: the label's two lines join the
+clearance set the server and the chunk choose the slide against (4 px off its glyphs, Off and
+Full), and the open label rides the number's 3D offset. Seat 4.0 at 1024 in Full ("105" set on the
+dot) is accepted for merge as a named exception, and the 51° angle stands.
