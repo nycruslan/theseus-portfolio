@@ -623,11 +623,12 @@ export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
 
 /**
  * Whether the pixel at `i` is a glyph's ink: the mean of its channels more than GLYPH_INK levels
- * off the ground's. Grayscale text moves the three channels alike, so this is the single channel's
- * rule there; LCD text (CI's Chromium, rgba=rgb) moves them apart at the glyph's edges, and a
- * fringe moving one channel past the threshold while the mean stays under it is no ink, so a digit
- * reads the same box in both renderings (Forge's measure on e6501e4, decisions.md 17: any channel
- * past 24 grew every digit 1 px a side under LCD).
+ * off the ground's. Under CI's LCD text (rgba=rgb) any one channel past 24 grew every digit 1 px a
+ * side (Forge's measure on e6501e4, decisions.md 17), and on its own the mean still read a fringe
+ * column (109 at 4.2, 1024 in Full: (145, 207, 231) on (234, 241, 238), mean 43). So the shots that
+ * read glyphs also set the text at opacity 0.99, which Chromium draws with grayscale smoothing in
+ * either setting: 109's box read 768 to 790 in both, where LCD alone read 791. The mean is the
+ * single channel's rule for that grayscale ink.
  */
 const GLYPH_INK = 24;
 function glyphInk(data: Uint8Array, i: number, ground: readonly number[]) {
@@ -705,6 +706,7 @@ export async function numbersRead(page: Page) {
     content: `body * { visibility: hidden !important; transition: none !important; }
       main > [data-plan] .plan-view > span.plan-plank,
       main > [data-plan] .plan-view > span.plan-plank * { visibility: visible !important; }
+      main > [data-plan] .plan-view > span.plan-plank { opacity: 0.99 !important; }
       ${LEADER}::before, ${LEADER}::after { visibility: hidden !important; }`,
   });
   const area = {
@@ -1001,6 +1003,7 @@ export async function labelInk(page: Page) {
   const style = await page.addStyleTag({
     content: `body * { visibility: hidden !important; transition: none !important; }
       ${PEN}, ${PEN} * { visibility: visible !important; }
+      ${PEN} { opacity: 0.99 !important; }
       ${LEADER}::before, ${LEADER}::after { visibility: hidden !important; }`,
   });
   const area = {
