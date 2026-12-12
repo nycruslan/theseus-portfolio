@@ -358,6 +358,12 @@ const CHIP = 2;
 /** What an "in" number's chip keeps clear of the copper dot's centre: its radius and 2 px of air. */
 const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
 
+/** The sheet's ship's key, which holds the pen's words; none off `/` (the Log, /crew). */
+const keyOf = (span: Element) =>
+  span
+    .closest(".sheet")
+    ?.querySelector<HTMLElement>(":scope > [data-ship-key]") ?? null;
+
 /**
  * How far an "in" number's centre stays above its plank's lower edge, in CSS px: inside the hull's
  * outline by more than the outline's half width and a device pixel's rounding of the offset, and
@@ -1897,6 +1903,14 @@ export function riders(
           const hang = label.below ? (heights[i] ?? 0) / 2 : 0;
           style.setProperty("--dot-x", `${dot[0] - x0 - gx}px`);
           style.setProperty("--dot-y", `${dot[1] - y0 - gy - hang}px`);
+          // On `/` the pen's words ride the dot along the band, and their leader's elbow with them,
+          // so the leader stands upright over the hull (.crew/sprint/111/decisions.md): the dot's x
+          // on the drawing, on the number and on the ship's key, which holds the words.
+          const key = keyOf(label.span);
+          if (key) {
+            style.setProperty("--pen-dot", `${dot[0]}px`);
+            key.style.setProperty("--pen-dot", `${dot[0]}px`);
+          }
         }
       });
     },
@@ -1921,9 +1935,16 @@ export function riders(
     /** Every number back at its place in the drawing. */
     clear() {
       for (const { span } of labels) {
-        for (const name of ["--ghost-x", "--ghost-y", "--dot-x", "--dot-y"]) {
+        for (const name of [
+          "--ghost-x",
+          "--ghost-y",
+          "--dot-x",
+          "--dot-y",
+          "--pen-dot",
+        ]) {
           span.style.removeProperty(name);
         }
+        keyOf(span)?.style.removeProperty("--pen-dot");
         span.removeAttribute("data-led");
       }
     },

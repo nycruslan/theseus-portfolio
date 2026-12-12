@@ -3621,21 +3621,29 @@ main:has(> [data-model]) {
 
 /*
  * The pen's words (components/pen-words.tsx; .crew/sprint/111/contract.md, "The place"; Iris's
- * notes in .crew/sprint/110/direction-iris.md): from 1024, two lines in 13 px on 18 px lines in the
- * band's clear strip, the first on the caption's first line (its top 12 px under the band's rule),
- * led out from the pen. The leader is 1 px ink (graphite in open, from the pencil's number): from
- * 3 px above the copper dot's top straight to an elbow at line 1's middle, then 8 px toward the
- * words, which start 2 px past it inside a film fill reaching 2 px past their glyphs, so the text
- * keeps its LCD anti-aliasing over the model's layer (STATE.md, "Specs"). No card, pill or glow.
+ * notes in .crew/sprint/110/direction-iris.md): from 1024, two lines of 13 px type in the band's
+ * clear strip, led out from the pen. The leader is 1 px ink (graphite in open, from the pencil's
+ * number): from 3 px above the copper dot's top straight to an elbow at line 1's middle, then 8 px
+ * toward the words, which start 2 px past it inside a film fill reaching 2 px past their glyphs, so
+ * the text keeps its LCD anti-aliasing over the model's layer (STATE.md, "Specs"). No card, pill or
+ * glow.
+ *
+ * Where (.crew/sprint/111/decisions.md, the place): the fill's top on the band's rule and the lines
+ * 15 px apart, so the label's box ends 34 px under the rule. The 2D drawing's sheer stands 39.4 px
+ * under it at 1024 x 768 (its bow tip; 46.2 at the stern, 51.8 at its low point), 41.3 at
+ * 1366 x 625 and 46.5 at 1440 x 900, so the label clears the 2D hull by 4 px wherever it stands,
+ * in Off and before the model settles as over it; on the caption's first line with 18 px lines it
+ * would end at 50 px and meet the 2D hull at every seat at 1024 x 768. --pen-top and --pen-lh hold
+ * the place on the sheet, where the label and the drawing's leader both read it.
  *
  * The server gives the start's x in the drawing's units (--pen-at, the dot's or the number's) and
  * the elbow's slide in px (lib/pen-leader.ts); the rest is the band's own sizes, as the keel's
  * lettering reads them: x is 100cqw - 3px - (931.4 - x) * s on the band. Past 80 px from the
  * band's middle toward the bow the words run aft of the elbow, right-aligned: --f is 1px there
  * and 0 before it, a length that min() and max() turn into either place, since CSS can't switch a
- * side by a comparison. The measure is min(520, the room to the band's edge less 24), aft of the
- * caption's widest column (236 px at x 23) on the left; line 1 never wraps, and the cap on its
- * characters keeps it inside its measure (lib/pen-words.ts, PEN_CAP).
+ * side by a comparison. The measure is min(520, the room to the band's edge less 24), on the left
+ * to the caption's column (204 px at x 23, 236 where fit 2 widens it); line 1 never wraps, and the
+ * cap on its characters keeps it inside its measure (lib/pen-words.ts, PEN_CAP).
  *
  * The leader itself is the pencil number's ::after on the wide drawing, so it rides with the
  * number, and its start with the dot, wherever the chunk sets them in Full (--ghost-x, --dot-x and
@@ -3647,35 +3655,54 @@ main:has(> [data-model]) {
   display: none;
 }
 
+@property --pen-band {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.sheet {
+  --pen-top: 0px;
+  --pen-lh: 15px;
+  /* Line 1's middle under the band's rule: the fill's 2 px, then half a line. */
+  --pen-elbow: calc(var(--pen-top) + 2px + var(--pen-lh) / 2);
+}
+
 @media (width >= 64rem) {
   .band-key > .pen {
+    /* The caption's width, which fit 2 widens (below): words aft of the elbow stop 24 px short. */
+    --key: 204px;
     --x: calc(100cqw - 3px - (931.4 - var(--pen-at)) * var(--strip-s));
     --e: calc(var(--x) + var(--pen-slide));
     --f: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
+    /* Over the settled model, the dot's ride from its 2D place (the chunk's --pen-dot, its x on
+       the drawing), which the words take by translate, so nothing shifts; 0 elsewhere. */
+    --ride: calc(
+      var(--pen-dot, calc(var(--pen-at) * var(--strip-s))) -
+      var(--pen-at) *
+      var(--strip-s)
+    );
+    /* The room each way, the other made too small to win the max() below. */
+    --fore: calc(100cqw + 16px - var(--e) - var(--ride) - var(--f) * 1000000);
+    --aft: calc(
+      var(--e) +
+      var(--ride) -
+      57px -
+      var(--key) -
+      (1px - var(--f)) *
+      1000000
+    );
     position: absolute;
-    top: 10px;
+    top: var(--pen-top);
     left: calc(var(--e) + 10px - var(--f) * 20);
     display: block;
-    max-width: min(
-      520px,
-      max(
-        100cqw +
-        16px -
-        var(--e) -
-        var(--f) *
-        1000000,
-        var(--e) -
-        293px -
-        (1px - var(--f)) *
-        1000000
-      )
-    );
+    max-width: min(520px, max(var(--fore), var(--aft)));
     padding: 2px;
     background: var(--background);
     color: var(--foreground);
-    line-height: 18px;
+    line-height: var(--pen-lh);
     white-space: pre;
-    translate: max(-100%, var(--f) * -1000000);
+    translate: calc(max(-100%, var(--f) * -1000000) + var(--ride));
     pointer-events: auto;
   }
 
@@ -3699,34 +3726,51 @@ main:has(> [data-model]) {
     color: var(--muted);
   }
 
-  /* The leader's last 8 px, toward the words, at line 1's middle. */
-  .pen::before {
-    content: "";
-    position: absolute;
-    top: 10.5px;
-    left: min(calc(100% + 2px), calc(var(--f) * 1000000 - 10px));
-    width: 8px;
-    border-top: 1px solid var(--foreground);
+  /* The band's content width inside the drawing, for the leader's foot to know the words' side:
+     registered, so it computes on the drawing, where 100cqw is [data-plan]'s, and the leader
+     inherits a length (its own 100cqw is the drawing's). */
+  .sheet > [data-plan] > .plan-wide {
+    --pen-band: 100cqw;
   }
 
-  .pen[data-pen="open"]::before {
-    border-color: var(--muted);
-  }
-
+  /*
+   * The leader, the whole of it, as the pencil number's ::after: a box from the elbow to the start
+   * (and 8 px either side, for the foot), ink through a mask of three layers, the foot (8 px by 1,
+   * at the elbow, toward the words) and the line from the start to the elbow (a 1.5 px band along
+   * the box's diagonal, one way or the other, the unused layer sized to nothing). Over the
+   * settled model the chunk sets --pen-dot, the dot's x on the drawing, and the elbow rides with
+   * it, as the words do, so the leader stands as it does over the 2D.
+   */
   .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
     /* A viewBox unit in px: the drawing is 1408 units across its own width. */
     --u: calc(100cqw / 1408);
     --lx: calc(var(--led, 0) * var(--dx, 0px));
     --ly: calc(var(--led, 0) * var(--dy, 0px));
+    --ride: calc(
+      var(--pen-dot, calc(var(--pen-at) * var(--u))) -
+      var(--pen-at) *
+      var(--u)
+    );
+    /* The label's --f: 1px where the words run aft of the elbow. */
+    --f: clamp(
+      0px,
+      (var(--pen-band) / 2 - 108px - (931.4 - var(--pen-at)) * var(--u)) *
+      1000,
+      1px
+    );
+    /* The elbow from the number's reference point: the stations' tops are 29 px under the rule,
+       its anchor pen-v units under them, and its middle 1 px under the anchor. */
     --ex: calc(
       var(--pen-x) *
       var(--u) +
-      var(--pen-slide) -
+      var(--pen-slide) +
+      var(--ride) -
       var(--lx) -
       var(--ghost-x, 0px)
     );
     --ey: calc(
-      -9px -
+      var(--pen-elbow) -
+      30px -
       var(--pen-v) *
       var(--u) -
       var(--ly) -
@@ -3739,24 +3783,55 @@ main:has(> [data-model]) {
     );
     --vx: calc(var(--ex) - var(--sx));
     --vy: calc(var(--sy) - var(--ey));
+    --ax: max(var(--vx), -1 * var(--vx));
+    --w: max(var(--ax), 1px);
+    --bx: calc(min(var(--sx), var(--ex)) - 8px);
     content: "";
     position: absolute;
     top: calc(50% - var(--led, 0) * 50%);
     left: 50%;
-    width: 0;
-    height: hypot(var(--vx), var(--vy));
-    margin-left: -0.5px;
-    border-left: 1px solid var(--foreground);
-    transform-origin: 50% 100%;
-    translate: var(--sx) calc(var(--sy) - hypot(var(--vx), var(--vy)));
-    rotate: atan2(var(--vx), var(--vy));
+    width: calc(var(--w) + 16px);
+    height: calc(var(--vy) + 0.5px);
+    background-color: var(--foreground);
+    translate: var(--bx) calc(var(--ey) - 0.5px);
+    mask-image:
+      linear-gradient(var(--foreground), var(--foreground)),
+      linear-gradient(
+        to top left,
+        transparent calc(50% - 0.75px),
+        var(--foreground) 50%,
+        transparent calc(50% + 0.75px)
+      ),
+      linear-gradient(
+        to top right,
+        transparent calc(50% - 0.75px),
+        var(--foreground) 50%,
+        transparent calc(50% + 0.75px)
+      );
+    mask-position:
+      calc(var(--ex) - var(--bx) - var(--f) * 8) 0,
+      calc(8px + (var(--ax) - var(--w)) / 2) 0.5px,
+      calc(8px + (var(--ax) - var(--w)) / 2) 0.5px;
+    mask-size:
+      8px 1px,
+      min(var(--w), max(0px, (var(--vx) + 0.001px) * 1000000)) var(--vy),
+      min(var(--w), max(0px, (-0.001px - var(--vx)) * 1000000)) var(--vy);
+    mask-repeat: no-repeat;
   }
 
   /* Open: from 3 px above the number's top, in graphite. */
   .sheet > [data-plan] > .plan-wide > [data-pen-leader="open"]::after {
     --sx: 0px;
     --sy: calc(var(--led, 0) * 6.5px - 9.5px);
-    border-left-color: var(--muted);
+    background-color: var(--muted);
+  }
+}
+
+/* In forced colours the drawing is line art in the system's text colour, the leader with it. */
+@media (width >= 64rem) and (forced-colors: active) {
+  .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
+    forced-color-adjust: none;
+    background-color: CanvasText;
   }
 }
 
@@ -3779,7 +3854,9 @@ main:has(> [data-model]) {
 /* While the crew is live and someone is at work, the line names who, in ink after a copper dot
    (.crew/sprint/111/contract.md): 8 px, drawn as a 4 px border so it is a disc (a 7 px one with
    3.5 renders as a ring, Iris's sprint 34 note) and forced colours paint it, 5 px before the words,
-   as the foot's "drawing now" sets its dot. */
+   as the foot's "drawing now" sets its dot. It hangs in the margin, its margins taking back its
+   13 px, so the words keep the column's whole measure: the 51-character names form ends at x 299
+   of 304 at 320 x 568 in the suite's shell, and the dot before it would wrap it. */
 .rebuilt-now {
   color: var(--foreground);
 }
@@ -3788,7 +3865,7 @@ main:has(> [data-model]) {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 5px;
+  margin: 0 5px 0 -13px;
   border: 4px solid var(--accent);
   border-radius: 50%;
   vertical-align: 0.05em;
@@ -3903,6 +3980,10 @@ main:has(> [data-model]) {
 @media (width >= 80rem) and (height < 44.5rem) {
   .band-caption {
     width: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
+  }
+
+  .band-key > .pen {
+    --key: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
   }
 }
 

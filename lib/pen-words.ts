@@ -24,7 +24,7 @@ const NAMES: Record<RosterRole, string> = {
  * line at 1024 x 768 in the suite's headless shell at the label's measure, and no more than 72
  * (.crew/sprint/111/decisions.md, the cap's measure). Past it, line 1 takes the names form.
  */
-export const PEN_CAP = 72;
+export const PEN_CAP = 51;
 
 /** The words from 1024: line 1, in the role form (a name, then its line) or whole, and line 2. */
 export type PenWords = {

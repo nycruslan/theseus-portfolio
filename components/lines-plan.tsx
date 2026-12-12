@@ -668,6 +668,7 @@ function Drawing({
                 ...laidStyle(laidHere, letter.plank).style,
                 ...(leader && letter.plank === pencil?.seat
                   ? {
+                      "--pen-at": leader.at,
                       "--pen-x": leader.x,
                       "--pen-y": leader.y,
                       "--pen-v": leader.v,

@@ -25,11 +25,11 @@ const AGENT_STATES = ["working", "waiting", "done", "not-called"];
 /**
  * The character cap on line 1 from 1024 (the contract's "The character cap"): the longest line 1
  * that holds one line at 1024 x 768 in the suite's headless shell at the label's measure, and no
- * more than 72. AWAITING forge/111: Forge measures it and writes it in
- * .crew/sprint/111/decisions.md, and this constant takes the same number; until then it is the
- * contract's ceiling.
+ * more than 72. Forge measured it in the suite's shell and wrote it in .crew/sprint/111/decisions.md
+ * (the least measure is 322.5 px, at 1024 x 768 on a seat just past the flip), and this constant
+ * takes the same number.
  */
-export const CAP = 72;
+export const CAP = 51;
 
 /** The crew line's cap below 1024: three five-letter names meet it exactly. */
 export const CREW_CAP = 51;
