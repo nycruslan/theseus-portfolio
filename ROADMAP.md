@@ -136,6 +136,100 @@ script to `/` outside the 3D chunk.
   - If Fd has shipped, the read starts with `theseus:seen` at 101 (Ea's newest merge), and the
     sentence's count must equal the seats renumbered since that table.
 
+## Next: Drawing now
+
+A visitor who lands on `/` while the crew is at work sees the work happening on the ship:
+- **From 1024:** the copper tip on the pencil plank leads out to lettering in the band's clear strip
+  above the hull. It names the sprint, the agent at work and what they're doing, in the feed's own
+  words, with the time.
+- **Below 1024:** the crew line under the ship carries the same words.
+- **While they read:** the words change, about every 30 s, without a reload.
+- **The marks:** the pencil plank gains one mark for each real step of the run (a ticket, a
+  contract, a verdict, the gate). The line that moves is the event, and the marks show the run's
+  stage.
+- **At rest:** the newest plank keeps its run's marks in ink, beside today's rest words.
+- **Off, reduced motion and no WebGL:** the server's words with their time, and nothing polls.
+- **`/read`:** keeps today's words.
+
+Today `/` never says what the crew is doing, and never changes while you look. On 12 Dec it sent no
+request to `/api/crew` in 93 s, while the feed's `now` line changed 7 times in 5 minutes. Its only
+words about a run are a 13 px foot line naming who, not what. It sits at y 855 at 1440 × 900, and
+at y 1151 at 390 × 664, 1.7 screens down. Every phrase in the first window that names the AI crew
+is 13 px, the page's smallest type. Runs were in progress for 40% of the minutes from 3 Dec, so two
+visits in five land on the crew at work.
+
+**What it serves:**
+- **Belief 2, as evidence in seconds:** agents he directs are rebuilding the page as you read it.
+- **Principle 3's missing part:** what the crew did is the record, and who approved it is the keel.
+  What it's doing has never reached `/`.
+- **"One experience":** the crew at work, from the Studio's data, on the page a visitor lands on.
+- **Principle 4:** one new moment, the plank drawn by its run. The copper tip already exists.
+- **Belief 1 and principle 1:** nothing above the band moves, and a phone gains no line.
+
+**Where it came from:** Atlas chose Quill's "Drawing now" (`.crew/sprint/110/proposal-quill.md`)
+over Iris's "Signed on the inside" (`decisions.md` 2). It is seen without a gesture, at the eye's
+place on `/`.
+- **Iris's objection is a rule:** moments come hours apart, so the line is the event and the marks
+  are the stage.
+- **Iris's steer:** lettering on the sheet, no tooltip card, pill or glow.
+- **The live lines show on `/`** (`decisions.md` 3). They are already public on `/crew` and the
+  Studio, so no Owner's pick is needed.
+
+**Iris's canvas:** CANVAS-LINK (Atlas fills it in). The plan is `.crew/sprint/110/plan.md`, with
+the questions the canvas answers before Ga's contract. The checks take a fresh prefix Probe picks
+in Ga's contract.
+
+**The stop rules:**
+- **On the canvas, before Ga:**
+  - the label fits the clear strip at 1440 × 900, 1366 × 625 and 1024 × 768 without touching a
+    plank number, at any pencil seat (measured: 74, 63 and 58 px clear, against a 38 px label);
+  - the phone's live words hold within 51 characters at 390 × 664 and 320 × 568, with their
+    fallback;
+  - every contact link stays in each pinned window, and nothing above the band moves at 1440 × 900
+    or 1366 × 625.
+
+  Otherwise the milestone doesn't start, and the next run plans again with "Signed on the inside"
+  first in line.
+- **After Ga:** a moved contact link, a byte of script on `/`, or a "now" shown from an answer past
+  the feed's 10-minute stale rule sends the words back to the foot.
+- **Gb is cut** if a swap shifts layout, or the poll runs while hidden, in Off, off `/`, or after
+  the run ends.
+- **Gc is cut** if a mark exists without its moment, or Iris reads the marks as decoration.
+- **Gd is cut** if the inked seat or the count could disagree with the deploy that follows.
+
+**Budgets:**
+- 0 B of script on `/` outside the 3D chunk;
+- the chunk at most 4 KB gzip over today's 180,954 B (cap 250,000);
+- `/`'s down HTML unchanged (B4.20 and E23 hold);
+- CLS 0, with the LCP element still the h1's text;
+- at most 8 draws a frame.
+
+No sprint needs an owner answer to start, touches an owner path or edits `content/`. The Owner's
+pick is the direction itself, with the canvas link, as for any L work.
+
+- [ ] Sprint 110 (notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
+- [ ] Ga (M, Forge): the pen's words, server-rendered, from 1024 in the strip and below 1024 in the
+  crew line, live and open only, with 0 B of script.
+- [ ] Gb (M, Pixel with Forge): live while you look. The chunk polls `/api/crew` every 30 s on `/`
+  while a run is live and the tab is shown, and swaps the words in place.
+- [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
+  and the newest plank's marks in ink at rest. Its first step reads the Studio's moment counts.
+- [ ] Gd (S, Pixel): a merge while you look. The pencil plank inks in its seat, and the count says
+  one more.
+- [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
+
+## Later
+
+**Signed on the inside** (Iris, `.crew/sprint/110/proposal-iris.md`). Press, tap or arrow to any
+plank on `/` and it lifts out, turns inside face up and lies flat on the sheet as the shipwright's
+developed strip. Its sprint's record is on its face: the number and goal, who drew, checked, tested
+and approved it, when it was laid, and the first thing that went wrong. Every plank has an address
+(`/#107`), and "Put it back", Back or Escape seats it again. It answers Ed's gap 4, a press with no
+cue. Her sketch scored 9.0 against production's 8.75 at 1440 × 900, 9.1 against 8.6 in dark, 8.75
+against 8.6 at 1366 × 625, 8.5 against 8.1 at 390 × 664 and 8.25 against 7.7 at 320 × 568. At rest
+`/` is unchanged by design, which is why it waits (`decisions.md` 2). It is the first candidate when
+"Drawing now" ends or stops.
+
 ## Finished: Every plank a sprint
 
 A visitor who lands on `/` sees the Theseus fill the band under Ruslan's name, platform and calls,
