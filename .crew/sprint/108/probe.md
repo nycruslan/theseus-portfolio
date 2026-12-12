@@ -362,3 +362,28 @@ reproduced it here with CI's LCD text: an `rgba` `rgb` fontconfig through `FONTC
   black-box read shouldn't depend on.
 - **Run:** M3 with the LCD fontconfig, against a build of the sprint head with Pixel's fix: passed.
   Print's copper read 0, unmarked 0.
+
+## Fix round 3: E22's newest plank after the close-out
+
+The close-out's retro seated sprint 108 on 5.0, the counter's edge-on strake. Its 3D seat map
+keeps no pixel to press (under `TOO_SMALL`, 60), so E22 read "a click on 5.0, the newest, in full:
+no place to press", and the touch drag from it scrolled 0, at 1440 x 900 and 390 x 664. Off passed.
+
+- **The fix** (`ship-moment.spec.ts` `namedSeats`). E22's "newest" is now the newest merged plank
+  that maps at least `TOO_SMALL` pixels in both seat maps (3D at rest and 2D) at that window,
+  walking the merges back from the newest. That is the newest's own seat whenever it can be
+  pressed. The press, the drag and the pencil's choice all use it, and the note names the skipped
+  seat. Why: E22's claim is that a visitor's press on a merged plank opens its sprint and a drag
+  from it scrolls. Neither can be read on a seat the view shows edge-on. The merges walk the hull a
+  seat a sprint, so the rule holds wherever the next one lands, as E22's pencil choice already did.
+  The press-to-`/log/<n>`, drag and no-script assertions are unchanged. On 42192a0 it pressed 2.2
+  (107) at both windows.
+- **Other checks that name the newest by seat.**
+  - phone-window's E1 and W10 read the 2D lettering for every seat as the newest, 5.0's leader
+    included.
+  - hull-replay, ship-moment's G-checks and plan-replay's M-checks name seats under `TOO_SMALL`
+    without reading them.
+  - B3.7 (`model-landing`) doesn't name the newest's seat.
+  
+  None needed a change.
+- **Run** on a fresh build of 42192a0 plus this: E22 and M1 to M6 passed, 7 of 7.
