@@ -517,6 +517,23 @@ function seedMotion(mode: string) {
 }
 
 /**
+ * A returning visitor's `localStorage["theseus:seen"]` before the first load (sprint 109, Fd,
+ * .crew/sprint/109/contract.md "The rule"): set once per browser context, as seedMotion is, so a
+ * reload or a new tab reads what the page itself wrote since, never the seed again. The flag lives
+ * in the harness's own key, which no check of the page's storage counts.
+ */
+function seedSeen(value: string) {
+  try {
+    if (localStorage.getItem("probe:visited") === null) {
+      localStorage.setItem("theseus:seen", value);
+      localStorage.setItem("probe:visited", "1");
+    }
+  } catch {
+    // Storage the browser refuses can't be seeded; the check that needs it fails on its own.
+  }
+}
+
+/**
  * localStorage throws on getItem and setItem, and on a read or write of a stored item by name, as
  * with storage blocked (sprint 27, B3.20). Its other members still answer.
  */
@@ -558,6 +575,12 @@ export type ModelOptions = {
   throwingLocalStorage?: boolean;
   /** `localStorage["theseus:motion"]` before the first load (sprint 27). */
   stored?: string;
+  /**
+   * `localStorage["theseus:seen"]` before the first load (sprint 109): a returning visitor, as the
+   * string the page reads (garbage included). Absent, the context's storage starts clean: a first
+   * visit, as every kept check is.
+   */
+  visited?: string;
   /** Scripts off. */
   noScript?: boolean;
   /** Emulated touch, for a tap. */
@@ -652,6 +675,8 @@ export async function openModel(
   if (options.stored !== undefined) {
     await context.addInitScript(seedMotion, options.stored);
   }
+  if (options.visited !== undefined)
+    await context.addInitScript(seedSeen, options.visited);
   if (options.throwingLocalStorage) {
     await context.addInitScript(throwingLocalStorage);
   }

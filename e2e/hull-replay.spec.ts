@@ -1,27 +1,19 @@
 import { type Browser, expect } from "@playwright/test";
 import { crewTest as test } from "./crew-feed";
-import { DURATION, note, runTo } from "./model";
+import { DURATION, note } from "./model";
 import {
   addPass,
   type Box,
   CLOCK_FRAME,
-  canvasAlone,
-  canvasClip,
-  hooksNow,
-  inkRead,
   type Median,
   mapOf,
   mapOfCodes,
   OUT_MS,
-  PLAYED_MS,
-  paintSeats,
-  passPaint,
   pixelsOff,
   REFIT_MS,
   type Replay,
   restMap,
   type SeatMap,
-  SLACK_MS,
   seatChanged,
   seatMedians,
   seatsFor,
@@ -30,9 +22,13 @@ import { deltaE, type Image } from "./pixels";
 import {
   DEFAULT_TOLD,
   DESK,
+  type Ink,
+  LEAD,
   LEVELS,
-  landed,
+  type Load,
   PHONE,
+  replayLoad,
+  type Step,
   sinceSite,
   TOLD,
   TOO_SMALL,
@@ -40,7 +36,6 @@ import {
 } from "./replay";
 import { ORDER, PLANK_IDS } from "./retros";
 import { oklabL } from "./wash";
-import { openModel } from "./webgl";
 import { at } from "./window";
 
 // Sprint 107, Fb: G3 and G4 of the week, replayed (.crew/sprint/107/contract.md), in a file of its own
@@ -92,126 +87,8 @@ const SPREAD_FROM = 10;
 // ---------------------------------------------------------------------------------------------
 // The replay on the clock, frame by frame (G3, G4, G5 and G6)
 
-/** Frames read before the loft's last, so the rewound hull at rest is read before the replay. */
-const LEAD = 6 * CLOCK_FRAME;
-/** The most frames a replay load steps: the lead, the start's slack, the replay and 10 frames. */
-const MOST_FRAMES = Math.ceil(
-  (LEAD + SLACK_MS + PLAYED_MS + 10 * CLOCK_FRAME) / CLOCK_FRAME,
-);
-/**
- * Iris's 3.5 kept for every seat: the loft's first 18 frames (each seat rewinds to its leaving
- * plank over the first 240 ms) and four in the loft after, where only the numbers are read.
- */
-const REWIND = [
-  ...Array.from({ length: 18 }, (_, k) => (k + 1) * CLOCK_FRAME),
-  480,
-  800,
-  1600,
-  2096,
-];
 /** The rewind is over, with a frame's slack: from here each R letters in its N's place. */
 const REWOUND = 240 + 2 * CLOCK_FRAME;
-
-type Ink = Awaited<ReturnType<typeof inkRead>>;
-
-type Step = {
-  /** The frame's index from the lead's first frame, the same instant in every load. */
-  k: number;
-  /** ms after the landed frame. */
-  offset: number;
-  moment: string | null;
-  marked: string | null;
-  state: string | null;
-};
-
-type Load = {
-  clip: Box | null;
-  steps: Step[];
-  rest: Image | null;
-  restInk: Ink;
-  ink: Map<number, Ink>;
-  restHooks: Awaited<ReturnType<typeof hooksNow>> | null;
-  states: string;
-  errors: string[];
-};
-
-/**
- * One load of `base`/ on the clock, held at its landed frame, then (with `ink`) stepped to each
- * REWIND offset for the numbers, then to LEAD before the loft's duration and frame by frame from
- * there until 4 frames past done (or `frames` frames, or MOST_FRAMES): each frame's hooks, the canvas
- * alone at every `every`th (handed to `shot`), the numbers at every other with `ink`; then 4 frames
- * more for the rest frame. `pass` paints the seats for a map pass, or null for the page as it is.
- * Every load is stepped alike from its landed frame, so a frame k of each is the same instant.
- */
-async function replayLoad(
-  browser: Browser,
-  base: string,
-  size: { width: number; height: number },
-  options: {
-    pass: number | null;
-    every: number;
-    ink: boolean;
-    frames?: number;
-    shot?: (step: Step, image: Image, ink: Ink | null) => void;
-  },
-): Promise<Load> {
-  const run = await openModel(browser, { ...size, clock: true });
-  const out: Load = {
-    clip: null,
-    steps: [],
-    rest: null,
-    restInk: [],
-    ink: new Map(),
-    restHooks: null,
-    states: "",
-    errors: run.errors,
-  };
-  try {
-    if (options.pass !== null)
-      await run.context.addInitScript(paintSeats, passPaint(options.pass));
-    const { t } = await landed(run, base);
-    out.clip = await canvasClip(run.page);
-    if (!out.clip || Number.isNaN(t)) return out;
-    if (options.ink)
-      for (const offset of REWIND) {
-        await runTo(run, t + offset);
-        out.ink.set(offset, await inkRead(run.page));
-      }
-    await runTo(run, t + DURATION - LEAD);
-    let doneFor = 0;
-    const most = options.frames ?? MOST_FRAMES;
-    for (let k = 0; k < most && doneFor < 4; k++) {
-      const [now, hooks] = await Promise.all([
-        run.page.evaluate(() => performance.now()),
-        hooksNow(run.page),
-      ]);
-      const step: Step = {
-        k,
-        offset: Math.round(now - t),
-        moment: hooks.moment,
-        marked: hooks.marked,
-        state: hooks.state,
-      };
-      out.steps.push(step);
-      const ink = options.ink && k % 2 === 0 ? await inkRead(run.page) : null;
-      if (ink) out.ink.set(step.offset, ink);
-      if (options.shot && k % options.every === 0)
-        options.shot(step, await canvasAlone(run.page, out.clip), ink);
-      if (hooks.moment === "done" && options.frames === undefined) doneFor++;
-      await run.step(CLOCK_FRAME);
-    }
-    await run.step(4 * CLOCK_FRAME);
-    out.rest = await canvasAlone(run.page, out.clip);
-    out.restHooks = await hooksNow(run.page);
-    if (options.ink) out.restInk = await inkRead(run.page);
-    out.states = (await run.states())
-      .map((s) => `${s.state}@${(s.t - t).toFixed(0)}`)
-      .join(" > ");
-    return out;
-  } finally {
-    await run.close();
-  }
-}
 
 /** Two medians within E20's tolerance, the first opaque. */
 const sameFill = (now: Median | undefined, settled: Median | undefined) => {
