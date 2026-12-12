@@ -1,8 +1,60 @@
 ## Sprint 112: live while you look (Gb)
 
-**Goal:** the pen's words on `/` change while you read, without a reload. **Size:** M.
-Milestone "Drawing now", sprint Gb (`ROADMAP.md`). The crew chose it; Fe waits for its date.
+**Goal:** the crew's words on the drawing change while you read. **Size:** M.
+Milestone "Drawing now", sprint Gb (`ROADMAP.md`). Chosen by the crew from the roadmap; Fe waits for
+its date (13 Dec 20:58 UTC).
 
-**Contract:** `.crew/sprint/112/contract.md`. **Decisions:** `.crew/sprint/112/decisions.md`.
+**Contract:** `.crew/sprint/112/contract.md`. **Decisions:** `.crew/sprint/112/decisions.md` (1 to 13).
+**Mutant run:** `.crew/sprint/112/mutant.md`.
 
-_Build in progress; results follow._
+### What a visitor sees
+In Full, on `/`, the pen's words (the label from 1024, the crew line below) take the feed's newest
+words about every 30 s, in place: no WebGL frame, CLS 0, nothing above the band moves. When the run
+ends the label and the copper "drawing now" marks go, and the asking stops. A render that was down
+or old (the prerender after a quiet spell) asks once at load and shows the live words, without a
+leader since no pencil is drawn (decision 7). Off, Calm, reduced motion, refused WebGL, `/log`,
+`/crew` and `/read` never ask from this code.
+
+### The contract's checks (`e2e/pen-live.spec.ts`, V1 to V5)
+| Check | Result |
+|---|---|
+| V1 the swap: A → B → open at 1440 and 390, the oracle's words, open's leader on the dot and slid only in Ga's 12 px steps | green (Probe, ×2 on the merged head; red on 56355fe) |
+| V2 the ends: resting, down, stale give the resting render, no live marks, no ask for 10 fake minutes | green |
+| V3 the old render: down asks at load, words within 2 s of mount; 5 min old asks, 30 s old waits | green |
+| V4 nobody else asks: Off, Calm, reduced motion, refused WebGL, forced colours, hidden, `/log`, `/crew`'s own rhythm | green |
+| V5 nothing moves: CLS 0, no frame per swap, links and the band unmoved, 4 px clear, at 1440, 1366, 1024, 390 | green |
+
+The contract mutant turned none of 66 kept checks red (`mutant.md`).
+
+### Kept checks changed (for Lens)
+- **`live-layer.spec.ts` B4.23,** "with WebGL on the same 3D chunk" → "the 3D chunk within the
+  milestone's +4,096 B over 180,954 B, and Gb's +2,176 B over 181,790 B". Reason: Gb's poll lives in
+  the chunk by design (contract, "Kept checks"); the old clause compared two servers of one build,
+  so it never saw the chunk grow. The WebGL-refused clause is unedited.
+- **`ship-moment.spec.ts` G7:** the chunk's clause over Ga's base becomes +3,200 B (Ga's 1,024 and
+  Gb's 2,176), not +1,024. Reason: decisions 9 and 11; B4.23 holds the milestone's total.
+- No check is retired or skipped.
+
+### Budgets
+- The chunk: 181,790 → 183,966 B gzip (Node zlib 9), +2,176 of Gb's 2,176; milestone +3,012 of 4,096.
+- 0 B of script on `/` outside the chunk (B2.10 green). `/`'s live HTML +31 B gzip (`data-pen-as`);
+  the down HTML unchanged (E23, B4.20).
+
+### Decisions worth reading
+- 6: `/api/crew` has no `asOf`, so a polled answer is dated by its arrival; the route is unchanged.
+- 7: a swap changes only the page layer; a down render reaching live shows a leaderless label.
+- 8, 11: Gb's chunk share grew from 1,536 to 2,176 B.
+- 11: Iris's read (`changes`, 9.1 = production) and the two musts built in fix round 1.
+- 13: open's leader may slide as Ga's does.
+
+### Iris's read (advice)
+9.1 at 1440 against production's 9.1, `changes` on b075830: the copper live marks stayed after a run
+ended, and open's leader started off the dot. Both fixed in 9b3ca2d. The leaderless label after a
+down render is acceptable for Gb; drawing the pencil in at a state change is Gd's (decision 12).
+
+### Not verified
+A real GPU or phone, Safari, Firefox; Off pressed after a swap; a back/forward-cache restore.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01QrjXvaHDmbU28t7hEM1wL3
