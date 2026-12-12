@@ -315,3 +315,15 @@ not by more build:
   against 4. Every slide that clears plank 3.2's number runs into the words, −48 nicks 3.2's chip,
   and turning needs a more exact label width than the server's 6.4 px a character. Held to 3.5 px
   there; measuring the label exactly so it can turn is a follow-up.
+
+## 15. CI on the close-out head (Atlas)
+
+The first whole-suite run on the integrated head (1e87a53) put L2 and G3 red in shard 1, and T37
+red in shard 2. Every check had been green on the builds before it.
+- **T37:** the retro's goal wrapped `/log/111`'s heading below a 360 × 640 window, so it is now
+  shorter.
+- **L2 and G3:** the close-out's retro seats sprint 111's plank and renumbers the hull, the lesson in
+  `.crew/STATE.md`. Against the new numbers, six of the chooser's slides land at 3.0 to 3.8 px
+  against 4, with one nick and one touch of the pencil's own number. Forge gives the chooser a
+  margin, and finds G3's cause. This is a regression CI found before the review, not a third
+  review round.
