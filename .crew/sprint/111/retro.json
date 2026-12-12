@@ -1,0 +1,38 @@
+{
+  "sprint": 111,
+  "pr": 193,
+  "goal": "Letter who on the crew is at work, and on what, on the drawing",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 2,
+  "minutes": 300,
+  "agents": [
+    { "role": "engineer", "model": "opus", "tokens": 650141, "minutes": 245 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 587607, "minutes": 215 },
+    { "role": "design-director", "model": "opus", "tokens": 403898, "minutes": 45 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The canvas's label met the flat drawing's hull, so it moved up onto the band's rule",
+      "evidence": "Forge's measure: the 2D sheer 39.4 to 51.8 px under the band's top at 1024, against a 50 px label (decisions.md 4)"
+    },
+    {
+      "what": "A leader cleared the flat drawing's numbers but ran through the 3D model's",
+      "evidence": "Iris's seat frames: 6.0 through 106, 4.0 through 95 and 105, 2.2 through 99 in Full (decisions.md 6)"
+    },
+    {
+      "what": "Slanted leaders ran through their own label at some seats and windows",
+      "evidence": "Iris on 081a563 and Probe's own-label read: 7 live seats and open 6.1 (decisions.md 11, 12)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Quill", "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101" },
+    { "who": "Forge", "what": "Cap the leader's slant near 45 degrees, and prefer no slide with a chip over a slide under 15 degrees (Iris)" },
+    { "who": "Forge", "what": "Measure the label's width exactly so 4.1 at 1024 can turn its words; open's long graphite leader at 1024 in Off" },
+    { "who": "Pixel", "what": "The 3D sets a plank number on the pen's tip (105 at 4.0, 1024): lead a number within 4 px of the dot out of the way" },
+    { "who": "Iris", "what": "In Off the leader can run beside a station line and read as a doubled rule; Safari, Firefox and a real GPU unread" }
+  ]
+}
