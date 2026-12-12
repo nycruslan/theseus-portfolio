@@ -12,3 +12,14 @@
    the label stays plain text, as Ga ruled.
 5. **Gb's share of the chunk is 1,536 B gzip,** leaving about 1.6 KB of the milestone's 4 KB for Gc
    and Gd.
+6. **A polled answer's clock is its arrival** (Pixel's question). `/api/crew` carries no `asOf`
+   (B4.25 pins its keys) and the route is out of scope, so line 2 after a swap shows the browser's
+   clock when the answer came, and the served render's `asOf` rides on the label as `data-pen-as`
+   (epoch seconds). Stale is the newest clock more than 10 minutes before the browser's: in
+   practice 10 minutes of failed polls. Behind the edge cache's 30 s, arrival and `asOf` differ by
+   under a minute.
+7. **A swap changes only the page layer** (Pixel's question). The rest and down renders draw no
+   pencil plank, dot or number, and drawing one costs a WebGL frame and bytes Gb doesn't have. So
+   rest or down to live shows the label from 1024 where the server would stand it, without a
+   leader, and live to open keeps the 3D's copper tip until the next render. Iris reads the
+   leaderless label on the build; the full drawing at a state change is a follow-up if she asks.
