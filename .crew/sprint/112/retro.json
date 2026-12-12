@@ -1,0 +1,83 @@
+{
+  "sprint": 112,
+  "pr": 194,
+  "goal": "The crew's words on the drawing change while you read",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 245,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 712309,
+      "minutes": 191
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 442879,
+      "minutes": 97
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 260961,
+      "minutes": 28
+    }
+  ],
+  "lens": {
+    "runs": 3,
+    "tokens": 23001994,
+    "important": 3,
+    "actedOn": 3,
+    "nits": 12
+  },
+  "wentWrong": [
+    {
+      "what": "When a run ended, copper marks saying the crew was drawing stayed on the page",
+      "evidence": "Iris's read of b075830: the key's pencil row and the foot's drawing-now stayed beside an open or resting answer (decisions.md 11)"
+    },
+    {
+      "what": "Seating this sprint's own plank put two plank numbers on top of each other",
+      "evidence": "CI on d183223: B3.16 read '108 meets 112' at 1366 x 625, the same on main with only this retro (decisions.md 16)"
+    },
+    {
+      "what": "The poll took more bytes than planned, a third more than its first share",
+      "evidence": "Pixel's measure: +2,035 B against 1,536, then +2,423 with three fix rounds and a number fix; the milestone keeps 837 B (decisions.md 8, 15, 16, 17)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Raise the e2e shards' timeout-minutes from 30 to 40 in .github/workflows/ci.yml, or split into five shards",
+      "moves": "Shard 1 hit the 30-minute cap on main's own run after #193 (ddf2206) and on this PR's d183223, at 142 of 145 tests with none failing"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Pixel",
+      "what": "Gd: the pencil arriving in its seat at a state change, both ways, and the foot's words under a live label (Iris, decisions.md 12)"
+    },
+    {
+      "who": "Pixel",
+      "what": "The chunk's sprint-112 share is spent: Gc and Gd share the milestone's last 837 B"
+    },
+    {
+      "who": "Iris",
+      "what": "A real GPU, Safari and Firefox unread for the swap; the leaderless label read at one seat only"
+    },
+    {
+      "who": "Pixel",
+      "what": "Lens's nits on 8f5e374: keyOf only for the riding label (lib/model/ghost.ts:2104); a turned label kept through a live-to-live swap (lib/model/pen-live.ts:248)"
+    },
+    {
+      "who": "Probe",
+      "what": "Lens's nits on 8f5e374: the device's clock against the server's (date answers by the Date header?); unused hold and release in e2e/pen-live.ts"
+    }
+  ]
+}

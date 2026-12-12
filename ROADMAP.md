@@ -235,8 +235,22 @@ pick is the direction itself, with the canvas link, as for any L work.
     so 4.1 at 1024 can turn (its 3.6 px is a named exception); Lens's nits on 8ef9af9 (the chunk
     tries slides toward the words first, `.plan-end`'s mask tile, 2D breaks pooled across bands);
     shard 4 at its 30-minute cap (`retro.json`'s proposal).
-- [ ] Gb (M, Pixel with Forge): live while you look. The chunk polls `/api/crew` every 30 s on `/`
-  while a run is live and the tab is shown, and swaps the words in place.
+- [x] Gb, sprint 112 (M, #194; Pixel, with Probe's checks and Iris's read): live while you look.
+  - **Shipped:** in Full, the chunk asks `/api/crew` at load when the served words are down or
+    over 60 s old, then every 30 s while the answer is live or open and the tab is shown, and stops
+    for the visit at rest, down, stale or a mode other than Full. Each answer rewrites the label
+    and the crew line as the server would, in the page layer only: no WebGL frame, CLS 0. Leaving
+    live takes the copper "drawing now" marks off too. A down render reaching live shows the label
+    without a leader (decision 7). Line 2 is dated by when the page asked (decisions 6, 17). Iris:
+    9.1, changes, then her two musts built (decision 11).
+  - **Costs:** the chunk +2,423 B gzip with the seat's number fix (decisions 8, 11, 15, 16); the
+    milestone at +3,259 B of 4,096. `/`'s live HTML +31 B gzip; the down HTML unchanged.
+  - **Left open:** the pencil arriving in its seat at a state change, and the foot's "Crew
+    resting." under a live label (Gd's, decision 12); open's slid leaders at 1366 and 1024 (Ga's
+    chooser); a real GPU, Safari and Firefox unread; Lens's nits on 9b74f1f (`keyOf` on every label every
+    frame, `lib/model/ghost.ts:2104`; a turned label kept through a live-to-live swap;
+    the device's clock against the server's). Seating 112 met 108 at 1366 × 625; the number solver now
+    re-chooses meeting numbers together (decision 16).
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
   during a run only and from 1024 only. Its first step reads the Studio's moment counts, and its
   ticks either draw in the page layer or Lens accepts a measured reach past B4.21's 5 px (they hang

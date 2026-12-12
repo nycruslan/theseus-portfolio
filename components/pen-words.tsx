@@ -11,7 +11,8 @@ import type { PenWords as Words } from "@/lib/pen-words";
  * band by the stylesheet from the leader's start and slide (lib/pen-leader.ts; app/globals.css,
  * "The pen's words"), which the drawing's leader shares, and over the settled model riding the
  * dot by translate. Plain text, no link or Tab stop, read after the ship's key's caption. Server
- * HTML.
+ * HTML, which the 3D chunk swaps in place as the crew's answers change (lib/model/pen-live.ts):
+ * `data-pen-as` is the answer's clock, by which it judges how old the served words are.
  */
 export function PenWords({
   words,
@@ -32,6 +33,7 @@ export function PenWords({
   return (
     <p
       data-pen={words.state}
+      data-pen-as={words.asOf}
       {...(words.wide ? { "data-pen-wide": "" } : {})}
       className="pen"
       style={

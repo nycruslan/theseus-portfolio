@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
@@ -1629,7 +1630,10 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
   }
 });
 
-/** Every script `/` fetches (path and decoded bytes), with WebGL refused or on. */
+/**
+ * Every script `/` fetches (path and decoded bytes), with WebGL refused or on, and each body's gzip
+ * -9 bytes by path (B4.23's chunk, B3.6's method).
+ */
 async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
@@ -1637,11 +1641,16 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
   if (refuse) await context.addInitScript(refuseWebGl);
   const page = await context.newPage();
   const bodies: Promise<[string, number]>[] = [];
+  const gzip = new Map<string, number>();
   page.on("response", (response) => {
     if (response.request().resourceType() !== "script") return;
     bodies.push(
       response.body().then(
-        (b) => [new URL(response.url()).pathname, b.length] as [string, number],
+        (b) => {
+          const path = new URL(response.url()).pathname;
+          gzip.set(path, gzipSync(b, { level: 9 }).length);
+          return [path, b.length] as [string, number];
+        },
         () =>
           [new URL(response.url()).pathname, Number.NaN] as [string, number],
       ),
@@ -1653,10 +1662,63 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
     a[0].localeCompare(b[0]),
   );
   await context.close();
-  return { status: response?.status(), list };
+  return { status: response?.status(), list, gzip };
 }
 
-test("B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused / requests the default server's script files by path with the same bytes, and with WebGL on the same 3D chunk", async ({
+/**
+ * The milestone's chunk budget ("Drawing now", .crew/sprint/110/plan.md; .crew/sprint/112/contract.md,
+ * "Budgets"): the 3D chunk at most 4 KB gzip -9 over its size before the milestone, 180,954 B (G7's
+ * GA_BASE_CHUNK); since Gb carries the poll in the chunk by design, B4.23's "the same 3D chunk"
+ * became this (sprint 112, for Lens). Gb's own share is 2,423 B of it (decisions.md 8, 11, 15
+ * and 16: about 225 B of it are the ghost solver's fix for this sprint's seat, carried on Gb's
+ * share), over main's chunk at Gb's base (33aa863), B4.23's own read: GB_BASE_CHUNK.
+ */
+const MILESTONE_BASE_CHUNK = 180_954;
+const MILESTONE_BUDGET = 4096;
+const GB_BASE_CHUNK = 181_790;
+const GB_BUDGET = 2423;
+
+/** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
+function chunkWithin(
+  on: Awaited<ReturnType<typeof scriptsOf>>,
+  refused: ReadonlySet<string>,
+) {
+  const chunk = on.list
+    .map(([path]) => path)
+    .filter((path) => !refused.has(path));
+  const bytes = chunk.reduce(
+    (n, path) => n + (on.gzip.get(path) ?? Number.NaN),
+    0,
+  );
+  note(
+    test.info(),
+    "B4.23 chunk",
+    `${chunk.map((path) => `${path} ${on.gzip.get(path)} B`).join("; ")}: ${bytes} B gzip -9, ${bytes - MILESTONE_BASE_CHUNK} B over the milestone's base, ${bytes - GB_BASE_CHUNK} B over Gb's`,
+  );
+  expect
+    .soft(chunk.length, "script files / fetches with WebGL on beyond refused")
+    .toBeGreaterThan(0);
+  expect
+    .soft(
+      chunk.filter((path) => !on.gzip.has(path)),
+      "chunk files whose body was never read (no gzip size)",
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      bytes - MILESTONE_BASE_CHUNK,
+      `the 3D chunk's growth over the milestone's base, ${MILESTONE_BASE_CHUNK} B, gzip -9 bytes (live site, WebGL on)`,
+    )
+    .toBeLessThanOrEqual(MILESTONE_BUDGET);
+  expect
+    .soft(
+      bytes - GB_BASE_CHUNK,
+      `the 3D chunk's growth over main's at Gb's base, ${GB_BASE_CHUNK} B, gzip -9 bytes (live site, WebGL on)`,
+    )
+    .toBeLessThanOrEqual(GB_BUDGET);
+}
+
+test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gb's share at most +${GB_BUDGET} B over main's ${GB_BASE_CHUNK} B`, async ({
   page,
   browser,
   crew,
@@ -1695,6 +1757,7 @@ test("B4.23 server-rendered, no new client code: on the live fixture with script
       .soft(off.hooks, `the layer in the HTML with scripts off, ${shown.where}`)
       .toEqual(expect.objectContaining(want));
   }
+  let refusedPaths = new Set<string>();
   for (const refuse of [true, false]) {
     const reference = await scriptsOf(browser, "", refuse);
     const fixture = await scriptsOf(browser, live.base, refuse);
@@ -1705,6 +1768,9 @@ test("B4.23 server-rendered, no new client code: on the live fixture with script
         `script files and decoded bytes on / of the live site against the default server's, WebGL ${refuse ? "refused" : "on"}`,
       )
       .toEqual(reference.list);
+    // With WebGL on, both servers carry the chunk and its poll; the milestone's budget holds it.
+    if (refuse) refusedPaths = new Set(fixture.list.map(([path]) => path));
+    else chunkWithin(fixture, refusedPaths);
   }
 });
 
