@@ -34,7 +34,11 @@ const ABORT_MS = 10_000;
  */
 let ended = false;
 
-/** An answer as the words read it, its clock the browser's at its arrival (decisions.md). */
+/**
+ * An answer as the words read it, its clock the browser's when it asked (decisions.md 6: the
+ * route carries no asOf; asked, not arrived, so a request that ends past a minute dates it as the
+ * page that asked does).
+ */
 type Said =
   | { state: "down" }
   | {
@@ -56,7 +60,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : null);
  * lib/crew-run.ts: that module is /crew's client code too, and sharing it splits it into a second
  * file on `/`, past the one-file pins and the loader's bytes (B2.10).
  */
-function said(answer: unknown): Said | null {
+function said(answer: unknown, at: number): Said | null {
   const { version, state, run } = answer as Json;
   if (version !== 1) return null;
   if (state === "down") return run === null ? { state } : null;
@@ -77,7 +81,7 @@ function said(answer: unknown): Said | null {
       ),
       health: { line: str((health as Json).line) },
     },
-    feed: { asOf: new Date().toISOString() },
+    feed: { asOf: new Date(at).toISOString() },
   };
 }
 
@@ -126,7 +130,7 @@ export function livePen(
     .querySelector("path[data-pencil]")
     ?.getAttribute("data-sprint");
   /**
-   * The newest told clock: the served words' asOf, then each answer's arrival. A render that
+   * The newest told clock: the served words' asOf, then each answer's ask. A render that
    * draws a pencil with no words (nobody at work, or open with no line to letter) counts from the
    * mount, so one failed ask doesn't read it as stale (Lens).
    */
@@ -179,8 +183,7 @@ export function livePen(
     // The leader stays while it leads from what the page draws: the served number of the sprint
     // told, from its dot while live and the dot is drawn, else in open from the number itself
     // (Probe's V1; decisions.md 7). Otherwise it goes, with its chips and the chunk's ride, and the
-    // words stand alone. Its chips are chosen again for where it now runs (the 2D's breaks, which
-    // show only without the model, stay as the server chose them).
+    // words stand alone. Its chips are chosen again for where it now runs.
     const was = lead?.dataset.penLeader;
     const kept =
       pen &&
@@ -193,6 +196,8 @@ export function livePen(
         span.removeAttribute("data-pen-chip");
         span.removeAttribute("data-pen-chip3");
       }
+      // And the 2D's breaks in the leader for them, shown without the model (after Off; Lens).
+      lead.removeAttribute("data-pen-gaps");
       key.style.removeProperty("--pen-slide3");
       if (kept) {
         // Live to open: from the number as it rides the hull now, on the number and the key, as
@@ -277,13 +282,15 @@ export function livePen(
       signal: abort.signal,
     })
       .then((response) =>
-        response.status === 200 ? response.json().then(said) : null,
+        response.status === 200
+          ? response.json().then((answer) => said(answer, asked))
+          : null,
       )
       // Unreachable, aborted or not JSON: no change.
       .catch(() => null);
     flight = undefined;
     if (ended) return;
-    if (crew) clock = Date.now();
+    if (crew) clock = asked;
     else if (Date.now() - clock > STALE_MS) crew = { state: "down" };
     if (crew) show(crew);
     if (crew && crew.state !== "live" && crew.state !== "open") end();
