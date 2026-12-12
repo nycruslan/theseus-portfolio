@@ -215,7 +215,7 @@ export function linesRead(page: Page, selector: string) {
         if (!parent || parent.closest("[aria-hidden='true']")) continue;
         // Text only a reader hears (a visually hidden ". " between the lines): clipped away or a
         // pixel's box, so no laid-out line holds it.
-        let heard = false;
+        let heard = Boolean(parent.closest(".sr-only"));
         for (
           let a: Element | null = parent;
           a && a !== el.parentElement;
@@ -719,17 +719,17 @@ export function leaderShape(
     text: n.text,
     gap: Math.min(...pts.map((p) => toBox(n, p.x, p.y) - 0.5)),
   }));
-  // Where the leader passes a number's chip: its ink in the 3 rows over the chip's top and under
+  // Where the leader passes a number's chip: its ink in the 4 rows over the chip's top and under
   // its bottom, within the chip's sides grown 3 px (a nick at a corner shows there too).
   const crossings = numbers.flatMap((n) => {
     const { chip } = n;
     const span = (p: { x: number }) =>
       p.x > chip.left - 3 && p.x < chip.right + 3;
     const above = pts.filter(
-      (p) => span(p) && p.y < chip.top && p.y >= chip.top - 3,
+      (p) => span(p) && p.y < chip.top && p.y >= chip.top - 4,
     );
     const below = pts.filter(
-      (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 3,
+      (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 4,
     );
     const inside = pts.filter(
       (p) => span(p) && p.y >= chip.top && p.y <= chip.bottom,
