@@ -116,12 +116,14 @@ const HTML_BUDGET = 256;
 const MAIN_CHUNK = 178_427;
 const CHUNK_BUDGET = 6 * 1024;
 /**
- * Sprint 111 (Ga, Atlas's amendment to .crew/sprint/111/contract.md): the chunk on Ga's base
- * (546ae50), G7's own read on it, and Ga's budget over it: the chunk moves the label with the 3D
- * dot, for at most 512 B gzip -9.
+ * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
+ * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
+ * dot and, since Iris read the frames, chooses the leader's slide in Full against the numbers the
+ * 3D sets, with the chip's break: at most 1,024 B gzip -9 (Atlas's ruling, raised from 512; Forge's
+ * build measured +740 B).
  */
 const GA_BASE_CHUNK = 180_954;
-const GA_BUDGET = 512;
+const GA_BUDGET = 1024;
 const OFF_SETTLED = 0.01;
 /** The pencil's plank and tip at rest, as a share of the hull: one plank's at most (B4.21's). */
 const PLANK_SHARE = 0.05;
