@@ -850,7 +850,8 @@ async function fitAt(
           `${PEN} over the copper dot ${where}`,
         )
         .toBe(false);
-      const right = end > elbow;
+      // The words' side: the label's middle against the elbow (the foot points there too, read above).
+      const right = box ? (box.left + box.right) / 2 > elbow : end > elbow;
       const fromMiddle = dot.cx - (band.middle ?? 0);
       const toBow = fromMiddle > FLIP;
       expect

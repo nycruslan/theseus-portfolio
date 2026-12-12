@@ -654,22 +654,48 @@ export function leaderShape(
 ) {
   const pts = ink.points.filter((p) => p.cover >= 0.25);
   if (pts.length === 0) return null;
-  const start = pts.reduce((low, p) => (p.y > low.y ? p : low));
-  const foot = pts.filter((p) => Math.abs(p.y - mid) <= 1.5);
-  const under = pts.filter((p) => p.y - mid > 2 && p.y - mid <= 6);
-  const meet = under.length
-    ? under.reduce((s, p) => s + p.x, 0) / under.length
-    : start.x;
-  const xs = foot.map((p) => p.x);
-  const left = xs.length ? Math.min(...xs) - 0.5 : Number.NaN;
-  const right = xs.length ? Math.max(...xs) + 0.5 : Number.NaN;
-  const elbowLeft = Math.abs(meet - left) <= Math.abs(meet - right);
-  const elbow = elbowLeft ? left : right;
-  const end = elbowLeft ? right : left;
-  const column = Math.round((left + right) / 2);
-  const width = foot
-    .filter((p) => Math.abs(p.x - column) < 0.5)
-    .reduce((s, p) => s + p.cover, 0);
+  // Rows of the rising part (under the foot), each row's ink centre weighted by coverage, so a
+  // 1 px line on a half pixel (two columns at half cover) reads where it is drawn.
+  const rows = new Map<number, { x: number; cover: number }>();
+  for (const p of ink.points) {
+    if (p.y - mid <= 1.5) continue;
+    const row = rows.get(p.y) ?? { x: 0, cover: 0 };
+    rows.set(p.y, { x: row.x + p.x * p.cover, cover: row.cover + p.cover });
+  }
+  const rising = [...rows]
+    .filter(([, r]) => r.cover >= 0.25)
+    .map(([y, r]) => ({ y, x: r.x / r.cover, cover: r.cover }))
+    .sort((a, b) => a.y - b.y);
+  const centre = (list: typeof rising) =>
+    list.length ? list.reduce((s, r) => s + r.x, 0) / list.length : Number.NaN;
+  const lowest = rising.at(-1);
+  // The start: the lowest row's ink centre, its y the line's foot (half a pixel under the centre).
+  const start = {
+    x: centre(rising.slice(-2)),
+    y: lowest ? lowest.y : Number.NaN,
+  };
+  const elbow = centre(rising.slice(0, 2));
+  const top = rising[0];
+  const bottom = rising.at(-1);
+  const slope =
+    top && bottom && bottom.y > top.y
+      ? (bottom.y - top.y) /
+        Math.hypot(bottom.y - top.y, centre(rising.slice(-2)) - elbow)
+      : 1;
+  // Its width: the coverage summed across a rising row, set square to the line (the median row).
+  const sums = rising.map((r) => r.cover).sort((a, b) => a - b);
+  const width = (sums[Math.floor(sums.length / 2)] ?? 0) * slope;
+  // The foot: ink at line 1's middle away from the elbow, run from the elbow to its far edge.
+  const foot = pts.filter(
+    (p) => Math.abs(p.y - mid) <= 1.5 && Math.abs(p.x - elbow) > 1,
+  );
+  const far = foot.length
+    ? foot.reduce((a, p) =>
+        Math.abs(p.x - elbow) > Math.abs(a.x - elbow) ? p : a,
+      )
+    : null;
+  const end = far ? far.x + Math.sign(far.x - elbow) * 0.5 : elbow;
+  const run = Math.abs(end - elbow);
   // Each number's nearest leader ink: a pixel's centre less half a pixel, to the glyphs' box.
   const gaps = numbers.map((n) => ({
     text: n.text,
@@ -711,7 +737,7 @@ export function leaderShape(
     start,
     elbow,
     end,
-    run: right - left,
+    run,
     width,
     gaps,
     points: pts,
