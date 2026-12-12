@@ -1297,11 +1297,13 @@ nav > [data-motion] {
 }
 
 /* Fb's leaving plank (beatAt): in its seat, then lifting (30 to 62 %), drifting astern (40 to
-   100 %) and fading (60 to 100 %), each on Fb's ease. */
+   100 %) and fading (60 to 100 %), each on Fb's ease. No keyframe sets a translate and a transform
+   together: the build's CSS minifier (lightningcss 1.32) folds the translate into the transform
+   and drops it, and a first frame with no translate takes the value under it, laid-in's held first
+   frame, 72 px astern. Its transform starts from the value under it, none, as laid-in's. */
 @keyframes laid-out {
   0% {
     translate: 0 0;
-    transform: none;
     opacity: 1;
   }
 
@@ -1331,11 +1333,12 @@ nav > [data-motion] {
   }
 }
 
-/* The leaving number on its plank: laid-out's moves, after a cut onto the plank as it lifts. */
+/* The leaving number on its plank: laid-out's moves, after a cut onto the plank as it lifts. Its
+   first frame sets no transform, as laid-out's: with one, the minifier dropped its translate and
+   the cut was a slide. */
 @keyframes laid-ride {
   0% {
     translate: 0 0;
-    transform: none;
     opacity: 1;
     animation-timing-function: step-end;
   }
