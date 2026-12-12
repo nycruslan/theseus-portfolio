@@ -213,6 +213,24 @@ export function linesRead(page: Page, selector: string) {
         const text = node.textContent ?? "";
         const parent = node.parentElement;
         if (!parent || parent.closest("[aria-hidden='true']")) continue;
+        // Text only a reader hears (a visually hidden ". " between the lines): clipped away or a
+        // pixel's box, so no laid-out line holds it.
+        let heard = false;
+        for (
+          let a: Element | null = parent;
+          a && a !== el.parentElement;
+          a = a.parentElement
+        ) {
+          const s = getComputedStyle(a);
+          const b = a.getBoundingClientRect();
+          if (
+            (s.clip !== "auto" && s.clip !== "") ||
+            (s.clipPath !== "none" && s.clipPath !== "") ||
+            (s.overflow === "hidden" && b.width <= 1 && b.height <= 1)
+          )
+            heard = true;
+        }
+        if (heard) continue;
         const style = getComputedStyle(parent);
         for (let i = 0; i < text.length; i++) {
           const range = document.createRange();

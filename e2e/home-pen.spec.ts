@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
@@ -574,6 +574,9 @@ const BROKEN: Record<string, readonly string[]> = {
   "1440 x 900": ["4.2"],
 };
 const CHIP = 2;
+/** Iris's frames (PEN_CROPS): seats sliding this far or more, at these widths. */
+const CROP_SLIDE = 60;
+const CROP_WIDTHS: readonly number[] = [1440, 1024];
 /** The label's lines: 13 px type on 15 px lines (Atlas's placement A). */
 const PITCH = 15;
 /** Leader and label geometry read to this, px. */
@@ -715,6 +718,8 @@ async function fitAt(
   crossed: string[],
 ) {
   const lines: string[] = [];
+  /** The windows whose Off read is framed for Iris, by width: the Off read's line. */
+  const framed = new Map<string, string>();
   const wantAt = (width: number) => shown.penAt(width).label?.line1 ?? "";
   const n = String(shown.pen.label?.sprint ?? "");
   // Off: the 2D drawing, the leader's whole shape against the copper dot it leads from.
@@ -869,14 +874,38 @@ async function fitAt(
             `${PEN} ${right ? "after the leader's foot" : "right-aligned at the leader's foot"} ${where}: ${JSON.stringify(box)}, foot at ${end.toFixed(1)}`,
           )
           .toBe(true);
-      lines.push(
-        `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} at ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}, nearest number ${Math.min(...shape.gaps.map((g) => g.gap)).toFixed(1)} px`,
-      );
+      const line = `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} at ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}, nearest number ${Math.min(...shape.gaps.map((g) => g.gap)).toFixed(1)} px`;
+      lines.push(line);
+      // Iris's frames: every seat whose elbow slides 60 px or more, or whose leader crosses a chip.
+      if (
+        Math.abs(slide) >= CROP_SLIDE ||
+        (bound === CHIP && shape.crossings.length > 0)
+      ) {
+        const crossings = shape.crossings
+          .map(
+            (c) =>
+              `${c.text} above ${c.above?.toFixed(1) ?? "none"}, below ${c.below?.toFixed(1) ?? "none"}`,
+          )
+          .join("; ");
+        framed.set(
+          `${width}`,
+          `${line}${crossings ? `; crossings ${crossings}` : ""}`,
+        );
+        await cropBand(
+          page,
+          seat,
+          width,
+          height,
+          "off",
+          framed.get(`${width}`) ?? "",
+        );
+      }
     }
   } finally {
     await context.close();
   }
-  // Full at rest: the 3D hull the canvas paints, and the numbers riding it, clear of the label.
+  // Full at rest: the 3D hull the canvas paints, and the numbers riding it (read where the 3D sets
+  // them, their boxes with the chunk's transform), clear of the label and the leader.
   for (const [width, height] of FIT_WINDOWS) {
     const where = `at ${at(width, height)} in Full, ${shown.where}`;
     const run = await openModel(browser, { width, height });
@@ -911,11 +940,61 @@ async function fitAt(
           `the leader vertical within 1 px ${where} (its pixels' centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
         )
         .toBeLessThanOrEqual(1);
+      const shape =
+        ink && first
+          ? leaderShape(ink, mid, await numbersRead(run.page))
+          : null;
+      const bound = BROKEN[at(width, height)]?.includes(seat) ? CHIP : CLEAR;
+      expect
+        .soft(
+          (shape?.gaps ?? [])
+            .filter((g) => g.gap < bound)
+            .map((g) => `${g.text} ${g.gap.toFixed(1)} px`),
+          `the 3D's plank numbers' glyphs within ${bound} px of the leader's ink ${where}`,
+        )
+        .toEqual([]);
+      const off = framed.get(`${width}`);
+      if (off !== undefined)
+        await cropBand(run.page, seat, width, height, "full", off);
     } finally {
       await run.close();
     }
   }
   return lines;
+}
+
+/**
+ * Saves the band at this window to PEN_CROPS (a folder outside the repository, when set), with a
+ * line for it in the folder's list.txt: Iris's frames of the seats she reads before the merge.
+ */
+async function cropBand(
+  page: Page,
+  seat: string,
+  width: number,
+  height: number,
+  mode: "off" | "full",
+  line: string,
+) {
+  const dir = process.env.PEN_CROPS;
+  if (!dir || !CROP_WIDTHS.includes(width)) return;
+  const plan = await page.evaluate(() => {
+    const r = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    return r
+      ? {
+          x: r.left,
+          y: Math.max(0, r.top),
+          width: r.width,
+          height: Math.min(r.bottom, innerHeight) - Math.max(0, r.top),
+        }
+      : null;
+  });
+  if (!plan || plan.height <= 0) return;
+  mkdirSync(dir, { recursive: true });
+  const file = `seat-${seat}-${width}x${height}-${mode}.png`;
+  await page.screenshot({ path: join(dir, file), clip: plan });
+  appendFileSync(join(dir, "list.txt"), `${file}: ${line}\n`);
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
