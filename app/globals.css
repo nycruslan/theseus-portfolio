@@ -3827,6 +3827,45 @@ main:has(> [data-model]) {
   }
 }
 
+/* A number the leader can't clear by 4 px it passes under (lib/pen-leader.ts; Iris's ruling,
+   .crew/sprint/111/decisions.md 6): in the 2D the number takes a film chip reaching 2 px past its
+   box on every side, a spread shadow so nothing moves, above the leader, so the leader enters by
+   its top and leaves by its foot with ink on both sides. Only at the strip's scales where it
+   passes (1: the scale 1024 x 768 sets, 2: 1366 x 625's, 3: 1440 x 900's, split at 0.85 and 1.1
+   px a unit), and never over the model, whose planks the 2D's film would patch. */
+@container plan (width < 1196.8px) {
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-chip~="1"] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow: 0 0 0 2px var(--background);
+  }
+}
+
+@container plan (1196.8px <= width < 1548.8px) {
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-chip~="2"] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow: 0 0 0 2px var(--background);
+  }
+}
+
+@container plan (width >= 1548.8px) {
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-chip~="3"] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow: 0 0 0 2px var(--background);
+  }
+}
+
 /* Each width's line 1 (lib/pen-words.ts, PEN_CAP and PEN_CAP_WIDE): from 1366 the role form up
    to 72 characters, every seat's measure holding it there; from 1024 to 1365 up to 51, past which
    the names form, or in open no label, is shown there. Line 1 is read once at any width. */

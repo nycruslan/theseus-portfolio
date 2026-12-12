@@ -28,6 +28,11 @@ export type PenLeader = {
   slide: number;
   /** Drawn from 1366 only, with words shown there alone (open's line past the narrow cap). */
   wide?: boolean;
+  /**
+   * The numbers the leader passes under, by seat, each with the bands of scale it does at (1 the
+   * strip's at 1024 x 768, 2 at 1366 x 625, 3 at 1440 x 900): they take a chip there.
+   */
+  chips?: Record<string, string>;
 };
 
 /** The viewBox's width and height (WIDE): a lettering's place is in % of them. */
@@ -43,10 +48,17 @@ const NUMBER = { height: 13, digit: 8 };
 /** The dot's radius (PENCIL.tip.dot / 2) and the leader's air above it, px. */
 const DOT_PX = 4;
 const AIR_PX = 3;
-/** Clear of every number by this, px (Iris's notes). */
+/** Clear of every number by this, px (Iris's notes), or else passing under its chip. */
 const CLEAR_PX = 4;
-/** The pencil's own number, beside the dot: the leader misses it by a pixel. */
-const OWN_PX = 1;
+/** The pencil's own number, beside the dot: the leader keeps 2 px off its glyphs (Iris). */
+const OWN_PX = 2;
+/**
+ * A number the leader can't clear it passes under, through its chip: the film reaching 2 px past
+ * the number's box on every side (app/globals.css), entered by its top and left by its foot 3 px
+ * or more inside its sides, so the break has ink on both sides and reads as the leader passing.
+ */
+const CHIP_PX = 2;
+const CROSS_PX = 3;
 const STEP_PX = 12;
 const MAX_PX = 160;
 /**
@@ -123,6 +135,24 @@ function segmentToBox(a: Point, b: Point, box: Box) {
   return least;
 }
 
+/**
+ * How far inside its chip's sides the leader from a (its start, below) to b (the elbow, above)
+ * passes through a number's box: the least of its x's insets at the chip's top and foot; -1 where
+ * it doesn't run the chip's whole height.
+ */
+function crossing(a: Point, b: Point, box: Box) {
+  const chip = {
+    x0: box.x0 - CHIP_PX,
+    y0: box.y0 - CHIP_PX,
+    x1: box.x1 + CHIP_PX,
+    y1: box.y1 + CHIP_PX,
+  };
+  if (!(a[1] > chip.y1 && b[1] < chip.y0)) return -1;
+  const at = (y: number) => a[0] + ((b[0] - a[0]) * (a[1] - y)) / (a[1] - b[1]);
+  const [top, foot] = [at(chip.y0), at(chip.y1)];
+  return Math.min(Math.min(top, foot) - chip.x0, chip.x1 - Math.max(top, foot));
+}
+
 type Number_ = LinesPlan["lettering"][number];
 
 /** A number's box at scale s, in px from the drawing's top left, as the stylesheet sets it. */
@@ -191,29 +221,51 @@ function penLeaderOf(
     const x = (dot ? dot[0] : anchor[0]) * s + d;
     return [start, [x, TOPS * s - TOPS_PX + ELBOW_PX]];
   };
-  // How far the leader keeps from the numbers, less what each needs: the pencil's own number sits
-  // beside its dot (the dot paints over its chip on a short seat), so the leader need only miss it.
-  const clearance = (d: number) =>
-    Math.min(
-      ...SCALES.flatMap((s) => {
-        const [a, b] = leader(s, d);
-        return numbers.map((letter) =>
-          letter === own
-            ? segmentToBox(a, b, boxOf(letter, s, true)) - OWN_PX + CLEAR_PX
-            : segmentToBox(a, b, boxOf(letter, s, false)),
-        );
-      }),
-    );
-  let slide = 0;
-  let best = Number.NEGATIVE_INFINITY;
-  for (const d of slidesFor(dot ? dot[0] : anchor[0])) {
-    const clear = clearance(d);
-    if (clear >= CLEAR_PX) {
-      slide = d;
-      break;
-    }
-    if (clear > best) [best, slide] = [clear, d];
-  }
+  const glyphs = (s: number): Box => {
+    const box = boxOf(own, s, true);
+    return { ...box, x0: box.x0 + CHIP_PX, x1: box.x1 - CHIP_PX };
+  };
+  // Each slide read at the pinned scales: how near it comes to a number it doesn't cross cleanly,
+  // and the numbers whose chip it passes under, by the scale's band.
+  const read = (d: number) => {
+    let clear = Number.POSITIVE_INFINITY;
+    let inset = Number.POSITIVE_INFINITY;
+    let crosses = true;
+    const chips = new Map<string, number[]>();
+    SCALES.forEach((s, band) => {
+      const [a, b] = leader(s, d);
+      // The pencil's own number: the dot may sit on its chip, the leader 2 px off its glyphs.
+      if (live && segmentToBox(a, b, glyphs(s)) < OWN_PX) crosses = false;
+      for (const letter of numbers) {
+        if (letter === own) continue;
+        const box = boxOf(letter, s, false);
+        const near = segmentToBox(a, b, box);
+        if (near >= CLEAR_PX) continue;
+        clear = Math.min(clear, near);
+        const through = crossing(a, b, box);
+        if (through < CROSS_PX) crosses = false;
+        else if (letter.plank) {
+          inset = Math.min(inset, through);
+          chips.set(letter.plank, [
+            ...(chips.get(letter.plank) ?? []),
+            band + 1,
+          ]);
+        }
+      }
+    });
+    return { clear, inset, crosses, chips };
+  };
+  // The nearest slide that clears every number by 4 px; else the nearest whose every near number
+  // it crosses through its chip (Iris: ink on both sides, 3 px or more inside the chip's sides);
+  // else the one that keeps farthest.
+  const slides = slidesFor(dot ? dot[0] : anchor[0]);
+  const readings = slides.map((d) => ({ d, ...read(d) }));
+  const chosen =
+    readings.find((r) => r.crosses && r.chips.size === 0) ??
+    readings.find((r) => r.crosses) ??
+    readings.reduce((best, r) => (r.clear > best.clear ? r : best));
+  const slide = chosen?.d ?? 0;
+  const chips = chosen?.crosses ? chosen.chips : new Map<string, number[]>();
   const round = (v: number) => Math.round(v * 10) / 10;
   return {
     state: live ? "live" : "open",
@@ -222,6 +274,16 @@ function penLeaderOf(
     y: dot ? round(dot[1] - anchor[1]) : 0,
     v: round(anchor[1] - TOPS),
     slide,
+    ...(chips.size
+      ? {
+          chips: Object.fromEntries(
+            [...chips].map(([plank, bands]) => [
+              plank,
+              [...new Set(bands)].join(" "),
+            ]),
+          ),
+        }
+      : {}),
   };
 }
 

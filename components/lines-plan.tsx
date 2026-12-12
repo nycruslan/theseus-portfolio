@@ -658,6 +658,10 @@ function Drawing({
                   ...(leader.wide ? { "data-pen-wide": "" } : {}),
                 }
               : {})}
+            // A number the leader passes under, at the strip's scale bands it does: its chip there.
+            {...(letter.plank !== undefined && leader?.chips?.[letter.plank]
+              ? { "data-pen-chip": leader.chips[letter.plank] }
+              : {})}
             style={
               {
                 left: `${letter.left}%`,
