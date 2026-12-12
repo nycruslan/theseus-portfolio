@@ -3764,12 +3764,11 @@ main:has(> [data-model]) {
     --u: calc(100cqw / 1408);
     --lx: calc(var(--led, 0) * var(--dx, 0px));
     --ly: calc(var(--led, 0) * var(--dy, 0px));
+    /* The start's ride over the model: the chunk's dot x less the 2D's. */
     --ride: calc(
       var(--pen-dot, calc(var(--pen-at) * var(--u))) -
       var(--pen-at) *
-      var(--u) +
-      var(--pen-slide3, var(--pen-slide)) -
-      var(--pen-slide)
+      var(--u)
     );
     /* The label's --f: 1px where the words run aft of the elbow. */
     --f: clamp(
@@ -3778,16 +3777,10 @@ main:has(> [data-model]) {
       1000,
       1px
     );
-    /* The elbow from the number's reference point: the stations' tops are 29 px under the rule,
-       its anchor pen-v units under them, and its middle 1 px under the anchor. */
-    --ex: calc(
-      var(--pen-x) *
-      var(--u) +
-      var(--pen-slide) +
-      var(--ride) -
-      var(--lx) -
-      var(--ghost-x, 0px)
-    );
+    /* The elbow, the slide from the start (over the model, the chunk's slide); its height from the
+       number's reference point: the stations' tops are 29 px under the rule, its anchor pen-v
+       units under them, and its middle 1 px under the anchor. */
+    --ex: calc(var(--sx) + var(--pen-slide3, var(--pen-slide)));
     --ey: calc(
       var(--pen-elbow) -
       30px -
@@ -3796,8 +3789,7 @@ main:has(> [data-model]) {
       var(--ly) -
       var(--ghost-y, 0px)
     );
-    /* The start: over the settled model the chunk's dot (--pen-dot, as the elbow reads it, so the
-       two are one x); else the 2D dot. */
+    /* The start: over the settled model the chunk's dot (--pen-dot); else the 2D dot. */
     --sx: calc(
       var(--pen-x) *
       var(--u) +

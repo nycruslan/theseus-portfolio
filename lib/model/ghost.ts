@@ -2007,10 +2007,12 @@ export function riders(
           keyOf(label.span)?.style.setProperty("--pen-dot", at);
         }
       });
-      if (e === 1 && !penned) {
-        penned = true;
-        penAtRest(labels.map((label) => label.span));
-      }
+    },
+    /** Once a rest is drawn and its replay done, the pen's leader's slide (`penAtRest`). */
+    pen() {
+      if (penned) return;
+      penned = true;
+      penAtRest(labels.map((label) => label.span));
     },
     /**
      * The led-out numbers' leaders at eased progress e, each with its seat, as polylines in the

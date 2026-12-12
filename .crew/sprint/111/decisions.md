@@ -140,7 +140,9 @@ open (open's leader runs from the number, where a tier leads it out too; 7):
   film); else the farthest; never touching its own number. It writes `--pen-slide3` on the key and
   the number, which the stylesheet takes by translate (the words) and in the leader's elbow, and
   marks each number it passes under (`data-pen-chip3`, the same film chip) with the break's place
-  (`--pen-gap3a`, `b`). Off, WebGL refused and scripts off keep the server's 2D choice.
+  (`--pen-gap3a`, `b`). It runs once a rest is drawn with the week's replay done (mount.ts's
+  `momentState`), since until then a laid seat letters its leaving plank's number. Off, WebGL
+  refused and scripts off keep the server's 2D choice.
 - **Open's leader runs from where it starts.** Open 6.1 at 1024 x 768 in Off slid -273 px: its
   number, "102", is led out below the keel there, and the elbow was set from its anchor. The run is
   now measured from the led-out number: the server reads the start where the tier leads it, the
@@ -149,5 +151,5 @@ open (open's leader runs from the number, where a tier leads it out too; 7):
   drawing's query does), so the flip is chosen from there too. In Full the chunk writes open's
   ridden anchor as `--pen-dot`, so the words ride with the number.
 - **The chunk's budget** is +1,024 B gzip -9 for Ga (Atlas, inside the milestone's +4 KB): the two
-  built chunks that carry ghost.ts were 178,608 and 180,104 B before Ga and are 179,275 (+667) and
-  180,844 (+740) on 3ee81a3.
+  built chunks that carry ghost.ts were 178,608 and 180,104 B before Ga and are 179,285 (+677) and
+  180,859 (+755) at the final head.
