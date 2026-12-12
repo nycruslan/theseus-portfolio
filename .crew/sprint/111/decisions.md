@@ -302,3 +302,16 @@ dot) is accepted for merge as a named exception, and the 51° angle stands.
   (`--hw`).
 - **The chunk's crossing read is unchanged.** It holds 4 px inside the chip at the film's top and
   foot, and every Full read passed on 9ccbaf7. The chunk is 179,420 B (+812) and 181,008 B (+904).
+
+## 14. After two fix rounds: two contract changes, no third round (Atlas)
+
+The sprint skill stops at two fix rounds, so what remained on 3972d5d is settled by the contract,
+not by more build:
+- **The words may turn to the other side of the elbow** where no slide clears with them on the
+  window's own side (the page's `--pen-o1..3`). Today that is 6.0 and 4.0 at 1366 × 625, turned
+  fore at +120 and +60, both clean. The 80 px flip rule holds everywhere else, and L2 reads the
+  turn from the page.
+- **4.1 at 1024 × 768 in Off is a named exception:** the leader passes 3.6 px from line 2's "UTC",
+  against 4. Every slide that clears plank 3.2's number runs into the words, −48 nicks 3.2's chip,
+  and turning needs a more exact label width than the server's 6.4 px a character. Held to 3.5 px
+  there; measuring the label exactly so it can turn is a follow-up.
