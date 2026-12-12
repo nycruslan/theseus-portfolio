@@ -54,3 +54,7 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   bug. At slid seats the check reads that the leader starts on the 3D dot within 1 px.
 - **The copper dot over its own number at seat 6.0 at 1440** is the drawing's tip as it was before
   Ga (`PENCIL.tip`). Ga doesn't move it; it is named in the check and left as a follow-up.
+- **The slid leader's start rides the 3D dot within 1.5 px, not 1.** Forge draws it on the chunk's
+  unrounded dot on every path; at 30° to 45° the two lowest rows' ink centre reads about one slope
+  (0.7 to 0.9 px) toward the elbow, so slid reads come to 1.0 to 1.3 px. Moving the start to pass a
+  1 px read would put the line's real start off the dot.
