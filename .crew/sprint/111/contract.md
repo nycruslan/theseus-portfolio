@@ -40,20 +40,25 @@ From the server's read of the feed (`readCrew`, so the stale rule is today's `ST
   `/`'s down HTML is unchanged and E23 and B4.20 hold unedited.
 - **`/read`** keeps today's words in every state.
 
-**The character cap** is the longest line 1 that holds one line at 1024 × 768 in the suite's
-headless shell at the label's measure, and no more than 72. Forge measures it and writes it in
-`decisions.md`; Probe's oracle imports nothing from the page and states the same number.
+**The character caps** (Iris's call, `decisions.md` 4): line 1's role form holds up to 72
+characters from 1366, and up to 51 from 1024 to 1365, Forge's measure at 1024 × 768 in the suite's
+shell at the narrowest measure the flip leaves (322.5 px). When the role form is 52 to 72
+characters, both forms are in the server's HTML and the one not used at that width is
+`display: none`, so line 1 is read once.
 
 ## The place (Iris's notes, `direction-iris.md`, "Notes for Ga's contract")
 
-- 13/18 px; the label's top is the caption's first-line top, so the two share a line. Its measure
-  is min(520, the room to the band's edge less 24). Line 1 never wraps and is never clipped.
+- 13 px on 15 px lines, the box's top on the band's rule, never covering it (placement A,
+  `decisions.md` 4): line 2 clears the 2D and 3D hulls by 4 px or more. Its measure is min(520,
+  the room to the band's edge less 24). Line 1 never wraps and is never clipped.
 - A film-coloured fill reaching 2 px past the glyphs (STATE, Specs), the ground's own colour: no
   card, pill, border, shadow or glow.
 - The leader is 1 px ink in the page layer (an SVG beside the drawing, not the WebGL canvas). It
   starts 3 px above the copper dot's top, runs straight to an elbow at line 1's middle, then 8 px
   toward the words. The elbow slides along the strip in 12 px steps, up to 160 px, until the leader
-  clears every plank number by 4 px. Past 80 px from the band's middle toward the bow, the words run
+  clears every plank number by 4 px. Over the settled 3D the leader is vertical within 1 px: the
+  chunk writes the 3D dot's offset on the band and the words ride it by a transform (CLS 0), at
+  most +512 B gzip on the chunk. Past 80 px from the band's middle toward the bow, the words run
   aft, right-aligned.
 - No link and no new Tab stop. The label is in the accessibility tree once, as text.
 - The foot's "In progress" line stays (K3 unedited).
@@ -80,7 +85,7 @@ headless shell at the label's measure, and no more than 72. Forge measures it an
 
 ## Budgets
 
-- 0 B of script on `/` outside the 3D chunk (B2.10 unedited); the chunk unchanged.
+- 0 B of script on `/` outside the 3D chunk (B2.10 unedited); the chunk at most +512 B gzip.
 - `/`'s down HTML unchanged (B4.20, E23).
 - CLS 0; LCP is still the h1's text.
 - The suite's count stays a multiple of 4; shard 2's time is read before the label.
