@@ -247,7 +247,9 @@ pick is the direction itself, with the canvas link, as for any L work.
     +3,050 B of 4,096. `/`'s live HTML +31 B gzip; the down HTML unchanged.
   - **Left open:** the pencil arriving in its seat at a state change, and the foot's "Crew
     resting." under a live label (Gd's, decision 12); open's slid leaders at 1366 and 1024 (Ga's
-    chooser); a real GPU, Safari and Firefox unread.
+    chooser); a real GPU, Safari and Firefox unread; Lens's nits on 9b74f1f (the 2D leader's gaps
+    kept after the turn to open, `lib/model/pen-live.ts:189`; `keyOf` on every label every frame,
+    `lib/model/ghost.ts:2049`). Lens: ship after two rounds.
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
   during a run only and from 1024 only. Its first step reads the Studio's moment counts, and its
   ticks either draw in the page layer or Lens accepts a measured reach past B4.21's 5 px (they hang

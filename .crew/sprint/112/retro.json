@@ -6,19 +6,19 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 2,
-  "minutes": 135,
+  "minutes": 190,
   "agents": [
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 600000,
-      "minutes": 110
+      "tokens": 638112,
+      "minutes": 153
     },
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 410140,
-      "minutes": 70
+      "tokens": 436112,
+      "minutes": 84
     },
     {
       "role": "design-director",
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 0,
-    "tokens": 0,
-    "important": 0,
-    "actedOn": 0,
-    "nits": 0
+    "runs": 2,
+    "tokens": 16006999,
+    "important": 3,
+    "actedOn": 3,
+    "nits": 7
   },
   "wentWrong": [
     {
@@ -65,6 +65,10 @@
     {
       "who": "Iris",
       "what": "A real GPU, Safari and Firefox unread for the swap; the leaderless label read at one seat only"
+    },
+    {
+      "who": "Pixel",
+      "what": "Lens's nits on 9b74f1f: drop the 2D leader's gaps with its chips at the turn to open (lib/model/pen-live.ts:189); call keyOf only for the riding label (lib/model/ghost.ts:2049)"
     }
   ]
 }
