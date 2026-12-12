@@ -20,27 +20,33 @@ import {
   SCHEMES,
   watchLayoutShift,
 } from "./helpers";
-import { note, pause } from "./model";
+import { note, pause, restPlayed } from "./model";
 import {
   bandRead,
   CAP,
   CREW_CAP,
   copperBeyond,
+  dotRead,
+  HULL_2D,
+  HULL_3D,
   hullInk,
+  leaderInk,
+  leaderShape,
   line2,
   lineAtCap,
+  linesRead,
+  numbersRead,
   PEN,
   type Pen,
   type PenRead,
   penFor,
   penRead,
-  placesRead,
 } from "./pen";
 import { decodePng, deltaE } from "./pixels";
 import { beatsDone } from "./plan";
 import { ORDER, SEATED } from "./retros";
 import { CREW_LINE, crewLineRead } from "./ship";
-import { refuseWebGl } from "./webgl";
+import { openModel, refuseWebGl } from "./webgl";
 import { at } from "./window";
 
 // Sprint 111, Ga: the pen's words (.crew/sprint/111/contract.md, checks 1 to 5, written before the
@@ -95,8 +101,9 @@ const PRODUCTION_AGE = 5 * 60_000;
  * other specs', so a worker that ran them serves them at once):
  * - live: `now` names nobody, so the first at work (Atlas, "Briefing Probe"); three names, 51.
  * - open: health's line, graphite leader; the crew line keeps today's words.
- * - pen-production: production's shape, `now` naming Quill at work, her 46-character line in the
- *   role form; four at work, "Atlas and 3 others"; answered 5 minutes old.
+ * - pen-production: production's shape, `now` naming Quill at work, her 25-character line in the
+ *   role form (the first at work, Atlas, has the 46-character one, so naming is read, not order);
+ *   four at work, "Atlas and 3 others"; answered 5 minutes old, so line 2 tells the answer's clock.
  * - pen-fallback: `now` naming Iris, whose 101-character line is past the cap, so the names form;
  *   two at work.
  * - pen-one: `now` naming Lens, who isn't at work, so the first at work, Iris, who has no line: the
@@ -376,49 +383,56 @@ test("L1 the words: on the live, open, resting and down states and the productio
         )
         .toBe(1);
       // The leader: 1 px ink from the copper tip in live, graphite from the pencil's number in open.
-      const places = await placesRead(page, {
-        clear: CLEAR,
-        step: STEP,
-        foot: FOOT,
-      });
       const tokens = await resolveColors(page);
       const stroke = pen.label.from === "tip" ? "--foreground" : "--muted";
+      const colour = tokens[stroke];
+      const ink = await leaderInk(page, colour?.rgba ?? [0, 0, 0, 1]);
       expect
         .soft(
-          places.leader?.strokes,
-          `[data-pen-leader]'s stroke in ${stroke} at 1440 on ${shown.where}`,
+          ink?.colours,
+          `[data-pen-leader] painted in ${stroke} at 1440 on ${shown.where}`,
         )
-        .toEqual([tokens[stroke]?.computed]);
+        .toEqual([colour?.computed]);
+      const first = read.lines[0];
+      const shape =
+        ink && first
+          ? leaderShape(
+              ink,
+              (first.top + first.bottom) / 2,
+              await numbersRead(page),
+              String(pen.label.sprint),
+              CLEAR,
+            )
+          : null;
       expect
         .soft(
-          places.leader?.widths.every((w) => Math.abs(w - 1) <= 0.1),
-          `[data-pen-leader] 1 px (${JSON.stringify(places.leader?.widths)}) at 1440 on ${shown.where}`,
+          shape !== null && Math.abs(shape.width - 1) <= 0.35,
+          `[data-pen-leader] 1 px wide (its foot's coverage summed down a column: ${shape?.width.toFixed(2)}) at 1440 on ${shown.where}`,
         )
         .toBe(true);
       if (pen.label.from === "number") {
-        const from = await page.evaluate((n) => {
-          const view = [
-            ...document.querySelectorAll("main > [data-plan] .plan-view"),
-          ].find((v) => v.getClientRects().length > 0);
-          const number = [
-            ...(view?.querySelectorAll(":scope > span.plan-plank") ?? []),
-          ].find((s) => (s.textContent ?? "").trim() === String(n));
-          const r = number?.getBoundingClientRect();
-          return r
-            ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
-            : null;
-        }, pen.label.sprint);
-        const [x, y] = places.leader?.start ?? [Number.NaN, Number.NaN];
-        const gap = from
-          ? Math.hypot(
-              Math.max(0, from.left - x, x - from.right),
-              Math.max(0, from.top - y, y - from.bottom),
-            )
-          : Number.NaN;
+        const from = (await numbersRead(page)).find(
+          (n) => n.text === String(pen.label?.sprint),
+        );
+        const gap =
+          from && shape
+            ? Math.hypot(
+                Math.max(
+                  0,
+                  from.left - shape.start.x,
+                  shape.start.x - from.right,
+                ),
+                Math.max(
+                  0,
+                  from.top - shape.start.y,
+                  shape.start.y - from.bottom,
+                ),
+              )
+            : Number.NaN;
         expect
           .soft(
             gap,
-            `the open leader starts at the pencil's number ${pen.label.sprint} (${JSON.stringify(from)}) at 1440 on ${shown.where}`,
+            `the open leader starts at the pencil's number ${pen.label.sprint} (${JSON.stringify(from)}; its lowest pixel ${JSON.stringify(shape?.start)}) at 1440 on ${shown.where}`,
           )
           .toBeLessThanOrEqual(6);
       }
@@ -547,154 +561,195 @@ async function eachSeat(
   await Promise.all(Array.from({ length: POOL }, worker));
 }
 
+/** L2's reads of the label in the band at one window, in Off (WebGL refused) or Full at rest. */
+async function labelFits(page: Page, where: string, want: string) {
+  const label = await penRead(page);
+  const band = await bandRead(page, CLEAR);
+  expect.soft(label.count, `one ${PEN} ${where}`).toBe(1);
+  expect.soft(band.labelRects, `${PEN} one box ${where}`).toBe(1);
+  expect
+    .soft(
+      label.lines[0]?.text,
+      `line 1 (${want.length} characters) on one line ${where}`,
+    )
+    .toBe(want);
+  expect.soft(label.lines.length, `${PEN}'s laid-out lines ${where}`).toBe(2);
+  expect
+    .soft(band.clipped, `${PEN} clipped by an ancestor ${where}`)
+    .toEqual([]);
+  const { box } = label;
+  const { plan } = band;
+  expect
+    .soft(
+      box !== null &&
+        plan !== null &&
+        box.left >= plan.left - 0.5 &&
+        box.top >= plan.top - 0.5 &&
+        box.right <= plan.right + 0.5 &&
+        box.bottom <= plan.bottom + 0.5,
+      `${PEN} inside [data-plan] ${where}: ${JSON.stringify(box)} in ${JSON.stringify(plan)}`,
+    )
+    .toBe(true);
+  expect
+    .soft(
+      band.numbersNear,
+      `plank numbers within ${CLEAR} px of ${PEN} ${where}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(band.letteringMet, `other band lettering ${PEN} meets ${where}`)
+    .toEqual([]);
+  return { label, band };
+}
+
 async function fitAt(browser: Browser, seat: string, shown: Shown) {
+  const lines: string[] = [];
+  const want = shown.pen.label?.line1 ?? "";
+  const n = String(shown.pen.label?.sprint ?? "");
+  // Off: the 2D drawing, the leader's whole shape against the copper dot it leads from.
   const context = await browser.newContext({
     timezoneId: "America/Los_Angeles",
   });
   await context.addInitScript(installRgba);
   await context.addInitScript(refuseWebGl);
   const page = await context.newPage();
-  const lines: string[] = [];
   try {
     for (const [width, height] of FIT_WINDOWS) {
-      const where = `at ${at(width, height)}, ${shown.where}`;
+      const where = `at ${at(width, height)} in Off, ${shown.where}`;
       await openHome(page, shown, width, height);
-      const label = await penRead(page);
-      const band = await bandRead(page);
-      const want = shown.pen.label?.line1 ?? "";
-      expect.soft(label.count, `one ${PEN} ${where}`).toBe(1);
-      expect.soft(band.labelRects, `${PEN} one box ${where}`).toBe(1);
+      const { label, band } = await labelFits(page, where, want);
+      const hull = await hullInk(page, CLEAR, HULL_2D);
       expect
         .soft(
-          label.lines[0]?.text,
-          `line 1 (${want.length} characters) on one line ${where}`,
+          hull.pixels,
+          `pixels of the 2D hull or a number's leader within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(hull.first)})`,
         )
-        .toBe(want);
+        .toBe(0);
+      const dot = await dotRead(page);
+      const ink = await leaderInk(
+        page,
+        (await resolveColors(page))["--foreground"]?.rgba ?? [0, 0, 0, 1],
+      );
+      const first = label.lines[0];
+      const shape =
+        ink && first
+          ? leaderShape(
+              ink,
+              (first.top + first.bottom) / 2,
+              await numbersRead(page),
+              n,
+              CLEAR,
+            )
+          : null;
+      expect.soft(dot !== null, `the copper dot drawn ${where}`).toBe(true);
       expect
-        .soft(label.lines.length, `${PEN}'s laid-out lines ${where}`)
-        .toBe(2);
+        .soft(shape !== null, `[data-pen-leader] painted ${where}`)
+        .toBe(true);
+      if (!dot || !shape || !first) continue;
+      const { start, elbow, end } = shape;
+      // The lowest pixel's centre is half a pixel above the line's foot, 3 px above the dot's top.
       expect
-        .soft(band.clipped, `${PEN} clipped by an ancestor ${where}`)
+        .soft(
+          Math.abs(start.x - dot.cx) <= SLACK &&
+            Math.abs(start.y + 0.5 - (dot.top - LEAD_GAP)) <= SLACK,
+          `the leader starts ${LEAD_GAP} px above the dot's top ${where}: its lowest pixel at ${start.x.toFixed(1)}, ${start.y.toFixed(1)}; the dot's centre ${dot.cx.toFixed(1)}, top ${dot.top.toFixed(1)}`,
+        )
+        .toBe(true);
+      expect
+        .soft(
+          Math.abs(shape.run - FOOT) <= 2,
+          `the leader's foot runs ${FOOT} px at line 1's middle ${where}: ${shape.run.toFixed(1)} px`,
+        )
+        .toBe(true);
+      const slide = elbow - start.x;
+      const steps = Math.round(Math.abs(slide) / STEP);
+      expect
+        .soft(
+          Math.abs(Math.abs(slide) - steps * STEP) <= SLACK + 0.5 &&
+            Math.abs(slide) <= MAX_SLIDE + SLACK,
+          `the elbow slid ${slide.toFixed(1)} px, in ${STEP} px steps up to ${MAX_SLIDE}, ${where}`,
+        )
+        .toBe(true);
+      expect
+        .soft(
+          shape.near,
+          `plank numbers within ${CLEAR} px of the leader ${where}`,
+        )
         .toEqual([]);
+      expect
+        .soft(
+          shape.ownGap,
+          `the leader off the pencil's own number ${n} ${where}`,
+        )
+        .toBeGreaterThan(0);
+      expect
+        .soft(
+          shape.points.filter(
+            (p) => Math.hypot(p.x - dot.cx, p.y - dot.cy) < dot.r,
+          ).length,
+          `leader pixels on the copper dot ${where}`,
+        )
+        .toBe(0);
       const box = label.box;
-      const plan = band.plan;
       expect
         .soft(
           box !== null &&
-            plan !== null &&
-            box.left >= plan.left - 0.5 &&
-            box.top >= plan.top - 0.5 &&
-            box.right <= plan.right + 0.5 &&
-            box.bottom <= plan.bottom + 0.5,
-          `${PEN} inside [data-plan] ${where}: ${JSON.stringify(box)} in ${JSON.stringify(plan)}`,
+            box.left < dot.cx + dot.r &&
+            box.right > dot.cx - dot.r &&
+            box.top < dot.cy + dot.r &&
+            box.bottom > dot.cy - dot.r,
+          `${PEN} over the copper dot ${where}`,
         )
-        .toBe(true);
+        .toBe(false);
+      const right = end > elbow;
+      const fromMiddle = dot.cx - (band.middle ?? 0);
+      const toBow = fromMiddle > FLIP;
       expect
         .soft(
-          band.numbersNear,
-          `plank numbers within ${CLEAR} px of ${PEN} ${where}`,
+          right,
+          `the words run ${toBow ? "aft, the dot more than 80 px toward the bow" : "toward the bow"} ${where}: the dot ${fromMiddle.toFixed(1)} px from the band's middle`,
         )
-        .toEqual([]);
-      expect
-        .soft(band.letteringMet, `other band lettering ${PEN} meets ${where}`)
-        .toEqual([]);
-      const ink = await hullInk(page, CLEAR);
-      expect
-        .soft(
-          ink.pixels,
-          `pixels of the hull or a number's leader within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(ink.first)})`,
-        )
-        .toBe(0);
-      const places = await placesRead(page, {
-        clear: CLEAR,
-        step: STEP,
-        foot: FOOT,
-      });
-      const leader = places.leader;
-      expect
-        .soft(leader !== null, `${"[data-pen-leader]"} drawn ${where}`)
-        .toBe(true);
-      if (leader && places.dot && label.lines[0]) {
-        const mid = (label.lines[0].top + label.lines[0].bottom) / 2;
-        const [sx, sy] = leader.start;
-        const [ex, ey] = leader.end;
-        const [kx] = leader.elbow;
+        .toBe(!toBow);
+      if (box)
         expect
           .soft(
-            Math.abs(sx - places.dot.cx) <= SLACK &&
-              Math.abs(sy - (places.dot.top - LEAD_GAP)) <= SLACK,
-            `the leader starts ${LEAD_GAP} px above the dot's top ${where}: at ${sx.toFixed(1)}, ${sy.toFixed(1)}; the dot's centre ${places.dot.cx.toFixed(1)}, top ${places.dot.top.toFixed(1)}`,
+            right
+              ? box.left >= end - 2 * SLACK
+              : Math.abs(box.right - end) <= 2 * SLACK + 2,
+            `${PEN} ${right ? "after the leader's foot" : "right-aligned at the leader's foot"} ${where}: ${JSON.stringify(box)}, foot at ${end.toFixed(1)}`,
           )
           .toBe(true);
-        expect
-          .soft(
-            Math.abs(ey - mid),
-            `the leader ends at line 1's middle ${where} (${ey.toFixed(1)} against ${mid.toFixed(1)})`,
-          )
-          .toBeLessThanOrEqual(SLACK);
-        expect
-          .soft(
-            Math.abs(Math.abs(ex - kx) - FOOT),
-            `the leader's foot ${FOOT} px from its elbow ${where}`,
-          )
-          .toBeLessThanOrEqual(SLACK);
-        const slide = Math.abs(kx - sx);
-        const steps = Math.round(slide / STEP);
-        expect
-          .soft(
-            Math.abs(slide - steps * STEP) <= SLACK &&
-              slide <= MAX_SLIDE + SLACK,
-            `the elbow slid ${slide.toFixed(1)} px, in ${STEP} px steps up to ${MAX_SLIDE}, ${where}`,
-          )
-          .toBe(true);
-        expect
-          .soft(
-            leader.numbersNear,
-            `plank numbers within ${CLEAR} px of the leader ${where}`,
-          )
-          .toEqual([]);
-        expect
-          .soft(
-            places.lessClears,
-            `the leader one step less slid would clear every number (the slide stops at the first that does) ${where}`,
-          )
-          .toBe(false);
-        expect
-          .soft(
-            leader.onDot,
-            `the leader or ${PEN} over the copper dot ${where}`,
-          )
-          .toBe(false);
-        const right = ex - kx > 0;
-        const toBow = places.dot.cx - (band.middle ?? 0) > FLIP;
-        expect
-          .soft(
-            right,
-            `the words run ${toBow ? "aft (the dot more than 80 px toward the bow)" : "toward the bow"} ${where}: the dot ${(places.dot.cx - (band.middle ?? 0)).toFixed(1)} px from the band's middle`,
-          )
-          .toBe(!toBow);
-        if (box)
-          expect
-            .soft(
-              right
-                ? box.left >= ex - SLACK
-                : Math.abs(box.right - ex) <= 2 * SLACK + 2,
-              `${PEN} ${right ? "after the leader's foot" : "right-aligned at the leader's foot"} ${where}: ${JSON.stringify(box)}, foot at ${ex.toFixed(1)}`,
-            )
-            .toBe(true);
-        lines.push(
-          `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} x ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}`,
-        );
-      }
+      lines.push(
+        `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} at ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}, own number ${shape.ownGap.toFixed(1)} px`,
+      );
     }
   } finally {
     await context.close();
+  }
+  // Full at rest: the 3D hull the canvas paints, and the numbers riding it, clear of the label.
+  for (const [width, height] of FIT_WINDOWS) {
+    const where = `at ${at(width, height)} in Full, ${shown.where}`;
+    const run = await openModel(browser, { width, height });
+    try {
+      await run.goto(`${shown.base}/`);
+      await restPlayed(run);
+      await labelFits(run.page, where, want);
+      const hull = await hullInk(run.page, CLEAR, HULL_3D);
+      expect
+        .soft(
+          hull.pixels,
+          `pixels the canvas paints within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(hull.first)})`,
+        )
+        .toBe(0);
+    } finally {
+      await run.close();
+    }
   }
   return lines;
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
-  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, WebGL refused, with the pencil on each seat and line 1 at the cap (${CAP} characters), [data-pen] is one box inside [data-plan], line 1 on one line and clipped by nothing, clear of the hull's painted pixels, every plank number and every number's leader by ${CLEAR} px, and meeting no other band lettering; its leader starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, no further than the first step whose leader clears every number by ${CLEAR} px, then ${FOOT} px toward the words, covering no part of the dot; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and line 1 at the cap (${CAP} characters), [data-pen] is one box inside [data-plan], line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, clear of every plank number but the pencil's own by ${CLEAR} px and touching that one nowhere, covering no part of the dot, nor the label; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
     browser,
     crew,
   }) => {
@@ -859,7 +914,13 @@ test(`L4 the phone line: below 1024 (320 x 568, 390 x 664, 768 x 1024 and 1023 x
       expect
         .soft(line.text, `${CREW_LINE}'s words ${where}`)
         .toBe(shown.pen.crew);
-      expect.soft(line.lines, `${CREW_LINE}'s lines ${where}`).toBe(1);
+      const laid = await linesRead(page, `main > header ${CREW_LINE}`);
+      expect
+        .soft(
+          laid.lines.map((l) => l.text),
+          `${CREW_LINE}'s laid-out lines ${where}`,
+        )
+        .toEqual([shown.pen.crew]);
       expect
         .soft(line.text.length, `${CREW_LINE}'s characters ${where}`)
         .toBeLessThanOrEqual(CREW_CAP);

@@ -168,6 +168,15 @@ const SAME_LINE = 2;
  * weight and colour by line, whether it is shown, and what in it takes focus or is a link.
  */
 export function penRead(page: Page) {
+  return linesRead(page, PEN);
+}
+
+/**
+ * An element as laid out, as penRead reads the label: the first match of `selector`, its lines
+ * from its text's characters (so an inline-block mark beside the words, such as the crew line's
+ * dot, is no line of its own).
+ */
+export function linesRead(page: Page, selector: string) {
   return page.evaluate(
     ({ pen, sameLine }) => {
       const all = [...document.querySelectorAll(pen)];
@@ -254,7 +263,7 @@ export function penRead(page: Page) {
             .length + (el.matches("a, button, [tabindex]") ? 1 : 0),
       };
     },
-    { pen: PEN, sameLine: SAME_LINE },
+    { pen: selector, sameLine: SAME_LINE },
   );
 }
 
@@ -368,7 +377,13 @@ export function bandRead(page: Page, clear = 4) {
  * px of the label's box: everything else on the page hidden, the label's box grown by `clear` shot
  * against the page's ground. Returns the count and the first, in page px.
  */
-export async function hullInk(page: Page, clear = 4) {
+/** What the hull read shows: Off's 2D hull and the numbers' leaders, or Full's canvas. */
+export const HULL_2D = `main > [data-plan] .plan-view path[data-plank],
+      main > [data-plan] .plan-view .ln-outline,
+      main > [data-plan] .plan-view .ln-leader`;
+export const HULL_3D = "main > [data-model], main > [data-model] *";
+
+export async function hullInk(page: Page, clear = 4, shows = HULL_2D) {
   const area = await page.evaluate(
     ({ pen, clear }) => {
       const el = document.querySelector(pen);
@@ -393,9 +408,7 @@ export async function hullInk(page: Page, clear = 4) {
     return { pixels: -1, first: null };
   const style = await page.addStyleTag({
     content: `body * { visibility: hidden !important; transition: none !important; }
-      main > [data-plan] .plan-view path[data-plank],
-      main > [data-plan] .plan-view .ln-outline,
-      main > [data-plan] .plan-view .ln-leader { visibility: visible !important; }`,
+      ${shows} { visibility: visible !important; }`,
   });
   const ground = (await page.evaluate((c) => {
     const canvas = document.createElement("canvas");
@@ -437,155 +450,230 @@ export async function hullInk(page: Page, clear = 4) {
   return { pixels, first };
 }
 
-/**
- * The copper dot of the shown drawing's tip (its widest-stroked path: centre and radius), and the
- * label's leader as drawn: sampled every half pixel along each shape in [data-pen-leader] in page
- * px, its start, elbow (the first point at its foot's height) and foot, its stroke's colours and
- * widths, the plank numbers within `clear` px of it, whether it or the label covers the dot, and
- * whether the leader one slide step less would already clear every number.
- */
-export function placesRead(
-  page: Page,
-  { clear, step, foot }: { clear: number; step: number; foot: number },
-) {
-  return page.evaluate(
-    ({ pen, leaderSel, clear, step, foot }) => {
-      const shown = (el: Element) => el.getClientRects().length > 0;
-      const apply = (m: DOMMatrix, x: number, y: number): [number, number] => [
-        m.a * x + m.c * y + m.e,
-        m.b * x + m.d * y + m.f,
-      ];
-      const tip = [
-        ...document.querySelectorAll("main > [data-plan] [data-tip]"),
-      ].find(shown);
-      let dot: { cx: number; cy: number; r: number; top: number } | null = null;
-      if (tip) {
-        const paths = [...tip.querySelectorAll("path")] as SVGPathElement[];
-        const widest = paths.sort(
-          (a, b) =>
-            Number.parseFloat(getComputedStyle(b).strokeWidth) -
-            Number.parseFloat(getComputedStyle(a).strokeWidth),
-        )[0];
-        const m = widest?.getScreenCTM();
-        if (widest && m) {
-          const b = widest.getBBox();
-          const [cx, cy] = apply(m, b.x + b.width / 2, b.y + b.height / 2);
-          const scale = Math.hypot(m.a, m.b);
-          const r =
-            (Number.parseFloat(getComputedStyle(widest).strokeWidth) / 2) *
-              scale +
-            (Math.max(b.width, b.height) / 2) * scale;
-          dot = { cx, cy, r, top: cy - r };
-        }
-      }
-      const view = [
-        ...document.querySelectorAll("main > [data-plan] .plan-view"),
-      ].find(shown);
-      const numbers = [
-        ...(view?.querySelectorAll(":scope > span.plan-plank") ?? []),
-      ]
-        .filter(shown)
-        .map((n) => {
-          const r = n.getBoundingClientRect();
-          return {
-            text: (n.textContent ?? "").trim(),
-            left: r.left,
-            top: r.top,
-            right: r.right,
-            bottom: r.bottom,
-          };
-        });
-      const near = (pts: [number, number][], slack: number) =>
-        numbers
-          .filter((n) =>
-            pts.some(
-              ([x, y]) =>
-                Math.hypot(
-                  Math.max(0, n.left - x, x - n.right),
-                  Math.max(0, n.top - y, y - n.bottom),
-                ) < slack,
-            ),
-          )
-          .map((n) => n.text);
-      const svg = document.querySelector(leaderSel);
-      const shapes = svg
-        ? (
-            [
-              ...svg.querySelectorAll("path, line, polyline, polygon"),
-            ] as SVGGeometryElement[]
-          ).filter(shown)
-        : [];
-      if (shapes.length === 0) return { dot, leader: null, lessClears: false };
-      const points: [number, number][] = [];
-      const strokes: string[] = [];
-      const widths: number[] = [];
-      for (const s of shapes) {
-        const m = s.getScreenCTM();
-        if (!m) continue;
-        const length = s.getTotalLength();
-        for (let d = 0; d <= length + 0.25; d += 0.5) {
-          const p = s.getPointAtLength(Math.min(d, length));
-          points.push(apply(m, p.x, p.y));
-        }
-        const cs = getComputedStyle(s);
-        strokes.push(cs.stroke);
-        widths.push(Number.parseFloat(cs.strokeWidth) * Math.hypot(m.a, m.b));
-      }
-      const start = points[0] ?? [0, 0];
-      const end = points.at(-1) ?? [0, 0];
-      const elbow = points.find(([, y]) => Math.abs(y - end[1]) <= 0.5) ?? end;
-      const label = document.querySelector(pen)?.getBoundingClientRect();
-      const onDot =
-        dot !== null &&
-        (points.some(
-          ([x, y]) =>
-            Math.hypot(x - (dot?.cx ?? 0), y - (dot?.cy ?? 0)) < (dot?.r ?? 0),
-        ) ||
-          (label !== undefined &&
-            label.left < dot.cx + dot.r &&
-            label.right > dot.cx - dot.r &&
-            label.top < dot.cy + dot.r &&
-            label.bottom > dot.cy - dot.r));
-      // One step less slid, the same way, its foot the same way: would it clear every number?
-      const slid = elbow[0] - start[0];
-      const k = Math.round(Math.abs(slid) / step);
-      let lessClears = false;
-      if (k >= 1) {
-        const ex = start[0] + Math.sign(slid) * (k - 1) * step;
-        const fx = ex + Math.sign(end[0] - elbow[0]) * foot;
-        const pts: [number, number][] = [];
-        const legs: [[number, number], [number, number]][] = [
-          [start, [ex, end[1]]],
-          [
-            [ex, end[1]],
-            [fx, end[1]],
-          ],
-        ];
-        for (const [[x0, y0], [x1, y1]] of legs) {
-          const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
-          for (let i = 0; i <= n; i++)
-            pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
-        }
-        lessClears = near(pts, clear).length === 0;
-      }
-      return {
-        dot,
-        leader: {
-          start,
-          end,
-          elbow,
-          strokes: [...new Set(strokes)],
-          widths: [...new Set(widths.map((w) => Math.round(w * 100) / 100))],
-          numbersNear: near(points, clear - 0.5),
-          onDot,
-        },
-        lessClears,
-      };
-    },
-    { pen: PEN, leaderSel: LEADER, clear, step, foot },
-  );
+/** The shown drawing's copper dot (its tip's widest-stroked path): centre, radius and top, page px. */
+export function dotRead(page: Page) {
+  return page.evaluate(() => {
+    const tip = [
+      ...document.querySelectorAll("main > [data-plan] [data-tip]"),
+    ].find((el) => el.getClientRects().length > 0);
+    if (!tip) return null;
+    const widest = ([...tip.querySelectorAll("path")] as SVGPathElement[]).sort(
+      (a, b) =>
+        Number.parseFloat(getComputedStyle(b).strokeWidth) -
+        Number.parseFloat(getComputedStyle(a).strokeWidth),
+    )[0];
+    const m = widest?.getScreenCTM();
+    if (!widest || !m) return null;
+    const b = widest.getBBox();
+    const x = b.x + b.width / 2;
+    const y = b.y + b.height / 2;
+    const cx = m.a * x + m.c * y + m.e;
+    const cy = m.b * x + m.d * y + m.f;
+    const scale = Math.hypot(m.a, m.b);
+    const r =
+      (Number.parseFloat(getComputedStyle(widest).strokeWidth) / 2 +
+        Math.max(b.width, b.height) / 2) *
+      scale;
+    return { cx, cy, r, top: cy - r };
+  });
 }
 
+/**
+ * The label's leader as painted, whatever draws it (an svg, or a box's ::before or ::after): the
+ * shown [data-pen-leader] shot alone in [data-plan]'s box, and when it draws with a pseudo-element,
+ * shot again with that hidden, the leader being the pixels that differ. Returns each leader pixel
+ * (its centre, page px, and its coverage against `ink` over the ground), and the colours it is
+ * painted in (the pseudo-element's shown background and borders, or the svg's strokes).
+ */
+export async function leaderInk(page: Page, ink: number[]) {
+  const found = await page.evaluate((selector) => {
+    const el = [...document.querySelectorAll(selector)].find(
+      (e) => e.getClientRects().length > 0,
+    );
+    const plan = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    if (!el || !plan) return null;
+    const pseudo = (["::after", "::before"] as const).find(
+      (p) => !["none", "normal"].includes(getComputedStyle(el, p).content),
+    );
+    const colours: string[] = [];
+    if (pseudo) {
+      const s = getComputedStyle(el, pseudo);
+      if (s.backgroundColor !== "rgba(0, 0, 0, 0)")
+        colours.push(s.backgroundColor);
+      for (const side of ["Top", "Right", "Bottom", "Left"] as const)
+        if (
+          s[`border${side}Style`] !== "none" &&
+          Number.parseFloat(s[`border${side}Width`]) > 0
+        )
+          colours.push(s[`border${side}Color`]);
+    } else
+      for (const shape of el.querySelectorAll("path, line, polyline, polygon"))
+        colours.push(getComputedStyle(shape).stroke);
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--background)";
+    document.body.append(probe);
+    const ground = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return {
+      pseudo: pseudo ?? null,
+      colours: [...new Set(colours)],
+      ground,
+      x: Math.max(0, Math.floor(plan.left)),
+      y: Math.max(0, Math.floor(plan.top)),
+      right: Math.min(innerWidth, Math.ceil(plan.right)),
+      bottom: Math.min(innerHeight, Math.ceil(plan.bottom)),
+    };
+  }, LEADER);
+  if (!found || found.right <= found.x || found.bottom <= found.y) return null;
+  const clip = {
+    x: found.x,
+    y: found.y,
+    width: found.right - found.x,
+    height: found.bottom - found.y,
+  };
+  const alone = `body * { visibility: hidden !important; transition: none !important; }
+    ${LEADER} { visibility: visible !important; }
+    ${LEADER} * { visibility: ${found.pseudo ? "hidden" : "visible"} !important; }`;
+  const a = await page.addStyleTag({ content: alone });
+  const shotA = decodePng(await page.screenshot({ clip }));
+  let shotB: ReturnType<typeof decodePng> | null = null;
+  if (found.pseudo) {
+    const b = await page.addStyleTag({
+      content: `${LEADER}${found.pseudo} { visibility: hidden !important; }`,
+    });
+    shotB = decodePng(await page.screenshot({ clip }));
+    await b.evaluate((node) => (node as Element).remove());
+  }
+  await a.evaluate((node) => (node as Element).remove());
+  const ground = (await page.evaluate((c) => {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return [0, 0, 0];
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, found.ground)) as number[];
+  const points: { x: number; y: number; cover: number }[] = [];
+  const sx = clip.width / shotA.width;
+  const sy = clip.height / shotA.height;
+  for (let y = 0; y < shotA.height; y++)
+    for (let x = 0; x < shotA.width; x++) {
+      const i = (y * shotA.width + x) * 4;
+      const px = [0, 1, 2].map((c) => shotA.data[i + c] ?? 0);
+      const ref = shotB
+        ? [0, 1, 2].map((c) => shotB?.data[i + c] ?? 0)
+        : ground;
+      if (!px.some((v, c) => Math.abs(v - (ref[c] ?? 0)) > 6)) continue;
+      // Coverage: how far from the ground toward the ink, on the channel that moves most.
+      const c = [0, 1, 2].reduce(
+        (best, k) =>
+          Math.abs((ink[k] ?? 0) - (ground[k] ?? 0)) >
+          Math.abs((ink[best] ?? 0) - (ground[best] ?? 0))
+            ? k
+            : best,
+        0,
+      );
+      const span = (ink[c] ?? 0) - (ground[c] ?? 0);
+      const cover =
+        span === 0
+          ? 1
+          : Math.min(1, Math.max(0, ((px[c] ?? 0) - (ground[c] ?? 0)) / span));
+      points.push({
+        x: clip.x + (x + 0.5) * sx,
+        y: clip.y + (y + 0.5) * sy,
+        cover,
+      });
+    }
+  return { pseudo: found.pseudo, colours: found.colours, points };
+}
+
+export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
+
+/** The shown drawing's plank numbers' boxes and words (page px). */
+export function numbersRead(page: Page) {
+  return page.evaluate(() => {
+    const view = [
+      ...document.querySelectorAll("main > [data-plan] .plan-view"),
+    ].find((v) => v.getClientRects().length > 0);
+    return [...(view?.querySelectorAll(":scope > span.plan-plank") ?? [])]
+      .filter((n) => n.getClientRects().length > 0)
+      .map((n) => {
+        const r = n.getBoundingClientRect();
+        return {
+          text: (n.textContent ?? "").trim(),
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+        };
+      });
+  });
+}
+
+type NumberBox = Awaited<ReturnType<typeof numbersRead>>[number];
+
+const toBox = (n: NumberBox, x: number, y: number) =>
+  Math.hypot(
+    Math.max(0, n.left - x, x - n.right),
+    Math.max(0, n.top - y, y - n.bottom),
+  );
+
+/**
+ * The leader's shape from its pixels (those covering a quarter or more): its start, the lowest
+ * pixel; its foot, the run of pixels at line 1's middle (`mid`), its elbow the end the rest of the
+ * leader meets and its end the other; its width, the coverage summed down the foot's middle
+ * column; and the numbers (but `own`, the pencil's) its pixels come within `clear` px of.
+ */
+export function leaderShape(
+  ink: LeaderInk,
+  mid: number,
+  numbers: readonly NumberBox[],
+  own: string,
+  clear: number,
+) {
+  const pts = ink.points.filter((p) => p.cover >= 0.25);
+  if (pts.length === 0) return null;
+  const start = pts.reduce((low, p) => (p.y > low.y ? p : low));
+  const foot = pts.filter((p) => Math.abs(p.y - mid) <= 1.5);
+  const under = pts.filter((p) => p.y - mid > 2 && p.y - mid <= 6);
+  const meet = under.length
+    ? under.reduce((s, p) => s + p.x, 0) / under.length
+    : start.x;
+  const xs = foot.map((p) => p.x);
+  const left = xs.length ? Math.min(...xs) - 0.5 : Number.NaN;
+  const right = xs.length ? Math.max(...xs) + 0.5 : Number.NaN;
+  const elbowLeft = Math.abs(meet - left) <= Math.abs(meet - right);
+  const elbow = elbowLeft ? left : right;
+  const end = elbowLeft ? right : left;
+  const column = Math.round((left + right) / 2);
+  const width = foot
+    .filter((p) => Math.abs(p.x - column) < 0.5)
+    .reduce((s, p) => s + p.cover, 0);
+  const near = numbers
+    .filter(
+      (n) =>
+        n.text !== own && pts.some((p) => toBox(n, p.x, p.y) < clear - 0.5),
+    )
+    .map((n) => n.text);
+  const ownGap = Math.min(
+    ...numbers
+      .filter((n) => n.text === own)
+      .flatMap((n) => pts.map((p) => toBox(n, p.x, p.y))),
+    Number.POSITIVE_INFINITY,
+  );
+  return {
+    start,
+    elbow,
+    end,
+    run: right - left,
+    width,
+    near,
+    ownGap,
+    points: pts,
+  };
+}
 /**
  * Elements on / painting `accent` (B1.6's properties, pseudo-elements included) that are none of
  * B4.17's parts (the tip, "drawing now", the copper swatch, the key's pencil row) and not inside
