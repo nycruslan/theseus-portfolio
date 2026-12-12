@@ -851,8 +851,9 @@ nav > [data-motion] {
  */
 .sheet > [data-plan] > .plan-view {
   /* The hull's inside, as the 3D shows it through an open seat (lib/model/calls.ts, INSIDE_LIGHT,
-     REPLAY_INSIDE_DARK). */
-  --inside: #8c9491;
+     REPLAY_INSIDE_DARK): the film at this brightness, within about 2 ΔE of both, so the colour
+     stays a token's (invariants.spec.ts). */
+  --inside: 0.61;
   --o-step: min(60ms, 600ms / max(var(--n) - 1, 1));
   --o-plank: min(700ms, 900ms - (var(--n) - 1) * var(--o-step));
   --i-from: calc((var(--n) - 1) * var(--o-step) + var(--o-plank) + 300ms);
@@ -951,7 +952,7 @@ nav > [data-motion] {
 
 @media (prefers-color-scheme: dark) {
   .sheet > [data-plan] > .plan-view {
-    --inside: #080e10;
+    --inside: 0.55;
   }
 }
 
@@ -1092,7 +1093,8 @@ nav > [data-motion] {
   y: -100px;
   width: 3000px;
   height: 1000px;
-  fill: var(--inside);
+  fill: var(--background);
+  filter: brightness(var(--inside));
   stroke: none;
   visibility: hidden;
   animation-name:
