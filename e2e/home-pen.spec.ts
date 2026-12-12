@@ -1112,7 +1112,11 @@ async function openFrames(browser: Browser, crew: Crew, seat: string) {
   const name = `pen-open-${seat.replace(".", "-")}`;
   const site = await crew.site(
     name,
-    { fixture: "open", patch: { current: { sprint: SEATED[seat] } } },
+    // No pull request: the open fixture's #78 is sprint 31 on the record, which would keep 31.
+    {
+      fixture: "open",
+      patch: { current: { sprint: SEATED[seat], pr: null } },
+    },
     true,
   );
   const lines: string[] = [];
