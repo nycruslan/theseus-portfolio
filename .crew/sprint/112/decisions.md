@@ -45,3 +45,8 @@
     the pencil arriving in its seat at a state change, and the foot's "Crew resting." under a live
     label, are Gd's. Open's slid leaders slant about 8° at 1366 and 35° at 1024 (Ga's chooser,
     already open in `ROADMAP.md`). The write-on of line 1 is an idea for Gc or later.
+13. **Open's leader may slide, as Ga's does** (Pixel's question in fix round 1). Once the swap writes
+    the rider's dot on the number and the key, the slant Iris saw at 1440 on the next seat is Ga's
+    chooser sliding 12 px to keep 5 px off "103", which Ga's rule asks for. V1 reads that the
+    leader starts on the dot and is upright or slid in whole 12 px steps clear of every number,
+    not upright alone.
