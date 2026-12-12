@@ -327,3 +327,36 @@ red in shard 2. Every check had been green on the builds before it.
   against 4, with one nick and one touch of the pencil's own number. Forge gives the chooser a
   margin, and finds G3's cause. This is a regression CI found before the review, not a third
   review round.
+
+## 16. CI's regression on the close-out head: the chooser's margin (Forge)
+
+- **Both choosers now choose numbers against 5 px.** The suite reads 4 px from the glyphs as
+  painted. The chooser's box is the digits' text box at its place, which ran about a pixel tighter
+  against the renumbered hull, where six slides landed at 3.0 to 3.8 px. The server's `NUMBER_PX`
+  and the chunk's gap are both `CLEAR_PX + 1`. The words keep their own 4 px plus the ink's pixel.
+- **The chunk reads a crossing over Iris's rows, as the server does since 13.** That is from 4 rows
+  over the chip (the text's box grown 2 px) to 4 rows under it, with the line 3.5 px inside the
+  chip's sides. 2.0 in Full at 1366 had nicked 92's chip at 2.5.
+- **When the chunk falls back, it keeps the chips it does cross cleanly**, as the server's fallback
+  does. With the 5 px margin, 4.0 in Full at 1024 fell back without chipping "105", the number the
+  3D sets on its dot.
+- **Under a number set on the dot, the chunk takes the nearest slide**, upright, whatever else it
+  passes. A 13° slant there read its start 2.0 px off the dot, under 105's chip. The chunk is
+  179,434 B (+826) and 181,029 B (+925) gzip -9, inside the +1,024.
+- **The server keeps a slide within 50° (run over rise at most 1.19).** Past that, the start's
+  lowest row reads more than 2 px off the dot. With the margin, 1.0 at 1440 went to +132 (53°) and
+  read 2.0. It now crosses 0.0's chip in all three bands, as it already did at 1024 and 1366.
+- **The new table** differs from 13's only where the renumbered hull and the margin move it:
+  - 5.1: +36 at 1440.
+  - 6.0: +12 at 1440.
+  - 4.2: +12 at 1024.
+  - 4.0: +72 turned at 1366, +24 at 1440.
+  - 3.3: 0 at 1024 under 1.3's chip, −60 at 1366.
+  - 1.0 (now sprint 111): 0 in every band, under 0.0's chip.
+  - Open seats: 4.2 at −144 and −120, 6.1 at −120 at 1366, 2.1 at −72, −48, +72, 3.1 at +36 at
+    1024, 3.3 at +12 at 1366.
+- **G3's red (1.0's replay leaving at frame 24, before 0.0's at 46) comes from the renumbering, not
+  Ga's chunk.** On the close-out head with `lib/model/ghost.ts` and `mount.ts` set back to sprint
+  110's (546ae50), G3 reads the same: "1.0 (frame 24) before 0.0 (frame 46)". The close-out seats
+  sprint 111 on 1.0, and the failure is the same with or without Ga's chunk. So the cause is in
+  Fb's replay of the renumbered week or in G3's read of it (Pixel's or Probe's), not in Ga.

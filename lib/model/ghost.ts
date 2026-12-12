@@ -473,9 +473,13 @@ function penAtRest(spans: readonly HTMLElement[]) {
       } else clear = Math.min(clear, gap);
     }
     // Clear, else passing under, else the farthest kept, under the chips it passes cleanly; the
-    // nearest slide of a kind first.
-    const score =
-      clear < 5 ? clear : held ? 0.5 : (under.length ? 500 : 1000) - k;
+    // nearest slide of a kind first. Under a number set on the dot, the nearest slide (upright),
+    // whatever else it passes, since a slant there reads its start off the dot under the chip.
+    const score = held
+      ? 0.5
+      : clear < 5
+        ? clear
+        : (under.length ? 500 : 1000) - k;
     if (score > best.score) best = { score, d, under };
   }
   key.style.setProperty("--pen-slide3", `${best.d}px`);
