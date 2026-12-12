@@ -351,6 +351,9 @@ async function withoutScripts(browser: Browser, shown: Shown) {
         "[data-drawing]",
         "p[data-rest]",
         "[data-key]",
+        // Ga's label and its leader (.crew/sprint/111/contract.md, check 1: B4.23's list gains it).
+        "[data-pen]",
+        "[data-pen-leader]",
       ].map((s) => [s, document.querySelectorAll(s).length]),
     ),
   }));
@@ -1634,7 +1637,7 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
   return { status: response?.status(), list };
 }
 
-test("B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks and the tips as with them on, and the rest line on the resting fixture; with WebGL refused / requests the default server's script files by path with the same bytes, and with WebGL on the same 3D chunk", async ({
+test("B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused / requests the default server's script files by path with the same bytes, and with WebGL on the same 3D chunk", async ({
   page,
   browser,
   crew,
@@ -1666,8 +1669,9 @@ test("B4.23 server-rendered, no new client code: on the live fixture with script
             "path[data-plank][data-pencil]": 2,
             "path[data-plank][data-live]": 2,
             "[data-tip]": 2,
+            "[data-pen]": 1,
           }
-        : { "p[data-rest]": 1 };
+        : { "p[data-rest]": 1, "[data-pen]": 0 };
     expect
       .soft(off.hooks, `the layer in the HTML with scripts off, ${shown.where}`)
       .toEqual(expect.objectContaining(want));
