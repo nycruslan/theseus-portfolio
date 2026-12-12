@@ -21,7 +21,7 @@ const NAMES: Record<RosterRole, string> = {
 
 /**
  * The longest line 1 in characters, as it is shown ("Atlas: " included), by window (Iris's call,
- * .crew/sprint/111/decisions.md 4 and 5): from 1366 (85.375rem) 72, which every seat's measure
+ * .crew/sprint/111/decisions.md 4 and 7): from 1366 (85.375rem) 72, which every seat's measure
  * holds there (461 px or more); from 1024 to 1365 51, the longest that holds one line at the least
  * measure 1024 x 768 leaves (322.5 px), in the suite's headless shell. Past a width's cap, line 1
  * takes the names form there (in open, the label isn't shown there).

@@ -3691,7 +3691,7 @@ main:has(> [data-model]) {
     --f: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
     /* Over the settled model, the start's ride from its 2D place (the chunk's --pen-dot, its x
        on the drawing) and the slide the chunk chose there (--pen-slide3) for the slide the server
-       chose (.crew/sprint/111/decisions.md 7), which the words take by translate, so nothing
+       chose (.crew/sprint/111/decisions.md 9), which the words take by translate, so nothing
        shifts; 0 elsewhere. */
     --ride: calc(
       var(--pen-dot, calc(var(--pen-at) * var(--strip-s))) -
@@ -3882,7 +3882,7 @@ main:has(> [data-model]) {
 }
 
 /* A number the leader can't clear by 4 px it passes under (lib/pen-leader.ts; Iris's ruling,
-   .crew/sprint/111/decisions.md 6): in the 2D the number takes a film chip, its line box 1 px
+   .crew/sprint/111/decisions.md 8): in the 2D the number takes a film chip, its line box 1 px
    taller each way and 2 px wider each side, 2 px clear of its digits' ink, shadows so nothing
    moves, above the leader, and the leader breaks for
    the chip's depth, so it enters by its top and leaves by its foot with ink on both sides. Only at the strip's scales where it

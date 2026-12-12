@@ -1616,7 +1616,7 @@ function start(
     }
     numberReplay(e);
     // The pen's leader takes its slide from the numbers where they rest, the replay done
-    // (.crew/sprint/111/decisions.md 7).
+    // (.crew/sprint/111/decisions.md 9).
     if (e === 1 && !moving() && momentState === "done") rider?.pen();
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
     // where the 2D draws its own, and frame 1's own svg copies what of it the canvas covers).

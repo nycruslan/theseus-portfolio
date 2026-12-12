@@ -47,7 +47,35 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   dot's offset and the words ride it, which changes the contract's "chunk unchanged" to at most
   +512 B gzip, inside the milestone's +4 KB (Atlas).
 
-## 5. The build's calls (Forge)
+## 5. Rulings on the leader's sweep (Atlas)
+
+- **Vertical within 1 px is read where the elbow doesn't slide.** A slid leader's angle (30° to
+  45° at +108 to +132 px) is the drafted elbow Iris accepted, not the 6° to 12° drift that was the
+  bug. At slid seats the check reads that the leader starts on the 3D dot within 1 px.
+- **The copper dot over its own number at seat 6.0 at 1440** is the drawing's tip as it was before
+  Ga (`PENCIL.tip`). Ga doesn't move it; it is named in the check and left as a follow-up.
+- **The slid leader's start rides the 3D dot within 1.5 px, not 1.** Forge draws it on the chunk's
+  unrounded dot on every path; at 30° to 45° the two lowest rows' ink centre reads about one slope
+  (0.7 to 0.9 px) toward the elbow, so slid reads come to 1.0 to 1.3 px. Moving the start to pass a
+  1 px read would put the line's real start off the dot.
+
+## 6. Iris's read of the seats: the chunk chooses the slide in Full (Iris, Atlas)
+
+Probe's 36 frames showed the server's slide, chosen against the 2D numbers, running through the 3D
+hull's numbers in Full: 6.0 through "106", 4.0 through "95" and "105", 2.2 through "99" with no
+slide at all, 5.2 through "101" at 1024. Full is what almost every visitor sees, so it is fixed
+this sprint, not left as a follow-up (Iris: 8.58 at those seats against production's 8.75). After
+the model settles, the chunk runs the same rule against the numbers it paints and writes the slide
+to the band; a crossed number gets the same film chip. Forge builds it, since he already owns the
+chunk's one change (`ghost.ts`), keeping one builder in the file; the chunk stays within +512 B.
+L2 asserts Full's clearance. Open 6.1 at 1024 in Off slid −273 px, the led-out number's offset
+added to the slide; the run is now measured from where the leader starts and capped at 160 px.
+- **Ga's chunk budget rises from +512 B to +1,024 B gzip -9** (Atlas). Choosing the slide in Full,
+  with the chips and breaks, cost +740 B on `/`'s chunk after one compaction (Forge: 180,104 to
+  180,844). Dropping the Full crossing path saved about 150 B and still missed 512; golfing
+  further cost readability for about 140 B. The milestone's +4 KB leaves about 3 KB for Gb to Gd.
+
+## 7. The build's calls (Forge)
 
 - **The caps, measured.** In the suite's headless shell (Playwright 1.64's default chromium), line 1
   as the label sets it ("Name:" at 600, the line after it, 13 px Sofia Sans), for twelve role lines:
@@ -88,7 +116,7 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
 - **The slide** is the server's (`lib/pen-leader.ts`): the smallest 12 px step, 0 to ±156, that
   keeps the leader 4 px off every other 2D number at the three pinned windows' scales (0.770, 0.935,
   1.237), away from the words first, and never so far that the elbow leaves the strip's room. Where
-  none clears, the one that keeps farthest (see section 6, to be ruled).
+  none clears, the one that keeps farthest (see section 8, to be ruled).
 - **The words ride the 3D dot** (Iris's must-fix, Atlas's route): the chunk writes `--pen-dot`, the
   dot's x on the drawing, on the pencil number and on `[data-ship-key]`, on `/` only; the words
   translate by its difference from the 2D dot (`--ride`) and the leader's elbow moves with them, so
@@ -98,7 +126,7 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   before the words, its margins taking back its 13 px, so the names form keeps the column's whole
   304 px at 320 x 568; the widest triple of names sets 283 px of text there.
 
-## 6. The leader's slide at every seat (Forge, on Atlas's and Iris's rulings)
+## 8. The leader's slide at every seat (Forge, on Atlas's and Iris's rulings)
 
 The server reads each slide (0, then 12 px steps to ±156, away from the words first) against the 2D
 numbers at the pinned windows' scales (0.770, 0.935, 1.237 px a unit), with each seat's sprint the
@@ -110,7 +138,7 @@ keeps farthest. The chip, in the 2D only and above the leader, is film over the 
 px taller each way and 2 px wider each side, and the leader's ink breaks for its height, so the ink
 keeps 2 px off the digits' ink (1 px under the box's top, 3 over its foot). The pencil's own number:
 the leader never touches its text (Iris: it is that number's own leader). Off's geometry, live and
-open (open's leader runs from the number, where a tier leads it out too; 7):
+open (open's leader runs from the number, where a tier leads it out too; 9):
 
 - **Clear by 4 px with no slide:** live 3.2, 1.1, 0.1, 3.0, 1.3, 0.2, 6.1, 2.1, 1.2, 3.1, 5.0,
   0.0; open 5.1, 3.2, 1.1, 0.1, 2.0, 3.0, 1.3, 4.0, 0.2, 6.1, 1.2, 4.1, 2.2, 0.0, 1.0.
@@ -127,7 +155,7 @@ open (open's leader runs from the number, where a tier leads it out too; 7):
   touches nowhere.
 - **Full:** see 7: the chunk chooses its own slide against the numbers as they ride the hull.
 
-## 7. Iris's two must-fixes from the seat frames (Forge, on Atlas's rulings)
+## 9. Iris's two must-fixes from the seat frames (Forge, on Atlas's rulings)
 
 - **The slide in Full is the chunk's.** The server's slide is read against the 2D numbers, and in
   Full the numbers ride the 3D hull: Iris's frames of 8dc7ff3 showed the leader through "106" (6.0),

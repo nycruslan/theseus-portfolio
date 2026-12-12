@@ -368,7 +368,7 @@ const keyOf = (span: Element) =>
 const PEN_VARS = ["--pen-dot", "--pen-slide3", "--pen-gap3a", "--pen-gap3b"];
 
 /**
- * The pen's leader over the model at rest (.crew/sprint/111/decisions.md 7): the server chose its
+ * The pen's leader over the model at rest (.crew/sprint/111/decisions.md 9): the server chose its
  * slide against the 2D's numbers, so here the same rule runs against the numbers as they ride the
  * hull. The nearest slide, 12 px steps to 156 away from the words first, inside the band's room,
  * that keeps 4 px off every other number's text; else the nearest whose every near number it
