@@ -80,3 +80,13 @@
    of HTML, but Safari is unreliable on data-URL filter references, so the rim would be missing
    there. Correct rims in every browser are worth the bytes, which are HTML and not script. Today's
    `/` grows 795 B gzip. B2.10's script bytes are unchanged.
+6. **Iris's read taken whole (Atlas).** Iris scored the build 8.6 with `changes`
+   (`.crew/sprint/108/iris.md`). All four of her changes are cheap, so all four are built:
+   - **A:** the dark rim and the swatch's outline in `--background`. In dark, `--pencil` read 1.26:1 on
+     wash-1, so the rim showed on 6 of 22 planks.
+   - **B:** no swatch on `/read`, where nothing rims.
+   - **C:** the phone and `/read` sentence keeps "has" and drops "the": "Since 30 Nov his crew has
+     replaced 19 of 22." "Since" with a date needs the perfect. This supersedes decision 4's words.
+     The reason holds: it fits at 320 with the swatch (Iris measured 277 to 280 px of 288).
+   - **D:** the open beat draws the hull's station lines across the inside, so an all-open hull
+     reads as a hull in frame rather than a shadow.
