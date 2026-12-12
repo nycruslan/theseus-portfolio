@@ -367,3 +367,25 @@ red in shard 2. Every check had been green on the builds before it.
   rewound frame before the open. Every assertion and LEAVE_SLACK stay as they are, and sprint 107's
   reversed-ripple mutant still goes red. Forge had ruled out Ga's chunk by setting `ghost.ts` and
   `mount.ts` back to main's: G3 failed the same way.
+
+## 17. CI's three reds at 1024 are the read of LCD text, not the build (Forge)
+
+- **CI's three reds reproduce here exactly** with LCD text turned on through the `rgba` `rgb`
+  fontconfig (`.crew/sprint/39/decisions.md` 8): L2's first three quarters read 3.0's own number 97
+  at 0 px, "91 3.0 px, above none, below −1.4" at 4.1, and "109 3.0 px" at 4.2 in Full. In
+  grayscale the same build passes all four quarters.
+- **The page chooses the same in both renderings.** The logs of the grayscale run, the LCD run and
+  CI give the same slides and chips: 3.0 at 0, 4.1 at +36 (`--pen-s1..3` 36, 12, 0), and 4.2 in
+  Full at `--pen-slide3` 36, painted 35.7. The leader's ink, read with the suite's own
+  `leaderInk`, is the same pixels in both: 215 points at 4.1, starting at 702.65, 578.5; 208 points
+  at 3.0, starting at 418.03, 563.5.
+- **Only the numbers' painted boxes differ.** With LCD text every digit's ink, read as pixels more
+  than 24 levels off the ground on any channel, reaches one pixel further on each side: the
+  subpixel fringe. 91 reads 685 to 701 against 686 to 700, and 97 reads 401 to 417 against 402 to
+  416. That takes the read gaps from 4.03 to 3.04 at 4.1 and from 1.00 to 0.00 at 3.0. The
+  numbers' layout and the leader's geometry are unchanged.
+- **The build isn't changed.** At these three seats it is already at its fallback: at 4.1 and 4.2
+  in Full no slide clears or crosses cleanly, and at 3.0 the drawn dot sits 1 px from its own
+  number (the pre-Ga tip, `DOT_BEFORE_GA`). A larger margin offers no other slide there. Whether
+  the suite should read a fringe pixel as ink, or name these three, is the suite's call (Probe and
+  Atlas).
