@@ -7,10 +7,18 @@ import { type Since, sinceHooks } from "@/lib/ship-key";
  * (components/ship-key.tsx says it from 1024 and this line is hidden there), and on /read after its
  * notes. 51 characters, one line at every phone window, 13 px graphite. Under it, its own line,
  * what the crew replaced since the key's oldest week in ink (.crew/sprint/106/contract.md, "The
- * words"), at most 44 characters with its legend's swatch, one line at 320 (components/
- * since-sentence.tsx). Server HTML.
+ * words"), at most 44 characters, one line at 320 with the rim's legend before its count
+ * (components/since-sentence.tsx). /read passes `legend={false}`: its drawing never rims. Server
+ * HTML.
  */
-export function CrewLine({ since }: { since: Since | null }) {
+export function CrewLine({
+  since,
+  legend = true,
+}: {
+  since: Since | null;
+  /** The rim's swatch in the sentence, where the page's drawing can show a rim. */
+  legend?: boolean;
+}) {
   return (
     <>
       <p data-crew-line="" className="rebuilt">
@@ -18,7 +26,7 @@ export function CrewLine({ since }: { since: Since | null }) {
       </p>
       {since === null ? null : (
         <p {...sinceHooks(since)} className="rebuilt rebuilt-since">
-          <SinceSentence since={since} who="his crew" />
+          <SinceSentence since={since} who="his crew" legend={legend} />
         </p>
       )}
     </>
