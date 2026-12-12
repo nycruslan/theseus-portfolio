@@ -959,3 +959,65 @@ export function copperBeyond(page: Page, accent: number[], crewLine: string) {
     { target: accent, crewLine },
   );
 }
+
+/**
+ * The label's ink as painted: [data-pen] shot alone (its film fill the ground's colour, the leader's
+ * pseudo-elements hidden), each pixel off the ground by more than 24 levels, page px (centres). A
+ * clearance "from the label's glyphs" reads these, since a character's text box reaches past its
+ * ink, as the numbers' do.
+ */
+export async function labelInk(page: Page) {
+  const found = await page.evaluate((pen) => {
+    const el = document.querySelector(pen);
+    if (!el || el.getClientRects().length === 0) return null;
+    const r = el.getBoundingClientRect();
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--background)";
+    document.body.append(probe);
+    const ground = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return {
+      ground,
+      x: Math.max(0, Math.floor(r.left)),
+      y: Math.max(0, Math.floor(r.top)),
+      right: Math.min(innerWidth, Math.ceil(r.right)),
+      bottom: Math.min(innerHeight, Math.ceil(r.bottom)),
+    };
+  }, PEN);
+  if (!found || found.right <= found.x || found.bottom <= found.y) return [];
+  const style = await page.addStyleTag({
+    content: `body * { visibility: hidden !important; transition: none !important; }
+      ${PEN}, ${PEN} * { visibility: visible !important; }
+      ${LEADER}::before, ${LEADER}::after { visibility: hidden !important; }`,
+  });
+  const area = {
+    x: found.x,
+    y: found.y,
+    width: found.right - found.x,
+    height: found.bottom - found.y,
+  };
+  const shot = decodePng(await page.screenshot({ clip: area }));
+  await style.evaluate((node) => (node as Element).remove());
+  const ground = (await page.evaluate((c) => {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return [0, 0, 0];
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, found.ground)) as number[];
+  const sx = area.width / shot.width;
+  const sy = area.height / shot.height;
+  const points: { x: number; y: number }[] = [];
+  for (let y = 0; y < shot.height; y++)
+    for (let x = 0; x < shot.width; x++) {
+      const i = (y * shot.width + x) * 4;
+      if (
+        [0, 1, 2].some(
+          (c) => Math.abs((shot.data[i + c] ?? 0) - (ground[c] ?? 0)) > 24,
+        )
+      )
+        points.push({ x: area.x + (x + 0.5) * sx, y: area.y + (y + 0.5) * sy });
+    }
+  return points;
+}
