@@ -14,7 +14,10 @@ import {
   bandRead,
   HULL_3D,
   hullInk,
+  leaderInk,
+  leaderShape,
   line2,
+  numbersRead,
   PEN,
   type Pen,
   penFor,
@@ -24,6 +27,7 @@ import {
   type CrewRead,
   crewRead,
   labelHooks,
+  liveMarks,
   openPen,
   PEN_AS,
   type PenLive,
@@ -270,7 +274,7 @@ async function swapTo(live: PenLive, reply: Reply) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
+test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted), at 1440 upright within 1 px as the swap leaves it (the clock unmoved), and no [data-drawing] or [data-ship-key] li[data-pencil] left (decisions.md 11); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
   browser,
   crew,
 }) => {
@@ -290,6 +294,14 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
         `served, ${where}`,
         width,
       );
+      const served = await liveMarks(page.page);
+      if (width >= LABEL_FROM)
+        expect
+          .soft(
+            served.drawing > 0 && served.keyPencil > 0,
+            `the live marks on the served live render ${where} (so leaving live has them to remove): ${JSON.stringify(served)}`,
+          )
+          .toBe(true);
       const b = B();
       const asked = await swapTo(page, routed(b));
       expect.soft(asked, `requests in the first 30 s tick ${where}`).toBe(1);
@@ -313,7 +325,39 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
         width,
       );
       if (width >= LABEL_FROM) {
-        const muted = (await resolveColors(page.page))["--muted"]?.computed;
+        // Read as the swap leaves it, the clock unmoved: a tick would run the rider's frame, which
+        // the still model never draws on its own (decisions.md 11).
+        const colours = await resolveColors(page.page);
+        const muted = colours["--muted"]?.computed;
+        const first = (await penRead(page.page)).lines[0];
+        const ink = await leaderInk(
+          page.page,
+          colours["--muted"]?.rgba ?? [0, 0, 0, 1],
+        );
+        const shape =
+          ink && first
+            ? leaderShape(
+                ink,
+                (first.top + first.bottom) / 2,
+                await numbersRead(page.page),
+              )
+            : null;
+        const xs = (shape?.rows ?? [])
+          .filter((r) => r.cover >= 0.5)
+          .map((r) => r.x);
+        if (width === 1440)
+          expect
+            .soft(
+              xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
+              `the graphite leader upright within 1 px after open ${where}, the clock unmoved since the swap (its rows' ink centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)}, start ${shape?.start.x.toFixed(1)}, elbow ${shape?.elbow.toFixed(1)})`,
+            )
+            .toBeLessThanOrEqual(1);
+        expect
+          .soft(
+            await liveMarks(page.page),
+            `[data-drawing] and the key's li[data-pencil] after open ${where} (copper means live only)`,
+          )
+          .toEqual({ drawing: 0, keyPencil: 0 });
         const hooks = await labelHooks(page.page);
         expect
           .soft(hooks.leaders, `shown [data-pen-leader]s after open ${where}`)
@@ -332,7 +376,7 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
   }
 });
 
-test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, then down, then (a third visit) failing with 500 until the served answer is 10 minutes older than the page's clock, / takes today's resting words and markup (no [data-pen]; p[data-crew-line]'s words, hooks and children as the resting site serves them, its dot gone), keeps A's words through every failed tick before the stale rule, and asks /api/crew no more in the 10 fake minutes after", async ({
+test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, then down, then (a third visit) failing with 500 until the served answer is 10 minutes older than the page's clock, / takes today's resting words and markup (no [data-pen]; p[data-crew-line]'s words, hooks and children as the resting site serves them, its dot gone; no [data-drawing] or [data-ship-key] li[data-pencil], as the resting site, decisions.md 11), keeps A's words through every failed tick before the stale rule, and asks /api/crew no more in the 10 fake minutes after", async ({
   browser,
   page: plain,
   crew,
@@ -350,8 +394,18 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   expect
     .soft(await plain.locator(PEN).count(), `${PEN} on ${resting.where}`)
     .toBe(0);
+  const restingMarks = await liveMarks(plain);
+  expect
+    .soft(restingMarks, `the live marks on ${resting.where}`)
+    .toEqual({ drawing: 0, keyPencil: 0 });
   const restingRead = async (page: Page, where: string) => {
     expect.soft(await page.locator(PEN).count(), `${PEN} ${where}`).toBe(0);
+    expect
+      .soft(
+        await liveMarks(page),
+        `[data-drawing] and the key's li[data-pencil] ${where}, against ${resting.where}'s (decisions.md 11)`,
+      )
+      .toEqual(restingMarks);
     expect
       .soft(
         await crewRead(page),
@@ -367,6 +421,13 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
     const where = `answered ${name}, at ${at(width, height)} in Full on ${live.where}`;
     const page = await openAged(browser, live.base, TICK, { width, height });
     try {
+      const served = await liveMarks(page.page);
+      expect
+        .soft(
+          served.drawing > 0 && served.keyPencil > 0,
+          `the live marks on the served live render ${where}: ${JSON.stringify(served)}`,
+        )
+        .toBe(true);
       await swapTo(page, reply);
       expect
         .soft(page.asked.length, `requests by the first tick ${where}`)

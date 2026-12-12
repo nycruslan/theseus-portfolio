@@ -462,3 +462,15 @@ export function stillRead(page: Page) {
 }
 
 export type Still = Awaited<ReturnType<typeof stillRead>>;
+
+/**
+ * The marks that say live (decisions.md 11): the drawing-now marks (`[data-drawing]`, the foot's and
+ * the revision block's) and the ship's key's pencil item. From 1024 today's resting / has none.
+ */
+export function liveMarks(page: Page) {
+  return page.evaluate(() => ({
+    drawing: document.querySelectorAll("[data-drawing]").length,
+    keyPencil: document.querySelectorAll("[data-ship-key] li[data-pencil]")
+      .length,
+  }));
+}
