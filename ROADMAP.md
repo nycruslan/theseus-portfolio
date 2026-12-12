@@ -118,9 +118,16 @@ script to `/` outside the 3D chunk.
   - **Left open:** the 2D beats end on held animations, so done differs from the server's drawing at
     the seams (Lens's nit); the `[style*="--i:"]` selectors (Lens's nit); Safari, Firefox and real
     print unread. Shard 2 ran 27.4 of 30 minutes.
-- [ ] Fd (M, Pixel, with Forge on the line): since your visit. The chunk reads and writes
-  `theseus:seen`. The caption's box holds its height through the swap (CLS 0), and Off and Read as
-  page keep the server's sentence.
+- [x] Fd, sprint 109 (M, #191; Pixel and Forge, with Probe's checks and Iris's read): since your
+  visit.
+  - **Shipped:** the chunk reads `theseus:seen` against the page's `data-merged` and replays and
+    rims only the seats replaced since it; the sentence reads "Since your last visit: ▭ 7 of 22
+    replaced.", "… all 22 replaced." or "… no plank replaced." (Iris's words, `iris.md`). One visit
+    keeps one base in `sessionStorage`. First visits, Off, refused WebGL, no script and `/read` are
+    unchanged. Iris: 8.9.
+  - **Costs:** the chunk +858 B gzip; `/`'s HTML +80 B of E23's 256; script on `/` unchanged.
+  - **Left open:** shard 4 at 27.7 of 30 minutes; forced colours, WebKit and Firefox unread; at
+    1424 × 700 and 1456 × 711 the held caption leaves a blank line until reload (decision 4).
 - [ ] Fe (S, Quill, notes only): the demo as a returning visitor, over two visits days apart.
   - **Its baseline is Quill's read on or after 13 Dec 20:58 UTC,** seven days after Ea. It reads
     production against Ea's seat table in `.crew/sprint/104/demo.md`, which stays the kept

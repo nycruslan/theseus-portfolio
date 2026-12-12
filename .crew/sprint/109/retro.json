@@ -1,0 +1,33 @@
+{
+  "sprint": 109,
+  "pr": 191,
+  "goal": "Show a returning visitor only what changed since they looked",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 130,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 404022, "minutes": 62 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 305044, "minutes": 40 },
+    { "role": "engineer", "model": "opus", "tokens": 252404, "minutes": 39 },
+    { "role": "design-director", "model": "opus", "tokens": 205797, "minutes": 34 }
+  ],
+  "lens": { "runs": 1, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The planned words for a returning visitor didn't fit a phone or a laptop's caption",
+      "evidence": "Forge's measure: 293 px in a 288 px column at 320, and 4 lines for 3 at 1366 x 625; Iris rewrote them (.crew/sprint/109/iris.md, decisions.md 2 and 3)"
+    },
+    {
+      "what": "A stylesheet minifier dropped a motion step, turning a cut into a slide",
+      "evidence": "lightningcss 1.32 drops translate beside transform; M1 and M2 went red until c52d687 (decisions.md 8)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Quill", "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101" },
+    { "who": "Probe", "what": "Shard 4 took 27.7 of 30 minutes on 67a30b4 (N2 to N8 landed there); rebalance before the next spec on /" },
+    { "who": "Iris", "what": "Forced colours, WebKit and Firefox in the returning state, unread" }
+  ]
+}
