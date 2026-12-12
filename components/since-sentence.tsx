@@ -1,11 +1,13 @@
-import { type Since, sinceTally } from "@/lib/ship-key";
+import type { Since } from "@/lib/ship-key";
+import { tally } from "@/lib/since-visit";
 
 /**
  * The words around the figures, as each place says them. The key keeps "it has replaced 19 of the
  * 22."; the phone's line and /read say "his crew has replaced 19 of 22.", which drops "the" and
  * keeps "has", since "Since" with a date takes the perfect (.crew/sprint/108/decisions.md 6, C;
  * Iris's call 6). With "the", the legend's 22 px wrapped every two-digit count at 320 in the suite's
- * Chromium (decision 4); without it the line sets one line in the 288 px column.
+ * Chromium (decision 4); without it the line sets one line in the 288 px column. The tally is
+ * lib/since-visit.ts's, which the returning visitor's sentence counts by too.
  */
 const WORDS = {
   it: { replaced: " it has replaced ", of: "of the" },
@@ -47,7 +49,7 @@ export function SinceSentence({
       {words.replaced}
       <span className="whitespace-nowrap">
         {legend ? <span aria-hidden="true" className="since-swatch" /> : null}
-        {sinceTally(since, words.of)}
+        {tally(since.count, since.total, words.of)}
       </span>
       {"."}
     </>
