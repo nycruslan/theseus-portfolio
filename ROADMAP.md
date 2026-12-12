@@ -248,7 +248,8 @@ pick is the direction itself, with the canvas link, as for any L work.
   - **Left open:** the pencil arriving in its seat at a state change, and the foot's "Crew
     resting." under a live label (Gd's, decision 12); open's slid leaders at 1366 and 1024 (Ga's
     chooser); a real GPU, Safari and Firefox unread; Lens's nits on 9b74f1f (`keyOf` on every label every
-    frame, `lib/model/ghost.ts:2049`). Seating 112 met 108 at 1366 × 625; the number solver now
+    frame, `lib/model/ghost.ts:2104`; a turned label kept through a live-to-live swap;
+    the device's clock against the server's). Seating 112 met 108 at 1366 × 625; the number solver now
     re-chooses meeting numbers together (decision 16).
 - [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
   during a run only and from 1024 only. Its first step reads the Studio's moment counts, and its

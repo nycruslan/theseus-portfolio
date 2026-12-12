@@ -6,19 +6,19 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 3,
-  "minutes": 190,
+  "minutes": 245,
   "agents": [
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 638112,
-      "minutes": 153
+      "tokens": 712309,
+      "minutes": 191
     },
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 436112,
-      "minutes": 84
+      "tokens": 442879,
+      "minutes": 97
     },
     {
       "role": "design-director",
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 2,
-    "tokens": 16006999,
+    "runs": 3,
+    "tokens": 23001994,
     "important": 3,
     "actedOn": 3,
-    "nits": 7
+    "nits": 12
   },
   "wentWrong": [
     {
@@ -73,7 +73,11 @@
     },
     {
       "who": "Pixel",
-      "what": "Lens's nit on 9b74f1f: call keyOf only for the riding label (lib/model/ghost.ts:2049)"
+      "what": "Lens's nits on 8f5e374: keyOf only for the riding label (lib/model/ghost.ts:2104); a turned label kept through a live-to-live swap (lib/model/pen-live.ts:248)"
+    },
+    {
+      "who": "Probe",
+      "what": "Lens's nits on 8f5e374: the device's clock against the server's (date answers by the Date header?); unused hold and release in e2e/pen-live.ts"
     }
   ]
 }

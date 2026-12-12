@@ -4,7 +4,7 @@
 Milestone "Drawing now", sprint Gb (`ROADMAP.md`). Chosen by the crew from the roadmap; Fe waits for
 its date (13 Dec 20:58 UTC).
 
-**Contract:** `.crew/sprint/112/contract.md`. **Decisions:** `.crew/sprint/112/decisions.md` (1 to 13).
+**Contract:** `.crew/sprint/112/contract.md`. **Decisions:** `.crew/sprint/112/decisions.md` (1 to 17).
 **Mutant run:** `.crew/sprint/112/mutant.md`.
 
 ### What a visitor sees
@@ -50,7 +50,7 @@ The contract mutant turned none of 66 kept checks red (`mutant.md`).
 ### Decisions worth reading
 - 6, 17: `/api/crew` has no `asOf`, so a polled answer is dated by when the page asked; the route is unchanged.
 - 7: a swap changes only the page layer; a down render reaching live shows a leaderless label.
-- 8, 11: Gb's chunk share grew from 1,536 to 2,214 B (with 15).
+- 8, 11, 15, 16: the chunk's share for this sprint grew from 1,536 to 2,423 B, about 225 B of it the seat's number fix.
 - 11: Iris's read (`changes`, 9.1 = production) and the two musts built in fix round 1.
 - 13: open's leader may slide as Ga's does.
 
@@ -74,6 +74,16 @@ solver (`lib/model/ghost.ts`, `solve`) now re-chooses numbers that still meet, w
 neighbours, in a bounded search, only where numbers meet (decision 16): about 225 B of the chunk.
 Lens's gaps nit (`pen-live.ts:189`) rides along. Shard 1 also hit its 30-minute cap on that head,
 as it did on main's own run after #193 (ddf2206), with no test failing.
+
+### Lens
+Ship on 9b74f1f and on 8f5e374, after `changes` on e85e347. The nits left (the device's clock
+against the server's, a turned label kept through a live-to-live swap, `keyOf` every frame, unused
+harness code) are follow-ups in `retro.json`.
+
+### Shard times
+On d183223 shard 1 hit the 30-minute cap at 142 of 145 tests, none failing, as on main's own run
+after #193; shards 2 to 4 took 21 to 24 minutes. The retro proposes the cap or a fifth shard (the
+owner's `ci.yml`).
 
 ### Not verified
 A real GPU or phone, Safari, Firefox; Off pressed after a swap; a back/forward-cache restore.
