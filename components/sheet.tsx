@@ -74,7 +74,10 @@ export function Sheet({
     words && pencil
       ? penLeaderFor(seats, pencil, words.state === "live")
       : null;
-  const pen = words && leader ? { words, leader } : null;
+  const pen =
+    words && leader
+      ? { words, leader: words.wide ? { ...leader, wide: true } : leader }
+      : null;
 
   return (
     <>

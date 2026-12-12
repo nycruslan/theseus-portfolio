@@ -653,7 +653,10 @@ function Drawing({
             // The pen's words' leader, the number's ::after, so it rides with the number in Full
             // and no range over the digits meets it (app/globals.css, "The pen's words").
             {...(leader && letter.plank === pencil?.seat
-              ? { "data-pen-leader": leader.state }
+              ? {
+                  "data-pen-leader": leader.state,
+                  ...(leader.wide ? { "data-pen-wide": "" } : {}),
+                }
               : {})}
             style={
               {

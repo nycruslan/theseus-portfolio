@@ -20,11 +20,14 @@ const NAMES: Record<RosterRole, string> = {
 };
 
 /**
- * The longest line 1 in characters, as it is shown ("Atlas: " included): the longest that holds one
- * line at 1024 x 768 in the suite's headless shell at the label's measure, and no more than 72
- * (.crew/sprint/111/decisions.md, the cap's measure). Past it, line 1 takes the names form.
+ * The longest line 1 in characters, as it is shown ("Atlas: " included), by window (Iris's call,
+ * .crew/sprint/111/decisions.md 4 and 5): from 1366 (85.375rem) 72, which every seat's measure
+ * holds there (461 px or more); from 1024 to 1365 51, the longest that holds one line at the least
+ * measure 1024 x 768 leaves (322.5 px), in the suite's headless shell. Past a width's cap, line 1
+ * takes the names form there (in open, the label isn't shown there).
  */
-export const PEN_CAP = 51;
+const PEN_CAP = 51;
+const PEN_CAP_WIDE = 72;
 
 /** The words from 1024: line 1, in the role form (a name, then its line) or whole, and line 2. */
 export type PenWords = {
@@ -33,6 +36,13 @@ export type PenWords = {
   name: string | null;
   /** Line 1 after the name and its colon, or the whole of it. */
   line: string;
+  /**
+   * Line 1 from 1024 to 1365 where it differs from 1366's: the names form, while the role form is
+   * past PEN_CAP but within PEN_CAP_WIDE. Both are in the HTML, each shown at its own widths.
+   */
+  narrow: string | null;
+  /** Shown from 1366 only: open's line, past PEN_CAP but within PEN_CAP_WIDE. */
+  wide: boolean;
   /** "His AI crew, sprint 111 · 08:25 UTC". */
   crew: string;
 };
@@ -46,7 +56,7 @@ export type AtWork = {
 };
 
 /** "Atlas"; "Atlas and Iris"; "Atlas, Forge and Iris"; "Atlas and 3 others". */
-export function namesForm(names: readonly string[]): string {
+function namesForm(names: readonly string[]): string {
   const [first = "", ...rest] = names;
   if (rest.length === 0) return first;
   if (rest.length >= 3) return `${first} and ${rest.length} others`;
@@ -71,6 +81,7 @@ function agentOf(run: Run, working: Run["roles"]) {
   );
 }
 
+/** The pen's words for the layer the sheet draws, from the server's read of the feed. */
 export function atWorkOf(crew: Crew, layer: Layer): AtWork | null {
   if (layer.state !== "pencil" || crew.state === "down") return null;
   if (crew.state !== "live" && crew.state !== "open") return null;
@@ -80,32 +91,49 @@ export function atWorkOf(crew: Crew, layer: Layer): AtWork | null {
     : null;
   if (crew.state === "open") {
     const line = run.health.line;
-    return isLine(line) && line.length <= PEN_CAP && crewLine !== null
-      ? {
-          pen: { state: "open", name: null, line, crew: crewLine },
-          names: null,
-        }
-      : null;
+    if (!isLine(line) || line.length > PEN_CAP_WIDE || crewLine === null)
+      return null;
+    return {
+      pen: {
+        state: "open",
+        name: null,
+        line,
+        narrow: null,
+        wide: line.length > PEN_CAP,
+        crew: crewLine,
+      },
+      names: null,
+    };
   }
   const working = run.roles.filter((role) => role.state === "working");
   const agent = agentOf(run, working);
   if (!agent) return null;
   const names = namesForm(working.map((role) => NAMES[role.role]));
   const name = NAMES[agent.role];
-  const roleForm =
-    isLine(agent.line) && `${name}: ${agent.line}`.length <= PEN_CAP;
-  return {
-    pen:
-      crewLine === null
-        ? null
-        : roleForm
-          ? { state: "live", name, line: agent.line ?? "", crew: crewLine }
-          : {
-              state: "live",
-              name: null,
-              line: atWorkNow(names),
-              crew: crewLine,
-            },
-    names,
-  };
+  // Line 1 in the role form, as it is shown, while the agent has a line.
+  const length = isLine(agent.line)
+    ? `${name}: ${agent.line}`.length
+    : Number.POSITIVE_INFINITY;
+  const fallback = atWorkNow(names);
+  const pen: PenWords | null =
+    crewLine === null
+      ? null
+      : length <= PEN_CAP_WIDE
+        ? {
+            state: "live",
+            name,
+            line: agent.line ?? "",
+            narrow: length > PEN_CAP ? fallback : null,
+            wide: false,
+            crew: crewLine,
+          }
+        : {
+            state: "live",
+            name: null,
+            line: fallback,
+            narrow: null,
+            wide: false,
+            crew: crewLine,
+          };
+  return { pen, names };
 }

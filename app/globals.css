@@ -3827,6 +3827,26 @@ main:has(> [data-model]) {
   }
 }
 
+/* Each width's line 1 (lib/pen-words.ts, PEN_CAP and PEN_CAP_WIDE): from 1366 the role form up
+   to 72 characters, every seat's measure holding it there; from 1024 to 1365 up to 51, past which
+   the names form, or in open no label, is shown there. Line 1 is read once at any width. */
+@media (64rem <= width < 85.375rem) {
+  .band-key > .pen[data-pen-wide],
+  .band-key > .pen > .pen-wide {
+    display: none;
+  }
+
+  .sheet > [data-plan] > .plan-wide > [data-pen-wide]::after {
+    content: none;
+  }
+}
+
+@media (width >= 85.375rem) {
+  .band-key > .pen > .pen-narrow {
+    display: none;
+  }
+}
+
 /* In forced colours the drawing is line art in the system's text colour, the leader with it. */
 @media (width >= 64rem) and (forced-colors: active) {
   .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {

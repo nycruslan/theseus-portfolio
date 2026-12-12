@@ -46,3 +46,54 @@ sprint 110 planned. Fe stays open for the first run after its date, and nothing 
   leader's start rode the 3D dot, so it slanted 11° at 1440 and 6° at 1024. The chunk now writes the
   dot's offset and the words ride it, which changes the contract's "chunk unchanged" to at most
   +512 B gzip, inside the milestone's +4 KB (Atlas).
+
+## 5. The build's calls (Forge)
+
+- **The caps, measured.** In the suite's headless shell (Playwright 1.64's default chromium), line 1
+  as the label sets it ("Name:" at 600, the line after it, 13 px Sofia Sans), for twelve role lines:
+  four of Iris's from production's feed in sprint 110, five of this sprint's Bash descriptions, and
+  three dense with figures and capitals ("Lens: Review PR #193: CSS, MDX, WebGL, HTML and JSON
+  budgets", 6.23 px a character). Each line cut to every length from 20 characters.
+  - **From 1024 to 1365: 51.** The least measure there is 322.5 px, at 1024 x 768 on seat 0.1 in
+    open, whose number lands 7.5 px past the flip: the words run aft and stop 24 px short of the
+    key's caption. Less the fill's 2 + 2 px, 318.5 px of text, and the densest line holds 51
+    characters in it (the others 52 to 58). Live, the least measure is 389 px (seat 2.1).
+  - **From 1366: 72.** The least measure is 454.2 px (1366 x 625, seat 4.0 live, aft of the elbow,
+    fit 2's 236 px caption), 450.2 px of text: every sample holds 72 (the densest figure line 74).
+  - **How often production's lines fall back:** at 1024 to 1365, 3 of Iris's 6 lines (40, 51, 77,
+    71, 21 and 70 characters with "Iris: "): 77, 71 and 70 take the names form there. From 1366,
+    one (77). The production-shaped fixture's lines (25, 46, 75 and 101 characters, plus the name)
+    put 25 and 46 in the role form at every width, 75 nowhere past 72 with "Probe: ", 101 nowhere.
+  - The cap counts line 1 as shown, "Atlas: " included. A blank or whitespace-only line is no line
+    (the names form), since "Atlas: " with nothing after it says nothing; Probe's oracle treats a
+    whitespace-only line as a line. No fixture has one.
+- **The place, A, in numbers.** The fill's top at the band's rule's bottom edge (the band key's
+  padding box), 13 px on 15 px lines, 2 px of fill: line 1's middle, the elbow and the foot, 9.5 px
+  under the rule, and the box's bottom at 34 px. The 2D sheer's highest point under any label is
+  39.4 px at 1024 x 768 (the bow tip), so the box clears the 2D hull by 5.4 px there and more at
+  every other window; in Full by more. `--pen-top` and `--pen-lh` on `.sheet` hold it, so B is a
+  stylesheet change.
+- **The leader is the pencil number's `::after`** on the wide drawing, not an element: a child
+  element would be inside every `Range` over the number's digits (`e2e/moment.ts` reads the digits'
+  box from `selectNodeContents`), and a pseudo-element is no DOM node. It inherits the number's
+  ride (`--ghost-x`, `--dot-x`), so in Full its start is the chunk's dot in every frame. One masked
+  ink box draws the whole leader: its foot (8 by 1 px) and the line from the start to the elbow (a
+  1.5 px band along the box's diagonal). The number's own mask (the chip's hole for the copper dot)
+  clipped anything outside its box, so where the number draws the leader that mask is one 4,000 px
+  tile placed on the dot and unclipped (`mask-clip: no-clip`): inside the box, the same hole.
+- **The flip in CSS.** The words' side turns on the dot's place against the band's middle at each
+  window, which the server can't know: `--f` is `clamp(0px, (x - middle - 80px) * 1000, 1px)`, a
+  length min() and max() turn into either side. The leader's foot reads the band's width through a
+  registered `--pen-band` (`@property`, computed on the drawing, where 100cqw is the band's).
+- **The slide** is the server's (`lib/pen-leader.ts`): the smallest 12 px step, 0 to ±156, that
+  keeps the leader 4 px off every other 2D number at the three pinned windows' scales (0.770, 0.935,
+  1.237), away from the words first, and never so far that the elbow leaves the strip's room. Where
+  none clears, the one that keeps farthest (see section 6, to be ruled).
+- **The words ride the 3D dot** (Iris's must-fix, Atlas's route): the chunk writes `--pen-dot`, the
+  dot's x on the drawing, on the pencil number and on `[data-ship-key]`, on `/` only; the words
+  translate by its difference from the 2D dot (`--ride`) and the leader's elbow moves with them, so
+  over the settled model the leader is vertical. Off, WebGL refused and scripts off keep the 2D
+  place. The flip and the slide stay the 2D's.
+- **The phone dot hangs in the margin** (Probe's mutant, Iris's sweep): 8 px with a 4 px border, 5 px
+  before the words, its margins taking back its 13 px, so the names form keeps the column's whole
+  304 px at 320 x 568; the widest triple of names sets 283 px of text there.

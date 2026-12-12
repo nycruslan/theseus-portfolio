@@ -26,6 +26,8 @@ export type PenLeader = {
   v: number;
   /** The elbow's slide along the strip, px: aft is negative. */
   slide: number;
+  /** Drawn from 1366 only, with words shown there alone (open's line past the narrow cap). */
+  wide?: boolean;
 };
 
 /** The viewBox's width and height (WIDE): a lettering's place is in % of them. */
@@ -212,15 +214,6 @@ function penLeaderOf(
     }
     if (clear > best) [best, slide] = [clear, d];
   }
-  if (process.env.PEN_DEBUG)
-    console.log(
-      "DEBUG",
-      seat,
-      live,
-      slide,
-      clearance(slide).toFixed(1),
-      slidesFor(dot ? dot[0] : anchor[0]).join(","),
-    );
   const round = (v: number) => Math.round(v * 10) / 10;
   return {
     state: live ? "live" : "open",
