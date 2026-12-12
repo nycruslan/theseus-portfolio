@@ -1669,8 +1669,8 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
  * The milestone's chunk budget ("Drawing now", .crew/sprint/110/plan.md; .crew/sprint/112/contract.md,
  * "Budgets"): the 3D chunk at most 4 KB gzip -9 over its size before the milestone, 180,954 B (G7's
  * GA_BASE_CHUNK); since Gb carries the poll in the chunk by design, B4.23's "the same 3D chunk"
- * became this (sprint 112, for Lens). Gb's own share is 2,048 B of it (decisions.md 8), over main's chunk at Gb's
- * base (33aa863), B4.23's own read: GB_BASE_CHUNK.
+ * became this (sprint 112, for Lens). Gb's own share is 2,048 B of it (decisions.md 8), over
+ * main's chunk at Gb's base (33aa863), B4.23's own read: GB_BASE_CHUNK.
  */
 const MILESTONE_BASE_CHUNK = 180_954;
 const MILESTONE_BUDGET = 4096;
