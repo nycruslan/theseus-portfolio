@@ -23,3 +23,7 @@
    rest or down to live shows the label from 1024 where the server would stand it, without a
    leader, and live to open keeps the 3D's copper tip until the next render. Iris reads the
    leaderless label on the build; the full drawing at a state change is a follow-up if she asks.
+8. **Gb's share of the chunk is 2,048 B gzip, not 1,536** (Pixel's measure: +2,002 B). The words,
+   a reader of the answer, the swap and the schedule are each function, not slack, and sharing
+   `crewOfAnswer` would split `crew-run` into a second file on `/` (B2.10). The milestone's 4 KB
+   stands at 2,906 B spent, leaving about 1.19 KB for Gc and Gd.
