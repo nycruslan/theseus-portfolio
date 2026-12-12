@@ -821,6 +821,12 @@ async function fitAt(
         .toBe(true);
       if (!dot || !shape || !first) continue;
       const { start, elbow, end } = shape;
+      expect
+        .soft(
+          onOwnLabel(shape, label, first),
+          `the leader's ink within ${CLEAR} px of its own label's glyphs (its foot excepted) ${where}`,
+        )
+        .toEqual([]);
       // The lowest pixel's centre is half a pixel above the line's foot, 3 px above the dot's top.
       expect
         .soft(
@@ -1021,6 +1027,13 @@ async function fitAt(
       expect
         .soft(shape !== null, `[data-pen-leader] painted ${where}`)
         .toBe(true);
+      if (shape && first)
+        expect
+          .soft(
+            onOwnLabel(shape, label, first),
+            `the leader's ink within ${CLEAR} px of its own label's glyphs (its foot excepted) ${where}`,
+          )
+          .toEqual([]);
       // Full's own slide, the chunk's: read from the leader as painted (its elbow from its start),
       // with the chunk's --pen-slide3 beside it in the log.
       const slid = shape ? shape.elbow - shape.start.x : undefined;
@@ -1093,10 +1106,28 @@ async function fitAt(
               `the leader's ink off ${chipped}'s glyphs, set on the dot (FULL_CHIPPED) ${where}`,
             )
             .toBeGreaterThanOrEqual(CHIP);
+          // Read in the page (openModel's context has no __rgba): the span's own fill or its
+          // pseudo-elements', any of them opaque in the ground's colour.
           const chip = await run.page.evaluate((text) => {
-            const rgba = (
-              window as Window & { __rgba?: (c: string) => number[] | null }
-            ).__rgba;
+            const canvas = document.createElement("canvas");
+            canvas.width = 1;
+            canvas.height = 1;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            const rgba = (c: string) => {
+              if (!ctx || c === "transparent" || c === "rgba(0, 0, 0, 0)")
+                return null;
+              ctx.clearRect(0, 0, 1, 1);
+              ctx.fillStyle = "#000";
+              ctx.fillStyle = c;
+              ctx.fillRect(0, 0, 1, 1);
+              const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(
+                0,
+                0,
+                1,
+                1,
+              ).data;
+              return [r, g, b, a / 255];
+            };
             const view = [
               ...document.querySelectorAll("main > [data-plan] .plan-view"),
             ].find((v) => v.getClientRects().length > 0);
@@ -1106,22 +1137,28 @@ async function fitAt(
             const probe = document.createElement("div");
             probe.style.backgroundColor = "var(--background)";
             document.body.append(probe);
-            const ground =
-              rgba?.(getComputedStyle(probe).backgroundColor) ?? null;
+            const ground = rgba(getComputedStyle(probe).backgroundColor);
             probe.remove();
-            const fill = span
-              ? (rgba?.(getComputedStyle(span).backgroundColor) ?? null)
-              : null;
-            return { fill, ground };
+            const fills = span
+              ? ([null, "::before", "::after"] as const).map((p) =>
+                  rgba(getComputedStyle(span, p).backgroundColor),
+                )
+              : [];
+            return { found: Boolean(span), fills, ground };
           }, chipped);
           expect
             .soft(
-              chip.fill !== null &&
-                chip.ground !== null &&
-                (chip.fill[3] ?? 0) >= 1 &&
-                chip.fill
-                  .slice(0, 3)
-                  .every((v, i) => Math.abs(v - (chip.ground?.[i] ?? -9)) <= 1),
+              chip.ground !== null &&
+                chip.fills.some(
+                  (f) =>
+                    f !== null &&
+                    (f[3] ?? 0) >= 1 &&
+                    f
+                      .slice(0, 3)
+                      .every(
+                        (v, i) => Math.abs(v - (chip.ground?.[i] ?? -9)) <= 1,
+                      ),
+                ),
               `${chipped} on an opaque chip of the ground's colour ${where}: ${JSON.stringify(chip)}`,
             )
             .toBe(true);
@@ -1208,6 +1245,46 @@ async function chosen(run: ModelRun) {
         requestAnimationFrame(() => requestAnimationFrame(done)),
       ),
   );
+}
+
+/**
+ * The leader's ink within CLEAR px of its own label's characters, both lines (Atlas's ruling after
+ * Iris's frames: a leader ran through line 2's "UTC"), its foot excepted: the run at line 1's
+ * middle from the elbow to the foot's end, which meets the words by design. Each named by the
+ * character and the ink's place.
+ */
+function onOwnLabel(
+  shape: NonNullable<ReturnType<typeof leaderShape>>,
+  label: PenRead,
+  first: PenRead["lines"][number],
+) {
+  const mid = (first.top + first.bottom) / 2;
+  const [lo, hi] = [
+    Math.min(shape.elbow, shape.end),
+    Math.max(shape.elbow, shape.end),
+  ];
+  const foot = (p: { x: number; y: number }) =>
+    Math.abs(p.y - mid) <= 1.5 && p.x >= lo - 1 && p.x <= hi + 1;
+  const out: string[] = [];
+  for (const line of label.lines)
+    for (const c of line.chars) {
+      if (c.ch.trim() === "") continue;
+      const hit = shape.points.find(
+        (p) =>
+          !foot(p) &&
+          Math.hypot(
+            Math.max(0, c.left - p.x, p.x - c.right),
+            Math.max(0, c.top - p.y, p.y - c.bottom),
+          ) -
+            0.5 <
+            CLEAR,
+      );
+      if (hit)
+        out.push(
+          `"${c.ch}" of "${line.text.slice(0, 24)}" at ${hit.x.toFixed(1)}, ${hit.y.toFixed(1)}`,
+        );
+    }
+  return out.slice(0, 8);
 }
 
 /** The leader's clearance from other numbers at a seat (BROKEN, NEAR_ACCEPTED, else CLEAR). */
@@ -1317,6 +1394,13 @@ async function openFrames(browser: Browser, crew: Crew, seat: string) {
                   await numbersRead(run.page),
                 )
               : null;
+          if (shape && first)
+            expect
+              .soft(
+                onOwnLabel(shape, label, first),
+                `the leader's ink within ${CLEAR} px of its own label's glyphs (its foot excepted) ${where}`,
+              )
+              .toEqual([]);
           const near = (shape?.gaps ?? [])
             .filter((g) => g.text !== n)
             .sort((a, b) => a.gap - b.gap)[0];
@@ -1376,7 +1460,7 @@ async function cropBand(
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
-  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every other plank number's glyphs and touching the pencil's own nowhere, or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full at rest with the replay done, where Full's own slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within ${RIDE} px (${RIDE_STEEP} px past ${RIDE_STEEP_FROM} degrees) (and the 3D's numbers, as the model sets them, cleared by ${CLEAR} px or crossed by the chip rule, the pencil's own untouched, the slide at most ${MAX_SLIDE} px from the start); live 4.0 and 6.0 held to 3 and 3.5 px, 4.0's 105 at 1024 in Full on a film chip 2 px off the ink, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris, its slide at most ${MAX_SLIDE} px from the leader's start; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every other plank number's glyphs and touching the pencil's own nowhere, or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, its ink ${CLEAR} px off its own label's glyphs but for the foot (Off and Full, and on the open frames); in Full at rest with the replay done, where Full's own slide is 0, the leader stands vertical within 1 px, and slid, its start rides the canvas's copper dot within ${RIDE} px (${RIDE_STEEP} px past ${RIDE_STEEP_FROM} degrees) (and the 3D's numbers, as the model sets them, cleared by ${CLEAR} px or crossed by the chip rule, the pencil's own untouched, the slide at most ${MAX_SLIDE} px from the start); live 4.0 and 6.0 held to 3 and 3.5 px, 4.0's 105 at 1024 in Full on a film chip 2 px off the ink, the tip's own pre-Ga nearness at 6.0 and 3.0 reported (Atlas's named exceptions), and open 6.1's frames read for Iris, its slide at most ${MAX_SLIDE} px from the leader's start; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
     browser,
     crew,
   }) => {
