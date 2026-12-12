@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 1,
+  "fixRounds": 2,
   "minutes": 135,
   "agents": [
     {
@@ -45,7 +45,7 @@
     },
     {
       "what": "The poll took more bytes than planned, a third more than its first share",
-      "evidence": "Pixel's measure: +2,035 B against 1,536, then +2,176 with the fixes; the milestone keeps about 1 KB (decisions.md 8, 11)"
+      "evidence": "Pixel's measure: +2,035 B against 1,536, then +2,214 with two fix rounds; the milestone keeps about 1 KB (decisions.md 8, 11, 15)"
     }
   ],
   "proposals": [],
@@ -60,7 +60,7 @@
     },
     {
       "who": "Pixel",
-      "what": "Gb's chunk share is spent to 0 B: Gc and Gd share the milestone's last 1,084 B"
+      "what": "Gb's chunk share is spent: Gc and Gd share the milestone's last 1,046 B"
     },
     {
       "who": "Iris",

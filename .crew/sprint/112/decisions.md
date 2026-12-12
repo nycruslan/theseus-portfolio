@@ -55,4 +55,9 @@
     contract's "Kept checks" line was wrong to drop it); the run-end swap keeps keyboard focus on
     the pencil row's goal link. Lens's nit on a label-less live render (one failed ask read as
     stale) is taken too, since it breaks the contract's "a failed request counts as no change".
-    Gb's share may rise to 2,240 B for these.
+    Gb's share ended at 2,214 B (decision 15).
+15. **Gb's share ends at 2,214 B** (fix round 2, Pixel's measure: 181,790 → 184,004 B). The run-end
+    swap cuts the revision row's "drawing now" in place, keeping the goal link's focus; a pencil
+    render with no label starts its clock at the mount; and Lens's Off nit was cheap, so the turn to
+    open also zeroes the number's slide and the 2D leader meets the unslid label. The milestone
+    stands at +3,050 B of 4,096, leaving 1,046 B for Gc and Gd.

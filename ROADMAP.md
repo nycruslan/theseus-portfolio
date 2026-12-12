@@ -243,8 +243,8 @@ pick is the direction itself, with the canvas link, as for any L work.
     live takes the copper "drawing now" marks off too. A down render reaching live shows the label
     without a leader (decision 7). Line 2 is dated by the answer's arrival (decision 6). Iris:
     9.1, changes, then her two musts built (decision 11).
-  - **Costs:** the chunk +2,176 B gzip, Gb's whole share (decisions 8, 11); the milestone at
-    +3,012 B of 4,096. `/`'s live HTML +31 B gzip; the down HTML unchanged.
+  - **Costs:** the chunk +2,214 B gzip, Gb's whole share (decisions 8, 11, 15); the milestone at
+    +3,050 B of 4,096. `/`'s live HTML +31 B gzip; the down HTML unchanged.
   - **Left open:** the pencil arriving in its seat at a state change, and the foot's "Crew
     resting." under a live label (Gd's, decision 12); open's slid leaders at 1366 and 1024 (Ga's
     chooser); a real GPU, Safari and Firefox unread.
