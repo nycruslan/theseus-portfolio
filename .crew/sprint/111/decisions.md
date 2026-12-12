@@ -360,3 +360,10 @@ red in shard 2. Every check had been green on the builds before it.
   110's (546ae50), G3 reads the same: "1.0 (frame 24) before 0.0 (frame 46)". The close-out seats
   sprint 111 on 1.0, and the failure is the same with or without Ga's chunk. So the cause is in
   Fb's replay of the renumbered week or in G3's read of it (Pixel's or Probe's), not in Ga.
+- **G3's cause is its read, not the replay** (Pixel). Seating 111 on seat 1.0 makes 1.0 last in the
+  order. Seat 1.1's leaving plank (70) drifts astern across 1.0's thin seat at frame 24, and then
+  1.0 shows its own plank again until it leaves at frame 47. The read dated the crossing as the
+  leave. Probe now dates a leave from the first frame after which the seat never returns to its
+  rewound frame before the open. Every assertion and LEAVE_SLACK stay as they are, and sprint 107's
+  reversed-ripple mutant still goes red. Forge had ruled out Ga's chunk by setting `ghost.ts` and
+  `mount.ts` back to main's: G3 failed the same way.

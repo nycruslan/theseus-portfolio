@@ -6,13 +6,40 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 2,
-  "minutes": 300,
+  "minutes": 400,
   "agents": [
-    { "role": "engineer", "model": "opus", "tokens": 650141, "minutes": 245 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 606118, "minutes": 215 },
-    { "role": "design-director", "model": "opus", "tokens": 403898, "minutes": 45 }
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 1173327,
+      "minutes": 285
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 623956,
+      "minutes": 225
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 403898,
+      "minutes": 45
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 205896,
+      "minutes": 19
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 0,
+    "tokens": 0,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
   "wentWrong": [
     {
       "what": "The canvas's label met the flat drawing's hull, so it moved up onto the band's rule",
@@ -23,16 +50,31 @@
       "evidence": "Iris's seat frames: 6.0 through 106, 4.0 through 95 and 105, 2.2 through 99 in Full (decisions.md 6)"
     },
     {
-      "what": "Slanted leaders ran through their own label at some seats and windows",
-      "evidence": "Iris on 081a563 and Probe's own-label read: 7 live seats and open 6.1 (decisions.md 11, 12)"
+      "what": "Seating this sprint's own plank renumbered the hull and turned two checks red",
+      "evidence": "CI on 1e87a53: L2's slides 3.0 to 3.8 px against 4, and G3 read a passing plank as seat 1.0 leaving early (decisions.md 15)"
     }
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Quill", "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101" },
-    { "who": "Forge", "what": "Cap the leader's slant near 45 degrees, and prefer no slide with a chip over a slide under 15 degrees (Iris)" },
-    { "who": "Forge", "what": "Measure the label's width exactly so 4.1 at 1024 can turn its words; open's long graphite leader at 1024 in Off" },
-    { "who": "Pixel", "what": "The 3D sets a plank number on the pen's tip (105 at 4.0, 1024): lead a number within 4 px of the dot out of the way" },
-    { "who": "Iris", "what": "In Off the leader can run beside a station line and read as a doubled rule; Safari, Firefox and a real GPU unread" }
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Forge",
+      "what": "Cap the leader's slant near 45 degrees, and prefer no slide with a chip over a slide under 15 degrees (Iris)"
+    },
+    {
+      "who": "Forge",
+      "what": "Measure the label's width exactly so 4.1 at 1024 can turn its words; open's long graphite leader at 1024 in Off"
+    },
+    {
+      "who": "Pixel",
+      "what": "The 3D sets a plank number on the pen's tip (105 at 4.0, 1024): lead a number within 4 px of the dot out of the way"
+    },
+    {
+      "who": "Iris",
+      "what": "In Off the leader can run beside a station line and read as a doubled rule; Safari, Firefox and a real GPU unread"
+    }
   ]
 }

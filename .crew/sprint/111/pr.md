@@ -4,7 +4,7 @@
 crew from the roadmap: the first build sprint of "Drawing now".
 
 **Size: M.** Probe wrote the checks first, Forge built, Iris read the running build four times.
-Two fix rounds, then two contract changes (`decisions.md` 14).
+Two fix rounds, then two contract changes (`decisions.md` 14), then a margin for the close-out's renumbered hull that CI found before review (15).
 
 ### What a visitor sees
 
@@ -37,7 +37,7 @@ lists 572, 143 × 4), oracle and reads in `e2e/pen.ts`, and a production-shaped 
 - **L4, the phone line:** one line at 320, at most 51 characters, copper only while live.
 - **L5, the sweeps:** axe, contrast and overflow.
 
-**Results:** `pnpm verify` passes on the integrated head. L2 passes 4 of 4 on 3972d5d (Probe, 3.8 min), and B4.16 passes. L1, L3, L4, L5 and G7 last passed on 9ccbaf7 (Forge). The whole suite is read in CI on this head.
+**Results:** CI on 9712ab2 passed `verify` and shards 2 to 4. On the close-out head, L2's four quarters pass after the chooser's margin (Forge, `decisions.md` 15 and 16), and G3 and G4 pass with the read fix (Probe). The whole suite is read in CI on this head.
 
 ### Kept checks rewritten (for Lens)
 
@@ -51,6 +51,12 @@ lists 572, 143 × 4), oracle and reads in `e2e/pen.ts`, and a production-shaped 
   same list, so it now covers the label too.
 - **G7** (`ship-moment.spec.ts`) gains Ga's chunk budget, at most +1,024 B gzip -9 over 180,954 B
   (`decisions.md` 6).
+- **G3** (`hull-replay.spec.ts`) dates a seat's leave from the first frame after which it never
+  returns to its rewound plank, instead of its first frame off. This sprint's close-out seats 111
+  on seat 1.0, the replay's last; seat 1.1's leaving plank drifts across it at frame 24 and it
+  shows its own plank again until its true leave at frame 47 (Pixel, `decisions.md` 15).
+  LEAVE_SLACK and every assertion are unchanged, and sprint 107's reversed-ripple mutant still
+  turns it red (−35 frames at both windows).
 - `e2e/crew-feed.ts`'s `Answer.fixture` accepts `"production"`.
 
 No check is retired or skipped.
