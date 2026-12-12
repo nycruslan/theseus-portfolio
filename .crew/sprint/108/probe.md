@@ -337,3 +337,28 @@ failed. B4.15, B4.24, B3.7, B3.16, B2.3/E12, M3 and the rest passed. The two fai
 
 Then on a fresh build of the sprint head 5481166 (Pixel's token fix) plus this round, B3.1's edit
 included: invariants' tokens, B4.15, B4.24, B3.1, B3.7, M1 to M6, and both B2.3s passed, 13 of 13.
+
+## Fix round 2: M3's copper in CI's print
+
+CI on 3591037 read 53 copper pixels in print, with the numbers' glyphs already left out. I
+reproduced it here with CI's LCD text: an `rgba` `rgb` fontconfig through `FONTCONFIG_FILE`, as in
+`.crew/sprint/39/decisions.md` 8. That gives 53 px exactly, in print only, and 0 on screen.
+
+- **Where they are.** `elementFromPoint` at each pixel names page text, never the drawing:
+  - the notes' links ("Multimodal document pipelines", "Route on use case…"),
+  - the key's values ("First-pass compliance review"),
+  - the foot's claims ("92 on the checks alone", "106 sprints merged…"),
+  - the contact links (Case studies, Ask AI, Email, LinkedIn, GitHub, Live Studio),
+  - the revisions table's "Gate".
+  
+  In print that text lies inside the drawing's box, and LCD antialiasing gives its glyph edges
+  coloured fringes, some within 12 ΔE of `--accent`. There is no copper in the product.
+- **The fix.** The copper count reads only the hull's planks: every mapped seat's pixels plus 3 px,
+  which is where a rim can be. It still leaves out the numbers' glyphs on them. The unmarked
+  reference is counted the same way. The contract's "never copper" is about the rim, so a copper
+  rim still reads, and page text near the drawing no longer does.
+- **Why not an unmarked print reference.** Print is always the marked still, so there is none.
+  Stripping the rim filter would make the reference out of the product's own CSS hook, which a
+  black-box read shouldn't depend on.
+- **Run:** M3 with the LCD fontconfig, against a build of the sprint head with Pixel's fix: passed.
+  Print's copper read 0, unmarked 0.

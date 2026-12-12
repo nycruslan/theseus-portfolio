@@ -50,7 +50,7 @@ type HarnessWindow = Window & {
 };
 
 /** getContext returns null for the WebGL types: a device or browser with no WebGL. */
-export function refuseOnly() {
+function refuseOnly() {
   for (const host of [HTMLCanvasElement, globalThis.OffscreenCanvas]) {
     if (!host) continue;
     const original = host.prototype.getContext as (

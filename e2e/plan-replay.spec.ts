@@ -345,10 +345,12 @@ const readable = (map: SeatMap, seats: readonly string[]) =>
 type ClipBox = [number, number, number, number];
 
 /**
- * The drawing's lettering (each shown `.plan-view > span`), 2 px round, in `clip`'s pixels: the
- * copper read leaves the numbers' glyphs out, since CI's renderer fringes text with coloured
- * subpixels (LCD antialiasing), which read near copper on print's white (53 px in CI's first run,
- * 0 locally): a rim is never on a number, and the contract's "no copper" is the rim's.
+ * The drawing's lettering (each shown `.plan-view > span`), 2 px round, in `clip`'s pixels. The
+ * copper read is the rim's ("never copper"), so it counts only the hull's planks (`hullOf`) and
+ * leaves the numbers' glyphs on them out: CI's renderer gives text LCD antialiasing, whose coloured
+ * fringes read near copper. In print the drawing's box also holds the page's text (the notes, the
+ * key's values, the foot, the contact links), and those fringes were CI's 53 px, reproduced here
+ * with an LCD fontconfig (.crew/sprint/108/probe.md, fix round 2).
  */
 function letterBoxes(page: Page, clip: Box): Promise<ClipBox[]> {
   return page.evaluate(
@@ -372,6 +374,7 @@ const copper = (
   image: Image,
   accent: Rgb | null,
   letters: readonly ClipBox[] = [],
+  within: (i: number) => boolean = () => true,
 ) => {
   if (!accent) return Number.NaN;
   const lettered = (i: number) => {
@@ -382,6 +385,7 @@ const copper = (
   for (let i = 0; i < image.width * image.height; i++)
     if (
       (image.data[i * 4 + 3] ?? 0) > 200 &&
+      within(i) &&
       !lettered(i) &&
       deltaE(
         [
@@ -924,6 +928,18 @@ async function markedRead(
   }
 }
 
+/** The hull's planks: every mapped seat's pixels and REGION_PX round them, where a rim can be. */
+function hullOf(settled: Settled) {
+  const regions = [
+    ...seatRegions(
+      settled.map,
+      PLANK_IDS.filter((s) => settled.map.seats[s]),
+      REGION_PX,
+    ).values(),
+  ];
+  return (i: number) => regions.some((r) => r[i] === 1);
+}
+
 /** G6's reading: where a marked drawing differs from the unmarked one. */
 function marksOf(
   marked: Image,
@@ -944,11 +960,16 @@ function marksOf(
     outsideShare: outside.covered ? outside.off / outside.covered : 1,
     outside,
     unmarked,
-    copper: copper(marked, settled.tokens["--accent"] ?? null, letters),
+    copper: copper(
+      marked,
+      settled.tokens["--accent"] ?? null,
+      letters,
+      hullOf(settled),
+    ),
   };
 }
 
-test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion and WebGL refused, and in print (emulateMedia print, WebGL refused) on the default server, and with Off stored on the one-replayed-seat records: no animation in main > [data-plan] runs or starts over load and ${WATCH_MS} ms past the mode; the drawing differs from the unmarked settled one (the refusal held) only inside the replayed seats (at most ${OFF_SHARE * 100}% of covered pixels outside their regions, ${REGION_PX} px round them, more than ${LEVELS} levels off) and inside each of them (at least ${MARK_SHARE * 100}% of its mapped pixels and ${MARK_PX} px); no copper pixel is added (the numbers' glyphs left out: CI fringes text in colour); print's hull is Off's marked hull (all but ${OFF_SHARE * 100}% of its pixels within ${LEVELS} levels; print's page ground differs from the screen's, so print is read inside the planks)`, async ({
+test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion and WebGL refused, and in print (emulateMedia print, WebGL refused) on the default server, and with Off stored on the one-replayed-seat records: no animation in main > [data-plan] runs or starts over load and ${WATCH_MS} ms past the mode; the drawing differs from the unmarked settled one (the refusal held) only inside the replayed seats (at most ${OFF_SHARE * 100}% of covered pixels outside their regions, ${REGION_PX} px round them, more than ${LEVELS} levels off) and inside each of them (at least ${MARK_SHARE * 100}% of its mapped pixels and ${MARK_PX} px); no copper pixel is added on the hull's planks (the rim's place; their numbers' glyphs left out, since CI fringes text in colour); print's hull is Off's marked hull (all but ${OFF_SHARE * 100}% of its pixels within ${LEVELS} levels; print's page ground differs from the screen's, so print is read inside the planks)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -982,6 +1003,7 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
       settled.image,
       settled.tokens["--accent"] ?? null,
       settled.letters,
+      hullOf(settled),
     );
     let off: Image | null = null;
     for (const how of hows) {
