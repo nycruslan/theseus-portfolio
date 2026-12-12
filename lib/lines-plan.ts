@@ -294,7 +294,10 @@ export type LinesPlan = {
   leads: Lead[];
   /** The plank in pencil's copper tip, drawn only while the crew is live; null without one. */
   tip: Tip | null;
-  /** /crew's tally: its ten tick slots on the plank in pencil, 0 the newest; null without one. */
+  /**
+   * The tally (/crew's, and `/`'s wide drawing's): its ten tick slots on the plank in pencil, 0 the
+   * newest; null without one.
+   */
   marks: string[] | null;
 };
 
@@ -961,7 +964,10 @@ function draw(
   // Each plank is its lift's box between two butts, cut by the outline; the seated ones carry
   // their sprint's number (numberPlank). On /crew's detail the focus plank is numbered at every
   // width, and the others where the layout numbers them.
-  const tally = crew && pencil ? tallyOf(pencil) : null;
+  // The tally: /crew's, and since Gc the sheet's wide drawing's, the same slots on the plank in
+  // pencil, shown from 1024 only (.crew/sprint/113/contract.md; app/globals.css).
+  const tally =
+    (crew || sheet?.phone === false) && pencil ? tallyOf(pencil) : null;
   const drawn = ghost ? PLANKS.filter((plank) => seats.has(plank.id)) : PLANKS;
   const numberOnSheet = (plank: Plank, sprint: number) => {
     if (!sheet) return;
