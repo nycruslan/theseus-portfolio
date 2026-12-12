@@ -1264,7 +1264,8 @@ function onOwnLabel(
     Math.max(shape.elbow, shape.end),
   ];
   const foot = (p: { x: number; y: number }) =>
-    Math.abs(p.y - mid) <= 1.5 && p.x >= lo - 1 && p.x <= hi + 1;
+    // Two rows each side of the middle: a 1 px run on a half pixel paints two rows of ink.
+    Math.abs(p.y - mid) <= 2.5 && p.x >= lo - 1 && p.x <= hi + 1;
   const out: string[] = [];
   for (const line of label.lines)
     for (const c of line.chars) {
