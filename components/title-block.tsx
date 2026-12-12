@@ -14,8 +14,16 @@ const LINK =
 // paint (B1.9). Its name, role and lead are the sheet's sky, read first at every width; from 1024
 // the contact links stand at the sheet's foot, on the right, and below it they follow the lead, and
 // below 768 the ship between his notes and its caption, by the grid alone (app/globals.css, "The
-// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption.
-export function TitleBlock({ since }: { since: Since | null }) {
+// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, and
+// `names` who is at work while the crew is live.
+export function TitleBlock({
+  since,
+  names = null,
+}: {
+  since: Since | null;
+  /** Who is at work while the crew is live, for the crew line (components/crew-line.tsx). */
+  names?: string | null;
+}) {
   return (
     <header className="title-block">
       <div className="title-sky">
@@ -30,7 +38,7 @@ export function TitleBlock({ since }: { since: Since | null }) {
           {splitBio(profile.bio).lead}
         </p>
         <Notes />
-        <CrewLine since={since} />
+        <CrewLine since={since} names={names} />
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px

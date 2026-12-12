@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "asOf": "2026-12-12T08:25:11.000Z",
+  "current": {
+    "sprint": 111,
+    "goal": "The pen's words: who is at work, lettered on the drawing",
+    "live": true,
+    "startedAt": "2026-12-12T08:31:02.000Z",
+    "lastEventAt": "2026-12-12T08:52:40.000Z",
+    "pr": {
+      "number": 193,
+      "url": "https://github.com/nycruslan/theseus-portfolio/pull/193"
+    },
+    "health": {
+      "state": "working",
+      "label": "Working",
+      "line": "Quill is on the contract.",
+      "quote": false
+    },
+    "now": "Quill is reading the contract for the pen's words. Three others are at work too.",
+    "roles": [
+      {
+        "role": "lead",
+        "state": "working",
+        "line": "Read the contract and the plan for Ga's words."
+      },
+      {
+        "role": "product-owner",
+        "state": "working",
+        "line": "List non-log sitemap URLs"
+      },
+      {
+        "role": "engineer",
+        "state": "done",
+        "line": "Built the label"
+      },
+      {
+        "role": "creative-engineer",
+        "state": "not-called",
+        "line": null
+      },
+      {
+        "role": "code-reviewer",
+        "state": "waiting",
+        "line": "Reviews the pull request"
+      },
+      {
+        "role": "qa-engineer",
+        "state": "working",
+        "line": "Run the unedited suite on the bare mutant and name every red it finds in Ga"
+      },
+      {
+        "role": "design-director",
+        "state": "working",
+        "line": "Crop the 1440 frame around the bow seat and score it against production at the same window, then 390."
+      }
+    ],
+    "moments": [
+      {
+        "kind": "contract",
+        "at": "2026-12-12T08:40:12.000Z",
+        "who": "lead",
+        "text": "Ga's contract: five checks"
+      },
+      {
+        "kind": "kickoff",
+        "at": "2026-12-12T08:31:02.000Z",
+        "who": null,
+        "text": "Sprint started"
+      }
+    ],
+    "url": "https://theseus-studio.vercel.app/studio/runs/run-111"
+  },
+  "last": {
+    "sprint": 110,
+    "goal": "Plan the next change: the crew's live work shown on the ship",
+    "live": false,
+    "startedAt": "2026-12-12T07:06:14.000Z",
+    "lastEventAt": "2026-12-12T08:26:02.000Z",
+    "pr": {
+      "number": 192,
+      "url": "https://github.com/nycruslan/theseus-portfolio/pull/192"
+    },
+    "health": {
+      "state": "shipped",
+      "label": "Shipped · PR #192",
+      "line": "The owner merged PR #192 on GitHub.",
+      "quote": false
+    },
+    "now": null,
+    "roles": [
+      {
+        "role": "lead",
+        "state": "done",
+        "line": "Merged PR #192"
+      },
+      {
+        "role": "product-owner",
+        "state": "done",
+        "line": "Wrote the plan"
+      },
+      {
+        "role": "design-director",
+        "state": "done",
+        "line": "Drew the canvas"
+      }
+    ],
+    "moments": [
+      {
+        "kind": "merge",
+        "at": "2026-12-12T08:25:36.000Z",
+        "who": null,
+        "text": "PR #192 merged"
+      }
+    ],
+    "url": "https://theseus-studio.vercel.app/studio/runs/run-110",
+    "endedAt": "2026-12-12T08:26:02.000Z",
+    "mergedAt": "2026-12-12T08:25:36.000Z"
+  }
+}

@@ -3,6 +3,7 @@ import { Sheet } from "@/components/sheet";
 import { readCrew } from "@/lib/crew-feed";
 import { layerOf } from "@/lib/live-layer";
 import { openGraph } from "@/lib/metadata";
+import { atWorkOf } from "@/lib/pen-words";
 import { readSprintLog } from "@/lib/sprint-log";
 
 // This page's own address, for search engines and link previews (see app/layout.tsx).
@@ -23,5 +24,12 @@ export default async function Home() {
   // alone.
   const feed =
     layer.state !== "down" && crew.state !== "down" ? crew.feed : null;
-  return <Sheet entries={entries} layer={layer} feed={feed} />;
+  return (
+    <Sheet
+      entries={entries}
+      layer={layer}
+      feed={feed}
+      atWork={atWorkOf(crew, layer)}
+    />
+  );
 }

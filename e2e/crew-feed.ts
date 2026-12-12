@@ -35,13 +35,18 @@ import { test as base } from "@playwright/test";
 //   repository's PR (linked), a run URL on another origin (not linked) and moments out of order;
 //   in resting.json sprint 29 (a merged retro), a waiting and a working role (Done at rest) and a
 //   PR whose URL's number isn't its own (not linked).
+// - production.json (sprint 111, Ga's contract): a live run shaped like production's, its `now`
+//   beginning with the name of an agent at work ("Quill is …. Three others are at work too."), its
+//   role lines 25, 46, 75 and 101 characters long, so the pen's words read both the role form and
+//   its fallback (e2e/pen.ts).
 
 /** The feed's three fixture states (e2e/fixtures/crew). */
 export type Fixture = "live" | "open" | "resting";
 
 /** What a channel answers: a fixture, as it is or patched, or an error, fresh or late or stale. */
 export type Answer = {
-  fixture: Fixture;
+  /** A state's fixture, or the live run shaped like production's (production.json). */
+  fixture: Fixture | "production";
   /** 200 serves the fixture; anything else answers `{ "error": … }` with no-store, as the Studio. */
   status: number;
   /** How old `asOf` is when served, in ms: over 600,000 is stale (the contract's down rule). */

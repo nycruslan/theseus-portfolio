@@ -1988,6 +1988,31 @@ main:has(> [data-model]) {
       var(--foreground) 4.5px
     );
   }
+
+  /* The same hole where the number draws the pen's words' leader (its ::after, "The pen's
+     words"), which runs far past the number's box: a mask clips everything outside the box by
+     default, so here the mask is one large tile, placed so its centre is the dot's, and unclipped.
+     Inside the box it is the rule above, pixel for pixel. */
+  main
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    .plan-pencil[data-pen-leader] {
+    mask-image: radial-gradient(
+      circle at calc(50% + 0 * var(--dot-x)) 50%,
+      transparent 3.5px,
+      var(--foreground) 4.5px
+    );
+    mask-position: calc(var(--anchor-x, 50%) + var(--dot-x))
+      calc(50% + var(--dot-y));
+    mask-size: 4000px 4000px;
+    mask-repeat: no-repeat;
+    mask-clip: no-clip;
+  }
 }
 
 /* Under reduced motion the model opens settled with a 240 ms linear fade, the canvas in and the
@@ -3594,6 +3619,451 @@ main:has(> [data-model]) {
   }
 }
 
+/*
+ * The pen's words (components/pen-words.tsx; .crew/sprint/111/contract.md, "The place"; Iris's
+ * notes in .crew/sprint/110/direction-iris.md): from 1024, two lines of 13 px type in the band's
+ * clear strip, led out from the pen. The leader is 1 px ink (graphite in open, from the pencil's
+ * number): from 3 px above the copper dot's top straight to an elbow at line 1's middle, then 8 px
+ * toward the words, which start 2 px past it inside a film fill reaching 2 px past their glyphs, so
+ * the text keeps its LCD anti-aliasing over the model's layer (STATE.md, "Specs"). No card, pill or
+ * glow.
+ *
+ * Where (.crew/sprint/111/decisions.md, the place): the fill's top on the band's rule and the lines
+ * 15 px apart, so the label's box ends 34 px under the rule. The 2D drawing's sheer stands 39.4 px
+ * under it at 1024 x 768 (its bow tip; 46.2 at the stern, 51.8 at its low point), 41.3 at
+ * 1366 x 625 and 46.5 at 1440 x 900, so the label clears the 2D hull by 4 px wherever it stands,
+ * in Off and before the model settles as over it; on the caption's first line with 18 px lines it
+ * would end at 50 px and meet the 2D hull at every seat at 1024 x 768. --pen-top and --pen-lh hold
+ * the place on the sheet, where the label and the drawing's leader both read it.
+ *
+ * The server gives the start's x in the drawing's units (--pen-at, the dot's or the number's) and
+ * the elbow's slide in px (lib/pen-leader.ts); the rest is the band's own sizes, as the keel's
+ * lettering reads them: x is 100cqw - 3px - (931.4 - x) * s on the band. Past 80 px from the
+ * band's middle toward the bow the words run aft of the elbow, right-aligned: --f is 1px there
+ * and 0 before it, a length that min() and max() turn into either place, since CSS can't switch a
+ * side by a comparison. The measure is min(520, the room to the band's edge less 24), on the left
+ * to the caption's column (204 px at x 23, 236 where fit 2 widens it); line 1 never wraps, and the
+ * cap on its characters keeps it inside its measure (lib/pen-words.ts, PEN_CAP).
+ *
+ * The leader itself is the pencil number's ::after on the wide drawing, so it rides with the
+ * number, and its start with the dot, wherever the chunk sets them in Full (--ghost-x, --dot-x and
+ * their y), while its elbow stays at the label's: from the number's reference point, its middle
+ * (its top while a tier leads it out), the start and the elbow in px, a line of hypot() between
+ * them turned by atan2(). A pseudo-element, so no range over the number's digits meets it.
+ */
+.pen {
+  display: none;
+}
+
+@property --pen-band {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The slide the server chose for the strip's band (lib/pen-leader.ts, slideVars), as a length the
+   label and the leader's number each compute from their own scale, and the chunk reads in px. */
+@property --pen-slide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.sheet {
+  --pen-top: 0px;
+  --pen-lh: 15px;
+  /* Line 1's middle under the band's rule: the fill's 2 px, then half a line. */
+  --pen-elbow: calc(var(--pen-top) + 2px + var(--pen-lh) / 2);
+}
+
+@media (width >= 64rem) {
+  .band-key > .pen {
+    /* The caption's width, which fit 2 widens (below): words aft of the elbow stop 24 px short. */
+    --key: 204px;
+    /* Open's number led out (below --pen-tier px a unit, --pen-dx units from its anchor), as
+       its tier's query leads it in the drawing: the leader starts there, so the words stand over
+       it. --on is 1px where it is led out, 0 elsewhere. */
+    --on: clamp(0px, (var(--pen-tier, 0px) - var(--strip-s)) * 1000000, 1px);
+    --lead: calc(
+      min(max(var(--pen-dx, 0) * var(--strip-s), 0px), var(--on) * 1000000) +
+      max(min(var(--pen-dx, 0) * var(--strip-s), 0px), var(--on) * -1000000)
+    );
+    --x: calc(
+      100cqw -
+      3px -
+      (931.4 - var(--pen-at)) *
+      var(--strip-s) +
+      var(--lead)
+    );
+    /* The band's slide, and whether the words turn there (--o, 1px where they do): 1366 x 625's
+       from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. */
+    --b2: clamp(0px, (var(--strip-s) - 0.85px) * 1000000, 1px);
+    --b3: clamp(0px, (var(--strip-s) - 1.1px) * 1000000, 1px);
+    --pen-slide: calc(
+      var(--pen-s1) *
+      1px +
+      (var(--pen-s2) - var(--pen-s1)) *
+      var(--b2) +
+      (var(--pen-s3) - var(--pen-s2)) *
+      var(--b3)
+    );
+    --o: calc(
+      var(--pen-o1) *
+      1px +
+      (var(--pen-o2) - var(--pen-o1)) *
+      var(--b2) +
+      (var(--pen-o3) - var(--pen-o2)) *
+      var(--b3)
+    );
+    --e: calc(var(--x) + var(--pen-slide));
+    --side: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
+    --f: max(var(--side) - var(--o), var(--o) - var(--side));
+    /* Over the settled model, the start's ride from its 2D place (the chunk's --pen-dot, its x
+       on the drawing) and the slide the chunk chose there (--pen-slide3) for the slide the server
+       chose (.crew/sprint/111/decisions.md 9), which the words take by translate, so nothing
+       shifts; 0 elsewhere. Open's number rides the hull from its own place, not where a tier led
+       it out (decisions.md 11), so its lead is taken back out. */
+    --ride: calc(
+      var(--pen-dot, calc(var(--pen-at) * var(--strip-s) + var(--lead))) -
+      var(--pen-at) *
+      var(--strip-s) -
+      var(--lead) +
+      var(--pen-slide3, var(--pen-slide)) -
+      var(--pen-slide)
+    );
+    /* The room each way, the other made too small to win the max() below. */
+    --fore: calc(100cqw + 16px - var(--e) - var(--ride) - var(--f) * 1000000);
+    --aft: calc(
+      var(--e) +
+      var(--ride) -
+      57px -
+      var(--key) -
+      (1px - var(--f)) *
+      1000000
+    );
+    position: absolute;
+    top: var(--pen-top);
+    left: calc(var(--e) + 10px - var(--f) * 20);
+    display: block;
+    max-width: min(520px, max(var(--fore), var(--aft)));
+    padding: 2px;
+    background: var(--background);
+    color: var(--foreground);
+    line-height: var(--pen-lh);
+    white-space: pre;
+    translate: calc(max(-100%, var(--f) * -1000000) + var(--ride));
+    pointer-events: auto;
+  }
+
+  /* Each line its own row, so aft of the elbow a shorter line keeps to the right: a spacer that
+     grows only where --f lets it. */
+  .pen > span {
+    display: flex;
+  }
+
+  .pen > span::before {
+    content: "";
+    flex: 1 1 0;
+    max-width: calc(var(--f) * 1000000);
+  }
+
+  .pen b {
+    font-weight: 600;
+  }
+
+  .pen > [data-pen-crew] {
+    color: var(--muted);
+  }
+
+  /* The band's content width inside the drawing, for the leader's foot to know the words' side:
+     registered, so it computes on the drawing, where 100cqw is [data-plan]'s, and the leader
+     inherits a length (its own 100cqw is the drawing's). */
+  .sheet > [data-plan] > .plan-wide {
+    --pen-band: 100cqw;
+  }
+
+  /*
+   * The leader, the whole of it, as the pencil number's ::after: a box from the elbow to the start
+   * (and 8 px either side, for the foot), ink through a mask of three layers, the foot (8 px by 1,
+   * at the elbow, toward the words) and the line from the start to the elbow (a 1.5 px band along
+   * the box's diagonal, one way or the other, the unused layer sized to nothing). Over the
+   * settled model the chunk sets --pen-dot, the dot's x on the drawing, and the elbow rides with
+   * it, as the words do, so the leader stands as it does over the 2D.
+   */
+  /* The band's slide and turn on the leader's number: the strip is 1408 units at its scale, so
+     0.85 px a unit is 1196.8 px across it and 1.1 is 1548.8 (the chips' bands). */
+  .sheet > [data-plan] > .plan-wide > [data-pen-leader] {
+    --b2: clamp(0px, (100cqw - 1196.8px) * 1000000, 1px);
+    --b3: clamp(0px, (100cqw - 1548.8px) * 1000000, 1px);
+    --pen-slide: calc(
+      var(--pen-s1) *
+      1px +
+      (var(--pen-s2) - var(--pen-s1)) *
+      var(--b2) +
+      (var(--pen-s3) - var(--pen-s2)) *
+      var(--b3)
+    );
+    --o: calc(
+      var(--pen-o1) *
+      1px +
+      (var(--pen-o2) - var(--pen-o1)) *
+      var(--b2) +
+      (var(--pen-o3) - var(--pen-o2)) *
+      var(--b3)
+    );
+  }
+
+  .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
+    /* A viewBox unit in px: the drawing is 1408 units across its own width. */
+    --u: calc(100cqw / 1408);
+    --lx: calc(var(--led, 0) * var(--dx, 0px));
+    --ly: calc(var(--led, 0) * var(--dy, 0px));
+    /* The start's ride over the model: the chunk's dot x less the 2D's. */
+    --ride: calc(
+      var(--pen-dot, calc(var(--pen-at) * var(--u))) -
+      var(--pen-at) *
+      var(--u)
+    );
+    /* The label's --f: 1px where the words run aft of the elbow, turned where the band turns them. */
+    --side: clamp(
+      0px,
+      (var(--pen-band) / 2 - 108px - (931.4 - var(--pen-at)) * var(--u)) *
+      1000,
+      1px
+    );
+    --f: max(var(--side) - var(--o), var(--o) - var(--side));
+    /* The elbow, the slide from the start (over the model, the chunk's slide); its height from the
+       number's reference point: the stations' tops are 29 px under the rule, its anchor pen-v
+       units under them, and its middle 1 px under the anchor. */
+    --ex: calc(var(--sx) + var(--pen-slide3, var(--pen-slide)));
+    --ey: calc(
+      var(--pen-elbow) -
+      30px -
+      var(--pen-v) *
+      var(--u) -
+      var(--ly) -
+      var(--ghost-y, 0px)
+    );
+    /* The start: over the settled model the chunk's dot (--pen-dot); else the 2D dot. */
+    --sx: calc(
+      var(--pen-x) *
+      var(--u) +
+      var(--ride) -
+      var(--lx) -
+      var(--ghost-x, 0px)
+    );
+    --sy: calc(
+      var(--dot-y, calc(var(--pen-y) * var(--u) - 1px - var(--ly))) -
+      7px
+    );
+    --vx: calc(var(--ex) - var(--sx));
+    --vy: calc(var(--sy) - var(--ey));
+    /* The line's half width across a row: half a pixel square to the line, so a slid leader is as
+       wide as an upright one (1 px at 0°, 1.56 px a row at 50°). */
+    --hw: calc(0.5px / cos(atan2(var(--vx), var(--vy))));
+    --ax: max(var(--vx), -1 * var(--vx));
+    --bx: calc(min(var(--sx), var(--ex)) - 8px);
+    /* In the box: the start's and the elbow's x, and the foot's two ends. */
+    --s0: calc(var(--sx) - var(--bx));
+    --e0: calc(var(--ex) - var(--bx));
+    --f0: calc(var(--e0) + 0.5px - var(--f));
+    --f1: calc(var(--e0) + 8px - var(--f) * 16);
+    --pen-h: calc(var(--vy) + 0.5px);
+    /* Where it breaks under a number's chip, in the box: the chip's top, 1 px over the number's
+       13 px line box, whose middle is 1 px under its anchor; the chip is 15 px deep, 2 px clear
+       of the digits' ink (1 px under the box's top, 3 over its foot). */
+    --g1: calc(var(--pen-gap, 0) * var(--u) - 7px - var(--ly) - var(--ey));
+    --g2: calc(var(--pen-gap2, 0) * var(--u) - 7px - var(--ly) - var(--ey));
+    content: "";
+    position: absolute;
+    top: calc(50% - var(--led, 0) * 50%);
+    left: 50%;
+    width: calc(var(--ax) + 16px);
+    height: var(--pen-h);
+    background-color: var(--foreground);
+    translate: var(--bx) calc(var(--ey) - 0.5px);
+    /* The line, 1 px across, from the start up to the foot's top; then, by a bridge of no area,
+       the foot, 1 px deep, from the line's side 8 px toward the words. */
+    clip-path: polygon(
+      calc(var(--s0) - var(--hw)) var(--pen-h),
+      calc(var(--e0) - var(--hw)) 0,
+      calc(var(--e0) + var(--hw)) 0,
+      calc(var(--s0) + var(--hw)) var(--pen-h),
+      calc(var(--s0) - var(--hw)) var(--pen-h),
+      var(--f0) 0,
+      var(--f1) 0,
+      var(--f1) 1px,
+      var(--f0) 1px,
+      var(--f0) 0,
+      calc(var(--s0) - var(--hw)) var(--pen-h)
+    );
+  }
+
+  /* Open: from 3 px above the number's top, in graphite. */
+  /* Open: from 3 px above the number's top, in graphite, the elbow the slide from there (the
+     number, led out or riding the model, is where the leader starts). */
+  .sheet > [data-plan] > .plan-wide > [data-pen-leader="open"]::after {
+    --sx: 0px;
+    --sy: calc(var(--led, 0) * 6.5px - 9.5px);
+    --ex: var(--pen-slide3, var(--pen-slide));
+    background-color: var(--muted);
+  }
+
+  /* Over the model the chunk chooses the slide against the numbers as they ride the hull, and
+     where the leader passes under a number's chip it marks the number (data-pen-chip3) and writes
+     the chip's top in the leader's box (--pen-gap3a, b): the same film and break as the 2D's.
+     With no gap the mask is invalid, so none. */
+  .sheet > [data-plan] > .plan-wide > [data-pen-chip3] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
+  }
+
+  .sheet
+    > [data-plan]:has(+ [data-model][data-state])
+    > .plan-wide
+    > [data-pen-leader]::after {
+    mask-image: linear-gradient(
+      var(--foreground) var(--pen-gap3a),
+      transparent var(--pen-gap3a),
+      transparent calc(var(--pen-gap3a) + 15px),
+      var(--foreground) calc(var(--pen-gap3a) + 15px),
+      var(--foreground) var(--pen-gap3b),
+      transparent var(--pen-gap3b),
+      transparent calc(var(--pen-gap3b) + 15px),
+      var(--foreground) calc(var(--pen-gap3b) + 15px)
+    );
+  }
+}
+
+/* A number the leader can't clear by 4 px it passes under (lib/pen-leader.ts; Iris's ruling,
+   .crew/sprint/111/decisions.md 8): in the 2D the number takes a film chip, its line box 1 px
+   taller each way and 2 px wider each side, 2 px clear of its digits' ink, shadows so nothing
+   moves, above the leader, and the leader breaks for
+   the chip's depth, so it enters by its top and leaves by its foot with ink on both sides. Only at the strip's scales where it
+   passes (1: the scale 1024 x 768 sets, 2: 1366 x 625's, 3: 1440 x 900's, split at 0.85 and 1.1
+   px a unit), and never over the model, whose planks the 2D's film would patch. */
+@container plan (width < 1196.8px) {
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-chip~="1"] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
+  }
+
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-gaps~="1"]::after {
+    mask-image: linear-gradient(
+      var(--foreground) var(--g1),
+      transparent var(--g1),
+      transparent calc(var(--g1) + 15px),
+      var(--foreground) calc(var(--g1) + 15px),
+      var(--foreground) var(--g2),
+      transparent var(--g2),
+      transparent calc(var(--g2) + 15px),
+      var(--foreground) calc(var(--g2) + 15px)
+    );
+  }
+}
+
+@container plan (1196.8px <= width < 1548.8px) {
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-chip~="2"] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
+  }
+
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-gaps~="2"]::after {
+    mask-image: linear-gradient(
+      var(--foreground) var(--g1),
+      transparent var(--g1),
+      transparent calc(var(--g1) + 15px),
+      var(--foreground) calc(var(--g1) + 15px),
+      var(--foreground) var(--g2),
+      transparent var(--g2),
+      transparent calc(var(--g2) + 15px),
+      var(--foreground) calc(var(--g2) + 15px)
+    );
+  }
+}
+
+@container plan (width >= 1548.8px) {
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-chip~="3"] {
+    z-index: 2;
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px var(--background),
+      -1px 0 0 1px var(--background),
+      1px 0 0 1px var(--background);
+  }
+
+  .sheet
+    > [data-plan]:not(:has(+ [data-model][data-state]))
+    > .plan-wide
+    > [data-pen-gaps~="3"]::after {
+    mask-image: linear-gradient(
+      var(--foreground) var(--g1),
+      transparent var(--g1),
+      transparent calc(var(--g1) + 15px),
+      var(--foreground) calc(var(--g1) + 15px),
+      var(--foreground) var(--g2),
+      transparent var(--g2),
+      transparent calc(var(--g2) + 15px),
+      var(--foreground) calc(var(--g2) + 15px)
+    );
+  }
+}
+
+/* Each width's line 1 (lib/pen-words.ts, PEN_CAP and PEN_CAP_WIDE): from 1366 the role form up
+   to 72 characters, every seat's measure holding it there; from 1024 to 1365 up to 51, past which
+   the names form, or in open no label, is shown there. Line 1 is read once at any width. */
+@media (64rem <= width < 85.375rem) {
+  .band-key > .pen[data-pen-wide],
+  .band-key > .pen > .pen-wide {
+    display: none;
+  }
+
+  .sheet > [data-plan] > .plan-wide > [data-pen-wide]::after {
+    content: none;
+  }
+}
+
+@media (width >= 85.375rem) {
+  .band-key > .pen > .pen-narrow {
+    display: none;
+  }
+}
+
+/* In forced colours the drawing is line art in the system's text colour, the leader with it. */
+@media (width >= 64rem) and (forced-colors: active) {
+  .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
+
 /* The crew line (components/crew-line.tsx; E2): 13 px graphite on an 18 px line, 6 px under what
    stands above it, on a phone the ship; from 1024 the ship's key says it, and the line goes. Its
    second line, what the crew replaced, sits on the next 18 px line in ink, as the key's caption
@@ -3608,6 +4078,26 @@ main:has(> [data-model]) {
 .rebuilt-since {
   margin-top: 0;
   color: var(--foreground);
+}
+
+/* While the crew is live and someone is at work, the line names who, in ink after a copper dot
+   (.crew/sprint/111/contract.md): 8 px, drawn as a 4 px border so it is a disc (a 7 px one with
+   3.5 renders as a ring, Iris's sprint 34 note) and forced colours paint it, 5 px before the words,
+   as the foot's "drawing now" sets its dot. It hangs in the margin, its margins taking back its
+   13 px, so the words keep the column's whole measure: the 51-character names form ends at x 299
+   of 304 at 320 x 568 in the suite's shell, and the dot before it would wrap it. */
+.rebuilt-now {
+  color: var(--foreground);
+}
+
+.rebuilt-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 0 -13px;
+  border: 4px solid var(--accent);
+  border-radius: 50%;
+  vertical-align: 0.05em;
 }
 
 @media (width >= 64rem) {
@@ -3719,6 +4209,10 @@ main:has(> [data-model]) {
 @media (width >= 80rem) and (height < 44.5rem) {
   .band-caption {
     width: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
+  }
+
+  .band-key > .pen {
+    --key: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
   }
 }
 

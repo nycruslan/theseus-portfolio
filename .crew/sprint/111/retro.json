@@ -1,0 +1,97 @@
+{
+  "sprint": 111,
+  "pr": 193,
+  "goal": "The crew at work, named on the drawing",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 2,
+  "minutes": 545,
+  "agents": [
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 1173327,
+      "minutes": 285
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 623956,
+      "minutes": 225
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 403898,
+      "minutes": 45
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 205896,
+      "minutes": 19
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 6307406,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 4
+  },
+  "wentWrong": [
+    {
+      "what": "The canvas's label met the flat drawing's hull, so it moved up onto the band's rule",
+      "evidence": "Forge's measure: the 2D sheer 39.4 to 51.8 px under the band's top at 1024, against a 50 px label (decisions.md 4)"
+    },
+    {
+      "what": "A leader cleared the flat drawing's numbers but ran through the 3D model's",
+      "evidence": "Iris's seat frames: 6.0 through 106, 4.0 through 95 and 105, 2.2 through 99 in Full (decisions.md 6)"
+    },
+    {
+      "what": "Seating this sprint's own plank renumbered the hull and turned two checks red",
+      "evidence": "CI on 1e87a53: L2's slides 3.0 to 3.8 px against 4, and G3 read a passing plank as seat 1.0 leaving early (decisions.md 15)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Raise the e2e shards' timeout-minutes from 30 to 40 in .github/workflows/ci.yml, or split into five shards",
+      "moves": "Shard 4 ran 28.5 min on e6501e4 and past 30 twice on aec6273 with every test passing; main's took 25.4 (decisions.md 19)"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Forge",
+      "what": "Cap the leader's slant near 45 degrees, and prefer no slide with a chip over a slide under 15 degrees (Iris)"
+    },
+    {
+      "who": "Forge",
+      "what": "Measure the label's width exactly so 4.1 at 1024 can turn its words; open's long graphite leader at 1024 in Off"
+    },
+    {
+      "who": "Pixel",
+      "what": "The 3D sets a plank number on the pen's tip (105 at 4.0, 1024): lead a number within 4 px of the dot out of the way"
+    },
+    {
+      "who": "Iris",
+      "what": "In Off the leader can run beside a station line and read as a doubled rule; Safari, Firefox and a real GPU unread"
+    },
+    {
+      "who": "Probe",
+      "what": "Shard 4 has no time margin: 28.5 to 30+ minutes on this PR's heads; watch where new specs land"
+    },
+    {
+      "who": "Forge",
+      "what": "Lens's nits on 8ef9af9: the chunk tries slides toward the words first (lib/model/ghost.ts:414); the mask tile misses the dot for .plan-end (app/globals.css:2010); 2D leader breaks pooled across bands (lib/pen-leader.ts:398)"
+    },
+    {
+      "who": "Probe",
+      "what": "Lens's nit: stale 'svg in the page's layer' comments on the leader (e2e/pen.ts:167, 172; e2e/home-pen.spec.ts:63)"
+    }
+  ]
+}
