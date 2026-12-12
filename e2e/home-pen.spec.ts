@@ -23,7 +23,8 @@ import {
 import { note, pause, restPlayed } from "./model";
 import {
   bandRead,
-  CAP,
+  CAP_NARROW,
+  CAP_WIDE,
   CREW_CAP,
   copperBeyond,
   dotRead,
@@ -41,6 +42,7 @@ import {
   type PenRead,
   penFor,
   penRead,
+  WIDE_FROM,
 } from "./pen";
 import { decodePng, deltaE } from "./pixels";
 import { beatsDone } from "./plan";
@@ -108,6 +110,8 @@ const PRODUCTION_AGE = 5 * 60_000;
  *   two at work.
  * - pen-one: `now` naming Lens, who isn't at work, so the first at work, Iris, who has no line: the
  *   names form with one name.
+ * - pen-mid: `now` naming Atlas, whose line makes a 53-character role form: past the cap from 1024
+ *   to 1365 (the names form there), within it from 1366 (Atlas's amendment: two caps by width).
  * - pen-idle: live with no role at work: today's words everywhere.
  */
 const ANSWERS: Record<string, Partial<Answer>> = {
@@ -145,6 +149,15 @@ const ANSWERS: Record<string, Partial<Answer>> = {
       },
     },
   },
+  "pen-mid": {
+    fixture: "production",
+    ageMs: PRODUCTION_AGE,
+    patch: {
+      current: {
+        now: "Atlas is reading the contract. Three others are at work too.",
+      },
+    },
+  },
   "pen-idle": {
     fixture: "production",
     patch: {
@@ -158,13 +171,21 @@ const ANSWERS: Record<string, Partial<Answer>> = {
   },
 };
 
-type Shown = { base: string; where: string; pen: Pen; ageMs: number };
+type Shown = {
+  base: string;
+  where: string;
+  /** The oracle at 1440 (the wide cap); `penAt` gives it at any width. */
+  pen: Pen;
+  penAt: (width: number) => Pen;
+  ageMs: number;
+};
 
 /** The suite's webServer: no feed URL, so down. */
 const DOWN: Shown = {
   base: "",
   where: "the default server (down)",
   pen: penFor(null, null),
+  penAt: () => penFor(null, null),
   ageMs: 0,
 };
 
@@ -172,9 +193,16 @@ const DOWN: Shown = {
 function reach(crew: Crew, name: string, answer: Partial<Answer>) {
   return crew.once(`pen ${name}`, async () => {
     const site = await crew.site(name, answer, true);
-    const pen = penFor(crew.feed.body(name), crew.feed.origin);
+    const body = crew.feed.body(name);
+    const origin = crew.feed.origin;
+    const pen = penFor(body, origin);
     const home = await untilHome(site.baseURL, pen.home, STATE_WAIT);
-    return { base: site.baseURL, pen, home };
+    return {
+      base: site.baseURL,
+      pen,
+      penAt: (width: number) => penFor(body, origin, width),
+      home,
+    };
   });
 }
 
@@ -195,6 +223,7 @@ async function shownOn(crew: Crew, name: string): Promise<Shown> {
     base: reached.base,
     where: `the ${name} site`,
     pen: reached.pen,
+    penAt: reached.penAt,
     ageMs: answer.ageMs ?? 0,
   };
 }
@@ -252,9 +281,10 @@ async function labelTrue(
   shown: Shown,
   where: string,
   readAt: number,
+  width = 1440,
 ) {
   const read = await penRead(page);
-  const { label } = shown.pen;
+  const { label } = shown.penAt(width);
   if (label === null) {
     expect
       .soft(read.count, `${PEN} on / ${where}: today's words, no label`)
@@ -329,7 +359,7 @@ async function labelTrue(
 
 // ---------------------------------------------------------------------------------------------
 
-test("L1 the words: on the live, open, resting and down states and the production-shaped live fixture (its now naming an agent at work, role lines of 25, 46, 75 and 101 characters: the role form, its fallback past the cap, one name with no line, and no one at work), [data-pen]'s two laid-out lines from 1024 equal the oracle's (line 1 the agent's name and colon at 600 and its line in ink, or At work now: and the names form, or health's line in open; line 2 His AI crew, sprint n · HH:MM UTC in graphite at the answer's clock), with no link or Tab stop and in the accessibility tree once as text; below 1024 the label is not shown and p[data-crew-line] reads His AI crew is at work now: and the names form while live with someone at work and today's words otherwise; the label is absent in resting, down and live with no one at work; and with scripts off every read is the same", async ({
+test("L1 the words, at 1440 x 900 (the wide cap) and 1280 x 800 (the narrow cap): on the live, open, resting and down states and the production-shaped live fixture (its now naming an agent at work, role lines of 25, 46, 75 and 101 characters: the role form, a 53-character role form inside the wide cap and past the narrow one, its fallback past both caps, one name with no line, and no one at work), [data-pen]'s two laid-out lines from 1024 equal the oracle's (line 1 the agent's name and colon at 600 and its line in ink, or At work now: and the names form, or health's line in open; line 2 His AI crew, sprint n · HH:MM UTC in graphite at the answer's clock), with no link or Tab stop and in the accessibility tree once as text; below 1024 the label is not shown and p[data-crew-line] reads His AI crew is at work now: and the names form while live with someone at work and today's words otherwise; the label is absent in resting, down and live with no one at work; and with scripts off every read is the same", async ({
   page,
   browser,
   crew,
@@ -400,8 +430,6 @@ test("L1 the words: on the live, open, resting and down states and the productio
               ink,
               (first.top + first.bottom) / 2,
               await numbersRead(page),
-              String(pen.label.sprint),
-              CLEAR,
             )
           : null;
       expect
@@ -437,6 +465,39 @@ test("L1 the words: on the live, open, resting and down states and the productio
           .toBeLessThanOrEqual(6);
       }
     }
+    // From 1024 to 1365 the narrow cap: a 52- to 72-character role form reads as the names form,
+    // the other form in the HTML but not shown, so line 1 is in the tree once.
+    await openHome(page, shown, 1280, 800);
+    const narrow = await labelTrue(
+      page,
+      shown,
+      `at 1280 x 800 on ${shown.where}`,
+      Date.now(),
+      1280,
+    );
+    const narrowLine = shown.penAt(1280).label?.line1;
+    if (narrowLine) {
+      const tree = await page.locator("main").ariaSnapshot();
+      expect
+        .soft(
+          tree.split(narrowLine).length - 1,
+          `line 1 in main's accessibility tree at 1280 x 800 on ${shown.where}`,
+        )
+        .toBe(1);
+      const wide = pen.label?.line1;
+      if (wide && wide !== narrowLine)
+        expect
+          .soft(
+            tree.includes(wide),
+            `the wide cap's line 1 in the tree at 1280 x 800 on ${shown.where}`,
+          )
+          .toBe(false);
+    }
+    note(
+      test.info(),
+      "narrow",
+      `${shown.where} at 1280: ${JSON.stringify(narrow.lines.map((l) => l.text))}`,
+    );
     for (const [width, height] of [
       [1023, 768],
       [390, 664],
@@ -485,7 +546,7 @@ test("L1 the words: on the live, open, resting and down states and the productio
 // L2: the fit, at every pencil seat. The pencil walks the hull a seat a merge (ORDER[i mod 22]), so
 // a site per seat pencils the live fixture's run on that seat: its sprint is the newest merged
 // sprint the seat holds (its retro's seat never moves), and the lead's line makes line 1 exactly
-// CAP characters, the longest line the rule lets through.
+// a cap's length, the longest line the rule lets through at a width (seatAnswer).
 
 const FIT_WINDOWS = [
   [1440, 900],
@@ -501,19 +562,47 @@ const MAX_SLIDE = 160;
 const FOOT = 8;
 /** Past this from the band's middle toward the bow, the words run aft, right-aligned. */
 const FLIP = 80;
+/**
+ * Where no slide of the leader clears every number by CLEAR px, by Forge's measure of the 2D's
+ * geometry on forge/111 (Atlas's ruling): the leader takes the best slide and stops behind the
+ * number's chip, so its ink keeps CHIP px off the glyphs. By window, the seats (the pencil's own
+ * number included at 3.0 at 1366). Any other seat and window holds CLEAR.
+ */
+const BROKEN: Record<string, readonly string[]> = {
+  "1024 x 768": ["1.0", "2.2", "4.2", "5.2"],
+  "1366 x 625": ["2.2", "3.0", "4.2", "5.2"],
+  "1440 x 900": ["4.2"],
+};
+const CHIP = 2;
+/** The label's lines: 13 px type on 15 px lines (Atlas's placement A). */
+const PITCH = 15;
 /** Leader and label geometry read to this, px. */
 const SLACK = 1.5;
 /** Sites per seat started at once. */
 const POOL = 3;
 
 const liveRoles = fixtureRun("live").roles;
+/**
+ * A seat's answer: the live fixture's run pencilled on the seat, the lead's line making line 1
+ * exactly a cap long, the wide cap on ORDER's even seats and the narrow one on its odd seats, so
+ * 11 seats read the longest role form at 1366 and 1440 (and the names form at 1024) and 11 the
+ * longest at 1024 (and the same line at the wider windows).
+ */
 const seatAnswer = (seat: string): Partial<Answer> => ({
   fixture: "live",
   patch: {
     current: {
       sprint: SEATED[seat],
       roles: liveRoles.map((r, i) =>
-        i === 0 && r.role === "lead" ? { ...r, line: lineAtCap("Atlas") } : r,
+        i === 0 && r.role === "lead"
+          ? {
+              ...r,
+              line: lineAtCap(
+                "Atlas",
+                ORDER.indexOf(seat) % 2 === 0 ? CAP_WIDE : CAP_NARROW,
+              ),
+            }
+          : r,
       ),
     },
   },
@@ -539,7 +628,9 @@ async function eachSeat(
       const answer = seatAnswer(seat);
       const site = await crew.site(name, answer, true);
       try {
-        const pen = penFor(crew.feed.body(name), crew.feed.origin);
+        const body = crew.feed.body(name);
+        const origin = crew.feed.origin;
+        const pen = penFor(body, origin);
         const home = await untilHome(site.baseURL, pen.home, STATE_WAIT);
         expect
           .soft(
@@ -551,6 +642,7 @@ async function eachSeat(
           base: site.baseURL,
           where: `seat ${seat} (sprint ${SEATED[seat]})`,
           pen,
+          penAt: (width: number) => penFor(body, origin, width),
           ageMs: 0,
         });
       } finally {
@@ -574,11 +666,25 @@ async function labelFits(page: Page, where: string, want: string) {
     )
     .toBe(want);
   expect.soft(label.lines.length, `${PEN}'s laid-out lines ${where}`).toBe(2);
+  const [one, two] = label.lines;
+  if (one && two)
+    expect
+      .soft(
+        Math.abs(two.top - one.top - PITCH),
+        `${PEN}'s lines ${PITCH} px apart ${where} (${(two.top - one.top).toFixed(2)})`,
+      )
+      .toBeLessThanOrEqual(0.5);
   expect
     .soft(band.clipped, `${PEN} clipped by an ancestor ${where}`)
     .toEqual([]);
   const { box } = label;
   const { plan } = band;
+  expect
+    .soft(
+      box !== null && plan !== null && Math.abs(box.top - plan.top) <= SLACK,
+      `${PEN}'s top on the band's rule ${where}: ${box?.top.toFixed(2)} against [data-plan]'s ${plan?.top.toFixed(2)}`,
+    )
+    .toBe(true);
   expect
     .soft(
       box !== null &&
@@ -602,9 +708,14 @@ async function labelFits(page: Page, where: string, want: string) {
   return { label, band };
 }
 
-async function fitAt(browser: Browser, seat: string, shown: Shown) {
+async function fitAt(
+  browser: Browser,
+  seat: string,
+  shown: Shown,
+  crossed: string[],
+) {
   const lines: string[] = [];
-  const want = shown.pen.label?.line1 ?? "";
+  const wantAt = (width: number) => shown.penAt(width).label?.line1 ?? "";
   const n = String(shown.pen.label?.sprint ?? "");
   // Off: the 2D drawing, the leader's whole shape against the copper dot it leads from.
   const context = await browser.newContext({
@@ -617,7 +728,7 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
     for (const [width, height] of FIT_WINDOWS) {
       const where = `at ${at(width, height)} in Off, ${shown.where}`;
       await openHome(page, shown, width, height);
-      const { label, band } = await labelFits(page, where, want);
+      const { label, band } = await labelFits(page, where, wantAt(width));
       const hull = await hullInk(page, CLEAR, HULL_2D);
       expect
         .soft(
@@ -637,8 +748,6 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
               ink,
               (first.top + first.bottom) / 2,
               await numbersRead(page),
-              n,
-              CLEAR,
             )
           : null;
       expect.soft(dot !== null, `the copper dot drawn ${where}`).toBe(true);
@@ -670,18 +779,58 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
           `the elbow slid ${slide.toFixed(1)} px, in ${STEP} px steps up to ${MAX_SLIDE}, ${where}`,
         )
         .toBe(true);
+      // Atlas's ruling: no leader ink within 4 px of any number's glyphs (the pencil's own too);
+      // where no slide clears (BROKEN), the leader stops at the number's chip, 2 px from its glyphs.
+      const bound = BROKEN[at(width, height)]?.includes(seat) ? CHIP : CLEAR;
       expect
         .soft(
-          shape.near,
-          `plank numbers within ${CLEAR} px of the leader ${where}`,
+          shape.gaps
+            .filter((g) => g.gap < bound)
+            .map(
+              (g) =>
+                `${g.text}${g.text === n ? " (its own)" : ""} ${g.gap.toFixed(1)} px`,
+            ),
+          `plank numbers' glyphs within ${bound} px of the leader's ink ${where}`,
         )
         .toEqual([]);
-      expect
-        .soft(
-          shape.ownGap,
-          `the leader off the pencil's own number ${n} ${where}`,
-        )
-        .toBeGreaterThan(0);
+      // Iris's refinement: at a broken seat, every chip the leader meets it crosses through the
+      // chip's top and bottom, 3 px or more inside its sides, with ink above and below it.
+      if (bound === CHIP) {
+        const bad = shape.crossings.filter(
+          (c) =>
+            c.above === null || c.below === null || c.above < 3 || c.below < 3,
+        );
+        expect
+          .soft(
+            bad.map(
+              (c) =>
+                `${c.text}: above ${c.above?.toFixed(1) ?? "none"}, below ${c.below?.toFixed(1) ?? "none"} px from its sides`,
+            ),
+            `chips the leader meets other than through their top and bottom, 3 px inside their sides, ${where}`,
+          )
+          .toEqual([]);
+        crossed.push(
+          `${at(width, height)} seat ${seat}: ${shape.crossings.map((c) => `${c.text} above ${c.above?.toFixed(1) ?? "none"}, below ${c.below?.toFixed(1) ?? "none"} px from the chip's sides`).join("; ") || "no chip met"}`,
+        );
+      } else
+        expect
+          .soft(
+            shape.crossings.filter((c) => c.inside > 0).map((c) => c.text),
+            `chips the leader's ink runs into where 4 px clears ${where}`,
+          )
+          .toEqual([]);
+      // The copper dot keeps 2 px off its own number's glyphs.
+      const own = (await numbersRead(page)).find((x) => x.text === n);
+      if (own)
+        expect
+          .soft(
+            Math.hypot(
+              Math.max(0, own.left - dot.cx, dot.cx - own.right),
+              Math.max(0, own.top - dot.cy, dot.cy - own.bottom),
+            ) - dot.r,
+            `the copper dot off its own number ${n}'s glyphs ${where}`,
+          )
+          .toBeGreaterThanOrEqual(CHIP);
       expect
         .soft(
           shape.points.filter(
@@ -701,7 +850,8 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
           `${PEN} over the copper dot ${where}`,
         )
         .toBe(false);
-      const right = end > elbow;
+      // The words' side: the label's middle against the elbow (the foot points there too, read above).
+      const right = box ? (box.left + box.right) / 2 > elbow : end > elbow;
       const fromMiddle = dot.cx - (band.middle ?? 0);
       const toBow = fromMiddle > FLIP;
       expect
@@ -720,7 +870,7 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
           )
           .toBe(true);
       lines.push(
-        `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} at ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}, own number ${shape.ownGap.toFixed(1)} px`,
+        `${at(width, height)} seat ${seat}: label ${box?.left.toFixed(0)}..${box?.right.toFixed(0)} at ${box?.top.toFixed(0)}, slide ${slide.toFixed(0)}, ${right ? "bow-ward" : "aft"}, nearest number ${Math.min(...shape.gaps.map((g) => g.gap)).toFixed(1)} px`,
       );
     }
   } finally {
@@ -733,7 +883,7 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
     try {
       await run.goto(`${shown.base}/`);
       await restPlayed(run);
-      await labelFits(run.page, where, want);
+      const { label } = await labelFits(run.page, where, wantAt(width));
       const hull = await hullInk(run.page, CLEAR, HULL_3D);
       expect
         .soft(
@@ -741,6 +891,26 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
           `pixels the canvas paints within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(hull.first)})`,
         )
         .toBe(0);
+      // Over the settled 3D the chunk moves the words with its dot, so the leader stands vertical.
+      const ink = await leaderInk(
+        run.page,
+        (await resolveColors(run.page))["--foreground"]?.rgba ?? [0, 0, 0, 1],
+      );
+      const first = label.lines[0];
+      const mid = first ? (first.top + first.bottom) / 2 : Number.NaN;
+      const upright = (ink?.points ?? []).filter(
+        (p) => p.cover >= 0.5 && p.y - mid > 2,
+      );
+      const xs = upright.map((p) => p.x);
+      expect
+        .soft(upright.length, `[data-pen-leader] painted under line 1 ${where}`)
+        .toBeGreaterThan(0);
+      expect
+        .soft(
+          xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
+          `the leader vertical within 1 px ${where} (its pixels' centres from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)})`,
+        )
+        .toBeLessThanOrEqual(1);
     } finally {
       await run.close();
     }
@@ -749,16 +919,23 @@ async function fitAt(browser: Browser, seat: string, shown: Shown) {
 }
 
 for (const [i, seats] of QUARTERS.entries()) {
-  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and line 1 at the cap (${CAP} characters), [data-pen] is one box inside [data-plan], line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, clear of every plank number but the pencil's own by ${CLEAR} px and touching that one nowhere, covering no part of the dot, nor the label; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
+  test(`L2 the fit, seats ${seats.join(", ")} (${i + 1} of 4): at 1440 x 900, 1366 x 625 and 1024 x 768, live, in Off (WebGL refused) and in Full at rest, with the pencil on each seat and the lead's role form at a cap (${CAP_WIDE} characters on ORDER's even seats, ${CAP_NARROW} on its odd ones; the oracle's line 1 at each width, the wide cap from ${WIDE_FROM}), [data-pen] is one box inside [data-plan], its top on the band's rule, its lines ${PITCH} px apart, line 1 on one line and clipped by nothing, clear of the hull's painted pixels (the 2D's in Off, the canvas's in Full), every plank number and, in Off, every number's leader by ${CLEAR} px, and meeting no other band lettering; in Off its leader, as painted, starts ${LEAD_GAP} px above the copper dot's top, runs to an elbow at line 1's middle slid in ${STEP} px steps up to ${MAX_SLIDE} px, then ${FOOT} px toward the words, its ink ${CLEAR} px off every plank number's glyphs (the pencil's own included), or, where no slide clears (the seats Forge measured: Atlas's and Iris's ruling), ${CHIP} px with the leader crossing each chip it meets through the chip's top and bottom, ink above and below, 3 px or more inside its sides (each crossing reported); the copper dot ${CHIP} px off its own number's glyphs; covering no part of the dot, nor the label; in Full the leader stands vertical within 1 px under line 1; the words run toward the bow, or aft and right-aligned once the dot is more than ${FLIP} px past the band's middle toward the bow`, async ({
     browser,
     crew,
   }) => {
     test.setTimeout(600_000);
     const lines: string[] = [];
+    const crossed: string[] = [];
     await eachSeat(crew, seats, async (seat, shown) => {
-      lines.push(...(await fitAt(browser, seat, shown)));
+      lines.push(...(await fitAt(browser, seat, shown, crossed)));
     });
     note(test.info(), "fit", lines.sort().join("; "));
+    // For Iris: the broken seats' crossings, each one's distance from its chip's sides.
+    note(
+      test.info(),
+      "crossings",
+      crossed.sort().join("; ") || "no broken seat here",
+    );
   });
 }
 
@@ -840,7 +1017,7 @@ async function firstWindow(
   }
 }
 
-test("L3 the links and the first window: at 1440 x 900, 1366 x 625, 1024 x 768, 792 x 575, 768 x 1024, 390 x 664, 375 x 548, 360 x 560, 390 x 844 and 320 x 568, WebGL refused, on the live, open and production-shaped live fixtures, every contact link in main > header's contact row has the box it has on the down server, every shown box above [data-plan] (the h1, role, lead, notes, key plan, bar and motion control) and [data-plan]'s own are the down server's, to 0.5 px, and CLS over load plus 2 s is 0", async ({
+test("L3 the links and the first window: at 1440 x 900, 1366 x 625, 1024 x 768, 792 x 575, 768 x 1024, 390 x 664, 375 x 548, 360 x 560, 390 x 844 and 320 x 568, WebGL refused, on the live, open and production-shaped live fixtures, every contact link in main > header's contact row has the box it has on the down server, every shown box above [data-plan] (the h1, role, lead, notes, key plan, bar and motion control) and [data-plan]'s own are the down server's, to 0.5 px, and CLS over load plus 2 s is 0; and in Full on the live fixture at 1440 x 900 and 1024 x 768, CLS from load to rest plus 1 s is 0", async ({
   browser,
   crew,
 }) => {
@@ -881,6 +1058,32 @@ test("L3 the links and the first window: at 1440 x 900, 1366 x 625, 1024 x 768, 
         )
         .toEqual([]);
       expect.soft(read.cls, `CLS over load plus 2 s ${where}`).toBe(0);
+    }
+  }
+  // In Full the chunk moves the words with its dot by transform: no shift from load to rest.
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    const live = states[0];
+    if (!live) continue;
+    const run = await openModel(browser, { width, height });
+    try {
+      await watchLayoutShift(run.page);
+      await run.goto(`${live.base}/`);
+      await restPlayed(run);
+      await pause(1000);
+      const cls = await run.page.evaluate(
+        () => (window as Window & { __cls?: number }).__cls ?? -1,
+      );
+      expect
+        .soft(
+          cls,
+          `CLS from load to rest plus 1 s in Full at ${at(width, height)} on ${live.where}`,
+        )
+        .toBe(0);
+    } finally {
+      await run.close();
     }
   }
 });

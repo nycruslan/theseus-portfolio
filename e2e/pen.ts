@@ -10,7 +10,7 @@ import { CREW_LINE_WORDS } from "./ship";
 // roster key and a known state, the first entry per key, in the feed's order).
 
 /** The crew's names by role (the contract's "Names"). */
-export const NAMES: Readonly<Record<string, string>> = {
+const NAMES: Readonly<Record<string, string>> = {
   lead: "Atlas",
   "product-owner": "Quill",
   engineer: "Forge",
@@ -23,13 +23,17 @@ export const NAMES: Readonly<Record<string, string>> = {
 const AGENT_STATES = ["working", "waiting", "done", "not-called"];
 
 /**
- * The character cap on line 1 from 1024 (the contract's "The character cap"): the longest line 1
- * that holds one line at 1024 x 768 in the suite's headless shell at the label's measure, and no
- * more than 72. Forge measured it in the suite's shell and wrote it in .crew/sprint/111/decisions.md
- * (the least measure is 322.5 px, at 1024 x 768 on a seat just past the flip), and this constant
- * takes the same number.
+ * The character caps on line 1's role form (the contract's "The character cap", Atlas's amendment
+ * on forge/111's measure): up to CAP_WIDE characters from WIDE_FROM px wide, up to CAP_NARROW from
+ * 1024 to WIDE_FROM - 1. A role form between the two is in the server's HTML in both forms, the one
+ * not used at the width display: none, so the oracle picks by width. Named constants: if Forge's
+ * measure in .crew/sprint/111/decisions.md settles other numbers, these take them.
  */
-export const CAP = 51;
+export const CAP_WIDE = 72;
+export const CAP_NARROW = 51;
+export const WIDE_FROM = 1366;
+/** The cap at a window `width` px wide. */
+const capAt = (width: number) => (width >= WIDE_FROM ? CAP_WIDE : CAP_NARROW);
 
 /** The crew line's cap below 1024: three five-letter names meet it exactly. */
 export const CREW_CAP = 51;
@@ -39,11 +43,11 @@ const CAP_WORDS =
   "Read the live layer and the feed exports, then measure the label at every seat and window";
 
 /**
- * A role's line that makes line 1 exactly CAP characters for `name` ("Atlas: " and the rest), cut
+ * A role's line that makes line 1 exactly `cap` characters for `name` ("Atlas: " and the rest), cut
  * from CAP_WORDS at a letter, so the fit checks read the longest line 1 the rule lets through.
  */
-export function lineAtCap(name: string) {
-  const room = CAP - `${name}: `.length;
+export function lineAtCap(name: string, cap: number) {
+  const room = cap - `${name}: `.length;
   return CAP_WORDS.slice(0, room).replace(/ $/, "s");
 }
 
@@ -70,7 +74,7 @@ function rolesOf(run: Json) {
 }
 
 /** The names form: one, two, three, then the first and the count of the rest. */
-export function namesForm(names: readonly string[]) {
+function namesForm(names: readonly string[]) {
   const [first = "", second = "", third = ""] = names;
   if (names.length === 1) return first;
   if (names.length === 2) return `${first} and ${second}`;
@@ -103,8 +107,16 @@ export type Pen = {
   dot: boolean;
 };
 
-/** What `/` must letter for the feed answer `feed` (null: no feed URL), served from `origin`. */
-export function penFor(feed: unknown, origin: string | null): Pen {
+/**
+ * What `/` must letter for the feed answer `feed` (null: no feed URL), served from `origin`, in a
+ * window `width` px wide (the label's cap is the width's).
+ */
+export function penFor(
+  feed: unknown,
+  origin: string | null,
+  width = 1440,
+): Pen {
+  const cap = capAt(width);
   const layer = layerFor(feed, origin);
   const today: Pen = {
     home: layer.home,
@@ -123,7 +135,7 @@ export function penFor(feed: unknown, origin: string | null): Pen {
     const health = isObject(run.health) ? run.health : {};
     const line = typeof health.line === "string" ? health.line : null;
     // "Today's words if it is null or past the cap": today there is no label.
-    if (line === null || line.length > CAP) return today;
+    if (line === null || line.length > cap) return today;
     return {
       ...today,
       label: { line1: line, name: null, sprint: layer.n, from: "number" },
@@ -136,7 +148,7 @@ export function penFor(feed: unknown, origin: string | null): Pen {
   const name = NAMES[agent?.role ?? ""] ?? "";
   const roleForm = agent?.line ? `${name}: ${agent.line}` : null;
   const fallback = `At work now: ${namesForm(names)}.`;
-  const role = roleForm !== null && roleForm.length <= CAP;
+  const role = roleForm !== null && roleForm.length <= cap;
   return {
     home: layer.home,
     label: {
@@ -158,7 +170,7 @@ export function penFor(feed: unknown, origin: string | null): Pen {
 /** The label. */
 export const PEN = "[data-pen]";
 /** Its leader, an svg in the page's layer. */
-export const LEADER = "[data-pen-leader]";
+const LEADER = "[data-pen-leader]";
 
 /** Characters on one laid-out line share a top within this, px. */
 const SAME_LINE = 2;
@@ -591,7 +603,10 @@ export async function leaderInk(page: Page, ink: number[]) {
 
 export type LeaderInk = NonNullable<Awaited<ReturnType<typeof leaderInk>>>;
 
-/** The shown drawing's plank numbers' boxes and words (page px). */
+/**
+ * The shown drawing's plank numbers: their words and their glyphs' box (the text's own rects, not
+ * the chip of film around it), page px.
+ */
 export function numbersRead(page: Page) {
   return page.evaluate(() => {
     const view = [
@@ -600,13 +615,19 @@ export function numbersRead(page: Page) {
     return [...(view?.querySelectorAll(":scope > span.plan-plank") ?? [])]
       .filter((n) => n.getClientRects().length > 0)
       .map((n) => {
-        const r = n.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        const r = rects.length ? rects : [n.getBoundingClientRect()];
+        const c = n.getBoundingClientRect();
         return {
           text: (n.textContent ?? "").trim(),
-          left: r.left,
-          top: r.top,
-          right: r.right,
-          bottom: r.bottom,
+          /** The number's chip: its box, the film around its glyphs. */
+          chip: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
+          left: Math.min(...r.map((x) => x.left)),
+          top: Math.min(...r.map((x) => x.top)),
+          right: Math.max(...r.map((x) => x.right)),
+          bottom: Math.max(...r.map((x) => x.bottom)),
         };
       });
   });
@@ -624,53 +645,101 @@ const toBox = (n: NumberBox, x: number, y: number) =>
  * The leader's shape from its pixels (those covering a quarter or more): its start, the lowest
  * pixel; its foot, the run of pixels at line 1's middle (`mid`), its elbow the end the rest of the
  * leader meets and its end the other; its width, the coverage summed down the foot's middle
- * column; and the numbers (but `own`, the pencil's) its pixels come within `clear` px of.
+ * column; and each number's gap from the leader's ink to its glyphs.
  */
 export function leaderShape(
   ink: LeaderInk,
   mid: number,
   numbers: readonly NumberBox[],
-  own: string,
-  clear: number,
 ) {
   const pts = ink.points.filter((p) => p.cover >= 0.25);
   if (pts.length === 0) return null;
-  const start = pts.reduce((low, p) => (p.y > low.y ? p : low));
-  const foot = pts.filter((p) => Math.abs(p.y - mid) <= 1.5);
-  const under = pts.filter((p) => p.y - mid > 2 && p.y - mid <= 6);
-  const meet = under.length
-    ? under.reduce((s, p) => s + p.x, 0) / under.length
-    : start.x;
-  const xs = foot.map((p) => p.x);
-  const left = xs.length ? Math.min(...xs) - 0.5 : Number.NaN;
-  const right = xs.length ? Math.max(...xs) + 0.5 : Number.NaN;
-  const elbowLeft = Math.abs(meet - left) <= Math.abs(meet - right);
-  const elbow = elbowLeft ? left : right;
-  const end = elbowLeft ? right : left;
-  const column = Math.round((left + right) / 2);
-  const width = foot
-    .filter((p) => Math.abs(p.x - column) < 0.5)
-    .reduce((s, p) => s + p.cover, 0);
-  const near = numbers
-    .filter(
-      (n) =>
-        n.text !== own && pts.some((p) => toBox(n, p.x, p.y) < clear - 0.5),
-    )
-    .map((n) => n.text);
-  const ownGap = Math.min(
-    ...numbers
-      .filter((n) => n.text === own)
-      .flatMap((n) => pts.map((p) => toBox(n, p.x, p.y))),
-    Number.POSITIVE_INFINITY,
+  // Rows of the rising part (under the foot), each row's ink centre weighted by coverage, so a
+  // 1 px line on a half pixel (two columns at half cover) reads where it is drawn.
+  const rows = new Map<number, { x: number; cover: number }>();
+  for (const p of ink.points) {
+    if (p.y - mid <= 1.5) continue;
+    const row = rows.get(p.y) ?? { x: 0, cover: 0 };
+    rows.set(p.y, { x: row.x + p.x * p.cover, cover: row.cover + p.cover });
+  }
+  const rising = [...rows]
+    .filter(([, r]) => r.cover >= 0.25)
+    .map(([y, r]) => ({ y, x: r.x / r.cover, cover: r.cover }))
+    .sort((a, b) => a.y - b.y);
+  const centre = (list: typeof rising) =>
+    list.length ? list.reduce((s, r) => s + r.x, 0) / list.length : Number.NaN;
+  const lowest = rising.at(-1);
+  // The start: the lowest row's ink centre, its y the line's foot (half a pixel under the centre).
+  const start = {
+    x: centre(rising.slice(-2)),
+    y: lowest ? lowest.y : Number.NaN,
+  };
+  const elbow = centre(rising.slice(0, 2));
+  const top = rising[0];
+  const bottom = rising.at(-1);
+  const slope =
+    top && bottom && bottom.y > top.y
+      ? (bottom.y - top.y) /
+        Math.hypot(bottom.y - top.y, centre(rising.slice(-2)) - elbow)
+      : 1;
+  // Its width: the coverage summed across a rising row, set square to the line (the median row).
+  const sums = rising.map((r) => r.cover).sort((a, b) => a - b);
+  const width = (sums[Math.floor(sums.length / 2)] ?? 0) * slope;
+  // The foot: ink at line 1's middle away from the elbow, run from the elbow to its far edge.
+  const foot = pts.filter(
+    (p) => Math.abs(p.y - mid) <= 1.5 && Math.abs(p.x - elbow) > 1,
   );
+  const far = foot.length
+    ? foot.reduce((a, p) =>
+        Math.abs(p.x - elbow) > Math.abs(a.x - elbow) ? p : a,
+      )
+    : null;
+  const end = far ? far.x + Math.sign(far.x - elbow) * 0.5 : elbow;
+  const run = Math.abs(end - elbow);
+  // Each number's nearest leader ink: a pixel's centre less half a pixel, to the glyphs' box.
+  const gaps = numbers.map((n) => ({
+    text: n.text,
+    gap: Math.min(...pts.map((p) => toBox(n, p.x, p.y) - 0.5)),
+  }));
+  // Where the leader passes a number's chip: its ink in the 3 rows over the chip's top and under
+  // its bottom, within the chip's sides grown 3 px (a nick at a corner shows there too).
+  const crossings = numbers.flatMap((n) => {
+    const { chip } = n;
+    const span = (p: { x: number }) =>
+      p.x > chip.left - 3 && p.x < chip.right + 3;
+    const above = pts.filter(
+      (p) => span(p) && p.y < chip.top && p.y >= chip.top - 3,
+    );
+    const below = pts.filter(
+      (p) => span(p) && p.y > chip.bottom && p.y <= chip.bottom + 3,
+    );
+    const inside = pts.filter(
+      (p) => span(p) && p.y >= chip.top && p.y <= chip.bottom,
+    );
+    if (above.length + below.length + inside.length === 0) return [];
+    const side = (list: { x: number }[]) =>
+      list.length
+        ? Math.min(
+            ...list.map((p) => Math.min(p.x - chip.left, chip.right - p.x)),
+          )
+        : null;
+    return [
+      {
+        text: n.text,
+        above: side(above),
+        below: side(below),
+        inside: inside.length,
+      },
+    ];
+  });
   return {
+    crossings,
     start,
     elbow,
     end,
-    run: right - left,
+    run,
     width,
-    near,
-    ownGap,
+    gaps,
     points: pts,
   };
 }
