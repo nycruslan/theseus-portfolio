@@ -373,7 +373,8 @@ const PEN_VARS = ["--pen-dot", "--pen-slide3", "--pen-gap3a", "--pen-gap3b"];
  * hull. The nearest slide, 12 px steps to 156 away from the words first, inside the band's room,
  * that keeps 4 px off every other number's text; else the nearest whose every near number it
  * passes under, through the chip's top and foot 3 px inside its film; else the one that keeps
- * farthest; never touching its own number. The slide goes on the key and the number, where the
+ * farthest, or, where every line runs through a number set on the dot, under that number's chip;
+ * never touching its own number. The slide goes on the key and the number, where the
  * stylesheet takes it, and each number it passes under gets the chip and the break.
  */
 function penAtRest(spans: readonly HTMLElement[]) {
@@ -418,23 +419,30 @@ function penAtRest(spans: readonly HTMLElement[]) {
         ? -1
         : 9;
     const under: [HTMLElement, number][] = [];
+    let held = false;
     for (const span of spans) {
       const r = span.getBoundingClientRect();
       if (span === lead || !r.width) continue;
       const gap = near(r.left, r.top - 2, r.right, r.bottom + 1);
       if (gap >= 4) continue;
-      // Through the chip's top and foot, 3 px inside its film's sides, or it counts as near.
+      // Through the chip's top and foot, or it counts as near.
       const [top, foot] = [r.top - 1, r.bottom + 1];
       const at = (y: number) => ex + ((sx - ex) * (y - ey)) / (sy - ey);
       const inset = Math.min(
         Math.min(at(top), at(foot)) - r.left,
         r.right - Math.max(at(top), at(foot)),
       );
-      if (top > ey && foot < sy && inset >= 1) under.push([span, top]);
-      else clear = Math.min(clear, gap);
+      // Ink on both sides, and the line's 1 px a pixel inside the 3 px the film's sides keep.
+      if (top - 2 > ey && top < sy && inset >= 2) {
+        under.push([span, top]);
+        // The start inside the chip's reach, where the 3D sets a number on the dot: no ink can
+        // show under it, so the chip only beats a line through the digits.
+        if (foot + 2 >= sy) held = true;
+      } else clear = Math.min(clear, gap);
     }
     // Clear, else passing under, else the farthest kept; the nearest slide of a kind first.
-    const score = clear >= 4 ? (under.length ? 500 : 1000) - k : clear;
+    const score =
+      clear < 4 ? clear : held ? 0.5 : (under.length ? 500 : 1000) - k;
     if (score > best.score) best = { score, d, under: clear >= 4 ? under : [] };
   }
   key.style.setProperty("--pen-slide3", `${best.d}px`);

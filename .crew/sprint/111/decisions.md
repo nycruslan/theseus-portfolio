@@ -136,8 +136,13 @@ open (open's leader runs from the number, where a tier leads it out too; 7):
   (3 px over the 3D dot's top, or open's number's) and the label's first line, and runs the same
   rule: the nearest of 0 and 12 px steps to ±156, away from the words first and inside the band's
   room, that keeps 4 px off every other number's text; else the nearest whose every near number it
-  passes under, through the chip's top and foot, 1 px inside the number's sides (3 inside its
-  film); else the farthest; never touching its own number. It writes `--pen-slide3` on the key and
+  passes under, through the chip's top and foot with ink above and below, 2 px inside the
+  number's sides (the 1 px line a pixel inside the 3 px its film keeps); else the farthest; never
+  touching its own number. Where every line runs through a number the 3D sets on the dot (live 4.0
+  at 1024 x 768: "105" stands 4 px over the dot's top, so the start, 3 px over it, is inside 105's
+  chip and no slide clears it), the chip is taken over a line through the digits: the film holds
+  105, the ink resumes over it, and no ink can show under it, a case L2's chip rule reads as
+  crossing with no ink below (Needs decision, in the report). It writes `--pen-slide3` on the key and
   the number, which the stylesheet takes by translate (the words) and in the leader's elbow, and
   marks each number it passes under (`data-pen-chip3`, the same film chip) with the break's place
   (`--pen-gap3a`, `b`). It runs once a rest is drawn with the week's replay done (mount.ts's
@@ -151,5 +156,5 @@ open (open's leader runs from the number, where a tier leads it out too; 7):
   drawing's query does), so the flip is chosen from there too. In Full the chunk writes open's
   ridden anchor as `--pen-dot`, so the words ride with the number.
 - **The chunk's budget** is +1,024 B gzip -9 for Ga (Atlas, inside the milestone's +4 KB): the two
-  built chunks that carry ghost.ts were 178,608 and 180,104 B before Ga and are 179,285 (+677) and
-  180,859 (+755) at the final head.
+  built chunks that carry ghost.ts were 178,608 and 180,104 B before Ga and are 179,310 (+702) and
+  180,886 (+782) at the final head.
