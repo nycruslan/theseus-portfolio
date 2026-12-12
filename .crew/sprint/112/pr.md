@@ -33,8 +33,8 @@ The contract mutant turned none of 66 kept checks red (`mutant.md`).
   chunk by design, and the comparison of two servers of one build could never see the chunk grow
   (fix round 2 restored the comparison the first rewrite had dropped, Lens on e85e347). The
   WebGL-refused clause is unedited.
-- **`ship-moment.spec.ts` G7:** the chunk's clause over Ga's base becomes +3,238 B (Ga's 1,024 and
-  Gb's 2,214), not +1,024. Reason: decisions 9, 11 and 15; B4.23 holds the milestone's total.
+- **`ship-moment.spec.ts` G7:** the chunk's clause over Ga's base becomes +3,447 B (Ga's 1,024 and
+  this sprint's 2,423), not +1,024. Reason: decisions 9, 11, 15 and 16; B4.23 holds the milestone's total.
 - No kept check is retired or skipped. **The `test.skip` the scope check lists**
   (`e2e/pen-live.spec.ts:65`) skips the new V1 to V5 only when `PLAYWRIGHT_BASE_URL` is set: they
   need this checkout's build, served down and from copies pointed at the fixture server, which a
@@ -43,12 +43,12 @@ The contract mutant turned none of 66 kept checks red (`mutant.md`).
   so V1 to V5 always run in CI.
 
 ### Budgets
-- The chunk: 181,790 → 184,004 B gzip (Node zlib 9), +2,214, Gb's whole share (decisions 8, 11, 15); milestone +3,050 of 4,096.
+- The chunk: 181,790 → 184,213 B gzip (Node zlib 9), +2,423 with the seat's number fix (decisions 8, 11, 15, 16); milestone +3,259 of 4,096.
 - 0 B of script on `/` outside the chunk (B2.10 green). `/`'s live HTML +31 B gzip (`data-pen-as`);
   the down HTML unchanged (E23, B4.20).
 
 ### Decisions worth reading
-- 6: `/api/crew` has no `asOf`, so a polled answer is dated by its arrival; the route is unchanged.
+- 6, 17: `/api/crew` has no `asOf`, so a polled answer is dated by when the page asked; the route is unchanged.
 - 7: a swap changes only the page layer; a down render reaching live shows a leaderless label.
 - 8, 11: Gb's chunk share grew from 1,536 to 2,214 B (with 15).
 - 11: Iris's read (`changes`, 9.1 = production) and the two musts built in fix round 1.
@@ -66,6 +66,14 @@ the revision row's "drawing now" in place, so a focused goal link keeps focus (V
 nits were also taken: a label-less live render no longer reads one failed ask as stale (V3's
 `pen-live-idle` site), and after live → open then Off the 2D leader meets the label. The spec nits
 (an orphaned comment, an unused fixture name) are fixed.
+
+### Fix round 3: this sprint's own seat
+The close-out's retro seats sprint 112, and CI on d183223 found B3.16 red at 1366 × 625: "108 meets
+112". Main with only the retro added fails the same way, so it is the seat, not Gb. The number
+solver (`lib/model/ghost.ts`, `solve`) now re-chooses numbers that still meet, with their
+neighbours, in a bounded search, only where numbers meet (decision 16): about 225 B of the chunk.
+Lens's gaps nit (`pen-live.ts:189`) rides along. Shard 1 also hit its 30-minute cap on that head,
+as it did on main's own run after #193 (ddf2206), with no test failing.
 
 ### Not verified
 A real GPU or phone, Safari, Firefox; Off pressed after a swap; a back/forward-cache restore.

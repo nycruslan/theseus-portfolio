@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 2,
+  "fixRounds": 3,
   "minutes": 190,
   "agents": [
     {
@@ -40,15 +40,20 @@
       "evidence": "Iris's read of b075830: the key's pencil row and the foot's drawing-now stayed beside an open or resting answer (decisions.md 11)"
     },
     {
-      "what": "The feed answers with no time, so the words are dated by when they arrived",
-      "evidence": "B4.25 pins the answer's keys to version, state and run; line 2 shows the arrival clock (decisions.md 6)"
+      "what": "Seating this sprint's own plank put two plank numbers on top of each other",
+      "evidence": "CI on d183223: B3.16 read '108 meets 112' at 1366 x 625, the same on main with only this retro (decisions.md 16)"
     },
     {
       "what": "The poll took more bytes than planned, a third more than its first share",
-      "evidence": "Pixel's measure: +2,035 B against 1,536, then +2,214 with two fix rounds; the milestone keeps about 1 KB (decisions.md 8, 11, 15)"
+      "evidence": "Pixel's measure: +2,035 B against 1,536, then +2,423 with three fix rounds and a number fix; the milestone keeps 837 B (decisions.md 8, 15, 16, 17)"
     }
   ],
-  "proposals": [],
+  "proposals": [
+    {
+      "change": "Raise the e2e shards' timeout-minutes from 30 to 40 in .github/workflows/ci.yml, or split into five shards",
+      "moves": "Shard 1 hit the 30-minute cap on main's own run after #193 (ddf2206) and on this PR's d183223, at 142 of 145 tests with none failing"
+    }
+  ],
   "followUps": [
     {
       "who": "Quill",
@@ -60,7 +65,7 @@
     },
     {
       "who": "Pixel",
-      "what": "Gb's chunk share is spent: Gc and Gd share the milestone's last 1,046 B"
+      "what": "The chunk's sprint-112 share is spent: Gc and Gd share the milestone's last 837 B"
     },
     {
       "who": "Iris",
@@ -68,7 +73,7 @@
     },
     {
       "who": "Pixel",
-      "what": "Lens's nits on 9b74f1f: drop the 2D leader's gaps with its chips at the turn to open (lib/model/pen-live.ts:189); call keyOf only for the riding label (lib/model/ghost.ts:2049)"
+      "what": "Lens's nit on 9b74f1f: call keyOf only for the riding label (lib/model/ghost.ts:2049)"
     }
   ]
 }
