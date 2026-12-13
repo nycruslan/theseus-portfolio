@@ -1,0 +1,75 @@
+{
+  "sprint": 113,
+  "pr": 195,
+  "goal": "The plank in pencil carries a tick for each step of the run",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 1,
+  "minutes": 188,
+  "agents": [
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 741809,
+      "minutes": 137
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 441035,
+      "minutes": 109
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 361077,
+      "minutes": 38
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 11163180,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 4
+  },
+  "wentWrong": [
+    {
+      "what": "The pencil plank's own number hid most of the new ticks at the stern",
+      "evidence": "Iris's read of 7f8e313: at seat 3.0 in Full the chip covered about 8 of 10 ticks at every window (decision 10)"
+    },
+    {
+      "what": "Moving one number to make room pushed it into the next, three times",
+      "evidence": "102 slid under the pen's dot at 5.1 (decision 16), then 111 landed on 110 at 1.0 (decision 17); each needed a new rule from Iris"
+    },
+    {
+      "what": "The ticks took more bytes than planned, a fifth over their first share",
+      "evidence": "The chunk grew 598 B against the 500 B set in decision 3; the milestone keeps 239 B for the last build (decision 18)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Raise the e2e shards' timeout-minutes from 30 to 40 in .github/workflows/ci.yml, or split into five shards",
+      "moves": "Shard 4 hit the 30-minute cap on 7891344 at 143 tests with none failing, as shard 1 did on #194"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "With Gd: keep the server's give-way tiers from leading numbers out below 1024, where no tick shows (Lens, lib/lines-plan.ts:818)"
+    },
+    {
+      "who": "Pixel",
+      "what": "With Gd: take the aft lead-out only where the plank has no underside, and read the pencil's slots once per settle (Lens, lib/model/ghost.ts:1403 and 1154)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Before sprint 133: a led-out number and its leader keep 4 px off the drawing's reference lines (110 on the DWL at seat 1.0, 1366)"
+    },
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC"
+    }
+  ]
+}

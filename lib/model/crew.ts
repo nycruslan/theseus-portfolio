@@ -48,9 +48,18 @@ export const isCrew = (plan: Element | null | undefined): plan is HTMLElement =>
 /**
  * A tick is shown unless it is absent or `display: none` (the contract, "Its hook"). Computed
  * display isn't inherited, so a tick in the drawing hidden at this width still counts as its own.
+ * `/`'s tally group is read the same way: Chromium's checkVisibility() reads an svg `g` the
+ * stylesheet sets to display: none as visible (Gc's fix round 1, W12 at 768).
  */
-const shown = (element: Element) =>
+export const shown = (element: Element) =>
   getComputedStyle(element).display !== "none";
+
+/** The ticks `drawing` shows, at most MARKS.max: /crew's, and `/`'s from 1024 (Gc). */
+export const marksOn = (drawing: Element) =>
+  Math.min(
+    MARKS.max,
+    [...drawing.querySelectorAll("[data-mark]")].filter(shown).length,
+  );
 
 /** The state `drawing` (one of the two detail drawings, which carry the same one) shows now. */
 export function readState(plan: HTMLElement, drawing: Element): CrewState {
@@ -61,13 +70,7 @@ export function readState(plan: HTMLElement, drawing: Element): CrewState {
   )) {
     seated.add(path.getAttribute("data-plank") ?? "");
   }
-  const marks =
-    run === "live" || run === "open"
-      ? Math.min(
-          MARKS.max,
-          [...drawing.querySelectorAll("[data-mark]")].filter(shown).length,
-        )
-      : 0;
+  const marks = run === "live" || run === "open" ? marksOn(drawing) : 0;
   const label = focusLabel(drawing);
   return {
     run,

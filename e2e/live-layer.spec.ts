@@ -14,6 +14,7 @@ import {
   untilHome,
   untilState,
 } from "./crew-feed";
+import { seatGeometry } from "./crew-hull";
 import {
   countLine,
   FOOT_RECORD,
@@ -1087,6 +1088,11 @@ function firstDifference(a: string, b: string) {
  * least 5 px (amendment 1: the tip's 8 px dot sits past the seam by design).
  */
 const BAND = 5;
+/** Gc's tally shows from this width, on seats whose f is at least TALLY_MIN_F (decision 10). */
+const TALLY_FROM = 1024;
+const TALLY_MIN_F = 0.5;
+/** The most Gc lifts the pencil number in Full, px: 13 at 1024, 11 at 1366 and 1440 at 3.0. */
+const LIFT = 13;
 /** At rest the pencil seat is a sliver (Iris: about 80 x 8 px at 1440): one plank's share at most. */
 const REST_SHARE = 0.05;
 /** A channel difference that counts as a differing pixel (B3.7's 8 levels). */
@@ -1237,7 +1243,7 @@ async function readHull(
   };
 }
 
-test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 844 on the live and open fixtures, at frame 1 on the drawing the canvas differs from the default server's only within 5 px of the pencil seat's plank and does differ there, copper only there in live and nowhere in open; settled it differs within one plank's share, copper shows in live only, and from 768 the pencil number's chip is centred in the differing box; at most 8 draws, triangles at most the default server's plus the tip's segments within the level, 0 frames in the 2 s after rest", async ({
+test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 844 on the live and open fixtures, at frame 1 on the drawing the canvas differs from the default server's only within 5 px of the pencil seat's plank and does differ there, copper only there in live and nowhere in open; settled it differs within one plank's share, copper shows in live only, and from 768 the pencil number's chip is centred in the differing box (from 1024 where Gc's tally shows, its x in the box and its centre at most its 13 px lift above it); at most 8 draws, triangles at most the default server's plus the tip's segments within the level, 0 frames in the 2 s after rest", async ({
   page,
   browser,
   crew,
@@ -1337,16 +1343,22 @@ test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 
         .toBeLessThanOrEqual(REST_SHARE);
       if (size.width >= 768) {
         const c = read.chip;
+        // Since Gc (.crew/sprint/113/decisions.md 10 and 19) the pencil number in Full lifts clear
+        // of the tally from the first frame wherever one shows (live and open, from 1024, the
+        // seat's f at least 0.5): its x stays inside the plank's box and its centre rises at most
+        // the lift above it. Where no tally shows (768 to 1023) it is centred in the box as before.
+        const lifted =
+          size.width >= TALLY_FROM && seatGeometry(seat).f >= TALLY_MIN_F;
         expect
           .soft(
             Boolean(
               c &&
                 c.x >= box.left &&
                 c.x <= box.right &&
-                c.y >= box.top &&
+                c.y >= box.top - (lifted ? LIFT : 0) &&
                 c.y <= box.bottom,
             ),
-            `the pencil number's chip centre ${JSON.stringify(c)} inside the settled plank's box ${JSON.stringify(box)}, ${at}`,
+            `the pencil number's chip centre ${JSON.stringify(c)} inside the settled plank's box ${JSON.stringify(box)}${lifted ? `, or up to ${LIFT} px above it (Gc's lift)` : ""}, ${at}`,
           )
           .toBe(true);
       }
@@ -1671,12 +1683,14 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
  * GA_BASE_CHUNK); since Gb carries the poll in the chunk by design, B4.23's "the same 3D chunk"
  * became this (sprint 112, for Lens). Gb's own share is 2,423 B of it (decisions.md 8, 11, 15
  * and 16: about 225 B of it are the ghost solver's fix for this sprint's seat, carried on Gb's
- * share), over main's chunk at Gb's base (33aa863), B4.23's own read: GB_BASE_CHUNK.
+ * share), over main's chunk at Gb's base (33aa863), B4.23's own read. Since Gc (sprint 113) the
+ * per-sprint pin is Gc's: at most 600 B (decision 18's ceiling; 500 until the seat-1.0 fix) over main's chunk at Gc's base (aef657b, Gb's 181,790 plus
+ * its 2,423), the share Atlas set so Gd keeps the milestone's rest (.crew/sprint/113/decisions.md).
  */
 const MILESTONE_BASE_CHUNK = 180_954;
 const MILESTONE_BUDGET = 4096;
-const GB_BASE_CHUNK = 181_790;
-const GB_BUDGET = 2423;
+const GC_BASE_CHUNK = 184_213;
+const GC_BUDGET = 600;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(
@@ -1693,7 +1707,7 @@ function chunkWithin(
   note(
     test.info(),
     "B4.23 chunk",
-    `${chunk.map((path) => `${path} ${on.gzip.get(path)} B`).join("; ")}: ${bytes} B gzip -9, ${bytes - MILESTONE_BASE_CHUNK} B over the milestone's base, ${bytes - GB_BASE_CHUNK} B over Gb's`,
+    `${chunk.map((path) => `${path} ${on.gzip.get(path)} B`).join("; ")}: ${bytes} B gzip -9, ${bytes - MILESTONE_BASE_CHUNK} B over the milestone's base, ${bytes - GC_BASE_CHUNK} B over Gc's base`,
   );
   expect
     .soft(chunk.length, "script files / fetches with WebGL on beyond refused")
@@ -1712,13 +1726,13 @@ function chunkWithin(
     .toBeLessThanOrEqual(MILESTONE_BUDGET);
   expect
     .soft(
-      bytes - GB_BASE_CHUNK,
-      `the 3D chunk's growth over main's at Gb's base, ${GB_BASE_CHUNK} B, gzip -9 bytes (live site, WebGL on)`,
+      bytes - GC_BASE_CHUNK,
+      `the 3D chunk's growth over main's at Gc's base, ${GC_BASE_CHUNK} B, gzip -9 bytes (live site, WebGL on)`,
     )
-    .toBeLessThanOrEqual(GB_BUDGET);
+    .toBeLessThanOrEqual(GC_BUDGET);
 }
 
-test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gb's share at most +${GB_BUDGET} B over main's ${GB_BASE_CHUNK} B`, async ({
+test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gc's share at most +${GC_BUDGET} B over main's ${GC_BASE_CHUNK} B`, async ({
   page,
   browser,
   crew,

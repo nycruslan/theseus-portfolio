@@ -16,6 +16,11 @@ export type Pencil = {
   seat: string;
   /** Live by the Studio's own test: the copper tip and "drawing now". */
   live: boolean;
+  /**
+   * The moments the run's answer keeps (lib/crew-run.ts, at most 10): the wide drawing's graphite
+   * ticks from 1024, /crew's tally (.crew/sprint/113/contract.md). Absent, none.
+   */
+  marks?: number;
   /** The row's cells after Rev and Description, as the record's rows give them. */
   drawn: string;
   checked: string;
@@ -80,6 +85,7 @@ export function layerOf(crew: Crew, merged: readonly number[]): Layer {
       goal: run.goal,
       seat: seatOf(merged, run.sprint) ?? nextSeat(merged.length),
       live: crew.state === "live",
+      marks: run.moments.length,
       ...signaturesOf(run, crew.state === "open"),
     },
   };

@@ -1855,7 +1855,8 @@ main:has(> [data-model]) {
     & .plan-plank,
     & .ln-leader,
     & .ln-dot,
-    & .plank-tip {
+    & .plank-tip,
+    & .plank-marks {
       visibility: hidden;
     }
   }
@@ -2030,13 +2031,14 @@ main:has(> [data-model]) {
     opacity: 0;
   }
 
-  [data-plan]:has(+ [data-model]) :is(.plan-plank, .plank-tip) {
+  [data-plan]:has(+ [data-model]) :is(.plan-plank, .plank-tip, .plank-marks) {
     transition:
       opacity 240ms linear,
       visibility 240ms linear;
   }
 
-  [data-plan]:has(+ [data-model][data-state]) :is(.plan-plank, .plank-tip) {
+  [data-plan]:has(+ [data-model][data-state])
+    :is(.plan-plank, .plank-tip, .plank-marks) {
     opacity: 0;
   }
 
@@ -2196,9 +2198,10 @@ main:has(> [data-model]) {
 /*
  * The hull on /crew (lib/model/; .crew/sprint/36/contract.md, "The hull on /crew"; notes-iris.md):
  * the model's layer after /crew's detail drawing, under the sheet's rules above, which hollow the
- * drawing from the first moving frame and hide the tip. Here the tally's ticks go with the tip, and
- * the focus plank's number, the hull's only one, stays and rides it in every state, as the sheet's
- * pencil number does. Nothing here is a CSS animation or transition but the reduced-motion fade.
+ * drawing from the first moving frame and hide the tip and the tally's ticks with it (and fade them
+ * under reduced motion). Here the focus plank's number, the hull's only one, stays and rides it in
+ * every state, as the sheet's pencil number does. Nothing here is a CSS animation or transition but
+ * the reduced-motion fade.
  */
 
 @media screen and (forced-colors: none) {
@@ -2209,14 +2212,9 @@ main:has(> [data-model]) {
           [data-state="settled"],
           [data-state="still"]
         )
-    ) {
-    & .plank-marks {
-      visibility: hidden;
-    }
-
-    & .plan-focus {
-      visibility: visible;
-    }
+    )
+    .plan-focus {
+    visibility: visible;
   }
 
   .crew-drawing > [data-plan]:has(+ [data-model][data-state]) .plan-focus {
@@ -2224,19 +2222,9 @@ main:has(> [data-model]) {
   }
 }
 
-/* Under reduced motion the ticks fade out with the tip as the canvas fades in; the focus number
-   stays on its plank, as the sheet's pencil number does. */
+/* Under reduced motion the ticks fade out with the tip as the canvas fades in (the sheet's rules
+   above); the focus number stays on its plank, as the sheet's pencil number does. */
 @media screen and (prefers-reduced-motion: reduce) and (forced-colors: none) {
-  .crew-drawing > [data-plan]:has(+ [data-model]) .plank-marks {
-    transition:
-      opacity 240ms linear,
-      visibility 240ms linear;
-  }
-
-  .crew-drawing > [data-plan]:has(+ [data-model][data-state]) .plank-marks {
-    opacity: 0;
-  }
-
   .crew-drawing > [data-plan]:has(+ [data-model][data-state]) .plan-focus {
     opacity: 1;
   }
@@ -7267,6 +7255,16 @@ a[data-replay]:not([data-ready]) {
 
 .plank-marks {
   stroke: var(--muted);
+}
+
+/* `/`'s wide drawing carries the tally from 1024 only (.crew/sprint/113/contract.md): below it the
+   pitch reads as a smudge (Iris, .crew/sprint/110/direction-iris.md). Set on each tick too, since
+   the 3D chunk counts the ticks by their own computed display (lib/model/crew.ts), and on their
+   group, whose display says where the tally stands (lib/model/mount.ts, `slotsOn`). */
+@media (width < 64rem) {
+  .sheet > [data-plan] :is(.plank-marks, [data-mark]) {
+    display: none;
+  }
 }
 
 /* The pen is drawn whenever the server drew the pencil, and shown only while the crew is live. */

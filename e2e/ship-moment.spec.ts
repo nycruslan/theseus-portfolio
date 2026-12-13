@@ -111,10 +111,13 @@ const HTML_BUDGET = 256;
 /**
  * The 3D chunk on main (d375af1, sprint 107's base), by B3.6's method at 1440 x 900: the scripts /
  * fetches with the model less those it fetches with WebGL refused, gzip -9. G7 holds Fb to it plus
- * 6 KB (6,144 B), under B3.6's 250,000 B cap.
+ * 6 KB (6,144 B), under B3.6's 250,000 B cap. Since Gc (sprint 113, .crew/sprint/113/decisions.md
+ * 14 and 19) it also holds Gc's 600 B: Fb's 6 KB was the room Ga and Gb grew in, and Gc's tally takes the
+ * chunk past it by design (184,706 B on dc30831, 6,279 B over this base).
  */
 const MAIN_CHUNK = 178_427;
-const CHUNK_BUDGET = 6 * 1024;
+const GC_SHARE = 600;
+const CHUNK_BUDGET = 6 * 1024 + GC_SHARE;
 /**
  * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
  * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
@@ -127,9 +130,11 @@ const GA_BASE_CHUNK = 180_954;
  * Sprint 112 (Gb, Atlas's ruling, .crew/sprint/112/decisions.md 9): Gb's poll lives in the chunk by
  * design, so the clause over Ga's base holds Ga's and Gb's shares together, 1,024 + 2,423 B gzip -9
  * (decisions.md 8, 11, 15 and 16; Gb's share carries the ghost solver's seat fix). B4.23
- * (e2e/live-layer.spec.ts) holds the milestone's +4,096 B over the same base.
+ * (e2e/live-layer.spec.ts) holds the milestone's +4,096 B over the same base. Sprint 113 (Gc, Atlas's
+ * ruling, .crew/sprint/113/decisions.md 14, 18 and 19) adds Gc's 600 B, the tally's, as sprint 112 added Gb's;
+ * B4.23 holds Gc's own +600 B over main's 184,213 B and the milestone's total.
  */
-const GA_BUDGET = 1024 + 2423;
+const GA_BUDGET = 1024 + 2423 + GC_SHARE;
 const OFF_SETTLED = 0.01;
 /** The pencil's plank and tip at rest, as a share of the hull: one plank's at most (B4.21's). */
 const PLANK_SHARE = 0.05;
@@ -1043,7 +1048,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024 and Gb's 2,423, Gb's poll being in the chunk by design), and stays under 250,000 B`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423 and Gc's 600, Gb's poll and Gc's tally being in the chunk by design), and stays under 250,000 B`, async ({
   browser,
   crew,
 }, testInfo) => {

@@ -251,12 +251,28 @@ pick is the direction itself, with the canvas link, as for any L work.
     frame, `lib/model/ghost.ts:2104`; a turned label kept through a live-to-live swap;
     the device's clock against the server's). Seating 112 met 108 at 1366 × 625; the number solver now
     re-chooses meeting numbers together (decision 16).
-- [ ] Gc (M, Pixel): the plank drawn by its run. One mark per moment, with the tip at the newest,
-  during a run only and from 1024 only. Its first step reads the Studio's moment counts, and its
-  ticks either draw in the page layer or Lens accepts a measured reach past B4.21's 5 px (they hang
-  5.4 px below the seam at 1440).
+- [x] Gc, sprint 113 (M, #195; Pixel, with Probe's checks and Iris's reads): the plank drawn by
+  its run.
+  - **Shipped:** from 1024, in live and open, the pencil plank carries `/crew`'s tally: one
+    graphite tick per kept moment (at most 10), aft of the copper pen, in Full once the replay
+    ends and in the server's 2D for Off. Gb's poll adds the next tick in place and takes the tally
+    away at rest. None in resting, down, below 1024 or on `/read`; the down HTML is unchanged.
+  - **Iris's rules (decisions 10, 11, 16, 17):** in Full the pencil number slides off the pen's
+    leader, then lifts over all ten slots, from the first frame, so it never moves with the count.
+    A neighbour that meets a slot or crowds the pencil chip leads out (aft where its plank has no
+    underside), never slides; Off leads them out too (decision 15). `/` draws no tally where the
+    seat's f is under 0.5 (5.0 today). Iris: 9.25 at 1440 against production's 9.2, ship.
+  - **The first step's read:** a live run carries at most 10 moments (`MAX_MOMENTS`), so the
+    tally is `/crew`'s as it is (decision 2). B4.21's band held unedited, since the ticks wait for
+    the replay.
+  - **Costs:** the chunk +598 B gzip of a 600 B share (decision 18); the milestone at +3,857 of
+    4,096. 0 B of script on `/`; the down HTML unchanged.
+  - **Left open:** before sprint 133, led-out numbers and their leaders keep 4 px off the
+    reference lines (110 on the DWL at 1.0, 1366); the hatch against the ticks at 5.1 in Full;
+    the leader under 106 at 5.1 in Off at 1024 (Ga's); a real GPU, Safari and Firefox unread.
 - [ ] Gd (S, Pixel): a merge while you look. The pencil plank inks in its seat, and the count says
-  one more.
+  one more. The milestone leaves it 239 B of the chunk. Lens's three code nits on Gc ride
+  with it (`.crew/sprint/113/decisions.md` 23).
 - [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
 
 ## Later

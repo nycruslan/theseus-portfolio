@@ -68,6 +68,14 @@ type Label = {
    */
   pinned?: boolean;
   /**
+   * `/`'s pencil number over its tally (Gc, Iris's call, .crew/sprint/113/): the ten tick slots, as
+   * segment pairs in the model's frame, where the tally can show; none elsewhere. Its chip stands
+   * straight up off every slot its width spans, whatever the count shown, so no tick moves it.
+   */
+  slots?: () => Float32Array;
+  /** The copper dot's place in the model's frame, live or open: the upright leader's foot. */
+  pen?: Vec3 | null;
+  /**
    * On a phone, where the 2D can't hang the number under its plank's underside: the radius of the
    * dot it sets on the plank, in the drawing's units, from which an inclined leader runs to the
    * number's top (`.plan-dot`, `circle.ln-dot`; Iris's ruling on Lens's round, decisions.md).
@@ -93,7 +101,17 @@ type Via = {
  */
 type Spot = Pick<
   Label,
-  "seat" | "anchor" | "end" | "below" | "lead" | "out" | "into" | "via" | "vias"
+  | "seat"
+  | "anchor"
+  | "end"
+  | "below"
+  | "lead"
+  | "out"
+  | "into"
+  | "via"
+  | "vias"
+  | "slots"
+  | "pen"
 > & {
   pin?: number;
 };
@@ -173,9 +191,11 @@ export function pencilLabel(
     spans.find((candidate) => candidate.textContent === pencil.sprint);
   if (!span) return null;
   const plank = PLANKS[pencil.slot];
+  const pen = plank && dotOf(plank, layout);
   const label = {
     ...riderLabel(span, pencil.seat, layout),
-    dot: pencil.live && plank ? dotOf(plank, layout) : null,
+    dot: pencil.live ? pen : null,
+    pen,
     pinned: true,
   };
   const body = plank && plankBody(plank);
@@ -355,6 +375,27 @@ const leads = (label: Spot) =>
  */
 const CHIP = 2;
 
+/**
+ * What the pencil number's chip keeps clear of its tally's slots on `/` (Gc): Iris's 1 px, the
+ * corner a leaning tick's square end lifts past its end point, and the MSAA'd row over that.
+ */
+const SLOT_CLEAR = 2.5;
+
+/** Segment pairs in the model's frame, flat, as the points `Loft.screen` takes. */
+const pointsOf = (flat: Float32Array = new Float32Array(0)) =>
+  Array.from(
+    { length: flat.length / 3 },
+    (_, k) => [...flat.subarray(3 * k, 3 * k + 3)] as Vec3,
+  );
+
+/**
+ * What its chip keeps off the dot's x, the pen's upright leader: Iris's 4 px from its ink, the 1 px
+ * line's half, the half pixel a leader at rest is snapped by (mount.ts, leadersAt), and 1 px for
+ * one Ga's chooser leans past the chip's top corner (3.0 at 1366 read 4.0 at 5.5). The lift then
+ * takes the chip up beside the leader, so the room is kept whatever the chip's height.
+ */
+const PEN_CLEAR = 6.5;
+
 /** What an "in" number's chip keeps clear of the copper dot's centre: its radius and 2 px of air. */
 const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
 
@@ -432,10 +473,11 @@ function penAtRest(spans: readonly HTMLElement[]) {
       }
       return least;
     };
+    // Its own number's digits: never within 1 px, and while live (the leader off the dot), Ga's
+    // 5 px from its box as every number's, 2 px wider each side than the digits' (Iris, Gc's 1.0).
+    const mine = near(own.left + 2, own.top - 2, own.right - 2, own.bottom + 1);
     let clear = Math.min(
-      near(own.left + 2, own.top - 2, own.right - 2, own.bottom + 1) < 1
-        ? -1
-        : 9,
+      mine < 1 ? -1 : dot ? mine - 2 : 9,
       // Its own words' characters, a pixel over line 1 to line 2's foot, kept 4 px off and the
       // ink's pixel more (decisions.md 11), as every number is (decisions.md 16).
       near(
@@ -1056,7 +1098,7 @@ export function riders(
 
   /** A number's point (its box's anchor) and its plank's projected depth there, at x and e. */
   const pointAt = (i: number, loft: Loft, x: number, e: number) =>
-    pointOf(labels[i], planks[i], widths[i] ?? 0, loft, x, e);
+    pointOf(labels[i], planks[i], widths[i] ?? 0, loft, x, e, heights[i]);
 
   /** The same for any seat's number, a drawn one's or one the step doesn't draw (`settle`). */
   const pointOf = (
@@ -1066,6 +1108,7 @@ export function riders(
     loft: Loft,
     x: number,
     e: number,
+    height = 0,
   ) => {
     if (label?.lead === "3d") {
       const [ax, ay] = label.anchor;
@@ -1103,8 +1146,29 @@ export function riders(
     // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
     // edge, so it stays on the hull and not on its shadow.
     const keel = label.lead === "in" ? by - KEEL : Number.POSITIVE_INFINITY;
+    let cx = (tx + bx) / 2;
+    let cy = Math.min((ty + by) / 2, keel);
+    // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip slides along the screen by
+    // the shortfall to PEN_CLEAR px off the dot's upright leader (where the live one stands, in
+    // open too), then its foot keeps SLOT_CLEAR px over the top of every slot its width spans.
+    const ends = loft.screen(pointsOf(label.slots?.()), e);
+    // With no pen, a dot at infinity, which no chip comes near.
+    const [dx = Number.POSITIVE_INFINITY] =
+      (label.pen && loft.screen([label.pen], e)[0]) || [];
+    const gap = Math.abs(cx - dx) - width / 2;
+    if (ends.length && gap < PEN_CLEAR)
+      cx += Math.sign(cx - dx || -1) * (PEN_CLEAR - gap);
+    for (let k = 0; k + 1 < ends.length; k += 2) {
+      const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
+      // A slot within SLOT_CLEAR and its ink's half width of the chip's sides counts as under it.
+      if (
+        Math.abs(px + qx - 2 * cx) <
+        width + Math.abs(px - qx) + 2 * SLOT_CLEAR + 2
+      )
+        cy = Math.min(cy, Math.min(py, qy) - SLOT_CLEAR - height / 2);
+    }
     return {
-      at: [(tx + bx) / 2, Math.min((ty + by) / 2, keel)] as const,
+      at: [cx, cy] as const,
       depth: Math.hypot(bx - tx, by - ty),
     };
   };
@@ -1313,6 +1377,40 @@ export function riders(
     /** The numbers with no room under the hull, which stay on their planks. */
     const stays = new Set<number>();
     let { xs, scores } = solve(loft, drawn, spots, sizes);
+    // Iris's third must (Gc, .crew/sprint/113/): a number whose place would meet the pencil's
+    // tally, or come within 4 px of the pencil number's chip where it stands over it, or beside it
+    // closer than the pen's leader can pass between (Ga's 4 + 1 + 5 px), takes its led-out form,
+    // and never slides along its plank to dodge them.
+    const p = labels.findIndex((label) => label.slots);
+    const tally = loft.screen(pointsOf(labels[p]?.slots?.()), 1);
+    const [cx = 0, cy = 0] = p < 0 ? [] : pointAt(p, loft, xs[p] ?? 0, 1).at;
+    const { w: cw = 0, h: ch = 0 } = sizes[p] ?? {};
+    labels.forEach((label, i) => {
+      const { w = 0, h = 0 } = sizes[i] ?? {};
+      const [x, y] = pointAt(i, loft, xs[i] ?? 0, 1).at;
+      if (
+        !label.pinned &&
+        label.lead === undefined &&
+        (tally.some(
+          ([px, py]) =>
+            Math.abs(px - x) < w / 2 + 2 && Math.abs(py - y) < h / 2 + 2,
+        ) ||
+          (tally.length &&
+            Math.abs(cx - x) < (cw + w) / 2 + 10 &&
+            Math.abs(cy - y) < (ch + h) / 2 + 4)) &&
+        !lead(i, loft, sizes[i])
+      ) {
+        // No underside (the sheer plank): aft of the hull, the 2D's own "end" form, its leader
+        // into the plank's stern end (Iris's ruling on seat 1.0).
+        const [x0, y0] = [planks[i]?.x0 ?? 0, label.anchor[1]];
+        Object.assign(label, {
+          lead: "3d",
+          out: [x0 - LEAD_OUT, y0],
+          into: [x0 + 2, y0],
+        });
+      }
+    });
+    ({ xs, scores } = solve(loft, drawn, spots, sizes));
     for (let pass = 0; pass < 4; pass++) {
       const cramped = labels
         .map((_, i) => i)
@@ -1721,7 +1819,7 @@ export function riders(
         return [
           {
             x: label.pin,
-            box: boxAt(pointOf(label, plank, w, loft, label.pin, 1).at),
+            box: boxAt(pointOf(label, plank, w, loft, label.pin, 1, h).at),
             score: ink,
             d: 0,
           },

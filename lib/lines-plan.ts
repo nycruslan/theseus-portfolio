@@ -294,7 +294,10 @@ export type LinesPlan = {
   leads: Lead[];
   /** The plank in pencil's copper tip, drawn only while the crew is live; null without one. */
   tip: Tip | null;
-  /** /crew's tally: its ten tick slots on the plank in pencil, 0 the newest; null without one. */
+  /**
+   * The tally (/crew's, and `/`'s wide drawing's): its ten tick slots on the plank in pencil, 0 the
+   * newest; null without one.
+   */
   marks: string[] | null;
 };
 
@@ -679,6 +682,40 @@ function bestSpot(plank: Plank, figures: number, air: number): Spot | null {
   return best;
 }
 
+/** A tally slot in hull units: its x, and the y its tick hangs from (its plank's lower edge). */
+type Slot = readonly [number, number];
+
+/**
+ * A sheet number's painted box at 13 px, in px: a tabular figure's advance (Sofia Sans 600), its
+ * line box's half, and the 1 px a middle-aligned box stands under its anchor (sprint 101).
+ */
+const BOX = { digit: 8.2, half: 6.5, under: 1 } as const;
+
+/**
+ * The least scale, px a hull unit, from which a number of `figures` set at `spot` keeps 1 px off
+ * every tick the tally can hang from `slots` (MARKS.length down, MARKS.width wide); 0 where it does
+ * at every window's (WHOLE's). The ticks and the box keep their sizes in px as the drawing scales,
+ * so past one scale none meet (Iris's third must, .crew/sprint/113/decisions.md 10).
+ */
+function clearOfSlots(spot: Spot, figures: number, slots: readonly Slot[]) {
+  const meets = (k: number) =>
+    slots.some(
+      ([x, y]) =>
+        Math.abs(x - spot.x) * k <
+          (figures * BOX.digit + MARKS.width) / 2 + 1 &&
+        (y - spot.y) * k < BOX.half + BOX.under + 1 &&
+        (spot.y - y - MARKS.length) * k < BOX.half - BOX.under + 1,
+    );
+  if (!meets(WHOLE * WIDE.s)) return 0;
+  let [lo, hi] = [WHOLE * WIDE.s, 20];
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (meets(mid)) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
 /** Where a plank's number is led out, in hull units: its anchor, its leader's end in the plank. */
 type Led = { align: "below" | "end"; at: Point; into: Point };
 
@@ -754,9 +791,11 @@ function numberSheet(
     letter: Letter;
     leads: Lead[];
     taken: [number, number][];
+    /** The tally's slots its number must clear, where the wide drawing carries one (Gc). */
+    slots?: readonly Slot[];
   },
 ) {
-  const { s, P, letter, leads, taken } = draw;
+  const { s, P, letter, leads, taken, slots = [] } = draw;
   const text = String(sprint);
   const seat = { plank: plank.id };
   // A quiet number is the record's only: never shown, so it has no place, leader or dot to work out.
@@ -774,9 +813,12 @@ function numberSheet(
       : phone
         ? null
         : bestSpot(plank, text.length, AIR + 0.5);
-  const scale = spot ? spot.k / s : Number.POSITIVE_INFINITY;
+  // A number that would meet the tally's slots stands in its plank only from the scale that
+  // clears them, led out under it, as the 3D's solver leads it (Iris's third must, Gc).
+  const clears = spot ? clearOfSlots(spot, text.length, slots) / s : 0;
+  const scale = spot ? Math.max(spot.k / s, clears) : Number.POSITIVE_INFINITY;
   // A whole lift's number fits from WHOLE, to the search's precision.
-  if (spot && spot === whole) {
+  if (spot && spot === whole && !clears) {
     letter(text, P(spot.x, spot.y), "middle", "plank", seat);
     return;
   }
@@ -872,6 +914,13 @@ function numberSheet(
 }
 
 /**
+ * The least f (lib/hull-layouts.ts, `tallyOf`) at which `/`'s wide drawing carries the tally (Iris's
+ * call, .crew/sprint/113/): under it the pitch is under 2.6 px at 1024 and 1440 alike, the smudge
+ * she cut below 1024. Only 5.0's stern wedge (0.34) is under it; /crew's zoomed detail keeps its.
+ */
+const SHEET_TALLY = 0.5;
+
+/**
  * The tally's ten tick slots on the plank in pencil, 0 the newest, nearest the pen: each a vertical
  * stroke hanging MARKS.length from the plank's lower edge (the seam, or the keel's outline).
  */
@@ -961,8 +1010,24 @@ function draw(
   // Each plank is its lift's box between two butts, cut by the outline; the seated ones carry
   // their sprint's number (numberPlank). On /crew's detail the focus plank is numbered at every
   // width, and the others where the layout numbers them.
-  const tally = crew && pencil ? tallyOf(pencil) : null;
+  // The tally: /crew's, and since Gc the sheet's wide drawing's, the same slots on the plank in
+  // pencil, shown from 1024 only (.crew/sprint/113/contract.md; app/globals.css), and only where
+  // its pitch holds at the sheet's scale (SHEET_TALLY).
+  const tallied = pencil ? tallyOf(pencil) : null;
+  const tally =
+    crew || (sheet?.phone === false && (tallied?.f ?? 0) >= SHEET_TALLY)
+      ? tallied
+      : null;
   const drawn = ghost ? PLANKS.filter((plank) => seats.has(plank.id)) : PLANKS;
+  // The tally's slots, which every number on the sheet but the pencil's own clears (Gc).
+  const tallyPlank = PLANKS.find((plank) => plank.id === pencil);
+  const slots: Slot[] =
+    sheet && tally && tallyPlank
+      ? Array.from({ length: MARKS.max }, (_, k) => {
+          const x = markX(tally, k);
+          return [x, bandAt(tallyPlank, x)?.[1] ?? tallyPlank.yBot];
+        })
+      : [];
   const numberOnSheet = (plank: Plank, sprint: number) => {
     if (!sheet) return;
     const quiet =
@@ -971,7 +1036,14 @@ function draw(
       plank,
       sprint,
       { phone: sheet.phone, quiet },
-      { s, P, letter, leads, taken },
+      {
+        s,
+        P,
+        letter,
+        leads,
+        taken,
+        ...(plank.id === pencil ? {} : { slots }),
+      },
     );
   };
   // On the phone the newest merged plank's number takes its place first, so a pencil seated beside

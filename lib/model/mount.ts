@@ -11,6 +11,7 @@ import {
   CREW_WIDE,
   GHOST,
   type Layout,
+  MARKS,
   NARROW,
   ORDER,
   PLANKS,
@@ -47,8 +48,10 @@ import {
   detailLayout,
   focusLabel,
   isCrew,
+  marksOn,
   readState,
   sameState,
+  shown,
   tallied,
   tickSegments,
 } from "./crew";
@@ -469,6 +472,19 @@ const shadowFor = (hull: Hull, loft: Loft) =>
 const below = (ratio: number) => (ratio > 1.5 ? 1.5 : 1);
 
 /**
+ * `/`'s ten tick slots on `drawing`'s pencil plank, where its tally can show (the server drew one,
+ * live or open at a seat whose pitch holds, and the stylesheet shows it, from 1024; Iris's call,
+ * .crew/sprint/113/): what the pencil number stands over and every number clears, whatever the
+ * count shown, so no tick moves a number. None elsewhere.
+ */
+const slotsOn = (drawing: Element, pencil: Pencil) => {
+  const group = drawing.querySelector(".plank-marks");
+  return group && shown(group)
+    ? tickSegments(pencil.seat, MARKS.max)
+    : new Float32Array(0);
+};
+
+/**
  * Mounts the model in `host`, `[data-model]`, over the drawing beside it, with the planks the
  * record seats, opening as `open` says. Returns the teardown and `settle`, which ends a loft at its
  * settled frame (Calm pressed, or reduced motion asked for with no mode stored). A page put in the
@@ -491,7 +507,7 @@ export function mount(
       : livePen(
           sheet,
           runsOf(host.previousElementSibling, "data-merged").map(Number),
-          () => model.pen(),
+          () => model,
         );
   let model = start(host, seats, open, false);
   const hide = () => model.stop();
@@ -542,7 +558,7 @@ function start(
   let wide = ghostDrawing ?? plan?.querySelector(".plan-wide");
   let narrow = ghostDrawing ?? plan?.querySelector(".plan-narrow");
   if (!wide || !narrow || (ghostDrawing && !theseusDrawing)) {
-    return { stop() {}, settle() {}, pen() {} };
+    return { stop() {}, settle() {}, pen() {}, marks() {} };
   }
   let ghost: GhostPage | undefined = ghostDrawing
     ? readGhost(ghostDrawing)
@@ -588,7 +604,13 @@ function start(
     // first-contract.md, E1): each settles on its own plank clear of the lines and the others,
     // around the pencil's number, which keeps its own place (pinned) on its chip.
     const pencil = readPencil(drawing);
-    const label = pencil && pencilLabel(drawing, pencil, layout);
+    const found = pencil && pencilLabel(drawing, pencil, layout);
+    // Its number stands over the tally's ten slots, and every number its place would meet them
+    // with leads out (Gc).
+    const label = found && {
+      ...found,
+      slots: () => slotsOn(drawing, pencil),
+    };
     const labels = readGhost(drawing, layout, []).labels.map((each) =>
       label && each.span === label.span ? label : each,
     );
@@ -1156,7 +1178,7 @@ function start(
     stage.pencil(
       sheet.pencil && pencilMarks(sheet.pencil, sheet.layout, sheet.level),
     );
-    if (crew) tally();
+    tally();
     led = "";
     lowest = null;
     keelRoom = null;
@@ -1218,13 +1240,18 @@ function start(
 
   /** The ticks the stage holds: what the next frame draws, and `data-marks` once it has. */
   let marked = 0;
-  /** /crew's ticks on the pencil plank, as the drawing shows them now (its contract, "A tick"). */
+  /**
+   * The ticks on the pencil plank as the drawing shows them now: /crew's (its contract, "A tick"),
+   * and since Gc `/`'s, the shown drawing's from 1024 once the replay has ended, so the run's stage
+   * waits for the ship to come up to now (.crew/sprint/113/contract.md).
+   */
   function tally() {
-    const pencil = (on ?? sheet).pencil;
-    const ticks =
-      told && pencil
-        ? tickSegments(pencil.seat, told.marks)
-        : new Float32Array(0);
+    const { pencil, drawing } = on ?? sheet;
+    // No pencil: no seat, so no ticks.
+    const ticks = tickSegments(
+      pencil?.seat ?? "",
+      crew ? (told?.marks ?? 0) : momentState === "done" ? marksOn(drawing) : 0,
+    );
     stage?.mark(ticks);
     marked = ticks.length / 6;
   }
@@ -1617,8 +1644,9 @@ function start(
     // At rest the key takes the weeks' colours from the frame just drawn, in this task: never from
     // a frame the replay is drawing.
     if (e === 1 && !moving() && momentFrame === null) swatch();
-    // /crew's one test hook beside data-state: the ticks this frame drew (its contract, "At rest").
-    if (crew) host.dataset.marks = String(marked);
+    // The ticks' one test hook beside data-state: the ticks this frame drew (/crew's contract, "At
+    // rest"; on `/` since Gc).
+    host.dataset.marks = String(marked);
     if (fit && rider) {
       // On the sheet the band clips what runs past its foot (its 1 px rule inside the layer).
       rider.place(
@@ -1937,6 +1965,7 @@ function start(
   const endMoment = (played = false) => {
     unmoment();
     if (replay && momentState !== "done") setMoment("done");
+    tally();
     if (played) {
       replayedHere = true;
       remember(key, REPLAYED);
@@ -3357,6 +3386,16 @@ function start(
     stop();
   });
 
-  // The pen's words changed at a rest: its leader's slide is chosen again (lib/model/pen-live.ts).
-  return { stop, settle, pen: () => sheets.wide.ride?.pen(true) };
+  // The pen's words changed at a rest: its leader's slide is chosen again; the run's ticks changed:
+  // one frame draws them (lib/model/pen-live.ts).
+  return {
+    stop,
+    settle,
+    pen: () => sheets.wide.ride?.pen(true),
+    marks() {
+      tally();
+      sheet.ride?.reset();
+      redraw();
+    },
+  };
 }

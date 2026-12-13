@@ -5,9 +5,10 @@
 // (.crew/sprint/34/notes-iris.md, 4.3). On /crew, one more while a tick is shown: the tally's ticks
 // in the marks batch (.crew/sprint/36/), so 7 while live. On `/`, one more while the replay plays,
 // every plank off its seat in one mesh with its own edges (.crew/sprint/107/): 5, or 7 while live;
-// its open seats, the inside and the marked still's rims are the card's own draw. Nothing loops
-// here: `draw` draws one frame. The Log's two ships are lib/model/ships.ts's
-// (.crew/sprint/55/contract.md).
+// its open seats, the inside and the marked still's rims are the card's own draw. Since Gc `/`'s
+// ticks are /crew's marks batch, drawn only once the replay has ended (.crew/sprint/113/): 7 while
+// live, never with the replay's. Nothing loops here: `draw` draws one frame. The Log's two ships
+// are lib/model/ships.ts's (.crew/sprint/55/contract.md).
 
 import {
   BufferAttribute,
@@ -44,7 +45,6 @@ import {
   DARK_GAIN,
   DARK_LIGHT,
   INSIDE_LIGHT,
-  MARK_PX,
   MOMENT_TURN,
   OUTLINE_PX,
   REPLAY_INSIDE_DARK,
@@ -447,8 +447,9 @@ export type ReplaySet = {
 export type Stage = ReturnType<typeof createStage>;
 
 /**
- * The scene on `canvas`: the sheet's white card model. With `tally`, /crew's
- * card model (.crew/sprint/36/): the sheet's, whose ink marks batch is the pencil plank's ticks.
+ * The scene on `canvas`: the sheet's white card model, whose marks batch is the pencil plank's
+ * ticks. With `tally`, /crew's card model (.crew/sprint/36/): the sheet's in a detail's box, its
+ * shadow fading out at the box's edges.
  * `numbered`, the sheet on `/` since Ea, whose every plank carries its number over the canvas and,
  * since Eb, its week's wash: each seated plank's albedo is its wash, lit at WASH_LIT (under
  * WASH_DARK_GAIN in the dark scheme), so a week reads as one tone (.crew/sprint/102/).
@@ -475,7 +476,8 @@ export function createStage(
   const seams = lines(hull.seams, true);
   const outline = lines(hull.outline, false);
   model.add(mesh, seams.line, outline.line);
-  // /crew's ticks, drawn after the seams they lie on, so at an equal depth they win.
+  // The tally's ticks (/crew's, and `/`'s since Gc), drawn after the seams they lie on, so at an
+  // equal depth they win.
   const marks = lines(new Float32Array(6), false);
   marks.line.visible = false;
   marks.line.renderOrder = 1;
@@ -515,15 +517,14 @@ export function createStage(
   // The dot's round caps are the material's discard: alpha to coverage smooths their edge under
   // MSAA. Not the run's: where its spans' caps overlap at a joint, partial coverage lightens it.
   tip.dot.material.alphaToCoverage = true;
-  // /crew's ticks (.crew/sprint/36/contract.md, "A tick"): the marks batch, one draw, graphite at
-  // 1.4 px, each a chord 3.5 units up the near side from the lower edge, which the card bulges past
-  // as it does past the tip: they take the tip's lift. Paint order is plank, edge, ticks, then the
-  // tip, so the copper covers the ticks' feet on the edge and nothing covers the copper.
-  if (tally) {
-    marks.material.onBeforeCompile = tip.run.material.onBeforeCompile;
-    tip.run.line.renderOrder = 2;
-    tip.dot.line.renderOrder = 2;
-  }
+  // The tally's ticks (.crew/sprint/36/contract.md, "A tick"; on `/` since Gc, .crew/sprint/113/):
+  // the marks batch, one draw, graphite at 1.4 px, each a chord 3.5 units up the near side from the
+  // lower edge, which the card bulges past as it does past the tip: they take the tip's lift, and
+  // its program. Paint order is plank, edge, ticks, then the tip, so the copper covers the ticks'
+  // feet on the edge and nothing covers the copper.
+  marks.material.onBeforeCompile = tip.run.material.onBeforeCompile;
+  tip.run.line.renderOrder = 2;
+  tip.dot.line.renderOrder = 2;
   let pencilled: PencilMarks | null = null;
   let painted: {
     palette: Palette;
@@ -755,7 +756,7 @@ export function createStage(
       scale = ratio;
       rimAt();
       outline.material.linewidth = OUTLINE_PX * ratio;
-      marks.material.linewidth = (tally ? MARKS.width : MARK_PX) * ratio;
+      marks.material.linewidth = MARKS.width * ratio;
     },
 
     /**
@@ -823,7 +824,7 @@ export function createStage(
       tip.dot.material.color.set(palette.copper);
       seams.material.color.set(palette.ink);
       outline.material.color.set(palette.ink);
-      marks.material.color.set(tally ? palette.muted : palette.ink);
+      marks.material.color.set(palette.muted);
       // `/`'s wash sets its lit share in both schemes (`numbered`); /crew keeps 1 and × DARK_GAIN.
       lit = numbered ? WASH_LIT : 1;
       const gain = palette.dark ? (numbered ? WASH_DARK_GAIN : DARK_GAIN) : 1;
@@ -989,14 +990,14 @@ export function createStage(
     },
 
     /**
-     * /crew's ticks, as segment pairs in the model's frame; none hides them. A tick ends square, as
-     * the 2D's stroke: its quad alone, two triangles.
+     * The tally's ticks, as segment pairs in the model's frame; none hides them. A tick ends square,
+     * as the 2D's stroke: its quad alone, two triangles.
      */
     mark(positions: Float32Array) {
       marks.line.visible = positions.length > 0;
       if (!positions.length) return;
       const old = marks.line.geometry;
-      marks.line.geometry = lineGeometry(positions, tally);
+      marks.line.geometry = lineGeometry(positions, true);
       old.dispose();
     },
 
