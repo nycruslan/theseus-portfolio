@@ -102,6 +102,12 @@ const DOT_CLEAR = 4;
  * on fdcaae1 at 1440, 4 rim pixels forward of the centre changed with no tick near them.
  */
 const PIXEL_SLACK = 1;
+/** Decision 10: `/` draws a seat's tally only where its f is at least this. */
+const MIN_F = 0.5;
+/** Check 4 in Full beyond D1's 3.0: stern seats whose numbers crowd the tally (Atlas's pick). */
+const FULL_SEATS = ["4.0", "5.1"];
+/** And the seat whose f leaves it no tally (decision 10), read for data-marks 0 in Full. */
+const NO_TALLY = "5.0";
 const DOT_RIM = 5;
 /** A canvas pixel differs past this, any channel (B3.7's and B4.21's 8 levels). */
 const LEVELS = 8;
@@ -133,8 +139,12 @@ function momentsOf(count: number, extra: MomentIn[] = []) {
   return [...extra, ...made, ...LIVE_MOMENTS.slice(0, count)];
 }
 /** The live run told with these moments, as `/api/crew` answers a poll. */
-const liveWith = (moments: MomentIn[]): Reply => ({
-  json: told(feedOf("live", { current: { moments } })),
+const liveWith = (moments: MomentIn[], sprint?: number): Reply => ({
+  json: told(
+    feedOf("live", {
+      current: sprint === undefined ? { moments } : { moments, sprint },
+    }),
+  ),
 });
 /** Twelve: the site keeps ten (MAX_MOMENTS), the tally's whole. */
 const TWELVE = momentsOf(12);
@@ -425,12 +435,12 @@ async function pollTo(live: PenLive, reply: Reply) {
 /** `/` on `site` in Full on Playwright's clock (Gb's harness), at rest with the replay done. */
 async function openFull(
   browser: Browser,
-  site: Site,
+  base: string,
   width: number,
   height: number,
 ) {
-  const served = await servedAsOf(site.base);
-  return openPen(browser, `${site.base}/`, {
+  const served = await servedAsOf(base);
+  return openPen(browser, `${base}/`, {
     width,
     height,
     // Just after the served answer, so no request goes at load: the first is the test's tick.
@@ -440,9 +450,239 @@ async function openFull(
   });
 }
 
+/** Every shown plank number's painted chip in the shown drawing (its span's box), by its words. */
+const numberChips = (page: Page) =>
+  page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        "main > [data-plan] .plan-view > span.plan-plank",
+      ),
+    ]
+      .filter(
+        (el) =>
+          el.getClientRects().length > 0 &&
+          el.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          }),
+      )
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          text: (el.textContent ?? "").trim(),
+          box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        };
+      }),
+  );
+
+/** A box grown by `r` px on every side. */
+const grownBy = (b: Box, r: number): Box => ({
+  left: b.left - r,
+  top: b.top - r,
+  right: b.right + r,
+  bottom: b.bottom + r,
+});
+
+/** A point's distance to a box (0 inside). */
+const toBox = (p: Pt, b: Box) => boxToPoint(b, p.x, p.y);
+
+/** Two boxes equal to half a pixel. */
+const sameBox = (a: Box | null, b: Box | null) =>
+  Boolean(
+    a &&
+      b &&
+      (["left", "top", "right", "bottom"] as const).every(
+        (k) => Math.abs(a[k] - b[k]) <= 0.5,
+      ),
+  );
+
+/**
+ * One Full visit to `/` on `base` (live, sprint `n`'s pencil) at a window, on Gb's clock: the served
+ * tally at rest, then polled answers with 12 moments (all ten slots) and with none, the canvas shot
+ * after each, so the ten slots' pixels are what the two shots differ in; with `open`, a third answer,
+ * open on the same run with 12 moments. Reads the pencil number's painted chip after each, every
+ * other shown number's, the pen's words, the live leader's ink and the canvas's copper dot with the
+ * ten drawn. Nothing here asserts.
+ */
+async function readFull(
+  browser: Browser,
+  base: string,
+  width: number,
+  height: number,
+  n: number,
+  open = false,
+) {
+  const pen = await openFull(browser, base, width, height);
+  try {
+    const { page } = pen;
+    const colors = await resolveColors(page);
+    const accent = colors["--accent"]?.rgba ?? [0, 0, 0];
+    const muted = colors["--muted"]?.rgba ?? [0, 0, 0];
+    const ground = colors["--background"]?.rgba ?? [255, 255, 255];
+    const ink = colors["--foreground"]?.rgba ?? [0, 0, 0, 1];
+    const served = await marksHook(page);
+    const rested = await framesOf(pen);
+    await page.clock.runFor(2000);
+    await pause(300);
+    const still = (await framesOf(pen)) - rested;
+    const clip = await bandClip(page);
+    // Each answer names the served run's sprint: another sprint's takes the tally away (Pixel's rule).
+    const ten = await pollTo(pen, liveWith(TWELVE, n));
+    const tenShot = await canvasShot(page, clip);
+    const chipTen = await chipOf(page, n);
+    const numbers = (await numberChips(page)).filter(
+      (x) => x.text !== String(n),
+    );
+    const label = (await penRead(page)).box;
+    const leader = ((await leaderInk(page, ink))?.points ?? []).filter(
+      (p) => p.cover >= 0.5,
+    );
+    const none = await pollTo(pen, liveWith([], n));
+    const noneShot = await canvasShot(page, clip);
+    const chipNone = await chipOf(page, n);
+    const ticks = changed(tenShot, noneShot);
+    const dot = copperDot(tenShot, accent, ground);
+    let opened: Awaited<ReturnType<typeof pollTo>> | null = null;
+    let chipOpen: Box | null = null;
+    if (open) {
+      opened = await pollTo(pen, {
+        json: told(
+          feedOf("live", {
+            current: { live: false, moments: TWELVE, sprint: n },
+          }),
+        ),
+      });
+      chipOpen = await chipOf(page, n);
+    }
+    // Then resting on the same run: n lettered as a record again, where Gc moves nothing, so each
+    // number's chip there says whether Gc moved it (decision 13).
+    await pollTo(pen, {
+      json: told(feedOf("resting", { last: { sprint: n } })),
+    });
+    const chipRest = await chipOf(page, n);
+    const numbersRest = await numberChips(page);
+    const frames = await pen.run.frames();
+    return {
+      served,
+      still,
+      ten,
+      none,
+      opened,
+      ticks,
+      copper: ticks.filter(
+        (p) => deltaE(rgbAt(tenShot, p, ground), accent) < COPPER,
+      ).length,
+      toMuted: mean(ticks.map((p) => deltaE(rgbAt(tenShot, p, ground), muted))),
+      toAccent: mean(
+        ticks.map((p) => deltaE(rgbAt(tenShot, p, ground), accent)),
+      ),
+      dot,
+      chips: { ten: chipTen, none: chipNone, open: chipOpen, rest: chipRest },
+      numbersRest,
+      numbers,
+      label,
+      leader,
+      draws: Math.max(...frames.map((f) => f.draws)),
+      errors: [...pen.run.errors],
+    };
+  } finally {
+    await pen.close();
+  }
+}
+type FullRead = Awaited<ReturnType<typeof readFull>>;
+
+/**
+ * Check 4 in Full, the list of failures: the ten slots' pixels none within DOT_CLEAR of the dot's
+ * centre (a pixel's centre PIXEL_SLACK nearer) or past its forward rim; none within 1 px of the
+ * pencil number's painted chip (decision 10's lift) or under any other number's chip (its third
+ * must) or the pen's words or the leader's ink; the pencil's chip the same box with 10 moments and
+ * none (and open: decision 11's slide holds in both), 4 px or more off the live leader's ink and
+ * from every other shown number's chip.
+ */
+function fullClear(read: FullRead, where: string) {
+  const wrong: string[] = [];
+  const { ticks, dot, label } = read;
+  const chip = read.chips.ten;
+  if (ticks.length === 0) wrong.push(`${where}: no tick pixels`);
+  if (!dot) wrong.push(`${where}: no copper dot read`);
+  if (!chip) wrong.push(`${where}: no pencil number read`);
+  const count = (what: string, hit: (p: Pt) => boolean) => {
+    const at = ticks.filter(hit);
+    if (at.length > 0)
+      wrong.push(
+        `${where}: ${at.length} tick px ${what} (first ${at[0]?.x}, ${at[0]?.y})`,
+      );
+  };
+  if (dot) {
+    count(
+      `past the copper dot's forward rim (x ${(dot.x + DOT_RIM).toFixed(1)})`,
+      (p) => p.x >= dot.x + DOT_RIM,
+    );
+    count(
+      `within ${DOT_CLEAR} px of the dot's centre`,
+      (p) => Math.hypot(p.x - dot.x, p.y - dot.y) < DOT_CLEAR - PIXEL_SLACK,
+    );
+  }
+  if (chip)
+    count("within 1 px of the pencil number's chip", (p) =>
+      inBox(p, grownBy(chip, 1)),
+    );
+  for (const other of read.numbers)
+    count(`under ${other.text}'s chip`, (p) => inBox(p, other.box, 0.5));
+  if (label) count("under the pen's words", (p) => inBox(p, label, 0.5));
+  const leaderAt = new Set(
+    read.leader.map((p) => `${Math.floor(p.x)},${Math.floor(p.y)}`),
+  );
+  count("under the leader's ink", (p) =>
+    leaderAt.has(`${Math.floor(p.x)},${Math.floor(p.y)}`),
+  );
+  if (chip) {
+    if (!sameBox(chip, read.chips.none))
+      wrong.push(
+        `${where}: the pencil number moved from 10 moments to none: ${JSON.stringify(chip)} to ${JSON.stringify(read.chips.none)}`,
+      );
+    if (read.opened && !sameBox(chip, read.chips.open))
+      wrong.push(
+        `${where}: the pencil number moved from live to open: ${JSON.stringify(chip)} to ${JSON.stringify(read.chips.open)}`,
+      );
+    const leaderGap = read.leader.length
+      ? Math.min(...read.leader.map((p) => toBox(p, chip)))
+      : Number.POSITIVE_INFINITY;
+    if (leaderGap < DOT_CLEAR)
+      wrong.push(
+        `${where}: the pencil number's chip ${leaderGap.toFixed(1)} px from the live leader's ink`,
+      );
+    // Decision 13 (Atlas's ruling): where Gc moved the pencil's chip (lifted or slid) or led a
+    // neighbour out, the two keep 4 px; between chips Gc didn't move, the rule is that they don't
+    // touch. Moved means off the place it has once the run rests (the record's lettering).
+    const pencilMoved = !sameBox(chip, read.chips.rest);
+    for (const other of read.numbers) {
+      const rested =
+        read.numbersRest.find((x) => x.text === other.text)?.box ?? null;
+      const moved = pencilMoved || !sameBox(other.box, rested);
+      const gap = boxGap(chip, other.box);
+      if (moved ? gap < DOT_CLEAR : overlaps(chip, other.box))
+        wrong.push(
+          `${where}: the pencil number's chip ${gap.toFixed(1)} px from ${other.text}'s (${moved ? `${DOT_CLEAR} px where Gc moved one` : "touching, where Gc moved neither"})`,
+        );
+    }
+  }
+  for (const [i, a] of read.numbers.entries())
+    for (const b of read.numbers.slice(i + 1))
+      if (overlaps(a.box, b.box))
+        wrong.push(`${where}: ${a.text}'s chip touches ${b.text}'s`);
+  return wrong;
+}
+
+const boxGap = (a: Box, b: Box) =>
+  Math.hypot(
+    Math.max(0, a.left - b.right, b.left - a.right),
+    Math.max(0, a.top - b.bottom, b.top - a.bottom),
+  );
+
 // ---------------------------------------------------------------------------------------------
 
-test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 moments), the open fixture and the live run with 5 and with 12 moments (10 kept), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing's [data-mark]s number the answer's moments (at most 10), each at /crew's slot (x within 1 px of tip − (10 + 5k)·f, its top on the pencil plank's lower edge, hanging 4 units, inside the plank's ends), --muted in both schemes and ΔE 10 or more from --accent, and aft of the copper dot; in Full at rest with the replay done on the live fixture at the same windows, data-marks is the moments, and the ticks the canvas drops for a polled answer with none (1 frame, data-marks 0) are graphite, never copper, all aft of the canvas's copper dot (none past its forward rim), none within 4 px of its centre (a pixel's centre 3 px, for antialiasing) and none under the pencil number's painted chip (its span's box), the pen's words or their leader (check 4 in Full); at most 8 draws a frame and 0 frames in the 2 s after rest", async ({
+test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 moments), the open fixture and the live run with 5 and with 12 moments (10 kept), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing's [data-mark]s number the answer's moments (at most 10), each at /crew's slot (x within 1 px of tip − (10 + 5k)·f, its top on the pencil plank's lower edge, hanging 4 units, inside the plank's ends), --muted in both schemes and ΔE 10 or more from --accent, and aft of the copper dot; in Full at rest with the replay done on the live fixture at the same windows, data-marks is the moments, a polled answer with 12 draws the ten (1 frame) and one with none takes them (1 frame), and the ten slots' pixels (where the two differ) are graphite, never copper, none past the copper dot's forward rim or within 4 px of its centre (a pixel's centre 3 px, for antialiasing), none within 1 px of the pencil number's painted chip (its span's box, lifted clear of the ten: decisions 10 and 11), under another number's chip, the pen's words or their leader; the pencil number keeps its box from 10 moments to none and from live to open, 4 px or more off the live leader's ink and off every other number's chip where Gc moved either (against their places once the run rests), and no two numbers' chips touch (decision 13; check 4 in Full); at most 8 draws a frame and 0 frames in the 2 s after rest", async ({
   page,
   browser,
   crew,
@@ -511,119 +751,49 @@ test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 m
   if (!live) return;
   for (const [width, height] of WIDE) {
     const where = `${live.where} at ${at(width, height)} in Full`;
-    const pen = await openFull(browser, live, width, height);
-    try {
-      const { page: full } = pen;
-      const colors = await resolveColors(full);
-      const accent = colors["--accent"]?.rgba ?? [0, 0, 0];
-      const muted = colors["--muted"]?.rgba ?? [0, 0, 0];
-      const ground = colors["--background"]?.rgba ?? [255, 255, 255];
-      const ink = colors["--foreground"]?.rgba ?? [0, 0, 0, 1];
-      expect
-        .soft(
-          await marksHook(full),
-          `data-marks at rest with the replay done, ${where}`,
-        )
-        .toBe(String(live.ticks));
-      // Check 5: still at rest.
-      const rested = await framesOf(pen);
-      await full.clock.runFor(2000);
-      await pause(300);
-      expect
-        .soft(
-          (await framesOf(pen)) - rested,
-          `frames in the 2 s after rest, ${where}`,
-        )
-        .toBe(0);
-      const clip = await bandClip(full);
-      const served = await canvasShot(full, clip);
-      const none = await pollTo(pen, liveWith([]));
-      expect
-        .soft(
-          none,
-          `a polled answer with no moments: requests, frames drawn and data-marks, ${where}`,
-        )
-        .toEqual({ asks: 1, frames: 1, marks: "0" });
-      const ticks = changed(served, await canvasShot(full, clip));
-      const dot = copperDot(served, accent, ground);
-      const copper = ticks.filter(
-        (p) => deltaE(rgbAt(served, p, ground), accent) < COPPER,
-      );
-      const toMuted = mean(
-        ticks.map((p) => deltaE(rgbAt(served, p, ground), muted)),
-      );
-      const toAccent = mean(
-        ticks.map((p) => deltaE(rgbAt(served, p, ground), accent)),
-      );
-      const chip = await chipOf(full, live.sprint);
-      const label = (await penRead(full)).box;
-      const leader = ((await leaderInk(full, ink))?.points ?? []).filter(
-        (p) => p.cover >= 0.5,
-      );
-      const leaderAt = new Set(
-        leader.map((p) => `${Math.floor(p.x)},${Math.floor(p.y)}`),
-      );
-      note(
-        test.info(),
-        "D1 Full",
-        `${where}: ${ticks.length} tick px in ${columnRuns(ticks)} column runs, x ${Math.min(...ticks.map((p) => p.x)).toFixed(1)} to ${Math.max(...ticks.map((p) => p.x)).toFixed(1)}; dot ${dot ? `${dot.x.toFixed(1)}, ${dot.y.toFixed(1)}` : "none"}; mean ΔE to --muted ${toMuted.toFixed(1)}, to --accent ${toAccent.toFixed(1)}`,
-      );
-      expect
-        .soft(ticks.length, `canvas pixels the ticks paint, ${where}`)
-        .toBeGreaterThan(0);
-      expect
-        .soft(
-          { copper: copper.length, graphite: toMuted < toAccent },
-          `the ticks' pixels: none copper, and nearer --muted than --accent, ${where}`,
-        )
-        .toEqual({ copper: 0, graphite: true });
-      expect.soft(dot, `the canvas's copper dot, ${where}`).not.toBeNull();
-      if (dot) {
-        expect
-          .soft(
-            ticks
-              .filter((p) => p.x >= dot.x + DOT_RIM)
-              .map((p) => `${p.x},${p.y}`),
-            `tick pixels forward of the copper dot (its centre x ${dot.x.toFixed(1)} plus its ${DOT_RIM} px rim), ${where}`,
-          )
-          .toEqual([]);
-        expect
-          .soft(
-            ticks.filter(
-              (p) =>
-                Math.hypot(p.x - dot.x, p.y - dot.y) < DOT_CLEAR - PIXEL_SLACK,
-            ).length,
-            `tick pixels within ${DOT_CLEAR} px of the copper dot's centre (pixel centres nearer than ${DOT_CLEAR - PIXEL_SLACK} px: a stroke's antialiasing), ${where}`,
-          )
-          .toBe(0);
-      }
-      expect
-        .soft(
-          {
-            chip: chip
-              ? ticks.filter((p) => inBox(p, chip, 0.5)).length
-              : "no chip",
-            words: label
-              ? ticks.filter((p) => inBox(p, label, 0.5)).length
-              : "no label",
-            leader: ticks.filter((p) =>
-              leaderAt.has(`${Math.floor(p.x)},${Math.floor(p.y)}`),
-            ).length,
-          },
-          `tick pixels under the pencil number's chip, the pen's words and their leader's ink, ${where}`,
-        )
-        .toEqual({ chip: 0, words: 0, leader: 0 });
-      const frames = await pen.run.frames();
-      expect
-        .soft(
-          Math.max(...frames.map((f) => f.draws)),
-          `the most draws in a frame, ${where}`,
-        )
-        .toBeLessThanOrEqual(8);
-      expect.soft(pen.run.errors, `console errors, ${where}`).toEqual([]);
-    } finally {
-      await pen.close();
-    }
+    const read = await readFull(
+      browser,
+      live.base,
+      width,
+      height,
+      live.sprint,
+      true,
+    );
+    note(
+      test.info(),
+      "D1 Full",
+      `${where}: ${read.ticks.length} px for the ten slots in ${columnRuns(read.ticks)} column runs, x ${Math.min(...read.ticks.map((p) => p.x)).toFixed(1)} to ${Math.max(...read.ticks.map((p) => p.x)).toFixed(1)}; dot ${read.dot ? `${read.dot.x.toFixed(1)}, ${read.dot.y.toFixed(1)}` : "none"}; the pencil's chip ${JSON.stringify(read.chips.ten)}; mean ΔE to --muted ${read.toMuted.toFixed(1)}, to --accent ${read.toAccent.toFixed(1)}`,
+    );
+    expect
+      .soft(
+        {
+          served: read.served,
+          ten: read.ten,
+          none: read.none,
+          open: read.opened,
+        },
+        `data-marks at rest with the replay done, then requests, frames and data-marks for polled answers with 12 moments, none, and open with 12, ${where}`,
+      )
+      .toEqual({
+        served: String(live.ticks),
+        ten: { asks: 1, frames: 1, marks: String(TICK.max) },
+        none: { asks: 1, frames: 1, marks: "0" },
+        open: { asks: 1, frames: expect.any(Number), marks: String(TICK.max) },
+      });
+    expect
+      .soft(
+        { copper: read.copper, graphite: read.toMuted < read.toAccent },
+        `the ten ticks' pixels: none copper, and nearer --muted than --accent, ${where}`,
+      )
+      .toEqual({ copper: 0, graphite: true });
+    expect
+      .soft(fullClear(read, where), `check 4 in Full, ${where}`)
+      .toEqual([]);
+    expect.soft(read.still, `frames in the 2 s after rest, ${where}`).toBe(0);
+    expect
+      .soft(read.draws, `the most draws in a frame, ${where}`)
+      .toBeLessThanOrEqual(8);
+    expect.soft(read.errors, `console errors, ${where}`).toEqual([]);
   }
 });
 
@@ -716,7 +886,7 @@ test("D3 while you look (check 3): in Full at 1440 x 900 and 1024 x 768 on the l
   const live = await siteOn(crew, "home-live");
   for (const [width, height] of [WIDE[0], WIDE[2]] as [number, number][]) {
     const where = `${live.where} at ${at(width, height)} in Full`;
-    const pen = await openFull(browser, live, width, height);
+    const pen = await openFull(browser, live.base, width, height);
     try {
       const { page: full } = pen;
       const clip = await bandClip(full);
@@ -879,13 +1049,16 @@ async function seatClear(browser: Browser, base: string, seat: string) {
       const read = await readDetail(page);
       const dot = await dotRead(page);
       const chip = await chipOf(page, n);
+      const chips = await numberChips(page);
       const label = (await penRead(page)).box;
       const leader = ((await leaderInk(page, ink))?.points ?? []).filter(
         (p) => p.cover >= 0.5,
       );
-      if (read.marks.length !== TICK.max)
+      // Decision 10: / draws the tally only where the seat's f is 0.5 or more (5.0's is 0.34).
+      const want = seatGeometry(seat).f >= MIN_F ? TICK.max : 0;
+      if (read.marks.length !== want)
         wrong.push(
-          `${where}: ${read.marks.length} ticks shown, not ${TICK.max}`,
+          `${where}: ${read.marks.length} ticks shown, not ${want} (f ${seatGeometry(seat).f.toFixed(2)}: the tally from f ${MIN_F})`,
         );
       if (!dot || !chip || !label)
         wrong.push(
@@ -899,14 +1072,20 @@ async function seatClear(browser: Browser, base: string, seat: string) {
           wrong.push(
             `${where}: slot ${k} ${boxToPoint(b, dot.cx, dot.cy).toFixed(1)} px from the dot's centre`,
           );
-        if (chip && overlaps(b, chip, 0.5))
-          wrong.push(`${where}: slot ${k} under the number's chip`);
+        for (const other of chips)
+          if (overlaps(b, other.box, 0.5))
+            wrong.push(`${where}: slot ${k} under ${other.text}'s chip`);
         if (label && overlaps(b, label, 0.5))
           wrong.push(`${where}: slot ${k} under the pen's words`);
         const under = leader.filter((p) => inBox(p, b)).length;
         if (under > 0)
           wrong.push(`${where}: slot ${k} under ${under} px of the leader`);
       }
+      // Decision 13: no two numbers' chips touch (a neighbour led out included).
+      for (const [i, a] of chips.entries())
+        for (const c of chips.slice(i + 1))
+          if (overlaps(a.box, c.box))
+            wrong.push(`${where}: ${a.text}'s chip touches ${c.text}'s`);
       const nearest = (d: (b: Box) => number) =>
         ticks.length ? Math.min(...ticks.map(d)).toFixed(1) : "-";
       gaps.push(
@@ -919,19 +1098,14 @@ async function seatClear(browser: Browser, base: string, seat: string) {
   return { wrong, gaps };
 }
 
-const boxGap = (a: Box, b: Box) =>
-  Math.hypot(
-    Math.max(0, a.left - b.right, b.left - a.right),
-    Math.max(0, a.top - b.bottom, b.top - a.bottom),
-  );
-
-test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments (the whole tally of 10), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets the pencil number's painted chip (its span's box, Atlas's ruling), the pen's words or their leader's ink (Full's is read on the live fixture's seat in D1)`, async ({
+test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments, WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing carries the whole tally of 10 where the seat's f is ${MIN_F} or more and none where it is less (decision 10: 5.0, whose data-marks is 0 in Full too), and no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets any shown number's painted chip (its span's box, Atlas's ruling; the pencil's and its neighbours', decision 10), the pen's words or their leader's ink, and no two numbers' chips touch (decision 13); in Full at 1440 x 900 at ${FULL_SEATS.join(" and ")} D1's check 4 in Full holds (3.0's is D1's)`, async ({
   browser,
   crew,
 }) => {
   test.setTimeout(600_000);
   const wrong: string[] = [];
   const gaps: string[] = [];
+  const fulls: string[] = [];
   const queue = [...ORDER];
   const worker = async () => {
     for (let seat = queue.shift(); seat !== undefined; seat = queue.shift()) {
@@ -948,6 +1122,33 @@ test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's s
         const read = await seatClear(browser, site.baseURL, seat);
         wrong.push(...read.wrong);
         gaps.push(...read.gaps);
+        const n = SEATED[seat] ?? Number.NaN;
+        if (FULL_SEATS.includes(seat)) {
+          const where = `seat ${seat} (sprint ${n}) at 1440 x 900 in Full`;
+          const full = await readFull(browser, site.baseURL, 1440, 900, n);
+          if (full.ten.marks !== String(TICK.max))
+            wrong.push(
+              `${where}: data-marks ${full.ten.marks} with 12 moments, not ${TICK.max}`,
+            );
+          wrong.push(...fullClear(full, where));
+          fulls.push(
+            `${where}: the pencil's chip ${JSON.stringify(full.chips.ten)}, the nearest other number's ${full.chips.ten ? Math.min(...full.numbers.map((o) => boxGap(full.chips.ten as Box, o.box))).toFixed(1) : "-"} px off`,
+          );
+        }
+        if (seat === NO_TALLY) {
+          const run = await openModel(browser, { width: 1440, height: 900 });
+          try {
+            await run.goto(`${site.baseURL}/`);
+            await restPlayed(run, REST).catch(() => undefined);
+            const marks = await marksHook(run.page);
+            if (marks !== "0")
+              wrong.push(
+                `seat ${seat} at 1440 x 900 in Full: data-marks ${marks}, not 0 (f ${seatGeometry(seat).f.toFixed(2)})`,
+              );
+          } finally {
+            await run.close();
+          }
+        }
       } finally {
         await site.stop();
       }
@@ -955,11 +1156,12 @@ test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's s
   };
   await Promise.all(Array.from({ length: POOL }, worker));
   note(test.info(), "D4 nearest", gaps.sort().join("; "));
+  note(test.info(), "D4 Full", fulls.sort().join("; "));
   expect
     .soft(gaps.length, "windows read (22 seats at 3 windows)")
     .toBe(ORDER.length * WIDE.length);
   expect(
     wrong.sort(),
-    "ticks meeting the dot, the chip, the words or the leader, by seat and window",
+    "ticks meeting the dot, a number's chip, the words or the leader, a tally where f says none, by seat and window",
   ).toEqual([]);
 });

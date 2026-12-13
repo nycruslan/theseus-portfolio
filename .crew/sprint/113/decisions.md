@@ -73,3 +73,45 @@
     the 4 px bound (1440: 7.7 px). The chip moves aft only by the shortfall from the leader's
     vertical line, then lifts against the slots under its new span, two passes at most, the same
     in live and open so a swap doesn't move it. This replaces "x unchanged" in decision 10.
+12. **D1 and D4 follow Iris's musts and the slide (decisions 10 and 11; Probe).**
+    - D1 in Full now reads all ten slots, not the served nine. On Gb's clock it polls an answer
+      with 12 moments (ten ticks) and then one with none, both naming the served run's sprint,
+      since an answer for another sprint takes the tally away. The ten slots are the canvas
+      pixels the two shots differ in.
+    - Against those pixels: none within 1 px of the pencil number's painted chip (its span's box),
+      none under any other number's chip, the words or the leader, and the dot rules of decision 9.
+    - The pencil number must keep its box (0.5 px) from 10 moments to none and from live to open
+      (a third answer, open, same run). Its chip must stay 4 px or more from the live leader's ink
+      and from every other shown number's chip. Its x is free, so the slide reads as any x.
+    - D4 in Off: a seat carries the whole tally of 10 where `seatGeometry(seat).f` is 0.5 or more,
+      and none where it is less. That is the rule, not an exception: today it leaves out 5.0
+      alone, at f 0.34. 5.0's `data-marks` must read 0 in Full too, at 1440.
+    - D4 in Off: "under the chip" now covers every shown number's painted chip, not only the
+      pencil's (the third must).
+    - D4 in Full: D1's Full check-4 read runs at 1440 at 4.0 and 5.1. 3.0's is D1's, at all three
+      windows. That adds two Full visits and one rest read to the sweep: D4 took 78 s on 7f8e313.
+    - The readings on 7f8e313, built before the lift: D1 finds 45, 44 and 50 tick pixels within
+      1 px of 3.0's chip at 1440, 1366 and 1024, and the chip 2.4 px and 0.5 px from the leader at
+      1366 and 1024 (decision 11's measure). D4 finds 5.0 drawing 10 ticks (`data-marks` 10) and
+      neighbour numbers over ticks in Off at 1366 and 1024: 99 at 0.2, 107 at 1.2, 109 at 2.2 and
+      102 at 5.1. In Full at 1440 it finds 102 over 27 tick pixels at 5.1 and 100's chip over 13
+      at 4.0.
+    - **Needs decision (Atlas):** at 4.0 in Full at 1440, 100's chip already sits 3.1 px from
+      105's on 7f8e313, before any lift. Atlas asked for a 4 px number-to-number bound, which
+      reads that pair red unless the lift or the solver moves 100 away. The 4 px stays as asked.
+      If that nearness is today's and accepted (L2 names 4.0's 105 at 1024 as an exception), say
+      so and I'll narrow it to "doesn't meet".
+13. **The number bounds follow what Gc moves (Atlas's ruling, on Probe's 4.0 question in 12).** The
+    4 px bound holds between the pencil number's chip and every other number's where Gc moved
+    either: the pencil's lift or slide, or a neighbour led out under must 3. Between chips Gc
+    didn't move, the rule is that they don't touch. 100 and 105 at 4.0 are such a pair, 3.1 px
+    apart on 7f8e313 and on main.
+    - How D1 and D4 read it in Full: `readFull` ends with a polled resting answer on the same
+      run, so n is lettered as a record again. A chip counts as moved when it is off its place
+      there by more than 0.5 px.
+    - Separately, no two shown numbers' chips may touch: in Full, and in Off at every D4 seat and
+      window.
+    - On 7f8e313: the 4.0 pair now passes as an unmoved pair, and no chip touches another at any
+      seat in Off or Full.
+    - The reds that remain are the build's: 3.0's ticks at the unlifted chip and its leader
+      distance in D1, 4.0's ticks at its chip, 5.1's 102 over the ticks, and 5.0's tally.
