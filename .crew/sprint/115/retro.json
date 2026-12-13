@@ -1,16 +1,27 @@
 {
   "sprint": 115,
   "pr": 197,
-  "goal": "Watch the crew at work on the live site and judge what a visitor sees",
+  "goal": "Reading the live site while the crew works",
   "goalFrom": "roadmap",
   "size": "S",
   "outcome": "merged",
   "fixRounds": 0,
-  "minutes": 30,
+  "minutes": 75,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 150778, "minutes": 12 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 150778,
+      "minutes": 12
+    }
   ],
-  "lens": { "runs": 1, "tokens": 209713, "important": 0, "actedOn": 0, "nits": 1 },
+  "lens": {
+    "runs": 1,
+    "tokens": 209713,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 1
+  },
   "wentWrong": [
     {
       "what": "One of the three reads the plan asked for, the site at rest, was not done: the crew's own run had already started",
@@ -19,13 +30,29 @@
     {
       "what": "On a 1024 window the live words fell back to names in half the answers",
       "evidence": "2 of 4 answers went past the 51-character cap (demo.md, the live run)"
+    },
+    {
+      "what": "The sprint's own record opened with its title below the fold on a small phone",
+      "evidence": "T37 on ecb567c: /log/115's 71-character goal sat at y 505 to 581 in a 568 px window; cut to 42 characters, it passes locally"
     }
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Atlas", "what": "Run Quill's merge watcher just before a sprint's own merge to read rest and Gd's ink on production" },
-    { "who": "Quill", "what": "Fe, the returning visitor's demo, from 13 Dec 20:58 UTC" },
-    { "who": "Quill and Iris", "what": "Plan the next milestone; Quill recommends Signed on the inside, with how a phone opens a plank" },
-    { "who": "Pixel", "what": "Gd's ride-alongs: Lens's nits in pen-live.ts and the leader's re-choice shift at 1366 and 1024" }
+    {
+      "who": "Atlas",
+      "what": "Run Quill's merge watcher just before a sprint's own merge to read rest and Gd's ink on production"
+    },
+    {
+      "who": "Quill",
+      "what": "Fe, the returning visitor's demo, from 13 Dec 20:58 UTC"
+    },
+    {
+      "who": "Quill and Iris",
+      "what": "Plan the next milestone; Quill recommends Signed on the inside, with how a phone opens a plank"
+    },
+    {
+      "who": "Pixel",
+      "what": "Gd's ride-alongs: Lens's nits in pen-live.ts and the leader's re-choice shift at 1366 and 1024"
+    }
   ]
 }
