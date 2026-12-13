@@ -57,3 +57,14 @@
    sites at three windows in both schemes, `data-marks` 9 at rest, graphite and never copper
    (mean ΔE 15 to 18 from --muted, 58 to 59 from --accent), at most 8 draws, and 0 frames in the
    2 s after rest.
+10. **Iris's read of 7f8e313: changes, 9.0 at 1440 against production's 9.2; the ticks read as
+    stage, so Gc isn't cut.** Her three musts, which Atlas accepts:
+    - In Full, the pencil number lifts straight up until its painted chip clears all ten of the
+      seat's slots by 1 px (about 11 px at 1440 and 1366 and 13 px at 1024 at seat 3.0), from the
+      first frame in live and open from 1024, placed against the ten slots, so it never moves with
+      the count. The open leader starts from the lifted number.
+    - `/` draws the tally only where the seat's f is at least 0.5, in Full and Off. Today that
+      leaves out 5.0 alone (f 0.34, a 1.6 to 2.3 px pitch that paints as a smear). This replaces
+      Atlas's "named exception": it is the seat's property. `/crew` keeps its 5.0 tally.
+    - A neighbour number that would meet any of the ten slots (102 at 5.1, 1440) takes the
+      led-out form the solver already gives it at 1366 and 1024.
