@@ -1,0 +1,18 @@
+{
+ "title": "Signed on the inside, at rest (Iris's sketch, sprint 116)",
+ "frames": [
+  { "file": "iris-production-1440x900.webp", "title": "Production at 1440 × 900, during sprint 116's run", "width": 1440, "height": 900 },
+  { "file": "iris-sketch-1440-rest.webp", "title": "Sketch at 1440 × 900: the newest plank, 115, signed on the sheet, its number boxed on the hull", "width": 1440, "height": 900 },
+  { "file": "iris-sketch-1440-live.webp", "title": "Sketch at 1440 × 900 during a run: the pencil plank, 116, takes the live label's words", "width": 1440, "height": 900 },
+  { "file": "iris-production-1440x900-dark.webp", "title": "Production at 1440 × 900, dark", "width": 1440, "height": 900 },
+  { "file": "iris-sketch-1440-dark-rest.webp", "title": "Sketch at 1440 × 900, dark: the plank on vellum", "width": 1440, "height": 900 },
+  { "file": "iris-production-1366x625.webp", "title": "Production at 1366 × 625", "width": 1366, "height": 625 },
+  { "file": "iris-sketch-1366-rest.webp", "title": "Sketch at 1366 × 625", "width": 1366, "height": 625 },
+  { "file": "iris-production-1024x768.webp", "title": "Production at 1024 × 768", "width": 1024, "height": 768 },
+  { "file": "iris-sketch-1024-rest.webp", "title": "Sketch at 1024 × 768: the goal above the plank, the marks on it", "width": 1024, "height": 768 },
+  { "file": "iris-production-390x664.webp", "title": "Production at 390 × 664", "width": 390, "height": 664 },
+  { "file": "iris-sketch-390-rest.webp", "title": "Sketch at 390 × 664: the strip under the ship, in the crew line's place", "width": 390, "height": 664 },
+  { "file": "iris-production-320x568.webp", "title": "Production at 320 × 568", "width": 320, "height": 568 },
+  { "file": "iris-sketch-320-rest.webp", "title": "Sketch at 320 × 568: a 36 px strip, the links ending at 567.5", "width": 320, "height": 568 }
+ ]
+}
