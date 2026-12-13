@@ -128,3 +128,20 @@
       250,000 B.
     - Not run here: G7 on dc30831. The figures are Atlas's read of that build plus this
       arithmetic.
+15. **Off's 2D clears neighbour numbers too (Atlas).** Pixel's D4 run on dc30831 found 99, 107,
+    109 and 102 over the tick feet in Off at 1366 and 1024 (1440 clean). Iris had scoped must 3 to
+    Full, having read Off at 1440. An Off visitor would see the same defect, so the server's 2D
+    takes the sheet's existing led-out tier for a neighbour whose chip meets a slot, in live and
+    open only; the down HTML and E23 don't move. D4's Off sweep stays as Probe wrote it.
+16. **A neighbour that meets the slots leads out, never slides (Iris, on ed08d88).** At 5.1 in Full
+    at 1440 the solver slid 102 forward until its chip touched the copper dot, in the leader's
+    column, so the leader read as running into 102. In any form a neighbour keeps 4 px from the
+    dot's edge and stays out of the leader's column, in Full and Off.
+17. **A number with no underside leads out aft (Iris; Pixel built it in a05e385).** At seat 1.0
+    the lifted 111 landed 1.0 px from 110 at 1366, and Ga's leader passed 0.6 px from 111 at 1024.
+    Any number within 4 px of the pencil chip's final place takes its led-out form; 110 sits on
+    0.0, the sheer, which has no underside, so it leads out aft of the stern in the 2D's existing
+    "end" form. The pencil number is never led out. No named exception.
+18. **Gc's share is 600 B (Atlas).** The seat-1.0 fix took the chunk to 184,800 B gzip -9, +587 B
+    over main's 184,213, against the 500 B first set. Atlas set the ceiling at 600 before the build
+    so it needn't wait; Gd keeps 237 B of the milestone's 4,096.
