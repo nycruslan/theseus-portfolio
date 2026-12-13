@@ -37,7 +37,6 @@ import {
   dotRead,
   leaderInk,
   lineAtCap,
-  numbersRead,
   penRead,
 } from "./pen";
 import {
@@ -96,6 +95,14 @@ const NARROW: readonly [number, number][] = [
 ];
 /** Check 4's clearance from the copper dot's centre, px (B4.34's). */
 const DOT_CLEAR = 4;
+/**
+ * In Full, read in pixels: a stroke box DOT_CLEAR px off the centre antialiases into pixels whose
+ * centres stand up to 1 px nearer, and the canvas's 4x MSAA moves the dot's own rim (its 8 px, so
+ * 4 px past the centre, and 1 px of antialiasing) by a few levels when the ticks are drawn or taken:
+ * on fdcaae1 at 1440, 4 rim pixels forward of the centre changed with no tick near them.
+ */
+const PIXEL_SLACK = 1;
+const DOT_RIM = 5;
 /** A canvas pixel differs past this, any channel (B3.7's and B4.21's 8 levels). */
 const LEVELS = 8;
 /** ΔE under which a pixel reads as copper (B3.7's test). */
@@ -268,6 +275,32 @@ const shownTicks = (page: Page) =>
       ).length,
   );
 
+/**
+ * The pencil number's painted chip: the shown `.plan-view > span.plan-plank` lettering `n`, its own
+ * box (its film background and padding), Atlas's ruling for check 4 (.crew/sprint/113/decisions.md):
+ * not Ga's leader clearance (numbersRead's range rect grown 2 px).
+ */
+const chipOf = (page: Page, n: number | string) =>
+  page.evaluate((text) => {
+    const span = [
+      ...document.querySelectorAll(
+        "main > [data-plan] .plan-view > span.plan-plank",
+      ),
+    ].find(
+      (el) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        }) &&
+        (el.textContent ?? "").trim() === text,
+    );
+    const r = span?.getBoundingClientRect();
+    return r
+      ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+      : null;
+  }, String(n));
+
 /** `[data-model]`'s data-marks as written (null without it). */
 const marksHook = (page: Page) =>
   page.evaluate(
@@ -409,7 +442,7 @@ async function openFull(
 
 // ---------------------------------------------------------------------------------------------
 
-test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 moments), the open fixture and the live run with 5 and with 12 moments (10 kept), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing's [data-mark]s number the answer's moments (at most 10), each at /crew's slot (x within 1 px of tip − (10 + 5k)·f, its top on the pencil plank's lower edge, hanging 4 units, inside the plank's ends), --muted in both schemes and ΔE 10 or more from --accent, and aft of the copper dot; in Full at rest with the replay done on the live fixture at the same windows, data-marks is the moments, and the ticks the canvas drops for a polled answer with none (1 frame, data-marks 0) are graphite, never copper, all aft of the canvas's copper dot, none within 4 px of its centre and none under the pencil number's chip, the pen's words or their leader (check 4 in Full); at most 8 draws a frame and 0 frames in the 2 s after rest", async ({
+test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 moments), the open fixture and the live run with 5 and with 12 moments (10 kept), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing's [data-mark]s number the answer's moments (at most 10), each at /crew's slot (x within 1 px of tip − (10 + 5k)·f, its top on the pencil plank's lower edge, hanging 4 units, inside the plank's ends), --muted in both schemes and ΔE 10 or more from --accent, and aft of the copper dot; in Full at rest with the replay done on the live fixture at the same windows, data-marks is the moments, and the ticks the canvas drops for a polled answer with none (1 frame, data-marks 0) are graphite, never copper, all aft of the canvas's copper dot (none past its forward rim), none within 4 px of its centre (a pixel's centre 3 px, for antialiasing) and none under the pencil number's painted chip (its span's box), the pen's words or their leader (check 4 in Full); at most 8 draws a frame and 0 frames in the 2 s after rest", async ({
   page,
   browser,
   crew,
@@ -522,9 +555,7 @@ test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 m
       const toAccent = mean(
         ticks.map((p) => deltaE(rgbAt(served, p, ground), accent)),
       );
-      const chip = (await numbersRead(full)).find(
-        (n) => n.text === String(live.sprint),
-      );
+      const chip = await chipOf(full, live.sprint);
       const label = (await penRead(full)).box;
       const leader = ((await leaderInk(full, ink))?.points ?? []).filter(
         (p) => p.cover >= 0.5,
@@ -550,16 +581,19 @@ test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 m
       if (dot) {
         expect
           .soft(
-            ticks.filter((p) => p.x >= dot.x).length,
-            `tick pixels not aft of the copper dot's centre x ${dot.x.toFixed(1)}, ${where}`,
+            ticks
+              .filter((p) => p.x >= dot.x + DOT_RIM)
+              .map((p) => `${p.x},${p.y}`),
+            `tick pixels forward of the copper dot (its centre x ${dot.x.toFixed(1)} plus its ${DOT_RIM} px rim), ${where}`,
           )
-          .toBe(0);
+          .toEqual([]);
         expect
           .soft(
             ticks.filter(
-              (p) => Math.hypot(p.x - dot.x, p.y - dot.y) < DOT_CLEAR,
+              (p) =>
+                Math.hypot(p.x - dot.x, p.y - dot.y) < DOT_CLEAR - PIXEL_SLACK,
             ).length,
-            `tick pixels within ${DOT_CLEAR} px of the copper dot's centre, ${where}`,
+            `tick pixels within ${DOT_CLEAR} px of the copper dot's centre (pixel centres nearer than ${DOT_CLEAR - PIXEL_SLACK} px: a stroke's antialiasing), ${where}`,
           )
           .toBe(0);
       }
@@ -567,7 +601,7 @@ test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 m
         .soft(
           {
             chip: chip
-              ? ticks.filter((p) => inBox(p, chip.chip, 0.5)).length
+              ? ticks.filter((p) => inBox(p, chip, 0.5)).length
               : "no chip",
             words: label
               ? ticks.filter((p) => inBox(p, label, 0.5)).length
@@ -844,8 +878,7 @@ async function seatClear(browser: Browser, base: string, seat: string) {
       const where = `seat ${seat} (sprint ${n}) at ${at(width, height)}`;
       const read = await readDetail(page);
       const dot = await dotRead(page);
-      const chip =
-        (await numbersRead(page)).find((x) => x.text === n)?.chip ?? null;
+      const chip = await chipOf(page, n);
       const label = (await penRead(page)).box;
       const leader = ((await leaderInk(page, ink))?.points ?? []).filter(
         (p) => p.cover >= 0.5,
@@ -892,7 +925,7 @@ const boxGap = (a: Box, b: Box) =>
     Math.max(0, a.top - b.bottom, b.top - a.bottom),
   );
 
-test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments (the whole tally of 10), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets the pencil number's chip, the pen's words or their leader's ink (Full's is read on the live fixture's seat in D1)`, async ({
+test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments (the whole tally of 10), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets the pencil number's painted chip (its span's box, Atlas's ruling), the pen's words or their leader's ink (Full's is read on the live fixture's seat in D1)`, async ({
   browser,
   crew,
 }) => {

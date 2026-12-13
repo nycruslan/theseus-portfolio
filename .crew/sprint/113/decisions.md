@@ -8,3 +8,51 @@
    from 1024, with no new mark rule (`contract.md`, "The first step").
 3. **Gc's share of the chunk is 500 B (Atlas).** The milestone has 837 B left of its 4,096, and Gd
    needs the rest for its inking and count.
+4. **Gc's checks are four tests, D1 to D4, in `e2e/home-tally.spec.ts` (Probe).** The contract's five
+   checks fold into four so the suite's count stays a multiple of 4: D1 is check 1 with check 5's
+   draws and frames, D2 is check 2, D3 is check 3 and D4 is check 4. The name sorts into shard 1,
+   the shard with room (sprint 112's run: shard 1 at 23.3 min, shards 2 and 3 at 26.7 and 27.8).
+   `--list --shard` with the file added moves K1, K2 and K4 (0.9, 0.2 and 0.3 s) from shard 1 to
+   2 and two T31s (0.9 s) from 2 to 3, so shards 2 and 3 grow by under 2 s. On main all four are
+   red for the right reason (fdb1dce): no shown `[data-mark]` on `/`, `data-marks` absent, and a
+   moments-only poll draws 0 frames and changes no canvas pixel. The harness works on main: seat
+   3.0 is read, one request per tick, and the dot, chip and label are read at all 22 seats. Times
+   here: 36, 17, 46 and 51 s on main, and 60, 24, 54 and 95 s on Pixel's fdcaae1.
+5. **Check 5's chunk budget is B4.23's per-sprint pin (Probe, for Lens).** B4.23 pinned Gb's
+   share (+2,423 B over 181,790 B). It now pins Gc's: at most +500 B over main's chunk at Gc's
+   base, 184,213 B. B4.23's own read on aef657b gave 184,213 B, which is Gb's 181,790 plus
+   2,423. The milestone's +4,096 over 180,954 is unchanged. On Pixel's fdcaae1: 184,445 B, so
+   +232 B.
+6. **B4.21 holds unedited (Probe).** The contract expected the 3D ticks (5.4 px below the seam at
+   1440) to reach past B4.21's 5 px band. Pixel's ticks wait for Fb's replay to end, though, and
+   B4.21 reads frame 1 and the settled frame before the replay and counts only frames on the
+   reload. So it never sees a tick. On fdcaae1 it passed unedited: 0 px outside the band at
+   frame 1 on the live and open fixtures at 1440 and 390, 6 draws, triangles at the default's
+   plus the tip's 18. No band was rewritten and no reach was measured. I ran no bare mutant: one
+   drawing ticks from frame 1 would turn B4.21 red where the build doesn't. If a later change
+   draws ticks before the replay ends, B4.21's band is the place to measure.
+7. **V5's frame clause follows the tally (Probe, for Lens; 331b03a).** V5 wanted no frame for
+   every 30 s swap, including open to resting. That swap now takes the ticks away, which is check
+   3, so it draws one frame. V5 now reads `data-marks` before and after each swap and wants 1
+   frame where the count changed and 0 where it didn't, with the same expect count. A swap of
+   words alone still draws none. On main `data-marks` is absent, so V5 reads as before (at 1440
+   it passed, 13.4 s). On fdcaae1 all four V5s passed.
+8. **Check 4 reads the number's painted chip (Atlas's ruling).** Ticks are checked against the
+   pencil number's painted chip, its span's own box, and not against Ga's grown leader chip
+   (`numbersRead`'s range rect plus 2 px). The +2 px is the leader's clearance rule, and against
+   it 82 of D4's 84 failures on fdcaae1 were ticks hanging from the seam, where the contract says
+   they hang. The 4 px dot rule is kept. With the ruling, D4 on fdcaae1 finds only seat 5.0: slot
+   0 is 2.7 px from the dot's centre at 1024 x 768 and 3.4 px at 1366 x 625. Seat 5.0 and the 3D
+   chip cover at 3.0 are with Iris, and nothing is excepted.
+9. **D1's Full reads allow the canvas's antialiasing (Probe).** In Full the ticks are pixels: the
+   canvas alone, shot before and after a polled answer with no moments. A stroke box 4 px off the
+   dot's centre antialiases into pixels whose centres stand up to 1 px nearer, so a pixel counts
+   as within 4 px when its centre is nearer than 3 px. The 4x MSAA also moved 4 pixels on the
+   dot's own forward rim by about 20 to 40 levels when the ticks went, with no tick near them (on
+   fdcaae1 at 1440: (553.5, 737.5) to (554.5, 738.5), dot centre (550.3, 736.5)). So "aft of the
+   dot" means no tick pixel past its forward rim, its 4 px radius plus 1. The 2D reads stay exact.
+   With that, D1 on fdcaae1 finds one thing, at 1440 x 900 in Full: 39 tick pixels under seat
+   3.0's painted chip (Pixel's flag, with Iris). Everything else in D1 passed: the 2D on four
+   sites at three windows in both schemes, `data-marks` 9 at rest, graphite and never copper
+   (mean ΔE 15 to 18 from --muted, 58 to 59 from --accent), at most 8 draws, and 0 frames in the
+   2 s after rest.
