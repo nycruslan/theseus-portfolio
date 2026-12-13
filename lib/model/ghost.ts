@@ -191,9 +191,11 @@ export function pencilLabel(
     spans.find((candidate) => candidate.textContent === pencil.sprint);
   if (!span) return null;
   const plank = PLANKS[pencil.slot];
+  const pen = plank && dotOf(plank, layout);
   const label = {
     ...riderLabel(span, pencil.seat, layout),
-    dot: pencil.live && plank ? dotOf(plank, layout) : null,
+    dot: pencil.live ? pen : null,
+    pen,
     pinned: true,
   };
   const body = plank && plankBody(plank);
@@ -1137,39 +1139,39 @@ export function riders(
     // edge, so it stays on the hull and not on its shadow.
     const keel = label.lead === "in" ? by - KEEL : Number.POSITIVE_INFINITY;
     const middle = Math.min((ty + by) / 2, keel);
-    let [cx, cy] = [(tx + bx) / 2, middle];
+    let cx = (tx + bx) / 2;
+    let cy = middle;
     // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip's foot keeps SLOT_CLEAR px
     // over the top of every slot its width spans, and its box PEN_CLEAR px off the pen's upright
     // leader, where the live one stands in open too: slid along the screen off the leader by the
     // shortfall, then lifted, twice at most.
-    const slots = label.slots?.() ?? [];
+    const slots = label.slots?.() ?? new Float32Array(0);
     const ends = loft.screen(
       Array.from(
         { length: slots.length / 3 },
-        (_, k): Vec3 => [
-          slots[3 * k] ?? 0,
-          slots[3 * k + 1] ?? 0,
-          slots[3 * k + 2] ?? 0,
-        ],
+        (_, k) => [...slots.subarray(3 * k, 3 * k + 3)] as Vec3,
       ),
       e,
     );
-    const [dx, dy] = (label.pen && loft.screen([label.pen], e)[0]) || [];
+    // With no pen, a dot at infinity, which no chip comes near.
+    const [dx = Number.POSITIVE_INFINITY, dy = 0] =
+      (label.pen && loft.screen([label.pen], e)[0]) || [];
     for (let pass = 0; ends.length && pass < 2; pass++) {
-      if (dx !== undefined && dy !== undefined) {
-        // The leader rises from 7 px over the dot's centre: the chip's slack under that start.
-        const under = Math.max(0, cy - height / 2 - dy + LEADER_START);
-        const need = Math.sqrt(Math.max(0, PEN_CLEAR ** 2 - under ** 2));
-        const gap = Math.abs(cx - dx) - width / 2;
-        if (gap < need) cx += Math.sign(cx - dx || -1) * (need - gap);
-      }
+      // The leader rises from 7 px over the dot's centre: less room is needed beside it the
+      // further the chip's top stands under that start.
+      const need = Math.sqrt(
+        Math.max(
+          0,
+          PEN_CLEAR ** 2 -
+            Math.max(0, cy - height / 2 - dy + LEADER_START) ** 2,
+        ),
+      );
+      const gap = Math.abs(cx - dx) - width / 2;
+      if (gap < need) cx += Math.sign(cx - dx || -1) * (need - gap);
       cy = middle;
       for (let k = 0; k + 1 < ends.length; k += 2) {
         const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
-        if (
-          Math.abs((px + qx) / 2 - cx) <
-          width / 2 + Math.abs(px - qx) / 2 + 1
-        )
+        if (Math.abs(px + qx - 2 * cx) < width + Math.abs(px - qx) + 2)
           cy = Math.min(cy, Math.min(py, qy) - SLOT_CLEAR - height / 2);
       }
     }

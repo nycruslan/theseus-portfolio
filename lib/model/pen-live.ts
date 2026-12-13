@@ -115,15 +115,14 @@ const anchorOf = (seat: string) => WIDE.ox + numberX(seat, true) * WIDE.s;
 
 /**
  * Starts asking for `/`'s sheet, mounted in Full; `merged` is the drawing's merged sprints in order
- * (its `data-merged`), which seat a told sprint, `repen` chooses the leader's slide again over the
- * model at rest against the label's new widths, and `marks` draws the drawing's ticks anew. Returns
- * the stop for a mode that leaves Full.
+ * (its `data-merged`), which seat a told sprint, and `model` the model mounted now, whose `pen`
+ * chooses the leader's slide again over the model at rest against the label's new widths and whose
+ * `marks` draws the drawing's ticks anew. Returns the stop for a mode that leaves Full.
  */
 export function livePen(
   sheet: Element,
   merged: readonly number[],
-  repen: () => void,
-  marks: () => void,
+  model: () => { pen(): void; marks(): void },
 ) {
   const key = sheet.querySelector<HTMLElement>(":scope > [data-ship-key]");
   const plan = sheet.querySelector(":scope > [data-plan]");
@@ -161,27 +160,24 @@ export function livePen(
     );
     const pen = words?.pen;
     // The run's ticks (Gc, .crew/sprint/113/contract.md): one a moment the answer keeps, on the
-    // pencil drawn, live or open, as the server draws them; none for another sprint, or once it
-    // rests. Each slot's path is the server's (data-slots); the ticks shown stay as they are, and a
-    // change draws one frame of the model.
+    // pencil drawn, live or open, as the server draws them, each slot's path the server's
+    // (data-slots). A change writes them anew, on the same paths. Another sprint, or a run at rest,
+    // takes the tally away, and with it the room the numbers kept for it (decision 13): the model
+    // letters them as the record does. Either draws one frame of it.
     const ticks = plan.querySelector(".plank-marks");
-    const slots = ticks?.getAttribute("data-slots")?.split("|") ?? [];
-    const count = Math.min(
-      slots.length,
-      (crew.state === "live" || crew.state === "open") && `${sprint}` === drawn
-        ? crew.run.marks
-        : 0,
+    const held =
+      (crew.state === "live" || crew.state === "open") && `${sprint}` === drawn;
+    const shown = (ticks?.getAttribute("data-slots")?.split("|") ?? []).slice(
+      0,
+      held ? crew.run.marks : 0,
     );
-    if (ticks && ticks.childElementCount !== count) {
-      while (ticks.childElementCount > count) ticks.lastElementChild?.remove();
-      ticks.insertAdjacentHTML(
-        "beforeend",
-        slots
-          .slice(ticks.childElementCount, count)
-          .map((d) => `<path data-mark="" d="${d}"></path>`)
-          .join(""),
-      );
-      marks();
+    if (ticks && !(held && ticks.childElementCount === shown.length)) {
+      if (held)
+        ticks.innerHTML = shown
+          .map((d) => `<path data-mark d="${d}"/>`)
+          .join("");
+      else ticks.remove();
+      model().marks();
     }
     // Copper means live now: leaving it, "drawing now" goes from the foot and the revision block,
     // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). The
@@ -281,7 +277,7 @@ export function livePen(
     if (label?.outerHTML === html) return;
     if (label) label.outerHTML = html;
     else key.lastElementChild?.insertAdjacentHTML("beforebegin", html);
-    if (lead) repen();
+    if (lead) model().pen();
   };
 
   const wait = (ms: number) => {

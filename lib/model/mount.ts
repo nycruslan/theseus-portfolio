@@ -95,7 +95,7 @@ import {
   viewOf,
 } from "./moment";
 import { livePen } from "./pen-live";
-import { dotOf, hatchOf, type Pencil, pencilMarks, readPencil } from "./pencil";
+import { hatchOf, type Pencil, pencilMarks, readPencil } from "./pencil";
 import { knockWindow } from "./press";
 import { bakeShadow } from "./shadow";
 import { createShips, type Plan, type Ships, type Step } from "./ships";
@@ -471,13 +471,13 @@ const shadowFor = (hull: Hull, loft: Loft) =>
 const below = (ratio: number) => (ratio > 1.5 ? 1.5 : 1);
 
 /**
- * `/`'s ten tick slots on `drawing`'s pencil plank, where its tally can show (live or open, from
- * 1024, at a seat whose pitch holds; Iris's call, .crew/sprint/113/): what the pencil number stands
- * over and every number clears, whatever the count shown, so no tick moves a number. None elsewhere.
+ * `/`'s ten tick slots on `drawing`'s pencil plank, where its tally can show (the server drew one,
+ * live or open at a seat whose pitch holds, and the stylesheet shows it, from 1024; Iris's call,
+ * .crew/sprint/113/): what the pencil number stands over and every number clears, whatever the
+ * count shown, so no tick moves a number. None elsewhere.
  */
 const slotsOn = (drawing: Element, pencil: Pencil) =>
-  drawing.querySelector(".plank-marks") &&
-  matchMedia("(width >= 64rem)").matches
+  drawing.querySelector(".plank-marks")?.checkVisibility()
     ? tickSegments(pencil.seat, MARKS.max)
     : new Float32Array(0);
 
@@ -504,8 +504,7 @@ export function mount(
       : livePen(
           sheet,
           runsOf(host.previousElementSibling, "data-merged").map(Number),
-          () => model.pen(),
-          () => model.marks(),
+          () => model,
         );
   let model = start(host, seats, open, false);
   const hide = () => model.stop();
@@ -604,11 +603,9 @@ function start(
     const pencil = readPencil(drawing);
     const found = pencil && pencilLabel(drawing, pencil, layout);
     // Its number stands over the tally's ten slots, and every number clears them (Gc).
-    const plank = pencil && PLANKS[pencil.slot];
     const label = found && {
       ...found,
       slots: () => slotsOn(drawing, pencil),
-      pen: plank && dotOf(plank, layout),
     };
     const labels = readGhost(drawing, layout, []).labels.map((each) =>
       label && each.span === label.span ? label : each,
@@ -1246,16 +1243,11 @@ function start(
    */
   function tally() {
     const { pencil, drawing } = on ?? sheet;
-    const ticks = pencil
-      ? tickSegments(
-          pencil.seat,
-          crew
-            ? (told?.marks ?? 0)
-            : momentState === "done"
-              ? marksOn(drawing)
-              : 0,
-        )
-      : new Float32Array(0);
+    // No pencil: no seat, so no ticks.
+    const ticks = tickSegments(
+      pencil?.seat ?? "",
+      crew ? (told?.marks ?? 0) : momentState === "done" ? marksOn(drawing) : 0,
+    );
     stage?.mark(ticks);
     marked = ticks.length / 6;
   }
@@ -3404,9 +3396,9 @@ function start(
     settle,
     pen: () => sheets.wide.ride?.pen(true),
     marks() {
-      const was = marked;
       tally();
-      if (marked !== was) redraw();
+      (on ?? sheet).ride?.reset();
+      redraw();
     },
   };
 }
