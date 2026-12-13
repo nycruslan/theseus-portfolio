@@ -151,3 +151,27 @@
     number and its leader keep 4 px off the drawing's reference lines (110's leader at 1366 sits on
     the DWL); the hatch blends with the ticks at 5.1 in Full. The pen's leader under 106 at 5.1 in
     Off at 1024 is Ga's (every seat's leader is byte-for-byte main's).
+20. **Gc's share is 600 B in B4.23 and G7, and B4.21's chip clause follows the lift (Probe, for
+    Lens; 1051733).**
+    - B4.23's per-sprint pin and both of G7's chunk clauses take decision 18's ceiling, 600 B.
+      G7 is now Ga's 1,024 + Gb's 2,423 + Gc's 600 = 4,047 B over 180,954 B, and Fb's 6,144 +
+      600 = 6,744 B over 178,427 B. B4.23 still holds the milestone's +4,096 B over 180,954 B.
+      On a05e385 (the product d155801 merged): 184,800 B, so +587 B over Gc's base, +3,846 B over
+      the milestone's and +6,373 B over Fb's. All pass.
+    - B4.21's settled clause, "from 768 the pencil number's chip is centred in the differing box",
+      failed at 1440 on live and open. Decision 10 lifts the chip from the first frame wherever a
+      tally shows, and at 3.0 its centre is at y 709.8 against the box's top at 715.
+    - The clause now keeps the chip's x inside the box at every width. From 1024, where a tally
+      shows (seat f at least 0.5, live and open), its centre may rise up to 13 px above the box,
+      decision 10's largest lift (1024 at 3.0). From 768 to 1023 it stays centred as before. The
+      rest of B4.21 is unchanged.
+    - The run on a05e385 with this branch's checks, 2 workers, 7.9 min: D1 116 s, D2 22 s, D3
+      60 s, D4 113 s, B4.21 185 s, B4.23 11 s, G7 171 s, and V5 at 1440, 1366 and 1024 pass.
+      D4's Full reads at 4.0 and 5.1 put the pencil's chip 21.8 px and 24.2 px from the nearest
+      other number.
+    - **V5 at 390 x 664 is red on a05e385, twice out of twice:** "WebGL frames the swap drew open
+      to resting", 1 against 0, with `data-marks` 0 before and after. Below 1024 no tally shows,
+      so this swap changes no tick, yet the build draws a frame. On 7f8e313 the same V5 passed at
+      390. This is a change in the build, not a check to loosen: **Needs decision (Atlas, Pixel):**
+      skip the redraw where neither the tally nor the drawing changed, or rule that leaving open
+      draws a frame below 1024 and name what it redraws.
