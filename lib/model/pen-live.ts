@@ -298,10 +298,13 @@ export function livePen(
     // counts as a layout shift, a new one doesn't (live to open moved the label 74 px).
     if (inks) {
       // Both drawings: the plank seated in its week's wash (the newest, 0), its number lettered as
-      // a seated one, the pen and the erasing stroke gone. Then the record one more: the foot's
-      // count (on the checks alone, decisions.md 11), its rest line, and the key's newest row.
+      // a seated one, the pen and the erasing stroke gone; and the revision block's pencil row and
+      // its legend's pencil and copper items (its merged row comes with the reload, decisions.md
+      // 17). Then the record one more: the foot's count (on the checks alone, decisions.md 11), its
+      // rest line (the server's words, with no `<time>` or data-state: bytes, decisions.md 17), the
+      // key's newest row and the revisions' count.
       const at = new Date(merge);
-      rewrite(".plan-pen, .plank-erase", () => "");
+      rewrite(".plan-pen, .plank-erase, tr[data-pencil], [data-key]", () => "");
       // Each drawing's plank goes last among those laid since the base, in a link as theirs, so
       // Off's marked still rims it as the deploy's does; no href yet, since its page in the Log
       // comes with the deploy.
@@ -318,11 +321,11 @@ export function livePen(
       // row's aboard and merged, and a first visit's since sentences, "all" once every seat is
       // (Iris). A returning visitor's stays one short until the reload (decisions.md 16).
       rewrite(
-        "[data-foot-count], li[data-week]:first-child, [data-base]",
+        "[data-foot-count], [data-week]:first-child, [data-base], [href$=log]",
         (html) =>
           html
             .replace(
-              /(?<=rd="|ed="|nt=")\d+|\d+(?= s| on t| of|<\/span><\/li)/g,
+              /(?<=rd="|ed="|nt=")\d+|\d+(?= s| on t| of|<\/span><\/li|<!)/g,
               (n) => `${+n + 1}`,
             )
             .replace(/(\d+) of (the )?\1(?=<\/span>\.)/, "all $1"),
@@ -330,12 +333,12 @@ export function livePen(
       rewrite(
         "[data-foot-lead]",
         () =>
-          `<p data-foot-lead data-state=resting class="foot-lead"><span class="font-semibold">Crew resting.</span> <span class="whitespace-nowrap">Sprint ${sprint}</span> merged <time datetime=${at.toISOString()} class="whitespace-nowrap">${at
+          `<p data-foot-lead class="foot-lead"><span class="font-semibold">Crew resting.</span> <span class="whitespace-nowrap">Sprint ${sprint}</span> merged <span class="whitespace-nowrap">${at
             .toUTCString()
             .replace(
               /.+? 0?(\d+ \w+) \d+ (\d+:\d+).+/,
               "$1, $2 UTC",
-            )}</time>.</p>`,
+            )}</span>.</p>`,
       );
       model().ink();
     }

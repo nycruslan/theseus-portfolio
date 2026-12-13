@@ -125,3 +125,22 @@
       `:has(.font-semibold)` and cuts the server's exact words, the plank moves into its parent's
       laid group, the rest line's classes are quoted as the server writes them, and the bump is
       inlined. The chunk reads 185,045 B, +234 over 184,811.
+17. **Fix round 1, Lens's Important: the revision block after the ink (Pixel, Atlas's fallback).**
+    The deploy's block leads with N's merged row (its retro's goal and signatures, which the
+    answer doesn't carry: the feed's goal for 113 read "The plank drawn by its run (Gc)" where its
+    retro's reads "The plank in pencil carries a tick for each step of the run"), so the ink can't
+    write that row exactly. It removes the pencil row (`tr[data-pencil]`) and the legend's pencil
+    and copper items (`[data-key]`), and the Log link's count reads M + 1 ("All <!-- -->M<!-- -->
+    revisions", the same one-more rewrite). **Named exception: N's row appears on reload**; until
+    then the table shows the four newest merged rows, and nothing in it contradicts the deploy.
+    - The bytes: the rest line keeps the server's words but not its `<time datetime>` element or
+      its `data-state` (no check or style reads either), and two selectors are shorter. The chunk
+      reads 185,040 B, +229 over 184,811.
+    - Lens's pre-existing CSS fix is taken (0 chunk bytes): `.plan-wide:not(:has(.plank-marks))
+      .plan-give` stands a give-way number in its plank once the tally has gone, as the deploy draws
+      it.
+    - Not taken: the focus nit (keeping the foot's "All in the Log" link focused through the count's
+      rewrite costs about 60 B; rewriting only `.foot-claim` moves that link by the digits' width,
+      a layout shift, since the foot's digits are proportional) and the caption's height (holding
+      the paragraph as `swapSince` does costs about 50 B; the deploy sets the shorter caption too,
+      and I4 reads CLS 0 at the three pinned windows). Both stand as Lens's nits for a later sprint.

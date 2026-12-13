@@ -803,6 +803,13 @@ nav > [data-motion] {
   }
 }
 
+/* And at every width once the tally has gone (a rest, or Gd's ink, takes its group away): the
+   deploy draws none, so its numbers stand in (Lens on Gd, .crew/sprint/114/). */
+.plan-wide:not(:has(.plank-marks)) .plan-give {
+  --led: 0;
+  --led-ink: initial;
+}
+
 /* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
    the light ink, so a number standing inside a wash-0 plank takes the film's, --background (6.44:1
    on the flat fill, 5.30 rendered); washes 1 to 3, and every number led out onto the film, keep
