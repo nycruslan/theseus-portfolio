@@ -1,11 +1,78 @@
 ## Sprint 114: Gd, a merge while you look
 
-**Goal (roadmap, "Drawing now"):** a visitor on `/` when the crew's run merges sees the pencil plank
-ink into its seat and the record say one more, without a reload, matching the deploy that follows.
+**Goal (roadmap, "Drawing now"):** a visitor on `/` from 1024 when the crew's run merges sees the
+pencil plank ink into its seat and the record say one more, without a reload, matching what the
+deploy that follows serves.
 
-**Size:** M (Pixel builds, Probe's checks first, Iris reads). Contract: `.crew/sprint/114/contract.md`.
+**Size:** M (the roadmap said S; decision 2). Pixel built, Probe wrote the checks first, Iris read
+the running build. Contract: `.crew/sprint/114/contract.md`; decisions: `.crew/sprint/114/decisions.md`.
 
-_In progress._
+### What a visitor sees
+
+- In Full, on the first resting answer whose sprint is the one the pencil was drawing (newer than
+  every merged sprint, merged within the key's newest week), the plank washes from pencil to its
+  week in its own seat over about 600 ms (37 frames, at most 4 draws), its number inks, and the
+  copper pen and label go.
+- The foot's count and "on the checks alone" go up by one, the foot reads the server's "Crew
+  resting. Sprint N merged …", the key's newest row goes up by one, and a first visit's since
+  sentences go up by one ("all 22" when the hull is all replaced). Each box is rewritten whole.
+- Everything else is today's: other resting answers, down, stale, Off, Calm, below 1024, `/read`.
+
+### Contract results (Probe's `e2e/home-merge.spec.ts`, I1–I4)
+
+Each test compares against a real server render of the next deploy (the records plus sprint 999 as
+merged), not hand-written strings.
+- **I1 (checks 1 and 5):** 0 px off the next deploy's canvas at 1440, 1366 and 1024; the number
+  0 px off in Full and Off; at most 4 draws a frame; 0 frames in the 2 s after. Red on 9487d3a by
+  2,357 to 5,217 px.
+- **I2 (check 2):** the count line, key rows, foot state line and first-visit since sentence equal
+  the reference. Red on 9487d3a ("112 … 98" vs "113 … 99"; "12 of 12" vs "13 of 13"), and the
+  since-sentence extension red on 4deb943 ("21 of the 22" vs "all 22").
+- **I3 (check 3):** no ink for another sprint, down, stale, open-then-resting with no merge, a
+  new-week merge, Off, Calm, 390 × 664, and `/read` asks nothing. Passes on main by design.
+- **I4 (check 4):** CLS 0, nothing above the band moves, contact links stay, poll stops; red on
+  main where Full after Off brought the pencil back.
+- Pixel's run: I1–I4 pass; the 47 kept checks in home-tally, pen-live, home-pen, sheet-foot,
+  live-layer, model-landing and ship-moment pass; `pnpm verify` passes (also run by Atlas on adae20b).
+
+### Kept checks changed (for Lens)
+
+- **B4.23** (`e2e/live-layer.spec.ts`): the per-sprint pin moves from Gc's +600 B over 184,213 B to
+  Gd's +239 B over 184,811 B. The milestone's +4,096 B is unchanged.
+- **G7** (`e2e/ship-moment.spec.ts`): its limit over Ga's base takes Gd's 239 B (4,286 B), as
+  sprints 112 and 113 added theirs. Its Fb limit is unchanged.
+
+### Costs
+
+- 3D chunk 185,045 B gzip -9, +234 B of the 239 B share (milestone at 4,091 of 4,096). Gd's own
+  code costs about 660 B. The difference is paid by moving nine GLSL comment lines out of
+  `stage.ts`'s shader strings into TS comments and setting the shader text flush left (decision 14).
+- 0 B of script on `/` outside the chunk; the down HTML unchanged (E23, B4.20).
+
+### Rides along (Lens's nits on Gc)
+
+- `plan-give` stands a give-way number in its plank from 768 to 1023 (live/open HTML only).
+- The aft lead-out only where a plank has no underside.
+- The pencil's slots are read once per settle.
+
+### Iris
+
+Changes on 4deb943: 9.0 at 1440 against production's 8.5, with every hard gate passing. She had one
+must (the since sentence disagreed with the next deploy) and one should (the 208 ms wash was too
+quick to see). Both are built in adae20b. She would ship with the must in.
+
+### Named exceptions
+
+- A merge in a new UTC week stays pencil until reload: the next deploy re-washes every plank and
+  re-folds the key (decision 10).
+- The merge counts "on the checks alone": the answer can't tell the owner's own call (decision 11).
+- A returning visitor's since sentence stays one short until reload (decision 16).
+- If the resting answer carried no `mergedAt`, Gd would not ink; the route sends it.
+
+### Not verified
+
+A real GPU's pacing; Safari (needs 16.4+ for `:has()` and lookbehind) and Firefox; production's
+real merge path, which the next merge of a sprint while someone watches will show.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
