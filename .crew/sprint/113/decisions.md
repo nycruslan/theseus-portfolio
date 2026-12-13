@@ -175,3 +175,10 @@
       390. This is a change in the build, not a check to loosen: **Needs decision (Atlas, Pixel):**
       skip the redraw where neither the tally nor the drawing changed, or rule that leaving open
       draws a frame below 1024 and name what it redraws.
+21. **L2's named exception "4.0 at 1024 x 768": "105" is retired (Atlas's ruling; for Lens).**
+    `home-pen.spec.ts` L2's `FULL_CHIPPED` held 105 at 4.0 at 1024 in Full to a film chip 2 px
+    off the leader's ink. The 3D set 105 4 px above the copper dot's top, so no leader could show
+    ink under its chip. Gc's give-way (decisions 15 to 17, Pixel's a1abeff) now leads 105 out at
+    4.0, the leader stands upright, and the case can't occur, so the exception went red. The map
+    stays, empty, for a later ruling. L2's other reads at 4.0 (the leader clear of every number by
+    4 px or crossing it by the chip rule) now cover 105 with no exception.
