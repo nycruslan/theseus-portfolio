@@ -236,7 +236,7 @@ Owner's pick (can be undone, decision 6):** the open face prints the sprint's fi
 It is already public on `/log/N`. The crew builds it printed, and if the owner declines, the line
 drops. The direction itself is the other pick, with the canvas link, as for any L work.
 
-- [ ] Sprint 116 (L, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
+- [x] Sprint 116 (L, #198, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
   plan; Quill's merge watcher (`merge-watch.mjs`) for the rest read across a merge.
 - [ ] Ha (M, Forge, with Probe's checks and Iris's read): one plank laid out, still.
   - The newest plank, or the pencil while live, laid in the band's sky from 1024, in the phone

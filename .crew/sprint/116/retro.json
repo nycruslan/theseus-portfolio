@@ -6,7 +6,7 @@
   "size": "L",
   "outcome": "merged: the next milestone planned, Signed on the inside, with a canvas of eleven artboards, all five stop rules met, and both owner's picks built as recommended",
   "fixRounds": 0,
-  "minutes": 90,
+  "minutes": 115,
   "agents": [
     {
       "role": "product-owner",
@@ -22,11 +22,11 @@
     }
   ],
   "lens": {
-    "runs": 0,
-    "tokens": 0,
+    "runs": 1,
+    "tokens": 1337383,
     "important": 0,
-    "actedOn": 0,
-    "nits": 0
+    "actedOn": 1,
+    "nits": 2
   },
   "wentWrong": [
     {
@@ -54,6 +54,10 @@
     },
     {
       "who": "Quill",
+      "what": "Ha's contract measures the since line's longest forms at 320 × 568: a two-digit count is 52 characters (Lens's nit)"
+    },
+    {
+      "who": "Quill",
       "what": "Ha's contract settles the closed face's place against E22 and W3, and B2.3's Tab count (plan.md Q5)"
     },
     {
@@ -63,6 +67,10 @@
     {
       "who": "Atlas",
       "what": "Read the merge watcher's result for #198 and post it on the PR"
+    },
+    {
+      "who": "Quill",
+      "what": "merge-watch.mjs counts one down answer as leaving live; Atlas ran a copy that ignores down (Lens's nit, fold it in)"
     }
   ]
 }

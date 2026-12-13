@@ -123,3 +123,13 @@ which reads production as it is before Ha ships, is unaffected.
 - 320 × 568 has 2.5 px of slack, measured with this machine's fonts: Ha re-measures in CI.
 - Not drawn on the canvas: 768 to 1023, dark on phones and live, the raised-plank hover cue, the 2D
   seat opened on no-script `/#107`, and Off's boxed hull number.
+
+## 12. Lens's ship on d937ef8, and its two nits (Atlas)
+
+- **The watcher stops on one `down` answer** (`merge-watch.mjs`): `/api/crew` can answer `down`
+  from a cold instance mid-run. Atlas ran the watch across #198's merge from a scratch copy that
+  counts only resting on 116, or another sprint live, as leaving. The fix folds into the file with
+  the next sprint that uses it.
+- **Decision 10's 51 characters hold for a one-digit count only:** "… replaced 21 of 22." is 52.
+  Ha's contract measures the longest forms (two digits, and no plank) at 320 × 568, where 2.5 px is
+  left, and shortens the words if they wrap.
