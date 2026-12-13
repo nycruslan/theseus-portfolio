@@ -1,0 +1,31 @@
+{
+  "sprint": 115,
+  "pr": 197,
+  "goal": "Watch the crew at work on the live site and judge what a visitor sees",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 30,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 150778, "minutes": 12 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The site at rest could not be read, because the crew's own run had already started",
+      "evidence": "The feed rested 8 s between #196's merge (09:50:36) and sprint 115's start (09:50:44); demo.md, gap 5"
+    },
+    {
+      "what": "On a 1024 window the live words fell back to names in half the answers",
+      "evidence": "2 of 4 answers went past the 51-character cap (demo.md, the live run)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Atlas", "what": "Run Quill's merge watcher just before a sprint's own merge to read rest and Gd's ink on production" },
+    { "who": "Quill", "what": "Fe, the returning visitor's demo, from 13 Dec 20:58 UTC" },
+    { "who": "Quill and Iris", "what": "Plan the next milestone; Quill recommends Signed on the inside, with how a phone opens a plank" },
+    { "who": "Pixel", "what": "Gd's ride-alongs: Lens's nits in pen-live.ts and the leader's re-choice shift at 1366 and 1024" }
+  ]
+}

@@ -294,7 +294,20 @@ pick is the direction itself, with the canvas link, as for any L work.
     a load, about 2 s in, when the chunk re-chooses its slide at rest. With the pencil at seat 6.0
     (sprint 115's run) it moves the pencil number's `::after` at 1366 × 625 (CLS 0.00014) and
     1024 × 768 (0.0002); main does the same. I4 reads CLS through the ink only, as check 4 says.
-- [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
+- [x] Ge, sprint 115 (S, #197, notes only; Quill): the demo, in real time.
+  - **Verdict: it holds from 1024 while the crew works; the milestone closes** (`.crew/sprint/115/
+    demo.md`). Live 09:54 to 10:03 UTC at five windows: the words matched `/api/crew` within one
+    poll, changed 4 times in 110 s at 1440 and 1366 (2 at 1024), the leader ran from the copper tip,
+    3 ticks for 3 moments, no contact link or anything above the band moved, Off and `/read` sent
+    0 requests.
+  - **Gaps, for the next plans:** the "what" is a command line, the crew's housekeeping; at 1024's
+    51-character cap 2 of 4 answers fell back to names; phones get one line that doesn't change;
+    the pencil on the keel seat makes a 171 to 264 px leader that passes behind 106 at 1440; the
+    cold read's crew phrases are all still 13 px; CLS about 1e-5 at 1366 and 1024 (Gd decision 20).
+  - **Unread on production:** rest, Gd's ink and the live-to-live handoff. The feed rested 8 s
+    between #196's merge and 115's start, so no read from inside a run can see rest. Quill's
+    `merge-watch.mjs` (`demo.md`) is the way: a run starts it just before its own `merge.mjs`,
+    in the same UTC week as the pencil's sprint (Gd decision 10).
 
 ## Later
 
