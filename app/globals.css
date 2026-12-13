@@ -2010,7 +2010,12 @@ main:has(> [data-model]) {
   /* The same hole where the number draws the pen's words' leader (its ::after, "The pen's
      words"), which runs far past the number's box: a mask clips everything outside the box by
      default, so here the mask is one large tile, placed so its centre is the dot's, and unclipped.
-     Inside the box it is the rule above, pixel for pixel. */
+     Inside the box it is the rule above, pixel for pixel.
+     Chromium sizes an unclipped mask to the number's ink as it was when the mask last changed,
+     not when the leader alone moves, so a leader the chunk slides at rest (--pen-slide3) lost its
+     elbow and foot wherever they ran past where it had stood (.crew/sprint/115/). So the tile
+     moves by the slide the leader takes and its hole back by as much: the hole stays on the dot,
+     and the mask changes with each slide. */
   main
     > [data-plan]:has(
       + [data-model]:is(
@@ -2021,15 +2026,35 @@ main:has(> [data-model]) {
     )
     .plan-pencil[data-pen-leader] {
     mask-image: radial-gradient(
-      circle at calc(50% + 0 * var(--dot-x)) 50%,
+      circle at
+        calc(50% - var(--pen-slide3, var(--pen-slide)) + 0 * var(--dot-x)) 50%,
       transparent 3.5px,
       var(--foreground) 4.5px
     );
-    mask-position: calc(var(--anchor-x, 50%) + var(--dot-x))
+    mask-position: calc(
+        var(--anchor-x, 50%) +
+        var(--dot-x) +
+        var(--pen-slide3, var(--pen-slide))
+      )
       calc(50% + var(--dot-y));
     mask-size: 4000px 4000px;
     mask-repeat: no-repeat;
     mask-clip: no-clip;
+  }
+
+  /* Open has no dot (copper means live only), so no hole. After a swap from live the rider's dot
+     offsets stay on the number, and the mask kept to the live leader's ink cut open's leader,
+     which starts at the number instead (.crew/sprint/115/). */
+  main
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    .plan-pencil[data-pen-leader="open"] {
+    mask-image: none;
   }
 }
 

@@ -1,0 +1,77 @@
+{
+  "sprint": 115,
+  "pr": 197,
+  "goal": "Reading the live site while the crew works",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged",
+  "fixRounds": 1,
+  "minutes": 230,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 150778,
+      "minutes": 12
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 386577,
+      "minutes": 135
+    }
+  ],
+  "lens": {
+    "runs": 2,
+    "tokens": 540550,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 3
+  },
+  "wentWrong": [
+    {
+      "what": "One of the three reads the plan asked for, the site at rest, was not done: the crew's own run had already started",
+      "evidence": "The feed rested 8 s between #196's merge (09:50:36) and sprint 115's start (09:50:44); demo.md, gap 5"
+    },
+    {
+      "what": "Once this sprint joined the record, the open words' leader lost its foot on the next plank",
+      "evidence": "V1 on ecb567c and 99da187: foot 2.2 px of 8; the number's dot-hole mask painted over it (a94045b)"
+    },
+    {
+      "what": "Two sprints' merge times were never written, so the next plank's ink drew under its neighbour",
+      "evidence": "I1 off by 222 px at 1440 on the base; 113 and 114 had no merge.json (fcb3ebb)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "A CI or pre-flight check that every merged sprint but the newest has a merge.json, and the sprint skill naming the merge-record step",
+      "moves": "Sprints 114 and 115 skipped it; I1 went red by 222 px and cost a fix round"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Atlas",
+      "what": "Run Quill's merge watcher just before a sprint's own merge to read rest and Gd's ink on production"
+    },
+    {
+      "who": "Quill",
+      "what": "Fe, the returning visitor's demo, from 13 Dec 20:58 UTC"
+    },
+    {
+      "who": "Quill and Iris",
+      "what": "Plan the next milestone; Quill recommends Signed on the inside, with how a phone opens a plank"
+    },
+    {
+      "who": "Pixel",
+      "what": "Gd's ride-alongs: Lens's nits in pen-live.ts and the leader's re-choice shift at 1366 and 1024"
+    },
+    {
+      "who": "Probe",
+      "what": "The I1 oracle should date the checkout's newest merged sprint as the next deploy would; seats 2.0/3.0 meet at sprint 118's PR"
+    },
+    {
+      "who": "Iris",
+      "what": "After a live-to-open swap the number no longer has the copper dot's hole; look at it"
+    }
+  ]
+}
