@@ -134,7 +134,7 @@ A visitor who lands on `/` watches the crew's recent work happen to the ship, on
 the loft settles: the planks laid since the base lift out in pencil, the hull stands open a beat,
 and the new planks go back in merge order. The caption's second sentence says it in words: "Since
 30 Nov it has replaced 21 of the 22." on a first visit, "Since your last visit: ▭ 15 of 22
-replaced." for a visitor who last looked at sprint 104. Calm, reduced motion, Off, no WebGL and no
+replaced." for a visitor who last looked at sprint 101 (Ea). Calm, reduced motion, Off, no WebGL and no
 script end on the still hull with the replaced planks rimmed. On a phone the ship enters the first
 window, full bleed, with every contact link still in it.
 

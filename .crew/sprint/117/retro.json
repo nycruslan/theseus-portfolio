@@ -10,7 +10,7 @@
   "agents": [
     { "role": "product-owner", "model": "opus", "tokens": 136505, "minutes": 20 }
   ],
-  "lens": { "runs": 1, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": { "runs": 1, "tokens": 104685, "important": 0, "actedOn": 1, "nits": 1 },
   "wentWrong": [
     {
       "what": "On a desk without a fast graphics card the rebuild never played: it jumped to the still",
