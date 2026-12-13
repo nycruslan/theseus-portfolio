@@ -12,8 +12,11 @@ import {
 import { type PenLeader, slideVars } from "@/lib/pen-leader";
 import type { Replay, Wash } from "@/lib/ship-key";
 
-/** The sprint in progress on the sheet's drawing (lib/live-layer.ts). */
-type Pencil = { seat: string; sprint: number; live: boolean };
+/**
+ * The sprint in progress on the sheet's drawing (lib/live-layer.ts), with its moments, the ticks
+ * the wide drawing shows from 1024 (Gc).
+ */
+type Pencil = { seat: string; sprint: number; live: boolean; marks?: number };
 
 /**
  * The sheet's planks laid since the base (Fc, .crew/sprint/108/contract.md), by seat: each one's
@@ -278,6 +281,7 @@ function SheetDrawings({
         plan={wide}
         id="plan-wide"
         pencil={pencil}
+        marks={pencil?.marks}
         washes={washed}
         laid={laid}
         leader={leader}
@@ -411,7 +415,7 @@ function Drawing({
   inked?: boolean;
   /** /crew's focus seat. */
   focus?: string;
-  /** /crew's shown ticks. */
+  /** The tally's shown ticks: /crew's, and `/`'s wide drawing's (Gc). */
   marks?: number;
   /** `/`'s washes, seat to wash: each seated plank's, never the pencil's. */
   washes?: ReadonlyMap<string, Wash>;
@@ -606,9 +610,10 @@ function Drawing({
           ) : null,
         )}
         <BodyPlan lines={plan.body} />
-        {/* /crew's ticks hang from the plank's lower edge, outside the hull's clip, under the pen.
-          Each slot's path is in data-slots, so the poll can show the next without geometry of
-          its own (components/crew-live.tsx); a slot not yet shown is absent. */}
+        {/* The tally's ticks hang from the plank's lower edge, outside the hull's clip, under the
+          pen. Each slot's path is in data-slots, so the poll can show the next without geometry
+          of its own (components/crew-live.tsx; on `/`, lib/model/pen-live.ts); a slot not yet
+          shown is absent. */}
         {plan.marks ? (
           <g
             className="plank-marks"
