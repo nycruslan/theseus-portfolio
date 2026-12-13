@@ -68,3 +68,8 @@
       Atlas's "named exception": it is the seat's property. `/crew` keeps its 5.0 tally.
     - A neighbour number that would meet any of the ten slots (102 at 5.1, 1440) takes the
       led-out form the solver already gives it at 1366 and 1024.
+11. **The lifted chip slides aft by the shortfall (Iris, on Pixel's measure).** After the lift at
+    seat 3.0 in Full the chip sat 2.4 px from the leader's ink at 1366 and 0.5 px at 1024, under
+    the 4 px bound (1440: 7.7 px). The chip moves aft only by the shortfall from the leader's
+    vertical line, then lifts against the slots under its new span, two passes at most, the same
+    in live and open so a swap doesn't move it. This replaces "x unchanged" in decision 10.
