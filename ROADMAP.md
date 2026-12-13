@@ -305,6 +305,8 @@ pick is the direction itself, with the canvas link, as for any L work.
     51-character cap 2 of 4 answers fell back to names; phones get one line that doesn't change;
     the pencil on the keel seat makes a 171 to 264 px leader that passes behind 106 at 1440; the
     cold read's crew phrases are all still 13 px; CLS about 1e-5 at 1366 and 1024 (Gd decision 20).
+  - **Rode along (Forge):** the open leader's foot, lost under the dot-hole mask once the seat moved
+    (V1), and the merge records of 113 and 114 (I1), `.crew/sprint/115/pr.md` decisions 4 and 5.
   - **Unread on production:** rest, Gd's ink and the live-to-live handoff. The feed rested 8 s
     between #196's merge and 115's start, so no read from inside a run can see rest. Quill's
     `merge-watch.mjs` (`demo.md`) is the way: a run starts it just before its own `merge.mjs`,

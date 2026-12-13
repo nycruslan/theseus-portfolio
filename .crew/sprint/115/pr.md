@@ -4,7 +4,8 @@
 live run and at rest, at 1440 × 900, 1366 × 625, 1024 × 768, 390 × 664 and 320 × 568, and judges
 whether "Drawing now" holds (`.crew/sprint/110/plan.md`, Ge).
 
-**Size:** S, notes only. Quill read production; no product code, tests or owner paths change.
+**Size:** S. Quill read production. Adding this sprint's record exposed two failures in CI, which Forge fixed
+(below): one stylesheet change and two missing merge records. No tests or owner paths change.
 Demo: `.crew/sprint/115/demo.md`.
 
 ### Verdict (Quill): it holds from 1024 while the crew works; the milestone closes
@@ -38,5 +39,19 @@ Not verified: a real GPU, Safari, Firefox, a real phone, dark scheme; Full ran o
    follow-up for a run that can keep its evidence.
 3. "Drawing now" is done; the next run plans the next milestone. Quill recommends "Signed on the
    inside" (`ROADMAP.md`, Later), with how a phone opens a plank.
+
+4. **V1 (`e2e/pen-live.spec.ts`) went red once 115 joined the record,** because the next seat moved
+   to 4.2. The leader's foot was drawn and then painted away: the pencil number's dot-hole mask
+   (`mask-clip: no-clip`) kept the area it had before the slide at rest. Forge's fix (a94045b,
+   `app/globals.css`, +38 B gzip of CSS, 0 B script): open, which has no dot, drops the mask; live
+   moves the mask's tile with the slide, so every slide re-sizes it. Foot 8.18 px after the fix.
+5. **I1 (`e2e/home-merge.spec.ts`) was red on the base too** (222 px off at 1440): sprints 113 and
+   114 had no `merge.json` (the run-each-sprint `merge-record.mjs` step was skipped), so their
+   undated planks replayed after 999 and painted over its edge. Forge ran the script (fcb3ebb).
+6. Results on fcb3ebb: `pen-live` and `home-merge` 12/12; full suite 587 of 588 (T29 on `/evals`
+   flaked under two workers, passed alone); `pnpm verify` exit 0.
+
+Follow-ups: Probe's I1 oracle should date the checkout's newest sprint as the next deploy does
+(seats 2.0/3.0 meet at sprint 118's PR); Iris to look at the open state without the dot's hole.
 
 No Owner's pick.
