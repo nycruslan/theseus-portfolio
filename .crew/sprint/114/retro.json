@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 1,
+  "fixRounds": 2,
   "minutes": 200,
   "agents": [
     { "role": "creative-engineer", "model": "opus", "tokens": 550038, "minutes": 150 },

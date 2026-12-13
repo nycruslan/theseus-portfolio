@@ -290,6 +290,10 @@ pick is the direction itself, with the canvas link, as for any L work.
     `[data-key]`'s removal scoped to the block; `theseus:seen` after a watched ink (Iris's call);
     focus on the foot's Log link and the caption's height between pinned windows (decision 17).
     Lens needed two runs: the first hit its 100-turn cap with no verdict.
+  - **First ride-along for the next sprint touching the pen (decision 20):** Ga's leader shifts once
+    a load, about 2 s in, when the chunk re-chooses its slide at rest. With the pencil at seat 6.0
+    (sprint 115's run) it moves the pencil number's `::after` at 1366 × 625 (CLS 0.00014) and
+    1024 × 768 (0.0002); main does the same. I4 reads CLS through the ink only, as check 4 says.
 - [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
 
 ## Later
