@@ -192,8 +192,8 @@ export function livePen(
     // takes the tally away, and with it the room the numbers kept for it (decision 13): the model
     // letters them as the record does. Either draws one frame of it where the tally shows.
     const ticks = plan.querySelector(".plank-marks");
-    const held =
-      (crew.state === "live" || crew.state === "open") && `${sprint}` === drawn;
+    const told = crew.state === "live" || crew.state === "open";
+    const held = told && `${sprint}` === drawn;
     const shown = (ticks?.getAttribute("data-slots")?.split("|") ?? []).slice(
       0,
       held ? crew.run.marks : 0,
@@ -213,6 +213,16 @@ export function livePen(
     // foot's line is written anew, since the words left on it move (its goal's ellipsis widens at
     // 1024) and a moved box counts as a layout shift where a new one doesn't; the revision row's
     // is cut in place, where the goal only widens, so its link keeps the focus (Lens).
+    // At work now: a rest line the server served loses its "Crew resting.", keeping the last
+    // merge, so the foot never says the crew rests under the live label (Gd's check 2;
+    // .crew/sprint/112/decisions.md 12). Once: it then names the state told.
+    if (told)
+      rewrite('[data-foot-lead][data-state="resting"]', (html) =>
+        html.replace(
+          /resting"(.*?)<span[^>]*>Crew resting.<\/span> /,
+          `${crew.state}"$1`,
+        ),
+      );
     if (crew.state !== "live") {
       for (const node of sheet.querySelectorAll("[data-drawing]")) {
         const foot = node.closest("p");
@@ -291,15 +301,20 @@ export function livePen(
     // counts as a layout shift, a new one doesn't (live to open moved the label 74 px).
     if (inks) {
       // Both drawings: the plank seated in its week's wash (the newest, 0), its number lettered as
-      // a seated one, the pen and the erasing stroke gone. Not yet the server's link to the Log,
-      // whose page for it comes with the deploy. Then the record one more: the foot's count (on the
-      // checks alone, decisions.md 5), its rest line, and the key's newest row.
+      // a seated one, the pen and the erasing stroke gone. Then the record one more: the foot's
+      // count (on the checks alone, decisions.md 5), its rest line, and the key's newest row.
       const up = (n: string) => `${+n + 1}`;
       const at = new Date(merge);
       rewrite(".plan-pen, .plank-erase", () => "");
+      // Each drawing's plank goes last among those laid since the base, in a link as theirs, so
+      // Off's marked still rims it as the deploy's does; no href yet, since its page in the Log
+      // comes with the deploy.
+      for (const path of plan.querySelectorAll("path[data-pencil]"))
+        path.closest("svg")?.querySelector("g[clip-path] > g")?.append(path);
       rewrite("path[data-pencil], .plan-pencil", (html) =>
         html
           .replace(/ data-pencil.*? d=/, " data-wash=0 class=plank-seated d=")
+          .replace(/^<path.*/, "<a tabindex=-1>$&</a>")
           .replace(" plan-pencil", "")
           .replace("<span", "<span data-wash=0"),
       );
