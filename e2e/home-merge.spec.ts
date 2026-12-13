@@ -313,6 +313,11 @@ const recordRead = (page: Page) =>
       ),
       pencilRows: document.querySelectorAll("[data-ship-key] li[data-pencil]")
         .length,
+      // The key's first-visit sentence, Fa's "Since 30 Nov it has replaced 21 of the 22." (Atlas,
+      // .crew/sprint/114/decisions.md 8); the returning visitor's [data-seen] is a named exception.
+      since: [
+        ...document.querySelectorAll("[data-ship-key] [data-since][data-base]"),
+      ].map((el) => text(el) ?? ""),
     };
   });
 type RecordRead = Awaited<ReturnType<typeof recordRead>>;
@@ -673,7 +678,7 @@ test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (it
   }
 });
 
-test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 900, 1366 x 625 and 1024 x 768 the foot's count line ([data-foot-count]) and every key row (li[data-week]) read as the next deploy's, which says M + 1 merged with ${N} on the checks alone and its newest row A + 1 of M + 1, the other rows as served; no pencil row; the foot's state line ([data-foot-lead]) reads the deploy's, with no live words ("In progress", "so far", [data-drawing]); and on the resting site, after a live answer, it no longer reads "Crew resting."`, async ({
+test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 900, 1366 x 625 and 1024 x 768 the foot's count line ([data-foot-count]) and every key row (li[data-week]) read as the next deploy's, which says M + 1 merged with ${N} on the checks alone and its newest row A + 1 of M + 1, the other rows as served; no pencil row; the key's first-visit since-sentence ([data-since][data-base]) reads the deploy's (a returning visitor's [data-seen] is a named exception); the foot's state line ([data-foot-lead]) reads the deploy's, with no live words ("In progress", "so far", [data-drawing]); and on the resting site, after a live answer, it no longer reads "Crew resting."`, async ({
   crew,
 }) => {
   test.setTimeout(900_000);
@@ -687,13 +692,15 @@ test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 
           counts: countsOf(oracle.record.count),
           older: oracle.record.rows.slice(1),
           newestMoved: oracle.record.rows[0] !== served.rows[0],
+          sinceSentences: oracle.record.since.length,
         },
-        `the oracle: one more merged on the checks alone, the newest row moved and the rest as served (${JSON.stringify(served.rows)} against ${JSON.stringify(oracle.record.rows)}), ${where}`,
+        `the oracle: one more merged on the checks alone, the newest row moved and the rest as served, one first-visit since-sentence in the key (${JSON.stringify(served.rows)} against ${JSON.stringify(oracle.record.rows)}), ${where}`,
       )
       .toEqual({
         counts: [(m ?? 0) + 1, (g ?? 0) + 1, o],
         older: served.rows.slice(1),
         newestMoved: true,
+        sinceSentences: 1,
       });
     expect
       .soft(
@@ -701,13 +708,15 @@ test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 
           count: live.record.count,
           rows: live.record.rows,
           pencilRows: live.record.pencilRows,
+          since: live.record.since,
         },
-        `the count line and the key's rows after the merge's answer, ${where}`,
+        `the count line, the key's rows and its first-visit since-sentence after the merge's answer, ${where}`,
       )
       .toEqual({
         count: oracle.record.count,
         rows: oracle.record.rows,
         pencilRows: 0,
+        since: oracle.record.since,
       });
     expect
       .soft(

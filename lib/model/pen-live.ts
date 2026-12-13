@@ -299,7 +299,7 @@ export function livePen(
     if (inks) {
       // Both drawings: the plank seated in its week's wash (the newest, 0), its number lettered as
       // a seated one, the pen and the erasing stroke gone. Then the record one more: the foot's
-      // count (on the checks alone, decisions.md 5), its rest line, and the key's newest row.
+      // count (on the checks alone, decisions.md 11), its rest line, and the key's newest row.
       const at = new Date(merge);
       rewrite(".plan-pen, .plank-erase", () => "");
       // Each drawing's plank goes last among those laid since the base, in a link as theirs, so
@@ -316,7 +316,7 @@ export function livePen(
       );
       // One more in each figure the deploy moves: the foot's merged and its checks alone, the key
       // row's aboard and merged, and a first visit's since sentences, "all" once every seat is
-      // (Iris). A returning visitor's stays one short until the reload (decisions.md 15).
+      // (Iris). A returning visitor's stays one short until the reload (decisions.md 16).
       rewrite(
         "[data-foot-count], li[data-week]:first-child, [data-base]",
         (html) =>
