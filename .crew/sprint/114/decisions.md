@@ -59,3 +59,13 @@
    - **I4.** Only the remount fails: Full pressed again after Off rests 5,217 px off the oracle.
      CLS, the boxes, the contact links and the poll's stop pass on the head.
    - Times on one idle worker: I1 1.7 min with the shared scenario, I3 1.7 min.
+8. **I2 reads the key's first-visit since-sentence too (Atlas, on Iris's find; Probe).** After the
+   ink, the key's `[data-since][data-base]` sentence must read as the next deploy's. Iris saw it stay
+   "Since 30 Nov it has replaced 21 of the 22." where the deploy reads "all 22".
+   - A guard asserts that the oracle's key has exactly one such sentence, so the read can't pass on
+     nothing.
+   - The returning visitor's `[data-seen]` sentence is a named exception: it stays one short until
+     the reload, and nothing reads it.
+   - On Pixel's 4deb943 the extended I2 is red at 1440, 1366 and 1024 on this clause alone. The page
+     reads "21 of the 22." where the deploy reads "Since 30 Nov it has replaced all 22." Every other
+     clause of I2 passes there, the resting site's included.
