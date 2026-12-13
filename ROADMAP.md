@@ -193,7 +193,7 @@ why it had waited (at rest `/` was unchanged for anyone who didn't press). Atlas
 - **The phone's stepping** is the canvas's to choose (decision 5). Each step must be its own
   address, reachable without a gesture.
 
-**Iris's canvas:** `<canvas link>` (`direction-iris.md`, frames in `.crew/sprint/116/design/`).
+**Iris's canvas:** https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L (`direction-iris.md`, frames in `.crew/sprint/116/design/`).
 The plan is `.crew/sprint/116/plan.md`, with the questions the canvas answers before Ha's contract.
 The checks take a fresh prefix Probe picks in Ha's contract.
 

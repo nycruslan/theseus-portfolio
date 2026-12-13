@@ -88,3 +88,33 @@ If any fails, the milestone doesn't start, and the next run plans again with wha
 
 The milestone's sprints are Ha to Hd, with Quill's demo last. Probe picks a fresh check prefix in
 Ha's contract.
+
+## 9. The canvas passes; phones step with Quill's 44 px stepper (Atlas, on Iris's recommendation)
+
+Iris's canvas (https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L, `direction-iris.md`) meets all
+five rules of decision 7, measured in the suite's headless shell (Chrome 156): 9.2 at 1440 and 8.5
+at 390 × 664 at rest, better than production at all six windows (1024: 8.9 against 8.7); a named
+agent and how the plank merged in the first window at 1440 and 390; at least 8.6 px clear of the
+hull and 20 px of any number over all 22 seats at 1440, 1366 and 1024; contact links at 656.9 of
+664 and 565.5 of 568 at rest, live and open; four 44 px controls at 320 × 568. So the milestone
+starts with Ha.
+
+Phones step with "‹ 113", "Its record", "Put it back" and "115 ›", each step its own `/#N`. Iris's
+tap-to-walk is cut: it showed no way to the record and no way back but Back, and a keyboard or
+screen-reader visitor could only cycle all 22 (decision 5's condition). It also scored lower (8.3
+against 8.6 at 390).
+
+## 10. The phone's since line reads "his AI crew replaced" (Atlas)
+
+To keep "AI" in the phone's first window, Iris's line is "Since 30 Nov his AI crew replaced 21 of
+22." and, returning, "Since your last visit his AI crew replaced 6 of 22." (51 characters, the cap).
+"has replaced" wrapped at 320 and pushed the links to 583.5. Ha's contract carries the words; Fe,
+which reads production as it is before Ha ships, is unaffected.
+
+## 11. Open for Ha's contract
+
+- The faces' HTML weight with both the 3D and the flat 2D forms rendered, against Quill's 6 KB
+  brotli budget (unmeasured).
+- 320 × 568 has 2.5 px of slack, measured with this machine's fonts: Ha re-measures in CI.
+- Not drawn on the canvas: 768 to 1023, dark on phones and live, the raised-plank hover cue, the 2D
+  seat opened on no-script `/#107`, and Off's boxed hull number.

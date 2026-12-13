@@ -43,8 +43,8 @@ objection (`decisions.md` 2): `/` at rest now changes for every visitor, on ever
 ## Production, read this session
 
 Read on 13 Dec, 14:09 to 14:27 UTC: #197's build with sprint 116's run live (pencil 116 at seat
-4.2, my own commands on the label; one load read rest), in this machine's Playwright 1.64 headless
-shell (build 1243) on SwiftShader, warm fonts, 9 s after load. Rounded half up: 110 truncated the
+4.2, my own commands on the label; one load read rest), in the suite's headless shell (Playwright
+1.64's, Chrome 156) on SwiftShader, warm fonts, 9 s after load. Rounded half up: 110 truncated the
 same 8.5/9/8/9 to 8.6, so 8.7 here is no gain.
 
 | Window | D ×2 | O ×2 | C | F | Weighted |
@@ -68,8 +68,8 @@ same 8.5/9/8/9 to 8.6, so 8.7 here is no gain.
 Drawn over production's own `/` (`sketch.mjs`, my scratchpad `iris116/`): the label and its leader
 hidden, the plank in SVG and HTML with `/log/115`'s words, the hull's number boxed. The 3D is
 untouched, so the wide rest frames still show 116 in pencil behind 115's plank.
-Frames: `.crew/sprint/116/design/iris-sketch-*` beside `iris-production-*`, listed in
-`frames.json`.
+Frames: `iris-sketch-*` beside `iris-production-*` in `.crew/sprint/116/design/` at 9e97f3a; the
+canvas's frames (`direction-iris.md`) replaced them.
 
 **Where the plank sits** (top edge, number size, and clearance below it to plank 110's number):
 
@@ -174,8 +174,8 @@ label as a separate object goes. The fallback is in the stop rules.
 
 ## What I couldn't verify
 
-- **Devices:** no real GPU, phone, Safari or Firefox. The fits come from this machine's shell, not
-  CI's. With no slack on phones, CI's numbers come before any call.
+- **Devices:** no real GPU, phone, Safari or Firefox. The fits come from the suite's shell (Chrome
+  156, the one CI runs), on this machine's fonts.
 - **Motion and shape:** the unloft is described, not storyboarded, and the strake is not computed.
 - **Audits:** axe, the detector and Lighthouse weren't run on the sketch.
 - **The five-second read** is my read, not a cold reader's.

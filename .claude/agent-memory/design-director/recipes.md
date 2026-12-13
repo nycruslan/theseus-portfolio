@@ -92,3 +92,6 @@ entry when the toolchain changes.
 ## Sprint 116's sketch (a plank laid out at rest)
 
 - On phones the title block is a grid with named areas: a block inserted as a sibling of the crew line is auto-placed over the hull, so replace the crew line's children instead (`crew.replaceChildren(strip)`) and its height follows. Hide the live label's leader with a head `<style>` on `.plan-wide > [data-pen-leader]::after`, since the leader is the pencil number's pseudo-element, not `.plan-pen` (scratchpad `iris116/sketch.mjs`).
+- Develop a plank's strake from the hull: a 61 × 8 grid over its band on `lib/half-model.ts`'s surface (x, y, halfBreadth), triangles laid flat edge to edge from the deepest station outward (pick each new point nearest the parallelogram prediction), mirrored for the inside face, chord levelled; aspects run 1.7 to 14.6 (scratchpad `iris116/develop.mjs`, sprint 116).
+- Mark an HTML hull number on the 3D through a stylesheet rule on a data attribute, never its inline style: the chunk rewrites the numbers' style and wipes an inline outline (sprint 116).
+- Prototype no-script states by rewriting the served HTML with `context.route` and `javaScriptEnabled: false`; insert before the LAST `</body>` (the RSC payload holds earlier ones), and wait about 4.5 s, since `/` plays its 2D replay in CSS with no script (sprint 116, `nojs.mjs`).
