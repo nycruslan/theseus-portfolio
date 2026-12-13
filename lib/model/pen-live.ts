@@ -163,7 +163,7 @@ export function livePen(
     // pencil drawn, live or open, as the server draws them, each slot's path the server's
     // (data-slots). A change writes them anew, on the same paths. Another sprint, or a run at rest,
     // takes the tally away, and with it the room the numbers kept for it (decision 13): the model
-    // letters them as the record does. Either draws one frame of it.
+    // letters them as the record does. Either draws one frame of it where the tally shows.
     const ticks = plan.querySelector(".plank-marks");
     const held =
       (crew.state === "live" || crew.state === "open") && `${sprint}` === drawn;
@@ -172,12 +172,14 @@ export function livePen(
       held ? crew.run.marks : 0,
     );
     if (ticks && !(held && ticks.childElementCount === shown.length)) {
+      // Where the stylesheet shows no tally (below 1024) the model draws none: no frame (V5).
+      const seen = ticks.checkVisibility();
       if (held)
         ticks.innerHTML = shown
           .map((d) => `<path data-mark d="${d}"/>`)
           .join("");
       else ticks.remove();
-      model().marks();
+      if (seen) model().marks();
     }
     // Copper means live now: leaving it, "drawing now" goes from the foot and the revision block,
     // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). The

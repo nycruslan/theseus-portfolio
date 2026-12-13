@@ -3391,7 +3391,7 @@ function start(
     pen: () => sheets.wide.ride?.pen(true),
     marks() {
       tally();
-      (on ?? sheet).ride?.reset();
+      sheet.ride?.reset();
       redraw();
     },
   };
