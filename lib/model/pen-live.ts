@@ -215,13 +215,10 @@ export function livePen(
     // is cut in place, where the goal only widens, so its link keeps the focus (Lens).
     // At work now: a rest line the server served loses its "Crew resting.", keeping the last
     // merge, so the foot never says the crew rests under the live label (Gd's check 2;
-    // .crew/sprint/112/decisions.md 12). Once: it then names the state told.
+    // .crew/sprint/112/decisions.md 12), written once.
     if (told)
-      rewrite('[data-foot-lead][data-state="resting"]', (html) =>
-        html.replace(
-          /resting"(.*?)<span[^>]*>Crew resting.<\/span> /,
-          `${crew.state}"$1`,
-        ),
+      rewrite("[data-foot-lead]:has(.font-semibold)", (html) =>
+        html.replace('<span class="font-semibold">Crew resting.</span> ', ""),
       );
     if (crew.state !== "live") {
       for (const node of sheet.querySelectorAll("[data-drawing]")) {
@@ -303,14 +300,13 @@ export function livePen(
       // Both drawings: the plank seated in its week's wash (the newest, 0), its number lettered as
       // a seated one, the pen and the erasing stroke gone. Then the record one more: the foot's
       // count (on the checks alone, decisions.md 5), its rest line, and the key's newest row.
-      const up = (n: string) => `${+n + 1}`;
       const at = new Date(merge);
       rewrite(".plan-pen, .plank-erase", () => "");
       // Each drawing's plank goes last among those laid since the base, in a link as theirs, so
       // Off's marked still rims it as the deploy's does; no href yet, since its page in the Log
       // comes with the deploy.
       for (const path of plan.querySelectorAll("path[data-pencil]"))
-        path.closest("svg")?.querySelector("g[clip-path] > g")?.append(path);
+        path.parentElement?.querySelector("g")?.append(path);
       rewrite("path[data-pencil], .plan-pencil", (html) =>
         html
           .replace(/ data-pencil.*? d=/, " data-wash=0 class=plank-seated d=")
@@ -318,16 +314,23 @@ export function livePen(
           .replace(" plan-pencil", "")
           .replace("<span", "<span data-wash=0"),
       );
-      rewrite("[data-foot-count]", (html) =>
-        html.replace(/\d+(?= s| on t)/g, up),
-      );
-      rewrite("li[data-week]:first-child", (html) =>
-        html.replace(/(?<=rd="|ed="|>|of )\d+/g, up),
+      // One more in each figure the deploy moves: the foot's merged and its checks alone, the key
+      // row's aboard and merged, and a first visit's since sentences, "all" once every seat is
+      // (Iris). A returning visitor's stays one short until the reload (decisions.md 15).
+      rewrite(
+        "[data-foot-count], li[data-week]:first-child, [data-base]",
+        (html) =>
+          html
+            .replace(
+              /(?<=rd="|ed="|nt=")\d+|\d+(?= s| on t| of|<\/span><\/li)/g,
+              (n) => `${+n + 1}`,
+            )
+            .replace(/(\d+) of (the )?\1(?=<\/span>\.)/, "all $1"),
       );
       rewrite(
         "[data-foot-lead]",
         () =>
-          `<p data-foot-lead data-state=resting class=foot-lead><span class=font-semibold>Crew resting.</span> <span class=whitespace-nowrap>Sprint ${sprint}</span> merged <time datetime=${at.toISOString()} class=whitespace-nowrap>${at
+          `<p data-foot-lead data-state=resting class="foot-lead"><span class="font-semibold">Crew resting.</span> <span class="whitespace-nowrap">Sprint ${sprint}</span> merged <time datetime=${at.toISOString()} class="whitespace-nowrap">${at
             .toUTCString()
             .replace(
               /.+? 0?(\d+ \w+) \d+ (\d+:\d+).+/,

@@ -3419,10 +3419,11 @@ function start(
       reread();
       if (!was || state !== "settled" || momentState !== "done")
         return redraw();
+      // At a third of the replay's pace: a plank seen inking alone reads slower (Iris).
       const one = scheduleOf(1);
-      const home = performance.now() - one.inFrom - HOME * one.inPlank;
+      const home = performance.now() / 3 - one.inFrom - HOME * one.inPlank;
       const wash = () => {
-        const { pencil } = beatAt(performance.now() - home, 0, one).seat;
+        const { pencil } = beatAt(performance.now() / 3 - home, 0, one).seat;
         stage?.pencil(pencil > 0 ? was : null, pencil);
         draw(1);
         if (pencil > 0) raf = requestAnimationFrame(wash);
