@@ -6,7 +6,7 @@
   "size": "S",
   "outcome": "merged",
   "fixRounds": 1,
-  "minutes": 200,
+  "minutes": 230,
   "agents": [
     {
       "role": "product-owner",
@@ -17,16 +17,16 @@
     {
       "role": "engineer",
       "model": "opus",
-      "tokens": 0,
-      "minutes": 95
+      "tokens": 386577,
+      "minutes": 135
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 209713,
+    "runs": 2,
+    "tokens": 540550,
     "important": 0,
     "actedOn": 0,
-    "nits": 1
+    "nits": 3
   },
   "wentWrong": [
     {
