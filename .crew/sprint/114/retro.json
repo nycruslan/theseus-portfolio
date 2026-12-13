@@ -1,0 +1,41 @@
+{
+  "sprint": 114,
+  "pr": 196,
+  "goal": "The plank you watched being drawn inks into its seat when its run merges",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 1,
+  "minutes": 200,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 550038, "minutes": 150 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 346254, "minutes": 45 },
+    { "role": "design-director", "model": "opus", "tokens": 237274, "minutes": 28 }
+  ],
+  "lens": { "runs": 3, "tokens": 33980504, "important": 1, "actedOn": 1, "nits": 9 },
+  "wentWrong": [
+    {
+      "what": "After the plank inked, the revisions table still showed it in pencil and one count short",
+      "evidence": "Lens's Important on caffdb4: \"All M revisions\" and the pencil row stayed until reload (decision 19)"
+    },
+    {
+      "what": "The first ink was too quick to see, over before the eye arrived",
+      "evidence": "Iris's read of 4deb943: 13 frames over 208 ms, one jump on a slow GPU; slowed to 600 ms"
+    },
+    {
+      "what": "The first code review ran out of turns and returned no verdict",
+      "evidence": "Lens on caffdb4: 101 turns against a 100-turn cap, 11.9 minutes, no verdict"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Raise Lens's --max-turns from 100 to 140 in its CI workflow, or size it by the diff",
+      "moves": "Lens on caffdb4 hit 101 turns with no verdict on a 1,500-line diff, costing a 12-minute rerun"
+    }
+  ],
+  "followUps": [
+    { "who": "Pixel", "what": "Lens's nits on a436759 in pen-live.ts and mount.ts: the block's rest line, an ink mid-loft, the sprint-less rest line, scoping [data-key]" },
+    { "who": "Iris", "what": "Decide whether a visitor who watched a sprint ink should hear on the next visit that it was replaced (theseus:seen, Lens's nit)" },
+    { "who": "Quill", "what": "Ge: the demo in real time, during a live run and at rest; Fe from 13 Dec 20:58 UTC" }
+  ]
+}

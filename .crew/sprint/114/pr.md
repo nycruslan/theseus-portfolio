@@ -87,10 +87,21 @@ quick to see). Both are built in adae20b. She would ship with the must in.
   caption too (decision 17). They ride with the next sprint that touches `pen-live.ts`.
 - **The new spec's `test.skip`:** the suite's deploy guard, named under "Kept checks changed".
 
+### Lens: ship on a436759
+
+Six nits, none Important; they ride with the next sprint in `pen-live.ts` (`ROADMAP.md`, Gd's
+"Left open"): the revision block's rest line isn't written after the ink (it contradicts nothing,
+the foot says it); an ink can land mid-loft or mid-replay on a stale live page served between a
+merge and its deploy (traced, untested: I1 to I4 ink a settled tab); "Crew resting." stays under a
+live label when the rest line has no sprint; `[data-key]`'s removal should be scoped to the block;
+a visitor who watched N ink hears on their next visit that N was replaced (`theseus:seen`, Iris's
+call); and this description was stale, now synced.
+
 ### Not verified
 
 A real GPU's pacing; Safari (needs 16.4+ for `:has()` and lookbehind) and Firefox; production's
-real merge path, which the next merge of a sprint while someone watches will show.
+real merge path, which the next merge of a sprint while someone watches will show; an ink on a page
+served stale between a merge and its deploy (Lens's nit).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

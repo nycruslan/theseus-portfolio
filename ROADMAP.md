@@ -270,9 +270,26 @@ pick is the direction itself, with the canvas link, as for any L work.
   - **Left open:** before sprint 133, led-out numbers and their leaders keep 4 px off the
     reference lines (110 on the DWL at 1.0, 1366); the hatch against the ticks at 5.1 in Full;
     the leader under 106 at 5.1 in Off at 1024 (Ga's); a real GPU, Safari and Firefox unread.
-- [ ] Gd (S, Pixel): a merge while you look. The pencil plank inks in its seat, and the count says
-  one more. The milestone leaves it 239 B of the chunk. Lens's three code nits on Gc ride
-  with it (`.crew/sprint/113/decisions.md` 23).
+- [x] Gd, sprint 114 (M, #196; Pixel, with Probe's checks and Iris's read): a merge while you look.
+  - **Shipped:** in Full from 1024, the first resting answer on the sprint the pencil was drawing
+    (newer than the records, merged in the key's newest week) washes the plank from pencil to its
+    week in its own seat over about 600 ms, inks its number, and writes the record one more: the
+    foot's count and rest line, the key's newest row, a first visit's since sentences ("all 22"),
+    and the revision block's count, with its pencil row and legend items gone. Probe's I1 to I4
+    compare each against a server render of the next deploy: 0 px off the canvas at 1440, 1366
+    and 1024. Lens's three nits on Gc rode along. Iris: 9.0 against production's 8.5 with her
+    must then built (the since sentence).
+  - **Named exceptions (decisions 10, 11, 16, 19):** a merge in a new UTC week stays pencil until
+    reload; the merge counts "on the checks alone"; a returning visitor's since sentence and N's
+    own revision row wait for the reload.
+  - **Costs:** the chunk +229 B of a 239 B share, the milestone at 4,086 of 4,096 B (paid partly by
+    moving GLSL comments out of the shipped shader text, decision 14). 0 B of script on `/`.
+  - **Left open (Lens's nits on a436759, ride with the next sprint in `pen-live.ts`):** the
+    revision block's rest line after the ink; an ink that lands mid-loft or mid-replay on a stale
+    live page (untested); "Crew resting." under a live label when the rest line has no sprint;
+    `[data-key]`'s removal scoped to the block; `theseus:seen` after a watched ink (Iris's call);
+    focus on the foot's Log link and the caption's height between pinned windows (decision 17).
+    Lens needed two runs: the first hit its 100-turn cap with no verdict.
 - [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
 
 ## Later
