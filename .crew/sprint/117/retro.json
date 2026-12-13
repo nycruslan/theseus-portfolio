@@ -1,0 +1,35 @@
+{
+  "sprint": 117,
+  "pr": 199,
+  "goal": "Coming back a week later: does the ship say what changed?",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 45,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 136505, "minutes": 20 }
+  ],
+  "lens": { "runs": 1, "tokens": 104685, "important": 0, "actedOn": 1, "nits": 1 },
+  "wentWrong": [
+    {
+      "what": "On a desk without a fast graphics card the rebuild never played: it jumped to the still",
+      "evidence": "9 of 9 loads at 1440, 1366 and 1024 on SwiftShader skipped or cut the replay; phones played 5 of 6 (demo.md)"
+    },
+    {
+      "what": "A returning visitor reads one count, then a different one, while still reading",
+      "evidence": "\"21 of the 22\" for 1.2 to 2.5 s before \"15 of 22\" at all five windows (demo.md, gap 2)"
+    },
+    {
+      "what": "A true week-later return couldn't be read: no browser here kept a visit from Ea",
+      "evidence": "theseus:seen exists only since Fd merged on 12 Dec; the read seeded it at 101 instead"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Iris", "what": "Read the replay on a real GPU at 1440; if laptops skip it, play its last beats instead of the still" },
+    { "who": "Quill and Forge", "what": "Hold the sentence until the count is known, so a returning visitor never reads two numbers" },
+    { "who": "Iris", "what": "After a played replay the swatch points at nothing, and 15 rims read as texture" },
+    { "who": "Quill", "what": "A real returning read from 19 Dec, with a key the page itself wrote" }
+  ]
+}
