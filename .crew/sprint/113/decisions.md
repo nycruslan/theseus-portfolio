@@ -145,3 +145,9 @@
 18. **Gc's share is 600 B (Atlas).** The seat-1.0 fix took the chunk to 184,800 B gzip -9, +587 B
     over main's 184,213, against the 500 B first set. Atlas set the ceiling at 600 before the build
     so it needn't wait; Gd keeps 237 B of the milestone's 4,096.
+19. **Iris: ship, on d155801 (a05e385's product code).** 9.25 at 1440 against production's 9.2,
+    9.1 against 9.0 at 1366 × 625, 8.9 against 8.8 at 1024 × 768; the ticks read as the run's
+    stage, so Gc stands. Advice, not built: before sprint 133 (the next pencil on 1.0), a led-out
+    number and its leader keep 4 px off the drawing's reference lines (110's leader at 1366 sits on
+    the DWL); the hatch blends with the ticks at 5.1 in Full. The pen's leader under 106 at 5.1 in
+    Off at 1024 is Ga's (every seat's leader is byte-for-byte main's).
