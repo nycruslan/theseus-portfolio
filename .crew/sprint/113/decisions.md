@@ -115,3 +115,16 @@
       seat in Off or Full.
     - The reds that remain are the build's: 3.0's ticks at the unlifted chip and its leader
       distance in D1, 4.0's ticks at its chip, 5.1's 102 over the ticks, and 5.0's tally.
+14. **G7's chunk clauses hold Gc's 500 B (Atlas's ruling; for Lens).** As in sprint 112's
+    decision 9, `ship-moment.spec.ts` G7 now holds Gc's share by design. Pixel's dc30831 builds a
+    chunk of 184,706 B: +493 B over main's 184,213 B, which B4.23's +500 B holds.
+    - Over Ga's base (180,954 B), Ga's 1,024 B and Gb's 2,423 B become 1,024 + 2,423 + 500 =
+      3,947 B. The chunk measures +3,752 B there.
+    - G7's other clause, from Fb (178,427 B plus 6,144 B), also goes red on dc30831: 6,279 B over.
+      It takes the same 500 B, to 6,644 B. Atlas's message named only the first clause; this one
+      is the same arithmetic.
+    - B4.23 still holds the milestone's +4,096 B over 180,954 B (3,752 B used) and Gc's +500 B.
+      G7 still guards that there is one chunk, that it is bounded, and that it stays under
+      250,000 B.
+    - Not run here: G7 on dc30831. The figures are Atlas's read of that build plus this
+      arithmetic.
