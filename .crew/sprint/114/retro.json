@@ -1,7 +1,7 @@
 {
   "sprint": 114,
   "pr": 196,
-  "goal": "The plank you watched being drawn inks into its seat when its run merges",
+  "goal": "The plank being drawn inks in as its run merges",
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
