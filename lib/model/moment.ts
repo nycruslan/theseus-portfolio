@@ -118,7 +118,7 @@ const FADE_FROM = 0.6;
 const PROUD = 0.25;
 const CAME = 0.5;
 const SHOWN = 0.4;
-const HOME = 0.66;
+export const HOME = 0.66;
 const WASHED = 0.9;
 const INK_FROM = 0.78;
 

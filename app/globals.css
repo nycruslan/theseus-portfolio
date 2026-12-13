@@ -793,6 +793,16 @@ nav > [data-motion] {
   }
 }
 
+/* The tally's give-way (Gc, lib/lines-plan.ts): a number its tier leads out only to clear the
+   pencil's ticks stands in its plank below 1024, where no tick shows, leader hidden (Lens on Gc,
+   .crew/sprint/114/). */
+@media (width < 64rem) {
+  .plan-wide .plan-give {
+    --led: 0;
+    --led-ink: initial;
+  }
+}
+
 /* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
    the light ink, so a number standing inside a wash-0 plank takes the film's, --background (6.44:1
    on the flat fill, 5.30 rendered); washes 1 to 3, and every number led out onto the film, keep

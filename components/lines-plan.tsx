@@ -589,7 +589,7 @@ function Drawing({
           <path
             key={lead.seat}
             data-lead={lead.seat}
-            className={`ln-leader${lead.tier === null ? "" : ` ${tierClass(lead.tier)}`}`}
+            className={`ln-leader${lead.tier === null ? "" : ` ${tierClass(lead.tier, lead.give)}`}`}
             {...laidStyle(laidHere, lead.seat)}
             d={lead.d}
           />
@@ -794,10 +794,14 @@ const letterClass = (
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier, out.give)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
 
-/** A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`. */
-const tierClass = (tier: number) => `plan-out-${Math.round(tier * 100)}`;
+/**
+ * A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`; with `plan-give`
+ * where only the tally leads it out, so below 1024 it stands in (app/globals.css).
+ */
+const tierClass = (tier: number, give?: true) =>
+  `plan-out-${Math.round(tier * 100)}${give ? " plan-give" : ""}`;
 
 /** A coordinate to the hundredth of a viewBox unit, as the drawing's paths carry them. */
 const hundredth = (v: number) => Math.round(v * 100) / 100;
