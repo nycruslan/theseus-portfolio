@@ -376,18 +376,25 @@ const leads = (label: Spot) =>
 const CHIP = 2;
 
 /**
- * What the pencil number's chip keeps clear of its tally's slots on `/` (Gc): Iris's 1 px, and half
- * a pixel the MSAA'd tick's top row can reach past its end.
+ * What the pencil number's chip keeps clear of its tally's slots on `/` (Gc): Iris's 1 px, the
+ * corner a leaning tick's square end lifts past its end point, and the MSAA'd row over that.
  */
-const SLOT_CLEAR = 1.5;
+const SLOT_CLEAR = 2.5;
+
+/** Segment pairs in the model's frame, flat, as the points `Loft.screen` takes. */
+const pointsOf = (flat: Float32Array = new Float32Array(0)) =>
+  Array.from(
+    { length: flat.length / 3 },
+    (_, k) => [...flat.subarray(3 * k, 3 * k + 3)] as Vec3,
+  );
 
 /**
  * What its chip keeps off the dot's x, the pen's upright leader: Iris's 4 px from its ink, the 1 px
- * line's half, and the half pixel a leader at rest is snapped by (mount.ts, leadersAt). Its ink
- * starts LEADER_START px over the dot's centre: the dot's radius and 3 px.
+ * line's half, the half pixel a leader at rest is snapped by (mount.ts, leadersAt), and 1 px for
+ * one Ga's chooser leans past the chip's top corner (3.0 at 1366 read 4.0 at 5.5). The lift then
+ * takes the chip up beside the leader, so the room is kept whatever the chip's height.
  */
-const PEN_CLEAR = 5.5;
-const LEADER_START = PENCIL.tip.dot / 2 + 3;
+const PEN_CLEAR = 6.5;
 
 /** What an "in" number's chip keeps clear of the copper dot's centre: its radius and 2 px of air. */
 const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
@@ -466,10 +473,11 @@ function penAtRest(spans: readonly HTMLElement[]) {
       }
       return least;
     };
+    // Its own number's digits: never within 1 px, and while live (the leader off the dot), Ga's
+    // 5 px from its box as every number's, 2 px wider each side than the digits' (Iris, Gc's 1.0).
+    const mine = near(own.left + 2, own.top - 2, own.right - 2, own.bottom + 1);
     let clear = Math.min(
-      near(own.left + 2, own.top - 2, own.right - 2, own.bottom + 1) < 1
-        ? -1
-        : 9,
+      mine < 1 ? -1 : dot ? mine - 2 : 9,
       // Its own words' characters, a pixel over line 1 to line 2's foot, kept 4 px off and the
       // ink's pixel more (decisions.md 11), as every number is (decisions.md 16).
       near(
@@ -1138,42 +1146,26 @@ export function riders(
     // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
     // edge, so it stays on the hull and not on its shadow.
     const keel = label.lead === "in" ? by - KEEL : Number.POSITIVE_INFINITY;
-    const middle = Math.min((ty + by) / 2, keel);
     let cx = (tx + bx) / 2;
-    let cy = middle;
-    // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip's foot keeps SLOT_CLEAR px
-    // over the top of every slot its width spans, and its box PEN_CLEAR px off the pen's upright
-    // leader, where the live one stands in open too: slid along the screen off the leader by the
-    // shortfall, then lifted, twice at most.
-    const slots = label.slots?.() ?? new Float32Array(0);
-    const ends = loft.screen(
-      Array.from(
-        { length: slots.length / 3 },
-        (_, k) => [...slots.subarray(3 * k, 3 * k + 3)] as Vec3,
-      ),
-      e,
-    );
+    let cy = Math.min((ty + by) / 2, keel);
+    // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip slides along the screen by
+    // the shortfall to PEN_CLEAR px off the dot's upright leader (where the live one stands, in
+    // open too), then its foot keeps SLOT_CLEAR px over the top of every slot its width spans.
+    const ends = loft.screen(pointsOf(label.slots?.()), e);
     // With no pen, a dot at infinity, which no chip comes near.
-    const [dx = Number.POSITIVE_INFINITY, dy = 0] =
+    const [dx = Number.POSITIVE_INFINITY] =
       (label.pen && loft.screen([label.pen], e)[0]) || [];
-    for (let pass = 0; ends.length && pass < 2; pass++) {
-      // The leader rises from 7 px over the dot's centre: less room is needed beside it the
-      // further the chip's top stands under that start.
-      const need = Math.sqrt(
-        Math.max(
-          0,
-          PEN_CLEAR ** 2 -
-            Math.max(0, cy - height / 2 - dy + LEADER_START) ** 2,
-        ),
-      );
-      const gap = Math.abs(cx - dx) - width / 2;
-      if (gap < need) cx += Math.sign(cx - dx || -1) * (need - gap);
-      cy = middle;
-      for (let k = 0; k + 1 < ends.length; k += 2) {
-        const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
-        if (Math.abs(px + qx - 2 * cx) < width + Math.abs(px - qx) + 2)
-          cy = Math.min(cy, Math.min(py, qy) - SLOT_CLEAR - height / 2);
-      }
+    const gap = Math.abs(cx - dx) - width / 2;
+    if (ends.length && gap < PEN_CLEAR)
+      cx += Math.sign(cx - dx || -1) * (PEN_CLEAR - gap);
+    for (let k = 0; k + 1 < ends.length; k += 2) {
+      const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
+      // A slot within SLOT_CLEAR and its ink's half width of the chip's sides counts as under it.
+      if (
+        Math.abs(px + qx - 2 * cx) <
+        width + Math.abs(px - qx) + 2 * SLOT_CLEAR + 2
+      )
+        cy = Math.min(cy, Math.min(py, qy) - SLOT_CLEAR - height / 2);
     }
     return {
       at: [cx, cy] as const,
@@ -1385,6 +1377,31 @@ export function riders(
     /** The numbers with no room under the hull, which stay on their planks. */
     const stays = new Set<number>();
     let { xs, scores } = solve(loft, drawn, spots, sizes);
+    // Iris's third must (Gc, .crew/sprint/113/): a number whose place would meet the pencil's
+    // tally, or come within 4 px of the pencil number's chip where it stands over it, takes its
+    // led-out form, and never slides along its plank to dodge them.
+    const p = labels.findIndex((label) => label.slots);
+    const tally = loft.screen(pointsOf(labels[p]?.slots?.()), 1);
+    const [cx = 0, cy = 0] = p < 0 ? [] : pointAt(p, loft, xs[p] ?? 0, 1).at;
+    const { w: cw = 0, h: ch = 0 } = sizes[p] ?? {};
+    labels.forEach((label, i) => {
+      const { w = 0, h = 0 } = sizes[i] ?? {};
+      const [x, y] = pointAt(i, loft, xs[i] ?? 0, 1).at;
+      if (
+        !label.pinned &&
+        label.lead === undefined &&
+        (tally.some(
+          ([px, py]) =>
+            Math.abs(px - x) < w / 2 + 2 && Math.abs(py - y) < h / 2 + 2,
+        ) ||
+          (tally.length &&
+            Math.abs(cx - x) < (cw + w) / 2 + 4 &&
+            Math.abs(cy - y) < (ch + h) / 2 + 4)) &&
+        !lead(i, loft, sizes[i])
+      )
+        stays.add(i);
+    });
+    ({ xs, scores } = solve(loft, drawn, spots, sizes));
     for (let pass = 0; pass < 4; pass++) {
       const cramped = labels
         .map((_, i) => i)

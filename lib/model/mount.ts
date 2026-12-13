@@ -602,7 +602,8 @@ function start(
     // around the pencil's number, which keeps its own place (pinned) on its chip.
     const pencil = readPencil(drawing);
     const found = pencil && pencilLabel(drawing, pencil, layout);
-    // Its number stands over the tally's ten slots, and every number clears them (Gc).
+    // Its number stands over the tally's ten slots, and every number its place would meet them
+    // with leads out (Gc).
     const label = found && {
       ...found,
       slots: () => slotsOn(drawing, pencil),
@@ -1357,7 +1358,7 @@ function start(
    * The lines the sheet's numbers clear at rest: the near side's seams and butts and the whole
    * outline. The card is opaque, so the far side's seams, behind it, aren't drawn to clear.
    */
-  const sheetLines = (level: Hull | null, slots = new Float32Array(0)) => {
+  const sheetLines = (level: Hull | null) => {
     if (!level) return new Float32Array(0);
     const near: number[] = [];
     const { seams, outline } = level;
@@ -1366,10 +1367,9 @@ function start(
         for (let j = 0; j < 6; j++) near.push(seams[i + j] ?? 0);
       }
     }
-    const all = new Float32Array(near.length + outline.length + slots.length);
+    const all = new Float32Array(near.length + outline.length);
     all.set(near);
     all.set(outline, near.length);
-    all.set(slots, near.length + outline.length);
     return all;
   };
 
@@ -1651,13 +1651,7 @@ function start(
         fit.drawing / (on?.layout ?? sheet.layout).box[2],
         e,
         true,
-        () =>
-          crew
-            ? new Float32Array(0)
-            : sheetLines(
-                hull,
-                on?.pencil ? slotsOn(on.drawing, on.pencil) : undefined,
-              ),
+        () => (crew ? new Float32Array(0) : sheetLines(hull)),
         [0, 0],
         crew ? Number.POSITIVE_INFINITY : foot,
       );
