@@ -1,0 +1,191 @@
+{
+ "title": "Signed on the inside, one plank laid out (Iris's canvas, sprint 116)",
+ "frames": [
+  {
+   "file": "plank-p-1440-rest.webp",
+   "title": "Production at 1440 × 900, at rest",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-rest.webp",
+   "title": "1440 × 900 at rest: plank 115 laid out, signed, its number boxed on the keel",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-bow.webp",
+   "title": "1440 × 900: the bow seat, plank 101 laid out",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-p-1366-rest.webp",
+   "title": "Production at 1366 × 625, at rest",
+   "width": 1366,
+   "height": 625
+  },
+  {
+   "file": "plank-n-1366-rest.webp",
+   "title": "1366 × 625 at rest: plank 115 laid out",
+   "width": 1366,
+   "height": 625
+  },
+  {
+   "file": "plank-p-1024-rest.webp",
+   "title": "Production at 1024 × 768, at rest",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "file": "plank-n-1024-rest.webp",
+   "title": "1024 × 768 at rest: its own form, three lines over the stern",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "file": "plank-p-1440-live.webp",
+   "title": "Production at 1440 × 900, live",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-live.webp",
+   "title": "1440 × 900 live: the pencil plank carries the label's words",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-p-1024-live.webp",
+   "title": "Production at 1024 × 768, live",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "file": "plank-n-1024-live.webp",
+   "title": "1024 × 768 live: the pencil plank",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "file": "plank-n-1440-open.webp",
+   "title": "1440 × 900 open: plank 107 out, went wrong printed, Its record, Put it back",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-p-1440-dark.webp",
+   "title": "Production at 1440 × 900, dark",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-dark.webp",
+   "title": "1440 × 900 dark: plank 115 laid out",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-p-1440-off.webp",
+   "title": "Production at 1440 × 900, Off",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-off.webp",
+   "title": "1440 × 900 Off: the flat form over the 2D hull",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-p-1440-nojs.webp",
+   "title": "Production at 1440 × 900, no script",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-nojs-rest.webp",
+   "title": "No script, at rest: the newest face in the flat form",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-n-1440-nojs-107.webp",
+   "title": "No script, /#107: the face by :target",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "plank-p-390-rest.webp",
+   "title": "Production at 390 × 664, at rest",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "plank-n-390-rest.webp",
+   "title": "390 × 664 at rest: the strip under the ship",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "plank-n-390-stepper.webp",
+   "title": "390 × 664: the door opens a face with 44 px steps (recommended)",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "plank-n-390-walk.webp",
+   "title": "390 × 664: tap-to-walk",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "plank-p-390-live.webp",
+   "title": "Production at 390 × 664, live",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "plank-n-390-live.webp",
+   "title": "390 × 664 live: the pencil strip",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "plank-p-320-rest.webp",
+   "title": "Production at 320 × 568, at rest",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "plank-n-320-rest.webp",
+   "title": "320 × 568 at rest: the strip under the ship",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "plank-n-320-stepper.webp",
+   "title": "320 × 568: the door opens a face with 44 px steps (recommended)",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "plank-n-320-walk.webp",
+   "title": "320 × 568: tap-to-walk",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "plank-p-320-live.webp",
+   "title": "Production at 320 × 568, live",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "plank-n-320-live.webp",
+   "title": "320 × 568 live: the pencil strip",
+   "width": 320,
+   "height": 568
+  }
+ ]
+}

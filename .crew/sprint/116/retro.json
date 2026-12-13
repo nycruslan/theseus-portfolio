@@ -1,0 +1,76 @@
+{
+  "sprint": 116,
+  "pr": 198,
+  "goal": "Plan the next change: each plank signed by its crew",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: the next milestone planned, Signed on the inside, with a canvas of eleven artboards, all five stop rules met, and both owner's picks built as recommended",
+  "fixRounds": 0,
+  "minutes": 115,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 229681,
+      "minutes": 16
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 542335,
+      "minutes": 64
+    }
+  ],
+  "lens": {
+    "runs": 1,
+    "tokens": 1337383,
+    "important": 0,
+    "actedOn": 1,
+    "nits": 2
+  },
+  "wentWrong": [
+    {
+      "what": "The milestone's last read still waits on a date, so a second run in a row planned ahead of it",
+      "evidence": "decisions.md 1: Fe's baseline opens 13 Dec 20:58 UTC; this run started at 14:05 UTC"
+    },
+    {
+      "what": "Drawing every plank's true shape into the page would have cost four times the budget",
+      "evidence": "plan.md: 22 strakes as SVG paths weigh 19,706 B against a 6,000 B budget; the words alone 4,850 B (decisions.md 11)"
+    },
+    {
+      "what": "The tool that reads a merge on the live site was lost with the last run's scratch files",
+      "evidence": "sprint 115's merge-watch.mjs lived in a session scratchpad; Quill rewrote it into this sprint's folder"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC, with theseus:seen at 101"
+    },
+    {
+      "who": "Probe",
+      "what": "Ha's contract mutant: the bare laid-out plank against the unedited suite, with 320 × 568's 2.5 px of slack measured in CI"
+    },
+    {
+      "who": "Quill",
+      "what": "Ha's contract measures the since line's longest forms at 320 × 568: a two-digit count is 52 characters (Lens's nit)"
+    },
+    {
+      "who": "Quill",
+      "what": "Ha's contract settles the closed face's place against E22 and W3, and B2.3's Tab count (plan.md Q5)"
+    },
+    {
+      "who": "Iris",
+      "what": "Draw the open face at 1366 and 1024, dark on phones and live, 768 to 1023, and Off's boxed number before Hb"
+    },
+    {
+      "who": "Atlas",
+      "what": "Read the merge watcher's result for #198 and post it on the PR"
+    },
+    {
+      "who": "Quill",
+      "what": "merge-watch.mjs counts one down answer as leaving live; Atlas ran a copy that ignores down (Lens's nit, fold it in)"
+    }
+  ]
+}

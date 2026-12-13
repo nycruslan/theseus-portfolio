@@ -136,193 +136,177 @@ script to `/` outside the 3D chunk.
   - If Fd has shipped, the read starts with `theseus:seen` at 101 (Ea's newest merge), and the
     sentence's count must equal the seats renumbered since that table.
 
-## Next: Drawing now
+## Next: Signed on the inside
 
-A visitor who lands on `/` while the crew is at work sees the work happening on the ship:
-- **From 1024:** a 1 px ink leader from the copper tip on the pencil plank leads out to two lines
-  in ink in the band's clear strip above the hull: the working agent's own line ("**Iris:** Crop
-  the 1440 frame around the bow"), then "His AI crew, sprint 110 · 07:38 UTC" in grey. A line too
-  long for one line falls back to "At work now: Atlas and Iris." No card, pill or glow; copper
-  stays the pen's alone.
-- **Below 1024:** the crew line reads "His AI crew is at work now: Atlas and Iris." after a small
-  copper dot: names only, within 51 characters (Iris's canvas, answer 1).
-- **While they read:** the words change, about every 30 s, without a reload.
-- **The marks:** the pencil plank gains one mark for each real step of the run (a ticket, a
-  contract, a verdict, the gate). The line that moves is the event, and the marks show the run's
-  stage.
-- **At rest:** `/` stays as it is today. Iris scored the inked rest tally 8.7 against
-  production's 8.75 and cut it.
-- **Off, reduced motion and no WebGL:** the server's words with their time, and nothing polls.
-- **`/read`:** keeps today's words.
+A visitor who lands on `/` finds one plank already out of the ship, lying flat on the sheet, signed
+by the agents who built it:
+- **From 1024, at rest:** the newest plank lies in the band's sky above the stern, drawn as the
+  strake a shipwright spiles from the hull. It carries:
+  - its number in the display face and its goal;
+  - `Drawn Forge · Checked Lens · Tested —`, then "Merged on the checks alone";
+  - when it was laid, "signed by his AI crew".
 
-Today `/` never says what the crew is doing, and never changes while you look. On 12 Dec it sent no
-request to `/api/crew` in 93 s, while the feed's `now` line changed 7 times in 5 minutes. Its only
-words about a run are a 13 px foot line naming who, not what. It sits at y 855 at 1440 × 900, and
-at y 1151 at 390 × 664, 1.7 screens down. Every phrase in the first window that names the AI crew
-is 13 px, the page's smallest type. Runs were in progress for 40% of the minutes from 3 Dec, so two
-visits in five land on the crew at work.
+  Its number on the hull is boxed to match.
+- **During a run:** the same place holds the pencil plank, hatched, with the sprint's goal, who
+  has drawn it so far, "drawing now" and the agent's own line. "Drawing now"'s label moves onto
+  it, so the live words gain the goal and lose the leader across the hull.
+- **Press, tap or arrow to any plank:** it lifts from its seat, turns inside up and lays flat in
+  that place (the unloft). Its face adds the first thing that went wrong and a link to its record.
+  - Every plank has an address (`/#107`).
+  - Back, Escape or "Put it back" seats it again.
+  - The plank under the pointer or focus stands proud.
+- **On a phone:** a smaller strip takes the crew line's place under the ship. The ship and strip
+  are one door, since a plank there is 7 or 8 px tall. It opens the face with 44 px steps to the
+  planks either side.
+- **Without script or WebGL:** every face is in the page's HTML, and `/#107` opens one with CSS
+  alone. Back closes it.
+
+**Today:**
+- **A press leaves `/` with no cue.** At 1440 × 900 the planks are links to `/log/N`, 24 to 77 px
+  tall. At 390 × 664 they are 8 px and at 320 × 568 7 px, passing B2.9 only under WCAG 2.5.8's
+  essential exception. Each press costs a 22,592 B page (Ed's gap 4).
+- **At rest, belief 2 is only claimed.** No plank says who built it above the fold. Only the
+  Revisions table below it signs five rows.
+- **During a run, the label is a 13 px log line** with no goal ("Iris: Print the start of
+  production's main element"). At 1024, 2 of 4 answers fell back to names, and phones get a line
+  that never changes (Ge's gaps 1 to 4, `.crew/sprint/115/demo.md`).
+- **"Drawing now" reaches the live share only.** Runs are live about 76% of the time (sprints 107
+  to 115, 2,343 of 3,102 minutes), and the visit in four at rest sees an unchanged `/`.
 
 **What it serves:**
-- **Belief 2, as evidence in seconds:** agents he directs are rebuilding the page as you read it.
-- **Principle 3's missing part:** what the crew did is the record, and who approved it is the keel.
-  What it's doing has never reached `/`.
-- **"One experience":** the crew at work, from the Studio's data, on the page a visitor lands on.
-- **Principle 4:** one new moment, the plank drawn by its run. The copper tip already exists.
-- **Belief 1 and principle 1:** nothing above the band moves, and a phone gains no line.
+- **Belief 2, as governance, not a tally:** any plank names who drew, checked and tested it and
+  what approved it, on the page a visitor lands on, at rest and live.
+- **Principles 2 and 3:** every word on a face is the plank's own record (`signatures()`, the
+  merge record, the retro) or the feed's. Nothing is written for it.
+- **Principle 4:** one new moment, the unloft. The plank laid out is a drawing's detail, a
+  convention the sheet already uses (Detail A).
+- **Accessibility:** every fact reads without WebGL, script or motion, and the faces are HTML.
+- **Belief 1:** nothing above the band moves, and every contact link stays in every pinned window,
+  open or not.
 
-**Where it came from:** Atlas chose Quill's "Drawing now" (`.crew/sprint/110/proposal-quill.md`)
-over Iris's "Signed on the inside" (`decisions.md` 2). It is seen without a gesture, at the eye's
-place on `/`.
-- **Iris's objection is a rule:** moments come hours apart, so the line is the event and the marks
-  are the stage.
-- **Iris's steer:** lettering on the sheet, no tooltip card, pill or glow.
-- **The live lines show on `/`** (`decisions.md` 3). They are already public on `/crew` and the
-  Studio, so no Owner's pick is needed.
+**Where it came from:** both proposals brought back Iris's sprint 110 direction, each answering
+why it had waited (at rest `/` was unchanged for anyone who didn't press). Atlas merged them
+(`.crew/sprint/116/decisions.md` 2 to 8):
+- **Iris's** (`proposal-iris.md`): the plank always laid out, the drawing, the sequence, the
+  pencil form taking the label (decision 4), and the ship as the phone's button.
+- **Quill's** (`proposal-quill.md`): server-rendered faces that `/#N` opens without script, the
+  measured gap, and the HTML budget.
+- **The phone steps with Quill's 44 px stepper** ("‹ 113", "Its record", "Put it back", "115 ›"),
+  each its own `/#N`. Iris's tap-to-walk is cut (decision 9). On phones the since line reads "his
+  AI crew replaced" (decision 10).
 
-**Iris's canvas:** https://claude.ai/artifact/BUjZE7it1z95LjcgZsHPNB (`direction-iris.md`, frames in
-`.crew/sprint/110/design/`). The plan is `.crew/sprint/110/plan.md`, with
-the questions the canvas answers before Ga's contract. The checks take a fresh prefix Probe picks
-in Ga's contract.
+**Iris's canvas:** https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L (`direction-iris.md`, frames in `.crew/sprint/116/design/`).
+The plan is `.crew/sprint/116/plan.md`, with the canvas's answers and what Ha's contract still settles.
+The checks take a fresh prefix Probe picks in Ha's contract.
 
 **The stop rules:**
-- **On the canvas, before Ga:**
-  - the label fits the clear strip at 1440 × 900, 1366 × 625 and 1024 × 768 without touching a
-    plank number, at any pencil seat (measured: 74, 63 and 58 px clear, against a 38 px label);
-    met on the canvas at today's seat (39.9, 27.2 and 13.8 px clear of the hull), and at a bow and
-    a low seat at 1440 only; Ga's sweep of all 22 seats at 1366 and 1024 is the gate for "any seat";
-  - the phone's live words hold within 51 characters at 390 × 664 and 320 × 568, with their
-    fallback;
-  - every contact link stays in each pinned window, and nothing above the band moves at 1440 × 900
-    or 1366 × 625.
+- **On the canvas, before Ha (decision 7): all five met** (`decisions.md` 9, measured in the
+  suite's headless shell):
+  - **Scores:** 9.2 at 1440 × 900 and 8.5 at 390 × 664, against at least 9.0 and 8.5, and better
+    than production at all six windows (1024: 8.9 against 8.7).
+  - **Without a press:** a named agent and how the plank merged in the first window at 1440 and
+    390.
+  - **Clearance:** at least 8.6 px from the hull and 20 px from any number over all 22 seats, at
+    1440, 1366 and 1024.
+  - **Contact links:** at 656.9 of 664 and 565.5 of 568 at rest, live and open.
+  - **Controls:** four 44 px controls in the window at 320 × 568.
 
-  All three held on Iris's canvas, which scores 9.1 against production's 8.75 at 1440 × 900, 9.0
-  against 8.6 at 1366 × 625, 8.5 against 8.1 at 390 × 664 and 8.0 against 7.7 at 320 × 568.
-  Had they failed, the milestone wouldn't start, and the next run would plan again with "Signed on
-  the inside" first in line.
-- **After Ga:** a moved contact link, a byte of script on `/`, or a "now" shown from an answer past
-  the feed's 10-minute stale rule sends the words back to the foot.
-- **Gb is cut** if a swap shifts layout, or the poll runs while hidden, in Off, off `/`, or after
-  the run ends.
-- **Gc is cut** if a mark exists without its moment, or Iris reads the marks as decoration.
-- **Gd is cut** if the inked seat or the count could disagree with the deploy that follows.
+  320's 2.5 px of slack used this machine's fonts, so Ha re-measures it in CI.
+- **After Ha:** it reverts, and Hb and Hc don't start, if Quill's cold read at 1440 and 390 can't
+  name who drew and who approved the newest plank. It also reverts if a face's word differs from
+  the record, or a contact link moves. If the pencil form can't hold the live line within the
+  label's caps at every seat, the label stays and the plank shows the newest merged one.
+- **Hb reverts** if a fact can't be got back with one Back, or a face's fact differs from
+  `/log/N`'s. The ship as a button is cut if a tap on it scrolls or misfires, and the strip's
+  number to `/log/N` stays the phone's way in.
+- **Hc is cut** if the unloft reads as a flip card, overruns the chunk budget, or delays the loft
+  or the replay by a frame. The proud cue alone is cut if it reads as a misregistration.
 
 **Budgets:**
-- 0 B of script on `/` outside the 3D chunk;
-- the chunk at most 4 KB gzip over today's 180,954 B (cap 250,000);
-- `/`'s down HTML unchanged (B4.20 and E23 hold);
-- CLS 0, with the LCP element still the h1's text;
-- at most 8 draws a frame.
+- 0 B of script on `/` outside the 3D chunk, since `:target` needs none;
+- the chunk at most +3 KB gzip across Hb and Hc (cap 250,000);
+- `/`'s HTML at most +6 KB brotli over 28,140 B, counted twice for the RSC payload, with E23
+  re-recorded with that reason. The 22 faces' words in both forms fit (4,850 B). Their strakes
+  don't (19,706 B), so only the shown plank's strake is in the HTML (plan, "Budgets");
+- CLS 0, the LCP element still text, INP at most 200 ms on the slow profile, a visible answer to a
+  press within 100 ms, and at most 8 draws a frame.
 
-No sprint needs an owner answer to start, touches an owner path or edits `content/`. The Owner's
-pick is the direction itself, with the canvas link, as for any L work.
+No sprint touches an owner path or edits `content/`, or needs an owner answer to start. **The
+Owner's pick (can be undone, decision 6):** the open face prints the sprint's first "went wrong".
+It is already public on `/log/N`. The crew builds it printed, and if the owner declines, the line
+drops. The direction itself is the other pick, with the canvas link, as for any L work.
 
-- [x] Sprint 110 (#192, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's plan.
-- [x] Ga, sprint 111 (M, #193; Forge, with Probe's checks and Iris's reads): the pen's words.
-  - **Shipped:** from 1024, during a run, two lines lettered on the band's rule, led out in 1 px
-    ink from the copper tip: the working agent's own line, then "His AI crew, sprint N · HH:MM
-    UTC". Past the cap (72 characters from 1366, 51 below) line 1 names who is at work. Open shows
-    `health`'s line with a graphite leader. Below 1024 the crew line names who is at work, after an
-    8 px copper dot hung in the margin. At rest, down, stale and on `/read` the page is today's.
-  - **The leader:** vertical over the 3D dot. Where a number is in the way it slides in 12 px steps
-    up to 160 px, or passes behind the number's chip. It keeps 4 px off its own label. The server
-    chooses the slide for the 2D, per band of windows; the chunk chooses again in Full at rest.
-  - **Iris:** 9.0 at 1440, ship, after placement A and four reads (`.crew/sprint/111/
-    decisions.md`). **Costs:** 0 B of script on `/`; the chunk +904 B gzip of the milestone's
-    +4 KB; E23 +74 B of 256.
-  - **Left open:** cap the slant near 45°; prefer no slide with a chip over a slide under 15°;
-    open's long graphite leader at 1024 in Off; the 3D sets "105" on the tip at 4.0 (Pixel); the
-    leader beside a station line in Off; a per-seat cap from 1024 to 1365; an exact label width
-    so 4.1 at 1024 can turn (its 3.6 px is a named exception); Lens's nits on 8ef9af9 (the chunk
-    tries slides toward the words first, `.plan-end`'s mask tile, 2D breaks pooled across bands);
-    shard 4 at its 30-minute cap (`retro.json`'s proposal).
-- [x] Gb, sprint 112 (M, #194; Pixel, with Probe's checks and Iris's read): live while you look.
-  - **Shipped:** in Full, the chunk asks `/api/crew` at load when the served words are down or
-    over 60 s old, then every 30 s while the answer is live or open and the tab is shown, and stops
-    for the visit at rest, down, stale or a mode other than Full. Each answer rewrites the label
-    and the crew line as the server would, in the page layer only: no WebGL frame, CLS 0. Leaving
-    live takes the copper "drawing now" marks off too. A down render reaching live shows the label
-    without a leader (decision 7). Line 2 is dated by when the page asked (decisions 6, 17). Iris:
-    9.1, changes, then her two musts built (decision 11).
-  - **Costs:** the chunk +2,423 B gzip with the seat's number fix (decisions 8, 11, 15, 16); the
-    milestone at +3,259 B of 4,096. `/`'s live HTML +31 B gzip; the down HTML unchanged.
-  - **Left open:** the pencil arriving in its seat at a state change, and the foot's "Crew
-    resting." under a live label (Gd's, decision 12); open's slid leaders at 1366 and 1024 (Ga's
-    chooser); a real GPU, Safari and Firefox unread; Lens's nits on 9b74f1f (`keyOf` on every label every
-    frame, `lib/model/ghost.ts:2104`; a turned label kept through a live-to-live swap;
-    the device's clock against the server's). Seating 112 met 108 at 1366 × 625; the number solver now
-    re-chooses meeting numbers together (decision 16).
-- [x] Gc, sprint 113 (M, #195; Pixel, with Probe's checks and Iris's reads): the plank drawn by
-  its run.
-  - **Shipped:** from 1024, in live and open, the pencil plank carries `/crew`'s tally: one
-    graphite tick per kept moment (at most 10), aft of the copper pen, in Full once the replay
-    ends and in the server's 2D for Off. Gb's poll adds the next tick in place and takes the tally
-    away at rest. None in resting, down, below 1024 or on `/read`; the down HTML is unchanged.
-  - **Iris's rules (decisions 10, 11, 16, 17):** in Full the pencil number slides off the pen's
-    leader, then lifts over all ten slots, from the first frame, so it never moves with the count.
-    A neighbour that meets a slot or crowds the pencil chip leads out (aft where its plank has no
-    underside), never slides; Off leads them out too (decision 15). `/` draws no tally where the
-    seat's f is under 0.5 (5.0 today). Iris: 9.25 at 1440 against production's 9.2, ship.
-  - **The first step's read:** a live run carries at most 10 moments (`MAX_MOMENTS`), so the
-    tally is `/crew`'s as it is (decision 2). B4.21's band held unedited, since the ticks wait for
-    the replay.
-  - **Costs:** the chunk +598 B gzip of a 600 B share (decision 18); the milestone at +3,857 of
-    4,096. 0 B of script on `/`; the down HTML unchanged.
-  - **Left open:** before sprint 133, led-out numbers and their leaders keep 4 px off the
-    reference lines (110 on the DWL at 1.0, 1366); the hatch against the ticks at 5.1 in Full;
-    the leader under 106 at 5.1 in Off at 1024 (Ga's); a real GPU, Safari and Firefox unread.
-- [x] Gd, sprint 114 (M, #196; Pixel, with Probe's checks and Iris's read): a merge while you look.
-  - **Shipped:** in Full from 1024, the first resting answer on the sprint the pencil was drawing
-    (newer than the records, merged in the key's newest week) washes the plank from pencil to its
-    week in its own seat over about 600 ms, inks its number, and writes the record one more: the
-    foot's count and rest line, the key's newest row, a first visit's since sentences ("all 22"),
-    and the revision block's count, with its pencil row and legend items gone. Probe's I1 to I4
-    compare each against a server render of the next deploy: 0 px off the canvas at 1440, 1366
-    and 1024. Lens's three nits on Gc rode along. Iris: 9.0 against production's 8.5 with her
-    must then built (the since sentence).
-  - **Named exceptions (decisions 10, 11, 16, 19):** a merge in a new UTC week stays pencil until
-    reload; the merge counts "on the checks alone"; a returning visitor's since sentence and N's
-    own revision row wait for the reload.
-  - **Costs:** the chunk +229 B of a 239 B share, the milestone at 4,086 of 4,096 B (paid partly by
-    moving GLSL comments out of the shipped shader text, decision 14). 0 B of script on `/`.
-  - **Left open (Lens's nits on a436759, ride with the next sprint in `pen-live.ts`):** the
-    revision block's rest line after the ink; an ink that lands mid-loft or mid-replay on a stale
-    live page (untested); "Crew resting." under a live label when the rest line has no sprint;
-    `[data-key]`'s removal scoped to the block; `theseus:seen` after a watched ink (Iris's call);
-    focus on the foot's Log link and the caption's height between pinned windows (decision 17).
-    Lens needed two runs: the first hit its 100-turn cap with no verdict.
-  - **First ride-along for the next sprint touching the pen (decision 20):** Ga's leader shifts once
-    a load, about 2 s in, when the chunk re-chooses its slide at rest. With the pencil at seat 6.0
-    (sprint 115's run) it moves the pencil number's `::after` at 1366 × 625 (CLS 0.00014) and
-    1024 × 768 (0.0002); main does the same. I4 reads CLS through the ink only, as check 4 says.
-- [x] Ge, sprint 115 (S, #197, notes only; Quill): the demo, in real time, live and cold; the rest
-  read is not met, deferred to the merge watcher below.
-  - **Verdict: it holds from 1024 while the crew works; the milestone closes** (`.crew/sprint/115/
-    demo.md`). Live 09:54 to 10:03 UTC at five windows: the words matched `/api/crew` within one
-    poll, changed 4 times in 110 s at 1440 and 1366 (2 at 1024), the leader ran from the copper tip,
-    3 ticks for 3 moments, no contact link or anything above the band moved, Off and `/read` sent
-    0 requests.
-  - **Gaps, for the next plans:** the "what" is a command line, the crew's housekeeping; at 1024's
-    51-character cap 2 of 4 answers fell back to names; phones get one line that doesn't change;
-    the pencil on the keel seat makes a 171 to 264 px leader that passes behind 106 at 1440; the
-    cold read's crew phrases are all still 13 px; CLS about 1e-5 at 1366 and 1024 (Gd decision 20).
-  - **Rode along (Forge):** the open leader's foot, lost under the dot-hole mask once the seat moved
-    (V1), and the merge records of 113 and 114 (I1), `.crew/sprint/115/pr.md` decisions 4 and 5.
-  - **Unread on production:** rest, Gd's ink and the live-to-live handoff. The feed rested 8 s
-    between #196's merge and 115's start, so no read from inside a run can see rest. Quill's
-    `merge-watch.mjs` (`demo.md`) is the way: a run starts it just before its own `merge.mjs`,
-    in the same UTC week as the pencil's sprint (Gd decision 10).
+- [x] Sprint 116 (L, #198, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
+  plan; Quill's merge watcher (`merge-watch.mjs`) for the rest read across a merge.
+- [ ] Ha (M, Forge, with Probe's checks and Iris's read): one plank laid out, still.
+  - The newest plank, or the pencil while live, laid in the band's sky from 1024, in the phone
+    strip below. It is server-rendered with its signatures, and the hull's number is boxed.
+  - It comes in the full form once the loft settles and the flat form on the 2D sheet.
+  - The pencil form takes "Drawing now"'s words and Gb's poll.
+  - The phone's since line reads "his AI crew replaced".
+  - 0 B of script.
+- [ ] Hb (M, Forge with Pixel): any plank opens.
+  - All 22 faces in the HTML, with `/#N` by `:target`.
+  - The 2D's and the chunk's presses go to `#N`.
+  - The ship and strip are the phone's door, with the 44 px stepper.
+  - With script: one Tab stop on the hull, with arrows, Escape and focus return.
+- [ ] Hc (M, Pixel): the unloft and put-back, the proud cue, Calm's fade and Off's cut.
+- [ ] Hd (S, Quill, notes only): the demo, live and at rest, cold five-second reads and an unaided
+  find, open, read and put back at six windows; scripts off on `/#107`.
 
 ## Later
 
-**Signed on the inside** (Iris, `.crew/sprint/110/proposal-iris.md`). Press, tap or arrow to any
-plank on `/` and it lifts out, turns inside face up and lies flat on the sheet as the shipwright's
-developed strip. Its sprint's record is on its face: the number and goal, who drew, checked, tested
-and approved it, when it was laid, and the first thing that went wrong. Every plank has an address
-(`/#107`), and "Put it back", Back or Escape seats it again. It answers Ed's gap 4, a press with no
-cue. Her sketch scored 9.0 against production's 8.75 at 1440 × 900, 9.1 against 8.6 in dark, 8.75
-against 8.6 at 1366 × 625, 8.5 against 8.1 at 390 × 664 and 8.25 against 7.7 at 320 × 568. At rest
-`/` is unchanged by design, which is why it waits (`decisions.md` 2). It is the first candidate when
-"Drawing now" ends or stops.
+Nothing is queued. When "Signed on the inside" ends or stops, the run plans the next milestone
+(the sprint skill).
+
+## Finished: Drawing now
+
+A visitor who lands on `/` while the crew is at work sees it happening on the ship.
+- **From 1024:** a 1 px ink leader runs from the copper tip on the pencil plank to two lines in the
+  band's sky: the working agent's own line, then "His AI crew, sprint N · HH:MM UTC". Past the cap,
+  it names who is at work.
+- **Below 1024:** the crew line names who is at work, after a copper dot.
+- **In Full:** the words change about every 30 s without a reload, and the pencil plank gains a
+  tick for each step of the run.
+- **A merge while you look:** the plank inks in its seat, and the record says one more.
+- **At rest, in Off, without WebGL and on `/read`:** the page is as it was.
+
+It served belief 2 as evidence in seconds, and principle 3's "what it's doing", which had never
+reached `/`. Atlas chose Quill's proposal over Iris's "Signed on the inside"
+(`.crew/sprint/110/decisions.md` 2). Iris's canvas is https://claude.ai/artifact/BUjZE7it1z95LjcgZsHPNB,
+and the plan is `.crew/sprint/110/plan.md`. Every canvas stop rule held: 9.1 against 8.75 at
+1440 × 900, and 8.0 against 7.7 at 320 × 568.
+
+**Costs:** 0 B of script on `/`. The chunk grew 4,086 of its 4,096 B allowance, and E23 +74 B of
+256.
+
+- [x] Sprint 110 (#192, notes only): the proposals, Atlas's choice, Iris's canvas and Quill's plan.
+- [x] Ga, sprint 111 (M, #193; Forge): the pen's words.
+  - **Shipped:** the label and its leader from 1024, with caps of 72 characters from 1366 and 51
+    below, and the phone's names-only line. Iris: 9.0.
+  - **Left open:** the leader's slant cap and the per-seat cap from 1024 to 1365.
+- [x] Gb, sprint 112 (M, #194; Pixel): live while you look.
+  - **Shipped:** the chunk polls every 30 s while live or open and shown, and asks at load when
+    the served words are over 60 s old. It stops at rest, down, stale or off Full. CLS 0. Iris:
+    9.1.
+- [x] Gc, sprint 113 (M, #195; Pixel): the plank drawn by its run.
+  - **Shipped:** one graphite tick per kept moment (at most 10) aft of the pen, in Full and Off
+    from 1024. Iris: 9.25.
+  - **Left open:** led-out numbers kept 4 px off the reference lines.
+- [x] Gd, sprint 114 (M, #196; Pixel): a merge while you look.
+  - **Shipped:** the first resting answer for the drawn sprint washes its plank to its week and
+    writes the foot, the key and the since sentence one more, matching the next deploy at 0 px.
+    Iris: 9.0.
+  - **Left open:** Lens's nits in `pen-live.ts`, and the leader's re-choice shift (CLS about
+    1e-5, decision 20).
+- [x] Ge, sprint 115 (S, #197, notes only; Quill): the demo (`.crew/sprint/115/demo.md`).
+  - **It holds from 1024 while the crew works.** Live at five windows, the words matched
+    `/api/crew` within one poll and changed 4 times in 110 s. Nothing above the band moved.
+  - **Gaps, now in "Signed on the inside":** the "what" is a command line; 2 of 4 answers at 1024
+    fell back to names; phones get one unchanging line; the keel-seat leader crosses the hull.
+  - **Unread on production:** rest, Gd's ink and the live-to-live handoff. They are left to
+    `.crew/sprint/116/merge-watch.mjs`, started just before a run's own merge, in the pencil's UTC
+    week.
 
 ## Finished: Every plank a sprint
 
