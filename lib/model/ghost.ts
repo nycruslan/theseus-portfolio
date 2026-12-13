@@ -1378,8 +1378,9 @@ export function riders(
     const stays = new Set<number>();
     let { xs, scores } = solve(loft, drawn, spots, sizes);
     // Iris's third must (Gc, .crew/sprint/113/): a number whose place would meet the pencil's
-    // tally, or come within 4 px of the pencil number's chip where it stands over it, takes its
-    // led-out form, and never slides along its plank to dodge them.
+    // tally, or come within 4 px of the pencil number's chip where it stands over it, or beside it
+    // closer than the pen's leader can pass between (Ga's 4 + 1 + 5 px), takes its led-out form,
+    // and never slides along its plank to dodge them.
     const p = labels.findIndex((label) => label.slots);
     const tally = loft.screen(pointsOf(labels[p]?.slots?.()), 1);
     const [cx = 0, cy = 0] = p < 0 ? [] : pointAt(p, loft, xs[p] ?? 0, 1).at;
@@ -1395,7 +1396,7 @@ export function riders(
             Math.abs(px - x) < w / 2 + 2 && Math.abs(py - y) < h / 2 + 2,
         ) ||
           (tally.length &&
-            Math.abs(cx - x) < (cw + w) / 2 + 4 &&
+            Math.abs(cx - x) < (cw + w) / 2 + 10 &&
             Math.abs(cy - y) < (ch + h) / 2 + 4)) &&
         !lead(i, loft, sizes[i])
       ) {
