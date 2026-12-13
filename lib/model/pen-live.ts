@@ -48,6 +48,8 @@ type Said =
         health: Pick<Run["health"], "line">;
         /** The moments it keeps (the route's, at most 10): the run's ticks (Gc). */
         marks: number;
+        /** When it merged, at rest: Gd's ink and the foot's rest line. */
+        mergedAt: string | null;
       };
       feed: { asOf: string };
     };
@@ -68,7 +70,7 @@ function said(answer: unknown, at: number): Said | null {
   if (version !== 1) return null;
   if (state === "down") return run === null ? { state } : null;
   if (state !== "live" && state !== "open" && state !== "resting") return null;
-  const { sprint, now, roles, health, moments } = run as Json;
+  const { sprint, now, roles, health, moments, mergedAt } = run as Json;
   return {
     state,
     run: {
@@ -84,6 +86,7 @@ function said(answer: unknown, at: number): Said | null {
       ),
       health: { line: str((health as Json).line) },
       marks: (moments as unknown[]).length,
+      mergedAt: str(mergedAt),
     },
     feed: { asOf: new Date(at).toISOString() },
   };
@@ -123,7 +126,7 @@ const anchorOf = (seat: string) => WIDE.ox + numberX(seat, true) * WIDE.s;
 export function livePen(
   sheet: Element,
   merged: readonly number[],
-  model: () => { pen(): void; marks(): void },
+  model: () => { pen(): void; marks(): void; ink(): void },
 ) {
   const key = sheet.querySelector<HTMLElement>(":scope > [data-ship-key]");
   const plan = sheet.querySelector(":scope > [data-plan]");
@@ -150,6 +153,12 @@ export function livePen(
   let flight: AbortController | undefined;
   const visible = () => document.visibilityState === "visible";
 
+  /** Writes each node `selector` finds in the sheet anew, whole, as `edit` has its markup. */
+  const rewrite = (selector: string, edit: (html: string) => string) => {
+    for (const node of sheet.querySelectorAll(selector))
+      node.outerHTML = edit(node.outerHTML);
+  };
+
   /** The page as the server would render `crew` now, in the label and the crew line alone. */
   const show = (crew: Said) => {
     const sprint = crew.state === "down" ? null : crew.run.sprint;
@@ -160,14 +169,31 @@ export function livePen(
         : { state: "pencil", pencil: { sprint } },
     );
     const pen = words?.pen;
+    // Gd, a merge while you look (.crew/sprint/114/contract.md; decisions.md): the run drawn in
+    // pencil merged, so the page inks it as the deploy that follows will serve it from the records
+    // (the pencil keeps a merged sprint's own seat, sprint 34's rule), from 1024 where the key
+    // shows. Only a sprint the records don't hold yet, in the key's newest week: a merge in a new
+    // week re-washes every plank and re-folds the key at the next deploy, so it stays pencil.
+    const merge = Date.parse(
+      (crew.state === "resting" && crew.run.mergedAt) || "",
+    );
+    const inks =
+      `${sprint}` === drawn &&
+      Number(drawn) > Math.max(...merged) &&
+      displayed(key) &&
+      merge <
+        Date.parse(
+          sheet.querySelector<HTMLElement>("[data-from]")?.dataset.from ?? "",
+        ) +
+          6048e5;
     // The run's ticks (Gc, .crew/sprint/113/contract.md): one a moment the answer keeps, on the
     // pencil drawn, live or open, as the server draws them, each slot's path the server's
     // (data-slots). A change writes them anew, on the same paths. Another sprint, or a run at rest,
     // takes the tally away, and with it the room the numbers kept for it (decision 13): the model
     // letters them as the record does. Either draws one frame of it where the tally shows.
     const ticks = plan.querySelector(".plank-marks");
-    const held =
-      (crew.state === "live" || crew.state === "open") && `${sprint}` === drawn;
+    const told = crew.state === "live" || crew.state === "open";
+    const held = told && `${sprint}` === drawn;
     const shown = (ticks?.getAttribute("data-slots")?.split("|") ?? []).slice(
       0,
       held ? crew.run.marks : 0,
@@ -180,13 +206,20 @@ export function livePen(
           .map((d) => `<path data-mark d="${d}"/>`)
           .join("");
       else ticks.remove();
-      if (seen) model().marks();
+      if (seen && !inks) model().marks();
     }
     // Copper means live now: leaving it, "drawing now" goes from the foot and the revision block,
     // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). The
     // foot's line is written anew, since the words left on it move (its goal's ellipsis widens at
     // 1024) and a moved box counts as a layout shift where a new one doesn't; the revision row's
     // is cut in place, where the goal only widens, so its link keeps the focus (Lens).
+    // At work now: a rest line the server served loses its "Crew resting.", keeping the last
+    // merge, so the foot never says the crew rests under the live label (Gd's check 2;
+    // .crew/sprint/112/decisions.md 12), written once.
+    if (told)
+      rewrite("[data-foot-lead]:has(.font-semibold)", (html) =>
+        html.replace('<span class="font-semibold">Crew resting.</span> ', ""),
+      );
     if (crew.state !== "live") {
       for (const node of sheet.querySelectorAll("[data-drawing]")) {
         const foot = node.closest("p");
@@ -263,6 +296,52 @@ export function livePen(
     }
     // Each as the server's markup, written whole: a box rewritten in place that moves or resizes
     // counts as a layout shift, a new one doesn't (live to open moved the label 74 px).
+    if (inks) {
+      // Both drawings: the plank seated in its week's wash (the newest, 0), its number lettered as
+      // a seated one, the pen and the erasing stroke gone; and the revision block's pencil row and
+      // its legend's pencil and copper items (its merged row comes with the reload, decisions.md
+      // 17). Then the record one more: the foot's count (on the checks alone, decisions.md 11), its
+      // rest line (the server's words, with no `<time>` or data-state: bytes, decisions.md 17), the
+      // key's newest row and the revisions' count.
+      const at = new Date(merge);
+      rewrite(".plan-pen, .plank-erase, tr[data-pencil], [data-key]", () => "");
+      // Each drawing's plank goes last among those laid since the base, in a link as theirs, so
+      // Off's marked still rims it as the deploy's does; no href yet, since its page in the Log
+      // comes with the deploy.
+      for (const path of plan.querySelectorAll("path[data-pencil]"))
+        path.parentElement?.querySelector("g")?.append(path);
+      rewrite("path[data-pencil], .plan-pencil", (html) =>
+        html
+          .replace(/ data-pencil.*? d=/, " data-wash=0 class=plank-seated d=")
+          .replace(/^<path.*/, "<a tabindex=-1>$&</a>")
+          .replace(" plan-pencil", "")
+          .replace("<span", "<span data-wash=0"),
+      );
+      // One more in each figure the deploy moves: the foot's merged and its checks alone, the key
+      // row's aboard and merged, and a first visit's since sentences, "all" once every seat is
+      // (Iris). A returning visitor's stays one short until the reload (decisions.md 16).
+      rewrite(
+        "[data-foot-count], [data-week]:first-child, [data-base], [href$=log]",
+        (html) =>
+          html
+            .replace(
+              /(?<=rd="|ed="|nt=")\d+|\d+(?= s| on t| of|<\/span><\/li|<!)/g,
+              (n) => `${+n + 1}`,
+            )
+            .replace(/(\d+) of (the )?\1(?=<\/span>\.)/, "all $1"),
+      );
+      rewrite(
+        "[data-foot-lead]",
+        () =>
+          `<p data-foot-lead class="foot-lead"><span class="font-semibold">Crew resting.</span> <span class="whitespace-nowrap">Sprint ${sprint}</span> merged <span class="whitespace-nowrap">${at
+            .toUTCString()
+            .replace(
+              /.+? 0?(\d+ \w+) \d+ (\d+:\d+).+/,
+              "$1, $2 UTC",
+            )}</span>.</p>`,
+      );
+      model().ink();
+    }
     const names = words?.names ?? null;
     const text = names === null ? REST_LINE : atWorkLine(names);
     const line = sheet.querySelector("[data-crew-line]");

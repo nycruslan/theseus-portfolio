@@ -1686,11 +1686,14 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
  * share), over main's chunk at Gb's base (33aa863), B4.23's own read. Since Gc (sprint 113) the
  * per-sprint pin is Gc's: at most 600 B (decision 18's ceiling; 500 until the seat-1.0 fix) over main's chunk at Gc's base (aef657b, Gb's 181,790 plus
  * its 2,423), the share Atlas set so Gd keeps the milestone's rest (.crew/sprint/113/decisions.md).
+ * Since Gd (sprint 114) the per-sprint pin is Gd's: at most 239 B, the milestone's last (contract
+ * check 5: 4,096 less the 3,857 spent), over main's chunk at Gd's base (f1a494c, Gc's 184,213 plus
+ * its 598; Pixel's and B4.23's own read, 184,811 B).
  */
 const MILESTONE_BASE_CHUNK = 180_954;
 const MILESTONE_BUDGET = 4096;
-const GC_BASE_CHUNK = 184_213;
-const GC_BUDGET = 600;
+const GD_BASE_CHUNK = 184_811;
+const GD_BUDGET = 239;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(
@@ -1707,7 +1710,7 @@ function chunkWithin(
   note(
     test.info(),
     "B4.23 chunk",
-    `${chunk.map((path) => `${path} ${on.gzip.get(path)} B`).join("; ")}: ${bytes} B gzip -9, ${bytes - MILESTONE_BASE_CHUNK} B over the milestone's base, ${bytes - GC_BASE_CHUNK} B over Gc's base`,
+    `${chunk.map((path) => `${path} ${on.gzip.get(path)} B`).join("; ")}: ${bytes} B gzip -9, ${bytes - MILESTONE_BASE_CHUNK} B over the milestone's base, ${bytes - GD_BASE_CHUNK} B over Gd's base`,
   );
   expect
     .soft(chunk.length, "script files / fetches with WebGL on beyond refused")
@@ -1726,13 +1729,13 @@ function chunkWithin(
     .toBeLessThanOrEqual(MILESTONE_BUDGET);
   expect
     .soft(
-      bytes - GC_BASE_CHUNK,
-      `the 3D chunk's growth over main's at Gc's base, ${GC_BASE_CHUNK} B, gzip -9 bytes (live site, WebGL on)`,
+      bytes - GD_BASE_CHUNK,
+      `the 3D chunk's growth over main's at Gd's base, ${GD_BASE_CHUNK} B, gzip -9 bytes (live site, WebGL on)`,
     )
-    .toBeLessThanOrEqual(GC_BUDGET);
+    .toBeLessThanOrEqual(GD_BUDGET);
 }
 
-test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gc's share at most +${GC_BUDGET} B over main's ${GC_BASE_CHUNK} B`, async ({
+test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gd's share at most +${GD_BUDGET} B over main's ${GD_BASE_CHUNK} B`, async ({
   page,
   browser,
   crew,

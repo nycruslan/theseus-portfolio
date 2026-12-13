@@ -198,6 +198,65 @@ export function recordsWithNext() {
   return { dir };
 }
 
+/**
+ * Sprint 114 (Gd, .crew/sprint/114/contract.md): the records as the deploy that follows sprint `n`'s
+ * merge reads them, the "next deploy" oracle. The checkout's retros and merge records, plus `n`'s
+ * retro: a copy of the newest retro merged on the checks alone (no needs-owner in its outcome) under
+ * `n` and the next PR, with no merge.json, since a sprint's merge record lands with the next
+ * sprint's pull request and until then the feed's last.mergedAt dates it (the week rule above).
+ * `patch` sets the retro's own fields (the run's goal, so the record and the run agree).
+ */
+export function recordsWithMerged(
+  n: number,
+  patch: Record<string, unknown> = {},
+) {
+  const { dir } = copyRecords(() => true);
+  const to = join(dir, String(n));
+  mkdirSync(to, { recursive: true });
+  writeFileSync(
+    join(to, "retro.json"),
+    JSON.stringify({ ...mergedTemplate(), sprint: n, pr: nextPr(0), ...patch }),
+  );
+  return { dir };
+}
+
+/**
+ * The newest retro merged on the checks alone (no needs-owner in its outcome), as its file says:
+ * the template `recordsWithMerged` copies, whose agents and Lens runs a fixture's run can be told
+ * with, so the run and its record agree (sprint 114, fix round 1).
+ */
+export function mergedTemplate(): Record<string, unknown> {
+  const source = join(process.cwd(), ".crew", "sprint");
+  return (
+    [...MERGED]
+      .reverse()
+      .map(
+        (r) =>
+          JSON.parse(
+            readFileSync(join(source, String(r.sprint), "retro.json"), "utf8"),
+          ) as Record<string, unknown>,
+      )
+      .find(
+        (raw) =>
+          !(
+            typeof raw.outcome === "string" &&
+            /\bneeds-owner\b/i.test(raw.outcome)
+          ),
+      ) ?? {}
+  );
+}
+
+/**
+ * A merge time in the week of the newest dated merge on record, after it: an hour later, or half
+ * the time left in that week where less than two hours are, so the key's newest row takes the merge
+ * (Gd's check 2: "the key's newest row moves from M to M + 1").
+ */
+export function mergedInNewestWeek() {
+  const newest = newestTime(strokesOf());
+  const left = mondayOf(newest) + WEEK - newest;
+  return new Date(newest + Math.min(3_600_000, left / 2)).toISOString();
+}
+
 /** MERGED as a site reading `recordsWithNext()` reads it. */
 export const retrosWithNext = (): Retro[] => {
   const template = merged();

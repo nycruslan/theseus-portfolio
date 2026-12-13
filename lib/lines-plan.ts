@@ -224,9 +224,10 @@ export type Lettering = {
    * The sheet's number that stands in its plank only from a scale on (`tier`, px a viewBox unit):
    * under it, the number is led out, moved by `dx` and `dy` (in % of the drawing's width, the
    * strip's cqw) to where "below" would set it, and its leader shows (app/globals.css, "The
-   * lettering's tiers").
+   * lettering's tiers"). `give` where only the pencil's tally leads it out (Gc's give-way): below
+   * 1024, where no tick shows, it stands in its plank (Lens on Gc, .crew/sprint/114/).
    */
-  out?: { tier: number; dx: number; dy: number };
+  out?: { tier: number; dx: number; dy: number; give?: true };
   /**
    * The phone's drawing: a number never shown, in Off or in Full, which letters only the newest
    * merged plank and the pencil there (.crew/sprint/101/decisions.md, 2); its span keeps the
@@ -249,7 +250,7 @@ type Letter = (
     Lettering,
     "minor" | "body" | "plank" | "profile" | "quiet" | "deep" | "dot"
   > & {
-    out?: { tier: number; at: Point };
+    out?: { tier: number; at: Point; give?: true };
   },
 ) => void;
 
@@ -261,6 +262,8 @@ type Lead = {
   seat: string;
   d: string;
   tier: number | null;
+  /** As its number's `out.give`. */
+  give?: true;
   dot?: { at: Point; r: number };
 };
 
@@ -817,7 +820,9 @@ function numberSheet(
   // clears them, led out under it, as the 3D's solver leads it (Iris's third must, Gc).
   const clears = spot ? clearOfSlots(spot, text.length, slots) / s : 0;
   const scale = spot ? Math.max(spot.k / s, clears) : Number.POSITIVE_INFINITY;
-  // A whole lift's number fits from WHOLE, to the search's precision.
+  // A whole lift's number fits from WHOLE, to the search's precision. One the tally alone leads
+  // out gives way only where the tally shows (`give`).
+  const give = spot && spot === whole ? ({ give: true } as const) : {};
   if (spot && spot === whole && !clears) {
     letter(text, P(spot.x, spot.y), "middle", "plank", seat);
     return;
@@ -902,11 +907,12 @@ function numberSheet(
         ? `M${pt(at)}V${num(into[1])}`
         : `M${pt([at[0] + 1, at[1]])}H${num(into[0] + LEAD_LEFT)}`,
     tier: tier ?? null,
+    ...(tier === undefined ? {} : give),
   });
   if (tier !== undefined && spot) {
     letter(text, P(spot.x, spot.y), "middle", "plank", {
       ...seat,
-      out: { tier, at },
+      out: { tier, at, ...give },
     });
     return;
   }
@@ -974,6 +980,7 @@ function draw(
               tier: out.tier,
               dx: pct((out.at[0] - at[0]) / box[2]),
               dy: pct((out.at[1] - at[1]) / box[2]),
+              ...(out.give ? { give: out.give } : {}),
             },
           }
         : {}),

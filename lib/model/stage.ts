@@ -163,42 +163,43 @@ function cardMaterial(uniforms = cardUniforms()) {
         "void main() {",
         "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nvarying vec4 vState;\nvarying vec2 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
       )
+      // The shaders' notes stand here, out of their text, which the chunk ships to every visitor,
+      // and that text is set flush left (.crew/sprint/114/decisions.md). A plank's near side carries its distances to its edges;
+      // the far side, the deck and the transom carry -1, and an open seat's near side is a gap
+      // (`near`). The pencil's look is the 2D's 45° strokes on the film, tiled from the drawing's
+      // origin, rising to the bow; each stroke's cover is filtered over a pixel (`stroke`).
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        // A plank's near side carries its distances to its edges; the far side, the deck and the
-        // transom carry -1. An open seat's near side is a gap.
-        float near = step(0.0, vEdge.x);
-        if (vLook.x * near > 0.5) discard;
-        // The pencil's look: the 2D's 45° strokes on the film, tiled from the drawing's origin,
-        // rising to the bow; each stroke's cover is filtered over a pixel.
-        float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
-        float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
-        float off = abs(fract(d + 0.5) - 0.5);
-        float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
-        diffuseColor.rgb = mix(vState.rgb, mix(uGround, uPencil, stroke), vState.a);
-        vec3 flatColor = diffuseColor.rgb;`,
+float near = step(0.0, vEdge.x);
+if (vLook.x * near > 0.5) discard;
+float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
+float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
+float off = abs(fract(d + 0.5) - 0.5);
+float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
+diffuseColor.rgb = mix(vState.rgb, mix(uGround, uPencil, stroke), vState.a);
+vec3 flatColor = diffuseColor.rgb;`,
       )
+      // Through an open seat, the inside: the far side's back faces, unlit. The rim, uRim buffer px
+      // inside the plank's edges: each distance in hull units over its screen gradient is a
+      // distance in px. A uniform branch, so its derivatives are defined.
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight = mix(flatColor, outgoingLight, uLit);
-        // Through an open seat, the inside: the far side's back faces, unlit.
-        if (!gl_FrontFacing) outgoingLight = uInside;
-        // The rim, uRim buffer px inside the plank's edges: each distance in hull units over its
-        // screen gradient is a distance in px. A uniform branch, so its derivatives are defined.
-        if (uRim.w > 0.5) {
-          vec4 px = vEdge / max(vec4(
-            length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
-            length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
-            length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
-            length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
-          float inner = min(min(px.x, px.y), min(px.z, px.w));
-          float room = 0.5 * min(px.x + px.y, px.z + px.w);
-          float fit = min(1.0, room / (uRim.y + uRim.z));
-          float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
-          outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
-        }
-        #include <opaque_fragment>`,
+if (!gl_FrontFacing) outgoingLight = uInside;
+if (uRim.w > 0.5) {
+vec4 px = vEdge / max(vec4(
+length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
+length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
+length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
+length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
+float inner = min(min(px.x, px.y), min(px.z, px.w));
+float room = 0.5 * min(px.x + px.y, px.z + px.w);
+float fit = min(1.0, room / (uRim.y + uRim.z));
+float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
+outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
+}
+#include <opaque_fragment>`,
       );
   };
   return { material, uniforms };
@@ -266,16 +267,16 @@ function pencilSeams(material: LineMaterial) {
         "void main() {",
         "varying vec2 vSeam;\nuniform vec3 uGraphite;\nuniform vec4 uEdge;\nvoid main() {",
       )
+      // The top and bottom seams between the plank's ends, and the butts between its seams.
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        // The top and bottom seams between the plank's ends, and the butts between its seams.
-        float e = 0.01;
-        bool along = vSeam.x >= uEdge.x - e && vSeam.x <= uEdge.y + e;
-        bool down = vSeam.y <= uEdge.z + e && vSeam.y >= uEdge.w - e;
-        bool seam = along && (abs(vSeam.y - uEdge.z) < e || abs(vSeam.y - uEdge.w) < e);
-        bool butt = down && (abs(vSeam.x - uEdge.x) < e || abs(vSeam.x - uEdge.y) < e);
-        if (seam || butt) diffuseColor.rgb = uGraphite;`,
+float e = 0.01;
+bool along = vSeam.x >= uEdge.x - e && vSeam.x <= uEdge.y + e;
+bool down = vSeam.y <= uEdge.z + e && vSeam.y >= uEdge.w - e;
+bool seam = along && (abs(vSeam.y - uEdge.z) < e || abs(vSeam.y - uEdge.w) < e);
+bool butt = down && (abs(vSeam.x - uEdge.x) < e || abs(vSeam.x - uEdge.y) < e);
+if (seam || butt) diffuseColor.rgb = uGraphite;`,
       );
   };
   return uniforms;
@@ -364,21 +365,21 @@ function flightMaterial() {
       .replace(
         "#include <beginnormal_vertex>",
         `#include <beginnormal_vertex>
-        int k = int(piece + 0.5) * 2;
-        vec4 move = uPieces[k];
-        vec4 at = uPieces[k + 1];
-        float c = cos(move.w);
-        float s = sin(move.w);
-        objectNormal = vec3(objectNormal.x, objectNormal.y * c - objectNormal.z * s, objectNormal.y * s + objectNormal.z * c);`,
+int k = int(piece + 0.5) * 2;
+vec4 move = uPieces[k];
+vec4 at = uPieces[k + 1];
+float c = cos(move.w);
+float s = sin(move.w);
+objectNormal = vec3(objectNormal.x, objectNormal.y * c - objectNormal.z * s, objectNormal.y * s + objectNormal.z * c);`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        vAlpha = at.w;
-        vEdge = edge;
-        vHull = position.xy;
-        vec2 r = transformed.yz - at.yz;
-        transformed = vec3(transformed.x, at.y + r.x * c - r.y * s, at.z + r.x * s + r.y * c) + move.xyz;`,
+vAlpha = at.w;
+vEdge = edge;
+vHull = position.xy;
+vec2 r = transformed.yz - at.yz;
+transformed = vec3(transformed.x, at.y + r.x * c - r.y * s, at.z + r.x * s + r.y * c) + move.xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -388,28 +389,28 @@ function flightMaterial() {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        if (vAlpha < 0.002) discard;
-        float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
-        float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
-        float off = abs(fract(d + 0.5) - 0.5);
-        float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
-        diffuseColor.rgb = mix(uGround, uPencil, stroke);
-        diffuseColor.a = vAlpha;
-        vec3 flatColor = diffuseColor.rgb;`,
+if (vAlpha < 0.002) discard;
+float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
+float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
+float off = abs(fract(d + 0.5) - 0.5);
+float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
+diffuseColor.rgb = mix(uGround, uPencil, stroke);
+diffuseColor.a = vAlpha;
+vec3 flatColor = diffuseColor.rgb;`,
       )
+      // Its own edges, uEdge buffer px inside it, wherever it flies.
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight = mix(flatColor, outgoingLight, uLit);
-        // Its own edges, uEdge buffer px inside it, wherever it flies.
-        vec4 px = vEdge / max(vec4(
-          length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
-          length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
-          length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
-          length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
-        float inner = min(min(px.x, px.y), min(px.z, px.w));
-        outgoingLight = mix(outgoingLight, uGraphite, clamp(uEdge - inner + 0.5, 0.0, 1.0));
-        gl_FragDepth = 0.0;
-        #include <opaque_fragment>`,
+vec4 px = vEdge / max(vec4(
+length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
+length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
+length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
+length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
+float inner = min(min(px.x, px.y), min(px.z, px.w));
+outgoingLight = mix(outgoingLight, uGraphite, clamp(uEdge - inner + 0.5, 0.0, 1.0));
+gl_FragDepth = 0.0;
+#include <opaque_fragment>`,
       );
   };
   return { material, uniforms };
@@ -526,6 +527,8 @@ export function createStage(
   tip.run.line.renderOrder = 2;
   tip.dot.line.renderOrder = 2;
   let pencilled: PencilMarks | null = null;
+  /** The pencil plank's share of its pencil look: 1, or less while it washes to its week. */
+  let washing = 1;
   let painted: {
     palette: Palette;
     seated: ReadonlySet<string>;
@@ -577,16 +580,15 @@ export function createStage(
     card.uniforms.uRim.value.w = marked && order.size > 0 ? 1 : 0;
     card.uniforms.uStates.value.forEach((state, i) => {
       const id = PLANKS[i]?.id ?? "";
-      const pencil = i === pencilled?.slot;
       const wash = washes.get(id);
+      // The pencil's share is its whole look, so its tint is its seat's: the colour it washes to
+      // once it merges (Gd).
       tint.set(
-        pencil
-          ? palette.ground
-          : i === DECK || seated.has(id)
-            ? seatedColour(palette, wash)
-            : palette.old,
+        i === DECK || seated.has(id)
+          ? seatedColour(palette, wash)
+          : palette.old,
       );
-      let share = pencil ? 1 : 0;
+      let share = i === pencilled?.slot ? washing : 0;
       const look = looks[i];
       look?.set(0, 0, 0, 0);
       const j = order.get(i);
@@ -697,8 +699,8 @@ export function createStage(
         .replace(
           "#include <alphamap_fragment>",
           `#include <alphamap_fragment>
-          vec2 inside = min(gl_FragCoord.xy, uFrame.xy - gl_FragCoord.xy);
-          diffuseColor.a *= smoothstep(0.0, uFrame.z, min(inside.x, inside.y));`,
+vec2 inside = min(gl_FragCoord.xy, uFrame.xy - gl_FragCoord.xy);
+diffuseColor.a *= smoothstep(0.0, uFrame.z, min(inside.x, inside.y));`,
         );
     };
   }
@@ -714,8 +716,8 @@ export function createStage(
         .replace(
           "#include <alphamap_fragment>",
           `#include <alphamap_fragment>
-          float down = uBelow.z - gl_FragCoord.y;
-          diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
+float down = uBelow.z - gl_FragCoord.y;
+diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
         );
     };
   }
@@ -843,11 +845,15 @@ export function createStage(
      * The sprint in progress on the sheet (.crew/sprint/34/): its plank hatched on the film and its
      * edge in graphite (uniforms in the card's and the seams' own draws), and while live its copper
      * tip (two draws), as `marks` lays them on the drawing shown; null leaves the hull as the record
-     * has it.
+     * has it. `share` under 1: the plank merged, its pencil washing to its week (Gd).
      */
-    pencil(marks: PencilMarks | null) {
+    pencil(marks: PencilMarks | null, share = 1) {
       pencilled = marks;
-      const { edge } = pencilled ?? {};
+      washing = share;
+      // Merged and washing to its week (Gd, Fb's last beat for one plank): the hatch alone, its
+      // graphite edge and copper tip gone.
+      const ink = share < 1 ? null : pencilled;
+      const { edge } = ink ?? {};
       // The pencil's hatch, or the replay's (the same drawing's): the card's only pencil looks.
       const hatch = pencilled?.hatch ?? replay?.hatch;
       card.uniforms.uHatch.value.set(
@@ -859,8 +865,8 @@ export function createStage(
       if (edge) edges.uEdge.value.set(edge.x0, edge.x1, edge.top, edge.bottom);
       else edges.uEdge.value.set(1e6, -1e6, -1e6, 1e6);
       for (const [part, positions] of [
-        [tip.run, pencilled?.tip?.run],
-        [tip.dot, pencilled?.tip?.dot],
+        [tip.run, ink?.tip?.run],
+        [tip.dot, ink?.tip?.dot],
       ] as const) {
         part.line.visible = Boolean(positions);
         if (!positions) continue;

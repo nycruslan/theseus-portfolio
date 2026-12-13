@@ -988,6 +988,11 @@ export function riders(
   let scale = 1;
   /** The pen's leader's slide is chosen for this rest (`penAtRest`). */
   let penned = false;
+  /**
+   * The pencil's tally slots (`Label.slots`), read once a settle: they change only with the
+   * drawing's tally, whose change resets the places (Lens on Gc).
+   */
+  let slotted: Float32Array | undefined;
 
   /**
    * Where a leader or dot at canvas x is painted at rest: on a device pixel's middle (mount.ts,
@@ -1151,7 +1156,7 @@ export function riders(
     // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip slides along the screen by
     // the shortfall to PEN_CLEAR px off the dot's upright leader (where the live one stands, in
     // open too), then its foot keeps SLOT_CLEAR px over the top of every slot its width spans.
-    const ends = loft.screen(pointsOf(label.slots?.()), e);
+    const ends = loft.screen(pointsOf(label.slots && slotted), e);
     // With no pen, a dot at infinity, which no chip comes near.
     const [dx = Number.POSITIVE_INFINITY] =
       (label.pen && loft.screen([label.pen], e)[0]) || [];
@@ -1247,6 +1252,7 @@ export function riders(
     // on its own plank and the pose: a step changes no number but its own seat's, and cold loads of
     // two steps agree. The seats a step doesn't number stand in, placed but never shown.
     const drawnSeats = new Set(labels.map((label) => label.seat));
+    slotted = labels.find((label) => label.slots)?.slots?.();
     widths = labels.map(({ span }) => span.offsetWidth);
     labels.forEach(({ span }, i) => {
       heights[i] = span.offsetHeight;
@@ -1382,7 +1388,7 @@ export function riders(
     // closer than the pen's leader can pass between (Ga's 4 + 1 + 5 px), takes its led-out form,
     // and never slides along its plank to dodge them.
     const p = labels.findIndex((label) => label.slots);
-    const tally = loft.screen(pointsOf(labels[p]?.slots?.()), 1);
+    const tally = loft.screen(pointsOf(slotted), 1);
     const [cx = 0, cy = 0] = p < 0 ? [] : pointAt(p, loft, xs[p] ?? 0, 1).at;
     const { w: cw = 0, h: ch = 0 } = sizes[p] ?? {};
     labels.forEach((label, i) => {
@@ -1398,10 +1404,12 @@ export function riders(
           (tally.length &&
             Math.abs(cx - x) < (cw + w) / 2 + 10 &&
             Math.abs(cy - y) < (ch + h) / 2 + 4)) &&
-        !lead(i, loft, sizes[i])
+        !lead(i, loft, sizes[i]) &&
+        !(planks[i] && undersides(planks[i], 0).length)
       ) {
         // No underside (the sheer plank): aft of the hull, the 2D's own "end" form, its leader
-        // into the plank's stern end (Iris's ruling on seat 1.0).
+        // into the plank's stern end (Iris's ruling on seat 1.0). Only there: one with an
+        // underside but no room under it stays, as ruling 7 has it (Lens on Gc).
         const [x0, y0] = [planks[i]?.x0 ?? 0, label.anchor[1]];
         Object.assign(label, {
           lead: "3d",

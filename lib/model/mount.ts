@@ -88,6 +88,7 @@ import { EDGE, type Frame, type Loft, makeLoft } from "./loft";
 import {
   type Beat,
   beatAt,
+  HOME,
   movePoint,
   movesAt,
   rewound,
@@ -558,7 +559,7 @@ function start(
   let wide = ghostDrawing ?? plan?.querySelector(".plan-wide");
   let narrow = ghostDrawing ?? plan?.querySelector(".plan-narrow");
   if (!wide || !narrow || (ghostDrawing && !theseusDrawing)) {
-    return { stop() {}, settle() {}, pen() {}, marks() {} };
+    return { stop() {}, settle() {}, pen() {}, marks() {}, ink() {} };
   }
   let ghost: GhostPage | undefined = ghostDrawing
     ? readGhost(ghostDrawing)
@@ -1268,10 +1269,22 @@ function start(
    * at rest, or the move's next frame does; a change that draws the same frame draws none.
    */
   const sync = () => {
-    if (!crew || !alive) return;
+    if (!crew) return;
     const next = readState(crew, sheet.drawing);
     if (sameState(told, next)) return;
     told = next;
+    reread();
+    redraw();
+  };
+
+  /**
+   * Both drawings read again into the stage, for the next frame: /crew's told answer, and `/`'s
+   * pencil plank inked in its seat when its run merged while the page was open (Gd,
+   * .crew/sprint/114/): the drawing has it seated in its week's wash, with no pencil, so the
+   * stage's card washes it, its pencil marks go, and its number settles as a seated one.
+   */
+  function reread() {
+    if (!alive) return;
     for (const each of [sheets.wide, sheets.narrow]) {
       each.ride?.clear();
       Object.assign(each, pencilled(each.drawing, each.layout));
@@ -1280,8 +1293,7 @@ function start(
     stage.paint(palette(), seats(), washes());
     stage.pencil(on.pencil && pencilMarks(on.pencil, on.layout, on.level));
     tally();
-    redraw();
-  };
+  }
 
   /** Puts the model on the drawing shown: that drawing's level, ratio cap, loft and shadow. */
   const register = () => {
@@ -3387,7 +3399,7 @@ function start(
   });
 
   // The pen's words changed at a rest: its leader's slide is chosen again; the run's ticks changed:
-  // one frame draws them (lib/model/pen-live.ts).
+  // one frame draws them; its run merged: the drawing is read again (lib/model/pen-live.ts).
   return {
     stop,
     settle,
@@ -3396,6 +3408,27 @@ function start(
       tally();
       sheet.ride?.reset();
       redraw();
+    },
+    /**
+     * The pencil plank merged (Gd): read again, and at rest it washes from pencil to its week as
+     * Fb's replay washes a plank home, its last beat for one plank (lib/model/moment.ts), a frame
+     * each until it is the record's; else one frame of the record.
+     */
+    ink() {
+      const was = on?.pencil && pencilMarks(on.pencil, on.layout, on.level);
+      reread();
+      if (!was || state !== "settled" || momentState !== "done")
+        return redraw();
+      // At a third of the replay's pace: a plank seen inking alone reads slower (Iris).
+      const one = scheduleOf(1);
+      const home = performance.now() / 3 - one.inFrom - HOME * one.inPlank;
+      const wash = () => {
+        const { pencil } = beatAt(performance.now() / 3 - home, 0, one).seat;
+        stage?.pencil(pencil > 0 ? was : null, pencil);
+        draw(1);
+        if (pencil > 0) raf = requestAnimationFrame(wash);
+      };
+      raf = requestAnimationFrame(wash);
     },
   };
 }

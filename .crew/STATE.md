@@ -59,6 +59,9 @@ makes stale.
 
 ## Lessons that hold
 
+- **A retro's goal is a page heading.** Keep it near 60 characters, not P11's 78: sprint 114's
+  72-character goal pushed `/log/114`'s h2 below the fold at 320 × 568 (T37), and the close-out
+  alone failed CI. Run `log-fold.spec.ts` on the close-out before merging.
 - **Contracts.**
   - Ground every check in a spike or the current page. Sprint 7's unspiked WebGL draft took three
     Lens rounds, sprint 9's measured rewrite one.
