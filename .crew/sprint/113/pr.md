@@ -4,7 +4,7 @@
 Milestone "Drawing now", sprint Gc (`ROADMAP.md`). Chosen by the crew from the roadmap; Fe waits for
 its date (13 Dec 20:58 UTC).
 
-**Contract:** `.crew/sprint/113/contract.md`. **Decisions:** `.crew/sprint/113/decisions.md` (1 to 21).
+**Contract:** `.crew/sprint/113/contract.md`. **Decisions:** `.crew/sprint/113/decisions.md` (1 to 22).
 
 ### What a visitor sees
 On `/`, from 1024, while the crew is at work (live or open), the pencil plank carries `/crew`'s
@@ -22,7 +22,7 @@ no tally where the seat's f is under 0.5 (5.0 today, a 1.6 to 2.3 px pitch); `/c
 ### The contract's checks (`e2e/home-tally.spec.ts`, D1 to D4)
 | Check | Result |
 |---|---|
-| D1 one tick per step, from 1024: count, slot, graphite, clear of every chip, the dot, the words and the leader; the number doesn't move with the count or live/open; ≤ 8 draws, 0 frames after rest | green on a1abeff's code (Pixel, Probe); red on main |
+| D1 one tick per step, from 1024: count, slot, graphite, clear of every chip, the dot, the words and the leader; the number doesn't move with the count or live/open; ≤ 8 draws, 0 frames after rest | green on e886555 (Pixel, Probe); red on main |
 | D2 none at rest, in down, at 390 and 768, on `/read`; `data-marks` 0 | green |
 | D3 while you look: 5 → 6 → 12 → 11th → resting on the clock; CLS 0, nothing above the band moves | green |
 | D4 all 22 seats in Off at three windows, plus 4.0 and 5.1 in Full: no tick under any chip, f ≥ 0.5 rule, no two chips touch | green |
@@ -46,8 +46,8 @@ no tally where the seat's f is under 0.5 (5.0 today, a 1.6 to 2.3 px pitch); `/c
   (`test.skip` when `PLAYWRIGHT_BASE_URL` is set), as `home-pen`, `live-layer` and `pen-live` do.
 
 ### Budgets
-- The chunk: 184,213 → 184,807 B gzip (Node zlib 9), +594 of Gc's 600 B; the milestone at +3,853
-  of 4,096, leaving 243 B for Gd.
+- The chunk: 184,213 → 184,811 B gzip (Node zlib 9), +598 of Gc's 600 B; the milestone at +3,857
+  of 4,096, leaving 239 B for Gd.
 - 0 B of script on `/` outside the chunk. The down HTML unchanged (B4.20, E23).
 - At most 8 draws a frame; 0 frames in the 2 s after rest; CLS 0.
 
@@ -57,6 +57,13 @@ then **ship** on d155801: 9.25 against 9.2 at 1440, 9.1 against 9.0 at 1366 × 6
 at 1024 × 768. The ticks read as the run's stage, so Gc stands (decision 19). Advice left open:
 before sprint 133, led-out numbers keep 4 px off the reference lines; the hatch beside the ticks
 at 5.1 in Full.
+
+### Fix round 1
+On the close-out, W12 (`phone-window.spec.ts`) went red at 768 × 900: the copper dot's centre read
+ΔE 11.2 from `--accent`. Chromium's `checkVisibility()` answers true for an svg `g` set to
+`display: none`, so below 1024 the chunk ran the tally's rules: the pencil number lifted and 100's
+led-out leader landed on the dot. Both reads now use the group's computed display, as `/crew`'s
+ticks do; at 960 and 768 every number stands where main's does (decision 22).
 
 ### Not verified
 A real GPU, Safari or Firefox (all SwiftShader); a tick added by a poll in real time on

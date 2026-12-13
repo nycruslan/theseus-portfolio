@@ -5,10 +5,10 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 0,
-  "minutes": 125,
+  "fixRounds": 1,
+  "minutes": 188,
   "agents": [
-    { "role": "creative-engineer", "model": "opus", "tokens": 704650, "minutes": 118 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 741809, "minutes": 137 },
     { "role": "qa-engineer", "model": "opus", "tokens": 413856, "minutes": 61 },
     { "role": "design-director", "model": "opus", "tokens": 361077, "minutes": 38 }
   ],
@@ -24,7 +24,7 @@
     },
     {
       "what": "The ticks took more bytes than planned, a fifth over their first share",
-      "evidence": "The chunk grew 594 B against the 500 B set in decision 3; the milestone keeps 243 B for the last build (decision 18)"
+      "evidence": "The chunk grew 598 B against the 500 B set in decision 3; the milestone keeps 239 B for the last build (decision 18)"
     }
   ],
   "proposals": [],

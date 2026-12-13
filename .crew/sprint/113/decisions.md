@@ -182,3 +182,10 @@
     4.0, the leader stands upright, and the case can't occur, so the exception went red. The map
     stays, empty, for a later ruling. L2's other reads at 4.0 (the leader clear of every number by
     4 px or crossing it by the chip rule) now cover 105 with no exception.
+22. **Fix round 1: the tally's rules stay off below 1024 (Pixel, on Probe's W12 red).** On the
+    close-out, W12 read the copper dot's centre at 768 × 900 as ΔE 11.2 from `--accent`. The chunk
+    asked `g.plank-marks` whether it showed with `checkVisibility()`, which Chromium answers true
+    for an svg `g` set to `display: none`, so from 768 to 1023 the pencil number lifted and the
+    give-way re-placed 100's leader onto the dot. Both reads now use the group's computed display
+    (`crew.ts`'s `shown`, as `/crew`'s ticks do). At 960 and 768 every number stands where main's
+    does. The chunk is +598 B of the 600.

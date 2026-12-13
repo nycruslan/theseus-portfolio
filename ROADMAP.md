@@ -265,13 +265,13 @@ pick is the direction itself, with the canvas link, as for any L work.
   - **The first step's read:** a live run carries at most 10 moments (`MAX_MOMENTS`), so the
     tally is `/crew`'s as it is (decision 2). B4.21's band held unedited, since the ticks wait for
     the replay.
-  - **Costs:** the chunk +594 B gzip of a 600 B share (decision 18); the milestone at +3,853 of
+  - **Costs:** the chunk +598 B gzip of a 600 B share (decision 18); the milestone at +3,857 of
     4,096. 0 B of script on `/`; the down HTML unchanged.
   - **Left open:** before sprint 133, led-out numbers and their leaders keep 4 px off the
     reference lines (110 on the DWL at 1.0, 1366); the hatch against the ticks at 5.1 in Full;
     the leader under 106 at 5.1 in Off at 1024 (Ga's); a real GPU, Safari and Firefox unread.
 - [ ] Gd (S, Pixel): a merge while you look. The pencil plank inks in its seat, and the count says
-  one more. The milestone leaves it 243 B of the chunk.
+  one more. The milestone leaves it 239 B of the chunk.
 - [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
 
 ## Later
