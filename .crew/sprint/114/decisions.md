@@ -167,3 +167,9 @@
       - The pencil row "999 · The crew's page … · Forge · — · — · —" still leads the table.
       - Every other clause of I2 passes there. With the new answer, I1, I3 and I4 pass on caffdb4
         (5.5 min for the four).
+19. **N's row appears on reload (Atlas's ruling, on Lens's Important on caffdb4).** The deploy's row
+    for N takes its goal and signatures from N's retro, which the feed's answer doesn't carry (113's
+    feed goal and retro goal differed), so the page can't write it exactly. After the ink the block
+    drops the pencil row and its legend items and counts M + 1; N's merged row waits for the reload.
+    Nothing shown contradicts the deploy; one row is missing until then. Probe's
+    `N_ROW_ON_RELOAD = true` stands. The chunk is 185,040 B, +229 of 239 (0b15e12).

@@ -49,7 +49,7 @@ merged), not hand-written strings.
 
 ### Costs
 
-- 3D chunk 185,045 B gzip -9, +234 B of the 239 B share (milestone at 4,091 of 4,096). Gd's own
+- 3D chunk 185,040 B gzip -9, +229 B of the 239 B share (milestone at 4,086 of 4,096), after fix round 1. Gd's own
   code costs about 660 B. The difference is paid by moving nine GLSL comment lines out of
   `stage.ts`'s shader strings into TS comments and setting the shader text flush left (decision 14).
 - 0 B of script on `/` outside the chunk; the down HTML unchanged (E23, B4.20).
@@ -73,6 +73,19 @@ quick to see). Both are built in adae20b. She would ship with the must in.
 - The merge counts "on the checks alone": the answer can't tell the owner's own call (decision 11).
 - A returning visitor's since sentence stays one short until reload (decision 16).
 - If the resting answer carried no `mergedAt`, Gd would not ink; the route sends it.
+- The revision block (Lens's Important on caffdb4, fix round 1): after the ink it drops the pencil
+  row and the legend's pencil and copper items and reads "All M + 1 revisions", but N's merged row
+  appears only on reload. The deploy builds that row from N's retro (goal, signatures), which the
+  answer doesn't carry, so writing it would guess (decisions 17 and 18, Atlas's ruling 19).
+
+### Lens's notes on caffdb4
+
+- **Important, the revision block:** built as above.
+- **Off's give-way numbers after a rest (pre-existing):** taken, CSS only, 0 chunk bytes; D4's sweep green.
+- **Focus on the foot's Log link, and the caption's height at windows between the pinned ones:**
+  not taken; each costs 50 to 60 B against 10 B left. Both once a visit; the deploy sets the shorter
+  caption too (decision 17). They ride with the next sprint that touches `pen-live.ts`.
+- **The new spec's `test.skip`:** the suite's deploy guard, named under "Kept checks changed".
 
 ### Not verified
 
