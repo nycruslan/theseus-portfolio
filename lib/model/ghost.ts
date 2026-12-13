@@ -1398,8 +1398,16 @@ export function riders(
             Math.abs(cx - x) < (cw + w) / 2 + 4 &&
             Math.abs(cy - y) < (ch + h) / 2 + 4)) &&
         !lead(i, loft, sizes[i])
-      )
-        stays.add(i);
+      ) {
+        // No underside (the sheer plank): aft of the hull, the 2D's own "end" form, its leader
+        // into the plank's stern end (Iris's ruling on seat 1.0).
+        const [x0, y0] = [planks[i]?.x0 ?? 0, label.anchor[1]];
+        Object.assign(label, {
+          lead: "3d",
+          out: [x0 - LEAD_OUT, y0],
+          into: [x0 + 2, y0],
+        });
+      }
     });
     ({ xs, scores } = solve(loft, drawn, spots, sizes));
     for (let pass = 0; pass < 4; pass++) {
