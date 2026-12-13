@@ -1011,7 +1011,7 @@ test(`I3 only a merge does it (check 3): on the live site drawing ${N}, the penc
   }
 });
 
-test(`I4 no shift, once (check 4): through the ink at 1440 x 900, 1366 x 625 and 1024 x 768 CLS stays 0, every box above the band (the title, its notes, the key plan's rows, the band) keeps its place to ${STILL} px, and every contact link keeps its box inside the window; at 1440 x 900 the poll stops at rest (no request and no frame in 10 fake minutes after the ink, the canvas unchanged, none when the tab is hidden and shown again), and Full pressed again after Off rests on the next deploy's canvas, never pencil again`, async ({
+test(`I4 no shift, once (check 4): through the ink at 1440 x 900, 1366 x 625 and 1024 x 768 CLS stays 0 (the shift from just before the merge's answer to after the ink settles), every box above the band (the title, its notes, the key plan's rows, the band) keeps its place to ${STILL} px, and every contact link keeps its box inside the window; at 1440 x 900 the poll stops at rest (no request and no frame in 10 fake minutes after the ink, the canvas unchanged, none when the tab is hidden and shown again), and Full pressed again after Off rests on the next deploy's canvas, never pencil again`, async ({
   crew,
 }) => {
   test.setTimeout(900_000);
@@ -1035,10 +1035,18 @@ test(`I4 no shift, once (check 4): through the ink at 1440 x 900, 1366 x 625 and
     const links = Object.entries(after.boxes).filter(([k]) =>
       k.startsWith("link "),
     );
+    // Check 4's CLS is the shift through the ink: B3's recorder's sum from just before the merge's
+    // answer is served to after the ink has settled and 2 s more (Atlas's ruling, fix round 2). What
+    // the page shifted at load is Ga's leader at seat 6.0 (.crew/sprint/114/decisions.md 20).
+    note(
+      test.info(),
+      "I4 CLS",
+      `${where}: ${before.cls} at load before the answer, ${after.cls} after the ink`,
+    );
     expect
       .soft(
         {
-          cls: after.cls,
+          cls: after.cls - before.cls,
           moved,
           links: links.length > 0,
           outside: links
@@ -1052,7 +1060,7 @@ test(`I4 no shift, once (check 4): through the ink at 1440 x 900, 1366 x 625 and
             )
             .map(([k]) => k),
         },
-        `CLS, the boxes that moved through the ink, and contact links outside the window, ${where}`,
+        `CLS through the ink, the boxes that moved through it, and contact links outside the window, ${where}`,
       )
       .toEqual({ cls: 0, moved: [], links: true, outside: [] });
     if (live.later)

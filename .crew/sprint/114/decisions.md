@@ -173,3 +173,23 @@
     drops the pencil row and its legend items and counts M + 1; N's merged row waits for the reload.
     Nothing shown contradicts the deploy; one row is missing until then. Probe's
     `N_ROW_ON_RELOAD = true` stands. The chunk is 185,040 B, +229 of 239 (0b15e12).
+20. **Ga's pen leader shifts at load at seat 6.0; I4 reads CLS through the ink (Atlas's ruling, fix
+    round 2; Pixel's root cause, Probe's reads).**
+    - **The red.** CI on c7557db failed I4 with CLS 0.00014480 at 1366 × 625 and 0.00019975 at
+      1024 × 768.
+    - **Pixel's root cause.** The shift is not the ink. About 1.5 to 2 s after load, the pencil
+      number's `::after` moves: that is Ga's pen leader. The close-out's retro for 114 puts the
+      pencil on seat 6.0, which is where it happens. Main (f1a494c) plus that retro shows the same
+      values, and the ink about 30 s later adds nothing.
+    - **The ruling.** I4 read CLS from load (B3's recorder), where check 4 asks for "no shift" of
+      the ink. I4 now sums the shifts from just before the merge's answer is served to after the
+      ink settles, plus 2 s. Every other clause of I4 is kept.
+    - **Probe's reads, on c7557db's code (PLAYWRIGHT_PREBUILT).**
+      - I4 passes in 149 s. The sums before the answer and after the ink are equal: 0 at
+        1440 × 900, 0.00014480 at 1366 × 625, and 0.00019975 at 1024 × 768. So the ink shifts
+        nothing.
+      - A scratch mutant adds 12 px of padding to the key's caption when 999's plank loses
+        `data-pencil`. I4 fails on the CLS clause alone (0.00020, 0.00032 and 0.00046 at the three
+        windows); no box above the band moved.
+    - **Named follow-up.** Ga's load-time leader shift at seat 6.0: in a sprint that touches Ga's
+      label, the leader should be placed before first paint, or not move after it.

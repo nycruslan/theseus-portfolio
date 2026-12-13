@@ -46,6 +46,17 @@ merged), not hand-written strings.
   `home-tally.spec.ts`. I1 to I4 need this checkout's build, served from copies pointed at the
   fixture server, so they can't run against a deployment. CI never sets the variable, so it skips
   nothing there.
+- **I4's CLS** (`e2e/home-merge.spec.ts`, the new spec, narrowing its own window to the contract's):
+  - **What changed.** Check 4 says "CLS 0" of the ink, so I4 now sums the layout shifts from just
+    before the merge's answer is served to after the ink settles, plus 2 s (the recorder's sum
+    after, less the sum before). It used to count from load.
+  - **Why.** CI on c7557db failed I4 on a shift at load, not the ink's: 0.00014480 at 1366 × 625
+    and 0.00019975 at 1024 × 768. Ga's leader moves at seat 6.0, where the close-out's retro puts
+    the pencil (decision 20).
+  - **Evidence.** I4 passes on c7557db's code. The through-the-ink sum is 0 at all three windows,
+    with the same load values beside it. A mutant that adds 12 px of padding to the key's caption
+    as 999 inks fails I4 on this clause alone: 0.00020, 0.00032 and 0.00046.
+  - **Follow-up.** Ga's load-time shift is a named follow-up; the contract's CLS for Gd holds.
 
 ### Costs
 
