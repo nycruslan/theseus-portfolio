@@ -10,10 +10,10 @@
   "agents": [
     { "role": "product-owner", "model": "opus", "tokens": 150778, "minutes": 12 }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": { "runs": 1, "tokens": 209713, "important": 0, "actedOn": 0, "nits": 1 },
   "wentWrong": [
     {
-      "what": "The site at rest could not be read, because the crew's own run had already started",
+      "what": "One of the three reads the plan asked for, the site at rest, was not done: the crew's own run had already started",
       "evidence": "The feed rested 8 s between #196's merge (09:50:36) and sprint 115's start (09:50:44); demo.md, gap 5"
     },
     {

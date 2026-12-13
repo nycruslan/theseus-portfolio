@@ -294,7 +294,8 @@ pick is the direction itself, with the canvas link, as for any L work.
     a load, about 2 s in, when the chunk re-chooses its slide at rest. With the pencil at seat 6.0
     (sprint 115's run) it moves the pencil number's `::after` at 1366 × 625 (CLS 0.00014) and
     1024 × 768 (0.0002); main does the same. I4 reads CLS through the ink only, as check 4 says.
-- [x] Ge, sprint 115 (S, #197, notes only; Quill): the demo, in real time.
+- [x] Ge, sprint 115 (S, #197, notes only; Quill): the demo, in real time, live and cold; the rest
+  read is not met, deferred to the merge watcher below.
   - **Verdict: it holds from 1024 while the crew works; the milestone closes** (`.crew/sprint/115/
     demo.md`). Live 09:54 to 10:03 UTC at five windows: the words matched `/api/crew` within one
     poll, changed 4 times in 110 s at 1440 and 1366 (2 at 1024), the leader ran from the copper tip,
