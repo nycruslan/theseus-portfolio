@@ -51,6 +51,7 @@ import {
   marksOn,
   readState,
   sameState,
+  shown,
   tallied,
   tickSegments,
 } from "./crew";
@@ -476,10 +477,12 @@ const below = (ratio: number) => (ratio > 1.5 ? 1.5 : 1);
  * .crew/sprint/113/): what the pencil number stands over and every number clears, whatever the
  * count shown, so no tick moves a number. None elsewhere.
  */
-const slotsOn = (drawing: Element, pencil: Pencil) =>
-  drawing.querySelector(".plank-marks")?.checkVisibility()
+const slotsOn = (drawing: Element, pencil: Pencil) => {
+  const group = drawing.querySelector(".plank-marks");
+  return group && shown(group)
     ? tickSegments(pencil.seat, MARKS.max)
     : new Float32Array(0);
+};
 
 /**
  * Mounts the model in `host`, `[data-model]`, over the drawing beside it, with the planks the

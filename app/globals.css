@@ -7260,7 +7260,7 @@ a[data-replay]:not([data-ready]) {
 /* `/`'s wide drawing carries the tally from 1024 only (.crew/sprint/113/contract.md): below it the
    pitch reads as a smudge (Iris, .crew/sprint/110/direction-iris.md). Set on each tick too, since
    the 3D chunk counts the ticks by their own computed display (lib/model/crew.ts), and on their
-   group, whose visibility says where the tally stands (lib/model/mount.ts, `slotsOn`). */
+   group, whose display says where the tally stands (lib/model/mount.ts, `slotsOn`). */
 @media (width < 64rem) {
   .sheet > [data-plan] :is(.plank-marks, [data-mark]) {
     display: none;

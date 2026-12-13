@@ -48,8 +48,10 @@ export const isCrew = (plan: Element | null | undefined): plan is HTMLElement =>
 /**
  * A tick is shown unless it is absent or `display: none` (the contract, "Its hook"). Computed
  * display isn't inherited, so a tick in the drawing hidden at this width still counts as its own.
+ * `/`'s tally group is read the same way: Chromium's checkVisibility() reads an svg `g` the
+ * stylesheet sets to display: none as visible (Gc's fix round 1, W12 at 768).
  */
-const shown = (element: Element) =>
+export const shown = (element: Element) =>
   getComputedStyle(element).display !== "none";
 
 /** The ticks `drawing` shows, at most MARKS.max: /crew's, and `/`'s from 1024 (Gc). */

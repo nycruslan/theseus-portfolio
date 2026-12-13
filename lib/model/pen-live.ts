@@ -18,6 +18,7 @@ import {
   type PenWords,
   REST_LINE,
 } from "@/lib/pen-words";
+import { shown as displayed } from "./crew";
 
 /** While live or open, two asks a minute (the route's CDN holds an answer 30 s). */
 const TICK_MS = 30_000;
@@ -173,7 +174,7 @@ export function livePen(
     );
     if (ticks && !(held && ticks.childElementCount === shown.length)) {
       // Where the stylesheet shows no tally (below 1024) the model draws none: no frame (V5).
-      const seen = ticks.checkVisibility();
+      const seen = displayed(ticks);
       if (held)
         ticks.innerHTML = shown
           .map((d) => `<path data-mark d="${d}"/>`)
