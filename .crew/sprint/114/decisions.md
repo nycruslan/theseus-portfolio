@@ -59,3 +59,46 @@
    - **I4.** Only the remount fails: Full pressed again after Off rests 5,217 px off the oracle.
      CLS, the boxes, the contact links and the poll's stop pass on the head.
    - Times on one idle worker: I1 1.7 min with the shared scenario, I3 1.7 min.
+8. **When Gd fires (Pixel; Atlas accepted, 13 Dec).** In Full, Gb's poll, an answer resting whose
+   `run.sprint` is the drawn pencil's `data-sprint` (N); N newer than every sprint in `[data-plan]`'s
+   `data-merged`; `run.mergedAt` before the key's newest row's `data-from` + 7 days; and the ship's
+   key displayed (from 1024). A sprint the records already hold (the fixtures' 31, or a preview that
+   carries N's retro) doesn't ink: the next deploy letters that seat by its record, and the count
+   already holds it. Everything else is Gb's and Gc's rest, as today (`lib/model/pen-live.ts`).
+9. **Named exception: a merge in a new UTC week stays pencil until the reload (Atlas).** The washes
+   count from the newest merge's Monday and the key folds its rows by week, so the next deploy then
+   re-washes every plank and re-folds the key, which the chunk can't match; about one merge in 15.
+10. **N counts on the checks alone (Atlas).** The answer says nothing of a retro's `needs-owner`,
+    and no sprint has been his own call since 50. If one is, the next deploy moves one from the
+    checks to his call.
+11. **What the ink writes (Pixel).** Both drawings: the pencil path as the server's seated one
+    (`data-wash` 0, `plank-seated`, no hatch, dash, erasing stroke or pen), moved last into the
+    drawing's group of planks laid since the base inside an `<a tabindex=-1>` with no href (the
+    server's link to `/log/N` 404s until the deploy; the link's `tabindex` is what Off's marked
+    still rims, `g[clip-path] > g > [tabindex]`); its number without `plan-pencil`, with
+    `data-wash` 0. Then the foot's count (M + 1, the checks X + 1), its rest line (the server's
+    `RestSentence` for N and `mergedAt`), and the key's newest row (`data-aboard`, `data-merged` and
+    its tally + 1), each written whole (CLS 0). The 3D reads both drawings again (/crew's `sync`,
+    now `reread`) and, at rest, washes the plank from pencil to its week with Fb's own beat for one
+    plank (`beatAt` from `HOME`, 192 ms: 13 frames over 200 to 300 ms on Probe's clock), its graphite
+    edge and copper tip cut at the start; off rest, one frame. Not written: the caption's since
+    sentence (out of scope; it reads "21 of the 22" where the deploy says "all 22"), the revision
+    block, and the phone drawing's quiet lettering.
+12. **Under a live or open answer a served rest line drops "Crew resting." (Pixel, for I2).** It keeps
+    "Sprint N merged …", a fact that doesn't contradict the label, and its `data-state` becomes the
+    told state, so it is written once. The server's live line (names, goal, "drawing now") would
+    cost the chunk about 150 B it doesn't have.
+13. **Gd's bytes (Pixel).** Gd's code costs about 660 B gzip -9 in the chunk (the writes, the rule,
+    the wash, the nits). It is paid for by text the chunk shipped and nobody read: the shaders' nine
+    comment lines move out of their GLSL strings into TS comments beside each `.replace` (378 B),
+    and the GLSL text is set flush left (52 B). The 3D chunk reads 185,042 B by Node's zlib -9,
+    +231 B over main's 184,811 (B4.23's pin, +239).
+14. **Lens's three nits on Gc (Pixel).**
+    - The 2D give-way: a number its tier leads out only for the tally (`spot` is the whole lift's)
+      carries `plan-give`, number and leader, and `@media (width < 64rem)` sets its `--led` to 0, so
+      from 768 to 1023 it stands in its plank. Live and open HTML only; the down HTML is unchanged.
+      On a synthetic sweep of every pencil seat it marks 98 on 1.3 (pencil 0.2), 84 on 2.2 (1.2) and
+      86 on 3.3 (2.2); 5.1's 101 on 6.1 keeps its own 0.83 tier.
+    - The 3D's aft lead-out only where the plank has no underside (`undersides` empty); one with an
+      underside but no room stays, as ruling 7 has it.
+    - The pencil's slots are read once a settle (`slotted`), not on every frame's `pointAt`.
