@@ -1,5 +1,6 @@
 import type { Browser, Page, Route } from "@playwright/test";
 import { FIRST, pause, REST, restPlayed, SHOWN } from "./model";
+import { playedThisVisit } from "./moment";
 import { CREW_LINE } from "./ship";
 import { type ModelOptions, type ModelRun, openModel } from "./webgl";
 
@@ -208,6 +209,12 @@ export type PenOptions = Omit<ModelOptions, "clock"> & {
    * Calm), the chunk's mount only (data-state set: a hidden tab), or the load and 2 s.
    */
   wait?: "rest" | "mount" | "load";
+  /**
+   * A tab whose replay already played this visit (e2e/moment.ts playedThisVisit): the model opens
+   * to the unmarked settled hull, as a visitor's does once Fb's replay has played, never the marked
+   * still SwiftShader's real time ends on (sprint 114, Gd's "next deploy" pixels).
+   */
+  played?: boolean;
 };
 
 /**
@@ -228,6 +235,7 @@ export async function openPen(
   );
   await context.addInitScript(watchMount);
   await context.addInitScript(stampAsks);
+  if (options.played) await context.addInitScript(playedThisVisit);
   let next = options.first;
   const asked: Asked[] = [];
   let mark = 0;
