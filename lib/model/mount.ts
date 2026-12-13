@@ -11,6 +11,7 @@ import {
   CREW_WIDE,
   GHOST,
   type Layout,
+  MARKS,
   NARROW,
   ORDER,
   PLANKS,
@@ -94,7 +95,7 @@ import {
   viewOf,
 } from "./moment";
 import { livePen } from "./pen-live";
-import { hatchOf, type Pencil, pencilMarks, readPencil } from "./pencil";
+import { dotOf, hatchOf, type Pencil, pencilMarks, readPencil } from "./pencil";
 import { knockWindow } from "./press";
 import { bakeShadow } from "./shadow";
 import { createShips, type Plan, type Ships, type Step } from "./ships";
@@ -470,6 +471,17 @@ const shadowFor = (hull: Hull, loft: Loft) =>
 const below = (ratio: number) => (ratio > 1.5 ? 1.5 : 1);
 
 /**
+ * `/`'s ten tick slots on `drawing`'s pencil plank, where its tally can show (live or open, from
+ * 1024, at a seat whose pitch holds; Iris's call, .crew/sprint/113/): what the pencil number stands
+ * over and every number clears, whatever the count shown, so no tick moves a number. None elsewhere.
+ */
+const slotsOn = (drawing: Element, pencil: Pencil) =>
+  drawing.querySelector(".plank-marks") &&
+  matchMedia("(width >= 64rem)").matches
+    ? tickSegments(pencil.seat, MARKS.max)
+    : new Float32Array(0);
+
+/**
  * Mounts the model in `host`, `[data-model]`, over the drawing beside it, with the planks the
  * record seats, opening as `open` says. Returns the teardown and `settle`, which ends a loft at its
  * settled frame (Calm pressed, or reduced motion asked for with no mode stored). A page put in the
@@ -590,7 +602,14 @@ function start(
     // first-contract.md, E1): each settles on its own plank clear of the lines and the others,
     // around the pencil's number, which keeps its own place (pinned) on its chip.
     const pencil = readPencil(drawing);
-    const label = pencil && pencilLabel(drawing, pencil, layout);
+    const found = pencil && pencilLabel(drawing, pencil, layout);
+    // Its number stands over the tally's ten slots, and every number clears them (Gc).
+    const plank = pencil && PLANKS[pencil.slot];
+    const label = found && {
+      ...found,
+      slots: () => slotsOn(drawing, pencil),
+      pen: plank && dotOf(plank, layout),
+    };
     const labels = readGhost(drawing, layout, []).labels.map((each) =>
       label && each.span === label.span ? label : each,
     );
@@ -1346,7 +1365,7 @@ function start(
    * The lines the sheet's numbers clear at rest: the near side's seams and butts and the whole
    * outline. The card is opaque, so the far side's seams, behind it, aren't drawn to clear.
    */
-  const sheetLines = (level: Hull | null) => {
+  const sheetLines = (level: Hull | null, slots = new Float32Array(0)) => {
     if (!level) return new Float32Array(0);
     const near: number[] = [];
     const { seams, outline } = level;
@@ -1355,9 +1374,10 @@ function start(
         for (let j = 0; j < 6; j++) near.push(seams[i + j] ?? 0);
       }
     }
-    const all = new Float32Array(near.length + outline.length);
+    const all = new Float32Array(near.length + outline.length + slots.length);
     all.set(near);
     all.set(outline, near.length);
+    all.set(slots, near.length + outline.length);
     return all;
   };
 
@@ -1639,7 +1659,13 @@ function start(
         fit.drawing / (on?.layout ?? sheet.layout).box[2],
         e,
         true,
-        () => (crew ? new Float32Array(0) : sheetLines(hull)),
+        () =>
+          crew
+            ? new Float32Array(0)
+            : sheetLines(
+                hull,
+                on?.pencil ? slotsOn(on.drawing, on.pencil) : undefined,
+              ),
         [0, 0],
         crew ? Number.POSITIVE_INFINITY : foot,
       );

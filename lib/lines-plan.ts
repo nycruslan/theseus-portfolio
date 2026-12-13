@@ -875,6 +875,13 @@ function numberSheet(
 }
 
 /**
+ * The least f (lib/hull-layouts.ts, `tallyOf`) at which `/`'s wide drawing carries the tally (Iris's
+ * call, .crew/sprint/113/): under it the pitch is under 2.6 px at 1024 and 1440 alike, the smudge
+ * she cut below 1024. Only 5.0's stern wedge (0.34) is under it; /crew's zoomed detail keeps its.
+ */
+const SHEET_TALLY = 0.5;
+
+/**
  * The tally's ten tick slots on the plank in pencil, 0 the newest, nearest the pen: each a vertical
  * stroke hanging MARKS.length from the plank's lower edge (the seam, or the keel's outline).
  */
@@ -965,9 +972,13 @@ function draw(
   // their sprint's number (numberPlank). On /crew's detail the focus plank is numbered at every
   // width, and the others where the layout numbers them.
   // The tally: /crew's, and since Gc the sheet's wide drawing's, the same slots on the plank in
-  // pencil, shown from 1024 only (.crew/sprint/113/contract.md; app/globals.css).
+  // pencil, shown from 1024 only (.crew/sprint/113/contract.md; app/globals.css), and only where
+  // its pitch holds at the sheet's scale (SHEET_TALLY).
+  const tallied = pencil ? tallyOf(pencil) : null;
   const tally =
-    (crew || sheet?.phone === false) && pencil ? tallyOf(pencil) : null;
+    crew || (sheet?.phone === false && (tallied?.f ?? 0) >= SHEET_TALLY)
+      ? tallied
+      : null;
   const drawn = ghost ? PLANKS.filter((plank) => seats.has(plank.id)) : PLANKS;
   const numberOnSheet = (plank: Plank, sprint: number) => {
     if (!sheet) return;

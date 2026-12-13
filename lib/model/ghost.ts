@@ -68,6 +68,14 @@ type Label = {
    */
   pinned?: boolean;
   /**
+   * `/`'s pencil number over its tally (Gc, Iris's call, .crew/sprint/113/): the ten tick slots, as
+   * segment pairs in the model's frame, where the tally can show; none elsewhere. Its chip stands
+   * straight up off every slot its width spans, whatever the count shown, so no tick moves it.
+   */
+  slots?: () => Float32Array;
+  /** The copper dot's place in the model's frame, live or open: the upright leader's foot. */
+  pen?: Vec3 | null;
+  /**
    * On a phone, where the 2D can't hang the number under its plank's underside: the radius of the
    * dot it sets on the plank, in the drawing's units, from which an inclined leader runs to the
    * number's top (`.plan-dot`, `circle.ln-dot`; Iris's ruling on Lens's round, decisions.md).
@@ -93,7 +101,17 @@ type Via = {
  */
 type Spot = Pick<
   Label,
-  "seat" | "anchor" | "end" | "below" | "lead" | "out" | "into" | "via" | "vias"
+  | "seat"
+  | "anchor"
+  | "end"
+  | "below"
+  | "lead"
+  | "out"
+  | "into"
+  | "via"
+  | "vias"
+  | "slots"
+  | "pen"
 > & {
   pin?: number;
 };
@@ -354,6 +372,20 @@ const leads = (label: Spot) =>
  * "The pencil's number"): an "in" number takes it once the loft begins, its digits where they were.
  */
 const CHIP = 2;
+
+/**
+ * What the pencil number's chip keeps clear of its tally's slots on `/` (Gc): Iris's 1 px, and half
+ * a pixel the MSAA'd tick's top row can reach past its end.
+ */
+const SLOT_CLEAR = 1.5;
+
+/**
+ * What its chip keeps off the dot's x, the pen's upright leader: Iris's 4 px from its ink, the 1 px
+ * line's half, and the half pixel a leader at rest is snapped by (mount.ts, leadersAt). Its ink
+ * starts LEADER_START px over the dot's centre: the dot's radius and 3 px.
+ */
+const PEN_CLEAR = 5.5;
+const LEADER_START = PENCIL.tip.dot / 2 + 3;
 
 /** What an "in" number's chip keeps clear of the copper dot's centre: its radius and 2 px of air. */
 const DOT_CLEAR = PENCIL.tip.dot / 2 + 2;
@@ -1056,7 +1088,7 @@ export function riders(
 
   /** A number's point (its box's anchor) and its plank's projected depth there, at x and e. */
   const pointAt = (i: number, loft: Loft, x: number, e: number) =>
-    pointOf(labels[i], planks[i], widths[i] ?? 0, loft, x, e);
+    pointOf(labels[i], planks[i], widths[i] ?? 0, loft, x, e, heights[i]);
 
   /** The same for any seat's number, a drawn one's or one the step doesn't draw (`settle`). */
   const pointOf = (
@@ -1066,6 +1098,7 @@ export function riders(
     loft: Loft,
     x: number,
     e: number,
+    height = 0,
   ) => {
     if (label?.lead === "3d") {
       const [ax, ay] = label.anchor;
@@ -1103,8 +1136,45 @@ export function riders(
     // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
     // edge, so it stays on the hull and not on its shadow.
     const keel = label.lead === "in" ? by - KEEL : Number.POSITIVE_INFINITY;
+    const middle = Math.min((ty + by) / 2, keel);
+    let [cx, cy] = [(tx + bx) / 2, middle];
+    // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip's foot keeps SLOT_CLEAR px
+    // over the top of every slot its width spans, and its box PEN_CLEAR px off the pen's upright
+    // leader, where the live one stands in open too: slid along the screen off the leader by the
+    // shortfall, then lifted, twice at most.
+    const slots = label.slots?.() ?? [];
+    const ends = loft.screen(
+      Array.from(
+        { length: slots.length / 3 },
+        (_, k): Vec3 => [
+          slots[3 * k] ?? 0,
+          slots[3 * k + 1] ?? 0,
+          slots[3 * k + 2] ?? 0,
+        ],
+      ),
+      e,
+    );
+    const [dx, dy] = (label.pen && loft.screen([label.pen], e)[0]) || [];
+    for (let pass = 0; ends.length && pass < 2; pass++) {
+      if (dx !== undefined && dy !== undefined) {
+        // The leader rises from 7 px over the dot's centre: the chip's slack under that start.
+        const under = Math.max(0, cy - height / 2 - dy + LEADER_START);
+        const need = Math.sqrt(Math.max(0, PEN_CLEAR ** 2 - under ** 2));
+        const gap = Math.abs(cx - dx) - width / 2;
+        if (gap < need) cx += Math.sign(cx - dx || -1) * (need - gap);
+      }
+      cy = middle;
+      for (let k = 0; k + 1 < ends.length; k += 2) {
+        const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
+        if (
+          Math.abs((px + qx) / 2 - cx) <
+          width / 2 + Math.abs(px - qx) / 2 + 1
+        )
+          cy = Math.min(cy, Math.min(py, qy) - SLOT_CLEAR - height / 2);
+      }
+    }
     return {
-      at: [(tx + bx) / 2, Math.min((ty + by) / 2, keel)] as const,
+      at: [cx, cy] as const,
       depth: Math.hypot(bx - tx, by - ty),
     };
   };
@@ -1721,7 +1791,7 @@ export function riders(
         return [
           {
             x: label.pin,
-            box: boxAt(pointOf(label, plank, w, loft, label.pin, 1).at),
+            box: boxAt(pointOf(label, plank, w, loft, label.pin, 1, h).at),
             score: ink,
             d: 0,
           },

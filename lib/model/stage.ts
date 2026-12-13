@@ -7,9 +7,8 @@
 // every plank off its seat in one mesh with its own edges (.crew/sprint/107/): 5, or 7 while live;
 // its open seats, the inside and the marked still's rims are the card's own draw. Since Gc `/`'s
 // ticks are /crew's marks batch, drawn only once the replay has ended (.crew/sprint/113/): 7 while
-// live, never with the replay's. Nothing loops
-// here: `draw` draws one frame. The Log's two ships are lib/model/ships.ts's
-// (.crew/sprint/55/contract.md).
+// live, never with the replay's. Nothing loops here: `draw` draws one frame. The Log's two ships
+// are lib/model/ships.ts's (.crew/sprint/55/contract.md).
 
 import {
   BufferAttribute,
