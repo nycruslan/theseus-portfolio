@@ -36,8 +36,8 @@ marks batch; `components/lines-plan.tsx`'s 2D ticks).
    pencil number's chip or the pen's words and their leader, and none within 4 px of the dot's
    centre.
 5. **The costs:** at most 8 draws a frame (B3.6); 0 frames in the 2 s after rest; the 3D chunk at
-   most +500 B gzip over main (the milestone keeps 837 B, and Gd needs the rest); 0 B of script on
-   `/` outside the chunk (B2.10).
+   most +500 B gzip over main, raised to +600 B by decision 18 (the milestone keeps 837 B, and Gd
+   needs the rest); 0 B of script on `/` outside the chunk (B2.10).
 
 ## Kept checks this touches
 

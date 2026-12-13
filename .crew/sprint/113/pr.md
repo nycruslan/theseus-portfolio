@@ -4,14 +4,16 @@
 Milestone "Drawing now", sprint Gc (`ROADMAP.md`). Chosen by the crew from the roadmap; Fe waits for
 its date (13 Dec 20:58 UTC).
 
-**Contract:** `.crew/sprint/113/contract.md`. **Decisions:** `.crew/sprint/113/decisions.md` (1 to 22).
+**Contract:** `.crew/sprint/113/contract.md`. **Decisions:** `.crew/sprint/113/decisions.md` (1 to 23).
 
 ### What a visitor sees
 On `/`, from 1024, while the crew is at work (live or open), the pencil plank carries `/crew`'s
 tally: one graphite tick per step the run has taken (the feed's kept moments, at most 10), aft of
 the copper pen. In Full they appear once the replay ends; in Off and where WebGL is refused, the
 server's 2D draws them. Gb's poll adds the next tick in place, and the tally goes when the run
-ends. At rest, in down, below 1024 and on `/read`, `/` is today's.
+ends. At rest, in down and on `/read`, `/` is today's, and below 1024 no tick shows. Lens found that
+the server's give-way tiers can still lead a neighbour number out from 768 to 1023 in the 2D
+(Off, refused WebGL, print); which seats it reaches is unread, and it rides with Gd (decision 23).
 
 To keep the ticks readable (Iris, decisions 10, 11, 16, 17): in Full the pencil number slides off
 the pen's leader and lifts over all ten slots from the first frame, so it never moves with the
@@ -64,6 +66,13 @@ On the close-out, W12 (`phone-window.spec.ts`) went red at 768 × 900: the coppe
 `display: none`, so below 1024 the chunk ran the tally's rules: the pencil number lifted and 100's
 led-out leader landed on the dot. Both reads now use the group's computed display, as `/crew`'s
 ticks do; at 960 and 768 every number stands where main's does (decision 22).
+
+### Lens
+Ship on 7891344, four nits, none taken now (decision 23): the aft lead-out isn't limited to
+planks with no underside (`lib/model/ghost.ts:1403`); the server's give-way tiers apply below
+1024 (`lib/lines-plan.ts:818`); the pencil's slots are re-read every frame
+(`lib/model/ghost.ts:1154`); the contract's 500 B budget (amended in the notes). Shard 4 hit its
+30-minute cap at 143 tests with none failing, and was re-run once.
 
 ### Not verified
 A real GPU, Safari or Firefox (all SwiftShader); a tick added by a poll in real time on

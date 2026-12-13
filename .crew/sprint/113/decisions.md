@@ -189,3 +189,9 @@
     give-way re-placed 100's leader onto the dot. Both reads now use the group's computed display
     (`crew.ts`'s `shown`, as `/crew`'s ticks do). At 960 and 768 every number stands where main's
     does. The chunk is +598 B of the 600.
+23. **Lens's nits ride with Gd (Atlas).** Lens shipped 7891344 with four nits. The contract's 500 B
+    line is amended here. The other three are code and ride with Gd, which touches the same
+    lines: the server's give-way tiers can lead a neighbour out from 768 to 1023 in the 2D, where
+    no tick shows (`lib/lines-plan.ts:818`; the PR's "below 1024 is today's" is corrected to say
+    so); the aft lead-out isn't limited to planks with no underside (`lib/model/ghost.ts:1403`);
+    and the pencil's slots are re-read on every frame (`lib/model/ghost.ts:1154`).

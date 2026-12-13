@@ -8,11 +8,32 @@
   "fixRounds": 1,
   "minutes": 188,
   "agents": [
-    { "role": "creative-engineer", "model": "opus", "tokens": 741809, "minutes": 137 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 413856, "minutes": 61 },
-    { "role": "design-director", "model": "opus", "tokens": 361077, "minutes": 38 }
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 741809,
+      "minutes": 137
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 441035,
+      "minutes": 109
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 361077,
+      "minutes": 38
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 11163180,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 4
+  },
   "wentWrong": [
     {
       "what": "The pencil plank's own number hid most of the new ticks at the stern",
@@ -27,10 +48,28 @@
       "evidence": "The chunk grew 598 B against the 500 B set in decision 3; the milestone keeps 239 B for the last build (decision 18)"
     }
   ],
-  "proposals": [],
+  "proposals": [
+    {
+      "change": "Raise the e2e shards' timeout-minutes from 30 to 40 in .github/workflows/ci.yml, or split into five shards",
+      "moves": "Shard 4 hit the 30-minute cap on 7891344 at 143 tests with none failing, as shard 1 did on #194"
+    }
+  ],
   "followUps": [
-    { "who": "Pixel", "what": "Before sprint 133: a led-out number and its leader keep 4 px off the drawing's reference lines (110 on the DWL at seat 1.0, 1366)" },
-    { "who": "Iris", "what": "Watch the hatch blending with the ticks at seat 5.1 in Full" },
-    { "who": "Quill", "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC" }
+    {
+      "who": "Pixel",
+      "what": "With Gd: keep the server's give-way tiers from leading numbers out below 1024, where no tick shows (Lens, lib/lines-plan.ts:818)"
+    },
+    {
+      "who": "Pixel",
+      "what": "With Gd: take the aft lead-out only where the plank has no underside, and read the pencil's slots once per settle (Lens, lib/model/ghost.ts:1403 and 1154)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Before sprint 133: a led-out number and its leader keep 4 px off the drawing's reference lines (110 on the DWL at seat 1.0, 1366)"
+    },
+    {
+      "who": "Quill",
+      "what": "Fe: the demo as a returning visitor, from 13 Dec 20:58 UTC"
+    }
   ]
 }

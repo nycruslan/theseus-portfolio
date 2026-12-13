@@ -271,7 +271,8 @@ pick is the direction itself, with the canvas link, as for any L work.
     reference lines (110 on the DWL at 1.0, 1366); the hatch against the ticks at 5.1 in Full;
     the leader under 106 at 5.1 in Off at 1024 (Ga's); a real GPU, Safari and Firefox unread.
 - [ ] Gd (S, Pixel): a merge while you look. The pencil plank inks in its seat, and the count says
-  one more. The milestone leaves it 239 B of the chunk.
+  one more. The milestone leaves it 239 B of the chunk. Lens's three code nits on Gc ride
+  with it (`.crew/sprint/113/decisions.md` 23).
 - [ ] Ge (S, Quill, notes only): the demo, in real time, during a live run and at rest.
 
 ## Later
