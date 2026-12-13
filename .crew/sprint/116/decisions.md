@@ -113,8 +113,13 @@ which reads production as it is before Ha ships, is unaffected.
 
 ## 11. Open for Ha's contract
 
-- The faces' HTML weight with both the 3D and the flat 2D forms rendered, against Quill's 6 KB
-  brotli budget (unmeasured).
+- The faces' HTML weight, measured by Quill after the canvas (`plan.md`): the 22 faces' words in
+  both forms are 2,425 B brotli (4,850 B counted twice), inside the 6 KB budget, but every strake as
+  an SVG path makes it 9,853 B. So the HTML carries every face's words and only the shown plank's
+  strake (the newest, 1,151 B gzip with its words); the others are drawn in the 3D chunk from
+  `lib/half-model.ts` within its +3 KB, or left off a no-script `/#N` face.
+- The DOM and Tab order (Quill's Q5): where the closed face sits against E22 and W3, and whether
+  it adds a stop to B2.3's 37. Ha ships no new phone link.
 - 320 × 568 has 2.5 px of slack, measured with this machine's fonts: Ha re-measures in CI.
 - Not drawn on the canvas: 768 to 1023, dark on phones and live, the raised-plank hover cue, the 2D
   seat opened on no-script `/#107`, and Off's boxed hull number.

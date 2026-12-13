@@ -143,8 +143,8 @@ by the agents who built it:
 - **From 1024, at rest:** the newest plank lies in the band's sky above the stern, drawn as the
   strake a shipwright spiles from the hull. It carries:
   - its number in the display face and its goal;
-  - `Drawn Forge · Checked Lens · Tested — · Approved Gate`;
-  - "Signed by his AI crew" and when it was laid.
+  - `Drawn Forge · Checked Lens · Tested —`, then "Merged on the checks alone";
+  - when it was laid, "signed by his AI crew".
 
   Its number on the hull is boxed to match.
 - **During a run:** the same place holds the pencil plank, hatched, with the sprint's goal, who
@@ -155,8 +155,9 @@ by the agents who built it:
   - Every plank has an address (`/#107`).
   - Back, Escape or "Put it back" seats it again.
   - The plank under the pointer or focus stands proud.
-- **On a phone:** a smaller strip takes the crew line's place under the ship. The ship itself is
-  one button that opens planks in turn, since a plank there is 7 or 8 px tall.
+- **On a phone:** a smaller strip takes the crew line's place under the ship. The ship and strip
+  are one door, since a plank there is 7 or 8 px tall. It opens the face with 44 px steps to the
+  planks either side.
 - **Without script or WebGL:** every face is in the page's HTML, and `/#107` opens one with CSS
   alone. Back closes it.
 
@@ -190,27 +191,27 @@ why it had waited (at rest `/` was unchanged for anyone who didn't press). Atlas
   pencil form taking the label (decision 4), and the ship as the phone's button.
 - **Quill's** (`proposal-quill.md`): server-rendered faces that `/#N` opens without script, the
   measured gap, and the HTML budget.
-- **The phone's stepping** is the canvas's to choose (decision 5). Each step must be its own
-  address, reachable without a gesture.
+- **The phone steps with Quill's 44 px stepper** ("‹ 113", "Its record", "Put it back", "115 ›"),
+  each its own `/#N`. Iris's tap-to-walk is cut (decision 9). On phones the since line reads "his
+  AI crew replaced" (decision 10).
 
 **Iris's canvas:** https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L (`direction-iris.md`, frames in `.crew/sprint/116/design/`).
-The plan is `.crew/sprint/116/plan.md`, with the questions the canvas answers before Ha's contract.
+The plan is `.crew/sprint/116/plan.md`, with the canvas's answers and what Ha's contract still settles.
 The checks take a fresh prefix Probe picks in Ha's contract.
 
 **The stop rules:**
-- **On the canvas, before Ha (decision 7):**
-  - the rest frame scores at least 9.0 at 1440 × 900 and 8.5 at 390 × 664, and beats production
-    at all six windows, 1024 included (Iris's sketch: 9.1 against 8.75 at 1440, 8.4 against 8.1
-    at 390, and level, 8.7, at 1024);
-  - at 1440 × 900 and 390 × 664 a frame shows a named agent and how the plank merged in the first
-    window, without a press;
-  - the plank clears every number and the sheer by 4 px at every seat, at 1440 × 900, 1366 × 625
-    and 1024 × 768;
-  - every contact link stays inside 390 × 664 and 320 × 568 at rest, live and open, measured in
-    the suite's headless shell;
-  - at 320 × 568 an open face's controls are all 44 px and all in the window.
+- **On the canvas, before Ha (decision 7): all five met** (`decisions.md` 9, measured in the
+  suite's headless shell):
+  - **Scores:** 9.2 at 1440 × 900 and 8.5 at 390 × 664, against at least 9.0 and 8.5, and better
+    than production at all six windows (1024: 8.9 against 8.7).
+  - **Without a press:** a named agent and how the plank merged in the first window at 1440 and
+    390.
+  - **Clearance:** at least 8.6 px from the hull and 20 px from any number over all 22 seats, at
+    1440, 1366 and 1024.
+  - **Contact links:** at 656.9 of 664 and 565.5 of 568 at rest, live and open.
+  - **Controls:** four 44 px controls in the window at 320 × 568.
 
-  If any fails, the milestone doesn't start, and the next run plans again with what failed named.
+  320's 2.5 px of slack used this machine's fonts, so Ha re-measures it in CI.
 - **After Ha:** it reverts, and Hb and Hc don't start, if Quill's cold read at 1440 and 390 can't
   name who drew and who approved the newest plank. It also reverts if a face's word differs from
   the record, or a contact link moves. If the pencil form can't hold the live line within the
@@ -224,9 +225,9 @@ The checks take a fresh prefix Probe picks in Ha's contract.
 **Budgets:**
 - 0 B of script on `/` outside the 3D chunk, since `:target` needs none;
 - the chunk at most +3 KB gzip across Hb and Hc (cap 250,000);
-- `/`'s HTML at most +6 KB brotli over 28,140 B (the 22 faces' 2,814 B gzip, counted twice for
-  the RSC payload), with E23 re-recorded with that reason, or faces past the newest eight left to
-  `/log/N`;
+- `/`'s HTML at most +6 KB brotli over 28,140 B, counted twice for the RSC payload, with E23
+  re-recorded with that reason. The 22 faces' words in both forms fit (4,850 B). Their strakes
+  don't (19,706 B), so only the shown plank's strake is in the HTML (plan, "Budgets");
 - CLS 0, the LCP element still text, INP at most 200 ms on the slow profile, a visible answer to a
   press within 100 ms, and at most 8 draws a frame.
 
@@ -240,12 +241,14 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
 - [ ] Ha (M, Forge, with Probe's checks and Iris's read): one plank laid out, still.
   - The newest plank, or the pencil while live, laid in the band's sky from 1024, in the phone
     strip below. It is server-rendered with its signatures, and the hull's number is boxed.
+  - It comes in the full form once the loft settles and the flat form on the 2D sheet.
   - The pencil form takes "Drawing now"'s words and Gb's poll.
+  - The phone's since line reads "his AI crew replaced".
   - 0 B of script.
 - [ ] Hb (M, Forge with Pixel): any plank opens.
   - All 22 faces in the HTML, with `/#N` by `:target`.
   - The 2D's and the chunk's presses go to `#N`.
-  - The ship is the phone's button, and steps are addresses.
+  - The ship and strip are the phone's door, with the 44 px stepper.
   - With script: one Tab stop on the hull, with arrows, Escape and focus return.
 - [ ] Hc (M, Pixel): the unloft and put-back, the proud cue, Calm's fade and Off's cut.
 - [ ] Hd (S, Quill, notes only): the demo, live and at rest, cold five-second reads and an unaided

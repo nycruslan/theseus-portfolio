@@ -7,7 +7,8 @@ Atlas chose the direction with one plank always laid out, merging the two propos
 
 The outcome, what it serves and the stop rules are in `ROADMAP.md` ("Next: Signed on the inside").
 This file gives each sprint's contents, the kept checks it touches by spec file, the budgets, and
-what the canvas must answer before Ha's contract.
+the canvas's answers (`direction-iris.md`, `decisions.md` 9 to 11), with what it leaves to Ha's
+contract.
 
 The checks take a fresh prefix that Probe picks in Ha's contract, not G or H (`decisions.md` 8).
 The suite lists 588 tests (147 × 4) on this branch (`playwright test --list`, 13 Dec).
@@ -15,8 +16,9 @@ The suite lists 588 tests (147 × 4) on this branch (`playwright test --list`, 1
 ## The rules every sprint shares
 
 - **The words are the record's, or the feed's.**
-  - **A merged plank's face:** its number and goal, then `Drawn · Checked · Tested · Approved` from
-    `signatures()` (`components/revisions.tsx`). That is the reader B1.5 pins and the Log reads, so
+  - **A merged plank's face:** its number and goal, then `Drawn · Checked · Tested` and how it
+    merged ("Merged on the checks alone", the Approved cell in words), all from `signatures()`
+    (`components/revisions.tsx`). That is the reader B1.5 pins and the Log reads, so
     a face, the revision row and `/log/N` can't disagree.
   - **"Laid":** the merge record's date.
   - **"Went wrong":** the retro's first `wentWrong.what`, on the open face only (decision 6, an
@@ -44,16 +46,18 @@ The suite lists 588 tests (147 × 4) on this branch (`playwright test --list`, 1
   - **From 1024:** the band's sky above the stern, inside `[data-plan]`'s box. W2 pins that box at
     [16, 517.109, 1408, 308.953] in live at 1440 × 900, and W3 and W16 want every lettering inside
     it.
-  - **Below 1024:** the phone strip takes the crew line's place (`p[data-crew-line]`). The since
-    sentence stays under it and keeps "his AI crew".
+  - **Below 1024:** the phone strip takes the crew line's place (`p[data-crew-line]`). It is
+    34 px tall, against the line's 18. The since sentence stays under it and reads "Since 30 Nov
+    his AI crew replaced 21 of 22.", or "Since your last visit his AI crew replaced 6 of 22."
+    (51 characters, decision 10).
   - **`/read`** is read at build and keeps a document's words. Whether it carries the newest
     plank's signature is question 10.
 - **Nothing above the band moves at rest or live,** and every contact link stays at today's foot
   in every pinned window. At 390 × 664 and 320 × 568 that holds while a plank is open too
   (decision 7).
-  - Iris's sketch left 1.1 and 0.5 px of slack there (links at 662.9 and 567.5).
-  - CI's headless shell sets glyphs wider than Chrome 153, so every phone fit is measured in the
-    suite's shell first.
+  - **On the canvas,** in the suite's shell with this machine's fonts, the links end at 656.9 of
+    664 and 565.5 of 568 at rest, live and open. That leaves 7.1 and 2.5 px, so Ha re-measures
+    320 in CI.
 - **Motion:**
   - Ha and Hb change words and shapes in place.
   - Hc's unloft is the one new motion. Calm and reduced motion get a 200 ms fade, and Off gets a
@@ -64,10 +68,20 @@ The suite lists 588 tests (147 × 4) on this branch (`playwright test --list`, 1
     needs none.
   - **The chunk:** at most +3 KB gzip -9 across Hb and Hc, over Ha's base, measured by G7's
     method. It stays under the 250,000 B cap.
-  - **`/`'s HTML:** at most +6 KB brotli as served over today's 28,140 B. That is the 22 faces'
-    2,814 B gzip, counted twice for the RSC payload. Ha's share is Iris's estimate of about 1 KB
-    raw. E23's pin is re-recorded in each sprint with that reason. If Hb exceeds the budget, faces
-    past the newest eight aren't served on `/`, and those planks keep `/log/N` without script.
+  - **`/`'s HTML:** at most +6 KB brotli as served over today's 28,140 B, counting each byte
+    twice for the RSC payload. E23's pin is re-recorded in each sprint with that reason.
+    - **The words fit; the strakes don't.** I weighed the canvas's 22 faces (`faces2.py`, brotli
+      11, each fragment alone). With the full and flat forms, the phone strip and the open
+      face's extras, they come to 2,425 B, or 4,850 counted twice.
+    - Adding each strake as an SVG path from Iris's `strakes.json` makes it 9,853 B (19,706
+      counted twice) at all 61 stations. Every third station gives 5,655 (11,310), and every
+      sixth 4,403 (8,806).
+    - **So the HTML carries every face's words, but only the shown plank's strake.** The newest
+      alone, words and full strake, is 1,151 B gzip (Ha's share). Other strakes are computed in
+      the chunk from `lib/half-model.ts`, within its +3 KB, or left off a no-script `/#N` face
+      (question 7).
+    - If Hb still exceeds the budget, faces past the newest eight aren't served on `/`, and those
+      planks keep `/log/N` without script.
   - **Paint:** LCP stays text in main. Something visible answers a press within 100 ms, INP is at
     most 200 ms on the slow profile, and Hc keeps to at most 8 draws a frame (B3.6).
   - **Type:** every new word is at least 13 px and 4.5:1 in both schemes. Dark labels take their
@@ -86,17 +100,31 @@ expect them, not a fence.
 ### Ha (M, Forge, 0 B of script): one plank laid out, still
 
 **Ships:**
-- **The newest (or the pencil) plank's closed face, server-rendered:**
-  - the strake developed from its two seams (`lib/half-model.ts`), never hand-drawn;
-  - the number in the display face, the goal, and `Drawn · Checked · Tested · Approved`;
-  - "Signed by his AI crew" and "Laid" as the canvas sets them.
+- **The newest (or the pencil) plank's closed face, server-rendered in two forms in one held
+  box,** with the canvas's sizes ("Notes for Ha's contract"):
+  - **The full form** carries the strake developed from its seams (`lib/half-model.ts`, at one
+    scale per window), the number, the goal, `Drawn · Checked · Tested`, then "Merged on … ·
+    Laid … · signed by his AI crew". The signed clause drops at 1024. The form is wide from 1366
+    and narrow from 1024 to 1365.
+  - **The flat form** is one line (two at 1024) over the 2D sheet. It shows in Off, without WebGL
+    or script, and before the loft settles. The 2D leaves only 39.8 to 46.9 px above its hull.
+  - **The switch** is visibility only, keyed on the settled-state attribute the chunk already
+    sets, so it adds 0 B of script and no layout shift.
 - **The hull's number for that plank,** boxed to match.
-- **The phone strip,** with "AI" kept in the phone's first window.
-- **Live and open:** the pencil form takes "Drawing now"'s label words (decision 4). Gb's poll
-  rewrites the plank rather than the label, so the label and its leader go. If the pencil form
-  can't hold the live line within Ga's caps at every seat, the label stays, and the plank shows the
-  newest merged one (Iris's stop rule).
-- **The face's number links to `/log/N`,** and that is the only new Tab stop.
+- **The phone strip:**
+  - a 24 px number in a 1 px box, 34 px tall and at least 46 wide;
+  - two 13/17 lines: at rest `Drawn · Checked` and "Merged on the checks alone, 13 Dec"; live,
+    the goal and "Drawing now: names";
+  - the since line's new words (decision 10).
+- **Live and open:** the pencil form takes "Drawing now"'s label words (decision 4).
+  - Line 2 reads "Drawing now: Atlas and Iris, his AI crew · 14:56 UTC", with only "Drawing now"
+    in copper.
+  - Line 3 is the agent's own line, at 72 characters from 1366 and 51 at 1024. Past its cap it
+    drops; it doesn't fall back.
+  - Gb's poll rewrites the plank, so the label and its leader go. The canvas fit the caps, so
+    decision 4's fallback isn't needed.
+- **Whether the closed face has a link at all** (its number to `/log/N`) is open (question 5).
+  If it does, that is the only new Tab stop in Ha.
 
 **Touches, assertions kept unless named:**
 - `home-pen.spec.ts`, **L1 to L5:** Drawing now's label (`[data-pen]`, `[data-pen-line]`,
@@ -129,6 +157,12 @@ expect them, not a fence.
   - **F5 and F6:** kept.
   - **F7:** order, tree and Tab stops at 1440.
   - **F8:** axe and costs.
+- **The since line's words (decision 10):**
+  - `e2e/ship.ts`'s since oracle, whose `phone:` form reads "his crew has replaced";
+  - **F4**, which reads the same words on `/` and `/read`, since `components/since-sentence.tsx`
+    gives both the "his crew" form. Whether `/read` follows is question 10;
+  - the returning form in `since-visit.ts` and `moment-since.spec.ts`;
+  - `home-merge.spec.ts` **I2**'s since sentences.
 - `e2e/ship.ts`: **`CREW_LINE_WORDS`** gains the strip's oracle. `e2e/first-screen.ts` stays
   unedited (the h1, headline, lead and links stay in `main > header`).
 - `keyboard.spec.ts`, **B2.3:** Contact's first link is the 37th Tab stop today. The face's number
@@ -170,8 +204,11 @@ expect them, not a fence.
   - The 2D planks' `tabindex="-1"` links point to `#N`, not `/log/N`.
   - The chunk's presses (`lib/model/mount.ts`'s `sheetUp` and the ghost's up) assign `#N`, and a
     modifier key still opens `/log/N` in a new tab.
-- **Below 1024 the ship is one button** (328 × 83 at 390 × 664, 263 × 66 at 320 × 568). The
-  canvas settles what it opens and how a phone steps (question 3).
+- **Below 1024, the ship and strip are one door** (358 × 171 at 390 × 664, 288 × 142 at
+  320 × 568). It opens the shown plank's face in the band's place: 122 px inside the 142 the band
+  and strip hold at 320.
+  - The face has four 44 px controls: "‹ 113", "Its record", "Put it back" and "115 ›".
+  - Each step is its own `/#N` (decision 9; tap-to-walk is cut).
 - **With script,** the hull is one Tab stop and the arrows walk merge order. Escape closes a face,
   and focus returns to what opened it.
 - Calm's fade only; the motion is Hc's.
@@ -250,32 +287,55 @@ On production at the six windows (1440 × 900 light and dark, 1366 × 625, 1024 
   between #187's and #197's merges, by the retros' `minutes`. So the pencil form is what most
   visits see, and the rest form is what about one visit in four sees.
 
-## What the canvas must answer before Ha's contract
+## The canvas's answers, and what Ha's contract still settles
 
-1. **The plank's place and form at 1440, 1366 and 1024,** with 1024's own form (the sketch only
-   matched production there). The strake is developed from the seams, and 4 px is kept from every
-   number and the sheer at a bow seat, a stern seat and a keel seat.
-2. **The pencil form:** its words within Ga's caps, which line carries the agent's line, and the
-   third line off the strake's lower edge. Whether "drawing now" is copper (B4.17 and K3) is also
-   the canvas's call.
-3. **The phone:**
-   - the strip at 390 × 664 and 320 × 568 in the suite's shell, against 1.1 and 0.5 px of slack;
-   - whether the number's link fits as a 44 px target;
-   - stepping: Iris's tap-walk or my "‹ 114" and "116 ›". Each must be an address and reachable
-     without a gesture (decision 5).
-4. **The foot's "Newest, N … merged on the checks alone."** It repeats the rest plank in the same
-   window at 1440. Does it stay, or yield to the plank?
-5. **The DOM and Tab order:** whether the face is inside `[data-plan]` (E22's clause, W3) or a
-   sibling placed over it, and where its stop falls in B2.3's list.
-6. **A landing on `/#107`:** `:target` scrolls to the face. At 1440 × 900 the band starts at
-   y 517, so the anchor needs a `scroll-margin` that keeps the name and role in the first window,
-   or an anchor at the band's top.
-7. **The open face:** its size at 1440, 1366 and 1024, and whether it covers hull numbers (facts)
-   while open. On phones, where "went wrong" goes: I estimate it doesn't fit the 128 px at
-   320 × 568, so it sits behind "Its record" there.
-8. **Dark:** the face's values on vellum, the boxed number, and the hatched pencil form.
-9. **"Laid" for an undated newest** (no `merge.json` in its own build), in down and at rest.
-10. **`/read`:** the newest plank's signature as a sentence, or nothing new.
+The canvas: https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L (`direction-iris.md`).
+
+1. **Place and form: answered.**
+   - Wide from 1366, narrow from 1024 to 1365 (1024 scores 8.9 against 8.7), and flat on the 2D
+     sheet.
+   - The strake is developed from the seams, with all 22 at one scale.
+   - Over all 22 seats, the least clearance is 8.6 px to the hull and 20 px to a number (1024's
+     third line, and Off at 1024). Both are over the 4 px rule.
+2. **The pencil form: answered.** The caps hold (422 of 500 to 540 px from 1366, 304 of 450 at
+   1024), line 3 drops past its cap, and only "Drawing now" is copper. B4.17's allowed set gains
+   that word on the plank.
+3. **The phone: answered.** The strip is +16 px, the stepper is chosen (decision 9), and the door
+   is the ship and strip together.
+   - **Open for Ha:** 320's 2.5 px of slack measured with this machine's fonts, re-measured in
+     CI.
+4. **The foot's "Newest, N … merged on the checks alone.": kept.** The canvas scored the rest
+   frames with it unchanged, so K3 and the foot checks stay unedited.
+5. **The DOM and Tab order: open for Ha.**
+   - Whether the closed face sits inside `[data-plan]` (E22's last clause, W3) or beside it.
+   - Whether it carries a link at rest (its number to `/log/N`), which would add one stop to
+     B2.3's 37.
+   - Whether the phone strip is a target before Hb's door. I'd ship Ha with no new phone link.
+6. **Landing on `/#107`: answered.** `scroll-margin-top` set to the face's top keeps the page
+   still with script off. Without it, the jump scrolled the band to the top.
+7. **The open face: answered at 1440 and 320 × 568.**
+   - At 1440 it scores 9.1, under a 0.55 film veil with its seat open. It covers veiled numbers
+     by design; rest and live never do.
+   - **Open for Hb:**
+     - 1366 and 1024 open;
+     - where "went wrong" sits in the 122 px phone face;
+     - the 2D seat opened for no-script `/#107`;
+     - a no-script open face's lines crossing the veiled 2D planks (Iris: a knockout);
+     - whether a no-script face below the newest carries its strake, given the HTML weight
+       above.
+8. **Dark: answered at 1440 at rest** (9.2, labels `#b9c2c5` 4.8:1, graphite 7.8:1 on the dark
+   film). **Open:** dark on phones and dark live.
+9. **"Laid" for an undated newest: open for Ha.** The canvas reads "Laid 13 Dec, 14:05", but in
+   down a build has no `merge.json` for its own newest. Ha uses the records alone (B4.20), and
+   drops "Laid" when there's no date.
+10. **`/read`: open for Ha.** It shares the phone's since words today
+    (`components/since-sentence.tsx`). My call: `/read` takes decision 10's words with the phone,
+    and nothing else new.
+
+**Not drawn, for Ha's contract to place or name:**
+- 768 to 1023 (the phone rule holds below 1024);
+- the proud cue (Hc's);
+- Off's boxed hull number (the prototype missed it).
 
 ## Open, not the canvas's
 
