@@ -22,7 +22,12 @@ import {
 } from "./pen-live";
 import { decodePng, type Image } from "./pixels";
 import { MERGED } from "./retros";
-import { mergedInNewestWeek, mondayOf, recordsWithMerged } from "./ship";
+import {
+  mergedInNewestWeek,
+  mergedTemplate,
+  mondayOf,
+  recordsWithMerged,
+} from "./ship";
 import { openModel } from "./webgl";
 import { at } from "./window";
 
@@ -118,11 +123,42 @@ const OPEN = told(
 /** The run at rest, last naming `sprint`, merged at `mergedAt`. */
 const RESTING = (sprint: number, mergedAt: string) =>
   told(feedOf("resting", { last: { sprint, mergedAt } }));
-const MERGE = RESTING(N, MERGED_AT);
+/**
+ * The run as it closes, told the same way its record is written (fix round 1: the revision block's
+ * row for N comes from N's retro, so the run and the record must agree): the live run's goal, and
+ * done the roles the record's template signs with (its agents, Lens where it has Lens runs, and the
+ * lead). The record for N takes the same goal (`recordsWithMerged(N, { goal })`).
+ */
+const TEMPLATE = mergedTemplate();
+const GOAL = (feedOf("live").current as { goal: string }).goal;
+const CLOSED = {
+  sprint: N,
+  mergedAt: MERGED_AT,
+  goal: GOAL,
+  roles: [
+    ...new Set([
+      "lead",
+      ...(Array.isArray(TEMPLATE.agents) ? TEMPLATE.agents : []).flatMap(
+        (a: { role?: unknown }) => (typeof a.role === "string" ? [a.role] : []),
+      ),
+      ...((TEMPLATE.lens as { runs?: number } | undefined)?.runs
+        ? ["code-reviewer"]
+        : []),
+    ]),
+  ].map((role) => ({ role, state: "done", line: null })),
+};
+const MERGE = told(feedOf("resting", { last: CLOSED }));
 /** 999 merged in the UTC week after the newest dated merge's: Tuesday noon. */
 const NEXT_WEEK = new Date(
   mondayOf(Date.parse(MERGED_AT)) + 7 * 86_400_000 + 1.5 * 86_400_000,
 ).toISOString();
+/**
+ * Atlas's ruling in fix round 1 (.crew/sprint/114/decisions.md 17, Pixel's, "Atlas's fallback"): the
+ * deploy's row for N carries its retro's goal and signatures, which no answer tells, so after the
+ * ink the revision block has no row for N until the reload, a named exception. False reads N's row
+ * as the deploy's merged row, in its place.
+ */
+const N_ROW_ON_RELOAD = true;
 const DOWN: Reply = { json: { version: 1, state: "down", run: null } };
 const FAILING: Reply = { status: 500 };
 
@@ -139,12 +175,14 @@ type Site = { base: string; where: string };
 function reach(crew: Crew, name: string) {
   return crew.once(`merge ${name}`, async () => {
     const records =
-      name === "merge-next" ? recordsWithMerged(N).dir : undefined;
+      name === "merge-next"
+        ? recordsWithMerged(N, { goal: GOAL }).dir
+        : undefined;
     const answer: Partial<Answer> =
       name === "merge-next"
         ? {
             fixture: "resting",
-            patch: { last: { sprint: N, mergedAt: MERGED_AT } },
+            patch: { last: CLOSED },
           }
         : (SITES[name] ?? {});
     const site = await crew.site(name, answer, true, records);
@@ -318,6 +356,32 @@ const recordRead = (page: Page) =>
       since: [
         ...document.querySelectorAll("[data-ship-key] [data-since][data-base]"),
       ].map((el) => text(el) ?? ""),
+      revisions: (() => {
+        // The revision block (Lens, fix round 1: .crew/sprint/114/decisions.md 17): its "All M
+        // revisions in the Log" link, its pencil rows, its legend's items and its rows' cells, each
+        // cell without "drawing now", which [data-drawing] says on its own.
+        const block = document.querySelector(
+          'section[aria-labelledby="revisions"]',
+        );
+        const rows = [...(block?.querySelectorAll("table tbody tr") ?? [])];
+        return {
+          all: [...(block?.querySelectorAll("a") ?? [])]
+            .map((a) => text(a) ?? "")
+            .filter((t) => /^All \d+ revisions\b/.test(t)),
+          pencilRows: block?.querySelectorAll("tr[data-pencil]").length ?? 0,
+          keys: [...(block?.querySelectorAll("li[data-key]") ?? [])].map(
+            (li) => li.getAttribute("data-key") ?? "",
+          ),
+          rows: rows.map((tr) =>
+            [...tr.querySelectorAll(":scope > th, :scope > td")].map((c) => {
+              const copy = c.cloneNode(true) as Element;
+              for (const d of copy.querySelectorAll("[data-drawing]"))
+                d.remove();
+              return text(copy) ?? "";
+            }),
+          ),
+        };
+      })(),
     };
   });
 type RecordRead = Awaited<ReturnType<typeof recordRead>>;
@@ -678,7 +742,7 @@ test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (it
   }
 });
 
-test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 900, 1366 x 625 and 1024 x 768 the foot's count line ([data-foot-count]) and every key row (li[data-week]) read as the next deploy's, which says M + 1 merged with ${N} on the checks alone and its newest row A + 1 of M + 1, the other rows as served; no pencil row; the key's first-visit since-sentence ([data-since][data-base]) reads the deploy's (a returning visitor's [data-seen] is a named exception); the foot's state line ([data-foot-lead]) reads the deploy's, with no live words ("In progress", "so far", [data-drawing]); and on the resting site, after a live answer, it no longer reads "Crew resting."`, async ({
+test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 900, 1366 x 625 and 1024 x 768 the foot's count line ([data-foot-count]) and every key row (li[data-week]) read as the next deploy's, which says M + 1 merged with ${N} on the checks alone and its newest row A + 1 of M + 1, the other rows as served; no pencil row; the key's first-visit since-sentence ([data-since][data-base]) reads the deploy's (a returning visitor's [data-seen] is a named exception); the revision block's "All … revisions" link, legend items and rows other than ${N}'s read as the deploy's with no tr[data-pencil], and no row for ${N} until the reload (Atlas's named exception, a clause of its own); the foot's state line ([data-foot-lead]) reads the deploy's, with no live words ("In progress", "so far", [data-drawing]); and on the resting site, after a live answer, it no longer reads "Crew resting."`, async ({
   crew,
 }) => {
   test.setTimeout(900_000);
@@ -693,6 +757,8 @@ test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 
           older: oracle.record.rows.slice(1),
           newestMoved: oracle.record.rows[0] !== served.rows[0],
           sinceSentences: oracle.record.since.length,
+          allLinks: oracle.record.revisions.all.length,
+          nRow: oracle.record.revisions.rows.some((r) => r[0] === String(N)),
         },
         `the oracle: one more merged on the checks alone, the newest row moved and the rest as served, one first-visit since-sentence in the key (${JSON.stringify(served.rows)} against ${JSON.stringify(oracle.record.rows)}), ${where}`,
       )
@@ -701,6 +767,8 @@ test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 
         older: served.rows.slice(1),
         newestMoved: true,
         sinceSentences: 1,
+        allLinks: 1,
+        nRow: true,
       });
     expect
       .soft(
@@ -728,6 +796,45 @@ test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 
         `the foot's state line after the merge's answer, ${where}`,
       )
       .toEqual({ lead: oracle.record.lead, live: false, drawing: 0 });
+    // The revision block (Lens, fix round 1): the Log link's count, no pencil row, the legend's
+    // items (no pencil or copper) and every row but N's as the deploy's.
+    const rev = live.record.revisions;
+    const deploy = oracle.record.revisions;
+    const others = (rows: string[][]) => rows.filter((r) => r[0] !== String(N));
+    expect
+      .soft(
+        {
+          all: rev.all,
+          pencilRows: rev.pencilRows,
+          keys: rev.keys,
+          others: others(rev.rows),
+        },
+        `the revision block after the merge's answer: its "All … revisions" link, pencil rows, legend items and the rows other than ${N}'s, against the deploy's (${JSON.stringify(deploy.all)}, ${JSON.stringify(deploy.keys)}), ${where}`,
+      )
+      .toEqual({
+        all: deploy.all,
+        pencilRows: 0,
+        keys: deploy.keys,
+        others: others(deploy.rows),
+      });
+    // N's merged row, a clause of its own, as Atlas's ruling has it (N_ROW_ON_RELOAD): until the
+    // reload no row for N at all, never the pencil's or an in-progress one; without the ruling, the
+    // deploy's merged row in its place.
+    const deployRow = {
+      row: deploy.rows.find((r) => r[0] === String(N)) ?? "(no row for it)",
+      at: deploy.rows.findIndex((r) => r[0] === String(N)),
+    };
+    expect
+      .soft(
+        {
+          row: rev.rows.find((r) => r[0] === String(N)) ?? null,
+          at: rev.rows.findIndex((r) => r[0] === String(N)),
+        },
+        N_ROW_ON_RELOAD
+          ? `${N}'s row in the revision block after the merge's answer: none until the reload (the named exception; the deploy's ${JSON.stringify(deployRow)}), ${where}`
+          : `${N}'s row in the revision block after the merge's answer, as the deploy's merged row and in its place, ${where}`,
+      )
+      .toEqual(N_ROW_ON_RELOAD ? { row: null, at: -1 } : deployRow);
   }
 
   // Sprint 112's decision 12: "Crew resting." under a live label.

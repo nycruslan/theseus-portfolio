@@ -41,6 +41,11 @@ merged), not hand-written strings.
   Gd's +239 B over 184,811 B. The milestone's +4,096 B is unchanged.
 - **G7** (`e2e/ship-moment.spec.ts`): its limit over Ga's base takes Gd's 239 B (4,286 B), as
   sprints 112 and 113 added theirs. Its Fb limit is unchanged.
+- **The new spec's `test.skip` under `PLAYWRIGHT_BASE_URL`** (`e2e/home-merge.spec.ts`): the suite's
+  standard guard for a run against a deployed site, as in `pen-live.spec.ts` and
+  `home-tally.spec.ts`. I1 to I4 need this checkout's build, served from copies pointed at the
+  fixture server, so they can't run against a deployment. CI never sets the variable, so it skips
+  nothing there.
 
 ### Costs
 

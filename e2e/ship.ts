@@ -204,31 +204,46 @@ export function recordsWithNext() {
  * retro: a copy of the newest retro merged on the checks alone (no needs-owner in its outcome) under
  * `n` and the next PR, with no merge.json, since a sprint's merge record lands with the next
  * sprint's pull request and until then the feed's last.mergedAt dates it (the week rule above).
+ * `patch` sets the retro's own fields (the run's goal, so the record and the run agree).
  */
-export function recordsWithMerged(n: number) {
+export function recordsWithMerged(
+  n: number,
+  patch: Record<string, unknown> = {},
+) {
   const { dir } = copyRecords(() => true);
-  const source = join(process.cwd(), ".crew", "sprint");
-  const template = [...MERGED]
-    .reverse()
-    .map((r) =>
-      JSON.parse(
-        readFileSync(join(source, String(r.sprint), "retro.json"), "utf8"),
-      ),
-    )
-    .find(
-      (raw) =>
-        !(
-          typeof raw.outcome === "string" &&
-          /\bneeds-owner\b/i.test(raw.outcome)
-        ),
-    );
   const to = join(dir, String(n));
   mkdirSync(to, { recursive: true });
   writeFileSync(
     join(to, "retro.json"),
-    JSON.stringify({ ...template, sprint: n, pr: nextPr(0) }),
+    JSON.stringify({ ...mergedTemplate(), sprint: n, pr: nextPr(0), ...patch }),
   );
   return { dir };
+}
+
+/**
+ * The newest retro merged on the checks alone (no needs-owner in its outcome), as its file says:
+ * the template `recordsWithMerged` copies, whose agents and Lens runs a fixture's run can be told
+ * with, so the run and its record agree (sprint 114, fix round 1).
+ */
+export function mergedTemplate(): Record<string, unknown> {
+  const source = join(process.cwd(), ".crew", "sprint");
+  return (
+    [...MERGED]
+      .reverse()
+      .map(
+        (r) =>
+          JSON.parse(
+            readFileSync(join(source, String(r.sprint), "retro.json"), "utf8"),
+          ) as Record<string, unknown>,
+      )
+      .find(
+        (raw) =>
+          !(
+            typeof raw.outcome === "string" &&
+            /\bneeds-owner\b/i.test(raw.outcome)
+          ),
+      ) ?? {}
+  );
 }
 
 /**
