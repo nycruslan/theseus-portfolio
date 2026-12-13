@@ -125,3 +125,26 @@
       `:has(.font-semibold)` and cuts the server's exact words, the plank moves into its parent's
       laid group, the rest line's classes are quoted as the server writes them, and the bump is
       inlined. The chunk reads 185,045 B, +234 over 184,811.
+18. **Fix round 1: I2 reads the revision block (Atlas, on Lens's finding in check run 150963026432;
+    Probe).** Numbered after Pixel's 17 on pixel/114, Atlas's fallback. After the ink, the block on
+    `/` must read as the next deploy's. Two clauses:
+    - **The block.** Its "All … revisions in the Log" link, no `tr[data-pencil]`, the legend's
+      `li[data-key]` items (no pencil or copper), and every row but N's.
+    - **N's row.** A clause of its own, held by Atlas's ruling (17): no row for N until the reload,
+      never the pencil's or an in-progress one. `N_ROW_ON_RELOAD` in the spec names the ruling, and
+      setting it false reads N's row as the deploy's merged row, in its place.
+    - **Guards on the oracle.** One "All … revisions" link, and a row for N.
+    - **The run and its record now agree.** N's row on a deploy comes from N's retro, so the fixture
+      no longer gives the retro the template's goal while the run had another.
+      - `recordsWithMerged(N, { goal })` takes the live run's goal.
+      - The merge answer's `last` carries that goal and, as done, the roles the template's record
+        signs with: its agents, code-reviewer where it has Lens runs, and the lead (`mergedTemplate`
+        in `e2e/ship.ts`).
+      - The deploy's row reads "999 · The crew's page, /crew, from the Studio's feed · Pixel ·
+        Lens · Probe · Gate".
+    - **Red on caffdb4**, at 1440, 1366 and 1024, on these two clauses only.
+      - The block reads "All 112 revisions in the Log" where the deploy reads "All 113". It keeps
+        one `tr[data-pencil]` and the legend's pencil and copper items.
+      - The pencil row "999 · The crew's page … · Forge · — · — · —" still leads the table.
+      - Every other clause of I2 passes there. With the new answer, I1, I3 and I4 pass on caffdb4
+        (5.5 min for the four).
