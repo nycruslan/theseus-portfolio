@@ -554,6 +554,13 @@ async function readFull(
       });
       chipOpen = await chipOf(page, n);
     }
+    // Then resting on the same run: n lettered as a record again, where Gc moves nothing, so each
+    // number's chip there says whether Gc moved it (decision 13).
+    await pollTo(pen, {
+      json: told(feedOf("resting", { last: { sprint: n } })),
+    });
+    const chipRest = await chipOf(page, n);
+    const numbersRest = await numberChips(page);
     const frames = await pen.run.frames();
     return {
       served,
@@ -570,7 +577,8 @@ async function readFull(
         ticks.map((p) => deltaE(rgbAt(tenShot, p, ground), accent)),
       ),
       dot,
-      chips: { ten: chipTen, none: chipNone, open: chipOpen },
+      chips: { ten: chipTen, none: chipNone, open: chipOpen, rest: chipRest },
+      numbersRest,
       numbers,
       label,
       leader,
@@ -644,14 +652,25 @@ function fullClear(read: FullRead, where: string) {
       wrong.push(
         `${where}: the pencil number's chip ${leaderGap.toFixed(1)} px from the live leader's ink`,
       );
+    // Decision 13 (Atlas's ruling): where Gc moved the pencil's chip (lifted or slid) or led a
+    // neighbour out, the two keep 4 px; between chips Gc didn't move, the rule is that they don't
+    // touch. Moved means off the place it has once the run rests (the record's lettering).
+    const pencilMoved = !sameBox(chip, read.chips.rest);
     for (const other of read.numbers) {
+      const rested =
+        read.numbersRest.find((x) => x.text === other.text)?.box ?? null;
+      const moved = pencilMoved || !sameBox(other.box, rested);
       const gap = boxGap(chip, other.box);
-      if (gap < DOT_CLEAR)
+      if (moved ? gap < DOT_CLEAR : overlaps(chip, other.box))
         wrong.push(
-          `${where}: the pencil number's chip ${gap.toFixed(1)} px from ${other.text}'s`,
+          `${where}: the pencil number's chip ${gap.toFixed(1)} px from ${other.text}'s (${moved ? `${DOT_CLEAR} px where Gc moved one` : "touching, where Gc moved neither"})`,
         );
     }
   }
+  for (const [i, a] of read.numbers.entries())
+    for (const b of read.numbers.slice(i + 1))
+      if (overlaps(a.box, b.box))
+        wrong.push(`${where}: ${a.text}'s chip touches ${b.text}'s`);
   return wrong;
 }
 
@@ -663,7 +682,7 @@ const boxGap = (a: Box, b: Box) =>
 
 // ---------------------------------------------------------------------------------------------
 
-test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 moments), the open fixture and the live run with 5 and with 12 moments (10 kept), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing's [data-mark]s number the answer's moments (at most 10), each at /crew's slot (x within 1 px of tip − (10 + 5k)·f, its top on the pencil plank's lower edge, hanging 4 units, inside the plank's ends), --muted in both schemes and ΔE 10 or more from --accent, and aft of the copper dot; in Full at rest with the replay done on the live fixture at the same windows, data-marks is the moments, a polled answer with 12 draws the ten (1 frame) and one with none takes them (1 frame), and the ten slots' pixels (where the two differ) are graphite, never copper, none past the copper dot's forward rim or within 4 px of its centre (a pixel's centre 3 px, for antialiasing), none within 1 px of the pencil number's painted chip (its span's box, lifted clear of the ten: decisions 10 and 11), under another number's chip, the pen's words or their leader; the pencil number keeps its box from 10 moments to none and from live to open, 4 px or more off the live leader's ink and every other number's chip (check 4 in Full); at most 8 draws a frame and 0 frames in the 2 s after rest", async ({
+test("D1 one tick per step, from 1024 (checks 1 and 5): on the live fixture (9 moments), the open fixture and the live run with 5 and with 12 moments (10 kept), WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing's [data-mark]s number the answer's moments (at most 10), each at /crew's slot (x within 1 px of tip − (10 + 5k)·f, its top on the pencil plank's lower edge, hanging 4 units, inside the plank's ends), --muted in both schemes and ΔE 10 or more from --accent, and aft of the copper dot; in Full at rest with the replay done on the live fixture at the same windows, data-marks is the moments, a polled answer with 12 draws the ten (1 frame) and one with none takes them (1 frame), and the ten slots' pixels (where the two differ) are graphite, never copper, none past the copper dot's forward rim or within 4 px of its centre (a pixel's centre 3 px, for antialiasing), none within 1 px of the pencil number's painted chip (its span's box, lifted clear of the ten: decisions 10 and 11), under another number's chip, the pen's words or their leader; the pencil number keeps its box from 10 moments to none and from live to open, 4 px or more off the live leader's ink and off every other number's chip where Gc moved either (against their places once the run rests), and no two numbers' chips touch (decision 13; check 4 in Full); at most 8 draws a frame and 0 frames in the 2 s after rest", async ({
   page,
   browser,
   crew,
@@ -1062,6 +1081,11 @@ async function seatClear(browser: Browser, base: string, seat: string) {
         if (under > 0)
           wrong.push(`${where}: slot ${k} under ${under} px of the leader`);
       }
+      // Decision 13: no two numbers' chips touch (a neighbour led out included).
+      for (const [i, a] of chips.entries())
+        for (const c of chips.slice(i + 1))
+          if (overlaps(a.box, c.box))
+            wrong.push(`${where}: ${a.text}'s chip touches ${c.text}'s`);
       const nearest = (d: (b: Box) => number) =>
         ticks.length ? Math.min(...ticks.map(d)).toFixed(1) : "-";
       gaps.push(
@@ -1074,7 +1098,7 @@ async function seatClear(browser: Browser, base: string, seat: string) {
   return { wrong, gaps };
 }
 
-test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments, WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing carries the whole tally of 10 where the seat's f is ${MIN_F} or more and none where it is less (decision 10: 5.0, whose data-marks is 0 in Full too), and no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets any shown number's painted chip (its span's box, Atlas's ruling; the pencil's and its neighbours', decision 10), the pen's words or their leader's ink; in Full at 1440 x 900 at ${FULL_SEATS.join(" and ")} D1's check 4 in Full holds (3.0's is D1's)`, async ({
+test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments, WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing carries the whole tally of 10 where the seat's f is ${MIN_F} or more and none where it is less (decision 10: 5.0, whose data-marks is 0 in Full too), and no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets any shown number's painted chip (its span's box, Atlas's ruling; the pencil's and its neighbours', decision 10), the pen's words or their leader's ink, and no two numbers' chips touch (decision 13); in Full at 1440 x 900 at ${FULL_SEATS.join(" and ")} D1's check 4 in Full holds (3.0's is D1's)`, async ({
   browser,
   crew,
 }) => {

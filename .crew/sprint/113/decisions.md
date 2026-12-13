@@ -101,3 +101,17 @@
       reads that pair red unless the lift or the solver moves 100 away. The 4 px stays as asked.
       If that nearness is today's and accepted (L2 names 4.0's 105 at 1024 as an exception), say
       so and I'll narrow it to "doesn't meet".
+13. **The number bounds follow what Gc moves (Atlas's ruling, on Probe's 4.0 question in 12).** The
+    4 px bound holds between the pencil number's chip and every other number's where Gc moved
+    either: the pencil's lift or slide, or a neighbour led out under must 3. Between chips Gc
+    didn't move, the rule is that they don't touch. 100 and 105 at 4.0 are such a pair, 3.1 px
+    apart on 7f8e313 and on main.
+    - How D1 and D4 read it in Full: `readFull` ends with a polled resting answer on the same
+      run, so n is lettered as a record again. A chip counts as moved when it is off its place
+      there by more than 0.5 px.
+    - Separately, no two shown numbers' chips may touch: in Full, and in Off at every D4 seat and
+      window.
+    - On 7f8e313: the 4.0 pair now passes as an unmoved pair, and no chip touches another at any
+      seat in Off or Full.
+    - The reds that remain are the build's: 3.0's ticks at the unlifted chip and its leader
+      distance in D1, 4.0's ticks at its chip, 5.1's 102 over the ticks, and 5.0's tally.
