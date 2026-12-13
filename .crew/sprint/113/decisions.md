@@ -36,7 +36,8 @@
    3, so it draws one frame. V5 now reads `data-marks` before and after each swap and wants 1
    frame where the count changed and 0 where it didn't, with the same expect count. A swap of
    words alone still draws none. On main `data-marks` is absent, so V5 reads as before (at 1440
-   it passed, 13.4 s). On fdcaae1 all four V5s passed.
+   it passed, 13.4 s). On fdcaae1 all four V5s passed. The unedited V5 (fdb1dce's) at 1440 on fdcaae1 failed
+   only there: "WebGL frames the swap drew open to resting", 1 against 0.
 8. **Check 4 reads the number's painted chip (Atlas's ruling).** Ticks are checked against the
    pencil number's painted chip, its span's own box, and not against Ga's grown leader chip
    (`numbersRead`'s range rect plus 2 px). The +2 px is the leader's clearance rule, and against
