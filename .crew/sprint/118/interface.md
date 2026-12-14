@@ -45,3 +45,12 @@ and report.
    "Drawing now: names".
 6. The returning since form with 0 replaced is unpinned; the count > 0 forms are
    "Since your last visit his AI crew replaced 6 of 22." and "… replaced all 22."
+7. **Open (Forge, accepted):** never copper, nobody "drawing now" (B4.17). `[data-face-signed]`
+   reads "His AI crew · HH:MM UTC" with no `[data-face-copper]`; `[data-face-line]` is the health
+   line within 72/51; the strip is [goal, health line], dropping whichever is null, and both null
+   → one line "His AI crew".
+8. The live strip's "Drawing now" carries the same `[data-face-copper]` span as the face.
+9. A role line of 52 to 72 characters is in the DOM with `data-face-wide=""`, hidden from 1024 to
+   1365 by CSS.
+10. The full form keys on `[data-model]`'s existing `data-state` being "settled" or "still"
+    (`lib/model/mount.ts`'s `set()`).
