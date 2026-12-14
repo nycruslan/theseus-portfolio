@@ -54,3 +54,8 @@ and report.
    1365 by CSS.
 10. The full form keys on `[data-model]`'s existing `data-state` being "settled" or "still"
     (`lib/model/mount.ts`'s `set()`).
+11. **The phone's returning since words shorten** (Forge measured, suite's shell, 320 × 568): every
+    "Since your last visit his AI crew replaced ▭ …" form wraps (315 to 322 px of 304). The phone
+    reads "Since you left his AI crew replaced ▭ 16 of 22." (287 px), "… replaced ▭ all 22." and
+    "… replaced no plank."; the key's returning form from 1024 is unchanged. Iris may change the
+    words; the oracle follows.
