@@ -477,10 +477,10 @@ test("fails closed when main's sprint folders can't be read for another reason t
   assert.match(stderr, /Bad Gateway.*Don't start a sprint blind/);
 });
 
-// Five sprints merged today, and older or foreign merges that don't count toward the cap. Built per
+// Two sprints merged today, and older or foreign merges that don't count toward the cap. Built per
 // test, so their times are as old as the test says however long the suite has run.
 const today = () => [
-  ...[1, 3, 5, 8, 20].map((hours, i) => merged(30 + i, hours)),
+  ...[8, 20].map((hours, i) => merged(30 + i, hours)),
   merged(40, 25),
   merged(41, 2, { base: "team/v5" }),
   merged(42, 2, { repo: "stranger/theseus-portfolio" }),
@@ -492,7 +492,7 @@ const today = () => [
 test("under the daily cap, the next sprint starts", () => {
   const { code, state } = preflight(github({ closed: today() }));
   assert.equal(code, 0);
-  assert.deepEqual(state.daily, { merged: 5, cap: 6 });
+  assert.deepEqual(state.daily, { merged: 2, cap: 3 });
   assert.equal(state.action.do, "start");
 });
 
@@ -500,13 +500,13 @@ test("at the daily cap, the run stands down until a day's merges age out", () =>
   const { state } = preflight(
     github({ closed: [...today(), merged(46, 0.5)] }),
   );
-  assert.deepEqual(state.daily, { merged: 6, cap: 6 });
+  assert.deepEqual(state.daily, { merged: 3, cap: 3 });
   assert.equal(state.action.do, "stand down");
   assert.match(
     state.action.say,
-    /^6 sprints merged in the last 24 hours, the daily cap \(6\); the next run picks up after .+Z\. Don't start a new sprint/,
+    /^3 sprints merged in the last 24 hours, the daily cap \(3\); the next run picks up after .+Z\. Don't start a new sprint/,
   );
-  // The oldest of today's six, merged 20 hours ago, is a day old in 4 hours.
+  // The oldest of today's three, merged 20 hours ago, is a day old in 4 hours.
   const after = Date.parse(state.action.say.match(/after (\S+Z)\./)[1]);
   const inFour = Date.now() + 4 * 60 * 60 * 1000;
   assert.ok(Math.abs(after - inFour) < 60_000);
@@ -514,11 +514,11 @@ test("at the daily cap, the run stands down until a day's merges age out", () =>
 
 test("THESEUS_DAILY_SPRINTS sets the cap", () => {
   const { state } = preflight(github({ closed: today() }), {
-    THESEUS_DAILY_SPRINTS: "5",
+    THESEUS_DAILY_SPRINTS: "2",
   });
-  assert.deepEqual(state.daily, { merged: 5, cap: 5 });
+  assert.deepEqual(state.daily, { merged: 2, cap: 2 });
   assert.equal(state.action.do, "stand down");
-  assert.match(state.action.say, /the daily cap \(5\)/);
+  assert.match(state.action.say, /the daily cap \(2\)/);
 });
 
 test("starts nothing beside a waiting PR once the day's cap is reached", () => {
@@ -527,12 +527,12 @@ test("starts nothing beside a waiting PR once the day's cap is reached", () => {
       pulls: [pr(12, "sprint/2-dark-mode", ["needs-owner"])],
       closed: today(),
     }),
-    { THESEUS_DAILY_SPRINTS: "5" },
+    { THESEUS_DAILY_SPRINTS: "2" },
   );
   assert.equal(state.action.do, "stand down");
   assert.equal(state.action.pr, 12);
-  assert.match(state.action.say, /waits for the owner, and 5 sprints merged/);
-  assert.match(state.action.say, /the daily cap \(5\)/);
+  assert.match(state.action.say, /waits for the owner, and 2 sprints merged/);
+  assert.match(state.action.say, /the daily cap \(2\)/);
 });
 
 test("leaves an open sprint PR committed to in the last two hours to the run working on it", () => {
@@ -579,9 +579,9 @@ test("only a run's marks hold a PR whose head is old: marked ready or labelled r
 test("an open sprint PR is continued even at the daily cap: finishing work isn't starting it", () => {
   const { state } = preflight(
     github({ closed: today(), pulls: [pr(50, "sprint/50-finish")] }),
-    { THESEUS_DAILY_SPRINTS: "2" },
+    { THESEUS_DAILY_SPRINTS: "1" },
   );
-  assert.deepEqual(state.daily, { merged: 5, cap: 2 });
+  assert.deepEqual(state.daily, { merged: 2, cap: 1 });
   assert.equal(state.action.do, "continue");
   assert.equal(state.action.pr, 50);
 });
@@ -590,7 +590,7 @@ test("the owner's goal starts a sprint at the daily cap, which only holds the cr
   const capped = github({ closed: [...today(), merged(46, 0.5)] });
   assert.equal(preflight(capped).state.action.do, "stand down");
   const { state } = runWithGoal(capped);
-  assert.deepEqual(state.daily, { merged: 6, cap: 6 });
+  assert.deepEqual(state.daily, { merged: 3, cap: 3 });
   assert.equal(state.action.do, "start");
   assert.equal(state.action.sprint, state.next);
 });
@@ -600,7 +600,7 @@ test("the owner's goal starts beside a waiting PR at the cap, but never on a liv
     pulls: [pr(12, "sprint/2-dark-mode", ["needs-owner"])],
     closed: today(),
   });
-  const beside = runWithGoal(waiting, { THESEUS_DAILY_SPRINTS: "5" }).state;
+  const beside = runWithGoal(waiting, { THESEUS_DAILY_SPRINTS: "2" }).state;
   assert.equal(beside.action.do, "start");
   assert.equal(beside.action.waiting, 12);
   const live = runWithGoal(
@@ -613,12 +613,12 @@ test("the owner's goal starts beside a waiting PR at the cap, but never on a liv
   assert.equal(live.action.pr, 9);
 });
 
-test("an invalid THESEUS_DAILY_SPRINTS means the default cap of 6", () => {
+test("an invalid THESEUS_DAILY_SPRINTS means the default cap of 3", () => {
   for (const value of ["0", "-3", "2.5", "three", "", " "]) {
     const { state } = preflight(github({ closed: today() }), {
       THESEUS_DAILY_SPRINTS: value,
     });
-    assert.equal(state.daily.cap, 6, `for ${JSON.stringify(value)}`);
+    assert.equal(state.daily.cap, 3, `for ${JSON.stringify(value)}`);
     assert.equal(state.action.do, "start");
   }
 });
@@ -746,7 +746,7 @@ test("the handover only stands in for a start: beside a waiting PR it holds the 
     github({ pulls: [waiting], closed: [...today(), merged(41, 4 / 60)] }),
   ).state;
   assert.equal(capped.action.do, "stand down");
-  assert.match(capped.action.say, /^PR #12 .+ the daily cap \(6\)/);
+  assert.match(capped.action.say, /^PR #12 .+ the daily cap \(3\)/);
 });
 
 test("a merge more than half an hour old holds nothing up", () => {
