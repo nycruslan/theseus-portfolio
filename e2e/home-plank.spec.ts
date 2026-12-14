@@ -335,8 +335,11 @@ function wordsHold(
   }
   const w = `as laid out (${read.shownForm ?? "no form"} shown) ${where}`;
   expect
-    .soft(read.shownForm, `one form shown ${where}`)
-    .toMatch(/^(full|flat)$/);
+    .soft(
+      read.shownForm === "full" || read.shownForm === "flat",
+      `one form shown ${where} (${read.shownForm ?? "none"})`,
+    )
+    .toBe(true);
   expect.soft(visibleText(read, "n"), `the number ${w}`).toBe(face.n);
   expect.soft(visibleText(read, "goal"), `the goal ${w}`).toBe(face.goal ?? "");
   if (face.state === "rest") {
@@ -965,7 +968,10 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
   }
 });
 
-/** Boxes above the band that must not move: the bar, the h1, role, lead, notes and key plan. */
+/**
+ * Boxes that must not move: above the band the bar, the h1, role, lead, notes and key plan, and
+ * the contact links wherever they stand (L3's, Ga's, kept).
+ */
 function aboveBand(page: Page) {
   return page.evaluate(() => {
     const plan = document.querySelector("main > [data-plan]");
@@ -988,11 +994,21 @@ function aboveBand(page: Page) {
             (v) => Math.round(v * 10) / 10,
           );
       }
+    for (const a of document.querySelectorAll("main > header .title-contact a"))
+      if (a.getClientRects().length > 0) {
+        const r = a.getBoundingClientRect();
+        out[`link ${a.getAttribute("href")}`] = [
+          r.left,
+          r.top,
+          r.width,
+          r.height,
+        ].map((v) => Math.round(v * 10) / 10);
+      }
     return out;
   });
 }
 
-test("S6 costs: at 1440 x 900 and 390 x 664, light and dark, WebGL refused, on the default server and the live and open fixtures, axe (WCAG 2.2 AA and best practice) is clean, nothing overflows sideways, every shown character of the face and the strip is 13 px or more and meets 4.5:1 against the ground it is set on; every box above the band (the bar, the h1, role, lead, notes and key plan) is where the default server has it, live and open; and the LCP element at 4x CPU is text in main > header, not in [data-plan], at both windows on the default server (0 B of new script and no new Tab stop are B2.10's and B2.3's, unedited)", async ({
+test("S6 costs: at 1440 x 900 and 390 x 664, light and dark, WebGL refused, on the default server and the live and open fixtures, axe (WCAG 2.2 AA and best practice) is clean, nothing overflows sideways, every shown character of the face and the strip is 13 px or more and meets 4.5:1 against the ground it is set on; every box above the band (the bar, the h1, role, lead, notes and key plan) and every contact link is where the default server has it, live and open; and the LCP element at 4x CPU is text in main > header, not in [data-plan], at both windows on the default server (0 B of new script and no new Tab stop are B2.10's and B2.3's, unedited)", async ({
   browser,
   crew,
 }) => {
@@ -1136,7 +1152,7 @@ test("S6 costs: at 1440 x 900 and 390 x 664, light and dark, WebGL refused, on t
             expect
               .soft(
                 boxes,
-                `the boxes above the band ${where}, as the default server has them`,
+                `the boxes above the band and the contact links ${where}, as the default server has them`,
               )
               .toEqual(pinned[key]);
         } finally {
