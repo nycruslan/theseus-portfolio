@@ -128,6 +128,17 @@ export const wordsFor = (count: number) =>
     ? "Since your last visit: no plank replaced."
     : `Since your last visit: ${count >= TOTAL ? `all ${TOTAL}` : `${count} of ${TOTAL}`} replaced.`;
 
+/**
+ * The returning visitor's words on the phone's since line (below 1024, under the strip), since Ha
+ * (.crew/sprint/118/interface.md, word rule 6): "Since your last visit his AI crew replaced 6 of 22."
+ * and "… replaced all 22."; none since is left open by the rule, so it has no words here. The key's
+ * caption keeps `wordsFor`.
+ */
+export const phoneWordsFor = (count: number) =>
+  count === 0
+    ? null
+    : `Since your last visit his AI crew replaced ${count >= TOTAL ? `all ${TOTAL}` : `${count} of ${TOTAL}`}.`;
+
 /** A list hook's tokens: "86 87 88" to its words, "" or absent to none. */
 export const tokens = (value: string | null) =>
   (value ?? "").split(/\s+/).filter((t) => t !== "");

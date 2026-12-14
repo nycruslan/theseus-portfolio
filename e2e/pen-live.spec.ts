@@ -8,25 +8,20 @@ import {
   untilHome,
 } from "./crew-feed";
 import { FIXTURE_STUDIO, feedOf, toAnswer } from "./crew-live";
-import { resolveColors } from "./helpers";
-import { note, pause } from "./model";
 import {
-  bandRead,
-  HULL_3D,
-  hullInk,
-  leaderInk,
-  leaderShape,
-  line2,
-  numbersRead,
-  PEN,
-  type Pen,
-  penFor,
-  penRead,
-} from "./pen";
+  clockAt,
+  clockless,
+  FACE,
+  type FaceWords,
+  faceFor,
+  faceRead,
+  inkNear,
+  stripRead,
+} from "./face";
+import { layerFor } from "./live-layer";
+import { note } from "./model";
+import { HULL_3D, numbersRead } from "./pen";
 import {
-  type CrewRead,
-  crewRead,
-  labelHooks,
   liveMarks,
   openPen,
   PEN_AS,
@@ -45,8 +40,11 @@ import { at } from "./window";
 // works sees the pen's words (Ga's label from 1024 and the crew line below it) change in place
 // about every 30 s, and / go back to today's resting words when the run ends.
 //
-// The oracle is Ga's, e2e/pen.ts (penFor: the contract's rule in this suite's own lines over a feed
-// answer), so the words a swap must show come from the rule, never from the page. The harness is
+// Since Ha (sprint 118) the words are the plank's face from 1024 and the strip below it
+// (.crew/sprint/118/contract.md, check 2: "Gb's poll rewrites the face in place, V1 to V5's
+// promises, retargeted; V4 unedited"). The oracle is e2e/face.ts (faceFor over a feed answer), so
+// the words a swap must show come from the rule, never from the page. Ga's label and its leader are
+// gone, and with them V1's leader reads (.crew/sprint/118/checks.md). The harness is
 // e2e/pen-live.ts: B3's harness in Full with WebGL, Playwright's clock paused at rest and stepped a
 // 30 s tick at a time, `/api/crew` answered by `page.route` from the feed fixtures (crew-live's
 // toAnswer of feedOf), each request stamped with the page's clock.
@@ -71,23 +69,14 @@ const TICK = 30_000;
 /** Ten fake minutes of ticks. */
 const TEN_MINUTES = 20;
 const STALE_MS = 10 * 60_000;
-/** From this width the label shows; below it the crew line names who is at work. */
+/** From this width the face shows; below it the strip. */
 const LABEL_FROM = 1024;
 /** Boxes that must not move, to this, px. */
 const STILL = 0.5;
 /** The pencil row's goal link, which a swap must not take focus from. */
 const GOAL = "tr[data-pencil] .rev-goal";
-/** Clear of the hull and the plank numbers, as L2 reads it. */
+/** Clear of the hull and the plank numbers, as S4 reads it. */
 const CLEAR = 4;
-/** The leader starts on the rider's dot, the pencil's number's centre, to this, px. */
-const RIDER = 1;
-/** The frames run to let the rider set the number where the 3D dot is: 100 ms, six frames. */
-const RIDER_FRAMES = 100;
-/** Ga's slide: whole steps of 12 px, up to 160 px (L2's STEP and MAX_SLIDE). */
-const SLIDE_STEP = 12;
-const MAX_SLIDE = 160;
-/** Ga's foot: from the elbow toward the words, px. */
-const FOOT = 8;
 
 // The answers the route gives, each a feed answer the oracle reads (FIXTURE_STUDIO's origin):
 // - A, the live fixture as the home-live site serves it: Atlas first at work, three names.
@@ -151,11 +140,12 @@ const routed = (feed: unknown): Reply => ({
 const DOWN: Reply = { json: { version: 1, state: "down", run: null } };
 const FAILING: Reply = { status: 500 };
 
-/** The words the oracle says / shows for `feed` at `width`. */
-const penOf = (feed: unknown, width: number) =>
-  penFor(feed, FIXTURE_STUDIO, width);
+/** The face the oracle says / lays out for `feed`. */
+const faceOf = (feed: unknown) => faceFor(feed, FIXTURE_STUDIO);
+/** The state / shows for `feed`, by B4b's oracle. */
+const homeOf = (feed: unknown) => layerFor(feed, FIXTURE_STUDIO).home;
 
-type Site = { base: string; where: string; penAt: (width: number) => Pen };
+type Site = { base: string; where: string; face: FaceWords };
 
 const SITES: Record<string, Partial<Answer>> = {
   "home-live": { fixture: "live" },
@@ -183,7 +173,7 @@ function reach(crew: Crew, name: string) {
     const origin = crew.feed.origin;
     const home = await untilHome(
       site.baseURL,
-      penFor(body, origin).home,
+      layerFor(body, origin).home,
       STATE_WAIT,
     );
     return { base: site.baseURL, body, origin, home };
@@ -193,7 +183,7 @@ function reach(crew: Crew, name: string) {
 /** B4's kept site `name`, asserted to show its state on /. */
 async function siteOn(crew: Crew, name: string): Promise<Site> {
   const reached = await reach(crew, name);
-  const want = penFor(reached.body, reached.origin).home;
+  const want = layerFor(reached.body, reached.origin).home;
   expect(
     reached.home.seen,
     `the state / shows on the ${name} site within ${STATE_WAIT} ms`,
@@ -201,7 +191,7 @@ async function siteOn(crew: Crew, name: string): Promise<Site> {
   return {
     base: reached.base,
     where: `the ${name} site`,
-    penAt: (width) => penFor(reached.body, reached.origin, width),
+    face: faceFor(reached.body, reached.origin),
   };
 }
 
@@ -213,7 +203,7 @@ test.beforeAll(async () => {
 /** The served render's asOf on the page (PEN_AS), ms, or null. */
 const domAsOf = (page: Page) =>
   page.evaluate((hook) => {
-    const as = document.querySelector("[data-pen]")?.getAttribute(hook);
+    const as = document.querySelector("[data-plank-face]")?.getAttribute(hook);
     return as ? Number(as) * 1000 : null;
   }, PEN_AS);
 
@@ -243,70 +233,95 @@ async function openAged(
 }
 
 /**
- * The words / shows against the oracle's `pen` at `width`: from 1024 the label's two laid-out lines
- * (line 2 at the answer's clock `t`, or unread where `t` is null: the served render's), its
- * data-pen state and the name at 600, or no label; at every width the crew line's words and
- * data-at-work, and below 1024 its dot shown only while live.
+ * The words / shows against the oracle's `face` at `width`: from 1024 the face's state, number, goal
+ * and signature as the shown form lays them out (live, at the answer's clock `t`, or any HH:MM where
+ * `t` is null: the served render's), the agent's line at the width's cap or none, and only Drawing
+ * now in copper; below 1024 the strip's lines and its copper words.
  */
 async function wordsTrue(
   page: Page,
-  pen: Pen,
+  face: FaceWords,
   t: number | null,
   where: string,
   width: number,
 ) {
-  const read = await penRead(page);
-  const hooks = await labelHooks(page);
-  const crew = await crewRead(page);
   if (width >= LABEL_FROM) {
-    if (pen.label === null)
+    const read = await faceRead(page);
+    const seen = (hook: string) =>
+      read.shownForm === null
+        ? undefined
+        : read.forms[read.shownForm]?.seen[hook];
+    expect.soft(read.count, `one ${FACE} ${where}`).toBe(1);
+    expect.soft(read.state, `data-plank-face ${where}`).toBe(face.state);
+    expect.soft(read.n, `data-plank-n ${where}`).toBe(face.n);
+    expect.soft(seen("goal"), `the goal ${where}`).toBe(face.goal ?? "");
+    if (face.state === "rest") {
+      expect.soft(seen("signed"), `the signature ${where}`).toBe(face.signed);
       expect
-        .soft(read.count, `${PEN} ${where}: today's words, no label`)
-        .toBe(0);
-    else {
-      expect.soft(read.count, `one ${PEN} ${where}`).toBe(1);
-      expect.soft(hooks.state, `${PEN}'s data-pen ${where}`).toBe(pen.home);
-      const lines = read.lines.map((l) => l.text);
-      expect
-        .soft(lines[0], `line 1 ${where} (the oracle's)`)
-        .toBe(pen.label.line1);
+        .soft(seen("merged"), `how it merged ${where}`)
+        .toBe(face.mergedAt(width));
+    } else {
       if (t !== null)
         expect
           .soft(
-            lines[1],
-            `line 2 ${where}, at the answer's clock ${Number.isFinite(t) ? new Date(t).toISOString() : "(no answer)"}`,
+            seen("signed"),
+            `the signature ${where}, at the answer's clock ${Number.isFinite(t) ? new Date(t).toISOString() : "(no answer)"}`,
           )
           .toBe(
             Number.isFinite(t)
-              ? line2(pen.label.sprint, t)
+              ? clockAt(face.signed, t)
               : "(no answer to date it)",
           );
-      expect
-        .soft(
-          lines.length,
-          `${PEN}'s laid-out lines ${where}: ${JSON.stringify(lines)}`,
-        )
-        .toBe(2);
-      const { name } = pen.label;
-      if (name !== null)
+      else
         expect
-          .soft(
-            (read.lines[0]?.chars ?? [])
-              .slice(0, name.length)
-              .map((c) => c.weight >= 600),
-            `"${name}" at 600 ${where}`,
-          )
-          .toEqual([...name].map(() => true));
+          .soft(seen("signed"), `the signature ${where}`)
+          .toMatch(clockless(face.signed));
+      expect
+        .soft(seen("line"), `the agent's line ${where}`)
+        .toBe(face.lineAt(width) ?? "");
     }
-  }
-  expect.soft(crew?.text, `the crew line's words ${where}`).toBe(pen.crew);
-  expect
-    .soft(crew?.atWork, `the crew line's data-at-work ${where}`)
-    .toBe(pen.dot);
-  if (width < LABEL_FROM)
     expect
-      .soft(crew?.dotShown, `the crew line's dot shown ${where}`)
-      .toBe(pen.dot);
+      .soft(
+        read.chars
+          .filter((c) => c.copper)
+          .map((c) => c.ch)
+          .join("")
+          .trim() || null,
+        `the copper words ${where}`,
+      )
+      .toBe(face.copper);
+  } else {
+    const strip = await stripRead(page);
+    expect.soft(strip.count, `one strip ${where}`).toBe(1);
+    expect.soft(strip.n?.text, `the strip's number ${where}`).toBe(face.n);
+    expect
+      .soft(strip.lines.length, `the strip's lines ${where}`)
+      .toBe(face.strip.length);
+    for (const [k, w] of face.strip.entries())
+      if (typeof w === "string")
+        expect.soft(strip.lines[k], `strip line ${k + 1} ${where}`).toBe(w);
+      else
+        expect
+          .soft(strip.lines[k] ?? "", `strip line ${k + 1} ${where}`)
+          .toMatch(w);
+    expect
+      .soft(strip.copperWords || null, `the strip's copper words ${where}`)
+      .toBe(face.copper);
+  }
+}
+
+/** The face's and the strip's words as served: what V2 holds the ends to. */
+async function restRead(page: Page) {
+  const face = await faceRead(page);
+  const strip = await stripRead(page);
+  return {
+    state: face.state,
+    n: face.n,
+    forms: Object.fromEntries(
+      Object.entries(face.forms).map(([name, form]) => [name, form.dom]),
+    ),
+    strip: strip.lines,
+  };
 }
 
 /** The newest request's clock: the answer the page shows. */
@@ -318,151 +333,31 @@ async function swapTo(live: PenLive, reply: Reply) {
   return live.tick(TICK);
 }
 
-/** The pencil's number, which the leader is drawn from (its ::after): its box's centre, as shown. */
-function pencilNumber(page: Page) {
-  return page.evaluate(() => {
-    const el = [...document.querySelectorAll("[data-pen-leader]")].find(
-      (e) => e.getClientRects().length > 0,
-    );
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return {
-      text: (el.textContent ?? "").trim(),
-      centre: (r.left + r.right) / 2,
-    };
-  });
-}
-
 /**
- * The leader's rows' ink centres (cover 0.5 or more), painted in `token`, as L2's Full read takes
- * them, its shape, and the pencil's number it is drawn from.
+ * V1's reads after a swap to open from 1024, taken as the swap leaves the page: no live marks left
+ * and nothing in copper on the face (open is never copper, B4.17). Ga's leader rules went with the
+ * leader (.crew/sprint/118/checks.md).
  */
-async function leaderRows(live: PenLive, token: "--foreground" | "--muted") {
-  const ink = await leaderInk(
-    live.page,
-    (await resolveColors(live.page))[token]?.rgba ?? [0, 0, 0, 1],
-  );
-  const first = (await penRead(live.page)).lines[0];
-  const shape =
-    ink && first
-      ? leaderShape(
-          ink,
-          (first.top + first.bottom) / 2,
-          await numbersRead(live.page),
-        )
-      : null;
-  const xs = (shape?.rows ?? []).filter((r) => r.cover >= 0.5).map((r) => r.x);
-  const number = await pencilNumber(live.page);
-  return {
-    xs,
-    shape,
-    number,
-    span: xs.length ? Math.max(...xs) - Math.min(...xs) : Number.NaN,
-    said: `${ink ? `${ink.points.length} px, colours ${ink.colours.join(" ")}` : "no leader painted"}; rows ${xs.length} from ${Math.min(...xs).toFixed(1)} to ${Math.max(...xs).toFixed(1)}, start ${shape?.start.x.toFixed(1)} at ${shape?.start.y.toFixed(1)}, elbow ${shape?.elbow.toFixed(1)}`,
-  };
-}
-
-/**
- * V1's reads after a swap to open from 1024, taken as the swap leaves the page, the clock unmoved
- * (a tick would run the rider's frame, which the still model never draws on its own; decisions.md
- * 11): no live marks left; the leader shown in --muted; and, where `upright` (the served live
- * leader stood upright, unslid), the graphite leader upright within 1 px as Ga's rule reads it.
- */
-async function openTrue(
-  live: PenLive,
-  where: string,
-  width: number,
-  shapeRead = width === 1440,
-) {
-  const rows = await leaderRows(live, "--muted");
-  const { shape, number } = rows;
-  note(
-    test.info(),
-    "V1 open leader",
-    `${where}: ${rows.said}; the pencil's number "${number?.text}" centred at ${number?.centre.toFixed(2)}`,
-  );
-  if (shapeRead) {
-    // The rider's dot: where the model's rider sets the pencil's number on its next frame. The bug
-    // this guards is the swap not writing it, so the number and its leader stand off the 3D dot
-    // until a frame the still model never draws (56355fe: start and number both at 711, the rider's
-    // dot elsewhere). So the start is read with the clock still, then a few frames are run and the
-    // number read again.
-    await live.page.clock.runFor(RIDER_FRAMES);
-    await pause(100);
-    const ridden = await pencilNumber(live.page);
-    note(
-      test.info(),
-      "V1 open rider",
-      `${where}: the number centred at ${number?.centre.toFixed(2)} as the swap left it, ${ridden?.centre.toFixed(2)} after ${RIDER_FRAMES} ms of frames`,
-    );
-    expect
-      .soft(
-        shape && ridden ? Math.abs(shape.start.x - ridden.centre) : Number.NaN,
-        `the graphite leader's start, as the swap left it, within ${RIDER} px of the rider's dot (the pencil's number's centre after ${RIDER_FRAMES} ms of frames) ${where}: start ${shape?.start.x.toFixed(2)}, the rider's dot ${ridden?.centre.toFixed(2)}`,
-      )
-      .toBeLessThanOrEqual(RIDER);
-    // Ga's foot: from the elbow FOOT px toward the words, ending at the label's near side. The bug
-    // shows here: on 56355fe the number kept the live tip's --pen-dot and --pen-at, and the foot ran
-    // from the elbow (722.9) back to 715, away from the label at 732.9; on 9b3ca2d it ends at 731.0.
-    const label = (await penRead(live.page)).box;
-    const toward =
-      label && shape
-        ? label.left >= shape.elbow - 1
-          ? { side: label.left, sign: 1 }
-          : label.right <= shape.elbow + 1
-            ? { side: label.right, sign: -1 }
-            : null
-        : null;
-    expect
-      .soft(
-        Boolean(
-          shape &&
-            toward &&
-            Math.abs(shape.run - FOOT) <= 1.5 &&
-            Math.sign(shape.end - shape.elbow) === toward.sign &&
-            Math.abs(toward.side - shape.end) <= CLEAR,
-        ),
-        `the graphite leader's foot ${FOOT} px from its elbow toward the words, ending within ${CLEAR} px of the label's near side, ${where}, the clock unmoved since the swap: elbow ${shape?.elbow.toFixed(1)}, end ${shape?.end.toFixed(1)}, run ${shape?.run.toFixed(1)}, the label ${label?.left.toFixed(1)} to ${label?.right.toFixed(1)}`,
-      )
-      .toBe(true);
-    // Then Ga's leader rule (decisions.md 13): upright, or its elbow slid in whole 12 px steps up
-    // to 160 px, every other plank number's glyphs 4 px or more off its ink (L2's read).
-    const slide = shape ? shape.elbow - shape.start.x : Number.NaN;
-    const steps = Math.round(slide / SLIDE_STEP);
-    const upright = rows.span <= 1;
-    const slid =
-      steps !== 0 &&
-      Math.abs(slide - steps * SLIDE_STEP) <= 1 &&
-      Math.abs(slide) <= MAX_SLIDE + 1;
-    const near = (shape?.gaps ?? []).filter(
-      (g) => g.text !== number?.text && g.gap < CLEAR,
-    );
-    expect
-      .soft(
-        upright || (slid && near.length === 0),
-        `the graphite leader upright within 1 px, or slid by whole ${SLIDE_STEP} px steps up to ${MAX_SLIDE} px clear of every other number by ${CLEAR} px, ${where}, the clock unmoved since the swap (${rows.said}; slide ${slide.toFixed(1)}; numbers nearer than ${CLEAR} px: ${JSON.stringify(near)})`,
-      )
-      .toBe(true);
-  }
+async function openTrue(live: PenLive, where: string) {
   expect
     .soft(
       await liveMarks(live.page),
       `[data-drawing] and the key's li[data-pencil] ${where} (copper means live only)`,
     )
     .toEqual({ drawing: 0, keyPencil: 0 });
-  const muted = (await resolveColors(live.page))["--muted"]?.computed;
-  const hooks = await labelHooks(live.page);
+  const read = await faceRead(live.page);
+  expect.soft(read.leader, `[data-pen-leader]s ${where}`).toBe(0);
   expect
-    .soft(hooks.leaders, `shown [data-pen-leader]s ${where}`)
-    .toBeGreaterThan(0);
-  expect
-    .soft(hooks.colours, `the leader's paint ${where} (--muted)`)
-    .toEqual([muted]);
+    .soft(
+      read.chars.filter((c) => c.copper).length,
+      `copper characters on the face ${where}`,
+    )
+    .toBe(0);
 }
 
 // ---------------------------------------------------------------------------------------------
 
-test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick [data-pen]'s line 1 and line 2 equal the oracle's words for B, line 2 at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words with data-pen open and the leader graphite (--muted), at 1440, as the swap leaves it (the clock stopped at the request), starting within 1 px of the rider's dot (the pencil's number's centre once the rider has run), its foot 8 px from the elbow toward the words and ending within 4 px of the label, and upright within 1 px or slid by whole 12 px steps up to 160 px clear of every other number by 4 px (decisions.md 13), on the live fixture's seat and on the next seat, a run in progress's, where the 3D dot rides off the 2D's, and no [data-drawing] or [data-ship-key] li[data-pencil] left (decisions.md 11); at 390 x 664 the crew line's names change to B's with its copper dot, and open gives today's words without it", async ({
+test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick the face ([data-plank-face], since Ha) lays out the oracle's words for B, its signature at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words (His AI crew · HH:MM UTC, health's line, nothing in copper), on the live fixture's seat and on the next seat, a run in progress's, and no [data-drawing] or [data-ship-key] li[data-pencil] or [data-pen-leader] left (decisions.md 11); at 390 x 664 the strip's lines change to B's with Drawing now in copper, and open gives open's strip without it", async ({
   browser,
   crew,
 }) => {
@@ -475,13 +370,7 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
     const where = `at ${at(width, height)} in Full on ${live.where}`;
     const page = await openAged(browser, live.base, TICK, { width, height });
     try {
-      await wordsTrue(
-        page.page,
-        live.penAt(width),
-        null,
-        `served, ${where}`,
-        width,
-      );
+      await wordsTrue(page.page, live.face, null, `served, ${where}`, width);
       const served = await liveMarks(page.page);
       if (width >= LABEL_FROM)
         expect
@@ -495,27 +384,24 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
       expect.soft(asked, `requests in the first 30 s tick ${where}`).toBe(1);
       await wordsTrue(
         page.page,
-        penOf(b, width),
+        faceOf(b),
         lastAsked(page),
         `after B ${where}`,
         width,
       );
       const open = OPEN();
-      expect(penOf(open, width).home, "OPEN reads open by Ga's rule").toBe(
-        "open",
-      );
+      expect(homeOf(open), "OPEN reads open by Ga's rule").toBe("open");
       // Stopped at the request, so nothing runs a frame after the swap lands.
       page.answer(routed(open));
       await page.tickToAsk();
       await wordsTrue(
         page.page,
-        penOf(open, width),
+        faceOf(open),
         lastAsked(page),
         `after open ${where}`,
         width,
       );
-      if (width >= LABEL_FROM)
-        await openTrue(page, `after open ${where}`, width);
+      if (width >= LABEL_FROM) await openTrue(page, `after open ${where}`);
       expect.soft(page.run.errors, `console errors ${where}`).toEqual([]);
     } finally {
       await page.close();
@@ -533,29 +419,25 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
       first: routed(LIVE_NEXT()),
     });
     try {
-      const served = await leaderRows(page, "--foreground");
-      note(test.info(), "V1 served leader", `${where}: ${served.said}`);
       const open = OPEN_NEXT();
-      expect(penOf(open, 1440).home, "OPEN_NEXT reads open by Ga's rule").toBe(
-        "open",
-      );
+      expect(homeOf(open), "OPEN_NEXT reads open by Ga's rule").toBe("open");
       page.answer(routed(open));
       await page.tickToAsk();
       await wordsTrue(
         page.page,
-        penOf(open, 1440),
+        faceOf(open),
         lastAsked(page),
         `after open ${where}`,
         1440,
       );
-      await openTrue(page, `after open ${where}`, 1440);
+      await openTrue(page, `after open ${where}`);
     } finally {
       await page.close();
     }
   }
 });
 
-test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, then down, then (a third visit) failing with 500 until the served answer is 10 minutes older than the page's clock, / takes today's resting words and markup (no [data-pen]; p[data-crew-line]'s words, hooks and children as the resting site serves them, its dot gone; no [data-drawing] or [data-ship-key] li[data-pencil], as the resting site, decisions.md 11), keeps A's words through every failed tick before the stale rule, and asks /api/crew no more in the 10 fake minutes after", async ({
+test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, then down, then (a third visit) failing with 500 until the served answer is 10 minutes older than the page's clock, / takes the resting site's face and strip (data-plank-face rest, the newest merged plank's words in both forms, the strip's lines as the resting site serves them; no [data-drawing] or [data-ship-key] li[data-pencil], as the resting site, decisions.md 11), keeps A's live face through every failed tick before the stale rule, and asks /api/crew no more in the 10 fake minutes after", async ({
   browser,
   page: plain,
   crew,
@@ -568,17 +450,13 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   await plain.setViewportSize({ width, height });
   await plain.context().addInitScript(refuseWebGl);
   await plain.goto(`${resting.base}/`);
-  const reference = await crewRead(plain);
-  expect(reference, `p[data-crew-line] on ${resting.where}`).not.toBeNull();
-  expect
-    .soft(await plain.locator(PEN).count(), `${PEN} on ${resting.where}`)
-    .toBe(0);
+  const reference = await restRead(plain);
+  expect(reference.state, `${FACE} on ${resting.where}`).toBe("rest");
   const restingMarks = await liveMarks(plain);
   expect
     .soft(restingMarks, `the live marks on ${resting.where}`)
     .toEqual({ drawing: 0, keyPencil: 0 });
   const restingRead = async (page: Page, where: string) => {
-    expect.soft(await page.locator(PEN).count(), `${PEN} ${where}`).toBe(0);
     expect
       .soft(
         await liveMarks(page),
@@ -587,10 +465,10 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
       .toEqual(restingMarks);
     expect
       .soft(
-        await crewRead(page),
-        `p[data-crew-line] ${where}, against ${resting.where}'s`,
+        await restRead(page),
+        `the face and the strip's words ${where}, against ${resting.where}'s`,
       )
-      .toEqual(reference as CrewRead);
+      .toEqual(reference);
   };
 
   for (const [name, reply, feed] of [
@@ -611,7 +489,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
       expect
         .soft(page.asked.length, `requests by the first tick ${where}`)
         .toBe(1);
-      await wordsTrue(page.page, penOf(feed, width), null, where, width);
+      await wordsTrue(page.page, faceOf(feed), null, where, width);
       await restingRead(page.page, where);
       page.mark();
       const after = await page.quiet(TEN_MINUTES);
@@ -633,7 +511,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   try {
     const served = await domAsOf(page.page);
     expect
-      .soft(served, `${PEN}'s ${PEN_AS} on the served live render ${where}`)
+      .soft(served, `${FACE}'s ${PEN_AS} on the served live render ${where}`)
       .not.toBeNull();
     const asOf = served ?? (await page.now()) - TICK;
     const steps: { t: number; label: number; asked: number }[] = [];
@@ -641,7 +519,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
     for (let i = 0; i < TEN_MINUTES + 4 && endedAt === null; i++) {
       const asked = await page.tick(TICK);
       const t = await page.now();
-      const label = await page.page.locator(PEN).count();
+      const label = (await faceRead(page.page)).state === "live" ? 1 : 0;
       steps.push({ t: t - asOf, label, asked });
       if (label === 0) endedAt = t;
     }
@@ -655,7 +533,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
     expect
       .soft(
         steps.filter((s) => s.t <= STALE_MS - 1000 && s.label !== 1),
-        `ticks before the served answer is 10 minutes old without A's label ${where}`,
+        `ticks before the served answer is 10 minutes old without A's live face ${where}`,
       )
       .toEqual([]);
     expect
@@ -683,7 +561,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   }
 });
 
-test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down) with /api/crew answering live, the first request goes at load and the live words show within 2 s of the chunk's mount (by the page's clock), [data-pen] one box on the band's rule inside [data-plan] with no leader shown; on the live site with the served asOf 5 minutes before the page's clock, a request at load; 30 s before it, none until the first 30 s tick, then one; live with nobody at work (no label, the live marks drawn), a failed load ask keeps the marks and the next tick asks again", async ({
+test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down) with /api/crew answering live, the first request goes at load and the live face shows within 2 s of the chunk's mount (by the page's clock), its shown form inside [data-plan] with no leader; on the live site with the served asOf (data-pen-as on the face) 5 minutes before the page's clock, a request at load; 30 s before it, none until the first 30 s tick, then one; live with nobody at work (the pencil's face naming nobody, the live marks drawn), a failed load ask keeps the marks and the next tick asks again", async ({
   browser,
   crew,
 }) => {
@@ -715,28 +593,26 @@ test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down)
       expect
         .soft(
           seen.label !== null && seen.label - (seen.mount ?? 0) <= 2000,
-          `the label within 2 s of the mount ${where}: ${seen.label === null ? "never" : `${seen.label - (seen.mount ?? 0)} ms`}`,
+          `the live face within 2 s of the mount ${where}: ${seen.label === null ? "never" : `${seen.label - (seen.mount ?? 0)} ms`}`,
         )
         .toBe(true);
-      await wordsTrue(page.page, penOf(a, width), first, where, width);
-      const band = await bandRead(page.page, CLEAR);
-      const label = await penRead(page.page);
-      expect.soft(band.labelRects, `${PEN} one box ${where}`).toBe(1);
+      await wordsTrue(page.page, faceOf(a), first, where, width);
+      const face = await faceRead(page.page);
       expect
         .soft(
-          label.box !== null &&
-            band.plan !== null &&
-            Math.abs(label.box.top - band.plan.top) <= 1.5 &&
-            label.box.left >= band.plan.left - 0.5 &&
-            label.box.right <= band.plan.right + 0.5 &&
-            label.box.bottom <= band.plan.bottom + 0.5,
-          `${PEN} on the band's rule inside [data-plan] ${where}: ${JSON.stringify(label.box)} in ${JSON.stringify(band.plan)}`,
+          face.shownBox !== null &&
+            face.plan !== null &&
+            face.shownBox.left >= face.plan.left - 0.5 &&
+            face.shownBox.top >= face.plan.top - 0.5 &&
+            face.shownBox.right <= face.plan.right + 0.5 &&
+            face.shownBox.bottom <= face.plan.bottom + 0.5,
+          `the face's shown form inside [data-plan] ${where}: ${JSON.stringify(face.shownBox)} in ${JSON.stringify(face.plan)}`,
         )
         .toBe(true);
       expect
         .soft(
-          (await labelHooks(page.page)).leaders,
-          `shown [data-pen-leader]s ${where} (the swap changes no drawing)`,
+          face.leader,
+          `[data-pen-leader]s ${where} (the swap changes no drawing)`,
         )
         .toBe(0);
     } finally {
@@ -752,7 +628,7 @@ test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down)
       expect
         .soft(
           await domAsOf(page.page),
-          `${PEN}'s ${PEN_AS} on the served live render ${where}`,
+          `${FACE}'s ${PEN_AS} on the served live render ${where}`,
         )
         .not.toBeNull();
       const seen = await page.seen();
@@ -781,8 +657,9 @@ test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down)
     }
   }
 
-  // Live with nobody at work: no label (Ga's today's words) but the live marks drawn. Its load ask
-  // failing is no change (Lens on e85e347): the marks stay and the next tick asks again.
+  // Live with nobody at work: the pencil's face with nobody named (Ha's words; Ga's had no label)
+  // and the live marks drawn. Its load ask failing is no change (Lens on e85e347): the marks and the
+  // face stay and the next tick asks again.
   {
     const idle = await siteOn(crew, "pen-live-idle");
     const where = `on ${idle.where} (live, nobody at work), its load ask failing, at ${at(width, height)} in Full`;
@@ -792,9 +669,7 @@ test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down)
       first: FAILING,
     });
     try {
-      expect
-        .soft(await page.page.locator(PEN).count(), `${PEN} ${where}`)
-        .toBe(0);
+      await wordsTrue(page.page, idle.face, null, where, width);
       const marks = await liveMarks(page.page);
       expect
         .soft(
@@ -942,13 +817,13 @@ function moved(before: Still, after: Still) {
  * CLS, the canvas's frames (a swap at a tick), every box above the band and every contact link
  * against `first` (the page as it loaded, or the down server's layout for the load's swap);
  * the words must be the oracle's (else nothing swapped and nothing was read); from 1024 with a
- * label, L2's band reads: one box, clipped by nothing, no plank number within 4 px, and no pixel the
+ * live face, S4's reads: no plank number's glyphs within 4 px of the face's ink, and no pixel the
  * canvas paints within 4 px.
  */
 async function swapStill(
   live: PenLive,
   first: Still,
-  pen: Pen,
+  face: FaceWords,
   swap: (() => Promise<unknown>) | null,
   where: string,
   width: number,
@@ -971,7 +846,7 @@ async function swapStill(
       )
       .toBe(true);
   const after = await stillRead(live.page);
-  await wordsTrue(live.page, pen, null, `swapped, ${where}`, width);
+  await wordsTrue(live.page, face, null, `swapped, ${where}`, width);
   expect
     .soft(after.cls - first.cls, `layout shift through the swap ${where}`)
     .toBe(0);
@@ -991,23 +866,27 @@ async function swapStill(
       `boxes above the band and contact links that moved ${where}`,
     )
     .toEqual([]);
-  if (width >= LABEL_FROM && pen.label !== null) {
-    const band = await bandRead(live.page, CLEAR);
-    expect.soft(band.labelRects, `${PEN} one box ${where}`).toBe(1);
-    expect
-      .soft(band.clipped, `${PEN} clipped by an ancestor ${where}`)
-      .toEqual([]);
-    expect
-      .soft(
-        band.numbersNear,
-        `plank numbers within ${CLEAR} px of ${PEN} ${where}`,
+  if (width >= LABEL_FROM && face.state === "live") {
+    const read = await faceRead(live.page);
+    const near = (await numbersRead(live.page))
+      .filter((n) =>
+        read.rects.some(
+          (r) =>
+            Math.hypot(
+              Math.max(0, r.left - n.right, n.left - r.right),
+              Math.max(0, r.top - n.bottom, n.top - r.bottom),
+            ) < CLEAR,
+        ),
       )
+      .map((n) => n.text);
+    expect
+      .soft(near, `plank numbers within ${CLEAR} px of the face's ink ${where}`)
       .toEqual([]);
-    const hull = await hullInk(live.page, CLEAR, HULL_3D);
+    const hull = await inkNear(live.page, read.rects, CLEAR, HULL_3D);
     expect
       .soft(
         hull.pixels,
-        `pixels the canvas paints within ${CLEAR} px of ${PEN} ${where} (first at ${JSON.stringify(hull.first)})`,
+        `pixels the canvas paints within ${CLEAR} px of the face's ink ${where} (first at ${JSON.stringify(hull.first)})`,
       )
       .toBe(0);
   }
@@ -1019,7 +898,7 @@ for (const [width, height] of [
   [1024, 768],
   [390, 664],
 ] as const) {
-  test(`V5 nothing moves, at ${at(width, height)}: in Full through every swap of V1 to V3 (the live site's A to B, to open and to resting at the 30 s ticks; the default server's down render to live at its load request), CLS stays 0 (from load, for the load's swap), the canvas draws no frame for a tick's swap of words alone and one where the swap changes the tally's ticks (data-marks; Gc, sprint 113), every box above the band and every contact link stays where it loaded (0.5 px; for the load's swap, where the default server lays them out with no swap), and from 1024 the label is one box clear of the canvas's hull and every plank number by 4 px as L2 reads it, and focus on the pencil row's goal link stays on it through the swap to open`, async ({
+  test(`V5 nothing moves, at ${at(width, height)}: in Full through every swap of V1 to V3 (the live site's A to B, to open and to resting at the 30 s ticks; the default server's down render to live at its load request), CLS stays 0 (from load, for the load's swap), the canvas draws no frame for a tick's swap of words alone and one where the swap changes the tally's ticks (data-marks; Gc, sprint 113), every box above the band and every contact link stays where it loaded (0.5 px; for the load's swap, where the default server lays them out with no swap), and from 1024 the live face's ink is clear of the canvas's hull and every plank number by 4 px as S4 reads it, and focus on the pencil row's goal link stays on it through the swap to open`, async ({
     browser,
     page: plain,
     crew,
@@ -1061,7 +940,7 @@ for (const [width, height] of [
           await swapStill(
             page,
             first,
-            penOf(feed, width),
+            faceOf(feed),
             () => swapTo(page, routed(feed)),
             where(`${name} on ${live.where}`),
             width,
@@ -1090,7 +969,7 @@ for (const [width, height] of [
         await swapStill(
           page,
           downLayout,
-          penOf(a, width),
+          faceOf(a),
           null,
           where("down to live at load on the default server"),
           width,

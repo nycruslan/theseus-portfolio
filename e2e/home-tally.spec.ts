@@ -21,6 +21,7 @@ import {
 } from "./crew-hull";
 import { FIXTURE_STUDIO, feedOf, toAnswer } from "./crew-live";
 import { canvasOnly } from "./crew-model";
+import { faceRead } from "./face";
 import { installRgba, resolveColors, SCHEMES } from "./helpers";
 import { tokenRgba } from "./log";
 import {
@@ -31,14 +32,7 @@ import {
   restPlayed,
   whole,
 } from "./model";
-import {
-  CAP_NARROW,
-  CAP_WIDE,
-  dotRead,
-  leaderInk,
-  lineAtCap,
-  penRead,
-} from "./pen";
+import { CAP_NARROW, CAP_WIDE, dotRead, lineAtCap } from "./pen";
 import {
   openPen,
   type PenLive,
@@ -483,9 +477,6 @@ const grownBy = (b: Box, r: number): Box => ({
   bottom: b.bottom + r,
 });
 
-/** A point's distance to a box (0 inside). */
-const toBox = (p: Pt, b: Box) => boxToPoint(b, p.x, p.y);
-
 /** Two boxes equal to half a pixel. */
 const sameBox = (a: Box | null, b: Box | null) =>
   Boolean(
@@ -519,7 +510,6 @@ async function readFull(
     const accent = colors["--accent"]?.rgba ?? [0, 0, 0];
     const muted = colors["--muted"]?.rgba ?? [0, 0, 0];
     const ground = colors["--background"]?.rgba ?? [255, 255, 255];
-    const ink = colors["--foreground"]?.rgba ?? [0, 0, 0, 1];
     const served = await marksHook(page);
     const rested = await framesOf(pen);
     await page.clock.runFor(2000);
@@ -533,10 +523,8 @@ async function readFull(
     const numbers = (await numberChips(page)).filter(
       (x) => x.text !== String(n),
     );
-    const label = (await penRead(page)).box;
-    const leader = ((await leaderInk(page, ink))?.points ?? []).filter(
-      (p) => p.cover >= 0.5,
-    );
+    // Since Ha the pencil plank's face, its shown form's box; Ga's label and leader are gone.
+    const label = (await faceRead(page)).shownBox;
     const none = await pollTo(pen, liveWith([], n));
     const noneShot = await canvasShot(page, clip);
     const chipNone = await chipOf(page, n);
@@ -581,7 +569,6 @@ async function readFull(
       numbersRest,
       numbers,
       label,
-      leader,
       draws: Math.max(...frames.map((f) => f.draws)),
       errors: [...pen.run.errors],
     };
@@ -595,9 +582,9 @@ type FullRead = Awaited<ReturnType<typeof readFull>>;
  * Check 4 in Full, the list of failures: the ten slots' pixels none within DOT_CLEAR of the dot's
  * centre (a pixel's centre PIXEL_SLACK nearer) or past its forward rim; none within 1 px of the
  * pencil number's painted chip (decision 10's lift) or under any other number's chip (its third
- * must) or the pen's words or the leader's ink; the pencil's chip the same box with 10 moments and
- * none (and open: decision 11's slide holds in both), 4 px or more off the live leader's ink and
- * from every other shown number's chip.
+ * must) or the plank's face (since Ha, in place of the pen's words and their leader); the pencil's
+ * chip the same box with 10 moments and none (and open: decision 11's slide holds in both), and 4 px
+ * or more from every other shown number's chip.
  */
 function fullClear(read: FullRead, where: string) {
   const wrong: string[] = [];
@@ -629,13 +616,7 @@ function fullClear(read: FullRead, where: string) {
     );
   for (const other of read.numbers)
     count(`under ${other.text}'s chip`, (p) => inBox(p, other.box, 0.5));
-  if (label) count("under the pen's words", (p) => inBox(p, label, 0.5));
-  const leaderAt = new Set(
-    read.leader.map((p) => `${Math.floor(p.x)},${Math.floor(p.y)}`),
-  );
-  count("under the leader's ink", (p) =>
-    leaderAt.has(`${Math.floor(p.x)},${Math.floor(p.y)}`),
-  );
+  if (label) count("under the plank's face", (p) => inBox(p, label, 0.5));
   if (chip) {
     if (!sameBox(chip, read.chips.none))
       wrong.push(
@@ -644,13 +625,6 @@ function fullClear(read: FullRead, where: string) {
     if (read.opened && !sameBox(chip, read.chips.open))
       wrong.push(
         `${where}: the pencil number moved from live to open: ${JSON.stringify(chip)} to ${JSON.stringify(read.chips.open)}`,
-      );
-    const leaderGap = read.leader.length
-      ? Math.min(...read.leader.map((p) => toBox(p, chip)))
-      : Number.POSITIVE_INFINITY;
-    if (leaderGap < DOT_CLEAR)
-      wrong.push(
-        `${where}: the pencil number's chip ${leaderGap.toFixed(1)} px from the live leader's ink`,
       );
     // Decision 13 (Atlas's ruling): where Gc moved the pencil's chip (lifted or slid) or led a
     // neighbour out, the two keep 4 px; between chips Gc didn't move, the rule is that they don't
@@ -1039,9 +1013,6 @@ async function seatClear(browser: Browser, base: string, seat: string) {
   try {
     const [w0, h0] = WIDE[0] ?? [1440, 900];
     await open2d(page, base, w0, h0);
-    const ink = (await resolveColors(page))["--foreground"]?.rgba ?? [
-      0, 0, 0, 1,
-    ];
     const n = String(SEATED[seat] ?? "");
     for (const [width, height] of WIDE) {
       await resize(page, width, height);
@@ -1050,10 +1021,9 @@ async function seatClear(browser: Browser, base: string, seat: string) {
       const dot = await dotRead(page);
       const chip = await chipOf(page, n);
       const chips = await numberChips(page);
-      const label = (await penRead(page)).box;
-      const leader = ((await leaderInk(page, ink))?.points ?? []).filter(
-        (p) => p.cover >= 0.5,
-      );
+      // Since Ha (sprint 118) the words are the pencil plank's face, its shown form's box; Ga's
+      // label and its leader are gone (.crew/sprint/118/checks.md).
+      const label = (await faceRead(page)).shownBox;
       // Decision 10: / draws the tally only where the seat's f is 0.5 or more (5.0's is 0.34).
       const want = seatGeometry(seat).f >= MIN_F ? TICK.max : 0;
       if (read.marks.length !== want)
@@ -1062,7 +1032,7 @@ async function seatClear(browser: Browser, base: string, seat: string) {
         );
       if (!dot || !chip || !label)
         wrong.push(
-          `${where}: no ${[!dot && "dot", !chip && "chip", !label && "label"].filter(Boolean).join(", ")} read`,
+          `${where}: no ${[!dot && "dot", !chip && "chip", !label && "face"].filter(Boolean).join(", ")} read`,
         );
       const ticks = read.marks.map((m) => m.box);
       for (const [k, b] of [...ticks]
@@ -1076,10 +1046,7 @@ async function seatClear(browser: Browser, base: string, seat: string) {
           if (overlaps(b, other.box, 0.5))
             wrong.push(`${where}: slot ${k} under ${other.text}'s chip`);
         if (label && overlaps(b, label, 0.5))
-          wrong.push(`${where}: slot ${k} under the pen's words`);
-        const under = leader.filter((p) => inBox(p, b)).length;
-        if (under > 0)
-          wrong.push(`${where}: slot ${k} under ${under} px of the leader`);
+          wrong.push(`${where}: slot ${k} under the plank's face`);
       }
       // Decision 13: no two numbers' chips touch (a neighbour led out included).
       for (const [i, a] of chips.entries())
@@ -1098,7 +1065,7 @@ async function seatClear(browser: Browser, base: string, seat: string) {
   return { wrong, gaps };
 }
 
-test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's sweep: the live run on the seat, the label at its cap) with 12 moments, WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing carries the whole tally of 10 where the seat's f is ${MIN_F} or more and none where it is less (decision 10: 5.0, whose data-marks is 0 in Full too), and no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets any shown number's painted chip (its span's box, Atlas's ruling; the pencil's and its neighbours', decision 10), the pen's words or their leader's ink, and no two numbers' chips touch (decision 13); in Full at 1440 x 900 at ${FULL_SEATS.join(" and ")} D1's check 4 in Full holds (3.0's is D1's)`, async ({
+test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (S4's pencil sweep: the live run on the seat, the face's line at its cap) with 12 moments, WebGL refused, at 1440 x 900, 1366 x 625 and 1024 x 768, the shown drawing carries the whole tally of 10 where the seat's f is ${MIN_F} or more and none where it is less (decision 10: 5.0, whose data-marks is 0 in Full too), and no tick's stroke box comes within ${DOT_CLEAR} px of the copper dot's centre or meets any shown number's painted chip (its span's box, Atlas's ruling; the pencil's and its neighbours', decision 10) or the plank's face (its shown form's box; since Ha, in place of the pen's words and their leader), and no two numbers' chips touch (decision 13); in Full at 1440 x 900 at ${FULL_SEATS.join(" and ")} D1's check 4 in Full holds (3.0's is D1's)`, async ({
   browser,
   crew,
 }) => {
@@ -1162,6 +1129,6 @@ test(`D4 nothing collides (check 4): at every one of the 22 pencil seats (L2's s
     .toBe(ORDER.length * WIDE.length);
   expect(
     wrong.sort(),
-    "ticks meeting the dot, a number's chip, the words or the leader, a tally where f says none, by seat and window",
+    "ticks meeting the dot, a number's chip or the face, a tally where f says none, by seat and window",
   ).toEqual([]);
 });

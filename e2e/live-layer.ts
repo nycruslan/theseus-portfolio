@@ -349,9 +349,11 @@ export type Hit = {
   zone: "layer" | "other";
   /**
    * The layer's part it sits in: the tip, "drawing now" (and its dot), the copper swatch, or, since
-   * sprint 101 (Ea, E3), the key's pencil row, [data-ship-key] [data-pencil], copper while live.
+   * sprint 101 (Ea, E3), the key's pencil row, [data-ship-key] [data-pencil], copper while live;
+   * since sprint 118 (Ha, check 2), "Drawing now" on the pencil plank's face or the phone strip,
+   * [data-face-copper].
    */
-  part: "tip" | "drawing" | "swatch" | "key" | null;
+  part: "tip" | "drawing" | "swatch" | "key" | "face" | null;
   where: string;
   property: string;
   text: string;
@@ -362,8 +364,9 @@ export type Hit = {
  * shows text, background, borders, outline, decoration, fill and stroke, pseudo-elements included),
  * and whether it is the layer's copper: `[data-drawing]` and its dot, a `[data-tip]`, the copper
  * swatch, `.swatch-tip` (not the legend's words beside it: Lens on 415b4c0), or the key's pencil row
- * (sprint 101, Ea's E3: "Drawing now · n" in copper, live only). Needs installRgba as an init
- * script.
+ * (sprint 101, Ea's E3: "Drawing now · n" in copper, live only), or "Drawing now" on the plank's
+ * face or strip (sprint 118, Ha's check 2: [data-face-copper], live only). Needs installRgba as an
+ * init script.
  */
 export function copperOnHome(page: Page, accent: number[]) {
   return page.evaluate((target) => {
@@ -408,7 +411,9 @@ export function copperOnHome(page: Page, accent: number[]) {
             ? "swatch"
             : el.closest("[data-ship-key] [data-pencil]")
               ? "key"
-              : null;
+              : el.closest("[data-face-copper]")
+                ? "face"
+                : null;
       const layer = part !== null;
       const name = `<${el.tagName.toLowerCase()}${el.hasAttribute("data-plank") ? ` data-plank="${el.getAttribute("data-plank")}"` : ""}> "${(el.textContent ?? "").trim().slice(0, 24)}"`;
       for (const pseudo of [null, "::before", "::after"] as const) {

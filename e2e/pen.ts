@@ -10,7 +10,7 @@ import { CREW_LINE_WORDS } from "./ship";
 // roster key and a known state, the first entry per key, in the feed's order).
 
 /** The crew's names by role (the contract's "Names"). */
-const NAMES: Readonly<Record<string, string>> = {
+export const NAMES: Readonly<Record<string, string>> = {
   lead: "Atlas",
   "product-owner": "Quill",
   engineer: "Forge",
@@ -56,7 +56,7 @@ const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The run's roles by B4a's rule, in the feed's order: a roster key and state, first per key. */
-function rolesOf(run: Json) {
+export function rolesOf(run: Json) {
   const roles: { role: string; state: string; line: string | null }[] = [];
   for (const entry of Array.isArray(run.roles) ? run.roles : []) {
     if (!isObject(entry)) continue;
@@ -74,7 +74,7 @@ function rolesOf(run: Json) {
 }
 
 /** The names form: one, two, three, then the first and the count of the rest. */
-function namesForm(names: readonly string[]) {
+export function namesForm(names: readonly string[]) {
   const [first = "", second = "", third = ""] = names;
   if (names.length === 1) return first;
   if (names.length === 2) return `${first} and ${second}`;

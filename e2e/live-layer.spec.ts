@@ -353,9 +353,13 @@ async function withoutScripts(browser: Browser, shown: Shown) {
         "[data-drawing]",
         "p[data-rest]",
         "[data-key]",
-        // Ga's label and its leader (.crew/sprint/111/contract.md, check 1: B4.23's list gains it).
+        // Ga's label and its leader (.crew/sprint/111/contract.md, check 1: B4.23's list gains it),
+        // gone since Ha, whose face takes their place (.crew/sprint/118/contract.md, check 2).
         "[data-pen]",
         "[data-pen-leader]",
+        '[data-plank-face="live"]',
+        '[data-plank-face="rest"]',
+        "p[data-plank-strip]",
       ].map((s) => [s, document.querySelectorAll(s).length]),
     ),
   }));
@@ -765,7 +769,7 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
     .toEqual([]);
 });
 
-test("B4.17 copper only while live: on the live, open and resting fixtures and after a switch to down, in both schemes, at rest, hovering each link and focusing each stop, --accent paints only [data-drawing] and its dot, a [data-tip], the copper swatch or the key's pencil row ([data-ship-key] [data-pencil], since sprint 101), and only in live; in live the shown drawing's tip, drawing now and the swatch are copper, and drawing now meets 4.5:1", async ({
+test("B4.17 copper only while live: on the live, open and resting fixtures and after a switch to down, in both schemes, at rest, hovering each link and focusing each stop, --accent paints only [data-drawing] and its dot, a [data-tip], the copper swatch, the key's pencil row ([data-ship-key] [data-pencil], since sprint 101) or Drawing now on the plank's face ([data-face-copper], since sprint 118), and only in live; in live the shown drawing's tip, drawing now and the swatch are copper, and drawing now meets 4.5:1", async ({
   browser,
   crew,
 }) => {
@@ -1735,7 +1739,7 @@ function chunkWithin(
     .toBeLessThanOrEqual(GD_BUDGET);
 }
 
-test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gd's share at most +${GD_BUDGET} B over main's ${GD_BASE_CHUNK} B`, async ({
+test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pencil plank's face ([data-plank-face=live], sprint 118, where Ga's label stood: no [data-pen] or [data-pen-leader]) and the phone strip as with them on, and the rest line, the newest plank's face at rest and the strip on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gd's share at most +${GD_BUDGET} B over main's ${GD_BASE_CHUNK} B`, async ({
   page,
   browser,
   crew,
@@ -1767,9 +1771,17 @@ test(`B4.23 server-rendered, no new client code: on the live fixture with script
             "path[data-plank][data-pencil]": 2,
             "path[data-plank][data-live]": 2,
             "[data-tip]": 2,
-            "[data-pen]": 1,
+            "[data-pen]": 0,
+            "[data-pen-leader]": 0,
+            '[data-plank-face="live"]': 1,
+            "p[data-plank-strip]": 1,
           }
-        : { "p[data-rest]": 1, "[data-pen]": 0 };
+        : {
+            "p[data-rest]": 1,
+            "[data-pen]": 0,
+            '[data-plank-face="rest"]': 1,
+            "p[data-plank-strip]": 1,
+          };
     expect
       .soft(off.hooks, `the layer in the HTML with scripts off, ${shown.where}`)
       .toEqual(expect.objectContaining(want));
