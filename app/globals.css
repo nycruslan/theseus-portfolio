@@ -3663,7 +3663,7 @@ main:has(> [data-model]) {
     --face-gap: 10px;
     --measure: 450px;
     --strake-gap: 22px;
-    --col: min(225px, 100cqw - var(--cap) - var(--face-x) - 539px);
+    --col: min(225px, 100cqw - var(--cap) - var(--face-x) - 522px);
     --flat-n: 1.625rem;
     --flat-top: 3px;
     --flat-lh: 16px;
@@ -3749,13 +3749,15 @@ main:has(> [data-model]) {
     width: calc(var(--col) * var(--w));
   }
 
-  .face-strake path {
+  .face-strake > svg > path {
     fill: var(--card);
     stroke: var(--foreground);
     stroke-width: 1px;
   }
 
-  [data-plank-face="live"] .face-strake path {
+  /* In pencil the drawing's hatch on the film, inside a dashed graphite edge. */
+  [data-plank-face="live"] .face-strake > svg > path {
+    fill: url("#face-hatch");
     stroke: var(--muted);
   }
 
@@ -3803,15 +3805,18 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1024 to 1365 the narrow form: two lines on the flat one, the goal over who signed it. */
+/* From 1024 to 1365 the narrow form: two lines on the flat one, the goal over who signed it and
+   how it merged. */
 @media (64rem <= width < 85.375rem) {
   .face-flat > .face-words {
-    display: flex;
-    flex-direction: column;
     width: var(--measure);
   }
 
-  .face-flat .face-words > .face-g {
+  .face-flat .face-goal {
+    display: block;
+  }
+
+  .face-flat [data-face-goal] + .face-g {
     display: none;
   }
 
@@ -3847,7 +3852,7 @@ main:has(> [data-model]) {
     forced-color-adjust: auto;
   }
 
-  .face-strake path {
+  .face-strake > svg > path {
     fill: Canvas;
   }
 
@@ -3901,7 +3906,7 @@ main:has(> [data-model]) {
  * lines of 13/17, each one line, cut with an ellipsis where the window can't hold it. The strip is
  * 34 px tall whatever it says, so a swap of its words moves nothing below it.
  */
-.strip {
+.plank-strip {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 17px 17px;
@@ -3912,7 +3917,7 @@ main:has(> [data-model]) {
   line-height: 17px;
 }
 
-.strip-n {
+.plank-strip-n {
   grid-row: 1 / 3;
   min-width: 46px;
   height: 34px;
@@ -3927,20 +3932,20 @@ main:has(> [data-model]) {
   font-variant-numeric: tabular-nums;
 }
 
-[data-plank-strip="live"] > .strip-n {
+[data-plank-strip="live"] > .plank-strip-n {
   border: 1px dashed var(--muted);
   color: var(--muted);
   background: var(--background);
 }
 
-.strip-line {
+.plank-strip-line {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 @media (width >= 64rem) {
-  .title-block .strip {
+  .title-block .plank-strip {
     display: none;
   }
 }

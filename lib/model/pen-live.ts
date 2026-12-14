@@ -133,7 +133,7 @@ const stripLinesOf = (goal: string | null, at: AtWork) =>
   stripOf(goal, at)
     .map(
       ({ copper, text }) =>
-        `<span data-strip-line="" class="strip-line">${
+        `<span data-strip-line="" class="plank-strip-line">${
           copper === null
             ? ""
             : span("face-copper", copper, ' data-face-copper=""')
@@ -350,7 +350,7 @@ export function livePen(
     // the server laid out at rest takes the answer's.
     if (at.asOf !== null) face.dataset.penAs ??= `${at.asOf}`;
     for (const span of boxed) span.toggleAttribute("data-boxed", same);
-    const next = `<p data-plank-strip="live" class="strip"><span data-strip-n="" class="strip-n">${n}</span>${stripLinesOf(goal, at)}</p>`;
+    const next = `<p data-plank-strip="live" class="plank-strip"><span data-strip-n="" class="plank-strip-n">${n}</span>${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;
   };
 

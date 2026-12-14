@@ -208,7 +208,7 @@ export function PlankFace({ face }: { face: Face }) {
 /** A strip line: its copper words, while live, then the rest. */
 function StripLine({ children }: { children: ReactNode }) {
   return (
-    <span data-strip-line="" className="strip-line">
+    <span data-strip-line="" className="plank-strip-line">
       {children}
     </span>
   );
@@ -245,8 +245,8 @@ export function PlankStrip({ face }: { face: Face }) {
   // The two lines are two sentences to a screen reader, not one run.
   const stop = <span className="sr-only">. </span>;
   return (
-    <p data-plank-strip={face.state} className="strip">
-      <span data-strip-n="" className="strip-n">
+    <p data-plank-strip={face.state} className="plank-strip">
+      <span data-strip-n="" className="plank-strip-n">
         {face.n}
       </span>
       {face.state === "rest" ? (
