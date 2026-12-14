@@ -834,7 +834,8 @@ nav > [data-motion] {
     > .plan-plank[data-wash="0"] {
     color: var(--background);
 
-    &[data-led] {
+    /* A boxed number stands on the box's film chip ("The plank laid out"), so it keeps the ink. */
+    &:is([data-led], [data-boxed]) {
       color: var(--foreground);
     }
   }
@@ -3654,12 +3655,12 @@ main:has(> [data-model]) {
   .sheet > [data-plan] > .face {
     --cap: 204px;
     --face-x: 16px;
-    --face-top: 8px;
+    --face-top: 6px;
     --face-n: 2rem;
     --face-goal: 0.875rem;
     --face-goal-lh: 18px;
     --face-text: var(--step-sm);
-    --face-lh: 18px;
+    --face-lh: 17px;
     --face-gap: 10px;
     --measure: 450px;
     --strake-gap: 22px;
@@ -3740,7 +3741,7 @@ main:has(> [data-model]) {
     align-items: center;
     gap: 6px;
     width: var(--col);
-    margin: 2px 0 0 var(--strake-gap);
+    margin-left: var(--strake-gap);
     color: var(--muted);
   }
 
@@ -3808,6 +3809,15 @@ main:has(> [data-model]) {
 /* From 1024 to 1365 the narrow form: two lines on the flat one, the goal over who signed it and
    how it merged. */
 @media (64rem <= width < 85.375rem) {
+  .face-flat {
+    align-items: flex-start;
+  }
+
+  /* The number spans both lines, centred on them, so the lines start at the form's top. */
+  .face-flat > .face-n {
+    line-height: calc(2 * var(--flat-lh));
+  }
+
   .face-flat > .face-words {
     width: var(--measure);
   }
@@ -4085,7 +4095,7 @@ main:has(> [data-model]) {
 
     @media (width >= 85.375rem) {
       --face-x: 26px;
-      --face-top: 10px;
+      --face-top: 8px;
       --face-n: 2.375rem;
       --face-goal: 1rem;
       --face-goal-lh: 21px;
@@ -4094,7 +4104,7 @@ main:has(> [data-model]) {
       --face-gap: 10px;
       --measure: 500px;
       --strake-gap: 28px;
-      --col: 360px;
+      --col: 350px;
       --flat-n: 1.375rem;
       --flat-lh: 20px;
     }
