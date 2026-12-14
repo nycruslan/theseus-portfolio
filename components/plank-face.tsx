@@ -1,0 +1,280 @@
+import type { CSSProperties, ReactNode } from "react";
+import { PENCIL } from "@/lib/hull-layouts";
+import { type AtWork, signedOf, stripOf } from "@/lib/pen-words";
+import { LONGEST, strakeOf } from "@/lib/strake";
+import { utcDay, utcTime } from "@/lib/utc";
+
+/**
+ * The plank laid out (.crew/sprint/118/contract.md and interface.md; Iris's canvas and her notes for
+ * Ha, .crew/sprint/116/direction-iris.md): at rest and in down the newest merged plank, signed from
+ * its record; while the crew works or waits, the pencil plank, with the pen's words. `cells` are
+ * the record's signatures (components/revisions.tsx), so the face, the revision row and /log/N can't
+ * disagree; `merged` the Approved cell in words; `laid` its merge record's instant, none without one.
+ */
+export type Face =
+  | {
+      state: "rest";
+      n: number;
+      seat: string;
+      goal: string;
+      cells: readonly (readonly [head: string, who: string])[];
+      merged: string;
+      laid: Date | null;
+    }
+  | {
+      state: "live";
+      n: number;
+      seat: string;
+      goal: string | null;
+      at: AtWork;
+    };
+
+/** A line of the face's record in graphite, its names in ink and left whole by a page translator. */
+function Signed({ face }: { face: Face }) {
+  if (face.state === "live") {
+    const { copper, who, clock } = signedOf(face.at);
+    return (
+      <span data-face-signed="" className="face-signed">
+        {copper === null ? null : (
+          <span data-face-copper="" className="face-copper">
+            {copper}
+          </span>
+        )}
+        {who}
+        <span className="face-g">{clock}</span>
+      </span>
+    );
+  }
+  return (
+    <span data-face-signed="" className="face-signed">
+      {face.cells.map(([head, who], i) => (
+        <Cell
+          key={head}
+          head={i === 0 ? `${head} ` : ` · ${head} `}
+          who={who}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Cell({ head, who }: { head: string; who: string }) {
+  return (
+    <>
+      <span className="face-g">{head}</span>
+      <span translate="no">{who}</span>
+    </>
+  );
+}
+
+/** "Merged on the checks alone · Laid 13 Dec, 16:11 UTC · signed by his AI crew" (rest only). */
+function Merged({ merged, laid }: { merged: string; laid: Date | null }) {
+  return (
+    <span data-face-merged="" className="face-merged">
+      {merged}
+      {laid === null ? null : (
+        <span className="face-g face-laid">{` · Laid ${utcDay(laid)}, ${utcTime(laid)} UTC`}</span>
+      )}
+      <span className="face-g face-by"> · signed by his AI crew</span>
+    </span>
+  );
+}
+
+/** The face's words in one form: the goal, who signed it or is at work, then how it merged or the line. */
+function Words({ face, flat }: { face: Face; flat: boolean }) {
+  const dot = flat ? <span className="face-g"> · </span> : null;
+  const goal =
+    face.goal === null ? null : (
+      <span data-face-goal="" className="face-goal">
+        {face.goal}
+      </span>
+    );
+  if (face.state === "rest") {
+    return (
+      <span className="face-words">
+        {goal}
+        {dot}
+        <Signed face={face} />
+        {dot}
+        <Merged merged={face.merged} laid={face.laid} />
+      </span>
+    );
+  }
+  const { line, wide } = face.at;
+  return (
+    <span className="face-words">
+      {goal}
+      {goal === null ? null : dot}
+      <Signed face={face} />
+      {line === null ? null : (
+        <span
+          data-face-line=""
+          {...(wide ? { "data-face-wide": "" } : {})}
+          className="face-line"
+        >
+          {line}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The strake, developed from the plank's seams (lib/strake.ts), at its share of the longest one's
+ * length, so the stylesheet draws all 22 at one scale; lettered with its number on its right. In
+ * pencil it wears the pencil plank's hatch and dashed edge, as the drawing does.
+ */
+function Strake({ face }: { face: Face }) {
+  const strake = strakeOf(face.seat);
+  if (!strake) return null;
+  const pencil = face.state === "live";
+  const { hatch, dash } = PENCIL;
+  return (
+    <span
+      className="face-strake"
+      style={
+        {
+          "--w": Math.round((strake.w / LONGEST) * 1000) / 1000,
+        } as CSSProperties
+      }
+    >
+      <svg
+        data-face-strake=""
+        viewBox={`0 0 ${strake.w} ${strake.h}`}
+        aria-hidden="true"
+        focusable="false"
+      >
+        {pencil ? (
+          <pattern
+            id="face-hatch"
+            patternUnits="userSpaceOnUse"
+            width={hatch.period}
+            height={hatch.period}
+            patternTransform="rotate(45)"
+          >
+            <path
+              className="hatch-line"
+              strokeWidth={hatch.width}
+              d={`M0 0V${hatch.period}M${hatch.period} 0V${hatch.period}`}
+            />
+          </pattern>
+        ) : null}
+        <path
+          {...(pencil
+            ? { fill: "url(#face-hatch)", strokeDasharray: dash.join(" ") }
+            : {})}
+          d={strake.d}
+        />
+      </svg>
+      <span className="face-strake-n">{face.n}</span>
+    </span>
+  );
+}
+
+/**
+ * The face from 1024, inside `[data-plan]` and so hidden from assistive tech with the drawing: the
+ * foot's lead line and the revision block say the same in words (.crew/sprint/118/contract.md,
+ * settled question 1: lettering, with no link and no Tab stop). Two forms in one held box, one shown
+ * (app/globals.css, "The plank laid out"): the full form with its strake once the model has settled,
+ * the flat form on the 2D sheet (Off, no WebGL, no script, and until the loft settles).
+ */
+export function PlankFace({ face }: { face: Face }) {
+  return (
+    <div
+      data-plank-face={face.state}
+      data-plank-n={face.n}
+      {...(face.state === "live" && face.at.asOf !== null
+        ? { "data-pen-as": face.at.asOf }
+        : {})}
+      className="face"
+    >
+      <div data-face-form="full" className="face-full">
+        <span data-face-n="" className="face-n">
+          {face.n}
+        </span>
+        <Words face={face} flat={false} />
+        <Strake face={face} />
+      </div>
+      <div data-face-form="flat" className="face-flat">
+        <span data-face-n="" className="face-n">
+          {face.n}
+        </span>
+        <Words face={face} flat />
+      </div>
+    </div>
+  );
+}
+
+/** A strip line: its copper words, while live, then the rest. */
+function StripLine({ children }: { children: ReactNode }) {
+  return (
+    <span data-strip-line="" className="strip-line">
+      {children}
+    </span>
+  );
+}
+
+/** A live or open strip line, from the pen's words. */
+function Told({
+  line,
+}: {
+  line: ReturnType<typeof stripOf>[number] | undefined;
+}) {
+  if (!line) return null;
+  return (
+    <StripLine>
+      {line.copper === null ? null : (
+        <span data-face-copper="" className="face-copper">
+          {line.copper}
+        </span>
+      )}
+      {line.text}
+    </StripLine>
+  );
+}
+
+/**
+ * The phone strip below 1024 (.crew/sprint/118/interface.md; Iris's notes for Ha): in the crew
+ * line's place under the ship, the face's number in a box and two lines of 13/17. At rest who drew
+ * and checked the newest plank and how it merged; while the crew works the goal and who is drawing,
+ * "Drawing now" in copper. Read in the title block, after his notes; no link and no Tab stop in Ha.
+ * The 3D chunk rewrites it as the crew's answers change (lib/model/pen-live.ts).
+ */
+export function PlankStrip({ face }: { face: Face }) {
+  const told = face.state === "live" ? stripOf(face.goal, face.at) : null;
+  // The two lines are two sentences to a screen reader, not one run.
+  const stop = <span className="sr-only">. </span>;
+  return (
+    <p data-plank-strip={face.state} className="strip">
+      <span data-strip-n="" className="strip-n">
+        {face.n}
+      </span>
+      {face.state === "rest" ? (
+        <>
+          <StripLine>
+            {face.cells.slice(0, 2).map(([head, who], i) => (
+              <Cell
+                key={head}
+                head={i === 0 ? `${head} ` : ` · ${head} `}
+                who={who}
+              />
+            ))}
+          </StripLine>
+          {stop}
+          <StripLine>
+            {face.merged}
+            {face.laid === null ? null : (
+              <span className="face-g">{`, ${utcDay(face.laid)}`}</span>
+            )}
+          </StripLine>
+        </>
+      ) : (
+        <>
+          <Told line={told?.[0]} />
+          {told?.[1] ? stop : null}
+          <Told line={told?.[1]} />
+        </>
+      )}
+    </p>
+  );
+}

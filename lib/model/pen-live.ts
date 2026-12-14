@@ -1,22 +1,21 @@
-// The pen's words live while you look (.crew/sprint/112/contract.md, "The rule"; decisions.md): on
-// `/` in Full, the chunk asks /api/crew about every 30 s while the crew is at work and the tab is
-// shown, and swaps the label from 1024 and the crew line below it to what the server would render
-// for each answer, by the server's own rules (lib/pen-words.ts). A swap writes the page layer only,
-// never the drawing or the canvas, so it draws no WebGL frame, and the label is laid on the band,
-// so nothing moves (CLS 0). The leader stays only where the page draws what it starts from: live
-// to open turns it graphite from the pencil's number, and rest, down or open to live, or another
-// sprint, stand the words alone, since the copper dot or the number comes with the next render
-// (.crew/sprint/112/decisions.md 7). Only setTimeout, clearTimeout and Date.now() keep time, so a
-// test's clock drives it, as /crew's poller (components/crew-live.tsx).
+// The pen's words live while you look (.crew/sprint/112/contract.md, "The rule"; decisions.md;
+// since sprint 118 on the plank laid out, .crew/sprint/118/interface.md): on `/` in Full, the
+// chunk asks /api/crew about every 30 s while the crew is at work and the tab is shown, and swaps
+// the face from 1024 and the phone strip below it to what the server would render for each answer,
+// by the server's own rules (lib/pen-words.ts; components/plank-face.tsx). A swap writes the page
+// layer only, never the drawing or the canvas, so it draws no WebGL frame, and the face lies on
+// the band and the strip keeps its box, so nothing moves (CLS 0). The face's strake and its boxed
+// hull number stay only while the face lays out the plank the server drew. Only setTimeout,
+// clearTimeout and Date.now() keep time, so a test's clock drives it, as /crew's poller
+// (components/crew-live.tsx).
 
 import type { RoleLine, Run } from "@/lib/crew-run";
-import { numberX, ORDER, WIDE } from "@/lib/hull-layouts";
 import {
-  atWorkLine,
+  type AtWork,
   atWorkOf,
   isRole,
-  type PenWords,
-  REST_LINE,
+  signedOf,
+  stripOf,
 } from "@/lib/pen-words";
 import { shown as displayed } from "./crew";
 
@@ -44,7 +43,7 @@ type Said =
   | { state: "down" }
   | {
       state: "live" | "open" | "resting";
-      run: Pick<Run, "sprint" | "now" | "roles"> & {
+      run: Pick<Run, "sprint" | "goal" | "now" | "roles"> & {
         health: Pick<Run["health"], "line">;
         /** The moments it keeps (the route's, at most 10): the run's ticks (Gc). */
         marks: number;
@@ -70,7 +69,7 @@ function said(answer: unknown, at: number): Said | null {
   if (version !== 1) return null;
   if (state === "down") return run === null ? { state } : null;
   if (state !== "live" && state !== "open" && state !== "resting") return null;
-  const { sprint, now, roles, health, moments, mergedAt } = run as Json;
+  const { sprint, goal, now, roles, health, moments, mergedAt } = run as Json;
   return {
     state,
     run: {
@@ -78,6 +77,8 @@ function said(answer: unknown, at: number): Said | null {
         Number.isInteger(sprint) && (sprint as number) > 0
           ? (sprint as number)
           : null,
+      // Blank is none, as lib/crew-run.ts reads it (B4.32).
+      goal: str(goal)?.trim() ? (goal as string) : null,
       now: str(now),
       roles: (roles as Json[]).flatMap((entry) =>
         isRole(entry?.role)
@@ -98,52 +99,77 @@ function said(answer: unknown, at: number): Said | null {
  */
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-/** The label's lines as components/pen-words.tsx renders them. */
-function linesOf({ name, line, narrow, crew }: PenWords) {
-  const first = name === null ? esc(line) : `<b>${esc(name)}:</b> ${esc(line)}`;
-  return `${
-    narrow === null
-      ? `<span data-pen-line="">${first}</span>`
-      : `<span data-pen-line="" class="pen-wide">${first}</span><span data-pen-line="" class="pen-narrow">${esc(narrow)}</span>`
-  }<span class="sr-only">. </span><span data-pen-crew="">${esc(crew)}</span>`;
-}
+/** A span of `class` around text, as React renders one. */
+const span = (cls: string, text: string, hooks = "") =>
+  `<span${hooks} class="${cls}">${esc(text)}</span>`;
 
 /**
- * Where the words stand when the leader the server drew doesn't lead them as it was (decisions.md
- * 7): the pencil number's anchor on the wide drawing, in its units (lib/pen-leader.ts's `at` in
- * open), with no slide or turn (the stylesheet's fallbacks), the chunk choosing the slide where a
- * leader runs. Leaderless after rest, down or open, since live stands them at a copper dot this
- * page doesn't draw.
+ * The live or open face's words in one form, as components/plank-face.tsx renders them: the goal,
+ * the signed line ("Drawing now" in copper while live) and the agent's or the run's line; on the
+ * flat form, dots between them.
  */
-const anchorOf = (seat: string) => WIDE.ox + numberX(seat, true) * WIDE.s;
+function wordsOf(goal: string | null, at: AtWork, flat: boolean) {
+  const { copper, who, clock } = signedOf(at);
+  const dot = flat ? span("face-g", " · ") : "";
+  return `<span class="face-words">${
+    goal === null
+      ? ""
+      : `${span("face-goal", goal, ' data-face-goal=""')}${dot}`
+  }<span data-face-signed="" class="face-signed">${
+    copper === null ? "" : span("face-copper", copper, ' data-face-copper=""')
+  }${esc(who)}${span("face-g", clock)}</span>${
+    at.line === null
+      ? ""
+      : span(
+          "face-line",
+          at.line,
+          ` data-face-line=""${at.wide ? ' data-face-wide=""' : ""}`,
+        )
+  }</span>`;
+}
+
+/** The strip's lines, as components/plank-face.tsx renders them. */
+const stripLinesOf = (goal: string | null, at: AtWork) =>
+  stripOf(goal, at)
+    .map(
+      ({ copper, text }) =>
+        `<span data-strip-line="" class="strip-line">${
+          copper === null
+            ? ""
+            : span("face-copper", copper, ' data-face-copper=""')
+        }${esc(text)}</span>`,
+    )
+    .join('<span class="sr-only">. </span>');
 
 /**
  * Starts asking for `/`'s sheet, mounted in Full; `merged` is the drawing's merged sprints in order
- * (its `data-merged`), which seat a told sprint, and `model` the model mounted now, whose `pen`
- * chooses the leader's slide again over the model at rest against the label's new widths and whose
- * `marks` draws the drawing's ticks anew. Returns the stop for a mode that leaves Full.
+ * (its `data-merged`), which seat a told sprint, and `model` the model mounted now, whose `marks`
+ * draws the drawing's ticks anew and whose `ink` reads the drawing again after a merge. Returns the
+ * stop for a mode that leaves Full.
  */
 export function livePen(
   sheet: Element,
   merged: readonly number[],
-  model: () => { pen(): void; marks(): void; ink(): void },
+  model: () => { marks(): void; ink(): void },
 ) {
   const key = sheet.querySelector<HTMLElement>(":scope > [data-ship-key]");
   const plan = sheet.querySelector(":scope > [data-plan]");
-  if (ended || !key || !plan) return () => {};
-  const served = key.querySelector<HTMLElement>(":scope > [data-pen]");
-  /** The leader the server drew, while it still leads from what the page draws. */
-  let lead = plan.querySelector<HTMLElement>("[data-pen-leader]");
+  const face = plan?.querySelector<HTMLElement>(":scope > [data-plank-face]");
+  if (ended || !key || !plan || !face) return () => {};
   const drawn = plan
     .querySelector("path[data-pencil]")
     ?.getAttribute("data-sprint");
+  /** The plank the server laid out, whose strake and boxed hull number the face keeps. */
+  const servedN = face.dataset.plankN;
+  const strake = face.querySelector(".face-strake")?.outerHTML ?? "";
+  const boxed = [...plan.querySelectorAll("[data-boxed]")];
   /**
    * The newest told clock: the served words' asOf, then each answer's ask. A render that
-   * draws a pencil with no words (nobody at work, or open with no line to letter) counts from the
-   * mount, so one failed ask doesn't read it as stale (Lens).
+   * draws a pencil with no words counts from the mount, so one failed ask doesn't read it as stale
+   * (Lens).
    */
-  let clock = served
-    ? Number(served.dataset.penAs) * 1000
+  let clock = face.dataset.penAs
+    ? Number(face.dataset.penAs) * 1000
     : drawn
       ? Date.now()
       : 0;
@@ -159,16 +185,13 @@ export function livePen(
       node.outerHTML = edit(node.outerHTML);
   };
 
-  /** The page as the server would render `crew` now, in the label and the crew line alone. */
+  /** The page as the server would render `crew` now, in the face, the strip and the record. */
   const show = (crew: Said) => {
     const sprint = crew.state === "down" ? null : crew.run.sprint;
-    const words = atWorkOf(
+    const at = atWorkOf(
       crew,
-      sprint === null
-        ? { state: "down" }
-        : { state: "pencil", pencil: { sprint } },
+      sprint === null ? { state: "down" } : { state: "pencil" },
     );
-    const pen = words?.pen;
     // Gd, a merge while you look (.crew/sprint/114/contract.md; decisions.md): the run drawn in
     // pencil merged, so the page inks it as the deploy that follows will serve it from the records
     // (the pencil keeps a merged sprint's own seat, sprint 34's rule), from 1024 where the key
@@ -214,7 +237,7 @@ export function livePen(
     // 1024) and a moved box counts as a layout shift where a new one doesn't; the revision row's
     // is cut in place, where the goal only widens, so its link keeps the focus (Lens).
     // At work now: a rest line the server served loses its "Crew resting.", keeping the last
-    // merge, so the foot never says the crew rests under the live label (Gd's check 2;
+    // merge, so the foot never says the crew rests under the live words (Gd's check 2;
     // .crew/sprint/112/decisions.md 12), written once.
     if (told)
       rewrite("[data-foot-lead]:has(.font-semibold)", (html) =>
@@ -236,66 +259,8 @@ export function livePen(
       }
       sheet.querySelector("li[data-pencil]")?.remove();
     }
-    const i = merged.indexOf(sprint ?? 0);
-    const at = anchorOf(
-      ORDER[(i < 0 ? merged.length : i) % ORDER.length] ?? "",
-    );
-    // The leader stays while it leads from what the page draws: the served number of the sprint
-    // told, from its dot while live and the dot is drawn, else in open from the number itself
-    // (Probe's V1; decisions.md 7). Otherwise it goes, with its chips and the chunk's ride, and the
-    // words stand alone. Its chips are chosen again for where it now runs.
-    const was = lead?.dataset.penLeader;
-    const kept =
-      pen &&
-      `${sprint}` === drawn &&
-      (pen.state === "open" || pen.state === was);
-    if (lead && !(kept && pen?.state === was)) {
-      for (const span of plan.querySelectorAll(
-        "[data-pen-chip], [data-pen-chip3]",
-      )) {
-        span.removeAttribute("data-pen-chip");
-        span.removeAttribute("data-pen-chip3");
-      }
-      // And the 2D's breaks in the leader for them, shown without the model (after Off; Lens).
-      lead.removeAttribute("data-pen-gaps");
-      key.style.removeProperty("--pen-slide3");
-      if (kept) {
-        // Live to open: from the number as it rides the hull now, on the number and the key, as
-        // the chunk's rider writes it on a frame (lib/model/ghost.ts, its share of the drawing's
-        // width and its ride), which a still model doesn't draw. The number stands where the label
-        // does, with no slide or turn, so the foot points to the words.
-        const { style } = lead;
-        const ride = `${
-          (
-            Number.parseFloat(style.left) *
-              (lead.parentElement as Element).getBoundingClientRect().width
-          ) /
-            100 +
-          (Number.parseFloat(style.getPropertyValue("--ghost-x")) || 0)
-        }px`;
-        for (const [name, value] of [
-          ["--pen-dot", ride],
-          ["--pen-at", `${at}`],
-          ["--pen-o1", "0"],
-          ["--pen-o2", "0"],
-          ["--pen-o3", "0"],
-          // Unslid, as the label is: over the model the chunk's slide rules both, and after Off
-          // the 2D leader meets the words (Lens).
-          ["--pen-s1", "0"],
-          ["--pen-s2", "0"],
-          ["--pen-s3", "0"],
-        ] as const)
-          style.setProperty(name, value);
-        key.style.setProperty("--pen-dot", ride);
-        lead.dataset.penLeader = "open";
-      } else {
-        lead.removeAttribute("data-pen-leader");
-        key.style.removeProperty("--pen-dot");
-        lead = null;
-      }
-    }
     // Each as the server's markup, written whole: a box rewritten in place that moves or resizes
-    // counts as a layout shift, a new one doesn't (live to open moved the label 74 px).
+    // counts as a layout shift, a new one doesn't.
     if (inks) {
       // Both drawings: the plank seated in its week's wash (the newest, 0), its number lettered as
       // a seated one, the pen and the erasing stroke gone; and the revision block's pencil row and
@@ -342,24 +307,51 @@ export function livePen(
       );
       model().ink();
     }
-    const names = words?.names ?? null;
-    const text = names === null ? REST_LINE : atWorkLine(names);
-    const line = sheet.querySelector("[data-crew-line]");
-    if (line && line.textContent !== text)
-      line.outerHTML = `<p data-crew-line=""${names === null ? ' class="rebuilt">' : ' data-at-work="" class="rebuilt rebuilt-now"><span aria-hidden="true" class="rebuilt-dot"></span>'}${esc(text)}</p>`;
-    const label = key.querySelector(":scope > [data-pen]");
-    if (!pen || sprint === null) return label?.remove();
-    // The served clock stays through swaps, as the hook's one reader, a mount, takes it.
-    const html = `<p data-pen="${pen.state}" data-pen-as="${label?.getAttribute("data-pen-as") ?? pen.asOf}"${pen.wide ? ' data-pen-wide=""' : ""} class="pen" style="${
-      lead && pen.state === was
-        ? label?.getAttribute("style")
-        : `--pen-at:${at}`
-    }">${linesOf(pen)}</p>`;
-    lead?.toggleAttribute("data-pen-wide", pen.wide);
-    if (label?.outerHTML === html) return;
-    if (label) label.outerHTML = html;
-    else key.lastElementChild?.insertAdjacentHTML("beforebegin", html);
-    if (lead) model().pen();
+    words(
+      at && sprint !== null && crew.state !== "down"
+        ? { n: sprint, goal: crew.run.goal, at }
+        : null,
+    );
+  };
+
+  /**
+   * The face and the strip as the server renders `told` (the run's number, goal and words), each
+   * written whole and only where it changed. Told nothing (resting, down, a run with no number),
+   * a live face keeps its plank, as the drawing keeps its pencil until the next render, and its
+   * words of the run go: the face and the strip keep the number and the goal.
+   */
+  const words = (
+    told: { n: number; goal: string | null; at: AtWork } | null,
+  ) => {
+    const strip = sheet.querySelector("[data-plank-strip]");
+    if (!told) {
+      if (face.dataset.plankFace !== "live") return;
+      // The strip's line of who is at work, with the stop before it; the goal's stays, and the
+      // number's box holds the strip's height.
+      for (const node of [
+        ...face.querySelectorAll(
+          "[data-face-signed], [data-face-line], .face-flat [data-face-goal] + .face-g",
+        ),
+        ...(strip?.querySelectorAll(
+          "[data-strip-line]:has([data-face-copper]), .sr-only",
+        ) ?? []),
+      ])
+        node.remove();
+      return;
+    }
+    const { n, goal, at } = told;
+    const same = `${n}` === servedN;
+    const number = `<span data-face-n="" class="face-n">${n}</span>`;
+    const html = `<div data-face-form="full" class="face-full">${number}${wordsOf(goal, at, false)}${same ? strake : ""}</div><div data-face-form="flat" class="face-flat">${number}${wordsOf(goal, at, true)}</div>`;
+    if (face.innerHTML !== html) face.innerHTML = html;
+    face.dataset.plankFace = "live";
+    face.dataset.plankN = `${n}`;
+    // The served clock stays through swaps, as the hook's one reader, a mount, takes it; a face
+    // the server laid out at rest takes the answer's.
+    if (at.asOf !== null) face.dataset.penAs ??= `${at.asOf}`;
+    for (const span of boxed) span.toggleAttribute("data-boxed", same);
+    const next = `<p data-plank-strip="live" class="strip"><span data-strip-n="" class="strip-n">${n}</span>${stripLinesOf(goal, at)}</p>`;
+    if (strip && strip.outerHTML !== next) strip.outerHTML = next;
   };
 
   const wait = (ms: number) => {
@@ -411,7 +403,7 @@ export function livePen(
 
   document.addEventListener("visibilitychange", onVisibility);
   // A served render that is fresh, live or open, waits a tick; any other asks once at load.
-  if (served && Date.now() - clock <= FRESH_MS) {
+  if (face.dataset.penAs && Date.now() - clock <= FRESH_MS) {
     asked = Date.now();
     wait(TICK_MS);
   } else if (visible()) void ask();

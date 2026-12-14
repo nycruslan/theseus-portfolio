@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-import { PenWords } from "@/components/pen-words";
 import { SinceSentence } from "@/components/since-sentence";
-import type { PenLeader } from "@/lib/pen-leader";
-import type { PenWords as Words } from "@/lib/pen-words";
 import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
 
 /**
@@ -21,17 +18,10 @@ import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
  * (.crew/sprint/106/contract.md, "The words"): it takes the place of the old one's "of N laid",
  * which the foot still says, so the caption keeps its lines.
  *
- * While the crew is at work, the pen's words stand beside the caption on its first line, laid on
- * the band as the key is (components/pen-words.tsx, .crew/sprint/111/contract.md); `pen` is null
- * in every other state, so the key's HTML is today's.
+ * While the crew is at work its words lie on the pencil plank's face (components/plank-face.tsx,
+ * .crew/sprint/118/), no longer beside the caption.
  */
-export function ShipKey({
-  shipKey,
-  pen = null,
-}: {
-  shipKey: Key;
-  pen?: { words: Words; leader: PenLeader } | null;
-}) {
+export function ShipKey({ shipKey }: { shipKey: Key }) {
   const { laid, aboard, weeks, drawing, since } = shipKey;
   return (
     <div data-ship-key="" className="band-key">
@@ -85,16 +75,7 @@ export function ShipKey({
           )}
         </ul>
       </div>
-      {/* One child either way, so the key's HTML (its flight data too) is today's when there are
-        no words (B4.20, E23). */}
-      {pen === null ? (
-        keel
-      ) : (
-        <>
-          <PenWords words={pen.words} leader={pen.leader} />
-          {keel}
-        </>
-      )}
+      {keel}
     </div>
   );
 }

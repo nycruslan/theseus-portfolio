@@ -7,7 +7,8 @@ import { KeyPlan } from "@/components/key-plan";
 import { LinesPlan } from "@/components/lines-plan";
 import { Model, MotionControl } from "@/components/model";
 import { Particulars } from "@/components/particulars";
-import { Revisions } from "@/components/revisions";
+import { type Face, PlankStrip } from "@/components/plank-face";
+import { Revisions, signatures } from "@/components/revisions";
 import { ShipKey } from "@/components/ship-key";
 import { SkipLink } from "@/components/skip-link";
 import { TitleBlock } from "@/components/title-block";
@@ -16,9 +17,8 @@ import { splitBio } from "@/lib/bio";
 import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
 import { seatOf, seatPlanks } from "@/lib/lines-plan";
-import type { Layer } from "@/lib/live-layer";
-import { penLeaderFor } from "@/lib/pen-leader";
-import { type AtWork, penChars } from "@/lib/pen-words";
+import type { Layer, Pencil } from "@/lib/live-layer";
+import type { AtWork } from "@/lib/pen-words";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
@@ -67,17 +67,8 @@ export function Sheet({
   const seat = newest === undefined ? undefined : seatOf(merged, newest);
   // The planks laid since the base: the 3D's replay plays them (.crew/sprint/107/contract.md).
   const key = shipKey(entries, pencil, feed);
-  // The pen's words from 1024, led out from the pencil's dot (or its number in open) by a leader
-  // the wide drawing draws and the label ends (.crew/sprint/111/contract.md, "The place").
-  const words = atWork?.pen ?? null;
-  const leader =
-    words && pencil
-      ? penLeaderFor(seats, pencil, words.state === "live", penChars(words))
-      : null;
-  const pen =
-    words && leader
-      ? { words, leader: words.wide ? { ...leader, wide: true } : leader }
-      : null;
+  // The plank laid out: the pencil's while the crew works or waits, else the newest merged one.
+  const face = faceOf(entries, pencil, seat, atWork);
 
   return (
     <>
@@ -121,10 +112,13 @@ export function Sheet({
           merged={merged}
           replay={key.replay}
           washes={washOf(entries, feed)}
-          leader={pen?.leader ?? null}
+          face={face}
         />
         <Model seated={[...seats.keys()]} />
-        <TitleBlock since={key.since} names={atWork?.names ?? null} />
+        <TitleBlock
+          since={key.since}
+          strip={face ? <PlankStrip face={face} /> : null}
+        />
         {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links
@@ -144,7 +138,7 @@ export function Sheet({
           record. After everything that sets the band's place and before the revisions, whose
           heading the first paint waits for, so it is in the first paint; after the model's layer,
           whose state moves the keel's lettering onto the 3D keel. */}
-        <ShipKey shipKey={key} pen={pen} />
+        <ShipKey shipKey={key} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}
@@ -160,4 +154,41 @@ export function Sheet({
       </main>
     </>
   );
+}
+
+/**
+ * The plank the sheet lays out (.crew/sprint/118/contract.md, "The outcome"): the pencil's while
+ * the crew works or waits, with the pen's words; otherwise the newest merged one, from its record
+ * alone, so the down page takes nothing from the feed (B4.20). Its "Laid" is its merge record's,
+ * and drops where the build has none (settled question 2). None before any merge.
+ */
+function faceOf(
+  entries: readonly SprintEntry[],
+  pencil: Pencil | null,
+  seat: string | undefined,
+  atWork: AtWork | null,
+): Face | null {
+  if (pencil && atWork)
+    return {
+      state: "live",
+      n: pencil.sprint,
+      seat: pencil.seat,
+      goal: pencil.goal,
+      at: atWork,
+    };
+  const newest = entries[0];
+  if (!newest || seat === undefined) return null;
+  const cells = signatures(newest).map(([head, who]) => [head, who] as const);
+  const mergedAt = newest.merge
+    ? Date.parse(newest.merge.mergedAt)
+    : Number.NaN;
+  return {
+    state: "rest",
+    n: newest.sprint,
+    seat,
+    goal: newest.goal,
+    cells: cells.slice(0, 3),
+    merged: `Merged on ${newest.ownersCall ? "his own call" : "the checks alone"}`,
+    laid: Number.isNaN(mergedAt) ? null : new Date(mergedAt),
+  };
 }
