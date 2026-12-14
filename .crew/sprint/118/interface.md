@@ -30,3 +30,18 @@ and report.
 - **Gb's poll** (`lib/model/pen-live.ts`) rewrites the face's and the strip's words in place; the
   old `[data-pen]` label and its leader are gone from `/`.
 - **No link and no Tab stop** in the face or the strip in this sprint.
+
+## Word rules settled during the build (Atlas, on Probe's questions)
+
+1. Owner-approved records read "Merged on his own call" (foot-record.tsx's words); Gate reads
+   "Merged on the checks alone". The strip's line 2 the same.
+2. "Laid 13 Dec, 16:11 UTC" (utcDay, utcTime, " UTC"); the strip's date is ", 13 Dec" (utcDay
+   only); both drop without a merge.json.
+3. Live names: the at-work names form (pen's namesForm, "Atlas, Forge and Probe"); HH:MM is the
+   answer's asOf. With nobody working: "Drawing now: his AI crew · HH:MM UTC".
+4. `[data-face-line]`: the pen's role form "Name: line", counted whole against 72/51; absent past
+   the cap and when nobody works; on open, the run's health line within the cap.
+5. Strip live: goal non-null → [goal, "Drawing now: names"]; goal null → one line
+   "Drawing now: names".
+6. The returning since form with 0 replaced is unpinned; the count > 0 forms are
+   "Since your last visit his AI crew replaced 6 of 22." and "… replaced all 22."
