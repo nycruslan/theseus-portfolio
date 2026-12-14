@@ -29,6 +29,8 @@ export function runHook(script, payload, { env = {}, cwd, args = [] } = {}) {
       HOME: process.env.HOME,
       PATH: `${GH}:${process.env.PATH}`,
       TMPDIR: tempDir(),
+      // Posts go out soon, not after the 15 s a batch waits.
+      STUDIO_BATCH_MS: "50",
       ...env,
     },
   });
@@ -70,9 +72,13 @@ export function tempDir() {
   return mkdtempSync(join(tmpdir(), "theseus-test-"));
 }
 
-/** A stand-in for the Studio's ingest that collects what the hooks post. */
+/**
+ * A stand-in for the Studio's ingest that collects what the hooks post: `received` holds each
+ * payload, and `posts` each request's payloads.
+ */
 export async function ingest() {
   const received = [];
+  const posts = [];
   let notify = () => {};
   const server = createServer((request, response) => {
     let body = "";
@@ -80,11 +86,11 @@ export async function ingest() {
       body += chunk;
     });
     request.on("end", () => {
-      received.push({
-        headers: request.headers,
-        raw: body,
-        body: JSON.parse(body),
-      });
+      const payloads = JSON.parse(body);
+      posts.push(payloads);
+      for (const payload of payloads) {
+        received.push({ headers: request.headers, raw: body, body: payload });
+      }
       response.writeHead(204).end();
       notify();
     });
@@ -93,11 +99,13 @@ export async function ingest() {
   return {
     url: `http://127.0.0.1:${server.address().port}/api/ingest`,
     received,
-    /** Resolves once `count` posts have arrived, or rejects after a few seconds. */
+    posts,
+    /** Resolves once `count` payloads have arrived, or rejects after a few seconds. */
     until(count) {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(
-          () => reject(new Error(`got ${received.length} of ${count} posts`)),
+          () =>
+            reject(new Error(`got ${received.length} of ${count} payloads`)),
           5000,
         );
         notify = () => {

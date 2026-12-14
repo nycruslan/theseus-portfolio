@@ -4,16 +4,36 @@
 // teardown, which kills hooks still running
 // (https://code.claude.com/docs/en/hooks#run-hooks-in-the-background). Delivery failures are ignored
 // on purpose: the build matters more than the broadcast.
+// A post costs the Studio about the same CPU whatever it carries, and its free plan pauses the
+// whole Vercel team when the CPU runs out. So a session's payloads wait up to BATCH_MS for the ones
+// behind them and go as one list: the first starts the process, which waits, then sends whatever
+// has joined it.
 
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const SELF = fileURLToPath(import.meta.url);
 const MAX_STRING_LENGTH = 4000;
+const BATCH_MS = Number(process.env.STUDIO_BATCH_MS || 15_000);
+// Past its wait by this much, a process that should have sent a batch is taken for dead.
+const GRACE_MS = 30_000;
+// The Studio's ingest reads up to 256 KB.
+const MAX_BODY_BYTES = 200 * 1024;
+// These can be the last thing a session says before its machine goes, so they take what's waiting
+// with them at once.
+const SENT_AT_ONCE = new Set(["Stop", "StopFailure", "SessionEnd"]);
 
 // The Studio is public, so mask anything that looks like a credential before it leaves: the values
 // of secret-named environment variables, values given to secret-named names in any case (`API_KEY=`,
@@ -68,16 +88,24 @@ const secretValues = Object.entries(process.env)
   )
   .map(([, value]) => value);
 
-/** Sends a payload to the Studio; with a transcript, its token usage follows as a second event. */
+/** Sends a payload to the Studio, soon; with a transcript, its token usage follows as a second event. */
 export function broadcast(payload, transcript) {
   if (!process.env.STUDIO_INGEST_URL) return;
   try {
-    const file = join(tmpdir(), `theseus-post-${randomUUID()}.json`);
-    const stamped = sanitize({ ...payload, at: Date.now() });
+    const session = String(payload.session_id ?? "").replace(/[^\w-]/g, "");
+    const queue = join(tmpdir(), `theseus-post-${session}`);
+    const at = Date.now();
+    const file = `${queue}.${at}.${randomUUID()}`;
+    const stamped = sanitize({ ...payload, at });
     writeFileSync(file, JSON.stringify({ payload: stamped, transcript }), {
       mode: 0o600,
     });
-    spawn(process.execPath, [SELF, file], {
+    // It joins the queue whole, and before the lock is tried: whoever holds the lock lets go of it
+    // before reading the queue, so a payload that finds it held is always read.
+    renameSync(file, `${file}.json`);
+    const atOnce = SENT_AT_ONCE.has(payload.hook_event_name);
+    if (!atOnce && !takeLock(`${queue}.lock`)) return;
+    spawn(process.execPath, [SELF, queue, ...(atOnce ? ["--now"] : [])], {
       detached: true,
       stdio: "ignore",
     }).unref();
@@ -101,34 +129,96 @@ export function announce(cwd, name, fields) {
 }
 
 if (process.argv[1] === SELF) {
+  const [, , queue, now] = process.argv;
   try {
-    await deliver(process.argv[2]);
+    if (!now) {
+      await sleep(BATCH_MS);
+      rmSync(`${queue}.lock`, { force: true });
+    }
+    await deliver(queue);
   } catch {
     // Ignored: see the header comment.
   }
 }
 
-async function deliver(file) {
-  const { payload, transcript } = JSON.parse(readFileSync(file, "utf8"));
-  rmSync(file);
-  payload.repo = repoName(payload.cwd);
-  // The event goes first, so a slow or broken transcript can't cost it.
-  await post(payload);
-  if (!transcript) return;
-  const { session_id, agent_id, agent_type, cwd, at, repo } = payload;
-  await post({
-    session_id,
-    hook_event_name: "StudioUsage",
-    agent_id,
-    agent_type,
-    cwd,
-    at,
-    repo,
-    usage: usageOf(transcript),
-  });
+/** Whether this process now holds the lock: nobody did, or whoever did is long past its time. */
+function takeLock(lock) {
+  try {
+    writeFileSync(lock, "", { flag: "wx", mode: 0o600 });
+    return true;
+  } catch {
+    const held = statSync(lock, { throwIfNoEntry: false });
+    if (!held || Date.now() - held.mtimeMs < BATCH_MS + GRACE_MS) return false;
+    writeFileSync(lock, "");
+    return true;
+  }
 }
 
-async function post(payload) {
+async function deliver(queue) {
+  const repos = new Map();
+  const payloads = claim(queue).flatMap(({ payload, transcript }) => {
+    const { session_id, agent_id, agent_type, cwd, at } = payload;
+    if (!repos.has(cwd)) repos.set(cwd, repoName(cwd));
+    const repo = repos.get(cwd);
+    const event = { ...payload, repo };
+    if (!transcript) return [event];
+    try {
+      const usage = usageOf(transcript);
+      const from = { session_id, agent_id, agent_type, cwd, at, repo };
+      return [event, { ...from, hook_event_name: "StudioUsage", usage }];
+    } catch {
+      // A broken transcript can't cost the event.
+      return [event];
+    }
+  });
+  for (const body of bodies(payloads)) {
+    try {
+      await post(body);
+    } catch {
+      // Ignored: see the header comment. What's left may still get through.
+    }
+  }
+}
+
+/** The queue's payloads, oldest first, each taken by one process only: a rename succeeds once. */
+function claim(queue) {
+  const dir = dirname(queue);
+  return readdirSync(dir)
+    .filter(
+      (name) =>
+        name.startsWith(`${basename(queue)}.`) && name.endsWith(".json"),
+    )
+    .sort()
+    .flatMap((name) => {
+      const taken = join(dir, `${name}.taken`);
+      try {
+        renameSync(join(dir, name), taken);
+        const entry = JSON.parse(readFileSync(taken, "utf8"));
+        rmSync(taken);
+        return [entry];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/** The payloads as JSON lists, as few as fit the size the Studio reads. */
+function bodies(payloads) {
+  const lists = [];
+  let size = Number.POSITIVE_INFINITY;
+  for (const payload of payloads) {
+    const json = JSON.stringify(payload);
+    size += Buffer.byteLength(json) + 1;
+    if (size > MAX_BODY_BYTES) {
+      lists.push([]);
+      size = Buffer.byteLength(json) + 2;
+    }
+    lists.at(-1).push(json);
+  }
+  return lists.map((list) => `[${list.join(",")}]`);
+}
+
+async function post(body) {
   // In cloud sessions a network secret injects the Authorization header instead.
   const token = process.env.STUDIO_INGEST_TOKEN;
   await fetch(process.env.STUDIO_INGEST_URL, {
@@ -137,7 +227,7 @@ async function post(payload) {
       "content-type": "application/json",
       ...(token && { authorization: `Bearer ${token}` }),
     },
-    body: JSON.stringify(payload),
+    body,
     signal: AbortSignal.timeout(10_000),
   });
 }
