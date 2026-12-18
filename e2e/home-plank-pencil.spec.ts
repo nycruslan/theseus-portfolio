@@ -7,8 +7,9 @@ import { note } from "./model";
 // in pencil: the live run on every seat, its goal the longest on record and the lead's role form at
 // a cap, so the face is at its fullest. The newest merged plank on every seat, and the longest rest
 // records, are e2e/newest-clear.spec.ts's; the reads are e2e/lines-clear.ts's. Split by state in
-// round 7 so CI's second shard (this file) and third (that one) each run half the sweep (decision 13,
-// Important 3 on a558633, where the second shard hit its 30-minute cap).
+// round 7 so the sweep leaves CI's second shard, which hit its 30-minute cap on a558633 and took
+// 28.6 min on 5708eb6: this half sorts into the first shard, that one into the third (decision 13,
+// Important 3; the expected split is in .crew/sprint/118/checks.md, round 7).
 
 test.describe.configure({ mode: "default" });
 test.skip(

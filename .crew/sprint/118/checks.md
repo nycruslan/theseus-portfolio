@@ -186,3 +186,126 @@ wrote them (Lens's nit on b377e7b):
   - The face's and strip's text made pale on the production fixture: S6's axe and contrast failed
     on face-production.
   - On df93e44 itself, S2, S5 and S6 pass (3 passed, 4.9 min).
+
+## Round 7, on 5708eb6 (probe/118-r7): decision 13's checks
+
+Lens on a558633 found three Importants and a nit; decision 13 is this round's interface. The checks
+were written first, against 5708eb6, while Forge built forge/118-r6.
+
+### The live words from 1024 (Important 1)
+
+- **S2** (`home-plank.spec.ts`), at 1440 × 900 in Off on all eight answers, reads `stripSpeaks`
+  (`e2e/face.ts`).
+  - On the live and open answers the strip must not be display: none, must have no aria-hidden
+    ancestor, and must not show to the eye.
+  - Its text opens "Sprint <n>. " and carries every word of the face's shown form. The goal, the
+    names, the face's own "HH:MM UTC" and `[data-face-line]`'s shown text each appear exactly once,
+    and "his AI crew" once.
+  - Every word of that text must also be in the strip's `ariaSnapshot()`.
+  - On the resting answer the strip stays display: none.
+- **V1 and V5** (`pen-live.spec.ts`) read the same rule through `wordsTrue` from 1024, after each
+  of the poll's rewrites (pen-live.ts's live strip).
+- **`stripRead`'s `shown`** now means shown to the eye: more than 1 px and no inset(50%) clip.
+  Decision 13's 1 px clip has client rects, so S5's and W9's "the strip from 1024 does not show"
+  would otherwise read the visually hidden strip as shown. This is no loosening: `display: none`
+  and the clip are both not shown to a visitor.
+- **B4.16** (`live-layer.spec.ts`) is retargeted. Decision 9's "a role line anywhere else, the strip
+  included, still fails" is superseded by decision 13, which puts `[data-face-line]`'s words in the
+  live strip. The strip may now carry those words. It may not carry another role line, the now
+  line, the health line or a moment; those reads are new expects.
+
+### The strip's number (nit)
+
+- **S5** (11 phones and 792 × 575, five states), **V1** at 390 and **V5** at 390 (the poll's live
+  strip), and **V2**'s rest strip (`restHtml`, held to the resting site's) each want the strip's
+  number spoken as "Sprint <n>. ".
+  - "Sprint " must be the nodes before `[data-strip-n]`, and ". " the nodes after it up to the
+    first line.
+  - Both must be visually hidden.
+  - `[data-strip-n]`'s own text stays S5's `n.text`, unchanged.
+
+### The fit (Important 2)
+
+- **`faceRead`'s `seen` no longer counts glyphs a clipping ancestor cuts.** Lens found it counted
+  the characters `[data-plan]`'s overflow: clip cut off.
+  - Each character is marked cut by an ancestor inside the face (a line's own ellipsis) or by
+    `[data-plan]` and above.
+  - "Cut" means not wholly inside the clip across, or its middle half outside it down. A Range rect
+    is the font's box: the full form's number, at line-height 1, overhangs `[data-plan]`'s top by
+    1.1 px at 1024 with its digits wholly painted, and read strictly it turned S1 red on both
+    heads.
+  - Only the goal's own ellipsis reads as the goal (`goalSeen`: a painted prefix ending "…").
+    Decision 13 allows a measured goal; any other cut reads as what is painted. The old read
+    accepted every cut, so this is stricter.
+- **A new `outside` read:** every glyph the shown form paints lies inside `[data-plan]`'s box.
+  - It runs in S1 and S2 (`wordsHold`, on every page they open) and in every S4 page.
+  - S4's live answer is the longest goal on record, three names and the lead's role form at 72 or
+    51.
+  - The longest rest records are a new S4 test: sprint 4 (the 137-character goal) and sprint 33 (the
+    longest signature and merge line), each the newest on records up to it.
+
+### CI under the cap (Important 3)
+
+Shard times on CI, in minutes:
+
+| Run | Shard 1 | Shard 2 | Shard 3 | Shard 4 |
+|---|---|---|---|---|
+| df93e44 | 22.9 | 25.7 | 22.0 | 26.7 |
+| a558633 | 23.4 | cancelled at 30.3 | 19.6 | 26.4 |
+| 5708eb6 | 23.9 | 28.6 | 24.6 | 22.6 |
+
+- Playwright splits by test count. Default-mode files are one group each, placed whole and run by
+  one worker.
+- Shard 2 held S4 × 3, 10.4 minutes on 5708eb6, beside the Log's heaviest specs.
+- S4 is split by state, every read kept:
+  - `e2e/home-plank-pencil.spec.ts` holds the pencil at every seat, three tests, and sorts into
+    shard 1.
+  - `e2e/newest-clear.spec.ts` holds the newest plank at every seat, three tests, plus the longest
+    rest records, one test. It sorts into shard 3.
+  - The reads are shared, assertion-free, in `e2e/lines-clear.ts`. Each spec asserts the same
+    eight expects, the old seven plus the fit.
+- The count is 592 (148 × 4). The four `--shard=k/4 --list` counts are 148, 148, 152 and 144.
+- The simulation takes each test's CI time from the list reporter's logs and sums it over
+  `--list --shard=k/4`. Default-mode files and describes are one group, two workers take groups
+  in order, and setup is 90 s. It gave 5708eb6's own jobs to within 0.4 min, and df93e44's to
+  within 0.8.
+- The S4 halves are estimated at half of each third's CI time, and the longest records at 45 s.
+  Locally the halves ran at the same size: rest 506 s, pencil 545 s, longest 27 s.
+
+Expected test-minutes, and job minutes in brackets:
+
+| Times from | Shard 1 | Shard 2 | Shard 3 | Shard 4 |
+|---|---|---|---|---|
+| Mean of the three runs | 48.5 (25.8) | 45.6 (24.3) | 44.5 (24.4) | 47.2 (25.2) |
+| 5708eb6's run | 48.4 (25.8) | 44.5 (23.8) | 49.0 (26.5) | 42.8 (23.0) |
+| df93e44's run | 48.9 (26.0) | 39.6 (21.3) | 44.4 (24.3) | 48.8 (25.9) |
+| a558633's slow shard-2 runner | 48.1 (25.6) | 53.2 (28.1) | 40.1 (22.4) | 50.0 (26.6) |
+
+- The same tree as 5708eb6, by the mean, runs 23.3, 29.5, 22.3 and 25.2.
+- Sorting the pencil half into shard 2 as well was also simulated. By the mean that runs shard 2
+  at 26.8, and on a558633's runner at 30.2, so both halves leave it.
+- What no split reaches is a slow runner. a558633's shard 2 ran the same tests 1.35 times longer
+  than df93e44's, and every shard now holds 43 to 49 test-minutes. A runner that slow takes any
+  shard past 27.
+
+### Red on 5708eb6, green on forge/118-r6
+
+Each run used this branch's final reads, on a local build with two workers.
+
+- **Red on 5708eb6:**
+  - **S2:** on all seven live and open answers the strip is display: none, opens "31The crew's
+    page", carries no clock, line or "his AI crew", and its aria snapshot is empty.
+  - **S5:** at all 60 windows and states the number's words are missing.
+  - **V1, V2 and V5:** the same reads, after the poll's rewrites and on its rest strip.
+  - **S4 in pencil × 3:** glyphs outside `[data-plan]` at 1440, 1366 and 1024 in Off, at every
+    seat. The longest goal runs 57 to 93 characters past the frame, and 9 to 12 at 1024.
+  - **S4 at rest, thirds 2 and 3:** at 1366 × 625 the flat line of sprints 99 and 101 to 110 runs 3
+    to 18 characters past the frame, sprint 102's at 1440 too. Decision 8's "every record fits
+    at every desk window today" did not hold at 1366.
+  - **S4, the longest rest records:** sprint 4 at all three windows, and sprint 33 at 1366.
+- **Green on 5708eb6:**
+  - B4.16, since the strip carries no role line there.
+  - S1, since the newest plank, 117, fits.
+  - S4 at rest, third 1.
+- **On forge/118-r6 (394e657, which merges cc8b0ce):** home-plank, home-plank-pencil, newest-clear
+  and pen-live passed, 20 tests in 12.5 min, with this branch's final reads.

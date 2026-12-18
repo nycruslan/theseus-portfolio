@@ -13,9 +13,10 @@ import { note } from "./model";
 // Sprint 118, Ha: the plank laid out clears the lines plan (.crew/sprint/118/contract.md, check 4),
 // at rest: each seat's holder as the newest merged plank (the records up to it, the feed resting),
 // and the longest rest records on their own seats (decision 13, Important 2 on a558633). The
-// pencil on every seat is e2e/lines-clear.spec.ts's; the reads are e2e/lines-clear.ts's. Split by
-// state in round 7 so CI's second shard (that file) and third (this one) each run half the sweep
-// (decision 13, Important 3 on a558633, where the second shard hit its 30-minute cap).
+// pencil on every seat is e2e/home-plank-pencil.spec.ts's; the reads are e2e/lines-clear.ts's.
+// Split by state in round 7 so the sweep leaves CI's second shard, which hit its 30-minute cap on
+// a558633: this half sorts into the third shard, that one into the first (decision 13, Important 3;
+// the expected split is in .crew/sprint/118/checks.md, round 7).
 
 test.describe.configure({ mode: "default" });
 test.skip(
