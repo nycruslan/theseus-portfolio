@@ -3705,6 +3705,7 @@ main:has(> [data-model]) {
     --flat-lh: 16px;
     position: absolute;
     top: 0;
+    right: 8px;
     left: calc(21px + var(--cap) + var(--face-x));
     z-index: 1;
     display: grid;
@@ -3817,9 +3818,9 @@ main:has(> [data-model]) {
     font-size: var(--flat-n);
   }
 
+  /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. */
   .face-flat > .face-words {
     min-width: 0;
-    max-width: calc(100cqw - var(--cap) - var(--face-x) - 60px);
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -3949,6 +3950,17 @@ main:has(> [data-model]) {
     color: CanvasText;
     background: Canvas;
     box-shadow: 0 0 0 2px Canvas;
+  }
+}
+
+/* On paper the box alone: the film's chip would print as a white patch on the plank (M3). */
+@media print {
+  .sheet
+    > [data-plan]
+    > .plan-view
+    > :is(.plan-plank, .plan-pencil)[data-boxed] {
+    background: none;
+    box-shadow: none;
   }
 }
 
