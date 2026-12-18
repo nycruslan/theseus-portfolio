@@ -897,7 +897,7 @@ async function copperPass(page: Page, shown: Shown, scheme: string) {
       (a) =>
         a.matches('a[tabindex="-1"]') &&
         a.closest('[aria-hidden="true"]') !== null &&
-        /^\/log\/\d+$/.test(a.getAttribute("href") ?? ""),
+        /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? ""),
     );
     if (href === "#main" || press || !(await link.isVisible())) continue;
     await link.hover();

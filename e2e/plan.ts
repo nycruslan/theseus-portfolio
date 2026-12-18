@@ -172,7 +172,7 @@ export async function readPlan(page: Page) {
     // tabindex -1 inside the aria-hidden drawing, wrapping the plank n seats. It is no Tab stop and
     // not in the accessibility tree, so it is counted apart from the focusable elements.
     const isPress = (el: Element) => {
-      const n = el.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+      const n = el.getAttribute("href")?.match(/^(?:#|\/log\/)(\d+)$/)?.[1];
       return Boolean(
         n &&
           el.matches('a[tabindex="-1"]') &&

@@ -679,7 +679,7 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
       const plan = document.querySelector(selector);
       const press = (el: Element) => {
         const a = el.closest("a");
-        const n = a?.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+        const n = a?.getAttribute("href")?.match(/^(?:#|\/log\/)(\d+)$/)?.[1];
         return Boolean(
           a &&
             n &&
@@ -1584,7 +1584,9 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
         // link to /log/<n>, out of the Tab order, inside the aria-hidden drawing, wrapping the
         // plank its number seats; it and its plank are the drawing's only things a pointer may hit.
         const press = (el: Element | null) => {
-          const n = el?.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+          const n = el
+            ?.getAttribute("href")
+            ?.match(/^(?:#|\/log\/)(\d+)$/)?.[1];
           return Boolean(
             el &&
               n &&

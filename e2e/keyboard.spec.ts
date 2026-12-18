@@ -37,7 +37,9 @@ import { STEPS } from "./retros";
 // decisions.md): the foot's record adds one link to /log after the five systems, before the
 // revision block, so it is the 32nd stop and the bound is 32. Sprint 96 (Ja, .crew/sprint/95/
 // first-contract.md, B2.3): at 1280 x 720 the notes stand in the key plan's rows, each right after
-// its system's link, so it is the 37th stop and the bound is 37.
+// its system's link, so it is the 37th stop and the bound is 37. Sprint 119 (Hb1, .crew/sprint/119/
+// contract.md, X5): from 1024 the door to the shown plank's face, a link to #<n>, follows the fifth
+// note and comes before the foot's link to /log, so it is the 38th stop and the bound is 38.
 
 const SKIP = 'a[href="#main"]';
 const CONTACT = 'section[aria-labelledby="contact"]';
@@ -74,10 +76,10 @@ async function settled(page: Page) {
 
 /**
  * Presses Tab until the focused element matches `selector`, at most `max` times: B2.3's count of
- * stops up to Contact's first link (37 since sprint 96's notes), so every stop on / before it
- * is in reach.
+ * stops up to Contact's first link (37 since sprint 96's notes, 38 since sprint 119's door), so
+ * every stop on / before it is in reach.
  */
-async function tabUntil(page: Page, selector: string, max = 37) {
+async function tabUntil(page: Page, selector: string, max = 38) {
   for (let presses = 0; presses < max; presses++) {
     await page.keyboard.press("Tab");
     const found = await page.evaluate(
@@ -223,7 +225,7 @@ test("the skip link moves focus to main, and the next Tab goes on from there", a
     const press = (a: Element) =>
       a.matches('a[tabindex="-1"]') &&
       a.closest('[aria-hidden="true"]') !== null &&
-      /^\/log\/\d+$/.test(a.getAttribute("href") ?? "");
+      /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? "");
     const first = [...document.querySelectorAll("main a")].find(
       (a) => a.getClientRects().length > 0 && !press(a),
     );
@@ -268,7 +270,7 @@ test("Tab visits every link in DOM order, each seen with one clear ring, in both
             !(
               a.matches('a[tabindex="-1"]') &&
               a.closest('[aria-hidden="true"]') !== null &&
-              /^\/log\/\d+$/.test(a.getAttribute("href") ?? "")
+              /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? "")
             ),
         )
         .filter((a) => a.checkVisibility())
@@ -406,7 +408,7 @@ test("Tab visits every link in DOM order, each seen with one clear ring, in both
       [...document.querySelectorAll("[tabindex]")]
         .filter((el) => el.getAttribute("tabindex") !== "0")
         .filter((el) => {
-          const n = el.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+          const n = el.getAttribute("href")?.match(/^(?:#|\/log\/)(\d+)$/)?.[1];
           return !(
             n &&
             el.matches('a[tabindex="-1"]') &&
@@ -538,7 +540,7 @@ test("forced colors keep exactly one ring", async ({ page }) => {
   expect(contact.width, "Contact link outline width").toBeGreaterThanOrEqual(2);
 });
 
-test("B2.3 on /, Contact's first link is the 37th Tab stop: skip, the 5 bar links, Full, Calm, Off, Case studies, Ask AI, Live Studio, the 3 title-block links, the key plan's 5 systems each followed by its note, the foot's record's link to /log, the key's his rules (/crew#keel), the Log link, the door (Rebuild it yourself), the 5 case studies, the project links, then it", async ({
+test("B2.3 on /, Contact's first link is the 38th Tab stop: skip, the 5 bar links, Full, Calm, Off, Case studies, Ask AI, Live Studio, the 3 title-block links, the key plan's 5 systems each followed by its note, the door to the newest plank's face (#<n>, X5), the foot's record's link to /log, the key's his rules (/crew#keel), the Log link, the door (Rebuild it yourself), the 5 case studies, the project links, then it", async ({
   page,
 }) => {
   await page.goto("/");
@@ -561,6 +563,8 @@ test("B2.3 on /, Contact's first link is the 37th Tab stop: skip, the 5 bar link
       `/work/${study.slug}`,
       `/work/${study.slug}#decisions`,
     ]),
+    // Sprint 119 (Hb1, X5): the door to the shown plank's face, the newest merged plank's at rest.
+    `#${STEPS.at(-1)}`,
     // Sprint 92 (Ua): the foot's record's one link, to the Log, before the revision block.
     "/log",
     // Sprint 48 (K9): the revision key's "his rules", after the table and before the Log link.
@@ -573,7 +577,7 @@ test("B2.3 on /, Contact's first link is the 37th Tab stop: skip, the 5 bar link
     profile.links[0]?.href ?? "",
   ];
   // tabUntil's bound: a further stop before Contact raises it, which is a harness change.
-  expect(expected, "the stops up to Contact's first link").toHaveLength(37);
+  expect(expected, "the stops up to Contact's first link").toHaveLength(38);
   const stops: string[] = [];
   for (let press = 0; press < expected.length; press++) {
     await page.keyboard.press("Tab");
@@ -587,13 +591,13 @@ test("B2.3 on /, Contact's first link is the 37th Tab stop: skip, the 5 bar link
       }, MOTION),
     );
   }
-  expect(stops, "the first 37 Tab stops on /").toEqual(expected);
+  expect(stops, "the first 38 Tab stops on /").toEqual(expected);
   expect(
     await page.evaluate(
       (sel) => document.activeElement?.matches(sel) ?? false,
       `${CONTACT} li:first-child a`,
     ),
-    "the 37th stop is Contact's first link",
+    "the 38th stop is Contact's first link",
   ).toBe(true);
 });
 

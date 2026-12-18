@@ -1861,7 +1861,7 @@ for (const scheme of SCHEMES) {
         const press = (a: Element) =>
           a.matches('a[tabindex="-1"]') &&
           a.closest('[aria-hidden="true"]') !== null &&
-          /^\/log\/\d+$/.test(a.getAttribute("href") ?? "");
+          /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? "");
         return [...document.querySelectorAll("a[href]")]
           .filter(
             (a) =>
@@ -1920,7 +1920,7 @@ for (const scheme of SCHEMES) {
             (a) =>
               a.matches('a[tabindex="-1"]') &&
               a.closest('[aria-hidden="true"]') !== null &&
-              /^\/log\/\d+$/.test(a.getAttribute("href") ?? ""),
+              /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? ""),
           )) ||
           !(await link.isVisible())
         )
