@@ -31,11 +31,12 @@ function nowrap(...parts: (Node | string)[]) {
  * Rewrite `sentence` (an element carrying `data-since`) to the returning visitor's words, one
  * sentence in the key and under the phone strip. The key's: "Since your last visit: ▭ 6 of 22
  * replaced.", "… ▭ all 22 replaced.", or with none since, "Since your last visit: no plank
- * replaced." with no swatch, since nothing rims. The phone's and /read's keep their first visit's
- * shape (.crew/sprint/118/contract.md, settled question 4): "Since your last visit his AI crew
- * replaced ▭ 6 of 22.", "… ▭ all 22.", "… replaced no plank.". "your last visit" holds together as
- * the date did, so a caption breaks "Since | your last visit:", and the swatch rides in the count's
- * span. The hooks say the returning figures, `data-seen` in place of `data-base`.
+ * replaced." with no swatch, since nothing rims. The phone's keeps its first visit's shape, its
+ * words shortened to stay one line at 320 (.crew/sprint/118/interface.md, word rule 11, Iris's
+ * comma): "Since you left, his AI crew replaced ▭ 16 of 22.", "… ▭ all 22.", "… replaced no
+ * plank.". "your last visit" and "you left," hold together as the date did, so a caption breaks
+ * "Since | your last visit:", and the swatch rides in the count's span. The hooks say the returning
+ * figures, `data-seen` in place of `data-base`.
  *
  * The words never set more lines than the server's, but at a few windows between the contract's
  * they set fewer (1424 × 700: 3 lines for the server's 4), which would lift the key's rows 19 px:
@@ -56,10 +57,9 @@ export function swapSince(
       : nowrap("no plank");
   sentence.replaceChildren(
     "Since ",
-    nowrap("your last visit"),
     ...(phone
-      ? [" his AI crew replaced ", figure, "."]
-      : [": ", figure, " replaced."]),
+      ? [nowrap("you left,"), " his AI crew replaced ", figure, "."]
+      : [nowrap("your last visit"), ": ", figure, " replaced."]),
   );
   sentence.removeAttribute("data-base");
   sentence.setAttribute("data-seen", String(seen));

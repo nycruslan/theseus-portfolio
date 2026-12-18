@@ -3651,6 +3651,16 @@ main:has(> [data-model]) {
   display: none;
 }
 
+/* The face's and the phone strip's shared colours, so the strip below 1024 labels in graphite and
+   says "Drawing now" in copper as the face does (Iris, .crew/sprint/118/, must-fix 1). */
+.face-g {
+  color: var(--muted);
+}
+
+.face-copper {
+  color: var(--accent);
+}
+
 @media (width >= 64rem) {
   .sheet > [data-plan] > .face {
     --cap: 204px;
@@ -3699,14 +3709,6 @@ main:has(> [data-model]) {
     text-overflow: ellipsis;
   }
 
-  .face-g {
-    color: var(--muted);
-  }
-
-  .face-copper {
-    color: var(--accent);
-  }
-
   [data-plank-face="live"] .face-n {
     color: var(--muted);
   }
@@ -3729,6 +3731,15 @@ main:has(> [data-model]) {
     width: var(--measure);
   }
 
+  /* Each line knocks the drawing out under its own words, as the hull's numbers stand on their
+     chips: the plan's faint lines run through the sky behind it (Iris, must-fix 3). The line keeps
+     its words' width, up to the measure, so a long one still ends in its ellipsis. */
+  .face-full > .face-words > * {
+    align-self: flex-start;
+    max-width: 100%;
+    background: var(--background);
+  }
+
   .face-full .face-goal {
     font-size: var(--face-goal);
     font-weight: 500;
@@ -3745,9 +3756,11 @@ main:has(> [data-model]) {
     color: var(--muted);
   }
 
+  /* The longest strake takes the column less its number's room (the 6 px gap and "117"), so the
+     number stays inside the column, and the sheet's frame, at every seat (Iris, must-fix 2). */
   .sheet > [data-plan] .face-strake > svg {
     flex: none;
-    width: calc(var(--col) * var(--w));
+    width: calc((var(--col) - 30px) * var(--w));
   }
 
   .face-strake > svg > path {
@@ -3907,6 +3920,26 @@ main:has(> [data-model]) {
 .sheet > [data-plan] > .plan-view > .plan-pencil[data-boxed] {
   outline: 1px dashed var(--muted);
   color: var(--muted);
+}
+
+/* While the 3D replays a returning visit (data-moment, lib/model/mount.ts), the boxed seat letters
+   the planks it held before, so no box: it would sign a plank the face doesn't name (Iris, must-fix
+   4). Only once the lofted model is the drawing: until then the 2D sheet still letters the face's
+   plank, so its box stays rather than blinking off at load. The hook stays; the box comes back with
+   the moment's end. */
+.sheet
+  > [data-plan]:has(
+    + [data-model]:is(
+        [data-state="lofting"],
+        [data-state="settled"],
+        [data-state="still"]
+      ):is([data-moment="waiting"], [data-moment="playing"])
+  )
+  > .plan-view
+  > .plan-plank[data-boxed] {
+  outline-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 /*
