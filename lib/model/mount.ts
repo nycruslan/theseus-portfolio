@@ -2656,11 +2656,14 @@ function start(
     if (!done || done.id !== event.pointerId) return;
     const travel = Math.hypot(event.clientX - done.x, event.clientY - done.y);
     if (travel > PRESS_SLOP) return;
-    const href = `/log/${lettered.get(done.seat)}`;
-    // As the drawing's links: the middle button, Cmd, Ctrl and Shift open it in a new tab.
+    const n = lettered.get(done.seat);
+    const href = `/log/${n}`;
+    // As the drawing's links: the middle button, Cmd, Ctrl and Shift open the record in a new tab,
+    // and a plain press opens the plank's face in place, by its address, where the page has it
+    // (.crew/sprint/119/contract.md, X2).
     if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
       window.open(href, "_blank", "noopener");
-    } else location.assign(href);
+    } else location.assign(document.getElementById(`${n}`) ? `#${n}` : href);
   };
   const sheetCancel = () => {
     sheetPress = null;

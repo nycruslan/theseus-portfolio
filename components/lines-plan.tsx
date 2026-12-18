@@ -61,6 +61,7 @@ export function LinesPlan({
   washes,
   face = null,
   rest = null,
+  faced,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -90,6 +91,8 @@ export function LinesPlan({
   face?: Face | null;
   /** The newest merged plank's face, kept for the poll while `face` is the pencil's. */
   rest?: Face | null;
+  /** The sheet's planks with an open face, which a press opens in place (components/open-faces.tsx). */
+  faced?: ReadonlySet<number>;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -144,6 +147,7 @@ export function LinesPlan({
           newest={newest}
           washes={washes}
           boxed={face?.seat}
+          faced={faced}
           laid={
             replay?.into.length
               ? laidOf(replay, seats, pencil, washes)
@@ -259,6 +263,7 @@ function SheetDrawings({
   newest,
   washes,
   boxed,
+  faced,
   laid,
 }: {
   seats: ReadonlyMap<string, number>;
@@ -266,6 +271,7 @@ function SheetDrawings({
   newest?: string;
   washes?: ReadonlyMap<number, Wash>;
   boxed?: string;
+  faced?: ReadonlySet<number>;
   laid?: Laid;
 }) {
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
@@ -292,6 +298,7 @@ function SheetDrawings({
         washes={washed}
         laid={laid}
         boxed={boxed}
+        faced={faced}
       />
       <Drawing
         plan={narrow}
@@ -300,6 +307,7 @@ function SheetDrawings({
         washes={washed}
         laid={laid}
         boxed={boxed}
+        faced={faced}
       />
     </>
   );
@@ -409,6 +417,7 @@ function Drawing({
   washes,
   laid,
   boxed,
+  faced,
 }: {
   plan: Plan;
   id: string;
@@ -431,6 +440,8 @@ function Drawing({
   laid?: Laid;
   /** `/`'s seat whose number is boxed: the plank its face lays out. */
   boxed?: string;
+  /** `/`'s planks with an open face, whose press opens it in place. */
+  faced?: ReadonlySet<number>;
 }) {
   const { lines } = plan;
   const ghost = id === "plan-ghost";
@@ -479,9 +490,11 @@ function Drawing({
     const tallied = plank.id === pencil?.seat;
     const inPencil = tallied && !inked;
     // `/`'s press with no model (.crew/sprint/103/contract.md, "The press"): each merged
-    // plank opens its sprint's page in the Log. The drawing stays hidden from assistive tech
-    // and the link takes no Tab stop, so the keyboard's way to each sprint stays the Log;
-    // app/globals.css lets it take the pointer only while the 3D has no state.
+    // plank opens its face in place, by its address (.crew/sprint/119/contract.md), and one whose
+    // face the HTML can't carry its sprint's page in the Log. The drawing stays hidden from
+    // assistive tech and the link takes no Tab stop: the keyboard's way to a face is the door and
+    // its steps (components/open-faces.tsx); app/globals.css lets it take the pointer only while
+    // the 3D has no state.
     const linked = sheet && !tallied && plank.sprint !== undefined;
     // Each attribute only where it is set, as `washAttr`: an undefined prop still ships in
     // the flight data, and the links' key is the path's.
@@ -524,7 +537,15 @@ function Drawing({
       );
     }
     return linked ? (
-      <a key={plank.id} href={`/log/${plank.sprint}`} tabIndex={-1}>
+      <a
+        key={plank.id}
+        href={
+          faced?.has(plank.sprint ?? 0)
+            ? `#${plank.sprint}`
+            : `/log/${plank.sprint}`
+        }
+        tabIndex={-1}
+      >
         {plankPath}
       </a>
     ) : (
@@ -576,9 +597,10 @@ function Drawing({
         <g clipPath={`url(#${id}-hull)`}>
           {/* The hull's inside under every plank, and its frames across it, the stations' own
             lines: they show only where a plank of the 2D replay has left its seat (app/globals.css,
-            "The 2D replay"), sized and drawn by the stylesheet. */}
-          {laidHere ? <rect /> : null}
-          {laidHere ? <path d={lines.construction} /> : null}
+            "The 2D replay") or an open face has opened its seat ("The open faces"), sized and drawn
+            by the stylesheet. */}
+          {laidHere || faced?.size ? <rect /> : null}
+          {laidHere || faced?.size ? <path d={lines.construction} /> : null}
           {planks.map(plankOf)}
           {laidHere ? <g>{laidPlanks.map(plankOf)}</g> : null}
           {lastPlanks.map(plankOf)}
@@ -667,6 +689,13 @@ function Drawing({
             // (.crew/sprint/118/interface.md).
             {...(letter.plank !== undefined && letter.plank === boxed
               ? { "data-boxed": "" }
+              : {})}
+            // From 1024 a plank with an open face names its number, which the face's seat rule
+            // inks over the veil while it is open (components/open-faces.tsx).
+            {...(id === "plan-wide" &&
+            letter.plank !== undefined &&
+            faced?.has(Number(letter.text))
+              ? { "data-n": letter.text }
               : {})}
             style={
               {

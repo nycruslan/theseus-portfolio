@@ -3685,7 +3685,8 @@ main:has(> [data-model]) {
 }
 
 @media (width >= 64rem) {
-  .sheet > [data-plan] > .face {
+  /* The face's sizes, which the open faces and their door take too ("The open faces"). */
+  :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     --cap: 204px;
     --face-x: 16px;
     --face-top: 6px;
@@ -3701,6 +3702,9 @@ main:has(> [data-model]) {
     --flat-n: var(--step-xl);
     --flat-top: 3px;
     --flat-lh: 16px;
+  }
+
+  .sheet > [data-plan] > .face {
     position: absolute;
     top: 0;
     right: 8px;
@@ -3900,7 +3904,7 @@ main:has(> [data-model]) {
    540 px measure and a 380 px column; the flat form's two lines on the same 20 px pitch, beside a
    30 px number (--step-xl, as at 1024). */
 @media (width >= 85.375rem) {
-  .sheet > [data-plan] > .face {
+  :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     --face-x: 48px;
     --face-top: 12px;
     --face-goal: var(--step-base);
@@ -4095,6 +4099,551 @@ main:has(> [data-model]) {
   }
 }
 
+/*
+ * The open faces (components/open-faces.tsx; .crew/sprint/119/contract.md and interface.md; Iris,
+ * .crew/sprint/119/direction.md): every merged plank's face is in the HTML, and the one the address
+ * names, `/#N`, is shown by `:target` alone, so a press, a link or a shared address opens it with no
+ * script, and Back closes it. The others are `display: none`: no box, no Tab stop and no node in the
+ * accessibility tree. They lie over the band, outside the drawing, so what the open one says is
+ * read. Opening and closing are a cut in every mode (decisions.md 6).
+ *
+ * A face is its number, its words (the goal, who signed it, how it merged) and its note (what went
+ * wrong, then its links), placed by their order: from 1024 the number and the words take the closed
+ * face's box and form, and the note the band caption's column; below 1024 all of it takes the
+ * ship's, the strip's and the since line's place, as one block.
+ *
+ * A landing on `/#N` keeps the page still (.crew/sprint/116/plan.md, Q6): the browser scrolls the
+ * target's top to the window's, less its scroll margin, which is a window's height, so the scroll it
+ * asks for is never past the top, and the face lies wholly in the first window.
+ */
+.open-faces {
+  pointer-events: none;
+}
+
+[data-open-face] {
+  display: none;
+  scroll-margin-top: 100lvh;
+  color: var(--muted);
+  font-size: var(--step-sm);
+  pointer-events: auto;
+}
+
+[data-open-face] > span,
+[data-open-face] > div:first-of-type > p:first-child,
+[data-open-face] :where(p) > span,
+[data-open-face] a {
+  color: var(--foreground);
+}
+
+/* The merge line's "· Laid" and its time label it, in graphite: only how it merged is in ink. */
+[data-open-face] > div:first-of-type > p:last-child > span ~ span {
+  color: var(--muted);
+}
+
+[data-open-face] > span {
+  font-family: var(--font-sofia-cond), sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-open-face] > div:first-of-type > p:first-child {
+  font-weight: 500;
+}
+
+[data-open-face] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  [data-open-face] a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* The steps, the links after the two actions: their arrows are drawn, not read (their aria-label
+   names them), and keep with their numbers. */
+[data-open-face] p > a:nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+/* The door, from 1024 only ("From 1024" below). */
+.face-door {
+  display: none;
+}
+
+/* While one is open, the drawing's 2D beats stand still (Iris, direction.md 3): a landing on
+   `/#N` skips the week's replay, which would seat the open plank again. Heavier than the rules that
+   switch them on ("Who sees what"). */
+:root:has(.sheet > .open-faces > [data-open-face]:target)
+  .sheet
+  > [data-plan][data-out] {
+  --beats: initial;
+}
+
+/*
+ * Below 1024 (Iris, direction.md 2): the face takes the ship's place, and the strip's and the since
+ * line's where they stand under it, on the film, so nothing moves and the drawing doesn't show
+ * through. The strip's number box and the goal beside it, 13/17 at 500 in up to two lines; who
+ * signed it and how it merged, a line each; what went wrong, clamped to three lines from 360 and two
+ * below, the whole sentence still in the text; then one 44 px row of links, the actions from the
+ * left and the steps at the right end, each step 44 px square.
+ */
+@media (width < 64rem) {
+  .sheet > .open-faces {
+    position: relative;
+    z-index: 1;
+    grid-area: band;
+  }
+
+  /* Edge to edge on the film, so no line of the drawing shows past it; its words on the text edge,
+     in a measure of at most 480 px. */
+  .open-faces > [data-open-face]:target {
+    position: absolute;
+    inset: var(--narrow-air, 0) 0 auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 0 max(16px, 100% - 496px) 0 16px;
+    background: var(--background);
+    line-height: 17px;
+  }
+
+  [data-open-face] > div {
+    display: contents;
+  }
+
+  [data-open-face] > span {
+    grid-area: 1 / 1;
+    min-width: 46px;
+    height: 34px;
+    padding: 0 7px;
+    border: 1px solid var(--foreground);
+    background: var(--card);
+    font-size: 1.5rem;
+    line-height: 32px;
+    text-align: center;
+  }
+
+  [data-open-face] > div:first-of-type > p:first-child {
+    display: -webkit-box;
+    grid-area: 1 / 2;
+    align-self: center;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  [data-open-face] > div:first-of-type > p:not(:first-child),
+  [data-open-face] > div:last-child > p {
+    grid-column: 1 / -1;
+  }
+
+  [data-open-face] > div:first-of-type > p:nth-child(2) {
+    margin-top: 4px;
+  }
+
+  /* How it merged and the day it was laid, "Merged on the checks alone, 13 Dec", as the strip says
+     it: "· Laid" and the time stay in the text and in its line, read and not shown (out of the line,
+     the page's text would break the clause where they stood). */
+  [data-open-face] > div:first-of-type > p:last-child > span:not(:first-child) {
+    font-size: 0;
+  }
+
+  [data-open-face]
+    > div:first-of-type
+    > p:last-child
+    > span:first-child:not(:only-child)::after {
+    content: "," / "";
+  }
+
+  /* What went wrong, 4 px under how it merged: three lines from 360, two below, cut with an
+     ellipsis. */
+  [data-open-face] > div:last-child > p:first-child:not(:last-child) {
+    display: -webkit-box;
+    margin-top: 4px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  [data-open-face] > div > p:last-child:has(> a) {
+    display: flex;
+    align-items: center;
+    height: 44px;
+  }
+
+  [data-open-face] p > a {
+    min-height: 44px;
+  }
+
+  [data-open-face] p > a + a {
+    margin-left: 20px;
+  }
+
+  [data-open-face] p > a:nth-child(n + 3) {
+    justify-content: center;
+    min-width: 44px;
+    margin-left: auto;
+  }
+
+  [data-open-face] p > a:nth-child(4) {
+    margin-left: 0;
+  }
+
+  /* The oldest face has no step back, so its step on keeps the last slot; the newest has none on,
+     so its step back keeps the slot before it. */
+  [data-open-face]:last-of-type p > a:nth-child(3) {
+    margin-right: 44px;
+  }
+
+  /* The ship's strip and the since line say the shown plank's words and the ship's count: under an
+     open face they hold their place, hidden. */
+  .sheet:has(> .open-faces > :target)
+    > .title-block
+    :is([data-plank-strip], [data-since]) {
+    visibility: hidden;
+  }
+}
+
+@media (width < 22.5rem) {
+  [data-open-face] > div:last-child > p:first-child:not(:last-child) {
+    -webkit-line-clamp: 2;
+  }
+}
+
+/*
+ * From 1024 (Iris, direction.md 1): the open face keeps the closed face's box, size and form, the
+ * full form over the settled model and the flat form on the 2D sheet, and the closed face hides. Its
+ * note stands in the band caption's box, which hides: "Went wrong" in the caption's title, its
+ * sentence under it in ink, then its links in two rows, the actions and the steps. The face lies on
+ * the band's box as the ship's key does, so it reads the same sizes.
+ */
+@media (width >= 64rem) {
+  .sheet > .open-faces {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    grid-area: band;
+    padding-inline: 25px;
+    border-block: 1px solid transparent;
+    container-type: size;
+  }
+
+  .open-faces > [data-open-face]:target {
+    position: absolute;
+    inset: 0 8px auto calc(21px + var(--cap) + var(--face-x));
+    display: flex;
+    align-items: flex-start;
+    padding-top: var(--flat-top);
+    font-size: var(--face-text);
+    line-height: var(--flat-lh);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* The flat form: the number across two lines, the goal over who signed it and how it merged, on
+     the film 4 px past their glyphs and 2 px past their ends, as the closed flat form stands. */
+  [data-open-face] > span,
+  [data-open-face] > div:first-of-type {
+    padding: 4px 2px;
+    background: var(--background);
+    pointer-events: auto;
+  }
+
+  [data-open-face] > span {
+    flex: none;
+    margin: -4px calc(var(--face-gap) - 2px) -4px -2px;
+    font-size: var(--flat-n);
+    line-height: calc(2 * var(--flat-lh));
+  }
+
+  [data-open-face] > div:first-of-type {
+    min-width: 0;
+    margin: -4px -2px;
+  }
+
+  [data-open-face] > div:first-of-type > p:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  [data-open-face] > div:first-of-type > p:not(:first-child) {
+    display: inline;
+  }
+
+  [data-open-face] > div:first-of-type > p:last-child::before {
+    content: " · ";
+  }
+
+  /* The note, in the caption's box: 23 px in, 10 px down, its width. */
+  [data-open-face] > div:last-child {
+    position: absolute;
+    top: 10px;
+    left: calc(2px - var(--cap) - var(--face-x));
+    width: var(--cap);
+    padding: 2px;
+    background: var(--background);
+    color: var(--foreground);
+    line-height: 19px;
+    white-space: normal;
+    pointer-events: auto;
+  }
+
+  [data-open-face] > div:last-child > p:first-child:not(:last-child) {
+    font-weight: 600;
+  }
+
+  [data-open-face] > div:last-child > p > span {
+    display: block;
+    margin-top: 4px;
+    font-weight: 400;
+    text-wrap: pretty;
+  }
+
+  /* The links, two rows of 24 px: the actions 20 px apart, then the steps 16 px apart. The break is
+     generated content and `order`, so the links keep the DOM's order, and Tab with it. A face at
+     either end of merge order shows one step, in its own slot. */
+  [data-open-face] > div:last-child > p:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  [data-open-face] > div:last-child > p:only-child {
+    margin-top: 0;
+  }
+
+  [data-open-face] > div:last-child > p:last-child::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  [data-open-face] p > a {
+    margin-right: 20px;
+  }
+
+  [data-open-face] p > a:nth-child(n + 3) {
+    order: 2;
+    margin-right: 16px;
+  }
+
+  [data-open-face]:first-of-type p > a:nth-child(3) {
+    margin-left: 50px;
+  }
+
+  /* Over the settled model the full form, as the closed face's: the number beside three lines in
+     the measure, each line on the film under its own words. */
+  @media screen and (forced-colors: none) {
+    .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
+      > .open-faces
+      > [data-open-face]:target {
+      padding-top: var(--face-top);
+      line-height: var(--face-lh);
+
+      & > span {
+        margin: calc(var(--face-goal-lh) / 2 - 0.36 * var(--face-n))
+          var(--face-gap) 0 0;
+        padding: 0;
+        background: none;
+        font-size: var(--face-n);
+        line-height: 1;
+      }
+
+      & > div:first-of-type {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        width: var(--measure);
+        margin: 0;
+        padding: 0;
+        background: none;
+      }
+
+      & > div:first-of-type > p {
+        display: block;
+        align-self: flex-start;
+        max-width: 100%;
+        overflow: hidden;
+        background: var(--background);
+        text-overflow: ellipsis;
+      }
+
+      & > div:first-of-type > p:first-child {
+        font-size: var(--face-goal);
+        line-height: var(--face-goal-lh);
+      }
+
+      & > div:first-of-type > p:last-child::before {
+        content: none;
+      }
+    }
+  }
+
+  /* While a face is open the closed face's forms and the caption hide where they stand: the forms
+     by name, since the settled one sets its own visibility. */
+  .sheet:has(> .open-faces > [data-open-face]:target)
+    > [data-plan]
+    > .face
+    > [data-face-form],
+  .sheet:has(> .open-faces > :target) > .band-key > .band-caption {
+    visibility: hidden;
+  }
+
+  /*
+   * The veil (Iris, direction.md 1): the band under the film at 0.55, the drawing, its numbers and
+   * leaders, the canvas and the keel's lettering, all but the open plank's seat and number. On the
+   * drawing it is its own ink mixed with the film, so the open plank's link and number, which their
+   * seat rule sets `--veiled: 0` on (components/open-faces.tsx), keep the drawing's ink through it.
+   * The canvas and the keel's lettering take it as film laid over them.
+   */
+  .sheet:has(> .open-faces > :target) > [data-plan] {
+    --ink-of: var(--foreground);
+    --muted-of: var(--muted);
+    --pencil-of: var(--pencil);
+    --card-of: var(--card);
+    --card-old-of: var(--card-old);
+    --wash-0-of: var(--wash-0);
+    --wash-1-of: var(--wash-1);
+    --wash-2-of: var(--wash-2);
+    --wash-3-of: var(--wash-3);
+    --film-of: var(--background);
+  }
+
+  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view {
+    --veiled: 1;
+  }
+
+  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view,
+  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view * {
+    --veil: calc(var(--veiled) * 55%);
+    --foreground: color-mix(in srgb, var(--ink-of), var(--film-of) var(--veil));
+    --muted: color-mix(in srgb, var(--muted-of), var(--film-of) var(--veil));
+    --pencil: color-mix(in srgb, var(--pencil-of), var(--film-of) var(--veil));
+    --card: color-mix(in srgb, var(--card-of), var(--film-of) var(--veil));
+    --card-old: color-mix(
+      in srgb,
+      var(--card-old-of),
+      var(--film-of) var(--veil)
+    );
+    --wash-0: color-mix(in srgb, var(--wash-0-of), var(--film-of) var(--veil));
+    --wash-1: color-mix(in srgb, var(--wash-1-of), var(--film-of) var(--veil));
+    --wash-2: color-mix(in srgb, var(--wash-2-of), var(--film-of) var(--veil));
+    --wash-3: color-mix(in srgb, var(--wash-3-of), var(--film-of) var(--veil));
+  }
+
+  /* The open plank's seat on the 2D sheet (Iris, direction.md 3, in Fc's look): the plank gone, the
+     hull's inside and its frames showing through, the seat's edge in ink at 1.5 px. */
+  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view a > path {
+    fill-opacity: var(--veiled);
+    stroke-width: calc(1.5px - 0.6px * var(--veiled));
+  }
+
+  .sheet:has(> .open-faces > :target)
+    > [data-plan]:not(
+      :has(
+        + [data-model]:is(
+            [data-state="lofting"],
+            [data-state="settled"],
+            [data-state="still"]
+          )
+      )
+    )
+    g[clip-path]
+    > :is(rect, rect + :not([class])) {
+    visibility: visible;
+  }
+
+  /* Its hull number boxed in ink, 2 px out on the film (Ha's box, moved to it); the box the closed
+     face drew goes with it. */
+  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view > .plan-plank {
+    outline: calc((1 - var(--veiled)) * 1px) solid var(--foreground);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 calc((1 - var(--veiled)) * 2px) var(--background);
+    background-image: linear-gradient(var(--background), var(--background));
+    background-size: calc((1 - var(--veiled)) * 100%);
+    background-repeat: no-repeat;
+  }
+
+  .sheet:has(> .open-faces > :target) > [data-model][data-state]::after {
+    content: "";
+    position: absolute;
+    inset: 1px 0;
+    background: var(--background);
+    opacity: 0.55;
+  }
+
+  .sheet:has(> .open-faces > :target) > .band-key > .band-keel {
+    opacity: 0.45;
+  }
+
+  /*
+   * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, laid
+   * over the closed face's number in its form and size, so its box is the number's: no underline
+   * and no ink of its own (the number under it is the face's), the hull number's box on hover, and
+   * the site's ring on focus. It opens the newest plank's face, so it stands only while the closed
+   * face shows that plank, never the pencil's, and goes while a face is open.
+   */
+  .sheet > .open-faces > .face-door {
+    position: absolute;
+    top: var(--flat-top);
+    left: calc(21px + var(--cap) + var(--face-x));
+    display: block;
+    min-width: 24px;
+    min-height: 24px;
+    color: transparent;
+    font-family: var(--font-sofia-cond), sans-serif;
+    font-size: var(--flat-n);
+    font-weight: 700;
+    line-height: calc(2 * var(--flat-lh));
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  @media (hover: hover) {
+    .sheet > .open-faces > .face-door:hover {
+      outline: 1px solid var(--foreground);
+      outline-offset: 2px;
+    }
+  }
+
+  @media screen and (forced-colors: none) {
+    .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
+      > .open-faces
+      > .face-door {
+      top: calc(
+        var(--face-top) +
+        var(--face-goal-lh) /
+        2 -
+        0.36 *
+        var(--face-n)
+      );
+      font-size: var(--face-n);
+      line-height: 1;
+    }
+  }
+
+  .sheet:has(> [data-plan] > [data-plank-face="live"])
+    > .open-faces
+    > .face-door,
+  .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
+    display: none;
+  }
+}
+
+/* The "signed by his AI crew" clause of the closed face's wide form, on its merge line from 1366. */
+@media (width >= 85.375rem) {
+  .open-faces > [data-open-face] > div:first-of-type > p:last-child::after {
+    content: " · signed by his AI crew";
+  }
+}
+
 /* The crew line (components/crew-line.tsx; E2): on /read 13 px graphite on an 18 px line, 6 px
    under what stands above it; on `/` the phone strip takes its place ("The phone strip"), and from
    1024 the ship's key says it, and the line goes. Its second line, what the crew replaced, sits on
@@ -4225,7 +4774,7 @@ main:has(> [data-model]) {
 
   /* The face starts from the caption, as wide, 26 px past it, a size smaller from 1366
      (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"). */
-  .sheet > [data-plan] > .face {
+  :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     --cap: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
 
     @media (width >= 85.375rem) {

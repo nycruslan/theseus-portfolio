@@ -6,6 +6,7 @@ import { FootRecord } from "@/components/foot-record";
 import { KeyPlan } from "@/components/key-plan";
 import { LinesPlan } from "@/components/lines-plan";
 import { Model, MotionControl } from "@/components/model";
+import { type OpenFace, OpenFaces } from "@/components/open-faces";
 import { Particulars } from "@/components/particulars";
 import { type Face, PlankStrip } from "@/components/plank-face";
 import { Revisions, signatures } from "@/components/revisions";
@@ -69,6 +70,8 @@ export function Sheet({
   const key = shipKey(entries, pencil, feed);
   // The plank laid out: the pencil's while the crew works or waits, else the newest merged one.
   const rest = restFaceOf(entries, seat);
+  // Every merged plank aboard that keeps a face, opened by its address (.crew/sprint/119/).
+  const faces = openFacesOf(entries, merged, seats, pencil?.seat);
   const face: Face | null =
     pencil && atWork
       ? {
@@ -124,6 +127,7 @@ export function Sheet({
           washes={washOf(entries, feed)}
           face={face}
           rest={rest}
+          faced={new Set(faces.map((open) => open.n))}
         />
         <Model seated={[...seats.keys()]} />
         <TitleBlock
@@ -144,6 +148,10 @@ export function Sheet({
           768 (U14); the record's Log link follows them. */}
         <Particulars />
         <KeyPlan />
+        {/* The planks' open faces and, from 1024, the keyboard's door to the shown plank's: after his
+          systems' fifth note and before the record's link to the Log, so the Tab after the door
+          lands in the face it opened (.crew/sprint/119/contract.md, X5). */}
+        <OpenFaces faces={faces} door={faces.at(-1)?.n} />
         <FootRecord entries={entries} layer={layer} />
         {/* Whose ship it is, at the band's left from 1024 (components/ship-key.tsx): read after the
           record. After everything that sets the band's place and before the revisions, whose
@@ -168,10 +176,26 @@ export function Sheet({
 }
 
 /**
+ * A merged plank's words as its face signs them, from its record alone (`signatures()`), so the face,
+ * the revision row and /log/N can't disagree: the first three cells, the Approved cell in words, and
+ * its merge record's instant, none without one (.crew/sprint/118/contract.md, settled question 2).
+ */
+function signedFaceOf(entry: SprintEntry) {
+  const cells = signatures(entry).map(([head, who]) => [head, who] as const);
+  const mergedAt = entry.merge ? Date.parse(entry.merge.mergedAt) : Number.NaN;
+  return {
+    n: entry.sprint,
+    goal: entry.goal,
+    cells: cells.slice(0, 3),
+    merged: `Merged on ${entry.ownersCall ? "his own call" : "the checks alone"}`,
+    laid: Number.isNaN(mergedAt) ? null : new Date(mergedAt),
+  };
+}
+
+/**
  * The newest merged plank's face (.crew/sprint/118/contract.md, "The outcome"), which the sheet
  * lays out unless the crew works or waits (the pencil's, with the pen's words, above): from its
- * record alone, so the down page takes nothing from the feed (B4.20). Its "Laid" is its merge
- * record's, and drops where the build has none (settled question 2). None before any merge.
+ * record alone, so the down page takes nothing from the feed (B4.20). None before any merge.
  */
 function restFaceOf(
   entries: readonly SprintEntry[],
@@ -179,17 +203,48 @@ function restFaceOf(
 ): Face | null {
   const newest = entries[0];
   if (!newest || seat === undefined) return null;
-  const cells = signatures(newest).map(([head, who]) => [head, who] as const);
-  const mergedAt = newest.merge
-    ? Date.parse(newest.merge.mergedAt)
-    : Number.NaN;
-  return {
-    state: "rest",
-    n: newest.sprint,
-    seat,
-    goal: newest.goal,
-    cells: cells.slice(0, 3),
-    merged: `Merged on ${newest.ownersCall ? "his own call" : "the checks alone"}`,
-    laid: Number.isNaN(mergedAt) ? null : new Date(mergedAt),
-  };
+  return { state: "rest", seat, ...signedFaceOf(newest) };
+}
+
+/**
+ * The newest planks that keep a face in the HTML (.crew/sprint/119/contract.md, rule 1). Every word,
+ * element and seat rule of a face is in /'s HTML twice, once as markup and once in the page's flight
+ * data, at about 300 B gzip a face, and Hb1 may add 4,096 B to /'s HTML. So the oldest lose their
+ * faces first, and their presses keep /log/N. Measured by E23's method on the default server with
+ * the records of 18 Dec (22 aboard, 97 to 118), against Ha's merged base's 31,146 B: 12 faces add
+ * 3,947 B, and a 13th would take it past 4,096 (sprint 119's report). The floor is the newest 8.
+ */
+const FACES = 12;
+
+/**
+ * The open faces (.crew/sprint/119/contract.md, rules 1 to 3): every merged plank aboard, so not the
+ * pencil, an original or a plank since replaced, in merge order (`merged`'s, the undated newest
+ * last), the newest FACES of them; each with its record's words, the first thing that went wrong
+ * (none where the retro names nothing), and the faces either side of it as its steps.
+ */
+function openFacesOf(
+  entries: readonly SprintEntry[],
+  merged: readonly number[],
+  seats: ReadonlyMap<string, number>,
+  pencilSeat: string | undefined,
+): OpenFace[] {
+  const aboard = new Set(
+    [...seats]
+      .filter(([seat]) => seat !== pencilSeat)
+      .map(([, sprint]) => sprint),
+  );
+  const records = new Map(entries.map((entry) => [entry.sprint, entry]));
+  const kept = merged.filter((sprint) => aboard.has(sprint)).slice(-FACES);
+  return kept.flatMap((sprint, i) => {
+    const entry = records.get(sprint);
+    if (!entry) return [];
+    return [
+      {
+        ...signedFaceOf(entry),
+        wrong: entry.wentWrong[0] ?? null,
+        previous: kept[i - 1],
+        next: kept[i + 1],
+      },
+    ];
+  });
 }
