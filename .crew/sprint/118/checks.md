@@ -107,3 +107,5 @@ Check bugs fixed in `e2e/` (each against the contract and interface.md, no asser
   loft and the replay to wait out.
 - **The hex-colour invariant** (`invariants.spec.ts`): skips `url(#...)` fragment references; Ha's
   `url(#face-hatch)` read as the colour `#face`.
+- **B1.4** (`plan.spec.ts`, `e2e/plan.ts`'s `readPlan`): a number with an opaque ground of its own
+  (Ha's boxed number on its `--background` chip) is read against its chip, not the plank it covers.
