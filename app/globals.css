@@ -3842,18 +3842,23 @@ main:has(> [data-model]) {
     overflow: visible;
   }
 
-  /* Over the settled model the full form, from its first settled frame. */
-  .sheet
-    > [data-plan]:has(
-      + [data-model]:is([data-state="settled"], [data-state="still"])
-    )
-    > .face {
-    & > .face-full {
-      visibility: visible;
-    }
+  /* Over the settled model the full form, from its first settled frame; on screen only, and never
+     in forced colours, where the model's layer doesn't show but its data-state stays (a print, or
+     forced colours switched on after a settled Full load, B3.14): there the 2D sheet is the drawing
+     and the flat form lies over it (Lens on b377e7b). */
+  @media screen and (forced-colors: none) {
+    .sheet
+      > [data-plan]:has(
+        + [data-model]:is([data-state="settled"], [data-state="still"])
+      )
+      > .face {
+      & > .face-full {
+        visibility: visible;
+      }
 
-    & > .face-flat {
-      visibility: hidden;
+      & > .face-flat {
+        visibility: hidden;
+      }
     }
   }
 }
