@@ -2,7 +2,9 @@
 
 Answers to `.crew/sprint/116/plan.md` question 7 ("Open for Hb") and my items in
 `.crew/sprint/118/decisions.md` 14. The canvas is https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L,
-which has no comments. Its frames are in `.crew/sprint/116/design/`.
+which has no comments. Its sprint-116 frames are in `.crew/sprint/116/design/`. This sprint's
+frames are its new last section, "Hb, any plank opens" (version 13, 18 Dec), with a note on why
+the extras left the space under the words.
 
 **Frames:** fifteen in `.crew/sprint/119/design/`, listed in `frames.json`, with production
 beside the change at four windows.
@@ -202,7 +204,7 @@ the plan's `#b9c2c5` isn't needed.
   it.
 - It is the drawing's `aria-hidden` lettering, made inactive by the veil, and every number is
   also in its face and on `/log/N`.
-- If axe reads it as text, Lens accepts that exception by name.
+- Only if axe flags it is the exception accepted, by name; Probe scopes it.
 - The open plank's own number stays in ink.
 
 **Phones in dark** (`open-n-390-dark-104.webp`, `open-n-320-dark-115.webp`) take the light
@@ -243,5 +245,5 @@ item 4 of answer 6), 1024 2D dark 8.8, 390 dark 8.6, 320 dark 8.1.
 - **Not tried:** a real GPU, Safari, Firefox or a real phone.
 - **Fonts:** heights come from CI's shell with the build's own fonts. 360's 3.2 px of slack still
   wants Probe's read in CI.
-- **The canvas:** I didn't republish it. These frames are on disk for the Studio, and the canvas
-  can take them as a new section if Atlas wants the owner to see the change there.
+- **The canvas:** its new section carries these frames. I didn't render the canvas after
+  updating it.
