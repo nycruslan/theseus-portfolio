@@ -54,5 +54,9 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
       compare the shown form's glyph rects with the plan's box, with an S2 answer carrying the
       longest goal on record and a 72-character role line at 1366 and 1440. If that reds, the
       flat form takes 1024's two-line form up to 1439 now (Iris's Hb item 2) instead of in Hb.
+    - Probe: CI on 0f023c5 cancelled shards 1 and 2 at the 30-minute cap (shards 3 and 4 passed in
+      21.5 and 25.6 min); round 6's restored L3 reads (S2's three loads, S5's longer run) pushed them
+      over. Bring both under 27 minutes without dropping a read: rebalance which specs sit in
+      which shard, or share page loads between S2's and S5's reads.
     If that round's review finds another Important, cut scope: ship the rest face only (the live
     face reverts to Ga's label) and move the live face to Hb.

@@ -76,8 +76,9 @@ text and gives up its ellipsis (decision 8; Iris's Hb item 2 removes the long-li
 
 Lens on 0f023c5: changes, one Important (from 1024 the live words are hidden from screen readers)
 and one nit (nothing reads the flat line's glyphs against the frame). The run of 18 Dec stopped
-after two fix rounds on Lens's findings, as the sprint skill rules; decision 12 is the next run's
-fix round and its scope cut if that round fails.
+after two fix rounds on Lens's findings, as the sprint skill rules; CI on 0f023c5: shards 3
+and 4 pass, shards 1 and 2 hit the 30-minute cap after round 6's restored reads. Decision 12 is the
+next run's fix round and its scope cut if that round fails.
 
 Also carries the merge records the pre-flight writes.
 
