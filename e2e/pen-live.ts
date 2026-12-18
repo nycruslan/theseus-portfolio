@@ -1,7 +1,6 @@
 import type { Browser, Page, Route } from "@playwright/test";
 import { FIRST, pause, REST, restPlayed, SHOWN } from "./model";
 import { playedThisVisit } from "./moment";
-import { CREW_LINE } from "./ship";
 import { type ModelOptions, type ModelRun, openModel } from "./webgl";
 
 // Sprint 112, Gb: the pen's words live while you look (.crew/sprint/112/contract.md, checks 1 to 5;
@@ -11,10 +10,11 @@ import { type ModelOptions, type ModelRun, openModel } from "./webgl";
 //
 // The page reaches rest in real time (the clock installed flowing, as Playwright's docs advise for
 // a page that must load), and the clock is paused there, so each 30 s tick after it is the test's.
-// The served render's clock is read from the hook Atlas named (decisions.md 6): `data-pen-as` on
-// [data-pen], the answer's asOf in epoch seconds.
+// The served render's clock is read from the hook Atlas named (decisions.md 6): `data-pen-as`, the
+// answer's asOf in epoch seconds, on [data-pen] until Ha and on the face, [data-plank-face], since
+// (sprint 118, Atlas's confirmation: same name and value, the label being gone).
 
-/** The served render's asOf on the label, epoch seconds (Atlas's amendment, decisions.md 6). */
+/** The served render's asOf on the face, epoch seconds (Atlas's amendment, decisions.md 6). */
 export const PEN_AS = "data-pen-as";
 
 /** What the route answers a request with. */
@@ -55,7 +55,7 @@ export type PenLive = {
   visibility(state: "visible" | "hidden"): Promise<void>;
   /** The page's clock now, ms. */
   now(): Promise<number>;
-  /** When the page saw the chunk mount (`[data-model]`'s first data-state) and the label first. */
+  /** When the page saw the chunk mount (`[data-model]`'s first data-state) and the live face first. */
   seen(): Promise<{ mount: number | null; label: number | null }>;
   close(): Promise<void>;
 };
@@ -87,7 +87,10 @@ function visibilityShim(initial: string) {
   };
 }
 
-/** The page's clock when the chunk mounted (data-state first set) and the label first showed. */
+/**
+ * The page's clock when the chunk mounted (data-state first set) and the live words first showed:
+ * since Ha the face turned live ([data-plank-face="live"]), where Ga's label stood.
+ */
 function watchMount() {
   const w = window as Window & {
     __penSeen?: { mount: number | null; label: number | null };
@@ -101,7 +104,10 @@ function watchMount() {
       document.querySelector("[data-model]")?.hasAttribute("data-state")
     )
       seen.mount = Date.now();
-    if (seen.label === null && document.querySelector("[data-pen]"))
+    if (
+      seen.label === null &&
+      document.querySelector('[data-plank-face="live"]')
+    )
       seen.label = Date.now();
   };
   document.addEventListener(
@@ -112,7 +118,7 @@ function watchMount() {
         subtree: true,
         childList: true,
         attributes: true,
-        attributeFilter: ["data-state", "data-pen"],
+        attributeFilter: ["data-state", "data-plank-face"],
       });
     },
     { once: true },
@@ -183,8 +189,8 @@ async function pauseSoon(page: Page) {
 }
 
 /**
- * The served render's asOf (ms) on `base`'s `/`, from [data-pen]'s PEN_AS in its HTML, after one
- * request that lets a stale render regenerate behind it; null where the label or the hook isn't.
+ * The served render's asOf (ms) on `base`'s `/`, from the face's PEN_AS in its HTML, after one
+ * request that lets a stale render regenerate behind it; null where the face or the hook isn't.
  */
 export async function servedAsOf(base: string) {
   await fetch(`${base}/`).catch(() => undefined);
@@ -192,7 +198,8 @@ export async function servedAsOf(base: string) {
   const html = await fetch(`${base}/`)
     .then((r) => r.text())
     .catch(() => "");
-  const tag = html.match(/<p\b[^>]*\sdata-pen="[^"]*"[^>]*>/)?.[0] ?? "";
+  const tag =
+    html.match(/<[a-z]+\b[^>]*\sdata-plank-face="[^"]*"[^>]*>/)?.[0] ?? "";
   const as = tag.match(new RegExp(`\\s${PEN_AS}="(\\d+)"`))?.[1];
   return as === undefined ? null : Number(as) * 1000;
 }
@@ -368,68 +375,6 @@ export async function openPen(
     close: () => run.close(),
   };
   return live;
-}
-
-/** The crew line in main > header: its words, its hooks and children (its markup), and its dot. */
-export function crewRead(page: Page) {
-  return page.evaluate((selector) => {
-    const line = document.querySelector(`main > header ${selector}`);
-    if (!line) return null;
-    const dot = line.querySelector(":scope > [aria-hidden='true']");
-    const r = dot?.getBoundingClientRect();
-    return {
-      text: (line.textContent ?? "").replace(/\s+/g, " ").trim(),
-      markup: {
-        attributes: [...line.attributes]
-          .map((a) => (a.name === "class" ? `class=${a.value}` : a.name))
-          .sort(),
-        children: [...line.children].map(
-          (c) =>
-            `<${c.tagName.toLowerCase()} class="${c.getAttribute("class") ?? ""}" aria-hidden="${c.getAttribute("aria-hidden") ?? ""}">`,
-        ),
-      },
-      atWork: line.hasAttribute("data-at-work"),
-      dotShown: Boolean(dot && r && r.width > 0 && r.height > 0),
-    };
-  }, CREW_LINE);
-}
-
-export type CrewRead = NonNullable<Awaited<ReturnType<typeof crewRead>>>;
-
-/** The label's state hook, and its leader's painted colours (the shown [data-pen-leader]'s). */
-export function labelHooks(page: Page) {
-  return page.evaluate(() => {
-    const label = document.querySelector("[data-pen]");
-    const leaders = [...document.querySelectorAll("[data-pen-leader]")].filter(
-      (el) => el.getClientRects().length > 0,
-    );
-    const colours: string[] = [];
-    for (const el of leaders) {
-      const pseudo = (["::after", "::before"] as const).find(
-        (p) => !["none", "normal"].includes(getComputedStyle(el, p).content),
-      );
-      if (pseudo) {
-        const s = getComputedStyle(el, pseudo);
-        if (s.backgroundColor !== "rgba(0, 0, 0, 0)")
-          colours.push(s.backgroundColor);
-        for (const side of ["Top", "Right", "Bottom", "Left"] as const)
-          if (
-            s[`border${side}Style`] !== "none" &&
-            Number.parseFloat(s[`border${side}Width`]) > 0
-          )
-            colours.push(s[`border${side}Color`]);
-      } else
-        for (const shape of el.querySelectorAll(
-          "path, line, polyline, polygon",
-        ))
-          colours.push(getComputedStyle(shape).stroke);
-    }
-    return {
-      state: label?.getAttribute("data-pen") ?? null,
-      leaders: leaders.length,
-      colours: [...new Set(colours)],
-    };
-  });
 }
 
 /**

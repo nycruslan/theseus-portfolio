@@ -549,7 +549,7 @@ export type Since = {
   rows: number;
   /** "19 of the 22", or "all 22" when the count is the total. */
   tally: string;
-  /** Below 1024 and on /read, the crew line's second line. */
+  /** Below 1024 the line under the strip, and on /read the crew line's second line. */
   phone: string;
   /** From 1024, the caption's second sentence, in ink. */
   desk: string;
@@ -579,10 +579,10 @@ function sinceOf(rows: readonly KeyRow[], total: number): Since | null {
     total,
     rows: at + 1,
     tally,
-    // The crew line's words (.crew/sprint/108/decisions.md 6, Iris's read C, in place of decision
-    // 4's dropped "has"): "has" kept and "the" dropped, so with the swatch the phone's line still
-    // fits 320 x 568: "21 of 22", or "all 22".
-    phone: `Since ${date} his crew has replaced ${count === total ? `all ${total}` : `${count} of ${total}`}.`,
+    // The phone's and /read's words since Ha (.crew/sprint/118/contract.md, question 4; sprint 116's
+    // decision 10): "his AI crew replaced", "the" dropped, so "AI" stays in the phone's first
+    // window and the two-digit form keeps one line at 320 x 568: "21 of 22", or "all 22".
+    phone: `Since ${date} his AI crew replaced ${count === total ? `all ${total}` : `${count} of ${total}`}.`,
     desk: `Since ${date} it has replaced ${tally}.`,
   };
 }

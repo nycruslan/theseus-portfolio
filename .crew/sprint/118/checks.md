@@ -1,0 +1,78 @@
+# Sprint 118: the checks, and what they retire or narrow (Probe, for Lens)
+
+The contract's checks 1 to 6 are **S1 to S6** in `e2e/home-plank.spec.ts` (prefix S, unused before:
+A, O, Q, S, U, X and Z were free; S for "signed"). The oracle is `e2e/face.ts`: the face's words from
+the retros and merge records (`e2e/retros.ts`, the revision cells' rule) at rest, and from the
+fixture server's answer live (`e2e/live-layer.ts`'s state, `e2e/pen.ts`'s roles and names form),
+by interface.md's hooks and its word rules 1 to 10. It imports nothing from the page.
+
+The suite's count holds at 588 (147 × 4): `home-pen.spec.ts`'s 8 tests (L1, L2 × 4, L3, L4, L5)
+become `home-plank.spec.ts`'s 8 (S1, S2, S3, S4 × 3, S5, S6). The rename is its own commit
+(`3cd4c0f`), and `home-plank` sorts where `home-pen` did (before `home-tally`), so no test changes
+shard. The rewrite is under 30% similar, so git and the gate read the old file as deleted: its
+per-file `expect(` count doesn't apply.
+
+## New
+
+| ID | What it holds | Where |
+|---|---|---|
+| S1 | Signed at rest from 1024: the newest plank's face, both forms' words equal to the records', Laid only with a merge.json, the signed clause from 1366, the boxed hull number | default server, 1440 × 900, 1366 × 625, 1024 × 768; Off, Full at rest, scripts off |
+| S2 | Signed while live: the pencil plank's face on the live and open answers and five live answers shaped for the rule (caps, wide line, blank goal, nobody at work), and the rest face on resting; no `[data-pen]` or leader | the three desk windows in Off, 1440 with scripts off |
+| S3 | Two forms, one held box: flat before the settle and in Off, without WebGL or script; full from settled or still; the face's box fixed through load; CLS 0; the switch keyed on `[data-model]`'s data-state alone | 1440 × 900, default server |
+| S4 × 3 | Clear of the drawing: every seat's holder as the newest (records up to it, resting) and in pencil (live, the longest goal on record, the role line at a cap), the shown form's ink 4 px off the hull's paint and every number's painted glyphs | the three desk windows, Off and Full at rest |
+| S5 | The phone strip in the crew line's place: number 24 px in a 1 px box, two 13/17 lines by the oracle, copper only on Drawing now, no Tab stop, the since line one line, every contact link in the window | 11 pinned windows below 1024; default, live, open, production, blank goal |
+| S6 | Costs: axe, overflow, 13 px and 4.5:1 for every shown face and strip character in both schemes; boxes above the band and the contact links where the default server has them, live and open; LCP text in main > header | 1440 × 900 and 390 × 664 |
+
+## Retired with the label (behaviour gone)
+
+Ga's label (`[data-pen]`) and its leader are gone from `/` (contract check 2), and the crew line is
+gone from `/` (interface.md: "the crew line element is gone from `/`").
+
+- **L1, the label's words** → S2 reads the same rule's words on the face (the role form under the
+  same caps; the fallback names form is gone, since past its cap the line now drops).
+- **L2 × 4, the label's fit and the leader's rules at 22 seats** → S4 × 3: the face's clearance at
+  every seat, as newest and as pencil. The leader's start, elbow, slide steps, foot, crossings and
+  the rider retire with the leader.
+- **L3, links and boxes above the band, live against down** → S5 (every contact link inside the
+  phone windows at rest and live) and S6 (boxes above the band and the contact links equal to the
+  down server's, live and open). V5 and W1 keep the links in every state as before.
+- **L4, the phone crew line at work and its copper dot** → S5: the strip's live words with Drawing
+  now in copper; the dot retires with the line.
+- **L5, the sweeps** → S6.
+
+## Narrowed or retargeted (assertions kept unless named)
+
+- **V1** (`pen-live.spec.ts`): the swap's words are the face's (from 1024) and the strip's (below),
+  by `faceFor`. Retired with the leader: the graphite leader's start on the rider's dot, its foot,
+  and its upright-or-slid rule, on both seats. Kept: one request a tick, the words at the answer's
+  clock, no live marks after open, and now nothing copper on the face in open.
+- **V2**: the ends compare the face's state, number and both forms' words and the strip's lines to
+  the resting site's, where they compared the crew line's markup; "A's label through every failed
+  tick" reads the live face (`data-plank-face="live"`).
+- **V3**: the label's box on the band's rule becomes the face's shown form inside `[data-plan]`;
+  "the label within 2 s of the mount" is the live face's; the idle site's "no label" becomes the
+  pencil's face naming nobody (word rule 3). The served clock is `data-pen-as` on the face
+  (Atlas's confirmation; `e2e/pen-live.ts`'s `servedAsOf` and `domAsOf` read it there).
+- **V5**: "the label one box, clipped by nothing, clear of the numbers and the canvas" becomes the
+  live face's ink clear of every number's glyphs and the canvas's paint by 4 px (S4's reads). V4 is
+  unedited.
+- **D4 and D's Full read** (`home-tally.spec.ts`): ticks clear of "the pen's words or their leader's
+  ink" become clear of the face's shown box; the leader's clauses (ticks under its ink, the pencil
+  chip 4 px off it) retire with the leader. `expect(` count unchanged (4).
+- **B4.17** (`live-layer.spec.ts`, `e2e/live-layer.ts`'s `copperOnHome`): the allowed copper parts
+  gain `[data-face-copper]` ("Drawing now" on the face and the strip), live only. This widens what
+  may be copper by exactly the contract's one word.
+- **B4.23**: the scripts-off hook list swaps `[data-pen]: 1` live for `[data-plank-face="live"]: 1`
+  and `[data-pen]`, `[data-pen-leader]`: 0, and adds the rest face and the strip on resting.
+- **F4** (`phone-ship.spec.ts`): on `/` the since line is read under the strip, not the crew line
+  (S5 reads the strip's own words); its words are "Since <date> his AI crew replaced <n> of 22.".
+  `/read` keeps its crew line and takes the same since words (question 3). F6's 390 read is under
+  the strip.
+- **`e2e/ship.ts`'s since oracle**: `phone` reads "his AI crew replaced" (question 4); `desk` is
+  unchanged.
+- **N7** (`since-visit.spec.ts`): at 390 × 664 and 320 × 568 the returning sentence is
+  `phoneWordsFor` ("Since your last visit his AI crew replaced 21 of 22."); from 1024 the key's
+  `wordsFor`, unchanged.
+- **N6**: at 320 × 568 the none-since sentence's words are no longer pinned, since word rule 6 left
+  them open; it still must show, start "Since your last visit" and take one line. The 1440 reads of
+  `wordsFor(0)` are unchanged.

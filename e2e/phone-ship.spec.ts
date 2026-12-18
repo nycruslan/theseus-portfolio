@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
 import { STATE_WAIT, crewTest as test, untilHome } from "./crew-feed";
+import { STRIP } from "./face";
 import { type Box, firstScreen } from "./first-screen";
 import {
   composite,
@@ -497,12 +498,13 @@ test("F3 the notes, where the canvas puts them: at 390 x 664 and 390 x 844 all f
 });
 
 /**
- * The crew line and its second line in `scope`: the line (p[data-crew-line]) and the sentence's
+ * The line before the since sentence in `scope` (`first`: p[data-crew-line] on /read, Ha's strip on
+ * /) and the sentence's
  * element (decision 2's [data-since]), each with its words, lines, size, box, colour and the
  * background it is read against, the second's hooks; and, for the message, the words of whatever
  * follows the line.
  */
-function sinceLineRead(page: Page, scope: string) {
+function sinceLineRead(page: Page, scope: string, first = CREW_LINE) {
   return page.evaluate(
     ({ scope, crew, hook }) => {
       const squashed = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -558,20 +560,25 @@ function sinceLineRead(page: Page, scope: string) {
         ground,
       };
     },
-    { scope, crew: CREW_LINE, hook: SINCE },
+    { scope, crew: first, hook: SINCE },
   );
 }
 
-/** F4's assertions on one read. */
+/**
+ * F4's assertions on one read. `line` is the first element's words, the crew line's on /read; null
+ * on /, where Ha's strip takes the crew line's place and S5 (home-plank.spec.ts) reads its words,
+ * lines and size, so only the second line's place under it is read here.
+ */
 function phoneCaptionTrue(
   r: Awaited<ReturnType<typeof sinceLineRead>>,
   sentence: string,
   hooks: ReturnType<typeof hooksOf> | null,
   where: string,
+  line: string | null = CREW_LINE_WORDS,
 ) {
-  expect
-    .soft(r.line?.text, `${CREW_LINE}'s words ${where}`)
-    .toBe(CREW_LINE_WORDS);
+  if (line !== null)
+    expect.soft(r.line?.text, `${CREW_LINE}'s words ${where}`).toBe(line);
+  else expect.soft(r.line?.shown, `${STRIP} shown ${where}`).toBe(true);
   expect
     .soft(
       r.since?.text,
@@ -600,9 +607,9 @@ function phoneCaptionTrue(
     .toBe(true);
   const ground = parseColor(r.ground);
   for (const [name, part] of [
-    ["the crew line", r.line],
-    ["its second line", r.since],
-  ] as const) {
+    ...(line === null ? [] : [["the crew line", r.line] as const]),
+    ["its second line", r.since] as const,
+  ]) {
     expect.soft(part.lines, `${name}'s lines ${where}`).toBe(1);
     expect
       .soft(part.text.length, `${name}'s characters ${where}`)
@@ -620,7 +627,7 @@ function phoneCaptionTrue(
   }
 }
 
-test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) and on /read (320 x 568, 390 x 844, 1440 x 900, 568 x 320 and 740 x 300, scripts on and off, and in print), p[data-crew-line] reads Rebuilt in public by his AI crew, a plank a sprint. and a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his crew has replaced <count> of <total>. (without the since sprint 108's decisions.md 6) (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
+test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024, scripts on and off) under Ha's strip (p[data-plank-strip], in the crew line's place since sprint 118) and on /read (320 x 568, 390 x 844, 1440 x 900, 568 x 320 and 740 x 300, scripts on and off, and in print) under p[data-crew-line], which reads Rebuilt in public by his AI crew, a plank a sprint., a second line of its own after it and under it, decision 2's [data-since], reads Since <date> his AI crew replaced <count> of <total>. (Ha's words, sprint 116's decision 10) (or all <total>) with the oracle's date and count in its words and in data-base, data-count and data-total, the only [data-since] shown; each line one line and at most 51 characters, 13 px, at 4.5:1 or better on the page's ground", async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -643,10 +650,11 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
         await page.goto("/");
         const where = `on / at ${at(width, height)}, scripts ${scripts ? "on" : "off"}`;
         phoneCaptionTrue(
-          await sinceLineRead(page, "main > header"),
+          await sinceLineRead(page, "main > header", STRIP),
           sentence,
           hooks,
           where,
+          null,
         );
         if (hooks)
           oneSinceShown(
@@ -947,11 +955,11 @@ test.describe("on records shaped for the base", () => {
           `${where} at 1440 x 900`,
         );
         await openHome(page, 390, 664, site.baseURL);
-        const line = await sinceLineRead(page, "main > header");
+        const line = await sinceLineRead(page, "main > header", STRIP);
         expect
           .soft(
             line.since?.text,
-            `the crew line's second line ${where} at 390 x 664 (after the line: "${line.next}")`,
+            `the strip's second line ${where} at 390 x 664 (after the strip: "${line.next}")`,
           )
           .toBe(since.phone);
         oneSinceShown(
