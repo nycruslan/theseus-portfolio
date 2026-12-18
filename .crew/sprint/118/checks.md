@@ -100,3 +100,10 @@ Check bugs fixed in `e2e/` (each against the contract and interface.md, no asser
   strip (plan, Ha's touches); `/read` keeps its crew line. E1 draws the newest plank's face from the
   records, so its guard (today's records draw what / serves) holds.
 - **G7 (E23)**: re-recorded, as the contract says: 30,164 B gzip on the early site, Ha's +1,436 B.
+- **S4 × 3** moved to `e2e/lines-clear.spec.ts` (it sorts into CI's second shard, which ran in
+  20.8 min; the first hit its 30-minute cap on bceb33b), every seat and window kept, the count 588.
+  The full form is read settled in Calm, whose band is Full's rest pixel for pixel (0 px over 8
+  levels, the face's box the same, at seats 3.1, 5.0 and 0.0 and all three windows), without the
+  loft and the replay to wait out.
+- **The hex-colour invariant** (`invariants.spec.ts`): skips `url(#...)` fragment references; Ha's
+  `url(#face-hatch)` read as the colour `#face`.
