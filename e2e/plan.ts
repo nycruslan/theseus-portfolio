@@ -155,6 +155,8 @@ export async function readPlan(page: Page) {
           size: Number.parseFloat(s.fontSize) * scale,
           on: on?.getAttribute("data-plank") ?? null,
           led,
+          /** Lettering of the plank's face (sprint 118), not of the hull. */
+          face: el.closest("[data-plank-face]") !== null,
         };
       });
     // Ec's press in Off (sprint 103, .crew/sprint/103/decisions.md): an SVG link to /log/<n> with

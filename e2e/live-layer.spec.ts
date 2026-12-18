@@ -367,6 +367,9 @@ async function withoutScripts(browser: Browser, shown: Shown) {
   return { status: response?.status(), ...read };
 }
 
+/** The hooks of withoutScripts' list that the default server's / has too: one each, since Ha. */
+const ON_DOWN = ['[data-plank-face="rest"]', "p[data-plank-strip]"];
+
 const accentOf = async (page: Page) =>
   (await resolveColors(page))["--accent"]?.rgba ?? [];
 
@@ -491,8 +494,10 @@ test("B4.15 the pencil plank: on the live fixture (31), with sprint 999 and on t
     const ledOut = LED_OUT_2D.includes(layer.seat ?? "");
     expect
       .soft(
+        // The plank's face (since Ha, .crew/sprint/118/) letters n in the band's sky inside the
+        // drawing; this reads the hull's own number for the plank, so the face's is set apart.
         ((await readPlan(page))?.texts ?? [])
-          .filter((t) => t.text === String(layer.n))
+          .filter((t) => t.text === String(layer.n) && !t.face)
           .map((t) => ({ on: t.on, led: t.led })),
         `the wide drawing's ${layer.n} ${ledOut ? `led out to ${layer.seat}` : `on ${layer.seat}`}, ${where}`,
       )
@@ -1053,8 +1058,13 @@ test("B4.20 down is today's sheet: after showing live, switched to 503 from an a
     expect.soft(off.status, `status of / on ${name}`).toBe(200);
     expect
       .soft(
-        Object.values(off.hooks).every((n) => n === 0),
-        `the layer's hooks in / on ${name}: ${JSON.stringify(off.hooks)}`,
+        // The layer's hooks are none; the newest plank's face at rest and its phone strip are the
+        // default server's own since Ha (.crew/sprint/118/contract.md, check 1: down shows the
+        // rest face, taking nothing from the feed), one each, as main's outerHTML below holds.
+        Object.entries(off.hooks).every(
+          ([hook, n]) => n === (ON_DOWN.includes(hook) ? 1 : 0),
+        ),
+        `the layer's hooks in / on ${name}, none but the rest face and the strip: ${JSON.stringify(off.hooks)}`,
       )
       .toBe(true);
     expect
