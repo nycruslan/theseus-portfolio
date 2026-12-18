@@ -95,7 +95,9 @@ Lens on a558633: changes, three Importants and a nit. One fix round, as decision
 - Bytes: `/` +70 B brotli over 5708eb6; the 3D chunk 184,923 B gzip -9, within budget; 0 B new
   script. Specs run locally: 87 by Forge across home-plank, the S4 pair, pen-live, live-layer,
   invariants, phone, model-landing and -fallback, home-merge; `pnpm verify` on the integrated tree.
-- Iris hasn't read the two-line flat form from 1366 yet (her own item).
+- **Lens on bd59216: ship**, one nit (decision 14, rides with Hb). **Iris: ship**, 8.8 at
+  1440 × 900 and 8.7 at 1366 × 625, no must-fixes; axe 0 serious, CLS 0; her Hb items in
+  decision 14.
 
 Also carries the merge records the pre-flight writes.
 

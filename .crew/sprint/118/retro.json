@@ -1,0 +1,75 @@
+{
+  "sprint": 118,
+  "pr": 202,
+  "goal": "Land on the ship and read who built its newest plank",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 130,
+  "agents": [
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 407073,
+      "minutes": 99
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 351559,
+      "minutes": 79
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 149230,
+      "minutes": 12
+    }
+  ],
+  "lens": {
+    "runs": 6,
+    "tokens": 53667688,
+    "important": 9,
+    "actedOn": 9,
+    "nits": 9
+  },
+  "wentWrong": [
+    {
+      "what": "From a desk, a screen reader lost who was at work and what they were doing",
+      "evidence": "Lens on 0f023c5 and a558633: the live words sat only in a hidden drawing; fixed in round 7 (decision 13)"
+    },
+    {
+      "what": "A long goal ran past the drawing's frame and was cut mid-word",
+      "evidence": "S4's new glyph read on 5708eb6: the longest goal 57 to 93 characters past the frame; sprints 99 to 110 at 1366"
+    },
+    {
+      "what": "Two of the four test shards ran past CI's 30-minute cap",
+      "evidence": "e2e (2/4) cancelled at 30:21 on a558633; S4 split in two in round 7"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Let Playwright's shards balance by measured duration, or raise the e2e cap to 35 minutes, in the owner's playwright.config.ts and ci workflow",
+      "moves": "Fix rounds spent on CI's cap rather than the product (one of this sprint's three)"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "The cold read at 1440 and 390 that decides whether Ha stays, before Hb starts"
+    },
+    {
+      "who": "Forge",
+      "what": "Lens's nit on bd59216: clear every boxed hull number before boxing the shown one in the poll (lib/model/pen-live.ts:442)"
+    },
+    {
+      "who": "Probe",
+      "what": "Read the new shard times on CI and rebalance if any passes 27 minutes"
+    },
+    {
+      "who": "Iris",
+      "what": "Her five Hb items, item 2 now built: read the two-line flat form from 1366"
+    }
+  ]
+}

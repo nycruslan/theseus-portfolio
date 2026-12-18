@@ -81,3 +81,12 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
       shares page loads between S2's and S5's reads or splits the long tests so Playwright's
       even split spreads them. `playwright.config.ts` and the workflow are the owner's, untouched.
     If Lens finds another Important on this round's head, decision 12's cut follows.
+
+14. **Round 7 shipped** (bd59216): Lens ship with one nit (the poll can leave two hull numbers
+    boxed if the feed drops a run's number mid-run and restores it; `lib/model/pen-live.ts:442`,
+    rides with Hb). Iris ship, 8.8 at 1440 × 900 and 8.7 at 1366 × 625, no must-fixes. Her items
+    for Hb: end the 2D station lines at the sheer under the flat form's fill (they leave 1 px nubs
+    at 1366 × 625); one 18 px pitch for the flat form from 1024; a 120 to 160 ms crossfade at the
+    settle (none under reduced motion, B3.1 checked first); the strake's number on its face from
+    1366. Quill's cold read at 1440 and 390 ("After Ha") comes before Hb. Iris's memory lines
+    wait in `iris-memory.md` for the next sprint to carry.
