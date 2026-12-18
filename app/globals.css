@@ -821,15 +821,10 @@ nav > [data-motion] {
   .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
     color: var(--led-ink, var(--background));
 
-    /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it, on the
-       plank's own fill; led out, on the film's ("The plank laid out", below). */
+    /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it ("The
+       plank laid out", below). */
     &[data-boxed] {
       --box-ink: var(--led-ink, var(--background));
-      --box-ground: color-mix(
-        in srgb,
-        var(--background) calc(var(--led, 0) * 100%),
-        var(--wash-0)
-      );
     }
   }
 
@@ -3818,10 +3813,13 @@ main:has(> [data-model]) {
     font-size: var(--flat-n);
   }
 
-  /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. */
+  /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. Its
+     words knock the drawing's faint lines out under them, as the full form's lines do, on an opaque
+     ground that keeps their glyphs the same whatever the canvas paints under it (B3.1). */
   .face-flat > .face-words {
     min-width: 0;
     overflow: hidden;
+    background: var(--background);
     text-overflow: ellipsis;
   }
 
@@ -3925,15 +3923,32 @@ main:has(> [data-model]) {
  * 2 px out on the film, as Iris's frames draw it, in the 3D's numbers (the same spans ride the
  * hull) and on the 2D sheet; in pencil a dashed graphite one. An outline, so the number's box, which
  * the chunk measures, keeps its size. In dark a number inside the newest wash takes the film's ink
- * as its neighbours do, and its box that ink on the plank's fill (--box-ink and --box-ground, set in
- * "The wash's ink"); in forced colours the system's text in a box on its ground (B1.8).
+ * as its neighbours do, and its box that ink (--box-ink, set in "The wash's ink"); in forced
+ * colours the system's text in a box on its ground (B1.8). On the 2D sheet the box stands on the
+ * number's own ground, its plank's flat fill or a led-out number's chip, so paper prints what the
+ * screen shows (M3); on the lofted model, on screen, a chip hides the lit hull under it: the film,
+ * or in dark the newest wash's fill where the number stays inside it (--box-ground).
  */
 .sheet > [data-plan] > .plan-view > .plan-plank[data-boxed] {
   outline: 1px solid var(--box-ink, var(--foreground));
   outline-offset: 2px;
   color: var(--box-ink, var(--foreground));
-  background: var(--box-ground, var(--background));
-  box-shadow: 0 0 0 2px var(--box-ground, var(--background));
+}
+
+@media screen and (forced-colors: none) {
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-view
+    > .plan-plank[data-boxed] {
+    background: var(--box-ground, var(--background));
+    box-shadow: 0 0 0 2px var(--box-ground, var(--background));
+  }
 }
 
 .sheet > [data-plan] > .plan-view > .plan-pencil[data-boxed] {
@@ -3941,26 +3956,21 @@ main:has(> [data-model]) {
   color: var(--muted);
 }
 
+/* The pencil's number already stands on a film chip on the hatch; its box's 2 px take the film
+   too, so no hatch shows between the chip and the dashed edge. */
+.sheet > [data-plan] > .plan-view > .plan-pencil.plan-middle[data-boxed] {
+  box-shadow: 0 0 0 2px var(--background);
+}
+
 @media (forced-colors: active) {
   .sheet
     > [data-plan]
     > .plan-view
-    > :is(.plan-plank, .plan-pencil)[data-boxed] {
+    > :is(.plan-plank, .plan-pencil.plan-middle)[data-boxed] {
     outline-color: CanvasText;
     color: CanvasText;
     background: Canvas;
     box-shadow: 0 0 0 2px Canvas;
-  }
-}
-
-/* On paper the box alone: the film's chip would print as a white patch on the plank (M3). */
-@media print {
-  .sheet
-    > [data-plan]
-    > .plan-view
-    > :is(.plan-plank, .plan-pencil)[data-boxed] {
-    background: none;
-    box-shadow: none;
   }
 }
 
