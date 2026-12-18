@@ -853,9 +853,17 @@ function start(
           : { into: String(sprint), out: String(held), ...leaving(held) };
       });
   })();
+  /**
+   * None on a landing on a plank's open face, `/#N` (Iris, .crew/sprint/119/direction.md 3): the
+   * replay would seat the open plank again. Nor the marked still, whose showing is seen, so
+   * `theseus:seen` stays as it was and the next open of `/` plays the week. The face is the one
+   * `:target` shows, so `/#N` for a plank without one, or junk, opens `/` as it is.
+   */
   const replay = (() => {
     const order = returning ?? fb;
-    if (!order.length) return null;
+    if (!order.length || document.querySelector("[data-open-face]:target")) {
+      return null;
+    }
     const seats = order.map((laying) => {
       const path = sheets.wide.drawing.querySelector(
         `path[data-plank][data-sprint="${laying.into}"]:not([data-pencil])`,
