@@ -72,6 +72,13 @@ fallback wasn't needed. B3.1 (CI only): CI renders LCD text, and the flat line t
 the canvas's first frame; the flat form now stands on its film and clips nothing, so it keeps LCD
 text and gives up its ellipsis (decision 8; Iris's Hb item 2 removes the long-line risk). The full form keys on `[data-model]`'s `data-state` "settled" or "still".
 
+### Status: held, not merged
+
+Lens on 0f023c5: changes, one Important (from 1024 the live words are hidden from screen readers)
+and one nit (nothing reads the flat line's glyphs against the frame). The run of 18 Dec stopped
+after two fix rounds on Lens's findings, as the sprint skill rules; decision 12 is the next run's
+fix round and its scope cut if that round fails.
+
 Also carries the merge records the pre-flight writes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

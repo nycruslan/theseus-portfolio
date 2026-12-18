@@ -40,3 +40,19 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
 11. **Forced colours and print after a settled load** (Lens's Important): the settled switch moves
     under `@media screen and (forced-colors: none)`, and B3.14 and the print check read the face's
     shown form, so the full form can't stand over the 2D sheet there again.
+12. **The run of 18 Dec stops after two fix rounds on Lens's findings, unmerged** (the sprint
+    skill's rule). Lens on 0f023c5 found a third Important: from 1024 the live words (who is at
+    work, the agent's line, the clock) sit inside `aria-hidden` `[data-plan]` and the strip is
+    `display: none`, so screen readers lose what main read to them (sprint 111, WCAG 1.3.1).
+    Contract question 1 weighed Tab order and not assistive tech; the contract was short there.
+    **The next run starts here**, as one fix round with fresh eyes:
+    - Forge: from 1024 hide `[data-plank-strip="live"]` with the visually-hidden clip instead of
+      `display: none` (the rest strip stays `display: none`, the foot says the same), and carry the
+      role line and clock in the strip as sr-only text (`stripLinesOf`, PlankStrip; pen-live.ts
+      already rewrites the strip).
+    - Probe: read that text at 1440 on the live fixture in S2 or S6; and Lens's nit on decision 8:
+      compare the shown form's glyph rects with the plan's box, with an S2 answer carrying the
+      longest goal on record and a 72-character role line at 1366 and 1440. If that reds, the
+      flat form takes 1024's two-line form up to 1439 now (Iris's Hb item 2) instead of in Hb.
+    If that round's review finds another Important, cut scope: ship the rest face only (the live
+    face reverts to Ga's label) and move the live face to Hb.
