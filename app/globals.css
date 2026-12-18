@@ -3655,20 +3655,20 @@ main:has(> [data-model]) {
  *
  * Two forms in one held box, both in the HTML, one shown: the full form over the settled model,
  * keyed on the state the chunk already sets on `[data-model]` ("settled", or "still" where the loft
- * gave up its move for the settled frame: the same pose), and the flat form, one line over the 2D
- * sheet (two at 1024), which leaves it 39.8 to 46.9 px above the hull: Off, no WebGL, no script,
- * forced colours, paper, and every frame before the loft settles. The switch is visibility only, in
- * a grid cell both forms fill, so it moves nothing (CLS 0) and costs no script.
+ * gave up its move for the settled frame: the same pose), and the flat form, two lines over the 2D
+ * sheet, clear of its hull: Off, no WebGL, no script, forced colours, paper, and every frame before
+ * the loft settles. The switch is visibility only, in a grid cell both forms fill, so it moves
+ * nothing (CLS 0) and costs no script.
  *
  * The sizes are Iris's, per window, each on its nearest type step (B2.9: every text in a token, no
  * new step): the number --step-entry, the goal --step-base from 1366 and --step-sm below, the lines
- * --step-sm, the flat form's number --step-lg from 1366 and --step-xl below. The wide form from 1366
- * (85.375rem), a size smaller where the band is short and the caption widens (fit 2, below), and the
- * narrow form from 1024 to 1365, whose signed clause drops (the caption beside it already says "His
- * AI crew") and whose strake column is 225 px, or the room the band leaves its number at the
- * narrowest windows. --cap is the caption's
- * box, as "The ship's key" sets it; the face starts --face-x past its text. Its words are graphite
- * where they label and ink where they name, the copper "Drawing now" only while live (B4.17).
+ * --step-sm, the flat form's number --step-xl. The wide form from 1366 (85.375rem), a size
+ * smaller where the band is short and the caption widens (fit 2, below), and the narrow form from
+ * 1024 to 1365, whose signed clause drops (the caption beside it already says "His AI crew") and
+ * whose strake column is 225 px, or the room the band leaves its number at the narrowest windows.
+ * --cap is the caption's box, as "The ship's key" sets it; the face starts --face-x past its
+ * text. Its words are graphite where they label and ink where they name, the copper "Drawing now"
+ * only while live (B4.17).
  */
 .face {
   display: none;
@@ -3707,6 +3707,9 @@ main:has(> [data-model]) {
     left: calc(21px + var(--cap) + var(--face-x));
     z-index: 1;
     display: grid;
+    /* One track as wide as the face, not its words, so the flat form's goal meets its ellipsis
+       at the face's edge. */
+    grid-template-columns: minmax(0, 1fr);
     color: var(--foreground);
     font-size: var(--face-text);
     line-height: var(--face-lh);
@@ -3804,16 +3807,24 @@ main:has(> [data-model]) {
     stroke: var(--pencil);
   }
 
-  /* The flat form: one line over the 2D sheet, dots between its parts, the goal in ink, with every
-     word the full form says (.crew/sprint/118/interface.md, "Its words, in each form"). */
+  /* The flat form: two lines over the 2D sheet at every width, the goal in ink over who signed it
+     and how it merged (live, who is drawing and the agent's line), dots between those, with every
+     word the full form says (.crew/sprint/118/interface.md, "Its words, in each form"; Iris's Hb
+     item 2, taken in decisions.md 13 so that no line runs past the sheet's frame). */
   .face-flat {
-    align-items: baseline;
+    align-items: flex-start;
     padding-top: var(--flat-top);
     line-height: var(--flat-lh);
   }
 
+  /* The number spans both lines, centred on them, so the lines start at the form's top. */
   .face-flat > .face-n {
     font-size: var(--flat-n);
+    line-height: calc(2 * var(--flat-lh));
+  }
+
+  .face-flat [data-face-goal] + .face-g {
+    display: none;
   }
 
   /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. */
@@ -3829,9 +3840,9 @@ main:has(> [data-model]) {
      LCD only while each glyph lies on an opaque fill painted with it: a bare number, a fill short of
      the font's box, or a clip between the fill and its text (overflow, for the ellipsis) turned
      every glyph grayscale at the hand-off (B3.1 on CI: 5,928 px at 1440 x 900; 0 at every desk
-     corner with this; .crew/sprint/118/). So the flat form clips nothing: a line too long for the
-     face runs to the sheet's frame, which cuts it. The margins take the fill back, so nothing
-     moves. */
+     corner with this; .crew/sprint/118/). So the second line clips nothing; it fits the face at
+     every width from 1024 with the longest words on record and the agent's line at each cap. The
+     margins take the fill back, so nothing moves. */
   .face-flat > :is(.face-n, .face-words) {
     padding: 4px 2px;
     background: var(--background);
@@ -3843,6 +3854,18 @@ main:has(> [data-model]) {
 
   .face-flat > .face-words > * {
     overflow: visible;
+  }
+
+  /* The goal, on its own line, holds it with its own ellipsis where the sky is narrower than it
+     (the longest goal on record is 758 px of 13 px type, the face 743 px wide at 1024). The clip
+     stands on the goal's own fill, which reaches 4 px past its line and 2 px past its ends as the
+     words' does, so no clip comes between a glyph and the fill under it (decisions.md 8 and 13). */
+  .face-flat > .face-words > .face-goal {
+    display: block;
+    margin: -4px -2px;
+    padding: 4px 2px;
+    overflow: hidden;
+    background: var(--background);
   }
 
   /* Over the settled model the full form, from its first settled frame; on screen only, and never
@@ -3866,34 +3889,17 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1024 to 1365 the narrow form: two lines on the flat one, the goal over who signed it and
-   how it merged (live, who is drawing and the agent's line), as wide as the sky leaves them. */
+/* From 1024 to 1365 the narrow form, as wide as the sky leaves it: the signed clause and the wide
+   line go, the wide line with the dot before it on the flat form. */
 @media (64rem <= width < 85.375rem) {
-  .face-flat {
-    align-items: flex-start;
-  }
-
-  /* The number spans both lines, centred on them, so the lines start at the form's top. */
-  .face-flat > .face-n {
-    line-height: calc(2 * var(--flat-lh));
-  }
-
-  .face-flat .face-goal {
-    display: block;
-  }
-
-  .face-flat [data-face-goal] + .face-g {
-    display: none;
-  }
-
-  /* The wide line goes with the dot before it on the flat form. */
   .face :is(.face-by, [data-face-wide], .face-g:has(+ [data-face-wide])) {
     display: none;
   }
 }
 
 /* From 1366 the wide form: at 1440 x 900 the number 36 px, the goal 17 px, the lines 13/20 in a
-   540 px measure and a 380 px column; the flat form one line of 13/22 after a 21 px number. */
+   540 px measure and a 380 px column; the flat form's two lines on the same 20 px pitch, beside a
+   30 px number (--step-xl, as at 1024). */
 @media (width >= 85.375rem) {
   .sheet > [data-plan] > .face {
     --face-x: 48px;
@@ -3905,9 +3911,8 @@ main:has(> [data-model]) {
     --measure: 540px;
     --strake-gap: 32px;
     --col: 380px;
-    --flat-n: var(--step-lg);
     --flat-top: 8px;
-    --flat-lh: 22px;
+    --flat-lh: 20px;
   }
 }
 
@@ -4066,9 +4071,22 @@ main:has(> [data-model]) {
   text-overflow: ellipsis;
 }
 
+/* From 1024 the face lays the plank out in the drawing, hidden from assistive tech with it. At rest
+   the foot's lead line and the revision block say the strip's words, so it goes; while the crew
+   works only the strip says who is at work, so it stays for screen readers, clipped from sight,
+   with all the face says (components/plank-face.tsx; .crew/sprint/118/decisions.md 13). */
 @media (width >= 64rem) {
-  .title-block .plank-strip {
+  .title-block .plank-strip:not([data-plank-strip="live"]) {
     display: none;
+  }
+
+  .title-block [data-plank-strip="live"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -4214,7 +4232,6 @@ main:has(> [data-model]) {
       --measure: 500px;
       --strake-gap: 28px;
       --col: 350px;
-      --flat-lh: 20px;
     }
   }
 }

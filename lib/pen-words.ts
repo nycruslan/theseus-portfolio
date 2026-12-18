@@ -155,21 +155,54 @@ export function signedOf({ live, names, clock }: AtWork) {
   };
 }
 
+/** A part of the strip: a line shown (its copper words, then the rest), or words read, not shown. */
+export type StripPart =
+  | { shown: true; copper: string | null; text: string }
+  | { shown: false; text: string };
+
+const lineOf = (text: string, copper: string | null = null): StripPart => ({
+  shown: true,
+  copper,
+  text,
+});
+const readOf = (text: string): StripPart => ({ shown: false, text });
+
 /**
- * The phone strip's lines while the crew works or waits (.crew/sprint/118/interface.md, rules 5 and
- * 8): live, the goal and "Drawing now: names" (one line when the goal is null); open, the goal and
- * the run's health line, either alone when the other is null, or "His AI crew" when both are.
+ * The phone strip while the crew works or waits, in order. Shown (.crew/sprint/118/interface.md,
+ * rules 5 and 8): live, the goal and "Drawing now: names" (one line when the goal is null); open,
+ * the goal and the run's health line, either alone when the other is null, or "His AI crew" when
+ * both are. Read and not shown (decisions.md 13), the rest of what the face says, once: from 1024
+ * the face is hidden from assistive tech with the drawing, and the strip, clipped from sight there,
+ * is what a screen reader hears. Live ", his AI crew", the clock and the agent's line after the
+ * names; open "His AI crew" and the clock where the face has them; and a stop between sentences.
  */
-export function stripOf(goal: string | null, at: AtWork) {
-  const now = at.live
-    ? { copper: "Drawing now", text: `: ${at.names ?? "his AI crew"}` }
-    : null;
-  const health =
-    !at.live && isLine(at.line) ? { copper: null, text: at.line } : null;
-  const second = now ?? health;
-  const lines = [
-    ...(goal === null ? [] : [{ copper: null, text: goal }]),
-    ...(second ? [second] : []),
+export function stripOf(goal: string | null, at: AtWork): StripPart[] {
+  const { clock } = signedOf(at);
+  return at.live ? liveStrip(goal, at, clock) : openStrip(goal, at, clock);
+}
+
+function liveStrip(
+  goal: string | null,
+  { names, line }: AtWork,
+  clock: string,
+) {
+  const rest = `${names === null ? "" : ", his AI crew"}${clock}${line === null ? "" : `. ${line}`}`;
+  return [
+    ...(goal === null ? [] : [lineOf(goal), readOf(". ")]),
+    lineOf(`: ${names ?? "his AI crew"}`, "Drawing now"),
+    ...(rest ? [readOf(rest)] : []),
   ];
-  return lines.length ? lines : [{ copper: null, text: "His AI crew" }];
+}
+
+/** Open: the face's "His AI crew · HH:MM UTC" between the goal and the health line. */
+function openStrip(goal: string | null, { line }: AtWork, clock: string) {
+  if (goal === null && line === null)
+    return [lineOf("His AI crew"), ...(clock ? [readOf(clock)] : [])];
+  return [
+    ...(goal === null ? [] : [lineOf(goal)]),
+    readOf(
+      `${goal === null ? "" : ". "}His AI crew${clock}${line === null ? "" : ". "}`,
+    ),
+    ...(line === null ? [] : [lineOf(line)]),
+  ];
 }

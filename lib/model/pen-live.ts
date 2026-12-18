@@ -130,18 +130,26 @@ function wordsOf(goal: string | null, at: AtWork, flat: boolean) {
   }</span>`;
 }
 
-/** The strip's lines, as components/plank-face.tsx renders them. */
+/** Words read, not shown, as components/plank-face.tsx renders them. */
+const read = (text: string) => span("sr-only", text);
+
+/** The strip's head: its number, read as "Sprint 118. " (decisions.md 13). */
+const stripN = (n: number) =>
+  `${read("Sprint ")}<span data-strip-n="" class="plank-strip-n">${n}</span>${read(". ")}`;
+
+/** The live or open strip's lines and the words it reads only, as components/plank-face.tsx renders them. */
 const stripLinesOf = (goal: string | null, at: AtWork) =>
   stripOf(goal, at)
-    .map(
-      ({ copper, text }) =>
-        `<span data-strip-line="" class="plank-strip-line">${
-          copper === null
-            ? ""
-            : span("face-copper", copper, ' data-face-copper=""')
-        }${esc(text)}</span>`,
+    .map((part) =>
+      part.shown
+        ? `<span data-strip-line="" class="plank-strip-line">${
+            part.copper === null
+              ? ""
+              : span("face-copper", part.copper, ' data-face-copper=""')
+          }${esc(part.text)}</span>`
+        : read(part.text),
     )
-    .join('<span class="sr-only">. </span>');
+    .join("");
 
 /** A record's cells as the face signs them: "Drawn Quill · Checked Lens", the names in ink. */
 const cellsOf = (cells: RestWords["cells"]) =>
@@ -164,7 +172,7 @@ function restHtml({ n, goal, cells, merged, laid, day }: RestWords) {
   };
   return {
     face: form("full") + form("flat"),
-    strip: `<p data-plank-strip="rest" class="plank-strip"><span data-strip-n="" class="plank-strip-n">${n}</span><span data-strip-line="" class="plank-strip-line">${cellsOf(cells.slice(0, 2))}</span><span class="sr-only">. </span><span data-strip-line="" class="plank-strip-line">${esc(merged)}${day === null ? "" : span("face-g", `, ${day}`)}</span></p>`,
+    strip: `<p data-plank-strip="rest" class="plank-strip">${stripN(n)}<span data-strip-line="" class="plank-strip-line">${cellsOf(cells.slice(0, 2))}</span>${read(". ")}<span data-strip-line="" class="plank-strip-line">${esc(merged)}${day === null ? "" : span("face-g", `, ${day}`)}</span></p>`,
   };
 }
 
@@ -407,14 +415,15 @@ export function livePen(
     if (!told && rest && !inked) return toRest(strip, rest);
     if (!told) {
       if (face.dataset.plankFace !== "live") return;
-      // The strip's line of who is at work, with the stop before it; the goal's stays, and the
-      // number's box holds the strip's height. On the flat form the dots before them go too.
+      // The strip's line of who is at work, with the stop before it and the words it reads only
+      // after it; the goal's stays, the number's read words too ("Sprint 118. "), and the number's
+      // box holds the strip's height. On the flat form the dots before them go too.
       for (const node of [
         ...face.querySelectorAll(
           "[data-face-signed], [data-face-line], .face-flat [data-face-goal] + .face-g, .face-flat .face-g:has(+ [data-face-line])",
         ),
         ...(strip?.querySelectorAll(
-          "[data-strip-line]:has([data-face-copper]), .sr-only",
+          "[data-strip-line]:has([data-face-copper]), [data-strip-n] ~ .sr-only:not([data-strip-n] + *)",
         ) ?? []),
       ])
         node.remove();
@@ -431,7 +440,7 @@ export function livePen(
     // the server laid out at rest takes the answer's.
     if (at.asOf !== null) face.dataset.penAs ??= `${at.asOf}`;
     for (const span of boxed) span.toggleAttribute("data-boxed", same);
-    const next = `<p data-plank-strip="live" class="plank-strip"><span data-strip-n="" class="plank-strip-n">${n}</span>${stripLinesOf(goal, at)}</p>`;
+    const next = `<p data-plank-strip="live" class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;
   };
 

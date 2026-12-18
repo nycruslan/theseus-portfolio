@@ -3,6 +3,7 @@ import { PENCIL } from "@/lib/hull-layouts";
 import {
   type AtWork,
   type RestWords,
+  type StripPart,
   signedOf,
   stripOf,
 } from "@/lib/pen-words";
@@ -198,9 +199,10 @@ function restWords(face: Face): RestWords | null {
 }
 
 /**
- * The face from 1024, inside `[data-plan]` and so hidden from assistive tech with the drawing: the
- * foot's lead line and the revision block say the same in words (.crew/sprint/118/contract.md,
- * settled question 1: lettering, with no link and no Tab stop). Two forms in one held box, one shown
+ * The face from 1024, inside `[data-plan]` and so hidden from assistive tech with the drawing: at
+ * rest the foot's lead line and the revision block say the same in words, and while the crew works
+ * the live strip, clipped from sight, says all of it (`PlankStrip`; .crew/sprint/118/contract.md,
+ * settled question 1: lettering, with no link and no Tab stop; decisions.md 13). Two forms in one held box, one shown
  * (app/globals.css, "The plank laid out"): the full form with its strake once the model has settled,
  * the flat form on the 2D sheet (Off, no WebGL, no script, and until the loft settles).
  *
@@ -253,21 +255,17 @@ function StripLine({ children }: { children: ReactNode }) {
   );
 }
 
-/** A live or open strip line, from the pen's words. */
-function Told({
-  line,
-}: {
-  line: ReturnType<typeof stripOf>[number] | undefined;
-}) {
-  if (!line) return null;
+/** A live or open strip part, from the pen's words: a line shown, or words read only. */
+function Told({ part }: { part: StripPart }) {
+  if (!part.shown) return <span className="sr-only">{part.text}</span>;
   return (
     <StripLine>
-      {line.copper === null ? null : (
+      {part.copper === null ? null : (
         <span data-face-copper="" className="face-copper">
-          {line.copper}
+          {part.copper}
         </span>
       )}
-      {line.text}
+      {part.text}
     </StripLine>
   );
 }
@@ -278,16 +276,21 @@ function Told({
  * and checked the newest plank and how it merged; while the crew works the goal and who is drawing,
  * "Drawing now" in copper. Read in the title block, after his notes; no link and no Tab stop in Ha.
  * The 3D chunk rewrites it as the crew's answers change (lib/model/pen-live.ts).
+ *
+ * From 1024 the face says it in the drawing, which is hidden from assistive tech, so there the live
+ * strip stays for screen readers, clipped from sight (app/globals.css; decisions.md 13), and says
+ * all the face says: what the lines leave out is read, not shown (`stripOf`).
  */
 export function PlankStrip({ face }: { face: Face }) {
-  const told = face.state === "live" ? stripOf(face.goal, face.at) : null;
   // The two lines are two sentences to a screen reader, not one run.
   const stop = <span className="sr-only">. </span>;
   return (
     <p data-plank-strip={face.state} className="plank-strip">
+      <span className="sr-only">Sprint </span>
       <span data-strip-n="" className="plank-strip-n">
         {face.n}
       </span>
+      {stop}
       {face.state === "rest" ? (
         <>
           <StripLine>
@@ -308,11 +311,9 @@ export function PlankStrip({ face }: { face: Face }) {
           </StripLine>
         </>
       ) : (
-        <>
-          <Told line={told?.[0]} />
-          {told?.[1] ? stop : null}
-          <Told line={told?.[1]} />
-        </>
+        stripOf(face.goal, face.at).map((part) => (
+          <Told key={`${part.shown}${part.text}`} part={part} />
+        ))
       )}
     </p>
   );
