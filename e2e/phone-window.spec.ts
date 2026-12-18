@@ -2690,17 +2690,24 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
  * full-bleed strip at (width - 48) x 1.25; from 768 to 1023 the crew line's second line adds 18 px.
  * The foot is HEIGHTS' everywhere.
  */
+/*
+ * Sprint 118 (Ha) re-records the skies, the plan's priced +16 px (.crew/sprint/116/plan.md, Ha;
+ * Atlas's ruling 5 on bceb33b): the plank's strip (34 px) stands where the crew line (18 px) stood,
+ * tightened to +9 px below 768 and +16 px from 768 to 1023. Read by this W11 on the sprint head
+ * 644e230 (Fa's were 308.9, 437.3, 595.8, 590.0, 602.9, 601.9, 601.9, 471.4, 466.6 and 510.5); the
+ * bands are unchanged.
+ */
 const FA_HEIGHTS: Record<string, readonly [number, number]> = {
-  "792 x 575": [308.9, 229],
-  "768 x 1024": [437.3, 223.8],
-  "430 x 746": [595.8, 139.4],
-  "412 x 780": [590.0, 133.7],
-  "393 x 659": [602.9, 127.6],
-  "390 x 844": [601.9, 126.7],
-  "390 x 664": [601.9, 126.7],
-  "375 x 548": [471.4, 121.9],
-  "360 x 560": [466.6, 117.2],
-  "320 x 568": [510.5, 104.4],
+  "792 x 575": [324.9, 229],
+  "768 x 1024": [453.3, 223.8],
+  "430 x 746": [604.8, 139.4],
+  "412 x 780": [599.0, 133.7],
+  "393 x 659": [611.9, 127.6],
+  "390 x 844": [610.9, 126.7],
+  "390 x 664": [610.9, 126.7],
+  "375 x 548": [480.4, 121.9],
+  "360 x 560": [475.6, 117.2],
+  "320 x 568": [519.5, 104.4],
 };
 
 /** E7's budget for the markup Ea adds, as served with its RSC copies. */

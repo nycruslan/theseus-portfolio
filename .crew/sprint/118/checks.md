@@ -109,3 +109,20 @@ Check bugs fixed in `e2e/` (each against the contract and interface.md, no asser
   `url(#face-hatch)` read as the colour `#face`.
 - **B1.4** (`plan.spec.ts`, `e2e/plan.ts`'s `readPlan`): a number with an opaque ground of its own
   (Ha's boxed number on its `--background` chip) is read against its chip, not the plank it covers.
+
+## Round 3, on the sprint head 644e230 (probe/118-r3): the phone's priced move, re-recorded
+
+Atlas's ruling 5: the plan priced the strip's move, so these pins are re-read with that reason once
+Forge's tightening settled it at +9 px below 768 and +16 px from 768 to 1023. Each is this check's
+own read on 644e230 (they matched Forge's figures to the hundredth); every assertion and slack is
+as it was.
+
+- **W11** (`phone-window.spec.ts`, `FA_HEIGHTS`): the skies, e.g. 390 × 664 601.9 → 610.9, 320 × 568
+  510.5 → 519.5, 768 × 1024 437.3 → 453.3, 792 × 575 308.9 → 324.9; the bands unchanged.
+- **K7** (`sheet-foot.spec.ts`): `FA_LINKS` +9 px below 768 (390 × 664 605.94 / 649.94, 320 × 568
+  514.47 / 558.47); from 768 to 1023 the drop is 58 px (`HA_DROP` 16 on Ea's 24 and Fa's 18).
+- **G4** (`plates.spec.ts`): 390 × 844's header links 596.94 → 605.94.
+- **T3** (`trials.spec.ts`): the phones' direct measures 31.9 → 22.9 at 320 × 568 and 36.5 → 27.5
+  at 390 × 664. T4's sweep (`lib/trials-sweep.json`) is Forge's re-run.
+- **W8 and F2's 8 px margin is unchanged** (ruling 5): the links' foot is 649.94 at 390 × 664 (limit
+  656) and 558.47 at 320 × 568 (limit 560).
