@@ -1,4 +1,5 @@
 import { type CSSProperties, Fragment } from "react";
+import { type Face, PlankFace } from "@/components/plank-face";
 import { MARKS, PENCIL } from "@/lib/hull-layouts";
 import {
   crewPlans,
@@ -9,7 +10,6 @@ import {
   pagePlan,
   theseusPlan,
 } from "@/lib/lines-plan";
-import { type PenLeader, slideVars } from "@/lib/pen-leader";
 import type { Replay, Wash } from "@/lib/ship-key";
 
 /**
@@ -59,7 +59,7 @@ export function LinesPlan({
   merged,
   replay,
   washes,
-  leader = null,
+  face = null,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -83,10 +83,10 @@ export function LinesPlan({
   /** The sheet's washes, sprint to wash (lib/ship-key.ts, `washOf`). */
   washes?: ReadonlyMap<number, Wash>;
   /**
-   * The pen's words' leader, from the pencil's dot or number to the label (lib/pen-leader.ts):
-   * the wide drawing's pencil number draws it, so it rides with the number in Full.
+   * The sheet's plank laid out (components/plank-face.tsx), lettered in the band's sky from 1024;
+   * the drawings box its number on the hull.
    */
-  leader?: PenLeader | null;
+  face?: Face | null;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -138,7 +138,7 @@ export function LinesPlan({
           pencil={pencil ?? undefined}
           newest={newest}
           washes={washes}
-          leader={leader}
+          boxed={face?.seat}
           laid={
             replay?.into.length
               ? laidOf(replay, seats, pencil, washes)
@@ -146,6 +146,7 @@ export function LinesPlan({
           }
         />
       )}
+      {view === "sheet" && face ? <PlankFace face={face} /> : null}
     </div>
   );
 }
@@ -251,14 +252,14 @@ function SheetDrawings({
   pencil,
   newest,
   washes,
-  leader,
+  boxed,
   laid,
 }: {
   seats: ReadonlyMap<string, number>;
   pencil?: Pencil;
   newest?: string;
   washes?: ReadonlyMap<number, Wash>;
-  leader: PenLeader | null;
+  boxed?: string;
   laid?: Laid;
 }) {
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
@@ -284,7 +285,7 @@ function SheetDrawings({
         marks={pencil?.marks}
         washes={washed}
         laid={laid}
-        leader={leader}
+        boxed={boxed}
       />
       <Drawing
         plan={narrow}
@@ -292,6 +293,7 @@ function SheetDrawings({
         pencil={pencil}
         washes={washed}
         laid={laid}
+        boxed={boxed}
       />
     </>
   );
@@ -400,7 +402,7 @@ function Drawing({
   marks = 0,
   washes,
   laid,
-  leader = null,
+  boxed,
 }: {
   plan: Plan;
   id: string;
@@ -421,8 +423,8 @@ function Drawing({
   washes?: ReadonlyMap<string, Wash>;
   /** `/`'s planks laid since the base, which the 2D replays where there's no 3D (Fc). */
   laid?: Laid;
-  /** The pen's words' leader, drawn by the pencil's number (the wide drawing's only). */
-  leader?: PenLeader | null;
+  /** `/`'s seat whose number is boxed: the plank its face lays out. */
+  boxed?: string;
 }) {
   const { lines } = plan;
   const ghost = id === "plan-ghost";
@@ -655,20 +657,10 @@ function Drawing({
             // replay"); the phone's drawing letters none, as the 3D's (.crew/sprint/107/
             // decisions.md, 4).
             {...(id === "plan-wide" ? outAttr(laidAt(letter.plank)?.out) : {})}
-            // The pen's words' leader, the number's ::after, so it rides with the number in Full
-            // and no range over the digits meets it (app/globals.css, "The pen's words").
-            {...(leader && letter.plank === pencil?.seat
-              ? {
-                  "data-pen-leader": leader.state,
-                  ...(leader.wide ? { "data-pen-wide": "" } : {}),
-                  ...(leader.gaps
-                    ? { "data-pen-gaps": leader.gaps.bands }
-                    : {}),
-                }
-              : {})}
-            // A number the leader passes under, at the strip's scale bands it does: its chip there.
-            {...(letter.plank !== undefined && leader?.chips?.[letter.plank]
-              ? { "data-pen-chip": leader.chips[letter.plank] }
+            // The plank laid out boxes its number, in the 3D's numbers and on the 2D alike
+            // (.crew/sprint/118/interface.md).
+            {...(letter.plank !== undefined && letter.plank === boxed
+              ? { "data-boxed": "" }
               : {})}
             style={
               {
@@ -681,22 +673,6 @@ function Drawing({
                     }
                   : {}),
                 ...laidStyle(laidHere, letter.plank).style,
-                ...(leader && letter.plank === pencil?.seat
-                  ? {
-                      "--pen-at": leader.at,
-                      "--pen-x": leader.x,
-                      "--pen-y": leader.y,
-                      "--pen-v": leader.v,
-                      ...slideVars(leader),
-                      ...(leader.gaps
-                        ? {
-                            "--pen-gap": leader.gaps.at[0],
-                            "--pen-gap2":
-                              leader.gaps.at[1] ?? leader.gaps.at[0],
-                          }
-                        : {}),
-                    }
-                  : {}),
               } as CSSProperties
             }
           >
