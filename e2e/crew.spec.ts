@@ -725,7 +725,7 @@ test("B4.3 live, from the live fixture: the status, chip, rows, now line, activi
       (await copperPaint(page, accent))
         .filter((h) => !h.layer)
         .map((h) => `${h.where} ${h.property}`),
-      "copper on / of the live site, but on [data-drawing], its dot, a [data-tip], the copper swatch or the ship key's pencil row (E3)",
+      "copper on / of the live site, but on [data-drawing], its dot, a [data-tip], the copper swatch, the ship key's pencil row (E3) or the face's Drawing now ([data-face-copper], sprint 118)",
     )
     .toEqual([]);
 });
