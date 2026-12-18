@@ -4646,17 +4646,13 @@ main:has(> [data-model]) {
   }
 
   /* While the crew works the closed face is the pencil's, so the door to the newest merged plank
-     says its own number when focused, on the film over the pencil's, and a pointer opens nothing
-     from a number it doesn't name. */
+     says its own number on the film over the pencil's while it is hovered or focused, and its box
+     or ring never stands on a number it doesn't open. */
   .sheet:has(> [data-plan] > [data-plank-face="live"])
     > .open-faces
-    > .face-door {
-    pointer-events: none;
-
-    &:focus-visible {
-      background: var(--background);
-      -webkit-text-fill-color: currentColor;
-    }
+    > .face-door:is(:hover, :focus-visible) {
+    background: var(--background);
+    -webkit-text-fill-color: currentColor;
   }
 
   .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
