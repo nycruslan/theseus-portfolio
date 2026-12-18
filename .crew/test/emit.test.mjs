@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { join } from "node:path";
@@ -22,9 +22,12 @@ const common = {
 };
 
 /** Runs emit on each payload in turn and returns what reached the Studio. */
-async function emit(payloads, { env = {}, expect = payloads.length } = {}) {
+async function emit(
+  payloads,
+  { env = {}, expect = payloads.length, tmp = tempDir() } = {},
+) {
   studio.received.length = 0;
-  const tmp = tempDir();
+  studio.posts.length = 0;
   for (const payload of payloads) {
     runHook(
       "emit.mjs",
@@ -87,6 +90,59 @@ test("ends the run first, then reports its usage, skipping a line still being wr
     processedTokens: 142,
     model: "claude-opus-5-5",
   });
+});
+
+const ran = (command, input = {}) => ({
+  hook_event_name: "PostToolUse",
+  tool_name: "Bash",
+  tool_input: { command, ...input },
+});
+
+test("sends what a session raises within the wait as one list, in order", async () => {
+  const { posts, tmp } = await emit([ran("one"), ran("two"), ran("three")], {
+    env: { STUDIO_BATCH_MS: "3000" },
+  });
+  assert.equal(studio.posts.length, 1);
+  assert.deepEqual(
+    posts.map(({ tool_input }) => tool_input.command),
+    ["one", "two", "three"],
+  );
+  assert.deepEqual(readdirSync(tmp), []);
+});
+
+test("sends the end of a turn at once, with what was waiting", async () => {
+  await emit([ran("one"), { hook_event_name: "Stop" }], {
+    env: { STUDIO_BATCH_MS: "20000" },
+  });
+  assert.deepEqual(
+    studio.posts.map((list) => list.map((hook) => hook.hook_event_name)),
+    [["PostToolUse", "Stop"]],
+  );
+});
+
+test("splits a list the Studio wouldn't read whole", async () => {
+  const bulk = Object.fromEntries(
+    Array.from({ length: 30 }, (_, i) => [`part${i}`, "x".repeat(4000)]),
+  );
+  const { posts } = await emit([ran("one", bulk), ran("two", bulk)], {
+    env: { STUDIO_BATCH_MS: "2000" },
+  });
+  assert.equal(studio.posts.length, 2);
+  assert.deepEqual(
+    posts.map(({ tool_input }) => tool_input.command),
+    ["one", "two"],
+  );
+});
+
+test("takes over from a process that died before it sent its batch", async () => {
+  const tmp = tempDir();
+  const lock = join(tmp, "theseus-post-abc123.lock");
+  writeFileSync(lock, "");
+  const longAgo = new Date(Date.now() - 60 * 60_000);
+  utimesSync(lock, longAgo, longAgo);
+  const { posts } = await emit([ran("one")], { tmp });
+  assert.equal(posts[0].tool_input.command, "one");
+  assert.deepEqual(readdirSync(tmp), []);
 });
 
 test("keeps only the whitelisted parts of a tool result", async () => {

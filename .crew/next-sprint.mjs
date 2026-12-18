@@ -14,7 +14,7 @@
 // - highest and next: the highest sprint number among main's sprint folders, the open PRs and the
 //   branches, and one past it.
 // - daily: the team's sprint PRs merged in the last 24 hours and the cap on them,
-//   THESEUS_DAILY_SPRINTS (default 6). A merge starts the next run, so the cap is what ends a chain
+//   THESEUS_DAILY_SPRINTS (default 3). A merge starts the next run, so the cap is what ends a chain
 //   of the crew's own making. A run with the owner's goal (--owner-goal) isn't held by it. The flag
 //   is Atlas's word, which is enough for a guard on churn: the cap was never a boundary, GitHub's
 //   required checks are.
@@ -45,7 +45,9 @@ const CHECKS_APP = "theseus-checks[bot]";
 const SPRINT_BRANCH = /^sprint[/-](\d+)(?:-|$)/;
 const FOLDER = /^\d+$/;
 const DAY = 24 * 60 * 60 * 1000;
-const DAILY_DEFAULT = 6;
+// Each sprint spends the Studio's CPU allowance on Vercel's free plan, which pauses every site on the
+// team when it runs out: six a day was on course to.
+const DAILY_DEFAULT = 3;
 // How long a PR or branch stays the run's that last worked on it (workedOn): builders can work in
 // their own worktrees for an hour or more before anything reaches GitHub. A run that died is
 // picked up once the window has passed. A commit's time is when it was made, not pushed, so a

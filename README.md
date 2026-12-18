@@ -78,7 +78,7 @@ three triggers, which only the owner can change:
   rights than the team's.
 
 The daily cap is guidance, not binding: the pre-flight Atlas runs (`.crew/next-sprint.mjs`) stands
-down once `THESEUS_DAILY_SPRINTS` (default 6) of the team's sprint PRs merged in the last 24 hours.
+down once `THESEUS_DAILY_SPRINTS` (default 3) of the team's sprint PRs merged in the last 24 hours.
 An open sprint PR is still finished at the cap, and a run with the owner's goal still starts. Each run also counts against the owner's
 subscription usage and the routines' own hourly limits.
 
@@ -152,7 +152,7 @@ holds for the owner's own `gh` login.
      "Start a sprint" button POSTs `{"text": "<goal>"}` to that URL, with the headers from the
      trigger's sample curl.
    - The cap (optional): set `THESEUS_DAILY_SPRINTS` in the team's environment to change
-     the default of 6 sprints a day. A value that isn't a positive integer means 6.
+     the default of 3 sprints a day. A value that isn't a positive integer means 3.
 
 ## Local development
 
