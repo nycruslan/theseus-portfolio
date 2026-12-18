@@ -126,3 +126,15 @@ as it was.
   at 390 × 664. T4's sweep (`lib/trials-sweep.json`) is Forge's re-run.
 - **W8 and F2's 8 px margin is unchanged** (ruling 5): the links' foot is 649.94 at 390 × 664 (limit
   656) and 558.47 at 320 × 568 (limit 560).
+
+## Round 4, on 06e3c17 (probe/118-r4)
+
+- **B4.16** (`live-layer.spec.ts`): its region for the agent's own line moves from Ga's label,
+  `[data-pen]` (gone since Ha), to the face's `[data-face-line]` in each form (word rule 4). A role
+  line may appear there and nowhere else on the live site's /, and the now line, health line and
+  moments appear nowhere, there included. The live strip carries no role line (word rule 5), so it
+  is not part of the region. Red on 06e3c17 in CI ("Briefing Probe" outside `[data-pen]`), green
+  after; a mutant appending the role line to `main > header` reds it again ("Briefing Probe"
+  outside the face's `[data-face-line]`).
+- No other check still treats `[data-pen]` as the line's home: `e2e/face.ts`'s count, B4.20's and
+  B4.23's hook lists and S1/S2 all read it as gone (0).
