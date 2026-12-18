@@ -309,3 +309,23 @@ Each run used this branch's final reads, on a local build with two workers.
   - S4 at rest, third 1.
 - **On forge/118-r6 (394e657, which merges cc8b0ce):** home-plank, home-plank-pencil, newest-clear
   and pen-live passed, 20 tests in 12.5 min, with this branch's final reads.
+- **Also on 394e657:** live-layer, crew, model-fallback, phone-window and phone-ship ran 52 tests;
+  51 passed and one failed, **B4.24**. Its every-text-in-a-token sweep reaches the live strip's
+  number at 1440, now that the strip is clipped rather than display: none. The number is "31" at
+  decision 10's literal 24 px, which is no token at 1440.
+  - The check is right: B2.9 has no exception for clipped text.
+  - Forge's fix is `font-size: inherit` on the clipped strip's number from 1024, which changes
+    nothing a visitor sees. It was not yet pushed when this round closed.
+- **On 669aec1** (Forge's LCD layer, `.face-flat { will-change: opacity }`), these passed: B3.1,
+  S1, S2, S3, S5 and S4's longest records. B3.1's grayscale case shows only under CI's LCD
+  fontconfig, so this cloud's pass doesn't speak to it.
+- **S6's state read, fixed after the hand-off.** Forge's LCD-fontconfig run on 669aec1 passed 23
+  of 24. S6 failed with "the state / shows on the face-production site: expected down, received
+  live".
+  - `reach` caches the feed body, whose asOf is stamped when it is read. `shownOn` judged the
+    expected state from that cached body when S6 ran, about 20 minutes later on a loaded machine,
+    so the five-minute-old answer read as stale.
+  - The fixture server stamps every answer afresh, so the page was right.
+  - `reach` now judges the expected state once, with the body, and `shownOn` compares what `/`
+    showed then to it. The assertion is unchanged.
+  - S6 passes on 5708eb6 with the fix, in 1.5 min.
