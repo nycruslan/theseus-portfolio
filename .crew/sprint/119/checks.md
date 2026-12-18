@@ -118,10 +118,16 @@ per-plank landings at 1366 and 1024 are the first to share a document.
 
 ## Re-recorded after the build
 
-- **E23's early-site pin** (`BASE.earlyHtmlGzip`, 30,164 B, `HTML_BUDGET` 256): the faces add
-  markup to the early site's `/` too (16 aboard there). The contract re-records it with the
-  measured figure, so it's red on the build until then. The bare mutant added +3,130 B gzip to the
-  default server's `/`. I re-record it from G7's own annotation on Forge's head, with this reason.
+- **E23's early-site pin is re-recorded** (`BASE.earlyHtmlGzip`, from 30,164 B to 35,370 B;
+  `HTML_BUDGET` stays 256 B). The contract asks for this re-record with the measured figure
+  (decisions.md 11).
+  - **Why it grows:** the open faces, the door and the seat rules add markup to the early site's `/`
+    too. There all 16 merged planks aboard keep a face.
+  - **The figure:** G7's own read on forge/119 at efe43e1, with Pixel merged at 2e3c928, is
+    35,370 B, +5,206 over Ha's pin.
+  - **The default server on the same build:** 35,090 B, +3,944 over Ha's 31,146, within Hb1's
+    4,096 (G7's X6 clause).
+  - **Script:** unchanged at 2,039 B over a 404 (B2.10).
 
 ## Retired
 
@@ -150,6 +156,26 @@ None.
 - **F7's MAIN_CHILDREN** gains one plain `div` (`.open-faces`, the open faces' wrapper outside
   aria-hidden) between the key plan and the foot record. The stops at 1440 × 900 are 35, the door
   included. The faces are `<article aria-label="Sprint N">`, so B2.9's sections are unaffected.
+- **B1.6's door exemption (decisions.md 11, Atlas's ruling).** B1.6's "links outside the bar
+  that aren't underlined" no longer reads the door: an `a.face-door` to `#<n>` in no face. It is
+  the closed face's number, a mark like the drawing's press links, so it carries no underline (Iris,
+  direction 1: "no underline, a target of at least 24 × 24"). It stays in B1.6's ink and hover
+  reads. A new clause holds its address to the newest plank's (`#${STEPS.at(-1)}`), so the
+  exemption can't cover any other link.
+- **E22 after a cut plank's press.** The caught `/log/N` navigation, answered 204, left Playwright
+  waiting on it before the next click ("waiting for /log/101 navigation to finish"). That made Put
+  it back's click time out on forge/119, and the check was at fault, not the build. E22 now opens
+  `/` afresh after that press, and the reload's own scripts are kept out of Full's "no script"
+  read.
+- **Fix round on forge/119 (Probe's harness, not the build).** Three changes:
+  - **X1's seat read** compares colours as painted pixels: the stroke serialised as
+    `color(srgb …)` and the ink as `rgb(…)`, so equal colours read as different.
+  - **E22 and rule 1's cut.** A named plank without a face presses to `/log/N`, as rule 1 says. With
+    12 faces, E22's "oldest wash" plank, 0.2 (sprint 101), has none. E22 now also holds the page to
+    at least 8 faces, with the newest pressed plank among them, so a page with no faces can't pass.
+  - **X5's type** reads only painted words and skips runs set at 0 px. The phone face keeps
+    "· Laid" and ", HH:MM UTC" in its text for screen readers and X1, and shows only the day
+    (direction 2). **For Lens:** a word at 0 px isn't shown, so it can't be under 13 px to a reader.
 - **Rule 1's cut (decisions.md 9).** 12 faces fit the budget (107 to 118). X1 reads the count off
   the page and holds it to at least 8, the newest. Every older plank's 2D press link stays
   `/log/N`, and its `/#N` shows no face.

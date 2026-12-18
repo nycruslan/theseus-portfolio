@@ -432,8 +432,13 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
             },
             { contact: CONTACT_LINKS },
           );
-          const cls = await shiftsSoFar(run.page);
-          note(testInfo, "X3", `${where}: ${JSON.stringify(read)}; CLS ${cls}`);
+          const shifts = await shiftsSoFar(run.page);
+          const cls = shifts.sum;
+          note(
+            testInfo,
+            "X3",
+            `${where}: ${JSON.stringify(read)}; CLS ${cls}${shifts.where.length ? ` (${shifts.where.join("; ")})` : ""}`,
+          );
           expect.soft(read.scrollY, `scrollY, ${where}`).toBe(0);
           expect
             .soft(read.h1, `the h1 in the first window, ${where}`)
@@ -681,8 +686,9 @@ test(`X4 opening moves nothing else: in Off with WebGL refused, with each face o
         await jump(run.page, faced.at(-1) ?? 0);
         await run.page.evaluate(() => history.back());
         await pause(300);
-        const cls = await shiftsSoFar(run.page);
-        note(testInfo, "X4 CLS", `${where}: ${cls}`);
+        const shifts = await shiftsSoFar(run.page);
+        const cls = shifts.sum;
+        note(testInfo, "X4 CLS", `${where}: ${cls} ${shifts.where.join("; ")}`);
         expect.soft(cls, `CLS across an open and one Back, ${where}`).toBe(0);
       }
     }
@@ -797,6 +803,9 @@ function typeRead(page: Page, n: number) {
       )
         continue;
       const style = getComputedStyle(el);
+      // Words set at 0 px are not shown (the phone face keeps "Laid …, HH:MM UTC" in its text for
+      // screen readers and X1, and shows the day alone; direction 2): only painted words are read.
+      if (Number.parseFloat(style.fontSize) === 0) continue;
       // The ground: every background from the text up to the page, nearest first.
       const ground: string[] = [];
       for (let a: Element | null = el; a; a = a.parentElement)

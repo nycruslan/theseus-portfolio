@@ -1877,6 +1877,12 @@ for (const scheme of SCHEMES) {
               inBar:
                 a.closest("header:has(nav)") !== null && !a.closest("main"),
               press: press(a),
+              // Sprint 119 (Hb1, decisions.md 11): the door is the closed face's number, a mark as
+              // the press links are, so it takes no underline: a.face-door to #<n>, in no face.
+              door:
+                a.matches("a.face-door") &&
+                /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+                a.closest("[data-open-face]") === null,
               words: (a.textContent ?? "").trim(),
             };
           });
@@ -1888,7 +1894,13 @@ for (const scheme of SCHEMES) {
           "press links in the drawing that carry words",
         )
         .toEqual([]);
-      const wordLinks = links.filter((link) => !link.press);
+      expect
+        .soft(
+          links.filter((link) => link.door).map((link) => link.href),
+          "the door's address: the newest plank's, or none below 1024",
+        )
+        .toEqual(links.some((link) => link.door) ? [`#${STEPS.at(-1)}`] : []);
+      const wordLinks = links.filter((link) => !link.press && !link.door);
       expect
         .soft(
           links

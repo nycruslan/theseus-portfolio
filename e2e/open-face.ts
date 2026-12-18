@@ -226,7 +226,16 @@ export function seatRead(page: Page, n: number) {
     const probe = document.createElement("span");
     probe.style.color = "var(--foreground)";
     document.body.append(probe);
-    const ink = getComputedStyle(probe).color;
+    // Colours as painted (rgb() and color(srgb …) serialise differently): one pixel each.
+    const canvas = document.createElement("canvas").getContext("2d");
+    const rgbOf = (color: string) => {
+      if (!canvas) return color;
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(",");
+    };
+    const ink = rgbOf(getComputedStyle(probe).color);
     probe.remove();
     const planks = [
       ...(plan?.querySelectorAll(`path[data-plank][data-sprint="${n}"]`) ?? []),
@@ -238,7 +247,7 @@ export function seatRead(page: Page, n: number) {
           fillOpacity: Number.parseFloat(s.fillOpacity),
           fill: s.fill,
           strokeWidth: Number.parseFloat(s.strokeWidth),
-          stroke: s.stroke,
+          stroke: rgbOf(s.stroke),
         };
       });
     const boxed = [
@@ -331,17 +340,30 @@ export function moved(
 export function shiftsSoFar(page: Page) {
   return page.evaluate(() => {
     let sum = 0;
+    const where: string[] = [];
     const observer = new PerformanceObserver(() => {});
     observer.observe({ type: "layout-shift", buffered: true });
     for (const entry of observer.takeRecords()) {
       const shift = entry as PerformanceEntry & {
         value: number;
         hadRecentInput: boolean;
+        sources?: {
+          node?: Node;
+          previousRect: DOMRect;
+          currentRect: DOMRect;
+        }[];
       };
-      if (!shift.hadRecentInput) sum += shift.value;
+      if (shift.hadRecentInput) continue;
+      sum += shift.value;
+      for (const s of shift.sources ?? []) {
+        const el = s.node instanceof Element ? s.node : s.node?.parentElement;
+        where.push(
+          `${shift.value.toFixed(5)} at ${Math.round(shift.startTime)} ms: <${el?.tagName.toLowerCase() ?? "?"} class="${el?.getAttribute("class") ?? ""}"> y ${s.previousRect.y.toFixed(1)} to ${s.currentRect.y.toFixed(1)}`,
+        );
+      }
     }
     observer.disconnect();
-    return sum;
+    return { sum, where };
   });
 }
 

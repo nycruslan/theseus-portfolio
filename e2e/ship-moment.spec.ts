@@ -117,7 +117,17 @@ const EARLY = MERGED[15]?.sprint ?? 0;
  * CI on bceb33b, 30,164 B against Fc's 28,728). The base is that build's, and the +256 B budget
  * runs from it as before. The script figure is unchanged: Ha adds no script (B2.10).
  */
-const BASE = { scriptOver404: 2039, earlyHtmlGzip: 30_164 };
+/**
+ * Sprint 119 (Hb1) re-records it, as its contract says ("Budgets": "E23's early-site pin is
+ * re-recorded with this reason and the measured figure"; decisions.md 11): the open faces outside
+ * [data-plan] (rule 1's newest 12 aboard on the default server; every merged plank aboard on the
+ * early site, whose 16 all fit), the door, and the seat rules add 5,206 B gzip on the early site
+ * (G7's own read on forge/119 at efe43e1, Pixel merged at 2e3c928: 35,370 B against Ha's 30,164).
+ * The default server's / reads 35,090 B there, +3,944 B over Ha's 31,146 within Hb1's 4,096 (X6,
+ * HB1_HOME_SHARE). The base is that build's, and the +256 B budget runs from it as before. The
+ * script figure is unchanged: Hb1 adds no script outside the chunk (B2.10).
+ */
+const BASE = { scriptOver404: 2039, earlyHtmlGzip: 35_370 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
 /**
@@ -1021,13 +1031,18 @@ async function pressNewTab(
   return { path, here: urlNow(run.page), ...(await openedRead(run.page)) };
 }
 
-/** Clicks the link named `name` in face `n`, if it is there; false where it isn't. */
+/** Clicks the link named `name` in face `n`: "pressed", "absent", or why the click didn't land. */
 async function clickIn(page: Page, n: number, name: string | RegExp) {
   const link = page.locator(`${openOf(n)} a`, { hasText: name }).first();
-  if ((await link.count()) === 0) return false;
-  await link.click({ timeout: 3000 }).catch(() => undefined);
+  if ((await link.count()) === 0) return "absent";
+  const why = await link
+    .click({ timeout: 3000 })
+    .then(() => "pressed")
+    .catch((error: Error) =>
+      error.message.split("\n").slice(0, 8).join(" | ").slice(0, 400),
+    );
   await pause(300);
-  return true;
+  return why;
 }
 
 /** Opens `base`/ in `mode`, at rest (Full: the moment done), with navigations caught. */
@@ -1098,9 +1113,49 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           ? [{ seat: newest, why: "the newest, tapped", tap: true }]
           : []),
       ];
+      // Rule 1's cut (decisions.md 9): a plank without a face keeps its press to /log/N.
+      const faces = await run.page.evaluate(() =>
+        [...document.querySelectorAll("[data-open-face]")].map((f) =>
+          Number(f.getAttribute("data-open-face")),
+        ),
+      );
+      expect
+        .soft(
+          faces.length,
+          `faces on / (rule 1: at least the newest 8), ${mode}, ${where}`,
+        )
+        .toBeGreaterThanOrEqual(8);
+      expect
+        .soft(
+          faces.includes(seats.get(newest) ?? 0),
+          `the newest plank pressed (${newest}) has a face, ${mode}, ${where}`,
+        )
+        .toBe(true);
       for (const n of presses) {
         const sprint = seats.get(n.seat) ?? 0;
         const what = `${n.tap ? "a tap" : "a click"} on ${n.seat}, ${n.why}, in ${mode}, ${where}`;
+        if (!faces.includes(sprint)) {
+          const went = await pressAt(
+            run.page,
+            nav,
+            map?.seats[n.seat]?.centre,
+            n.tap,
+          );
+          expect
+            .soft(went, `${what}, a plank without a face (rule 1's cut)`)
+            .toBe(`/log/${sprint}`);
+          // The caught navigation (answered 204) leaves Playwright waiting on it before the next
+          // action, so the page is opened afresh.
+          const kept = scripts.length;
+          await run.goto("/");
+          if (mode === "full") {
+            await run.waitFor(REST, FIRST);
+            await untilHooks(run.page, (h) => h.moment === "done", 10_000);
+          }
+          // The reload's own scripts aren't a press's; any a press fetched before it stay.
+          scripts.splice(kept);
+          continue;
+        }
         const before = await stillBoxes(run.page);
         const was = await openedRead(run.page);
         await watchOpen(run.page, sprint);
@@ -1162,10 +1217,10 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
         const closed = await openedRead(run.page);
         expect
           .soft(
-            [put, pathNow(run.page), closed.shown],
+            [put, urlNow(run.page).replace(/#.*/, ""), closed.shown],
             `Put it back on face ${n0}: pressed, on /, no face shown, ${mode}, ${where}`,
           )
-          .toEqual([true, "/", []]);
+          .toEqual(["pressed", "/", []]);
         expect
           .soft(closed.scrollY, `scrollY after Put it back, ${mode}, ${where}`)
           .toBe(was.scrollY);
@@ -1183,9 +1238,11 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           )
           .toBe(true);
       if ((await pressAt(run.page, nav, centre)) === `/#${n0}`) {
+        const later = await clickIn(run.page, n0, "›");
         const stepped =
-          (await clickIn(run.page, n0, "›")) ||
-          (await clickIn(run.page, n0, "‹"));
+          later === "pressed" ||
+          (later === "absent" &&
+            (await clickIn(run.page, n0, "‹")) === "pressed");
         const on = await openedRead(run.page);
         expect
           .soft(
