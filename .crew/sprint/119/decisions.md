@@ -28,3 +28,12 @@
 8. **The HTML budget will cut faces.** Probe's contract-shaped mock of all 22 faces adds +5,775 B
    gzip against Hb1's 4,096, so rule 1 applies, newest first. Forge measures it on the build. The
    newest 8 keep their faces at least, and the rest keep `/log/N`.
+9. **The open seat without script** (Forge's question, for Probe and Iris; Atlas rules).
+   - **The boxed number is read from what's painted.** `:target` can't move an attribute. The open
+     plank's number is boxed in CSS, and `[data-boxed]`'s outline drops while a face is open. X1
+     reads the numbers in `[data-plan]` with a computed outline, not the attribute.
+   - **The open plank's 2D link stays, as the seat.** It takes a fill-opacity of 0 and a 1.5 px ink
+     stroke, which is Iris's direction 3: the plank gone, its seat's edge in ink above the veil.
+     X1's "its 2D link hidden" becomes "its plank unpainted (fill-opacity 0), its edge in ink".
+   - **Budget:** 12 faces (107 to 118) fit at +3,947 B gzip over 31,146, and a 13th passes 4,096.
+     So sprints 97 to 106's planks keep `/log/N`.
