@@ -157,6 +157,15 @@ export async function readPlan(page: Page) {
           led,
           /** Lettering of the plank's face (sprint 118), not of the hull. */
           face: el.closest("[data-plank-face]") !== null,
+          /**
+           * The lettering's own ground where it paints one (sprint 118's boxed number stands on a
+           * chip of the page's ground), or null: the plank's fill is then what it stands on.
+           */
+          chip: (() => {
+            if (svg || !rgba) return null;
+            const c = rgba(s.backgroundColor);
+            return c && (c[3] ?? 0) > 0 ? c : null;
+          })(),
         };
       });
     // Ec's press in Off (sprint 103, .crew/sprint/103/decisions.md): an SVG link to /log/<n> with
