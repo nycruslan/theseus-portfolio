@@ -76,3 +76,27 @@ gone from `/` (interface.md: "the crew line element is gone from `/`").
 - **N6**: at 320 × 568 the none-since sentence's words are no longer pinned, since word rule 6 left
   them open; it still must show, start "Since your last visit" and take one line. The 1440 reads of
   `wordsFor(0)` are unchanged.
+
+## Round 2, on the integrated build bceb33b (probe/118-r2)
+
+Check bugs fixed in `e2e/` (each against the contract and interface.md, no assertion loosened):
+
+- **B4.15** (`live-layer.spec.ts`): read every n lettered in `[data-plan]` as the hull's number for
+  the pencil plank; the face letters n there too (settled question 1). `readPlan` marks the face's
+  lettering (`face`), and B4.15 reads the hull's alone.
+- **B4.20**: `withoutScripts`' hook list gained the rest face and the strip for B4.23; B4.20 read the
+  whole list as the layer's. It now wants the layer's hooks at 0 and those two at 1 (down shows the
+  rest face, check 1).
+- **B4.3** (`crew.spec.ts`, `e2e/crew.ts`'s `copperPaint`): its allowed copper gains
+  `[data-face-copper]`, as B4.17's did.
+- **V3** (`pen-live.spec.ts`): the idle site's face now carries a served clock (word rule 3), so a
+  fresh one waits a tick; the page's clock runs 5 minutes past it so the failed load ask still goes.
+- **N6, N7** (`since-visit.ts`'s `phoneWordsFor`): word rule 11 with Iris's comma, "Since you left,
+  his AI crew replaced …"; N6 now pins the none-since form rule 11 names. F4's first-visit words are
+  unchanged (Atlas).
+- **S5**: reads the strip's copper and graphite as painted (`--accent`, `--muted`; Drawn and Checked
+  among the labels at rest), Iris's review.
+- **W9's E2 clause, W11's markup count, F2, F7, E1, B2.7**: the crew line's reads on `/` move to the
+  strip (plan, Ha's touches); `/read` keeps its crew line. E1 draws the newest plank's face from the
+  records, so its guard (today's records draw what / serves) holds.
+- **G7 (E23)**: re-recorded, as the contract says: 30,164 B gzip on the early site, Ha's +1,436 B.

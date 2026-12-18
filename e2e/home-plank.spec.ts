@@ -854,7 +854,7 @@ for (const [i, seats] of THIRDS.entries()) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper; open: the goal and health's line, no copper), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; and from 1024 the strip does not show", async ({
+test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper, painted --accent; open: the goal and health's line, no copper; the labels painted --muted, Drawn and Checked among them at rest), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; and from 1024 the strip does not show", async ({
   browser,
   crew,
 }) => {
@@ -905,6 +905,36 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
         expect
           .soft(strip.copperWords || null, `copper words in the strip ${where}`)
           .toBe(shown.face.copper);
+        // Painted, not only marked (Iris's review of bceb33b, where below 1024 the strip's copper
+        // and graphite spans set as ink): "Drawing now" in --accent, the labels in --muted, and at
+        // rest "Drawn" and "Checked" among the labels, as the face from 1024 sets them.
+        expect
+          .soft(
+            [
+              ...new Set(
+                strip.chars.filter((c) => c.copper).map((c) => c.color),
+              ),
+            ],
+            `the copper words' colour in the strip ${where}`,
+          )
+          .toEqual(shown.face.copper ? [strip.tokens.accent] : []);
+        expect
+          .soft(
+            [
+              ...new Set(
+                strip.chars.filter((c) => c.label).map((c) => c.color),
+              ),
+            ].filter((c) => c !== strip.tokens.muted),
+            `the strip's graphite labels painted other than --muted ${where}`,
+          )
+          .toEqual([]);
+        if (shown.face.state === "rest")
+          expect
+            .soft(
+              ["Drawn", "Checked"].filter((w) => !strip.labelWords.includes(w)),
+              `the strip's labels missing from its graphite words ${where}`,
+            )
+            .toEqual([]);
         expect
           .soft(strip.focusable, `links and Tab stops in the strip ${where}`)
           .toBe(0);

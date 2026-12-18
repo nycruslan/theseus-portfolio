@@ -561,7 +561,7 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   }
 });
 
-test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down) with /api/crew answering live, the first request goes at load and the live face shows within 2 s of the chunk's mount (by the page's clock), its shown form inside [data-plan] with no leader; on the live site with the served asOf (data-pen-as on the face) 5 minutes before the page's clock, a request at load; 30 s before it, none until the first 30 s tick, then one; live with nobody at work (the pencil's face naming nobody, the live marks drawn), a failed load ask keeps the marks and the next tick asks again", async ({
+test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down) with /api/crew answering live, the first request goes at load and the live face shows within 2 s of the chunk's mount (by the page's clock), its shown form inside [data-plan] with no leader; on the live site with the served asOf (data-pen-as on the face) 5 minutes before the page's clock, a request at load; 30 s before it, none until the first 30 s tick, then one; live with nobody at work (the pencil's face naming nobody, the live marks drawn) 5 minutes old, a failed load ask keeps the marks and the next tick asks again", async ({
   browser,
   crew,
 }) => {
@@ -659,11 +659,14 @@ test("V3 the old render: in Full at 1440 x 900, on the suite's own server (down)
 
   // Live with nobody at work: the pencil's face with nobody named (Ha's words; Ga's had no label)
   // and the live marks drawn. Its load ask failing is no change (Lens on e85e347): the marks and the
-  // face stay and the next tick asks again.
+  // face stay and the next tick asks again. Ga's idle render had no words, so no served clock, and
+  // asked at load whatever its age; Ha's face names nobody at the answer's clock (word rule 3), so
+  // it carries data-pen-as and a fresh one waits a tick, as above. The page's clock is 5 minutes
+  // past it, so the load ask this reads still goes.
   {
     const idle = await siteOn(crew, "pen-live-idle");
-    const where = `on ${idle.where} (live, nobody at work), its load ask failing, at ${at(width, height)} in Full`;
-    const page = await openAged(browser, idle.base, 0, {
+    const where = `on ${idle.where} (live, nobody at work, 5 minutes old), its load ask failing, at ${at(width, height)} in Full`;
+    const page = await openAged(browser, idle.base, 5 * 60_000, {
       width,
       height,
       first: FAILING,
