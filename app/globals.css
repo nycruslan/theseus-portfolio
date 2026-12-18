@@ -3815,6 +3815,7 @@ main:has(> [data-model]) {
     align-items: flex-start;
     padding-top: var(--flat-top);
     line-height: var(--flat-lh);
+    will-change: opacity;
   }
 
   /* The number spans both lines, centred on them, so the lines start at the form's top. */
@@ -3835,14 +3836,16 @@ main:has(> [data-model]) {
 
   /* Every glyph of the flat form stands on the film, which also knocks the drawing's faint lines
      out under it, as the full form's lines do: 4 px past its line's top and foot, where the font's
-     box stands, and 2 px past its ends. The face rides the model's layer once the canvas arrives,
-     and on CI's LCD text (.claude/agent-memory/engineer/lcd-text.md) Chromium keeps a layer's text
-     LCD only while each glyph lies on an opaque fill painted with it: a bare number, a fill short of
-     the font's box, or a clip between the fill and its text (overflow, for the ellipsis) turned
-     every glyph grayscale at the hand-off (B3.1 on CI: 5,928 px at 1440 x 900; 0 at every desk
-     corner with this; .crew/sprint/118/). So the second line clips nothing; it fits the face at
-     every width from 1024 with the longest words on record and the agent's line at each cap. The
-     margins take the fill back, so nothing moves. */
+     box stands, and 2 px past its ends. The margins take the fill back, so nothing moves. On CI's
+     LCD text (.claude/agent-memory/engineer/lcd-text.md) Chromium keeps a layer's text LCD only
+     while each glyph lies on an opaque fill painted with it: a bare number or a fill short of the
+     font's box turned every glyph grayscale at the hand-off (B3.1 on CI: 5,928 px at 1440 x 900).
+     And the goal's ellipsis clips: when the canvas arrived and the face took the model's layer, the
+     clip turned the form grayscale at 1024 to 1300 (8,097 px at 1024 x 768 under CI's fontconfig)
+     and at every desk width at DPR 2. So the flat form has a layer of its own from the first paint
+     (`will-change: opacity`, the key plan's way in sprint 88, which unlike a transform keeps LCD
+     text on an opaque fill): the hand-off re-rasterizes none of its text, clip or no clip (0 px
+     of its text at 1024 to 1920, DPR 1 and 2, .crew/sprint/118/). */
   .face-flat > :is(.face-n, .face-words) {
     padding: 4px 2px;
     background: var(--background);
@@ -3857,15 +3860,11 @@ main:has(> [data-model]) {
   }
 
   /* The goal, on its own line, holds it with its own ellipsis where the sky is narrower than it
-     (the longest goal on record is 758 px of 13 px type, the face 743 px wide at 1024). The clip
-     stands on the goal's own fill, which reaches 4 px past its line and 2 px past its ends as the
-     words' does, so no clip comes between a glyph and the fill under it (decisions.md 8 and 13). */
+     (the longest goal on record is 758 px of 13 px type, the face 743 px wide at 1024); the line
+     under it never needs one (decisions.md 8 and 13). */
   .face-flat > .face-words > .face-goal {
     display: block;
-    margin: -4px -2px;
-    padding: 4px 2px;
     overflow: hidden;
-    background: var(--background);
   }
 
   /* Over the settled model the full form, from its first settled frame; on screen only, and never
