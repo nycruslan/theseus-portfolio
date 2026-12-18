@@ -20,3 +20,11 @@
    re-record S5, W8, F2 and T3/T4, which the contract didn't price.
 6. **Hb1 opens and closes as a cut in every mode** (Probe's question 3). Iris's 200 ms fade is
    Hc's, with the unloft.
+7. **A modifier press in Off opens `/#N` in a new tab** (Probe's question, option a).
+   - Off's press is the 2D `<a href="#N">`, and Off loads no chunk.
+   - Sending it to `/log/N` would take script outside the chunk, which B2.10's 0 B forbids.
+   - E22's modifier clause narrows to Full, where `sheetUp` still opens `/log/N`, and pins Off to
+     `/#N` in a new tab. `checks.md` records it for Lens.
+8. **The HTML budget will cut faces.** Probe's contract-shaped mock of all 22 faces adds +5,775 B
+   gzip against Hb1's 4,096, so rule 1 applies, newest first. Forge measures it on the build. The
+   newest 8 keep their faces at least, and the rest keep `/log/N`.
