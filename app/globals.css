@@ -2027,7 +2027,10 @@ main:has(> [data-model]) {
 
   /* The same hole on the boxed pencil number (.crew/sprint/118/, "The plank laid out"): a mask
      clips everything outside the box by default, its outline too, so here the mask is one large
-     tile placed so its centre is the dot's, and unclipped. Inside the box it is the rule above. */
+     tile placed so its centre is the dot's, and unclipped. Inside the box it is the rule above.
+     The image reads the dot's offsets (times 0) so that, as above, with no dot (open, or a page
+     served open) the whole mask drops: else the tile would sit at the box's corner and hide the
+     box's top and left edges (Lens on df93e44). */
   main
     > [data-plan]:has(
       + [data-model]:is(
@@ -2038,7 +2041,7 @@ main:has(> [data-model]) {
     )
     .plan-pencil[data-boxed] {
     mask-image: radial-gradient(
-      circle at 50% 50%,
+      circle at calc(50% + 0 * var(--dot-x)) calc(50% + 0 * var(--dot-y)),
       transparent 3.5px,
       var(--foreground) 4.5px
     );
