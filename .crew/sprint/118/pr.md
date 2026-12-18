@@ -21,7 +21,7 @@ rounds (`forge/118-r2`, `probe/118-r2`, `probe/118-r3`; then CI's two reds, B4.1
 | 1 | Signed at rest, from 1024 | S1, `e2e/home-plank.spec.ts` | green locally (Forge, 8deebe6) |
 | 2 | Signed while live; `[data-pen]` and its leader gone | S2 | green locally |
 | 3 | Two forms, one held box, CLS 0 | S3 | green locally |
-| 4 | Clear of the drawing at every seat | S4 × 3, `e2e/lines-clear.spec.ts` (moved for the shard cap) | green locally |
+| 4 | Clear of the drawing at every seat | S4, split for the shard cap: `e2e/home-plank-pencil.spec.ts` (3) and `e2e/newest-clear.spec.ts` (3 + the longest records); every painted glyph inside `[data-plan]` | green locally |
 | 5 | The phone strip; links in the window | S5 (now reads painted colour) | green locally |
 | 6 | Costs: 0 B script, axe, 13 px, 4.5:1, LCP | S6 | green locally |
 
@@ -72,16 +72,33 @@ fallback wasn't needed. B3.1 (CI only): CI renders LCD text, and the flat line t
 the canvas's first frame; the flat form now stands on its film and clips nothing, so it keeps LCD
 text and gives up its ellipsis (decision 8; Iris's Hb item 2 removes the long-line risk). The full form keys on `[data-model]`'s `data-state` "settled" or "still".
 
-### Status: held, not merged
+### Round 7 (decision 13, the run of 18 Dec, 15:09 UTC)
 
-Lens on 0f023c5: changes, one Important (from 1024 the live words are hidden from screen readers)
-and one nit (nothing reads the flat line's glyphs against the frame). The run of 18 Dec stopped
-after two fix rounds on Lens's findings, as the sprint skill rules; CI on 0f023c5: shards 3
-and 4 pass, shards 1 and 2 hit the 30-minute cap after round 6's restored reads. Decision 12 is the
-next run's fix round and its scope cut if that round fails.
+Lens on a558633: changes, three Importants and a nit. One fix round, as decision 12 set:
+- **The live words reach screen readers from 1024.** The live strip is clipped visually-hidden
+  there (the rest strip stays `display: none`) and carries, in sr-only spans, the clock and the
+  agent's line: "Sprint 119. <goal>. Drawing now: Atlas, Forge and Probe, his AI crew · 16:17 UTC.
+  Atlas: <line>". `stripOf` (`lib/pen-words.ts`) builds it for both the server and the poll.
+  Probe's `stripSpeaks` reads it at 1440 on all eight answers, and in `ariaSnapshot()`.
+- **The flat form fits.** 1024's two-line flat form at every width from 1024, the goal on its own
+  line with its own ellipsis (Iris's Hb item 2, taken now). 0 painted glyphs outside
+  `[data-plan]` from 1024 to 2560 with the longest goal, the longest rest record and 72- and
+  51-character role lines (Forge). The new `outside` read in S1, S2 and S4 was red on 5708eb6 (the
+  longest goal ran 57 to 93 characters past the frame; sprints 99 to 110 already ran past it at
+  1366 × 625, so decision 8's "every record fits" was wrong). `will-change: opacity` on the flat
+  form keeps LCD text through the goal's clip (B3.1, run under CI's LCD fontconfig locally).
+- **The strip's number** reads "Sprint 117." (sr-only words outside `[data-strip-n]`).
+- **CI's cap.** S4 split by state into two spec files so Playwright's even split spreads them;
+  no read dropped. Probe's simulation from CI's per-test times puts every shard at 23 to 27 min.
+- **Retargeted:** B4.16 (decision 13 supersedes 9: the live strip may carry `[data-face-line]`'s
+  words, and no other role, now or health line); `stripRead.shown` now means shown to the eye.
+- Bytes: `/` +70 B brotli over 5708eb6; the 3D chunk 184,923 B gzip -9, within budget; 0 B new
+  script. Specs run locally: 87 by Forge across home-plank, the S4 pair, pen-live, live-layer,
+  invariants, phone, model-landing and -fallback, home-merge; `pnpm verify` on the integrated tree.
+- Iris hasn't read the two-line flat form from 1366 yet (her own item).
 
 Also carries the merge records the pre-flight writes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01QrjXvaGd4fU2WSjufqoLXe
+https://claude.ai/code/session_01QrjXvb9J4EuUhUJj5GJeex
