@@ -20,3 +20,4 @@ Iris's detail file, linked from `MEMORY.md`. Each line is a lesson with its numb
 - One control order at every width ("Its record, Put it back, ‹ N-1, N+1 ›"): the desk note sets them in two rows, and a shared DOM order keeps Tab equal to the eye without `order` on focusable elements.
 - The 2D seat open on a veiled sheet reads as gone only with its edge redrawn in ink above the veil: Fc's inside and frames alone under a 0.55 veil read as one darker plank (`open-n-1440-2d-107.webp`).
 - From 768 to 1023 the strip belongs under the band, not in the title block 118 px above the ship with the links between; moved, it ends in the first window at every tablet window I read but 800 x 600 (8 px under).
+- A door laid over another plank's number misreads when it shows: during a run Hb1's door flips the pencil's 119 to a boxed 118 on hover, beside 119's goal and "Drawing now"; keep such a door to the keyboard, where its label says what Enter opens (sprint 119 review).

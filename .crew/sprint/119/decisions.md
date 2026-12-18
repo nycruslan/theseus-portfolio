@@ -46,3 +46,14 @@
 11. **The door has no underline** (Forge's question on B1.6). It is the face's number, boxed on
     hover, the same kind of mark as the drawing's press links that B1.6 already exempts. Iris's
     direction 1 stands, and Probe exempts `a.face-door` in B1.6 with this reason in `checks.md`.
+12. **Fix round 1, after Lens's review of f1379b8 (changes) and Iris's read (changes, 9.1 at 1440).**
+    - **Forge:**
+      - Iris's must-fixes: the open newest plank's number in ink in dark, and the band's top rule
+        unbroken from 1024 to 1365.
+      - Lens's two Importants: closing a face restarts the 2D replay (globals.css 4181); below 1024
+        in Full a press on an open face's words presses the plank under it (mount.ts 2650).
+    - **Probe:** the checks for both Importants and Lens's nit (E23's reason gives 16 faces; it's 12).
+    - **CI's cap:** all four shards were cancelled at the 30-minute cap with no test failed. The
+      common tests ran about 38% slower than Ha's run, so Probe first checks whether the build slows
+      pages before rebalancing the shards.
+    - Iris's door note (it takes the pointer during a run) is not taken, since B4.17 reads it.

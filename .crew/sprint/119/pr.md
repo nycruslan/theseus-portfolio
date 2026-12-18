@@ -40,7 +40,7 @@ None is retired. `checks.md` gives each change's reason. The narrowings:
 - **B1.6** exempts the door (decision 11).
 - **F7** takes the faces' wrapper.
 
-**Re-recorded:** E23's early site, 30,164 to 35,370 B, for the 16 faces it serves. G7 pins Ha's
+**Re-recorded:** E23's early site, 30,164 to 35,370 B, for the 12 faces it serves. G7 pins Ha's
 chunk at its measured 184,984 B, not the contract's 184,781.
 
 ### Decisions (`decisions.md`)
