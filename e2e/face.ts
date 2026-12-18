@@ -17,7 +17,7 @@ export const STRIP = "main p[data-plank-strip]";
 /** The face lies in the band's sky from this width; the strip shows below it. */
 export const FACE_FROM = 1024;
 /** "· signed by his AI crew" shows from this width. */
-export const SIGNED_FROM = 1366;
+const SIGNED_FROM = 1366;
 /** The windows the face is read at from 1024. */
 export const DESK_WINDOWS = [
   [1440, 900],
@@ -39,7 +39,7 @@ export const PHONE_WINDOWS = [
   [320, 568],
 ] as const;
 /** The live clock in a template: the answer's asOf as HH:MM. */
-export const CLOCK = "HH:MM";
+const CLOCK = "HH:MM";
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const dayOf = (iso: string) => {
@@ -208,7 +208,6 @@ export function clockHolds(
 // The page's reads: assertion-free.
 
 const HOOKS = ["n", "goal", "signed", "merged", "line"] as const;
-type Hook = (typeof HOOKS)[number];
 
 /** A character as laid out: what the visitor sees, its size, weight and colour. */
 type Char = { ch: string; size: number; color: string; copper: boolean };
@@ -367,7 +366,6 @@ export function faceRead(page: Page) {
 }
 
 export type FaceRead = Awaited<ReturnType<typeof faceRead>>;
-export type { Hook };
 
 /**
  * The strip as served and laid out: how many, whether it shows, its number's words and box (its
