@@ -4,6 +4,7 @@ import { crewTest as test } from "./crew-feed";
 import { PHONE_WINDOWS } from "./face";
 import { composite, contrast, parseColor, type Rgb } from "./helpers";
 import { FIRST, note, pause, REST } from "./model";
+import { momentLog, PLAYED_MS, recordMoment, valuesOf } from "./moment";
 import {
   aboardOf,
   CONTACT_LINKS,
@@ -38,6 +39,25 @@ import { at, shownOn } from "./window";
 // (e2e/ship-moment.spec.ts), X6 is G7's (the chunk and /'s HTML) with its paint and type clauses in
 // X3, X4 and X5, and X7 is V1's (e2e/pen-live.spec.ts). The oracle and the reads are
 // e2e/open-face.ts; the hooks are .crew/sprint/119/interface.md's.
+//
+// Iris's direction (.crew/sprint/119/direction.md) and Atlas's rulings (decisions.md 4 to 6) as
+// read here:
+// - the controls read "Its record, Put it back, ‹ N−1, N+1 ›" in DOM and Tab order at every width
+//   (direction 2), and "Went wrong" is the note's one label (e2e/open-face.ts LABELS);
+// - with a face open the open plank's 2D link is hidden and its hull number is the one boxed
+//   (direction 1 and 3), in X1 (scripts off and Off) and X4 (Full);
+// - from 1024 the note takes the caption's column, so a face's place is the union of its shown
+//   parts; below 1024 the face takes the band's, the strip's and the since line's place
+//   (direction 2); the strip under the band from 768 to 1023 is Hb2's (decisions.md 5), so there X4
+//   reads the band and the strip where they stand today;
+// - a landing on /#N doesn't play the week's replay or advance theseus:seen (direction 3), in X3;
+// - the door is its own link outside every aria-hidden ancestor, after the fifth note and before
+//   the foot's /log (decisions.md 4), so the closed face stays inert (E22's last clause and S1);
+// - open and close are a cut in Hb1 (decisions.md 6); the reads take a face as shown by its
+//   visibility, not its opacity, either way;
+// - the veiled hull lettering falls to 2.8:1 under an open face by design: X5's axe sets aside
+//   colour-contrast on aria-hidden lettering in [data-plan] alone, the open plank's number not
+//   among it (.crew/sprint/119/checks.md).
 
 test.skip(
   Boolean(process.env.PLAYWRIGHT_BASE_URL),
@@ -138,6 +158,18 @@ function faceProblems(read: OpenRead, n: number, faced: readonly number[]) {
   if (!back) problems.push("no Put it back");
   else if (back.scrolls)
     problems.push(`Put it back's ${back.href} would scroll the page`);
+  // Direction 2: the actions first, then the walk, in DOM order (Tab's).
+  const order = [
+    record,
+    back,
+    ...want.map((h) => shownLinks.find((l) => l.href === h)),
+  ]
+    .filter((l) => l !== undefined)
+    .map((l) => shownLinks.indexOf(l));
+  if (order.some((k, i) => i > 0 && k < (order[i - 1] ?? 0)))
+    problems.push(
+      `controls out of order: ${shownLinks.map((l) => squash(l.text)).join(", ")}`,
+    );
   const others = shownLinks.filter(
     (l) =>
       l !== record && l !== back && !want.includes(l.href) && l.href !== "",
@@ -226,6 +258,17 @@ test(`X1 every address opens its face: with scripts off and in Off with WebGL re
           expect
             .soft(faceProblems(read, n, faced), `/#${n}'s face, ${where}`)
             .toEqual([]);
+          // Its seat stands open (direction 3): its 2D link hidden, its hull number the one boxed.
+          expect
+            .soft(
+              [
+                read.presses.filter((p) => p.sprint === String(n) && p.shown)
+                  .length,
+                read.boxed,
+              ],
+              `/#${n}: its 2D links shown, and the boxed hull numbers, ${where}`,
+            )
+            .toEqual([0, [String(n)]]);
           if (logged.has(n)) continue;
           // The words /log/N gives: the face's record words are there too (rule 2).
           logged.add(n);
@@ -337,7 +380,7 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
           await run.page.goto(`/#${n}`);
           await pause(2000);
           const read = await run.page.evaluate(
-            ({ face, contact }) => {
+            ({ contact }) => {
               const inWindow = (el: Element | null) => {
                 if (!el) return "missing";
                 const r = el.getBoundingClientRect();
@@ -362,10 +405,10 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
               return {
                 scrollY,
                 h1: inWindow(document.querySelector("main h1")),
-                contacts: [...document.querySelectorAll(contact)].map(
-                  (a) => `${a.getAttribute("href")}: ${inWindow(a)}`,
-                ),
-                face: inWindow(document.querySelector(face)),
+                // The shown ones: Live Studio's link is display: none on a phone.
+                contacts: [...document.querySelectorAll(contact)]
+                  .filter((a) => a.getClientRects().length > 0)
+                  .map((a) => `${a.getAttribute("href")}: ${inWindow(a)}`),
                 lcp: lcp
                   ? {
                       tag: el?.tagName.toLowerCase() ?? "(removed)",
@@ -377,7 +420,7 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
                   : null,
               };
             },
-            { face: openOf(n), contact: CONTACT_LINKS },
+            { contact: CONTACT_LINKS },
           );
           const cls = await shiftsSoFar(run.page);
           note(testInfo, "X3", `${where}: ${JSON.stringify(read)}; CLS ${cls}`);
@@ -394,12 +437,24 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
           expect
             .soft(read.contacts.length, `contact links, ${where}`)
             .toBeGreaterThan(0);
+          // The face's painted extent, its words and its note together.
+          const area = (await openRead(run.page)).faces.find(
+            (f) => f.n === String(n),
+          )?.area;
+          const viewport = run.page.viewportSize();
           expect
             .soft(
-              read.face,
-              `the open face wholly in the first window, ${where}`,
+              Boolean(
+                area &&
+                  viewport &&
+                  area.left >= -0.5 &&
+                  area.top >= -0.5 &&
+                  area.right <= viewport.width + 0.5 &&
+                  area.bottom <= viewport.height + 0.5,
+              ),
+              `the open face wholly in the first window, ${where}: ${JSON.stringify(area)}`,
             )
-            .toBe("in");
+            .toBe(true);
           expect.soft(cls, `CLS over the load and 2 s, ${where}`).toBe(0);
           expect
             .soft(
@@ -421,6 +476,36 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
         await run.close();
       }
     }
+  // A landing skips the week's replay (direction 3): in Full at 1440 x 900 on a first visit, the
+  // model rests and data-moment never plays, and theseus:seen stays as it was (unset).
+  const newest = ends[0] ?? 0;
+  const full = await openModel(browser, { width: 1440, height: 900 });
+  try {
+    await full.context.addInitScript(recordMoment);
+    await full.goto(`/#${newest}`);
+    await full.waitFor(REST, FIRST);
+    await pause(PLAYED_MS + 1000);
+    const log = await momentLog(full.page);
+    const seen = await full.page.evaluate(() =>
+      localStorage.getItem("theseus:seen"),
+    );
+    note(
+      testInfo,
+      "X3 replay",
+      `/#${newest}, Full, 1440 x 900: data-moment ${valuesOf(log, "data-moment").join(" > ") || "(none)"}; theseus:seen ${seen}`,
+    );
+    expect
+      .soft(
+        [valuesOf(log, "data-moment").includes("playing"), seen],
+        `a landing on /#${newest} plays the replay, or advances theseus:seen, Full, 1440 x 900`,
+      )
+      .toEqual([false, null]);
+    expect
+      .soft(shownFaces(await openRead(full.page)), "the face after the rest")
+      .toEqual([String(newest)]);
+  } finally {
+    await full.close();
+  }
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -441,8 +526,25 @@ function placeRead(page: Page, n: number) {
         };
       };
       const open = document.querySelector(face);
+      // The face's painted extent: the union of its shown parts.
+      const parts = open
+        ? [open, ...open.querySelectorAll("*")]
+            .map(page)
+            .filter((b) => b !== null)
+        : [];
+      const since = [...document.querySelectorAll("main > header [data-since]")]
+        .map(page)
+        .filter((b) => b !== null);
       return {
-        face: page(open),
+        face: parts.length
+          ? {
+              left: Math.min(...parts.map((b) => b.left)),
+              top: Math.min(...parts.map((b) => b.top)),
+              right: Math.max(...parts.map((b) => b.right)),
+              bottom: Math.max(...parts.map((b) => b.bottom)),
+            }
+          : null,
+        since: since[0] ?? null,
         band: page(document.querySelector("main > [data-plan]")),
         strip: page(document.querySelector(strip)),
         width: document.documentElement.clientWidth,
@@ -520,9 +622,11 @@ test(`X4 opening moves nothing else: in Off with WebGL refused, with each face o
           off.push(`#${n}: ${m}`);
         if (w >= DOOR_FROM && !(w === 320 && h === 568)) continue;
         const place = await placeRead(run.page, n);
-        const room = [closedPlace.band, closedPlace.strip].filter(
-          (b): b is NonNullable<typeof b> => b !== null,
-        );
+        const room = [
+          closedPlace.band,
+          closedPlace.strip,
+          closedPlace.since,
+        ].filter((b): b is NonNullable<typeof b> => b !== null);
         const top = Math.min(...room.map((b) => b.top));
         const bottom = Math.max(...room.map((b) => b.bottom));
         if (
@@ -894,9 +998,46 @@ test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 
         expect
           .soft(shownFaces(await openRead(run.page)), `open faces, ${where}`)
           .toEqual([String(newest)]);
-        const axe = await new AxeBuilder({ page: run.page })
+        const found = await new AxeBuilder({ page: run.page })
           .withTags(AXE_TAGS)
           .analyze();
+        // The one exception (direction 5, Atlas's to put to Lens): colour contrast on the drawing's
+        // aria-hidden lettering under the veil, never on the open plank's own boxed number.
+        const veiled = new Set<string>();
+        for (const v of found.violations.filter(
+          (v) => v.id === "color-contrast",
+        ))
+          for (const node of v.nodes) {
+            const target = node.target.join(" ");
+            const under = await run.page.evaluate(
+              ({ target, n }) => {
+                const el = document.querySelector(target);
+                return Boolean(
+                  el?.closest('main > [data-plan][aria-hidden="true"]') &&
+                    !el.closest("[data-boxed]") &&
+                    !el.matches("[data-boxed]") &&
+                    (el.textContent ?? "").trim() !== n,
+                );
+              },
+              { target, n: String(newest) },
+            );
+            if (under) veiled.add(target);
+          }
+        note(
+          testInfo,
+          "X5 veiled",
+          `${where}: colour contrast set aside on ${veiled.size} veiled numbers (${[...veiled].join(", ")})`,
+        );
+        const axe = {
+          violations: found.violations
+            .map((v) => ({
+              ...v,
+              nodes: v.nodes.filter(
+                (node) => !veiled.has(node.target.join(" ")),
+              ),
+            }))
+            .filter((v) => v.nodes.length > 0),
+        };
         expect
           .soft(
             axe.violations.map(

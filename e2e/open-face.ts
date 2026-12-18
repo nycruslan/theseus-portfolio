@@ -89,11 +89,11 @@ export function openWords(n: number) {
 export type OpenWords = NonNullable<ReturnType<typeof openWords>>;
 
 /**
- * The words a face may carry beyond the record's (rule 2, "no word is the crew's own"): Ha's clause
- * and the number's read word. TODO(Iris C): her lead for "went wrong", if the face gives it one,
- * joins this list from .crew/sprint/119/direction.md.
+ * The words a face may carry beyond the record's (rule 2, "no word is the crew's own"): Ha's clause,
+ * the number's read word, and Iris's lead for the first thing that went wrong
+ * (.crew/sprint/119/direction.md, 1 and 2: "Went wrong").
  */
-const LABELS = ["signed by his AI crew", "Sprint"];
+const LABELS = ["signed by his AI crew", "Went wrong", "Sprint"];
 
 export const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -142,10 +142,25 @@ export function openRead(page: Page) {
     const faces = [...document.querySelectorAll(open)].map((face) => {
       const n = face.getAttribute("data-open-face") ?? "";
       const target = document.getElementById(n);
+      // Its painted extent: the union of its shown parts, since its words and its note may be laid
+      // out apart (direction.md 1: the note takes the caption's column from 1024).
+      const parts = [face, ...face.querySelectorAll("*")].filter(
+        (el) => el.getClientRects().length > 0,
+      );
+      const rects = parts.map((el) => el.getBoundingClientRect());
+      const area = rects.length
+        ? {
+            left: Math.min(...rects.map((r) => r.left)),
+            top: Math.min(...rects.map((r) => r.top)),
+            right: Math.max(...rects.map((r) => r.right)),
+            bottom: Math.max(...rects.map((r) => r.bottom)),
+          }
+        : null;
       return {
         n,
         shown: shown(face),
         box: box(face),
+        area,
         text: (face as HTMLElement).innerText ?? "",
         hidden: face.closest('[aria-hidden="true"]') !== null,
         targets: target !== null && (target === face || face.contains(target)),
@@ -173,13 +188,23 @@ export function openRead(page: Page) {
       ...document.querySelectorAll('main > [data-plan] a[tabindex="-1"]'),
     ].map((a) => ({
       href: a.getAttribute("href") ?? "",
+      shown: shown(a),
       sprint:
         a
           .querySelector("path[data-plank][data-sprint]")
           ?.getAttribute("data-sprint") ?? "",
     }));
+    // The hull numbers boxed (Ha's box; direction.md 1: moved to the open plank's).
+    const boxed = [
+      ...new Set(
+        [...document.querySelectorAll("main > [data-plan] [data-boxed]")].map(
+          (el) => (el.textContent ?? "").trim(),
+        ),
+      ),
+    ];
     return {
       hash: location.hash,
+      boxed,
       path: location.pathname,
       scrollY,
       faces,
