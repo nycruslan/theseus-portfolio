@@ -5,14 +5,14 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 3,
-  "minutes": 130,
+  "fixRounds": 4,
+  "minutes": 190,
   "agents": [
     {
       "role": "engineer",
       "model": "opus",
-      "tokens": 407073,
-      "minutes": 99
+      "tokens": 512057,
+      "minutes": 136
     },
     {
       "role": "qa-engineer",
@@ -44,8 +44,8 @@
       "evidence": "S4's new glyph read on 5708eb6: the longest goal 57 to 93 characters past the frame; sprints 99 to 110 at 1366"
     },
     {
-      "what": "Two of the four test shards ran past CI's 30-minute cap",
-      "evidence": "e2e (2/4) cancelled at 30:21 on a558633; S4 split in two in round 7"
+      "what": "Two of the four test shards ran past CI's 30-minute cap, and closing the sprint broke a check",
+      "evidence": "e2e (2/4) cancelled at 30:21 on a558633; on 30164cc the undated close-out record reordered I1's ink (decision 15)"
     }
   ],
   "proposals": [

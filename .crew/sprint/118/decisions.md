@@ -90,3 +90,10 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
     settle (none under reduced motion, B3.1 checked first); the strake's number on its face from
     1366. Quill's cold read at 1440 and 390 ("After Ha") comes before Hb. Iris's memory lines
     wait in `iris-memory.md` for the next sprint to carry.
+
+15. **CI's I1 red on the close-out head (30164cc), fixed in the product** (77df787, Forge). The
+    close-out's `retro.json` made 118 a merged sprint with no merge time; the server paints undated
+    laid planks last (`replayOf`), but the poll's ink appended the merged plank after them, so in Off
+    the later plank's rim covered a shared edge (a 2 px band, 107 to 174 px). The ink now inserts
+    before the first undated link, named on `[data-plan]`'s `data-undated`. I1 unchanged. Shards on
+    30164cc: 25.2, 21.8, 23.8 and 26.2 min, all under the cap.
