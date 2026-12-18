@@ -10,7 +10,7 @@ reviews. Contract: `.crew/sprint/118/contract.md`; hooks and word rules:
 narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 4).
 
 The run of 14 Dec built Ha and its checks on `forge/118` and `probe/118` and ended before
-integrating them; the run of 18 Dec merged them with main, took Iris's read and CI's, and ran a fix
+integrating them; the run of 18 Dec merged them with main, took Iris's read and CI's, and ran fix
 rounds (`forge/118-r2`, `probe/118-r2`, `probe/118-r3`; then CI's two reds, B4.16 and B3.1, in
 `probe/118-r4` and `forge/118-r3`).
 

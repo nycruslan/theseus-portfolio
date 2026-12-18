@@ -33,3 +33,10 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
 9. **B4.16's allowed place for the agent's line moves from `[data-pen]` (gone) to the face's
    `[data-face-line]`;** a role line anywhere else on `/`, the strip included, still fails (Probe's
    mutant shows it).
+10. **The strip's number stays a literal 24 px** (Lens's nit, `app/globals.css` `.plank-strip-n`):
+    contract check 5 and Iris's frames fix it at 24 px at every phone window, where `--step-xl`
+    runs 26 to 28 px from 768 to 1023. The contract's figure is the exception to decision 4; Hb's
+    768 to 1023 placement (Iris's item 4) revisits it.
+11. **Forced colours and print after a settled load** (Lens's Important): the settled switch moves
+    under `@media screen and (forced-colors: none)`, and B3.14 and the print check read the face's
+    shown form, so the full form can't stand over the 2D sheet there again.
