@@ -138,3 +138,23 @@ as it was.
   outside the face's `[data-face-line]`).
 - No other check still treats `[data-pen]` as the line's home: `e2e/face.ts`'s count, B4.20's and
   B4.23's hook lists and S1/S2 all read it as gone (0).
+
+## Reds named before the build
+
+Rebuilt from probe/118's commits, since no contract mutant's run record survived the session that
+wrote them (Lens's nit on b377e7b):
+
+- **Written red on main (b87ca9e):** S1 to S6 (new), and the label's checks retargeted to the face:
+  V1, V2, V3 and V5 (V4 unedited), D4, B4.17 and B4.23.
+- **Written red on main (b87ca9e, 0a27508):** F4, N6 and N7, for the phone's since words.
+- **Not named before the build:** the integrated build turned up more reds, listed in rounds 2 to
+  4 above. They are B4.3, B4.15, B4.16, B4.20, B4.24, B2.9 and its hex rule, B1.4, B1.8, B2.7, B3.1,
+  M3, E1, F2, F7, G4, G7, K7, W8, W9, W11, and /trials' T3, T4, T11 and T16. Round 1's touch list
+  stands in for the rest of the named list.
+
+## Round 5, on b377e7b (probe/118-r5)
+
+- **B3.14** (`model-fallback.spec.ts`): Lens on b377e7b. After a settled Full load at 1440 × 900,
+  the face must show its flat form alone in two cases: forced colours switched on mid-visit, and
+  print. It sits over the 2D sheet in both. Red on b377e7b, where the full form showed in both
+  cases. The count is unchanged at 588.
