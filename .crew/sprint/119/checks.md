@@ -143,6 +143,13 @@ None.
   - exactly one number in `[data-plan]` has an outline wider than 0, and it is N.
 
   It doesn't read the link as hidden or check `[data-boxed]` (e2e/open-face.ts `seatRead`).
+- **X1's open seat from 1024 only (decisions.md 11, Atlas's ruling).** Below 1024 the face takes
+  the ship's place (direction 2), so no seat shows, and the narrow drawing letters only the newest.
+  X1 reads the seat at 1440, 1366 and 1024 in both modes. At 390 and 320 it reads the face, its
+  words and controls, and nothing of the seat.
+- **F7's MAIN_CHILDREN** gains one plain `div` (`.open-faces`, the open faces' wrapper outside
+  aria-hidden) between the key plan and the foot record. The stops at 1440 × 900 are 35, the door
+  included. The faces are `<article aria-label="Sprint N">`, so B2.9's sections are unaffected.
 - **Rule 1's cut (decisions.md 9).** 12 faces fit the budget (107 to 118). X1 reads the count off
   the page and holds it to at least 8, the newest. Every older plank's 2D press link stays
   `/log/N`, and its `/#N` shows no face.

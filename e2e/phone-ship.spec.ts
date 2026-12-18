@@ -122,6 +122,8 @@ const MAIN_CHILDREN = [
   "div[data-foot]",
   "dl[data-particulars]",
   "div[data-key-plan]",
+  // Sprint 119 (Hb1): the open faces' wrapper, .open-faces, outside aria-hidden (rule 5).
+  "div",
   "div[data-foot-record]",
   "div[data-ship-key]",
   "section",
