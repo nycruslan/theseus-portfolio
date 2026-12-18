@@ -4177,13 +4177,25 @@ main:has(> [data-model]) {
   display: none;
 }
 
-/* While one is open, the drawing's 2D beats stand still (Iris, direction.md 3): a landing on
-   `/#N` skips the week's replay, which would seat the open plank again. Heavier than the rules that
-   switch them on ("Who sees what"). */
-:root:has(.sheet > .open-faces > [data-open-face]:target)
-  .sheet
-  > [data-plan][data-out] {
-  --beats: initial;
+/* While one is open, the drawing's 2D beats stand at their end (Iris, direction.md 3): a landing
+   on `/#N` skips the week's replay, which would seat the open plank again. Every beat's delay is
+   pushed 1,000 s into the past, never its name, since a delay changed on a running animation
+   applies as if it had been there from the start: the beats end now, and when the face closes
+   they take back the times they had, which a visit past the replay's 3 s has already played, so
+   nothing starts over (Lens on f1379b8; a name taken away and given back restarts them). Heavier
+   than the rules that time them ("The 2D replay"). */
+.sheet:has(> .open-faces > [data-open-face]:target) > [data-plan] > .plan-view {
+  --end: -1000s;
+}
+
+.sheet:has(> .open-faces > [data-open-face]:target)
+  > [data-plan]
+  :is(g[clip-path] > g > [tabindex], [style*="--i"]) {
+  --t0: -1000s;
+  --t-pencil: -1000s;
+  --t-lift: -1000s;
+  --t-in: -1000s;
+  --t-ink: -1000s;
 }
 
 /*
@@ -4337,9 +4349,6 @@ main:has(> [data-model]) {
     container-type: size;
   }
 
-  /* Clipped at the band's top rule, as the closed face is by the drawing's own clip: the flat form's
-     fill reaches 4 px over its glyphs, 1 px past the rule where its top is 3 px (1024 to 1365), and
-     the rule runs whole with a face open. The note, left of the face and below it, is never cut. */
   .open-faces > [data-open-face]:target {
     position: absolute;
     inset: 0 8px auto calc(21px + var(--cap) + var(--face-x));
@@ -4349,7 +4358,6 @@ main:has(> [data-model]) {
     font-size: var(--face-text);
     line-height: var(--flat-lh);
     white-space: nowrap;
-    clip-path: inset(0 -1000px -1000px);
     pointer-events: none;
   }
 
@@ -4360,6 +4368,13 @@ main:has(> [data-model]) {
     padding: 4px 2px;
     background: var(--background);
     pointer-events: auto;
+  }
+
+  /* Cut at the band's top rule, as the closed flat form is by the drawing's own clip: its fill
+     reaches 4 px over its glyphs, 1 px past the rule where the form's top is 3 px (1024 to 1365),
+     and the rule runs whole with a face open. On the fills alone, so no link's ring is cut. */
+  .open-faces > [data-open-face] > :is(span, div:first-of-type) {
+    clip-path: inset(max(0px, 4px - var(--flat-top)) 0 0);
   }
 
   [data-open-face] > span {
@@ -4479,6 +4494,7 @@ main:has(> [data-model]) {
           var(--face-gap) 0 0;
         padding: 0;
         background: none;
+        clip-path: none;
         font-size: var(--face-n);
         line-height: 1;
       }
@@ -4491,6 +4507,7 @@ main:has(> [data-model]) {
         margin: 0;
         padding: 0;
         background: none;
+        clip-path: none;
       }
 
       & > div:first-of-type > p {

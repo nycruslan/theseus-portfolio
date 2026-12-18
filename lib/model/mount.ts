@@ -162,8 +162,12 @@ const PLAYED_CREW = "theseus:crew";
 const OFFSETS = /--ghost-[xy]:[^;]*;?\s*/g;
 /** How far a press may travel, in CSS px, and still open its plank: further is a drag or a scroll. */
 const PRESS_SLOP = 10;
-/** What keeps its own press wherever it lies, over the hull or not. */
-const CONTROLS = "a[href], button, input, select, textarea, label, summary";
+/**
+ * What keeps its own press wherever it lies, over the hull or not: an open plank's face too, which
+ * below 1024 lies over the ship, so a press on its words opens nothing under them (Lens on f1379b8).
+ */
+const CONTROLS =
+  "a[href], button, input, select, textarea, label, summary, [data-open-face]";
 /** The inputs that end the loft at its settled frame; each still does its own work. */
 const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
