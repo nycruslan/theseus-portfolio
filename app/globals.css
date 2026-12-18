@@ -820,6 +820,17 @@ nav > [data-motion] {
 @media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
   .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
     color: var(--led-ink, var(--background));
+
+    /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it, on the
+       plank's own fill; led out, on the film's ("The plank laid out", below). */
+    &[data-boxed] {
+      --box-ink: var(--led-ink, var(--background));
+      --box-ground: color-mix(
+        in srgb,
+        var(--background) calc(var(--led, 0) * 100%),
+        var(--wash-0)
+      );
+    }
   }
 
   .sheet
@@ -834,8 +845,19 @@ nav > [data-motion] {
     > .plan-plank[data-wash="0"] {
     color: var(--background);
 
-    /* A boxed number stands on the box's film chip ("The plank laid out"), so it keeps the ink. */
-    &:is([data-led], [data-boxed]) {
+    &.plan-middle[data-boxed] {
+      --box-ink: var(--background);
+      --box-ground: var(--wash-0);
+    }
+
+    &.plan-middle[data-boxed][data-led] {
+      --box-ink: var(--foreground);
+      --box-ground: var(--background);
+    }
+
+    /* A boxed number off its plank stands on the box's film chip ("The plank laid out"), so it
+       keeps the ink. */
+    &:is([data-led], [data-boxed]:not(.plan-middle)) {
       color: var(--foreground);
     }
   }
@@ -3640,10 +3662,13 @@ main:has(> [data-model]) {
  * forced colours, paper, and every frame before the loft settles. The switch is visibility only, in
  * a grid cell both forms fill, so it moves nothing (CLS 0) and costs no script.
  *
- * The sizes are Iris's, per window: the wide form from 1366 (85.375rem), a size smaller where the
- * band is short and the caption widens (fit 2, below), and the narrow form from 1024 to 1365, whose
- * signed clause drops (the caption beside it already says "His AI crew") and whose strake column is
- * 225 px, or the room the band leaves its number at the narrowest windows. --cap is the caption's
+ * The sizes are Iris's, per window, each on its nearest type step (B2.9: every text in a token, no
+ * new step): the number --step-entry, the goal --step-base from 1366 and --step-sm below, the lines
+ * --step-sm, the flat form's number --step-lg from 1366 and --step-xl below. The wide form from 1366
+ * (85.375rem), a size smaller where the band is short and the caption widens (fit 2, below), and the
+ * narrow form from 1024 to 1365, whose signed clause drops (the caption beside it already says "His
+ * AI crew") and whose strake column is 225 px, or the room the band leaves its number at the
+ * narrowest windows. --cap is the caption's
  * box, as "The ship's key" sets it; the face starts --face-x past its text. Its words are graphite
  * where they label and ink where they name, the copper "Drawing now" only while live (B4.17).
  */
@@ -3666,8 +3691,8 @@ main:has(> [data-model]) {
     --cap: 204px;
     --face-x: 16px;
     --face-top: 6px;
-    --face-n: 2rem;
-    --face-goal: 0.875rem;
+    --face-n: var(--step-entry);
+    --face-goal: var(--step-sm);
     --face-goal-lh: 18px;
     --face-text: var(--step-sm);
     --face-lh: 17px;
@@ -3675,7 +3700,7 @@ main:has(> [data-model]) {
     --measure: 450px;
     --strake-gap: 22px;
     --col: min(225px, 100cqw - var(--cap) - var(--face-x) - 522px);
-    --flat-n: 1.625rem;
+    --flat-n: var(--step-xl);
     --flat-top: 3px;
     --flat-lh: 16px;
     position: absolute;
@@ -3780,8 +3805,8 @@ main:has(> [data-model]) {
     stroke: var(--pencil);
   }
 
-  /* The flat form: one line over the 2D sheet, dots between its parts, the goal in ink; the laid
-     date, the signed clause and the agent's line keep to the full form, where the room is. */
+  /* The flat form: one line over the 2D sheet, dots between its parts, the goal in ink, with every
+     word the full form says (.crew/sprint/118/interface.md, "Its words, in each form"). */
   .face-flat {
     align-items: baseline;
     padding-top: var(--flat-top);
@@ -3797,10 +3822,6 @@ main:has(> [data-model]) {
     max-width: calc(100cqw - var(--cap) - var(--face-x) - 60px);
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .face-flat :is(.face-laid, .face-by, [data-face-line]) {
-    display: none;
   }
 
   /* Over the settled model the full form, from its first settled frame. */
@@ -3820,7 +3841,7 @@ main:has(> [data-model]) {
 }
 
 /* From 1024 to 1365 the narrow form: two lines on the flat one, the goal over who signed it and
-   how it merged. */
+   how it merged (live, who is drawing and the agent's line), as wide as the sky leaves them. */
 @media (64rem <= width < 85.375rem) {
   .face-flat {
     align-items: flex-start;
@@ -3831,10 +3852,6 @@ main:has(> [data-model]) {
     line-height: calc(2 * var(--flat-lh));
   }
 
-  .face-flat > .face-words {
-    width: var(--measure);
-  }
-
   .face-flat .face-goal {
     display: block;
   }
@@ -3843,27 +3860,26 @@ main:has(> [data-model]) {
     display: none;
   }
 
-  .face :is(.face-by, [data-face-wide]) {
+  /* The wide line goes with the dot before it on the flat form. */
+  .face :is(.face-by, [data-face-wide], .face-g:has(+ [data-face-wide])) {
     display: none;
   }
 }
 
-/* From 1366 the wide form: at 1440 x 900 the number 42 px, the goal 17 px, the lines 14/20 in a
-   540 px measure and a 380 px column; the flat form one line of 14/22. */
+/* From 1366 the wide form: at 1440 x 900 the number 36 px, the goal 17 px, the lines 13/20 in a
+   540 px measure and a 380 px column; the flat form one line of 13/22 after a 21 px number. */
 @media (width >= 85.375rem) {
   .sheet > [data-plan] > .face {
     --face-x: 48px;
     --face-top: 12px;
-    --face-n: 2.625rem;
-    --face-goal: 1.0625rem;
+    --face-goal: var(--step-base);
     --face-goal-lh: 22px;
-    --face-text: 0.875rem;
     --face-lh: 20px;
     --face-gap: 12px;
     --measure: 540px;
     --strake-gap: 32px;
     --col: 380px;
-    --flat-n: 1.5rem;
+    --flat-n: var(--step-lg);
     --flat-top: 8px;
     --flat-lh: 22px;
   }
@@ -3907,19 +3923,33 @@ main:has(> [data-model]) {
  * The hull's number for the plank laid out, boxed (.crew/sprint/118/interface.md): a 1 px ink box
  * 2 px out on the film, as Iris's frames draw it, in the 3D's numbers (the same spans ride the
  * hull) and on the 2D sheet; in pencil a dashed graphite one. An outline, so the number's box, which
- * the chunk measures, keeps its size, and forced colours keep it.
+ * the chunk measures, keeps its size. In dark a number inside the newest wash takes the film's ink
+ * as its neighbours do, and its box that ink on the plank's fill (--box-ink and --box-ground, set in
+ * "The wash's ink"); in forced colours the system's text in a box on its ground (B1.8).
  */
 .sheet > [data-plan] > .plan-view > .plan-plank[data-boxed] {
-  outline: 1px solid var(--foreground);
+  outline: 1px solid var(--box-ink, var(--foreground));
   outline-offset: 2px;
-  color: var(--foreground);
-  background: var(--background);
-  box-shadow: 0 0 0 2px var(--background);
+  color: var(--box-ink, var(--foreground));
+  background: var(--box-ground, var(--background));
+  box-shadow: 0 0 0 2px var(--box-ground, var(--background));
 }
 
 .sheet > [data-plan] > .plan-view > .plan-pencil[data-boxed] {
   outline: 1px dashed var(--muted);
   color: var(--muted);
+}
+
+@media (forced-colors: active) {
+  .sheet
+    > [data-plan]
+    > .plan-view
+    > :is(.plan-plank, .plan-pencil)[data-boxed] {
+    outline-color: CanvasText;
+    color: CanvasText;
+    background: Canvas;
+    box-shadow: 0 0 0 2px Canvas;
+  }
 }
 
 /* While the 3D replays a returning visit (data-moment, lib/model/mount.ts), the boxed seat letters
@@ -4129,16 +4159,12 @@ main:has(> [data-model]) {
     @media (width >= 85.375rem) {
       --face-x: 26px;
       --face-top: 8px;
-      --face-n: 2.375rem;
-      --face-goal: 1rem;
       --face-goal-lh: 21px;
-      --face-text: var(--step-sm);
       --face-lh: 19px;
       --face-gap: 10px;
       --measure: 500px;
       --strake-gap: 28px;
       --col: 350px;
-      --flat-n: 1.375rem;
       --flat-lh: 20px;
     }
   }
@@ -4560,6 +4586,18 @@ main:has(> [data-model]) {
      row at 375 and 360 (100% is the row's width, the window's less the block's 32 px of padding). */
   main > .title-block .title-contact {
     column-gap: clamp(12px, calc((100% - 280px) / 4), 18px);
+  }
+
+  /* Under the plank's strip (.crew/sprint/118/, the phone strip) the since line takes the strip's
+     17 px line, so its three lines keep one pitch, and the contact row's rule stands 2 px under it,
+     not 8: the strip's 34 px, 16 more than the crew line's 18, had pushed the links past W8's 8 px
+     at 320 x 568, 390 x 664 and 393 x 659. */
+  main > .title-block [data-plank-strip] ~ .rebuilt-since {
+    line-height: 17px;
+  }
+
+  main > .title-block:has([data-plank-strip]) .title-contact {
+    margin-top: 2px;
   }
 
   /* 10 px after "Leads", as the particulars had it on a phone, so its phrase keeps one line from

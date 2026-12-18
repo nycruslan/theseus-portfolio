@@ -60,6 +60,7 @@ export function LinesPlan({
   replay,
   washes,
   face = null,
+  rest = null,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -87,6 +88,8 @@ export function LinesPlan({
    * the drawings box its number on the hull.
    */
   face?: Face | null;
+  /** The newest merged plank's face, kept for the poll while `face` is the pencil's. */
+  rest?: Face | null;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -146,7 +149,7 @@ export function LinesPlan({
           }
         />
       )}
-      {view === "sheet" && face ? <PlankFace face={face} /> : null}
+      {view === "sheet" && face ? <PlankFace face={face} rest={rest} /> : null}
     </div>
   );
 }

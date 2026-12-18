@@ -17,7 +17,7 @@ import { splitBio } from "@/lib/bio";
 import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
 import { seatOf, seatPlanks } from "@/lib/lines-plan";
-import type { Layer, Pencil } from "@/lib/live-layer";
+import type { Layer } from "@/lib/live-layer";
 import type { AtWork } from "@/lib/pen-words";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
@@ -68,7 +68,17 @@ export function Sheet({
   // The planks laid since the base: the 3D's replay plays them (.crew/sprint/107/contract.md).
   const key = shipKey(entries, pencil, feed);
   // The plank laid out: the pencil's while the crew works or waits, else the newest merged one.
-  const face = faceOf(entries, pencil, seat, atWork);
+  const rest = restFaceOf(entries, seat);
+  const face: Face | null =
+    pencil && atWork
+      ? {
+          state: "live",
+          n: pencil.sprint,
+          seat: pencil.seat,
+          goal: pencil.goal,
+          at: atWork,
+        }
+      : rest;
 
   return (
     <>
@@ -113,6 +123,7 @@ export function Sheet({
           replay={key.replay}
           washes={washOf(entries, feed)}
           face={face}
+          rest={rest}
         />
         <Model seated={[...seats.keys()]} />
         <TitleBlock
@@ -157,25 +168,15 @@ export function Sheet({
 }
 
 /**
- * The plank the sheet lays out (.crew/sprint/118/contract.md, "The outcome"): the pencil's while
- * the crew works or waits, with the pen's words; otherwise the newest merged one, from its record
- * alone, so the down page takes nothing from the feed (B4.20). Its "Laid" is its merge record's,
- * and drops where the build has none (settled question 2). None before any merge.
+ * The newest merged plank's face (.crew/sprint/118/contract.md, "The outcome"), which the sheet
+ * lays out unless the crew works or waits (the pencil's, with the pen's words, above): from its
+ * record alone, so the down page takes nothing from the feed (B4.20). Its "Laid" is its merge
+ * record's, and drops where the build has none (settled question 2). None before any merge.
  */
-function faceOf(
+function restFaceOf(
   entries: readonly SprintEntry[],
-  pencil: Pencil | null,
   seat: string | undefined,
-  atWork: AtWork | null,
 ): Face | null {
-  if (pencil && atWork)
-    return {
-      state: "live",
-      n: pencil.sprint,
-      seat: pencil.seat,
-      goal: pencil.goal,
-      at: atWork,
-    };
   const newest = entries[0];
   if (!newest || seat === undefined) return null;
   const cells = signatures(newest).map(([head, who]) => [head, who] as const);
