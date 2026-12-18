@@ -67,3 +67,17 @@
       minutes. If this head's shards hit the cap, the run reruns them once (`.crew/STATE.md`). If
       they hit it again, the shard count and cap are the owner's (`ci.yml`, `playwright.config.ts`),
       and it goes on Owner chores.
+14. **Lens on 26325a1: changes, one Important and four nits** (the review's second round; its fixes
+    are the sprint's last fix round).
+    - **Forge:**
+      - the Important: in forced colours the door's number, which `-webkit-text-fill-color` hides,
+        probably paints over the closed face from 1024;
+      - the "went wrong" clamp from 1024;
+      - the keel's lettering at full ink;
+      - the two comments.
+    - **Probe:**
+      - the forced-colours check;
+      - X6's HTML read moves off today's records. As pinned, it would turn G7 red on the close-out,
+        whose retro changes `/`'s words.
+      - shards 1 and 4, cancelled at 30.4 min while 2 and 3 passed in 22.3 and 26.8.
+    - If Lens finds another Important after this round, scope is cut (the sprint skill).
