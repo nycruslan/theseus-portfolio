@@ -3813,14 +3813,33 @@ main:has(> [data-model]) {
     font-size: var(--flat-n);
   }
 
-  /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. Its
-     words knock the drawing's faint lines out under them, as the full form's lines do, on an opaque
-     ground that keeps their glyphs the same whatever the canvas paints under it (B3.1). */
+  /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. */
   .face-flat > .face-words {
     min-width: 0;
-    overflow: hidden;
+    margin: -4px -2px;
+  }
+
+  /* Every glyph of the flat form stands on the film, which also knocks the drawing's faint lines
+     out under it, as the full form's lines do: 4 px past its line's top and foot, where the font's
+     box stands, and 2 px past its ends. The face rides the model's layer once the canvas arrives,
+     and on CI's LCD text (.claude/agent-memory/engineer/lcd-text.md) Chromium keeps a layer's text
+     LCD only while each glyph lies on an opaque fill painted with it: a bare number, a fill short of
+     the font's box, or a clip between the fill and its text (overflow, for the ellipsis) turned
+     every glyph grayscale at the hand-off (B3.1 on CI: 5,928 px at 1440 x 900; 0 at every desk
+     corner with this; .crew/sprint/118/). So the flat form clips nothing: a line too long for the
+     face runs to the sheet's frame, which cuts it. The margins take the fill back, so nothing
+     moves. */
+  .face-flat > :is(.face-n, .face-words) {
+    padding: 4px 2px;
     background: var(--background);
-    text-overflow: ellipsis;
+  }
+
+  .face-flat > .face-n {
+    margin: -4px calc(var(--face-gap) - 2px) -4px -2px;
+  }
+
+  .face-flat > .face-words > * {
+    overflow: visible;
   }
 
   /* Over the settled model the full form, from its first settled frame. */
