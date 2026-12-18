@@ -31,6 +31,7 @@ import {
   measureLcp,
   type Rgb,
   SCHEMES,
+  watchLayoutShift,
 } from "./helpers";
 import { layerFor } from "./live-layer";
 import { note, pause, REST, restPlayed } from "./model";
@@ -228,6 +229,8 @@ async function openFace(
   height: number,
   mode: "off" | "full" | "noscript",
   scheme: "light" | "dark" = "light",
+  /** Watch layout shift from the first paint (L3's CLS read, kept: firstWindow reads it). */
+  watch = false,
 ): Promise<ModelRun> {
   const run = await openModel(browser, {
     width,
@@ -237,6 +240,7 @@ async function openFace(
     noScript: mode === "noscript",
   });
   await run.context.addInitScript(installRgba);
+  if (watch) await watchLayoutShift(run.page);
   await run.goto(`${base}/`);
   if (mode === "full") await restPlayed(run);
   return run;
@@ -476,11 +480,38 @@ test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 
     }
 });
 
-test("S2 signed while live: on the live and open fixtures and live answers shaped for the rule (production's, a role form past both caps, one of 60 characters, a blank goal with one at work and no line, nobody at work), at 1440 x 900, 1366 x 625 and 1024 x 768 in Off (WebGL refused) and at 1440 x 900 with scripts off, the face is the pencil plank's ([data-plank-face=live], data-plank-n the run's sprint, its seat's hull number the one boxed): the run's goal (absent when blank); [data-face-signed] Drawing now: <the at-work names form>, his AI crew · HH:MM UTC at the answer's clock (Drawing now: his AI crew · … with nobody at work; His AI crew · HH:MM UTC on open, never copper), only Drawing now in copper, in a [data-face-copper] span; the agent's own line in its role form shown within 72 characters from 1366 and 51 at 1024, a line of 52 to 72 marked data-face-wide, and past its cap or with no line no shown line at all (never a fallback), open's health line by the same caps; no [data-pen] or [data-pen-leader] on /; on the resting fixture the face is the newest merged plank's at rest", async ({
+test("S2 signed while live: on the live and open fixtures and live answers shaped for the rule (production's, a role form past both caps, one of 60 characters, a blank goal with one at work and no line, nobody at work), at 1440 x 900, 1366 x 625 and 1024 x 768 in Off (WebGL refused) and at 1440 x 900 with scripts off, the face is the pencil plank's ([data-plank-face=live], data-plank-n the run's sprint, its seat's hull number the one boxed): the run's goal (absent when blank); [data-face-signed] Drawing now: <the at-work names form>, his AI crew · HH:MM UTC at the answer's clock (Drawing now: his AI crew · … with nobody at work; His AI crew · HH:MM UTC on open, never copper), only Drawing now in copper, in a [data-face-copper] span; the agent's own line in its role form shown within 72 characters from 1366 and 51 at 1024, a line of 52 to 72 marked data-face-wide, and past its cap or with no line no shown line at all (never a fallback), open's health line by the same caps; no [data-pen] or [data-pen-leader] on /; on the resting fixture the face is the newest merged plank's at rest; and in Off at each of the three windows, on every one of these answers, every contact link, every shown box above the band (the bar, h1, role, lead, notes, key plan and motion control) and [data-plan]'s own box are the default server's to 0.5 px, and CLS over load plus 2 s is 0 (L3's, kept)", async ({
   browser,
   crew,
 }) => {
   test.setTimeout(900_000);
+  // L3, kept (Lens on df93e44): the default server's boxes at each window, which every state's match.
+  const pinned: Record<string, Record<string, number[]>> = {};
+  const base = down();
+  for (const [width, height] of DESK_WINDOWS) {
+    const loaded = Date.now();
+    const run = await openFace(
+      browser,
+      base.base,
+      width,
+      height,
+      "off",
+      "light",
+      true,
+    );
+    try {
+      const read = await firstWindow(run.page, loaded);
+      pinned[at(width, height)] = read.boxes;
+      expect
+        .soft(
+          read.cls,
+          `CLS over load plus 2 s at ${at(width, height)} in Off on ${base.where}`,
+        )
+        .toBe(0);
+    } finally {
+      await run.close();
+    }
+  }
   for (const name of Object.keys(ANSWERS)) {
     const shown = await shownOn(crew, name);
     note(
@@ -491,11 +522,28 @@ test("S2 signed while live: on the live and open fixtures and live answers shape
     await fresh(shown.base);
     for (const [width, height] of DESK_WINDOWS) {
       const where = `at ${at(width, height)} in Off on ${shown.where}`;
-      const run = await openFace(browser, shown.base, width, height, "off");
+      const loaded = Date.now();
+      const run = await openFace(
+        browser,
+        shown.base,
+        width,
+        height,
+        "off",
+        "light",
+        true,
+      );
       try {
         const read = await faceRead(run.page);
         wordsHold(read, shown.face, width, where, Date.now(), shown.ageMs);
         boxedHolds(read, shown.face, where);
+        const first = await firstWindow(run.page, loaded);
+        expect
+          .soft(
+            moved(first.boxes, pinned[at(width, height)] ?? {}),
+            `the contact links, the boxes above the band and [data-plan]'s box moved from the default server's ${where}`,
+          )
+          .toEqual([]);
+        expect.soft(first.cls, `CLS over load plus 2 s ${where}`).toBe(0);
       } finally {
         await run.close();
       }
@@ -684,7 +732,7 @@ test("S3 two forms, one held box: on the default server at 1440 x 900, the face'
 
 // ---------------------------------------------------------------------------------------------
 
-test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper, painted --accent; open: the goal and health's line, no copper; the labels painted --muted, Drawn and Checked among them at rest), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; and from 1024 the strip does not show", async ({
+test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper, painted --accent; open: the goal and health's line, no copper; the labels painted --muted, Drawn and Checked among them at rest), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; at each of those windows and 792 x 575, on every state but the default server, every contact link, every shown box above the band (the bar, h1, role, lead, notes, key plan and motion control) and [data-plan]'s own box are the default server's to 0.5 px,, and on every state CLS over load plus 2 s is 0 (L3's, kept); and from 1024 the strip does not show", async ({
   browser,
   crew,
 }) => {
@@ -692,10 +740,22 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
   const states: Shown[] = [down()];
   for (const name of ["home-live", "home-open", "face-production", "face-null"])
     states.push(await shownOn(crew, name));
+  // L3, kept (Lens on df93e44): the default server's boxes per window, read first, which every
+  // other state's match to 0.5 px; and 792 x 575, L3's window the pinned phones leave out.
+  const pinned: Record<string, Record<string, number[]>> = {};
   for (const shown of states) {
-    for (const [width, height] of PHONE_WINDOWS) {
+    for (const [width, height] of [...PHONE_WINDOWS, [792, 575] as const]) {
       const where = `at ${at(width, height)} on ${shown.where}`;
-      const run = await openFace(browser, shown.base, width, height, "off");
+      const loaded = Date.now();
+      const run = await openFace(
+        browser,
+        shown.base,
+        width,
+        height,
+        "off",
+        "light",
+        true,
+      );
       try {
         const strip = await stripRead(run.page);
         expect.soft(strip.count, `one ${STRIP} ${where}`).toBe(1);
@@ -812,6 +872,17 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
             `contact links outside the window ${where}`,
           )
           .toEqual([]);
+        const first = await firstWindow(run.page, loaded);
+        const k = at(width, height);
+        if (shown === states[0]) pinned[k] = first.boxes;
+        else
+          expect
+            .soft(
+              moved(first.boxes, pinned[k] ?? {}),
+              `the contact links, the boxes above the band and [data-plan]'s box moved from the default server's ${where}`,
+            )
+            .toEqual([]);
+        expect.soft(first.cls, `CLS over load plus 2 s ${where}`).toBe(0);
       } finally {
         await run.close();
       }
@@ -868,16 +939,66 @@ function aboveBand(page: Page) {
   });
 }
 
-test("S6 costs: at 1440 x 900 and 390 x 664, light and dark, WebGL refused, on the default server and the live and open fixtures, axe (WCAG 2.2 AA and best practice) is clean, nothing overflows sideways, every shown character of the face and the strip is 13 px or more and meets 4.5:1 against the ground it is set on; every box above the band (the bar, the h1, role, lead, notes and key plan) and every contact link is where the default server has it, live and open; and the LCP element at 4x CPU is text in main > header, not in [data-plan], at both windows on the default server (0 B of new script and no new Tab stop are B2.10's and B2.3's, unedited)", async ({
+/**
+ * L3's read, kept from sprint 111 (Lens on df93e44): the boxes above the band with the motion
+ * control and [data-plan]'s own box added to aboveBand's, and CLS over load plus 2 s, the page's
+ * clock counted from `loaded` so the reads before it count toward the 2 s.
+ */
+async function firstWindow(page: Page, loaded: number) {
+  await pause(Math.max(0, 2000 - (Date.now() - loaded)));
+  const boxes = await aboveBand(page);
+  const more = await page.evaluate(() => {
+    const quad = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height].map(
+        (v) => Math.round(v * 10) / 10,
+      );
+    };
+    const out: Record<string, number[]> = {};
+    const plan = document.querySelector("main > [data-plan]");
+    const top = plan?.getBoundingClientRect().top ?? 0;
+    for (const [i, el] of [
+      ...document.querySelectorAll("main [data-motion]"),
+    ].entries())
+      if (
+        el.getClientRects().length > 0 &&
+        el.getBoundingClientRect().bottom <= top + 0.5
+      )
+        out[`motion ${i}`] = quad(el);
+    if (plan) out.plan = quad(plan);
+    return out;
+  });
+  const cls = await page.evaluate(
+    () => (window as Window & { __cls?: number }).__cls ?? -1,
+  );
+  return { boxes: { ...boxes, ...more }, cls };
+}
+
+/** Boxes in `a` that differ from `b`'s by more than 0.5 px, or are in one and not the other (L3's). */
+function moved(a: Record<string, number[]>, b: Record<string, number[]>) {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .filter((k) => {
+      const [p, q] = [a[k], b[k]];
+      if (!p || !q) return p !== q;
+      return p.some((v, i) => Math.abs(v - (q[i] ?? Number.NaN)) > 0.5);
+    })
+    .map(
+      (k) => `${k}: ${JSON.stringify(a[k])} against ${JSON.stringify(b[k])}`,
+    );
+}
+
+test("S6 costs: at 1440 x 900 and 390 x 664, light and dark, WebGL refused, on the default server and the live, open and production-shaped live fixtures, axe (WCAG 2.2 AA and best practice) is clean, nothing overflows sideways, every shown character of the face and the strip is 13 px or more and meets 4.5:1 against the ground it is set on; every box above the band (the bar, the h1, role, lead, notes and key plan) and every contact link is where the default server has it, live, open and production-shaped; and the LCP element at 4x CPU is text in main > header, not in [data-plan], at both windows on the default server (0 B of new script and no new Tab stop are B2.10's and B2.3's, unedited)", async ({
   browser,
   crew,
 }) => {
   test.setTimeout(900_000);
   const base = down();
+  // L5, kept (Lens on df93e44): the production-shaped live fixture too.
   const states = [
     base,
     await shownOn(crew, "home-live"),
     await shownOn(crew, "home-open"),
+    await shownOn(crew, "face-production"),
   ];
   const pinned: Record<string, Record<string, number[]>> = {};
   for (const shown of states)

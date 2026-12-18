@@ -158,3 +158,31 @@ wrote them (Lens's nit on b377e7b):
   the face must show its flat form alone in two cases: forced colours switched on mid-visit, and
   print. It sits over the 2D sheet in both. Red on b377e7b, where the full form showed in both
   cases. The count is unchanged at 588.
+
+## Round 6, on df93e44 (probe/118-r6): L3 and L5 restored, not narrowed (Lens on df93e44)
+
+- **L3's equality with the down server** is back. Each test reads the default server's boxes first
+  at every window, and every other state must match them to 0.5 px: every contact link, every shown
+  box above the band (bar, h1, role, lead, notes, key plan, motion control) and `[data-plan]`'s own
+  box.
+  - **S2** does this at the three desk windows, on all its answers: live, open, resting and the
+    production-shaped and shaped live answers.
+  - **S5** does it at the eleven pinned phones plus 792 × 575, on live, open, production-shaped and
+    blank-goal.
+  - Together they cover L3's ten windows. The reads are `firstWindow` and `moved` in
+    `home-plank.spec.ts`.
+- **L3's CLS over load plus 2 s with WebGL refused** is back, read on the same pages in S2 and S5,
+  every state including down. The 2 s counts from navigation, so no wait is added beyond what the
+  reads already take.
+- **L5's sweep on the production-shaped live fixture** is back: S6's states gain `face-production`,
+  covering axe, overflow, 13 px, 4.5:1 and the boxes at 1440 × 900 and 390 × 664, light and dark.
+- **Count and run time:** the count stays 588. S5 took 2.2 min locally against 1.3 min before;
+  S2 2.0 min, S6 41 s.
+- **Each restored assertion bites:** throwaway mutants, since reverted, each failed.
+  - `[data-plan]` moved 1 px on the fixture sites: S2 failed, with "plan: [16,518.1,…] against
+    [16,517.1,…]".
+  - The contact links moved 1 px: S5 failed, with "link #case-studies: [17,…] against [16,…]".
+  - Body padding added 300 ms after load: S2's CLS failed (0.038 to 0.053).
+  - The face's and strip's text made pale on the production fixture: S6's axe and contrast failed
+    on face-production.
+  - On df93e44 itself, S2, S5 and S6 pass (3 passed, 4.9 min).
