@@ -7,7 +7,7 @@ works, and a two-line strip on phones. Nothing opens yet.
 **Size:** M. Forge built, Probe wrote the checks first, Iris read the running build twice, Lens
 reviews. Contract: `.crew/sprint/118/contract.md`; hooks and word rules:
 `.crew/sprint/118/interface.md`; decisions: `.crew/sprint/118/decisions.md`; every retired,
-narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 4).
+narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 5, and the reds named before the build).
 
 The run of 14 Dec built Ha and its checks on `forge/118` and `probe/118` and ended before
 integrating them; the run of 18 Dec merged them with main, took Iris's read and CI's, and ran fix
@@ -39,6 +39,9 @@ The full suite's result is CI's on the head.
   tightened to 9 px below 768): W11, K7, G4, T3, and `lib/trials-sweep.json` (748 windows, as
   before). W8's and F2's 8 px margin is not relaxed: links end at 649.94 of 656 (390 × 664) and
   558.47 of 560 (320 × 568).
+- **Strengthened:** B3.14 now reads the face's shown form (flat) in forced colours mid-visit and
+  in print after a settled Full load from 1024, Lens's Important on b377e7b (red there, green after
+  Forge's fix, decision 11).
 - **E23** (G7): the HTML base re-recorded with Ha's measured share.
 
 ### Budgets
