@@ -24,3 +24,12 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
    the replay). Her five ride-alongs (lettered strake, 768 to 1023 placement, Hc timing, the dark
    chip, the phone's lost sentence) go to Hb and Hc.
 7. **S4 × 3 must fit CI's 30-minute shard cap** without dropping a seat or a window.
+8. **The flat form keeps LCD text over its ellipsis** (B3.1, CI only). CI's runner renders LCD
+   text and this cloud grayscale; any clip or fill short of the glyph's font box turned the flat
+   line grayscale at the canvas's first frame (5,928 px, reproduced exactly by Forge with an LCD
+   fontconfig). The flat form now clips nothing, so a line too long for the face would run to the
+   frame. Every record and fixture fits at every desk window today; Iris's Hb item 2 (1024's
+   two-line flat form up to 1439) removes the risk for good.
+9. **B4.16's allowed place for the agent's line moves from `[data-pen]` (gone) to the face's
+   `[data-face-line]`;** a role line anywhere else on `/`, the strip included, still fails (Probe's
+   mutant shows it).
