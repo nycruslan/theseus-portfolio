@@ -752,10 +752,13 @@ test("T2 the frame is the page, at the window: in main one iframe, sandbox exact
 // the crew line drops the links 24 px below 1024, so both are re-read on forge/101-fix at 7a433d0,
 // 107.38 and 193.16, each 24.0 px under forge/96's 131.4 and 217.2. Sprint 106 (Fa): the ship and
 // its two-line caption stand above the contact links on a phone, so both are re-read by this T3's
-// direct measure on forge/106 at d8a32b0: 31.94 and 36.47 (Ea's 107.4 and 193.2).
+// direct measure on forge/106 at d8a32b0: 31.94 and 36.47 (Ea's 107.4 and 193.2). Sprint 118 (Ha):
+// the plank's strip stands in the crew line's place, 9 px taller on a phone, the plan's priced move
+// (Atlas's ruling 5), so both are re-read by this T3's direct measure on the sprint head 644e230:
+// 22.94 and 27.47 (Fa's 31.9 and 36.5).
 const T3: readonly [Win, number][] = [
-  [[320, 568], 31.9],
-  [[390, 664], 36.5],
+  [[320, 568], 22.9],
+  [[390, 664], 27.5],
   [[1024, 640], 11.7],
   [[1056, 630], 0.2],
   // Sprint 92: 1544 x 510, the near miss since 1366 x 595 left the sweep (Forge: +0.52). Sprint 96

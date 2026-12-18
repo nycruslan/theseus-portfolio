@@ -441,13 +441,15 @@ const STILL: Record<string, Record<string, number[]>> = {
     // by this G4 on forge/96 at 0d7c4e1; main's top was 267.25. Sprint 101 (Ea, E5): the crew line
     // above them moves them 24 px, its 18 px line and 6 px gap, from 416.25 (the contract's foot,
     // 484 at 390 x 844). Sprint 106 (Fa): the ship and its two-line caption stand above them, so
-    // they are re-read on forge/106 at d8a32b0 (K7's read, the same top), from 440.25.
-    "header link Case studies": [16, 596.94, 84, 44],
-    "header link Ask AI": [118, 596.94, 39, 44],
+    // they are re-read on forge/106 at d8a32b0 (K7's read, the same top), from 440.25. Sprint 118
+    // (Ha): the plank's strip stands in the crew line's place, 9 px taller, the plan's priced move
+    // (Atlas's ruling 5), so they are re-read by this G4 on the sprint head 644e230, from 596.94.
+    "header link Case studies": [16, 605.94, 84, 44],
+    "header link Ask AI": [118, 605.94, 39, 44],
     "header link Live Studio": [0, 0, 0, 0],
-    "header link Email": [175, 596.94, 36, 44],
-    "header link LinkedIn": [229, 596.94, 54, 44],
-    "header link GitHub": [301, 596.94, 47, 44],
+    "header link Email": [175, 605.94, 36, 44],
+    "header link LinkedIn": [229, 605.94, 54, 44],
+    "header link GitHub": [301, 605.94, 47, 44],
   },
 };
 

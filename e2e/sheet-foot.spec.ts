@@ -765,17 +765,25 @@ const MAIN_LINKS: Record<string, readonly [number, number]> = {
  * links") on forge/106 at d8a32b0, the default server, WebGL refused. From 768 to 1023 the band
  * stays where it was and the second line's 18 px adds to Ea's 24 (FA_TABLET_DROP).
  */
+/*
+ * Sprint 118 (Ha) re-records them, the plan's priced move (.crew/sprint/116/plan.md, Ha; Atlas's
+ * ruling 5 on bceb33b): the plank's strip stands where the crew line stood, 9 px taller below 768
+ * and 16 px from 768 to 1023 (HA_DROP). Read by K7's own read on the sprint head 644e230; Fa's tops
+ * were 590.83, 585.05, 597.89, 596.94, 596.94, 466.36, 461.59 and 505.47.
+ */
 const FA_LINKS: Record<string, readonly [number, number]> = {
-  "430 x 746": [590.828125, 634.828125],
-  "412 x 780": [585.046875, 629.046875],
-  "393 x 659": [597.890625, 641.890625],
-  "390 x 844": [596.9375, 640.9375],
-  "390 x 664": [596.9375, 640.9375],
-  "375 x 548": [466.359375, 510.359375],
-  "360 x 560": [461.59375, 505.59375],
-  "320 x 568": [505.46875, 549.46875],
+  "430 x 746": [599.828125, 643.828125],
+  "412 x 780": [594.046875, 638.046875],
+  "393 x 659": [606.890625, 650.890625],
+  "390 x 844": [605.9375, 649.9375],
+  "390 x 664": [605.9375, 649.9375],
+  "375 x 548": [475.359375, 519.359375],
+  "360 x 560": [470.59375, 514.59375],
+  "320 x 568": [514.46875, 558.46875],
 };
-const FA_TABLET_DROP = 24 + 18;
+/** Ha's strip over the crew line it replaced, from 768 to 1023 (sprint 118). */
+const HA_DROP = 16;
+const FA_TABLET_DROP = 24 + 18 + HA_DROP;
 
 /** The contact links' extent, and the key's shown weeks and rows. */
 function linksAndWake(page: Page) {
@@ -805,7 +813,7 @@ function linksAndWake(page: Page) {
   );
 }
 
-test("K7 nothing on the first screen moves: at every pinned window from 1024 the contact links' top and bottom are within 1 px of main's, and from 768 to 1023 they are 42 px lower within 2 px (E5, Ea: the crew line's 18 px line and 6 px gap; Fa, sprint 106: its second line's 18 px), and below 768 within 2 px of Fa's places, under the ship and its caption (their foot 641 at 390 x 664, 390 x 844 and 393 x 659, 629 at 412 x 780, 635 at 430 x 746, 510 at 375 x 548, 506 at 360 x 560, 549 at 320 x 568; until Fa 24 px under main's), and at 1440 x 900 and 1366 x 595 the key ([data-ship-key], since sprint 101's Ea; the wake's, before) shows the same weeks and counts as with main's foot (its count line N sprints merged by AI agents Ruslan directs., its lead one word); the sky, band and foot heights are W11's (HEIGHTS, phone-window.spec.ts) and K2's", async ({
+test("K7 nothing on the first screen moves: at every pinned window from 1024 the contact links' top and bottom are within 1 px of main's, and from 768 to 1023 they are 58 px lower within 2 px (E5, Ea: the crew line's 18 px line and 6 px gap; Fa, sprint 106: its second line's 18 px; Ha, sprint 118: the plank's strip in the crew line's place, 16 px more), and below 768 within 2 px of their places under the ship and its caption (Ha's, sprint 118, 9 px under Fa's: their foot 650 at 390 x 664 and 390 x 844, 651 at 393 x 659, 638 at 412 x 780, 644 at 430 x 746, 519 at 375 x 548, 515 at 360 x 560, 558 at 320 x 568; until Fa 24 px under main's), and at 1440 x 900 and 1366 x 595 the key ([data-ship-key], since sprint 101's Ea; the wake's, before) shows the same weeks and counts as with main's foot (its count line N sprints merged by AI agents Ruslan directs., its lead one word); the sky, band and foot heights are W11's (HEIGHTS, phone-window.spec.ts) and K2's", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -876,7 +884,7 @@ test("K7 nothing on the first screen moves: at every pinned window from 1024 the
   expect
     .soft(
       moved,
-      "contact links moved against main's (42 px lower from 768 to 1023, Fa's places below 768), 1 px allowed from 1024 and 2 px below",
+      "contact links moved against main's (58 px lower from 768 to 1023, Ha's places below 768), 1 px allowed from 1024 and 2 px below",
     )
     .toEqual([]);
 });

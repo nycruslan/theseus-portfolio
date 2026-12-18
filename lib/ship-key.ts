@@ -134,6 +134,11 @@ export type Since = {
 export type Replay = {
   into: number[];
   out: (number | null)[];
+  /**
+   * The sprints of `into` that merged with no merge time yet, which go last in it; none where the
+   * caller knows no times.
+   */
+  undated?: number[];
 };
 
 export type ShipKey = {
@@ -362,5 +367,8 @@ function replayOf(
   return {
     into: going.map(([, sprint]) => sprint),
     out: going.map(([seat]) => before.get(seat) ?? null),
+    undated: going
+      .filter(([, sprint]) => !times.has(sprint))
+      .map(([, sprint]) => sprint),
   };
 }

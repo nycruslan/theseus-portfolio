@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CrewLine } from "@/components/crew-line";
 import { Notes } from "@/components/notes";
 import { profile } from "@/content/profile";
@@ -15,14 +16,14 @@ const LINK =
 // the contact links stand at the sheet's foot, on the right, and below it they follow the lead, and
 // below 768 the ship between his notes and its caption, by the grid alone (app/globals.css, "The
 // sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, and
-// `names` who is at work while the crew is live.
+// `strip` the phone strip, the plank laid out below 1024 (components/plank-face.tsx).
 export function TitleBlock({
   since,
-  names = null,
+  strip = null,
 }: {
   since: Since | null;
-  /** Who is at work while the crew is live, for the crew line (components/crew-line.tsx). */
-  names?: string | null;
+  /** The phone strip, in the crew line's place (components/crew-line.tsx). */
+  strip?: ReactNode;
 }) {
   return (
     <header className="title-block">
@@ -38,7 +39,7 @@ export function TitleBlock({
           {splitBio(profile.bio).lead}
         </p>
         <Notes />
-        <CrewLine since={since} names={names} />
+        <CrewLine since={since} strip={strip} />
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px

@@ -71,6 +71,9 @@ makes stale.
   - A contract writer reading a design for checks finds what the designer missed (sprint 15's
     cropped plank). Keep that read before the build.
   - A rule two places implement (the page and Probe's oracle) is briefed to both word for word.
+  - A contract that moves words into a drawing (an `aria-hidden` region) says where screen readers
+    hear them instead. Sprint 118 put the live face in `[data-plan]` for Tab order alone, and Lens's
+    third round found the names at work gone from the accessibility tree (`.crew/sprint/118/decisions.md` 12).
   - A contract that adds a link, a role or any new kind of element also greps the kept checks
     that allowlist that kind of thing (sprint 47: B4.8 allowlists every href on `/crew`, the
     contract listed it as unedited, and the keel's six links stopped the build,

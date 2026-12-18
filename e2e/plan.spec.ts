@@ -803,7 +803,10 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
         )
         .not.toBeNull();
       if (!fill) continue;
-      const under = over(fill, ground);
+      // A number on a chip of its own (Ha's boxed number, sprint 118) is read on its chip.
+      const under = number.chip
+        ? over(number.chip, over(fill, ground))
+        : over(fill, ground);
       const text = number.color
         ? [
             number.color[0] ?? 0,

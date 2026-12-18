@@ -559,7 +559,7 @@ function start(
   let wide = ghostDrawing ?? plan?.querySelector(".plan-wide");
   let narrow = ghostDrawing ?? plan?.querySelector(".plan-narrow");
   if (!wide || !narrow || (ghostDrawing && !theseusDrawing)) {
-    return { stop() {}, settle() {}, pen() {}, marks() {}, ink() {} };
+    return { stop() {}, settle() {}, marks() {}, ink() {} };
   }
   let ghost: GhostPage | undefined = ghostDrawing
     ? readGhost(ghostDrawing)
@@ -1672,9 +1672,6 @@ function start(
       );
     }
     numberReplay(e);
-    // The pen's leader takes its slide from the numbers where they rest, the replay done
-    // (.crew/sprint/111/decisions.md 9).
-    if (e === 1 && !moving() && momentState === "done") rider?.pen();
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
     // where the 2D draws its own, and frame 1's own svg copies what of it the canvas covers).
     if (leaderLayer) writeLeaders(leadersAt(rider, e));
@@ -3398,12 +3395,11 @@ function start(
     stop();
   });
 
-  // The pen's words changed at a rest: its leader's slide is chosen again; the run's ticks changed:
-  // one frame draws them; its run merged: the drawing is read again (lib/model/pen-live.ts).
+  // The run's ticks changed: one frame draws them; its run merged: the drawing is read again
+  // (lib/model/pen-live.ts).
   return {
     stop,
     settle,
-    pen: () => sheets.wide.ride?.pen(true),
     marks() {
       tally();
       sheet.ride?.reset();

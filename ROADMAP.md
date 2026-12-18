@@ -107,7 +107,10 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
 
 - [x] Sprint 116 (L, #198, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
   plan; Quill's merge watcher (`merge-watch.mjs`) for the rest read across a merge.
-- [ ] Ha (M, Forge, with Probe's checks and Iris's read): one plank laid out, still.
+- [x] Ha (M, Forge, with Probe's checks and Iris's read), sprint 118 (#202): one plank laid out, still.
+  Left open: Quill's cold read at 1440 and 390 ("After Ha" above) decides whether Ha stays, before
+  Hb starts; Lens's nit on the poll's boxed numbers (`lib/model/pen-live.ts:442`) rides with Hb;
+  Iris's Hb items in `.crew/sprint/118/decisions.md` 14.
   - The newest plank, or the pencil while live, laid in the band's sky from 1024, in the phone
     strip below. It is server-rendered with its signatures, and the hull's number is boxed.
   - It comes in the full form once the loft settles and the flat form on the 2D sheet.

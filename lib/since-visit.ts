@@ -29,9 +29,12 @@ function nowrap(...parts: (Node | string)[]) {
 
 /**
  * Rewrite `sentence` (an element carrying `data-since`) to the returning visitor's words, one
- * sentence in the key and on the crew line: "Since your last visit: ▭ 6 of 22 replaced.", "… ▭ all
- * 22 replaced.", or with none since, "Since your last visit: no plank replaced." with no swatch,
- * since nothing rims. "your last visit" holds together as the date did, so a caption breaks
+ * sentence in the key and under the phone strip. The key's: "Since your last visit: ▭ 6 of 22
+ * replaced.", "… ▭ all 22 replaced.", or with none since, "Since your last visit: no plank
+ * replaced." with no swatch, since nothing rims. The phone's keeps its first visit's shape, its
+ * words shortened to stay one line at 320 (.crew/sprint/118/interface.md, word rule 11, Iris's
+ * comma): "Since you left, his AI crew replaced ▭ 16 of 22.", "… ▭ all 22.", "… replaced no
+ * plank.". "your last visit" and "you left," hold together as the date did, so a caption breaks
  * "Since | your last visit:", and the swatch rides in the count's span. The hooks say the returning
  * figures, `data-seen` in place of `data-base`.
  *
@@ -43,18 +46,20 @@ export function swapSince(
   sentence: Element,
   { seen, count, total }: Returning,
 ): void {
-  // The key's caption paragraph, or the crew line, which is its own.
+  // The key's caption paragraph, or the phone's line, which is its own.
   const box = sentence.closest("p");
   const height = box?.getBoundingClientRect().height ?? 0;
   const swatch = sentence.querySelector(".since-swatch");
-  sentence.replaceChildren(
-    "Since ",
-    nowrap("your last visit"),
-    ": ",
+  const phone = !sentence.closest("[data-ship-key]");
+  const figure =
     count > 0
       ? nowrap(...(swatch ? [swatch] : []), tally(count, total, "of"))
-      : nowrap("no plank"),
-    " replaced.",
+      : nowrap("no plank");
+  sentence.replaceChildren(
+    "Since ",
+    ...(phone
+      ? [nowrap("you left,"), " his AI crew replaced ", figure, "."]
+      : [nowrap("your last visit"), ": ", figure, " replaced."]),
   );
   sentence.removeAttribute("data-base");
   sentence.setAttribute("data-seen", String(seen));

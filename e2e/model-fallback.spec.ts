@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { FACE_FROM, faceRead } from "./face";
 import {
   type Drawing,
   drawing,
@@ -157,7 +158,7 @@ async function expectAtLeaders(page: Page, wide: boolean, when: string) {
       .toBeGreaterThan(0);
 }
 
-test("B3.14 forced colours switched on mid-visit, at 1440 and at 390 x 844, settled: [data-model] has no box and takes no hit, and the drawing is whole, every plank filled as the Off page fills it in forced colours, the wide drawing's numbers and leaders shown; switched back, the model shows again with no loft. After that settled Full load, in forced colours and in print, each switching number on the wide drawing hangs at its own leader's foot where its tier leads it out (Lens on sprint 101)", async ({
+test("B3.14 forced colours switched on mid-visit, at 1440 and at 390 x 844, settled: [data-model] has no box and takes no hit, and the drawing is whole, every plank filled as the Off page fills it in forced colours, the wide drawing's numbers and leaders shown; switched back, the model shows again with no loft. After that settled Full load, in forced colours and in print, each switching number on the wide drawing hangs at its own leader's foot where its tier leads it out (Lens on sprint 101), and from 1024 the plank's face shows its flat form alone, the full form hidden (sprint 118, Lens on b377e7b)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
@@ -218,6 +219,16 @@ test("B3.14 forced colours switched on mid-visit, at 1440 and at 390 x 844, sett
       drawn === ".plan-wide",
       `in forced colours mid-visit ${at}`,
     );
+    // Sprint 118 (Ha; Lens on b377e7b): from 1024 the plank's face lies over the drawing in its
+    // flat form wherever the 2D sheet shows, so forced colours after the settle show the flat form
+    // alone, never the full one over the sheet.
+    if (size.width >= FACE_FROM)
+      expect
+        .soft(
+          (await faceRead(run.page)).shownForm,
+          `the face's shown form in forced colours mid-visit ${at}`,
+        )
+        .toBe("flat");
 
     await run.page.emulateMedia({ forcedColors: "none" });
     await pause(800);
@@ -247,6 +258,15 @@ test("B3.14 forced colours switched on mid-visit, at 1440 and at 390 x 844, sett
       drawn === ".plan-wide",
       `in print after the settled Full load ${at}`,
     );
+    // Sprint 118 (Ha; Lens on b377e7b): on paper the drawing is the 2D sheet, so the face prints
+    // its flat form alone, after a settled Full load too.
+    if (size.width >= FACE_FROM)
+      expect
+        .soft(
+          (await faceRead(run.page)).shownForm,
+          `the face's shown form in print after the settled Full load ${at}`,
+        )
+        .toBe("flat");
     await run.page.emulateMedia({ media: "screen" });
     expect.soft(run.errors, `console errors, ${at}`).toEqual([]);
     await run.close();

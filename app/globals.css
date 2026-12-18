@@ -820,6 +820,12 @@ nav > [data-motion] {
 @media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
   .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
     color: var(--led-ink, var(--background));
+
+    /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it ("The
+       plank laid out", below). */
+    &[data-boxed] {
+      --box-ink: var(--led-ink, var(--background));
+    }
   }
 
   .sheet
@@ -834,7 +840,19 @@ nav > [data-motion] {
     > .plan-plank[data-wash="0"] {
     color: var(--background);
 
-    &[data-led] {
+    &.plan-middle[data-boxed] {
+      --box-ink: var(--background);
+      --box-ground: var(--wash-0);
+    }
+
+    &.plan-middle[data-boxed][data-led] {
+      --box-ink: var(--foreground);
+      --box-ground: var(--background);
+    }
+
+    /* A boxed number off its plank stands on the box's film chip ("The plank laid out"), so it
+       keeps the ink. */
+    &:is([data-led], [data-boxed]:not(.plan-middle)) {
       color: var(--foreground);
     }
   }
@@ -2007,15 +2025,12 @@ main:has(> [data-model]) {
     );
   }
 
-  /* The same hole where the number draws the pen's words' leader (its ::after, "The pen's
-     words"), which runs far past the number's box: a mask clips everything outside the box by
-     default, so here the mask is one large tile, placed so its centre is the dot's, and unclipped.
-     Inside the box it is the rule above, pixel for pixel.
-     Chromium sizes an unclipped mask to the number's ink as it was when the mask last changed,
-     not when the leader alone moves, so a leader the chunk slides at rest (--pen-slide3) lost its
-     elbow and foot wherever they ran past where it had stood (.crew/sprint/115/). So the tile
-     moves by the slide the leader takes and its hole back by as much: the hole stays on the dot,
-     and the mask changes with each slide. */
+  /* The same hole on the boxed pencil number (.crew/sprint/118/, "The plank laid out"): a mask
+     clips everything outside the box by default, its outline too, so here the mask is one large
+     tile placed so its centre is the dot's, and unclipped. Inside the box it is the rule above.
+     The image reads the dot's offsets (times 0) so that, as above, with no dot (open, or a page
+     served open) the whole mask drops: else the tile would sit at the box's corner and hide the
+     box's top and left edges (Lens on df93e44). */
   main
     > [data-plan]:has(
       + [data-model]:is(
@@ -2024,37 +2039,17 @@ main:has(> [data-model]) {
           [data-state="still"]
         )
     )
-    .plan-pencil[data-pen-leader] {
+    .plan-pencil[data-boxed] {
     mask-image: radial-gradient(
-      circle at
-        calc(50% - var(--pen-slide3, var(--pen-slide)) + 0 * var(--dot-x)) 50%,
+      circle at calc(50% + 0 * var(--dot-x)) calc(50% + 0 * var(--dot-y)),
       transparent 3.5px,
       var(--foreground) 4.5px
     );
-    mask-position: calc(
-        var(--anchor-x, 50%) +
-        var(--dot-x) +
-        var(--pen-slide3, var(--pen-slide))
-      )
+    mask-position: calc(var(--anchor-x, 50%) + var(--dot-x))
       calc(50% + var(--dot-y));
     mask-size: 4000px 4000px;
     mask-repeat: no-repeat;
     mask-clip: no-clip;
-  }
-
-  /* Open has no dot (copper means live only), so no hole. After a swap from live the rider's dot
-     offsets stay on the number, and the mask kept to the live leader's ink cut open's leader,
-     which starts at the number instead (.crew/sprint/115/). */
-  main
-    > [data-plan]:has(
-      + [data-model]:is(
-          [data-state="lofting"],
-          [data-state="settled"],
-          [data-state="still"]
-        )
-    )
-    .plan-pencil[data-pen-leader="open"] {
-    mask-image: none;
   }
 }
 
@@ -3650,455 +3645,461 @@ main:has(> [data-model]) {
 }
 
 /*
- * The pen's words (components/pen-words.tsx; .crew/sprint/111/contract.md, "The place"; Iris's
- * notes in .crew/sprint/110/direction-iris.md): from 1024, two lines of 13 px type in the band's
- * clear strip, led out from the pen. The leader is 1 px ink (graphite in open, from the pencil's
- * number): from 3 px above the copper dot's top straight to an elbow at line 1's middle, then 8 px
- * toward the words, which start 2 px past it inside a film fill reaching 2 px past their glyphs, so
- * the text keeps its LCD anti-aliasing over the model's layer (STATE.md, "Specs"). No card, pill or
- * glow.
+ * The plank laid out (components/plank-face.tsx; .crew/sprint/118/contract.md and interface.md;
+ * Iris's notes for Ha, .crew/sprint/116/direction-iris.md): from 1024 the newest merged plank, or
+ * the pencil plank while the crew works, lettered in the band's sky above the stern, inside
+ * `[data-plan]`, from the ship's key's caption: its number in the display face, its goal, who
+ * signed it and how it merged (live: who is drawing now and the agent's own line), then its strake
+ * developed from its seams (lib/strake.ts) at one scale for all 22, lettered with its number. No
+ * leader, card or glow.
  *
- * Where (.crew/sprint/111/decisions.md, the place): the fill's top on the band's rule and the lines
- * 15 px apart, so the label's box ends 34 px under the rule. The 2D drawing's sheer stands 39.4 px
- * under it at 1024 x 768 (its bow tip; 46.2 at the stern, 51.8 at its low point), 41.3 at
- * 1366 x 625 and 46.5 at 1440 x 900, so the label clears the 2D hull by 4 px wherever it stands,
- * in Off and before the model settles as over it; on the caption's first line with 18 px lines it
- * would end at 50 px and meet the 2D hull at every seat at 1024 x 768. --pen-top and --pen-lh hold
- * the place on the sheet, where the label and the drawing's leader both read it.
+ * Two forms in one held box, both in the HTML, one shown: the full form over the settled model,
+ * keyed on the state the chunk already sets on `[data-model]` ("settled", or "still" where the loft
+ * gave up its move for the settled frame: the same pose), and the flat form, two lines over the 2D
+ * sheet, clear of its hull: Off, no WebGL, no script, forced colours, paper, and every frame before
+ * the loft settles. The switch is visibility only, in a grid cell both forms fill, so it moves
+ * nothing (CLS 0) and costs no script.
  *
- * The server gives the start's x in the drawing's units (--pen-at, the dot's or the number's) and
- * the elbow's slide in px (lib/pen-leader.ts); the rest is the band's own sizes, as the keel's
- * lettering reads them: x is 100cqw - 3px - (931.4 - x) * s on the band. Past 80 px from the
- * band's middle toward the bow the words run aft of the elbow, right-aligned: --f is 1px there
- * and 0 before it, a length that min() and max() turn into either place, since CSS can't switch a
- * side by a comparison. The measure is min(520, the room to the band's edge less 24), on the left
- * to the caption's column (204 px at x 23, 236 where fit 2 widens it); line 1 never wraps, and the
- * cap on its characters keeps it inside its measure (lib/pen-words.ts, PEN_CAP).
- *
- * The leader itself is the pencil number's ::after on the wide drawing, so it rides with the
- * number, and its start with the dot, wherever the chunk sets them in Full (--ghost-x, --dot-x and
- * their y), while its elbow stays at the label's: from the number's reference point, its middle
- * (its top while a tier leads it out), the start and the elbow in px, a line of hypot() between
- * them turned by atan2(). A pseudo-element, so no range over the number's digits meets it.
+ * The sizes are Iris's, per window, each on its nearest type step (B2.9: every text in a token, no
+ * new step): the number --step-entry, the goal --step-base from 1366 and --step-sm below, the lines
+ * --step-sm, the flat form's number --step-xl. The wide form from 1366 (85.375rem), a size
+ * smaller where the band is short and the caption widens (fit 2, below), and the narrow form from
+ * 1024 to 1365, whose signed clause drops (the caption beside it already says "His AI crew") and
+ * whose strake column is 225 px, or the room the band leaves its number at the narrowest windows.
+ * --cap is the caption's box, as "The ship's key" sets it; the face starts --face-x past its
+ * text. Its words are graphite where they label and ink where they name, the copper "Drawing now"
+ * only while live (B4.17).
  */
-.pen {
+.face {
   display: none;
 }
 
-@property --pen-band {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
+/* The face's and the phone strip's shared colours, so the strip below 1024 labels in graphite and
+   says "Drawing now" in copper as the face does (Iris, .crew/sprint/118/, must-fix 1). */
+.face-g {
+  color: var(--muted);
 }
 
-/* The slide the server chose for the strip's band (lib/pen-leader.ts, slideVars), as a length the
-   label and the leader's number each compute from their own scale, and the chunk reads in px. */
-@property --pen-slide {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-.sheet {
-  --pen-top: 0px;
-  --pen-lh: 15px;
-  /* Line 1's middle under the band's rule: the fill's 2 px, then half a line. */
-  --pen-elbow: calc(var(--pen-top) + 2px + var(--pen-lh) / 2);
+.face-copper {
+  color: var(--accent);
 }
 
 @media (width >= 64rem) {
-  .band-key > .pen {
-    /* The caption's width, which fit 2 widens (below): words aft of the elbow stop 24 px short. */
-    --key: 204px;
-    /* Open's number led out (below --pen-tier px a unit, --pen-dx units from its anchor), as
-       its tier's query leads it in the drawing: the leader starts there, so the words stand over
-       it. --on is 1px where it is led out, 0 elsewhere. */
-    --on: clamp(0px, (var(--pen-tier, 0px) - var(--strip-s)) * 1000000, 1px);
-    --lead: calc(
-      min(max(var(--pen-dx, 0) * var(--strip-s), 0px), var(--on) * 1000000) +
-      max(min(var(--pen-dx, 0) * var(--strip-s), 0px), var(--on) * -1000000)
-    );
-    --x: calc(
-      100cqw -
-      3px -
-      (931.4 - var(--pen-at)) *
-      var(--strip-s) +
-      var(--lead)
-    );
-    /* The band's slide, and whether the words turn there (--o, 1px where they do): 1366 x 625's
-       from 0.85 px a unit, 1440 x 900's from 1.1, as the chips'. None where the chunk stands the
-       words with no leader (lib/model/pen-live.ts), which writes only --pen-at. */
-    --b2: clamp(0px, (var(--strip-s) - 0.85px) * 1000000, 1px);
-    --b3: clamp(0px, (var(--strip-s) - 1.1px) * 1000000, 1px);
-    --pen-slide: calc(
-      var(--pen-s1, 0) *
-      1px +
-      (var(--pen-s2, 0) - var(--pen-s1, 0)) *
-      var(--b2) +
-      (var(--pen-s3, 0) - var(--pen-s2, 0)) *
-      var(--b3)
-    );
-    --o: calc(
-      var(--pen-o1, 0) *
-      1px +
-      (var(--pen-o2, 0) - var(--pen-o1, 0)) *
-      var(--b2) +
-      (var(--pen-o3, 0) - var(--pen-o2, 0)) *
-      var(--b3)
-    );
-    --e: calc(var(--x) + var(--pen-slide));
-    --side: clamp(0px, (var(--x) - 50cqw - 105px) * 1000, 1px);
-    --f: max(var(--side) - var(--o), var(--o) - var(--side));
-    /* Over the settled model, the start's ride from its 2D place (the chunk's --pen-dot, its x
-       on the drawing) and the slide the chunk chose there (--pen-slide3) for the slide the server
-       chose (.crew/sprint/111/decisions.md 9), which the words take by translate, so nothing
-       shifts; 0 elsewhere. Open's number rides the hull from its own place, not where a tier led
-       it out (decisions.md 11), so its lead is taken back out. */
-    --ride: calc(
-      var(--pen-dot, calc(var(--pen-at) * var(--strip-s) + var(--lead))) -
-      var(--pen-at) *
-      var(--strip-s) -
-      var(--lead) +
-      var(--pen-slide3, var(--pen-slide)) -
-      var(--pen-slide)
-    );
-    /* The room each way, the other made too small to win the max() below. */
-    --fore: calc(100cqw + 16px - var(--e) - var(--ride) - var(--f) * 1000000);
-    --aft: calc(
-      var(--e) +
-      var(--ride) -
-      57px -
-      var(--key) -
-      (1px - var(--f)) *
-      1000000
-    );
+  .sheet > [data-plan] > .face {
+    --cap: 204px;
+    --face-x: 16px;
+    --face-top: 6px;
+    --face-n: var(--step-entry);
+    --face-goal: var(--step-sm);
+    --face-goal-lh: 18px;
+    --face-text: var(--step-sm);
+    --face-lh: 17px;
+    --face-gap: 10px;
+    --measure: 450px;
+    --strake-gap: 22px;
+    --col: min(225px, 100cqw - var(--cap) - var(--face-x) - 522px);
+    --flat-n: var(--step-xl);
+    --flat-top: 3px;
+    --flat-lh: 16px;
     position: absolute;
-    top: var(--pen-top);
-    left: calc(var(--e) + 10px - var(--f) * 20);
-    display: block;
-    max-width: min(520px, max(var(--fore), var(--aft)));
-    padding: 2px;
-    background: var(--background);
+    top: 0;
+    right: 8px;
+    left: calc(21px + var(--cap) + var(--face-x));
+    z-index: 1;
+    display: grid;
+    /* One track as wide as the face, not its words, so the flat form's goal meets its ellipsis
+       at the face's edge. */
+    grid-template-columns: minmax(0, 1fr);
     color: var(--foreground);
-    line-height: var(--pen-lh);
-    white-space: pre;
-    translate: calc(max(-100%, var(--f) * -1000000) + var(--ride));
-    pointer-events: auto;
+    font-size: var(--face-text);
+    line-height: var(--face-lh);
+    white-space: nowrap;
   }
 
-  /* Each line its own row, so aft of the elbow a shorter line keeps to the right: a spacer that
-     grows only where --f lets it. */
-  .pen > span {
+  .face > * {
+    grid-area: 1 / 1;
     display: flex;
+    align-items: flex-start;
   }
 
-  .pen > span::before {
-    content: "";
-    flex: 1 1 0;
-    max-width: calc(var(--f) * 1000000);
+  .face-n {
+    flex: none;
+    margin-right: var(--face-gap);
+    font-family: var(--font-sofia-cond), sans-serif;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
   }
 
-  .pen b {
-    font-weight: 600;
+  .face-words > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .pen > [data-pen-crew] {
+  [data-plank-face="live"] .face-n {
     color: var(--muted);
   }
 
-  /* The band's content width inside the drawing, for the leader's foot to know the words' side:
-     registered, so it computes on the drawing, where 100cqw is [data-plan]'s, and the leader
-     inherits a length (its own 100cqw is the drawing's). */
-  .sheet > [data-plan] > .plan-wide {
-    --pen-band: 100cqw;
+  /* The full form: the number, three lines in the measure, then the strake's column. */
+  .face-full {
+    padding-top: var(--face-top);
+    visibility: hidden;
   }
 
-  /*
-   * The leader, the whole of it, as the pencil number's ::after: a box from the elbow to the start
-   * (and 8 px either side, for the foot), ink through a mask of three layers, the foot (8 px by 1,
-   * at the elbow, toward the words) and the line from the start to the elbow (a 1.5 px band along
-   * the box's diagonal, one way or the other, the unused layer sized to nothing). Over the
-   * settled model the chunk sets --pen-dot, the dot's x on the drawing, and the elbow rides with
-   * it, as the words do, so the leader stands as it does over the 2D.
-   */
-  /* The band's slide and turn on the leader's number: the strip is 1408 units at its scale, so
-     0.85 px a unit is 1196.8 px across it and 1.1 is 1548.8 (the chips' bands). */
-  .sheet > [data-plan] > .plan-wide > [data-pen-leader] {
-    --b2: clamp(0px, (100cqw - 1196.8px) * 1000000, 1px);
-    --b3: clamp(0px, (100cqw - 1548.8px) * 1000000, 1px);
-    --pen-slide: calc(
-      var(--pen-s1) *
-      1px +
-      (var(--pen-s2) - var(--pen-s1)) *
-      var(--b2) +
-      (var(--pen-s3) - var(--pen-s2)) *
-      var(--b3)
-    );
-    --o: calc(
-      var(--pen-o1) *
-      1px +
-      (var(--pen-o2) - var(--pen-o1)) *
-      var(--b2) +
-      (var(--pen-o3) - var(--pen-o2)) *
-      var(--b3)
-    );
+  .face-full > .face-n {
+    margin-top: calc(var(--face-goal-lh) / 2 - 0.36 * var(--face-n));
+    font-size: var(--face-n);
   }
 
-  .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
-    /* A viewBox unit in px: the drawing is 1408 units across its own width. */
-    --u: calc(100cqw / 1408);
-    --lx: calc(var(--led, 0) * var(--dx, 0px));
-    --ly: calc(var(--led, 0) * var(--dy, 0px));
-    /* The start's ride over the model: the chunk's dot x less the 2D's. */
-    --ride: calc(
-      var(--pen-dot, calc(var(--pen-at) * var(--u))) -
-      var(--pen-at) *
-      var(--u)
-    );
-    /* The label's --f: 1px where the words run aft of the elbow, turned where the band turns them. */
-    --side: clamp(
-      0px,
-      (var(--pen-band) / 2 - 108px - (931.4 - var(--pen-at)) * var(--u)) *
-      1000,
-      1px
-    );
-    --f: max(var(--side) - var(--o), var(--o) - var(--side));
-    /* The elbow, the slide from the start (over the model, the chunk's slide); its height from the
-       number's reference point: the stations' tops are 29 px under the rule, its anchor pen-v
-       units under them, and its middle 1 px under the anchor. */
-    --ex: calc(var(--sx) + var(--pen-slide3, var(--pen-slide)));
-    --ey: calc(
-      var(--pen-elbow) -
-      30px -
-      var(--pen-v) *
-      var(--u) -
-      var(--ly) -
-      var(--ghost-y, 0px)
-    );
-    /* The start: over the settled model the chunk's dot (--pen-dot); else the 2D dot. */
-    --sx: calc(
-      var(--pen-x) *
-      var(--u) +
-      var(--ride) -
-      var(--lx) -
-      var(--ghost-x, 0px)
-    );
-    --sy: calc(
-      var(--dot-y, calc(var(--pen-y) * var(--u) - 1px - var(--ly))) -
-      7px
-    );
-    --vx: calc(var(--ex) - var(--sx));
-    --vy: calc(var(--sy) - var(--ey));
-    /* The line's half width across a row: half a pixel square to the line, so a slid leader is as
-       wide as an upright one (1 px at 0°, 1.56 px a row at 50°). */
-    --hw: calc(0.5px / cos(atan2(var(--vx), var(--vy))));
-    --ax: max(var(--vx), -1 * var(--vx));
-    --bx: calc(min(var(--sx), var(--ex)) - 8px);
-    /* In the box: the start's and the elbow's x, and the foot's two ends. */
-    --s0: calc(var(--sx) - var(--bx));
-    --e0: calc(var(--ex) - var(--bx));
-    --f0: calc(var(--e0) + 0.5px - var(--f));
-    --f1: calc(var(--e0) + 8px - var(--f) * 16);
-    --pen-h: calc(var(--vy) + 0.5px);
-    /* Where it breaks under a number's chip, in the box: the chip's top, 1 px over the number's
-       13 px line box, whose middle is 1 px under its anchor; the chip is 15 px deep, 2 px clear
-       of the digits' ink (1 px under the box's top, 3 over its foot). */
-    --g1: calc(var(--pen-gap, 0) * var(--u) - 7px - var(--ly) - var(--ey));
-    --g2: calc(var(--pen-gap2, 0) * var(--u) - 7px - var(--ly) - var(--ey));
-    content: "";
-    position: absolute;
-    top: calc(50% - var(--led, 0) * 50%);
-    left: 50%;
-    width: calc(var(--ax) + 16px);
-    height: var(--pen-h);
-    background-color: var(--foreground);
-    translate: var(--bx) calc(var(--ey) - 0.5px);
-    /* The line, 1 px across, from the start up to the foot's top; then, by a bridge of no area,
-       the foot, 1 px deep, from the line's side 8 px toward the words. */
-    clip-path: polygon(
-      calc(var(--s0) - var(--hw)) var(--pen-h),
-      calc(var(--e0) - var(--hw)) 0,
-      calc(var(--e0) + var(--hw)) 0,
-      calc(var(--s0) + var(--hw)) var(--pen-h),
-      calc(var(--s0) - var(--hw)) var(--pen-h),
-      var(--f0) 0,
-      var(--f1) 0,
-      var(--f1) 1px,
-      var(--f0) 1px,
-      var(--f0) 0,
-      calc(var(--s0) - var(--hw)) var(--pen-h)
-    );
+  .face-full > .face-words {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: var(--measure);
   }
 
-  /* Open: from 3 px above the number's top, in graphite. */
-  /* Open: from 3 px above the number's top, in graphite, the elbow the slide from there (the
-     number, led out or riding the model, is where the leader starts). */
-  .sheet > [data-plan] > .plan-wide > [data-pen-leader="open"]::after {
-    --sx: 0px;
-    --sy: calc(var(--led, 0) * 6.5px - 9.5px);
-    --ex: var(--pen-slide3, var(--pen-slide));
-    background-color: var(--muted);
-  }
-
-  /* Over the model the chunk chooses the slide against the numbers as they ride the hull, and
-     where the leader passes under a number's chip it marks the number (data-pen-chip3) and writes
-     the chip's top in the leader's box (--pen-gap3a, b): the same film and break as the 2D's.
-     With no gap the mask is invalid, so none. */
-  .sheet > [data-plan] > .plan-wide > [data-pen-chip3] {
-    z-index: 2;
+  /* Each line knocks the drawing out under its own words, as the hull's numbers stand on their
+     chips: the plan's faint lines run through the sky behind it (Iris, must-fix 3). The line keeps
+     its words' width, up to the measure, so a long one still ends in its ellipsis. */
+  .face-full > .face-words > * {
+    align-self: flex-start;
+    max-width: 100%;
     background: var(--background);
-    box-shadow:
-      0 0 0 1px var(--background),
-      -1px 0 0 1px var(--background),
-      1px 0 0 1px var(--background);
   }
 
-  .sheet
-    > [data-plan]:has(+ [data-model][data-state])
-    > .plan-wide
-    > [data-pen-leader]::after {
-    mask-image: linear-gradient(
-      var(--foreground) var(--pen-gap3a),
-      transparent var(--pen-gap3a),
-      transparent calc(var(--pen-gap3a) + 15px),
-      var(--foreground) calc(var(--pen-gap3a) + 15px),
-      var(--foreground) var(--pen-gap3b),
-      transparent var(--pen-gap3b),
-      transparent calc(var(--pen-gap3b) + 15px),
-      var(--foreground) calc(var(--pen-gap3b) + 15px)
-    );
+  .face-full .face-goal {
+    font-size: var(--face-goal);
+    font-weight: 500;
+    line-height: var(--face-goal-lh);
+  }
+
+  .face-strake {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    width: var(--col);
+    margin-left: var(--strake-gap);
+    color: var(--muted);
+  }
+
+  /* The longest strake takes the column less its number's room (the 6 px gap and "117"), so the
+     number stays inside the column, and the sheet's frame, at every seat (Iris, must-fix 2). */
+  .sheet > [data-plan] .face-strake > svg {
+    flex: none;
+    width: calc((var(--col) - 30px) * var(--w));
+  }
+
+  .face-strake > svg > path {
+    fill: var(--card);
+    stroke: var(--foreground);
+    stroke-width: 1px;
+  }
+
+  /* In pencil the drawing's hatch on the film, inside a dashed graphite edge. */
+  [data-plank-face="live"] .face-strake > svg > path {
+    fill: url("#face-hatch");
+    stroke: var(--muted);
+  }
+
+  .face-strake .hatch-line {
+    fill: none;
+    stroke: var(--pencil);
+  }
+
+  /* The flat form: two lines over the 2D sheet at every width, the goal in ink over who signed it
+     and how it merged (live, who is drawing and the agent's line), dots between those, with every
+     word the full form says (.crew/sprint/118/interface.md, "Its words, in each form"; Iris's Hb
+     item 2, taken in decisions.md 13 so that no line runs past the sheet's frame). */
+  .face-flat {
+    align-items: flex-start;
+    padding-top: var(--flat-top);
+    line-height: var(--flat-lh);
+    will-change: opacity;
+  }
+
+  /* The number spans both lines, centred on them, so the lines start at the form's top. */
+  .face-flat > .face-n {
+    font-size: var(--flat-n);
+    line-height: calc(2 * var(--flat-lh));
+  }
+
+  .face-flat [data-face-goal] + .face-g {
+    display: none;
+  }
+
+  /* The face's box runs to 8 px inside the sheet's frame, and the flat line may use all of it. */
+  .face-flat > .face-words {
+    min-width: 0;
+    margin: -4px -2px;
+  }
+
+  /* Every glyph of the flat form stands on the film, which also knocks the drawing's faint lines
+     out under it, as the full form's lines do: 4 px past its line's top and foot, where the font's
+     box stands, and 2 px past its ends. The margins take the fill back, so nothing moves. On CI's
+     LCD text (.claude/agent-memory/engineer/lcd-text.md) Chromium keeps a layer's text LCD only
+     while each glyph lies on an opaque fill painted with it: a bare number or a fill short of the
+     font's box turned every glyph grayscale at the hand-off (B3.1 on CI: 5,928 px at 1440 x 900).
+     And the goal's ellipsis clips: when the canvas arrived and the face took the model's layer, the
+     clip turned the form grayscale at 1024 to 1300 (8,097 px at 1024 x 768 under CI's fontconfig)
+     and at every desk width at DPR 2. So the flat form has a layer of its own from the first paint
+     (`will-change: opacity`, the key plan's way in sprint 88, which unlike a transform keeps LCD
+     text on an opaque fill): the hand-off re-rasterizes none of its text, clip or no clip (0 px
+     of its text at 1024 to 1920, DPR 1 and 2, .crew/sprint/118/). */
+  .face-flat > :is(.face-n, .face-words) {
+    padding: 4px 2px;
+    background: var(--background);
+  }
+
+  .face-flat > .face-n {
+    margin: -4px calc(var(--face-gap) - 2px) -4px -2px;
+  }
+
+  .face-flat > .face-words > * {
+    overflow: visible;
+  }
+
+  /* The goal, on its own line, holds it with its own ellipsis where the sky is narrower than it
+     (the longest goal on record is 758 px of 13 px type, the face 743 px wide at 1024); the line
+     under it never needs one (decisions.md 8 and 13). */
+  .face-flat > .face-words > .face-goal {
+    display: block;
+    overflow: hidden;
+  }
+
+  /* Over the settled model the full form, from its first settled frame; on screen only, and never
+     in forced colours, where the model's layer doesn't show but its data-state stays (a print, or
+     forced colours switched on after a settled Full load, B3.14): there the 2D sheet is the drawing
+     and the flat form lies over it (Lens on b377e7b). */
+  @media screen and (forced-colors: none) {
+    .sheet
+      > [data-plan]:has(
+        + [data-model]:is([data-state="settled"], [data-state="still"])
+      )
+      > .face {
+      & > .face-full {
+        visibility: visible;
+      }
+
+      & > .face-flat {
+        visibility: hidden;
+      }
+    }
   }
 }
 
-/* A number the leader can't clear by 4 px it passes under (lib/pen-leader.ts; Iris's ruling,
-   .crew/sprint/111/decisions.md 8): in the 2D the number takes a film chip, its line box 1 px
-   taller each way and 2 px wider each side, 2 px clear of its digits' ink, shadows so nothing
-   moves, above the leader, and the leader breaks for
-   the chip's depth, so it enters by its top and leaves by its foot with ink on both sides. Only at the strip's scales where it
-   passes (1: the scale 1024 x 768 sets, 2: 1366 x 625's, 3: 1440 x 900's, split at 0.85 and 1.1
-   px a unit), and never over the model, whose planks the 2D's film would patch. */
-@container plan (width < 1196.8px) {
-  .sheet
-    > [data-plan]:not(:has(+ [data-model][data-state]))
-    > .plan-wide
-    > [data-pen-chip~="1"] {
-    z-index: 2;
-    background: var(--background);
-    box-shadow:
-      0 0 0 1px var(--background),
-      -1px 0 0 1px var(--background),
-      1px 0 0 1px var(--background);
-  }
-
-  .sheet
-    > [data-plan]:not(:has(+ [data-model][data-state]))
-    > .plan-wide
-    > [data-pen-gaps~="1"]::after {
-    mask-image: linear-gradient(
-      var(--foreground) var(--g1),
-      transparent var(--g1),
-      transparent calc(var(--g1) + 15px),
-      var(--foreground) calc(var(--g1) + 15px),
-      var(--foreground) var(--g2),
-      transparent var(--g2),
-      transparent calc(var(--g2) + 15px),
-      var(--foreground) calc(var(--g2) + 15px)
-    );
-  }
-}
-
-@container plan (1196.8px <= width < 1548.8px) {
-  .sheet
-    > [data-plan]:not(:has(+ [data-model][data-state]))
-    > .plan-wide
-    > [data-pen-chip~="2"] {
-    z-index: 2;
-    background: var(--background);
-    box-shadow:
-      0 0 0 1px var(--background),
-      -1px 0 0 1px var(--background),
-      1px 0 0 1px var(--background);
-  }
-
-  .sheet
-    > [data-plan]:not(:has(+ [data-model][data-state]))
-    > .plan-wide
-    > [data-pen-gaps~="2"]::after {
-    mask-image: linear-gradient(
-      var(--foreground) var(--g1),
-      transparent var(--g1),
-      transparent calc(var(--g1) + 15px),
-      var(--foreground) calc(var(--g1) + 15px),
-      var(--foreground) var(--g2),
-      transparent var(--g2),
-      transparent calc(var(--g2) + 15px),
-      var(--foreground) calc(var(--g2) + 15px)
-    );
-  }
-}
-
-@container plan (width >= 1548.8px) {
-  .sheet
-    > [data-plan]:not(:has(+ [data-model][data-state]))
-    > .plan-wide
-    > [data-pen-chip~="3"] {
-    z-index: 2;
-    background: var(--background);
-    box-shadow:
-      0 0 0 1px var(--background),
-      -1px 0 0 1px var(--background),
-      1px 0 0 1px var(--background);
-  }
-
-  .sheet
-    > [data-plan]:not(:has(+ [data-model][data-state]))
-    > .plan-wide
-    > [data-pen-gaps~="3"]::after {
-    mask-image: linear-gradient(
-      var(--foreground) var(--g1),
-      transparent var(--g1),
-      transparent calc(var(--g1) + 15px),
-      var(--foreground) calc(var(--g1) + 15px),
-      var(--foreground) var(--g2),
-      transparent var(--g2),
-      transparent calc(var(--g2) + 15px),
-      var(--foreground) calc(var(--g2) + 15px)
-    );
-  }
-}
-
-/* Each width's line 1 (lib/pen-words.ts, PEN_CAP and PEN_CAP_WIDE): from 1366 the role form up
-   to 72 characters, every seat's measure holding it there; from 1024 to 1365 up to 51, past which
-   the names form, or in open no label, is shown there. Line 1 is read once at any width. */
+/* From 1024 to 1365 the narrow form, as wide as the sky leaves it: the signed clause and the wide
+   line go, the wide line with the dot before it on the flat form. */
 @media (64rem <= width < 85.375rem) {
-  .band-key > .pen[data-pen-wide],
-  .band-key > .pen > .pen-wide {
+  .face :is(.face-by, [data-face-wide], .face-g:has(+ [data-face-wide])) {
     display: none;
-  }
-
-  .sheet > [data-plan] > .plan-wide > [data-pen-wide]::after {
-    content: none;
   }
 }
 
+/* From 1366 the wide form: at 1440 x 900 the number 36 px, the goal 17 px, the lines 13/20 in a
+   540 px measure and a 380 px column; the flat form's two lines on the same 20 px pitch, beside a
+   30 px number (--step-xl, as at 1024). */
 @media (width >= 85.375rem) {
-  .band-key > .pen > .pen-narrow {
+  .sheet > [data-plan] > .face {
+    --face-x: 48px;
+    --face-top: 12px;
+    --face-goal: var(--step-base);
+    --face-goal-lh: 22px;
+    --face-lh: 20px;
+    --face-gap: 12px;
+    --measure: 540px;
+    --strake-gap: 32px;
+    --col: 380px;
+    --flat-top: 8px;
+    --flat-lh: 20px;
+  }
+}
+
+/* In forced colours the face is the system's text on its ground, as the drawing it lies in. */
+@media (forced-colors: active) {
+  .sheet > [data-plan] > .face {
+    forced-color-adjust: auto;
+  }
+
+  .face-strake > svg > path {
+    fill: Canvas;
+  }
+
+  .face-strake .hatch-line {
+    stroke: CanvasText;
+  }
+
+  .sheet > [data-plan] > .face > .face-full {
+    visibility: hidden;
+  }
+
+  .sheet > [data-plan] > .face > .face-flat {
+    visibility: visible;
+  }
+}
+
+/* On paper the drawing is the 2D sheet: the flat form. */
+@media print {
+  .sheet > [data-plan] > .face > .face-full {
+    visibility: hidden;
+  }
+
+  .sheet > [data-plan] > .face > .face-flat {
+    visibility: visible;
+  }
+}
+
+/*
+ * The hull's number for the plank laid out, boxed (.crew/sprint/118/interface.md): a 1 px ink box
+ * 2 px out on the film, as Iris's frames draw it, in the 3D's numbers (the same spans ride the
+ * hull) and on the 2D sheet; in pencil a dashed graphite one. An outline, so the number's box, which
+ * the chunk measures, keeps its size. In dark a number inside the newest wash takes the film's ink
+ * as its neighbours do, and its box that ink (--box-ink, set in "The wash's ink"); in forced
+ * colours the system's text in a box on its ground (B1.8). On the 2D sheet the box stands on the
+ * number's own ground, its plank's flat fill or a led-out number's chip, so paper prints what the
+ * screen shows (M3); on the lofted model, on screen, a chip hides the lit hull under it: the film,
+ * or in dark the newest wash's fill where the number stays inside it (--box-ground).
+ */
+.sheet > [data-plan] > .plan-view > .plan-plank[data-boxed] {
+  outline: 1px solid var(--box-ink, var(--foreground));
+  outline-offset: 2px;
+  color: var(--box-ink, var(--foreground));
+}
+
+@media screen and (forced-colors: none) {
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-view
+    > .plan-plank[data-boxed] {
+    background: var(--box-ground, var(--background));
+    box-shadow: 0 0 0 2px var(--box-ground, var(--background));
+  }
+}
+
+.sheet > [data-plan] > .plan-view > .plan-pencil[data-boxed] {
+  outline: 1px dashed var(--muted);
+  color: var(--muted);
+}
+
+/* The pencil's number already stands on a film chip on the hatch; its box's 2 px take the film
+   too, so no hatch shows between the chip and the dashed edge. */
+.sheet > [data-plan] > .plan-view > .plan-pencil.plan-middle[data-boxed] {
+  box-shadow: 0 0 0 2px var(--background);
+}
+
+@media (forced-colors: active) {
+  .sheet
+    > [data-plan]
+    > .plan-view
+    > :is(.plan-plank, .plan-pencil.plan-middle)[data-boxed] {
+    outline-color: CanvasText;
+    color: CanvasText;
+    background: Canvas;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+}
+
+/* While the 3D replays a returning visit (data-moment, lib/model/mount.ts), the boxed seat letters
+   the planks it held before, so no box: it would sign a plank the face doesn't name (Iris, must-fix
+   4). Only once the lofted model is the drawing: until then the 2D sheet still letters the face's
+   plank, so its box stays rather than blinking off at load. The hook stays; the box comes back with
+   the moment's end. */
+.sheet
+  > [data-plan]:has(
+    + [data-model]:is(
+        [data-state="lofting"],
+        [data-state="settled"],
+        [data-state="still"]
+      ):is([data-moment="waiting"], [data-moment="playing"])
+  )
+  > .plan-view
+  > .plan-plank[data-boxed] {
+  outline-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/*
+ * The phone strip (components/plank-face.tsx; Iris's notes for Ha): below 1024, in the crew line's
+ * place under the ship, 6 px under it. The number in the display face at 24 px in a 1 px ink box on
+ * the card, 34 px tall and at least 46 wide (in pencil a dashed graphite box on the film), then two
+ * lines of 13/17, each one line, cut with an ellipsis where the window can't hold it. The strip is
+ * 34 px tall whatever it says, so a swap of its words moves nothing below it.
+ */
+.plank-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 17px 17px;
+  column-gap: 10px;
+  margin-top: 6px;
+  color: var(--foreground);
+  font-size: var(--step-sm);
+  line-height: 17px;
+}
+
+.plank-strip-n {
+  grid-row: 1 / 3;
+  min-width: 46px;
+  height: 34px;
+  padding: 0 7px;
+  border: 1px solid var(--foreground);
+  background: var(--card);
+  font-family: var(--font-sofia-cond), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-plank-strip="live"] > .plank-strip-n {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  background: var(--background);
+}
+
+.plank-strip-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* From 1024 the face lays the plank out in the drawing, hidden from assistive tech with it. At rest
+   the foot's lead line and the revision block say the strip's words, so it goes; while the crew
+   works only the strip says who is at work, so it stays for screen readers, clipped from sight,
+   with all the face says (components/plank-face.tsx; .crew/sprint/118/decisions.md 13). */
+@media (width >= 64rem) {
+  .title-block .plank-strip:not([data-plank-strip="live"]) {
     display: none;
   }
-}
 
-/* In forced colours the drawing is line art in the system's text colour, the leader with it. */
-@media (width >= 64rem) and (forced-colors: active) {
-  .sheet > [data-plan] > .plan-wide > [data-pen-leader]::after {
-    forced-color-adjust: none;
-    background-color: CanvasText;
+  .title-block [data-plank-strip="live"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Out of sight the number needs no display size: it takes the strip's type step, since every
+     laid-out text, clipped or not, is set in one (B2.9; decision 10's 24 px is the phone's). */
+  .title-block [data-plank-strip="live"] > .plank-strip-n {
+    font-size: inherit;
   }
 }
 
-/* The crew line (components/crew-line.tsx; E2): 13 px graphite on an 18 px line, 6 px under what
-   stands above it, on a phone the ship; from 1024 the ship's key says it, and the line goes. Its
-   second line, what the crew replaced, sits on the next 18 px line in ink, as the key's caption
-   sets the same sentence (.crew/sprint/106/contract.md, "The words"). */
+/* The crew line (components/crew-line.tsx; E2): on /read 13 px graphite on an 18 px line, 6 px
+   under what stands above it; on `/` the phone strip takes its place ("The phone strip"), and from
+   1024 the ship's key says it, and the line goes. Its second line, what the crew replaced, sits on
+   the next 18 px line in ink, as the key's caption sets the same sentence (.crew/sprint/106/
+   contract.md, "The words"). */
 .rebuilt {
   margin-top: 6px;
   color: var(--muted);
@@ -4109,26 +4110,6 @@ main:has(> [data-model]) {
 .rebuilt-since {
   margin-top: 0;
   color: var(--foreground);
-}
-
-/* While the crew is live and someone is at work, the line names who, in ink after a copper dot
-   (.crew/sprint/111/contract.md): 8 px, drawn as a 4 px border so it is a disc (a 7 px one with
-   3.5 renders as a ring, Iris's sprint 34 note) and forced colours paint it, 5 px before the words,
-   as the foot's "drawing now" sets its dot. It hangs in the margin, its margins taking back its
-   13 px, so the words keep the column's whole measure: the 51-character names form ends at x 299
-   of 304 at 320 x 568 in the suite's shell, and the dot before it would wrap it. */
-.rebuilt-now {
-  color: var(--foreground);
-}
-
-.rebuilt-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin: 0 5px 0 -13px;
-  border: 4px solid var(--accent);
-  border-radius: 50%;
-  vertical-align: 0.05em;
 }
 
 @media (width >= 64rem) {
@@ -4242,8 +4223,21 @@ main:has(> [data-model]) {
     width: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
   }
 
-  .band-key > .pen {
-    --key: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
+  /* The face starts from the caption, as wide, 26 px past it, a size smaller from 1366
+     (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"). */
+  .sheet > [data-plan] > .face {
+    --cap: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
+
+    @media (width >= 85.375rem) {
+      --face-x: 26px;
+      --face-top: 8px;
+      --face-goal-lh: 21px;
+      --face-lh: 19px;
+      --face-gap: 10px;
+      --measure: 500px;
+      --strake-gap: 28px;
+      --col: 350px;
+    }
   }
 }
 
@@ -4558,7 +4552,7 @@ main:has(> [data-model]) {
         grid-row: notes;
       }
 
-      main > .title-block [data-crew-line] {
+      main > .title-block [data-plank-strip] {
         grid-row: crew;
       }
 
@@ -4584,6 +4578,13 @@ main:has(> [data-model]) {
     (32rem <= width < 48rem) and (height < 21.5rem) {
     main > .title-block [data-since] {
       display: none;
+    }
+
+    /* And the plank's strip, 16 px taller than the crew line it replaced (.crew/sprint/118/),
+       stands right under the lead, where the line stood 6 px under it, so the links stay in the
+       window (F2 at 568 x 320). */
+    main > .title-block [data-plank-strip] {
+      margin-top: 0;
     }
   }
 
@@ -4663,6 +4664,18 @@ main:has(> [data-model]) {
      row at 375 and 360 (100% is the row's width, the window's less the block's 32 px of padding). */
   main > .title-block .title-contact {
     column-gap: clamp(12px, calc((100% - 280px) / 4), 18px);
+  }
+
+  /* Under the plank's strip (.crew/sprint/118/, the phone strip) the since line takes the strip's
+     17 px line, so its three lines keep one pitch, and the contact row's rule stands 2 px under it,
+     not 8: the strip's 34 px, 16 more than the crew line's 18, had pushed the links past W8's 8 px
+     at 320 x 568, 390 x 664 and 393 x 659. */
+  main > .title-block [data-plank-strip] ~ .rebuilt-since {
+    line-height: 17px;
+  }
+
+  main > .title-block:has([data-plank-strip]) .title-contact {
+    margin-top: 2px;
   }
 
   /* 10 px after "Leads", as the particulars had it on a phone, so its phrase keeps one line from

@@ -353,15 +353,22 @@ async function withoutScripts(browser: Browser, shown: Shown) {
         "[data-drawing]",
         "p[data-rest]",
         "[data-key]",
-        // Ga's label and its leader (.crew/sprint/111/contract.md, check 1: B4.23's list gains it).
+        // Ga's label and its leader (.crew/sprint/111/contract.md, check 1: B4.23's list gains it),
+        // gone since Ha, whose face takes their place (.crew/sprint/118/contract.md, check 2).
         "[data-pen]",
         "[data-pen-leader]",
+        '[data-plank-face="live"]',
+        '[data-plank-face="rest"]',
+        "p[data-plank-strip]",
       ].map((s) => [s, document.querySelectorAll(s).length]),
     ),
   }));
   await context.close();
   return { status: response?.status(), ...read };
 }
+
+/** The hooks of withoutScripts' list that the default server's / has too: one each, since Ha. */
+const ON_DOWN = ['[data-plank-face="rest"]', "p[data-plank-strip]"];
 
 const accentOf = async (page: Page) =>
   (await resolveColors(page))["--accent"]?.rgba ?? [];
@@ -487,8 +494,10 @@ test("B4.15 the pencil plank: on the live fixture (31), with sprint 999 and on t
     const ledOut = LED_OUT_2D.includes(layer.seat ?? "");
     expect
       .soft(
+        // The plank's face (since Ha, .crew/sprint/118/) letters n in the band's sky inside the
+        // drawing; this reads the hull's own number for the plank, so the face's is set apart.
         ((await readPlan(page))?.texts ?? [])
-          .filter((t) => t.text === String(layer.n))
+          .filter((t) => t.text === String(layer.n) && !t.face)
           .map((t) => ({ on: t.on, led: t.led })),
         `the wide drawing's ${layer.n} ${ledOut ? `led out to ${layer.seat}` : `on ${layer.seat}`}, ${where}`,
       )
@@ -580,7 +589,7 @@ test("B4.15 the pencil plank: on the live fixture (31), with sprint 999 and on t
   }
 });
 
-test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the first row is tr[data-pencil] with Rev n, one link to /crew in Description holding the goal whole, the oracle's signatures, then the four newest retros without n; one line from 1024, folded with labels at 390; the link lands on /crew; drawing now whole, uncut and within the viewport's width in live only; Waiting for owner in open, — when quiet; none of the feed's other words on / (since sprint 111 a role line only inside [data-pen], the pen's label)", async ({
+test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the first row is tr[data-pencil] with Rev n, one link to /crew in Description holding the goal whole, the oracle's signatures, then the four newest retros without n; one line from 1024, folded with labels at 390; the link lands on /crew; drawing now whole, uncut and within the viewport's width in live only; Waiting for owner in open, — when quiet; none of the feed's other words on / (since sprint 111 a role line only in the agent's line on /: Ga's label, [data-pen], until sprint 118, and since Ha the plank face's [data-face-line], whose words the live strip may also say to a screen reader since decision 13)", async ({
   page,
   crew,
 }) => {
@@ -728,9 +737,13 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
   await expect(page.locator("h1")).toHaveText("Crew");
 
   // On the live site's /, none of the feed's now line, role lines, health line or moments. Since
-  // sprint 111 (Ga, .crew/sprint/110/decisions.md 3) the pen's label, [data-pen], letters the
-  // working agent's own line: a role line may appear there and nowhere else (L1 in
-  // e2e/home-pen.spec.ts says which), and none of the other words appears even there.
+  // sprint 111 (Ga, .crew/sprint/110/decisions.md 3) the working agent's own line is lettered on /:
+  // in Ga's label, [data-pen], until sprint 118, and since Ha in the plank's face, [data-face-line]
+  // in each form (.crew/sprint/118/interface.md, word rule 4; S2 in e2e/home-plank.spec.ts says
+  // which). A role line may appear there and nowhere else, and none of the other words even there.
+  // Since decision 13 (round 7, Lens on a558633) the live strip says the face's words to a screen
+  // reader, the agent's line among them: it may carry [data-face-line]'s own words, and no other
+  // role line and none of the other words.
   const body = crew.feed.body("home-live");
   const current = body.current as Record<string, unknown>;
   const lines = (current.roles as Record<string, unknown>[])
@@ -743,29 +756,50 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
   ].filter((w): w is string => typeof w === "string" && w !== "");
   await openHome(page, live);
   const read = await page.evaluate(() => {
-    const pen = document.querySelector<HTMLElement>("[data-pen]");
-    const inPen = pen?.innerText ?? "";
-    const was = pen?.style.display ?? "";
-    if (pen) pen.style.display = "none";
+    const lines = [
+      ...document.querySelectorAll<HTMLElement>("[data-face-line]"),
+    ];
+    // Each form's line, shown or not: the words the face holds for the agent.
+    const inPen = lines.map((el) => el.textContent ?? "").join("\n");
+    const strips = [
+      ...document.querySelectorAll<HTMLElement>('p[data-plank-strip="live"]'),
+    ];
+    const inStrip = strips.map((el) => el.textContent ?? "").join("\n");
+    const hidden = [...lines, ...strips];
+    const was = hidden.map((el) => el.style.display);
+    for (const el of hidden) el.style.display = "none";
     const outside = document.body.innerText;
-    if (pen) pen.style.display = was;
-    return { inPen, outside };
+    hidden.forEach((el, i) => {
+      el.style.display = was[i] ?? "";
+    });
+    return { inPen, inStrip, outside };
   });
   expect
     .soft(
       [...lines, ...others].filter((w) => read.outside.includes(w)),
-      "the feed's now line, role lines, health line and moments on / of the live site, outside [data-pen]",
+      "the feed's now line, role lines, health line and moments on / of the live site, outside the face's [data-face-line]",
     )
     .toEqual([]);
   expect
     .soft(
       others.filter((w) => read.inPen.includes(w)),
-      "the feed's now line, health line and moments in [data-pen] on the live site",
+      "the feed's now line, health line and moments in the face's [data-face-line] on the live site",
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      [
+        ...lines.filter(
+          (w) => read.inStrip.includes(w) && !read.inPen.includes(w),
+        ),
+        ...others.filter((w) => read.inStrip.includes(w)),
+      ],
+      "role lines the face's [data-face-line] doesn't hold, and the feed's now line, health line and moments, in the live strip on the live site",
     )
     .toEqual([]);
 });
 
-test("B4.17 copper only while live: on the live, open and resting fixtures and after a switch to down, in both schemes, at rest, hovering each link and focusing each stop, --accent paints only [data-drawing] and its dot, a [data-tip], the copper swatch or the key's pencil row ([data-ship-key] [data-pencil], since sprint 101), and only in live; in live the shown drawing's tip, drawing now and the swatch are copper, and drawing now meets 4.5:1", async ({
+test("B4.17 copper only while live: on the live, open and resting fixtures and after a switch to down, in both schemes, at rest, hovering each link and focusing each stop, --accent paints only [data-drawing] and its dot, a [data-tip], the copper swatch, the key's pencil row ([data-ship-key] [data-pencil], since sprint 101) or Drawing now on the plank's face ([data-face-copper], since sprint 118), and only in live; in live the shown drawing's tip, drawing now and the swatch are copper, and drawing now meets 4.5:1", async ({
   browser,
   crew,
 }) => {
@@ -1049,8 +1083,13 @@ test("B4.20 down is today's sheet: after showing live, switched to 503 from an a
     expect.soft(off.status, `status of / on ${name}`).toBe(200);
     expect
       .soft(
-        Object.values(off.hooks).every((n) => n === 0),
-        `the layer's hooks in / on ${name}: ${JSON.stringify(off.hooks)}`,
+        // The layer's hooks are none; the newest plank's face at rest and its phone strip are the
+        // default server's own since Ha (.crew/sprint/118/contract.md, check 1: down shows the
+        // rest face, taking nothing from the feed), one each, as main's outerHTML below holds.
+        Object.entries(off.hooks).every(
+          ([hook, n]) => n === (ON_DOWN.includes(hook) ? 1 : 0),
+        ),
+        `the layer's hooks in / on ${name}, none but the rest face and the strip: ${JSON.stringify(off.hooks)}`,
       )
       .toBe(true);
     expect
@@ -1735,7 +1774,7 @@ function chunkWithin(
     .toBeLessThanOrEqual(GD_BUDGET);
 }
 
-test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pen's label ([data-pen], sprint 111) as with them on, and the rest line and no label on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gd's share at most +${GD_BUDGET} B over main's ${GD_BASE_CHUNK} B`, async ({
+test(`B4.23 server-rendered, no new client code: on the live fixture with scripts off the HTML holds the pencil row, the pencil planks, the tips and the pencil plank's face ([data-plank-face=live], sprint 118, where Ga's label stood: no [data-pen] or [data-pen-leader]) and the phone strip as with them on, and the rest line, the newest plank's face at rest and the strip on the resting fixture; with WebGL refused and with it on / requests the default server's script files by path with the same bytes (no new client code in the live state), and with WebGL on the 3D chunk (the scripts fetched with WebGL on less those fetched with it refused, gzip -9) within the milestone's +${MILESTONE_BUDGET} B over ${MILESTONE_BASE_CHUNK} B, Gd's share at most +${GD_BUDGET} B over main's ${GD_BASE_CHUNK} B`, async ({
   page,
   browser,
   crew,
@@ -1767,9 +1806,17 @@ test(`B4.23 server-rendered, no new client code: on the live fixture with script
             "path[data-plank][data-pencil]": 2,
             "path[data-plank][data-live]": 2,
             "[data-tip]": 2,
-            "[data-pen]": 1,
+            "[data-pen]": 0,
+            "[data-pen-leader]": 0,
+            '[data-plank-face="live"]': 1,
+            "p[data-plank-strip]": 1,
           }
-        : { "p[data-rest]": 1, "[data-pen]": 0 };
+        : {
+            "p[data-rest]": 1,
+            "[data-pen]": 0,
+            '[data-plank-face="rest"]': 1,
+            "p[data-plank-strip]": 1,
+          };
     expect
       .soft(off.hooks, `the layer in the HTML with scripts off, ${shown.where}`)
       .toEqual(expect.objectContaining(want));

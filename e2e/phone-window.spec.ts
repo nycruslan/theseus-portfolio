@@ -14,6 +14,7 @@ import {
   crewTest as test,
   untilHome,
 } from "./crew-feed";
+import { STRIP, stripRead } from "./face";
 import {
   type Box,
   firstScreen,
@@ -45,7 +46,7 @@ import {
 import { type Replay as OracleReplay, replayOf } from "./moment";
 import { decodePng, deltaE, type Image, pixel } from "./pixels";
 import { beatsDone, PLAN } from "./plan";
-import { MERGED, ORDER } from "./retros";
+import { cellsOf, MERGED, ORDER } from "./retros";
 import {
   addedMarkup,
   CAPTION_FROM,
@@ -683,7 +684,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024 one p[data-crew-line] in main > header after [data-notes] and before the contact links, reading Rebuilt in public by his AI crew, a plank a sprint., 13 px in --muted on an 18 px line, one line, 6 px under the shown notes (0.5 px) from 768 and 6 px under the band's box below it (since Fa, sprint 106, where the ship stands between them), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the line hidden; on /read the same line after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the shown notes (0.5 px) from 768 and 6 px under the band's box below it (since Fa, sprint 106, where the ship stands between them), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
@@ -853,21 +854,32 @@ async function saysWhatItIs(page: Page, browser: Browser) {
       .toBe(false);
   }
 
+  // Since Ha (sprint 118, .crew/sprint/118/interface.md) / has no crew line: below 1024 the plank's
+  // strip, p[data-plank-strip], stands in its place, and S5 (home-plank.spec.ts) reads its words,
+  // sizes and lines. This keeps E2's place for it: after the notes, 6 px under the band's box below
+  // 768 and under the notes from 768, wholly in the first window, the ship key off the strip; from
+  // 1024 hidden. /read keeps its crew line, read below.
   const lines: string[] = [];
   for (const [width, height] of PINNED) {
     const where = `at ${at(width, height)}, WebGL refused`;
     await openHome(page, width, height);
-    const line = await crewLineRead(page, "main > header");
+    const line = await stripRead(page);
+    const notesBottom = await page.evaluate(() => {
+      const notes = [
+        ...document.querySelectorAll("main > header [data-notes]"),
+      ].find((el) => el.getClientRects().length > 0);
+      return notes ? notes.getBoundingClientRect().bottom : null;
+    });
     lines.push(
-      `${at(width, height)}: ${line.shown ? `${line.box?.top.toFixed(1)} to ${line.box?.bottom.toFixed(1)}, notes ${line.notesBottom?.toFixed(1) ?? "none"}` : "hidden"}`,
+      `${at(width, height)}: ${line.shown ? `${line.box?.top.toFixed(1)} to ${line.box?.bottom.toFixed(1)}, notes ${notesBottom?.toFixed(1) ?? "none"}` : "hidden"}`,
     );
-    expect.soft(line.count, `${CREW_LINE} elements on / ${where}`).toBe(1);
-    expect.soft(line.inScope, `${CREW_LINE} in main > header ${where}`).toBe(1);
+    expect.soft(line.crewLine, `${CREW_LINE} elements on / ${where}`).toBe(0);
+    expect.soft(line.count, `${STRIP} elements on / ${where}`).toBe(1);
     expect
-      .soft(line.text, `${CREW_LINE}'s words ${where}`)
-      .toBe(CREW_LINE_WORDS);
+      .soft(line.place?.inHeader, `${STRIP} in main > header ${where}`)
+      .toBe(true);
     if (width >= CAPTION_FROM) {
-      expect.soft(line.shown, `${CREW_LINE} hidden ${where}`).toBe(false);
+      expect.soft(line.shown, `${STRIP} hidden ${where}`).toBe(false);
       continue;
     }
     const strip = await shipKeyRead(page, {
@@ -890,45 +902,32 @@ async function saysWhatItIs(page: Page, browser: Browser) {
         `${SHIP_KEY} on the strip below 1024 (the strip carries no caption) ${where}: ${JSON.stringify(strip.box)}`,
       )
       .toBe(false);
-    expect.soft(line.shown, `${CREW_LINE} shown ${where}`).toBe(true);
+    expect.soft(line.shown, `${STRIP} shown ${where}`).toBe(true);
     expect
-      .soft(line.afterNotes, `${CREW_LINE} after [data-notes] ${where}`)
+      .soft(line.place?.after, `${STRIP} after [data-notes] ${where}`)
       .toBe(true);
-    expect
-      .soft(
-        line.beforeContact,
-        `${CREW_LINE} before the contact links ${where}`,
-      )
-      .toBe(true);
-    expect.soft(line.fontSize, `${CREW_LINE}'s size ${where}`).toBe(13);
-    expect.soft(line.lineHeight, `${CREW_LINE}'s line ${where}`).toBe(18);
-    expect
-      .soft(line.color, `${CREW_LINE} in --muted ${where}`)
-      .toBe(line.muted);
-    expect.soft(line.lines, `${CREW_LINE}'s lines ${where}`).toBe(1);
     // Sprint 106 (Fa, Iris's call 1): below 768 the ship stands between the notes and the crew
-    // line, which is its caption, so there the line stands under the band's box; from 768 to 1023
-    // the band is where it was, and the line 6 px under the shown notes as before.
+    // line's place, so there the strip stands under the band's box; from 768 to 1023 the band is
+    // where it was, and the strip 6 px under the shown notes as the line was.
     if (width < 768) {
       const band = await page.evaluate(
         () =>
           document.querySelector("main > [data-plan]")?.getBoundingClientRect()
             .bottom ?? null,
       );
-      // 6 px under the band's foot, as it stood 6 px under the notes (Lens's fix round 1).
       expect
         .soft(
           band !== null &&
             line.box !== null &&
             Math.abs(line.box.top - band - 6) <= 0.5,
-          `${CREW_LINE} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band})`,
+          `${STRIP} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band})`,
         )
         .toBe(true);
-    } else if (line.notesBottom !== null && line.box)
+    } else if (notesBottom !== null && line.box)
       expect
         .soft(
-          Math.abs(line.box.top - line.notesBottom - 6),
-          `${CREW_LINE} 6 px under the notes ${where} (top ${line.box.top}, notes ${line.notesBottom})`,
+          Math.abs(line.box.top - notesBottom - 6),
+          `${STRIP} 6 px under the notes ${where} (top ${line.box.top}, notes ${notesBottom})`,
         )
         .toBeLessThanOrEqual(0.5);
     expect
@@ -937,11 +936,11 @@ async function saysWhatItIs(page: Page, browser: Browser) {
           line.box.top >= 0 &&
           line.box.bottom <= height &&
           line.box.right <= width,
-        `${CREW_LINE} wholly in the first window ${where}: ${JSON.stringify(line.box)}`,
+        `${STRIP} wholly in the first window ${where}: ${JSON.stringify(line.box)}`,
       )
       .toBe(true);
   }
-  note(test.info(), "crew line", lines.join("; "));
+  note(test.info(), "the strip", lines.join("; "));
 
   // /crew's td.crew-line keeps main's style: Ea's first crew line took its class and leaked into it.
   for (const [width, height] of [
@@ -1294,12 +1293,32 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
       washes,
       replay: asProp(replayOf(records)),
     };
+    // Since Ha (sprint 118) / letters its newest plank's face inside [data-plan] and boxes that
+    // plank's hull number (.crew/sprint/118/interface.md): passed as LinesPlan's `face`, its words
+    // from the record by the oracle's cells (e2e/retros.ts), so today's records still draw what /
+    // serves. The face shows from 1024, so the phone's reads below don't see it.
+    const record = MERGED[i];
+    const cells = record ? cellsOf(record) : null;
+    const face = record &&
+      cells && {
+        state: "rest" as const,
+        n: record.sprint,
+        seat: newest,
+        goal: record.goal,
+        cells: [
+          ["Drawn", cells.drawn],
+          ["Checked", cells.checked],
+          ["Tested", cells.tested],
+        ] as const,
+        merged: `Merged on ${record.ownersCall ? "his own call" : "the checks alone"}`,
+        laid: record.merge ? new Date(record.merge.mergedAt) : null,
+      };
     return {
       newest,
       seats: Object.fromEntries(seats),
       sprint,
       pencil,
-      html: renderToStaticMarkup(createElement(LinesPlan, props)),
+      html: renderToStaticMarkup(createElement(LinesPlan, { ...props, face })),
       live: renderToStaticMarkup(
         createElement(LinesPlan, {
           ...props,
@@ -2562,9 +2581,11 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
             )
             .toBe(added.counts.leads);
         }
+        // Since Ha (sprint 118) / has no crew line, the plank's strip in its place (S5); /read
+        // keeps its one.
         expect
           .soft(added.counts.line, `${CREW_LINE} in ${path}'s HTML`)
-          .toBe(1);
+          .toBe(path === "/" ? 0 : 1);
       }
       const served = [...html, ...rsc].join("");
       const raw = Buffer.byteLength(served);
@@ -2669,17 +2690,24 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
  * full-bleed strip at (width - 48) x 1.25; from 768 to 1023 the crew line's second line adds 18 px.
  * The foot is HEIGHTS' everywhere.
  */
+/*
+ * Sprint 118 (Ha) re-records the skies, the plan's priced +16 px (.crew/sprint/116/plan.md, Ha;
+ * Atlas's ruling 5 on bceb33b): the plank's strip (34 px) stands where the crew line (18 px) stood,
+ * tightened to +9 px below 768 and +16 px from 768 to 1023. Read by this W11 on the sprint head
+ * 644e230 (Fa's were 308.9, 437.3, 595.8, 590.0, 602.9, 601.9, 601.9, 471.4, 466.6 and 510.5); the
+ * bands are unchanged.
+ */
 const FA_HEIGHTS: Record<string, readonly [number, number]> = {
-  "792 x 575": [308.9, 229],
-  "768 x 1024": [437.3, 223.8],
-  "430 x 746": [595.8, 139.4],
-  "412 x 780": [590.0, 133.7],
-  "393 x 659": [602.9, 127.6],
-  "390 x 844": [601.9, 126.7],
-  "390 x 664": [601.9, 126.7],
-  "375 x 548": [471.4, 121.9],
-  "360 x 560": [466.6, 117.2],
-  "320 x 568": [510.5, 104.4],
+  "792 x 575": [324.9, 229],
+  "768 x 1024": [453.3, 223.8],
+  "430 x 746": [604.8, 139.4],
+  "412 x 780": [599.0, 133.7],
+  "393 x 659": [611.9, 127.6],
+  "390 x 844": [610.9, 126.7],
+  "390 x 664": [610.9, 126.7],
+  "375 x 548": [480.4, 121.9],
+  "360 x 560": [475.6, 117.2],
+  "320 x 568": [519.5, 104.4],
 };
 
 /** E7's budget for the markup Ea adds, as served with its RSC copies. */

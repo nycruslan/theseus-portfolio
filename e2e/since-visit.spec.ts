@@ -28,6 +28,7 @@ import {
   LONGEST,
   mergedOf,
   NEWEST,
+  phoneWordsFor,
   SEEN_ALL,
   SEEN_SOME,
   seenNow,
@@ -496,7 +497,7 @@ async function calmStill(
   }
 }
 
-test(`N6 none since: with theseus:seen the newest merge (${NEWEST}), at 1440 x 900 on Playwright's clock in Full no replay plays (data-moment never playing, data-moment-in empty) and nothing is marked; the sentence reads "${wordsFor(0)}" with data-count 0, data-total ${TOTAL}, data-seen ${NEWEST}, no data-base and no swatch; with Calm stored the still has no rim (data-marked absent, the canvas within ${LEVELS} levels of an unmarked settled open on all but ${OFF_SETTLED * 100}% of its covered pixels); and at 320 x 568 the crew line's sentence is those words on one line`, async ({
+test(`N6 none since: with theseus:seen the newest merge (${NEWEST}), at 1440 x 900 on Playwright's clock in Full no replay plays (data-moment never playing, data-moment-in empty) and nothing is marked; the sentence reads "${wordsFor(0)}" with data-count 0, data-total ${TOTAL}, data-seen ${NEWEST}, no data-base and no swatch; with Calm stored the still has no rim (data-marked absent, the canvas within ${LEVELS} levels of an unmarked settled open on all but ${OFF_SETTLED * 100}% of its covered pixels); and at 320 x 568 the phone's since line reads "${phoneWordsFor(0)}" (Ha's word rule 11) on one line`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(240_000);
@@ -578,9 +579,11 @@ test(`N6 none since: with theseus:seen the newest merge (${NEWEST}), at 1440 x 9
   expect
     .soft(
       [line.shown, line.text, line.lines],
-      "the crew line's sentence at 320 x 568: shown, its words, its lines",
+      "the phone's since sentence at 320 x 568: shown, its words, its lines",
     )
-    .toEqual([1, wordsFor(0), 1]);
+    // Word rule 11 (.crew/sprint/118/interface.md) names the phone's none-since words, which rule 6
+    // had left open: "Since you left, his AI crew replaced no plank.", on one line.
+    .toEqual([1, phoneWordsFor(0), 1]);
   expect.soft(phone.errors, "console errors at 320 x 568").toEqual([]);
   await phone.close();
 });
@@ -628,7 +631,7 @@ async function swapRead(
   }
 }
 
-test(`N7 the swap holds still: by B1.8's read (J7 and W11's), CLS 0 from load through the swap to the moment's end in Full with theseus:seen ${LONGEST} (${sinceVisit(LONGEST)?.count} since, the widest count) at 1440 x 900, 1366 x 625, 1024 x 768, 1424 x 700, 390 x 664 and 320 x 568; at each, every contact link where a first visit has it (within 0.5 px); the key's caption keeps the first visit's line count at 1440 x 900, 1366 x 625 and 1024 x 768; and at 320 x 568 the crew line's sentence is one line`, async ({
+test(`N7 the swap holds still: by B1.8's read (J7 and W11's), CLS 0 from load through the swap to the moment's end in Full with theseus:seen ${LONGEST} (${sinceVisit(LONGEST)?.count} since, the widest count) at 1440 x 900, 1366 x 625, 1024 x 768, 1424 x 700, 390 x 664 and 320 x 568; at each, every contact link where a first visit has it (within 0.5 px); the key's caption keeps the first visit's line count at 1440 x 900, 1366 x 625 and 1024 x 768; and at 320 x 568 the phone's since line is one line; its words below 1024 are Ha's, "${phoneWordsFor(sinceVisit(LONGEST)?.count ?? 0)}" (word rule 11).`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(420_000);
@@ -662,7 +665,12 @@ test(`N7 the swap holds still: by B1.8's read (J7 and W11's), CLS 0 from load th
         [back.swapped?.seen, back.since.text],
         `the swap happened, ${where}: data-seen and the words`,
       )
-      .toEqual([String(LONGEST), wordsFor(count)]);
+      // Below 1024 the phone's since line under the strip takes Ha's words (.crew/sprint/118/
+      // interface.md, word rule 11); the key's caption keeps its own.
+      .toEqual([
+        String(LONGEST),
+        width < 1024 ? phoneWordsFor(count) : wordsFor(count),
+      ]);
     expect.soft(back.cls, `layout shift through the swap, ${where}`).toBe(0);
     expect
       .soft(back.links.length, `contact links read, ${where}`)
