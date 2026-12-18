@@ -116,13 +116,21 @@ per-plank landings at 1366 and 1024 are the first to share a document.
   Each keeps its assertions and adds the door's place. B2.7 is narrowed by the hidden faces, which
   are hidden on screen as on paper and read open by X1. **For Lens.**
 
+- **`laid-open.spec.ts`'s skip guard** (`test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), …)`,
+  line 64): a new spec, so not a kept check weakened, but named for scope.mjs's testNotes. It skips
+  under `PLAYWRIGHT_BASE_URL`, as `home-plank.spec.ts` and `pen-live.spec.ts` do. X1 to X5 read the
+  default server (the down state, 22 aboard) and the live fixture, which only this checkout's
+  build gives. A deployment serves another state. CI runs them with no base URL, so they always
+  run there.
+
 ## Re-recorded after the build
 
 - **E23's early-site pin is re-recorded** (`BASE.earlyHtmlGzip`, from 30,164 B to 35,370 B;
   `HTML_BUDGET` stays 256 B). The contract asks for this re-record with the measured figure
   (decisions.md 11).
   - **Why it grows:** the open faces, the door and the seat rules add markup to the early site's `/`
-    too. There all 16 merged planks aboard keep a face.
+    too. There the newest 12 of its 16 merged planks keep a face, since rule 1's cap of 12
+    (`lib/open-faces.ts`) holds on every site, as on the default server.
   - **The figure:** G7's own read on forge/119 at efe43e1, with Pixel merged at 2e3c928, is
     35,370 B, +5,206 over Ha's pin.
   - **The default server on the same build:** 35,090 B, +3,944 over Ha's 31,146, within Hb1's
@@ -179,6 +187,72 @@ None.
 - **Rule 1's cut (decisions.md 9).** 12 faces fit the budget (107 to 118). X1 reads the count off
   the page and holds it to at least 8, the newest. Every older plank's 2D press link stays
   `/log/N`, and its `/#N` shows no face.
+
+## Fix round 2 (decisions.md 12)
+
+- **Lens's Importants, as checks, each red on f1379b8:**
+  - **X4, closing replays nothing.** With WebGL refused and motion allowed, in Full stored and in
+    Off, on `/` with the week's beats (`data-out`), 300 ms after one Back and after Put it back, no
+    2D plank link has a running animation (`getAnimations({ subtree: true })`). The refusal is
+    held without finishing the beats (`beats: true`), so a restarted beat is seen.
+    - **Red on f1379b8:** 102 running animations after Back (laid-in, laid-out, laid-clip,
+      laid-pencil on the links) and 97 after Put it back, in Full stored.
+    - Off stored reads 0.
+  - **E22, a tap on the face's words is no press.** At 390 in Full, after the tap opens the newest's
+    face, a tap on its goal, at a seat-map point where a plank lies under it, must leave the
+    address and the face as they were.
+    - **Red on f1379b8:** the tap caught a navigation to `/log/101`, the plank under the goal.
+    - After a caught navigation E22 reopens `/`, so the reads after it start clean.
+- **Lens's nit:** E23's reason now says 12 of the early site's 16 merged planks keep a face (the cap
+  in `lib/open-faces.ts`), at `ship-moment.spec.ts`'s pin and here. `laid-open.spec.ts`'s skip
+  guard is named above.
+- **Page loads shared, no read dropped:**
+  - **X1:** a plank with a face still lands fresh (`/#N`) at every window and mode. A cut plank,
+    `#abc` and the plank no longer aboard are read by a fragment jump in the shown document, which
+    `:target` reads the same way.
+  - **X4:** H10's 61-width sweep is read in one document, resized 1 px at a time. Each width is
+    closed again (a jump to an address no element carries) before its closed read. The five
+    windows and W8's phones still load fresh.
+  - **Times:** on this machine, with 3 workers and another agent's suite beside it, X1 took 153 s
+    (174 s in CI before) and X4 150 s with its new clause (144 s before).
+
+## CI's cap: the shards (decisions.md 12)
+
+**The build doesn't slow pages.** I timed three tests the change doesn't touch, one at a time on
+one port, alternating main's build (9456c72) and the sprint head's (f1379b8), with the machine's
+load at 3 to 13 from other sessions:
+
+| Test | main | f1379b8 |
+|---|---|---|
+| B5.19 on /log/13 (2 tests) | 2.4 + 4.9 min | 2.5 + 4.6 min |
+| Y6 on /log | 2.8 min | 2.1 min |
+| N4 the write | 1.7 min | 1.8 min |
+
+**So the 38% is the runner.** On run 50397490682 the common tests ran slower across the board,
+`/log`'s included. My memory has a slow runner at up to 1.35×.
+
+**Estimate** (`playwright test --list --shard=k/4` on 45da598 and its successor, summed over CI's
+per-test times):
+- **Ha's run (50357849265) supplies every test both runs know.**
+- **New tests** are scaled from run 50397490682 by 1/1.38. X1, X3, X4, X5 and E22 are taken at
+  110, 48, 90, 44 and 110 s.
+
+| Shard | At Ha's speed | At f1379b8's speed | Tests |
+|---|---|---|---|
+| 1 | 24.4 min | 34.2 | 150 |
+| 2 | 21.3 | 30.5 | 148 |
+| 3 | 25.0 | 31.6 | 154 |
+| 4 | 23.8 | 33.1 | 144 |
+
+- **At Ha's speed, every shard is under 27 minutes** with about 1.5 minutes of setup.
+- **Shards 1 and 3 are Ha's own:** none of this sprint's checks is in them but V1's X7 (about 30 s
+  in shard 3).
+- **At the slow runner's speed, no shard fits 30 minutes.** That would need about a quarter of
+  every shard cut, which no single spec can give.
+- **Renaming doesn't help:** renaming `laid-open` (plank-open, open-plank, sheet-open, home-open)
+  moves only its own four tests, and each name lands them in a fuller shard than shard 2.
+- **What's left:** rerun the cancelled shards once, as STATE.md says. The cap or the split is the
+  owner's (`ci.yml`, `playwright.config.ts`).
 
 ## Reds named before the build
 
