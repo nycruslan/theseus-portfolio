@@ -7,7 +7,7 @@ works, and a two-line strip on phones. Nothing opens yet.
 **Size:** M. Forge built, Probe wrote the checks first, Iris read the running build twice, Lens
 reviews. Contract: `.crew/sprint/118/contract.md`; hooks and word rules:
 `.crew/sprint/118/interface.md`; decisions: `.crew/sprint/118/decisions.md`; every retired,
-narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 5, and the reds named before the build).
+narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 6, and the reds named before the build).
 
 The run of 14 Dec built Ha and its checks on `forge/118` and `probe/118` and ended before
 integrating them; the run of 18 Dec merged them with main, took Iris's read and CI's, and ran fix
@@ -29,8 +29,11 @@ The full suite's result is CI's on the head.
 
 ### Retired, narrowed and re-recorded (for Lens)
 
-- **Retired with Ga's label and leader (behaviour gone from `/`):** L1 to L5 of `home-pen.spec.ts`,
-  each replaced by S1 to S6 as `checks.md` maps; the leader clauses of V1, D4 and D's Full read.
+- **Retired with Ga's label and leader (behaviour gone from `/`):** L1, L2 and L4 of
+  `home-pen.spec.ts`, replaced by S1 to S6 as `checks.md` maps. L3 and L5's behaviour stays (contract
+  check 6) and their reads live on whole in S2, S5 and S6 (round 6, on Lens's review): boxes equal to
+  the down server at all ten of L3's windows to 0.5 px, CLS over load + 2 s with WebGL refused, and
+  L5's sweep on the production-shaped fixture; the leader clauses of V1, D4 and D's Full read.
 - **Narrowed or retargeted:** V1, V2, V3, V5, D4, B4.3, B4.16 (the agent's line may stand only in the face's
   `[data-face-line]`, where `[data-pen]` stood; a mutant line elsewhere still fails), B4.15, B4.17, B4.20, B4.23, F4, N6, N7, W9,
   F2, F7, E1, B2.7, B1.4 (a number with its own opaque ground is read against it), the hex-colour
