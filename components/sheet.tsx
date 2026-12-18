@@ -19,6 +19,7 @@ import type { Feed } from "@/lib/crew-run";
 import { PLANKS } from "@/lib/hull-layouts";
 import { seatOf, seatPlanks } from "@/lib/lines-plan";
 import type { Layer } from "@/lib/live-layer";
+import { facedOf } from "@/lib/open-faces";
 import type { AtWork } from "@/lib/pen-words";
 import { OWNER_EMAIL } from "@/lib/portfolio";
 import { shipKey, washOf } from "@/lib/ship-key";
@@ -71,7 +72,7 @@ export function Sheet({
   // The plank laid out: the pencil's while the crew works or waits, else the newest merged one.
   const rest = restFaceOf(entries, seat);
   // Every merged plank aboard that keeps a face, opened by its address (.crew/sprint/119/).
-  const faces = openFacesOf(entries, merged, seats, pencil?.seat);
+  const faces = openFacesOf(entries, seats, pencil?.seat);
   const face: Face | null =
     pencil && atWork
       ? {
@@ -127,7 +128,6 @@ export function Sheet({
           washes={washOf(entries, feed)}
           face={face}
           rest={rest}
-          faced={new Set(faces.map((open) => open.n))}
         />
         <Model seated={[...seats.keys()]} />
         <TitleBlock
@@ -207,34 +207,17 @@ function restFaceOf(
 }
 
 /**
- * The newest planks that keep a face in the HTML (.crew/sprint/119/contract.md, rule 1). Every word,
- * element and seat rule of a face is in /'s HTML twice, once as markup and once in the page's flight
- * data, at about 300 B gzip a face, and Hb1 may add 4,096 B to /'s HTML. So the oldest lose their
- * faces first, and their presses keep /log/N. Measured by E23's method on the default server with
- * the records of 18 Dec (22 aboard, 97 to 118), against Ha's merged base's 31,146 B: 12 faces add
- * 3,947 B, and a 13th would take it past 4,096 (sprint 119's report). The floor is the newest 8.
- */
-const FACES = 12;
-
-/**
- * The open faces (.crew/sprint/119/contract.md, rules 1 to 3): every merged plank aboard, so not the
- * pencil, an original or a plank since replaced, in merge order (`merged`'s, the undated newest
- * last), the newest FACES of them; each with its record's words, the first thing that went wrong
- * (none where the retro names nothing), and the faces either side of it as its steps.
+ * The open faces (.crew/sprint/119/contract.md, rules 1 to 3): the planks `facedOf` keeps, in merge
+ * order, each with its record's words, the first thing that went wrong (none where the retro names
+ * nothing), and the faces either side of it as its steps.
  */
 function openFacesOf(
   entries: readonly SprintEntry[],
-  merged: readonly number[],
   seats: ReadonlyMap<string, number>,
   pencilSeat: string | undefined,
 ): OpenFace[] {
-  const aboard = new Set(
-    [...seats]
-      .filter(([seat]) => seat !== pencilSeat)
-      .map(([, sprint]) => sprint),
-  );
   const records = new Map(entries.map((entry) => [entry.sprint, entry]));
-  const kept = merged.filter((sprint) => aboard.has(sprint)).slice(-FACES);
+  const kept = facedOf(seats, pencilSeat);
   return kept.flatMap((sprint, i) => {
     const entry = records.get(sprint);
     if (!entry) return [];

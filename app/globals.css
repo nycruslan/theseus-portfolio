@@ -4113,8 +4113,9 @@ main:has(> [data-model]) {
  * ship's, the strip's and the since line's place, as one block.
  *
  * A landing on `/#N` keeps the page still (.crew/sprint/116/plan.md, Q6): the browser scrolls the
- * target's top to the window's, less its scroll margin, which is a window's height, so the scroll it
- * asks for is never past the top, and the face lies wholly in the first window.
+ * target's top to the window's, less its scroll margin, which is longer than any page's offset to a
+ * face (a fixed length: W11 holds the phone's sheet free of window units), so the scroll it asks
+ * for is never past the top, and the face lies wholly in the first window.
  */
 .open-faces {
   pointer-events: none;
@@ -4122,7 +4123,7 @@ main:has(> [data-model]) {
 
 [data-open-face] {
   display: none;
-  scroll-margin-top: 100lvh;
+  scroll-margin-top: 10000px;
   color: var(--muted);
   font-size: var(--step-sm);
   pointer-events: auto;
@@ -4613,12 +4614,12 @@ main:has(> [data-model]) {
 
   /*
    * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, laid
-   * over the closed face's number, no underline and no ink of its own (the number under it is the
-   * face's; its colour is the ink token, its glyphs unfilled, so the page's text stays in tokens), the hull number's box on hover, and the site's ring on focus. One box for both of the
-   * face's forms, the flat number's line and the full number's size, which the two numbers fill to a
-   * px or two at every width, so the settle moves nothing (a box that followed the form shifted at
-   * every settle). It opens the newest plank's face, so it stands only while the closed face shows
-   * that plank, never the pencil's, and goes while a face is open.
+   * over the closed face's number, with no underline and no ink of its own (the number under it is
+   * the face's: its colour is the ink token and its glyphs are unfilled, so the page's text stays in
+   * tokens), the hull number's box on hover and the site's ring on focus. One box for both of the
+   * face's forms, the flat number's line and the full number's size, which the two numbers fill to
+   * a px or two at every width, so the settle moves nothing (a box that followed the form shifted
+   * at every settle). It opens the newest merged plank's face, and goes while a face is open.
    */
   .sheet > .open-faces > .face-door {
     position: absolute;
@@ -4644,9 +4645,20 @@ main:has(> [data-model]) {
     }
   }
 
+  /* While the crew works the closed face is the pencil's, so the door to the newest merged plank
+     says its own number when focused, on the film over the pencil's, and a pointer opens nothing
+     from a number it doesn't name. */
   .sheet:has(> [data-plan] > [data-plank-face="live"])
     > .open-faces
-    > .face-door,
+    > .face-door {
+    pointer-events: none;
+
+    &:focus-visible {
+      background: var(--background);
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+
   .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
     display: none;
   }

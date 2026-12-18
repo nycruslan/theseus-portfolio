@@ -33,7 +33,7 @@ const PUT_BACK = "#ship";
  * actions then the walk (Iris, direction.md 2), so Tab follows the eye.
  *
  * Every word and element here is in /'s HTML twice, as markup and in the page's flight data, for
- * every plank that keeps a face (sheet.tsx, `FACES`), so the markup is as bare as the words allow:
+ * every plank that keeps a face (lib/open-faces.ts), so the markup is as bare as the words allow:
  * a line is graphite and what it names is a bare `span` in ink (the merge line's day and time are
  * split so a phone shows "Merged on the checks alone, 13 Dec" and still reads the whole clause, as
  * Iris drew it), the stylesheet places the parts and

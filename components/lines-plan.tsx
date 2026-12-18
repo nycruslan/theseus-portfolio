@@ -10,6 +10,7 @@ import {
   pagePlan,
   theseusPlan,
 } from "@/lib/lines-plan";
+import { facedOf } from "@/lib/open-faces";
 import type { Replay, Wash } from "@/lib/ship-key";
 
 /**
@@ -61,7 +62,6 @@ export function LinesPlan({
   washes,
   face = null,
   rest = null,
-  faced,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -91,8 +91,6 @@ export function LinesPlan({
   face?: Face | null;
   /** The newest merged plank's face, kept for the poll while `face` is the pencil's. */
   rest?: Face | null;
-  /** The sheet's planks with an open face, which a press opens in place (components/open-faces.tsx). */
-  faced?: ReadonlySet<number>;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -147,7 +145,6 @@ export function LinesPlan({
           newest={newest}
           washes={washes}
           boxed={face?.seat}
-          faced={faced}
           laid={
             replay?.into.length
               ? laidOf(replay, seats, pencil, washes)
@@ -263,7 +260,6 @@ function SheetDrawings({
   newest,
   washes,
   boxed,
-  faced,
   laid,
 }: {
   seats: ReadonlyMap<string, number>;
@@ -271,9 +267,11 @@ function SheetDrawings({
   newest?: string;
   washes?: ReadonlyMap<number, Wash>;
   boxed?: string;
-  faced?: ReadonlySet<number>;
   laid?: Laid;
 }) {
+  // The planks with an open face, which a press opens in place (lib/open-faces.ts), by the rule
+  // the sheet renders them by.
+  const faced = new Set(facedOf(seats, pencil?.seat));
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
   const { wide, narrow } = pencil
     ? linesPlans(
