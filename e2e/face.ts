@@ -232,13 +232,57 @@ export function faceRead(page: Page) {
         right: r.right,
         bottom: r.bottom,
       });
+      const planEl = document.querySelector("main > [data-plan]");
+      type Box = ReturnType<typeof box>;
+      // The box an ancestor clips its descendants to (overflow, an absolute clip, an inset
+      // clip-path), in the viewport's coordinates; null where it clips nothing. The page's own
+      // scroller scrolls, never clips: html and body are left out (e2e/foot-record.ts's rule).
+      const clipOf = (anc: Element): Box | null => {
+        const s = getComputedStyle(anc);
+        const b = anc.getBoundingClientRect();
+        let clip: Box | null = null;
+        const cut = (a: Box, c: Box): Box => ({
+          left: Math.max(a.left, c.left),
+          top: Math.max(a.top, c.top),
+          right: Math.min(a.right, c.right),
+          bottom: Math.min(a.bottom, c.bottom),
+        });
+        if (s.overflowX !== "visible" || s.overflowY !== "visible") {
+          const left = b.left + anc.clientLeft;
+          const top = b.top + anc.clientTop;
+          clip = {
+            left: s.overflowX === "visible" ? -1e6 : left,
+            top: s.overflowY === "visible" ? -1e6 : top,
+            right: s.overflowX === "visible" ? 1e6 : left + anc.clientWidth,
+            bottom: s.overflowY === "visible" ? 1e6 : top + anc.clientHeight,
+          };
+        }
+        if (/rect\(/.test(s.clip) && ["absolute", "fixed"].includes(s.position))
+          clip = clip ? cut(clip, box(b)) : box(b);
+        if (/inset\(\s*50%/.test(s.clipPath))
+          clip = { left: 0, top: 0, right: 0, bottom: 0 };
+        return clip;
+      };
+      const inside = (r: Box, c: Box) =>
+        r.left >= c.left - 0.5 &&
+        r.top >= c.top - 0.5 &&
+        r.right <= c.right + 0.5 &&
+        r.bottom <= c.bottom + 0.5;
+      /**
+       * Each character with a laid-out box, and how it is cut (round 7, Lens on a558633: a
+       * character [data-plan]'s overflow cuts is not seen): `inner` where an ancestor inside the
+       * face clips it (a line's own ellipsis, `ellipsis` saying so), `outer` where [data-plan] or
+       * an ancestor of it does, else null, the glyph wholly painted.
+       */
       const shownChars = (el: Element) => {
         const chars: {
           ch: string;
           size: number;
           color: string;
           copper: boolean;
-          rect: ReturnType<typeof box>;
+          rect: Box;
+          cut: "inner" | "outer" | null;
+          ellipsis: boolean;
         }[] = [];
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -246,6 +290,20 @@ export function faceRead(page: Page) {
           if (!parent || !visible(parent)) continue;
           const style = getComputedStyle(parent);
           if (style.visibility !== "visible") continue;
+          const clips: { clip: Box; inner: boolean; ellipsis: boolean }[] = [];
+          for (
+            let anc: Element | null = parent;
+            anc && anc !== document.body && anc !== document.documentElement;
+            anc = anc.parentElement
+          ) {
+            const clip = clipOf(anc);
+            if (clip)
+              clips.push({
+                clip,
+                inner: Boolean(planEl?.contains(anc) && anc !== planEl),
+                ellipsis: getComputedStyle(anc).textOverflow === "ellipsis",
+              });
+          }
           const text = node.textContent ?? "";
           for (let i = 0; i < text.length; i++) {
             const range = document.createRange();
@@ -255,16 +313,31 @@ export function faceRead(page: Page) {
               (b) => b.width > 0 || b.height > 0,
             );
             if (!rect) continue;
+            const r = box(rect);
+            const cutBy = clips.filter((c) => !inside(r, c.clip));
+            const innerCut = cutBy.find((c) => c.inner);
             chars.push({
               ch: text[i] ?? "",
               size: Number.parseFloat(style.fontSize),
               color: style.color,
               copper: Boolean(parent.closest("[data-face-copper]")),
-              rect: box(rect),
+              rect: r,
+              cut: innerCut ? "inner" : cutBy.length > 0 ? "outer" : null,
+              ellipsis: Boolean(innerCut?.ellipsis),
             });
           }
         }
         return chars;
+      };
+      /** The words as painted: cut characters dropped, an ellipsis where a line's own cut them. */
+      const seenOf = (chars: ReturnType<typeof shownChars>) => {
+        const kept = squash(
+          chars
+            .filter((c) => c.cut === null)
+            .map((c) => c.ch)
+            .join(""),
+        );
+        return chars.some((c) => c.ellipsis) ? `${kept}…` : kept;
       };
       const all = [...document.querySelectorAll(face)];
       const plan = document.querySelector("main > [data-plan]");
@@ -284,6 +357,8 @@ export function faceRead(page: Page) {
       let shownBox: ReturnType<typeof box> | null = null;
       let chars: Char[] = [];
       let rects: ReturnType<typeof box>[] = [];
+      let outside: string[] = [];
+      const planBox = planEl ? box(planEl.getBoundingClientRect()) : null;
       for (const name of ["full", "flat"]) {
         const found = el
           ? [...el.querySelectorAll(`[data-face-form="${name}"]`)]
@@ -296,13 +371,7 @@ export function faceRead(page: Page) {
         for (const hook of hooks) {
           const h = form.querySelector(`[data-face-${hook}]`);
           dom[hook] = h ? squash(h.textContent) : null;
-          seen[hook] = h
-            ? squash(
-                shownChars(h)
-                  .map((c) => c.ch)
-                  .join(""),
-              )
-            : "";
+          seen[hook] = h ? seenOf(shownChars(h)) : "";
         }
         forms[name] = {
           count: found.length,
@@ -327,6 +396,16 @@ export function faceRead(page: Page) {
             copper,
           }));
           rects = c.map((x) => x.rect);
+          // Every glyph the shown form paints (none its own line's ellipsis hides) lies inside
+          // [data-plan]'s box (decision 13, Important 2 on a558633).
+          outside = planBox
+            ? c
+                .filter((x) => x.cut !== "inner" && !inside(x.rect, planBox))
+                .map(
+                  (x) =>
+                    `"${x.ch}" at ${[x.rect.left, x.rect.top, x.rect.right, x.rect.bottom].map((v) => v.toFixed(1)).join(",")}`,
+                )
+            : ["no [data-plan]"];
           const strake = form.querySelector("[data-face-strake]");
           if (strake && visible(strake))
             rects.push(box(strake.getBoundingClientRect()));
@@ -349,6 +428,7 @@ export function faceRead(page: Page) {
         box: el ? box(el.getBoundingClientRect()) : null,
         shownBox,
         rects,
+        outside,
         chars,
         plan: plan ? box(plan.getBoundingClientRect()) : null,
         focusable: el
@@ -368,12 +448,24 @@ export function faceRead(page: Page) {
 export type FaceRead = Awaited<ReturnType<typeof faceRead>>;
 
 /**
+ * The goal as painted, read against the oracle's: the goal's own ellipsis is the one cut decision
+ * 13 allows (a measured goal), so a painted prefix of it ending in "…" reads as the goal; any other
+ * cut, or a cut by [data-plan], reads as what is painted.
+ */
+export function goalSeen(seen: string | undefined, goal: string | null) {
+  if (seen === undefined || goal === null || !seen.endsWith("…")) return seen;
+  const prefix = seen.slice(0, -1).trimEnd();
+  return prefix !== "" && goal.startsWith(prefix) ? goal : seen;
+}
+
+/**
  * The strip as served and laid out: how many, whether it shows, its number's words and box (its
  * size, border and font size), its lines' words in the DOM and as laid-out lines (each character's
  * box grouped by top), every character's size and colour and whether it is copper ([data-face-copper])
  * or a graphite label (.face-g, the face's own class for its labels), --accent and --muted as the
  * strip computes them, whether the crew line is still on /, and the strip's place among the title
- * block's children (after the notes, before the since line).
+ * block's children (after the notes, before the since line); and what it says to a screen reader:
+ * its whole text, display, any aria-hidden ancestor, and the words around its number.
  */
 export function stripRead(page: Page) {
   return page.evaluate((strip) => {
@@ -403,6 +495,11 @@ export function stripRead(page: Page) {
         box: null,
         place: null,
         focusable: 0,
+        state: null,
+        display: "",
+        ariaHidden: false,
+        text: "",
+        number: null,
       };
     // A token's colour as computed in the strip, so the scheme is the strip's own.
     const tokenColor = (name: string) => {
@@ -459,13 +556,57 @@ export function stripRead(page: Page) {
     }
     for (const l of laid) l.text = squash(l.text);
     const r = el.getBoundingClientRect();
+    // Visually hidden: a box of 1 px or less, or an inset clip-path of 50% (the sr-only clip).
+    const srOnly = (node: Node) => {
+      const e = node instanceof Element ? node : node.parentElement;
+      if (!e) return false;
+      const b = e.getBoundingClientRect();
+      return (
+        (b.width <= 1 && b.height <= 1) ||
+        /inset\(\s*50%/.test(getComputedStyle(e).clipPath)
+      );
+    };
+    // The words around the number (decision 13, Lens's nit on a558633): the nodes before
+    // [data-strip-n] and those after it up to the first line, each said only to a screen reader.
+    const kids = [...el.childNodes];
+    const at = n ? kids.indexOf(n) : -1;
+    const firstLine = kids.findIndex(
+      (k) => k instanceof Element && k.matches("[data-strip-line]"),
+    );
+    const before = at < 0 ? [] : kids.slice(0, at);
+    const after =
+      at < 0 ? [] : kids.slice(at + 1, firstLine < 0 ? undefined : firstLine);
+    const said = (nodes: Node[]) =>
+      nodes.map((k) => k.textContent ?? "").join("");
     const header = el.closest("main > header");
     const prev = el.previousElementSibling;
     const next = el.nextElementSibling;
     return {
       count: all.length,
       crewLine,
-      shown: el.getClientRects().length > 0 && r.height > 0,
+      // Shown to the eye: laid out and more than the sr-only clip's 1 px (from 1024 the live
+      // strip is visually hidden, decision 13).
+      shown:
+        el.getClientRects().length > 0 &&
+        r.height > 1 &&
+        r.width > 1 &&
+        !/inset\(\s*50%/.test(getComputedStyle(el).clipPath),
+      state: el.getAttribute("data-plank-strip"),
+      display: getComputedStyle(el).display,
+      ariaHidden: el.closest('[aria-hidden="true"]') !== null,
+      text: squash(el.textContent),
+      number: n
+        ? {
+            before: said(before),
+            after: said(after),
+            beforeHidden: before.every(
+              (k) => !(k.textContent ?? "").trim() || srOnly(k),
+            ),
+            afterHidden: after.every(
+              (k) => !(k.textContent ?? "").trim() || srOnly(k),
+            ),
+          }
+        : null,
       n: n
         ? {
             text: squash(n.textContent),
@@ -522,6 +663,72 @@ export function stripRead(page: Page) {
       ).length,
     };
   }, STRIP);
+}
+
+export type StripRead = Awaited<ReturnType<typeof stripRead>>;
+
+/** How often `needle` stands in `hay`, not overlapping. */
+const times = (hay: string, needle: string) =>
+  needle === "" ? 0 : hay.split(needle).length - 1;
+
+/** A text's words, for "every word the face says": letters and digits, case kept apart. */
+const wordsOf = (text: string) =>
+  text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/**
+ * What the strip says to a screen reader where the face shows from 1024 (decision 13, Important 1
+ * on a558633: the face is inside aria-hidden [data-plan], so the live strip speaks for it). Live
+ * and open: the strip is laid out (not display: none), visually hidden, under no aria-hidden
+ * ancestor; its text opens "Sprint <n>. " and carries every word the face's shown form says, the
+ * goal, the names, the clock "HH:MM UTC" (the face's own) and [data-face-line]'s shown text each
+ * once, and "his AI crew" once. At rest the strip stays display: none (the foot says the same).
+ * Returns what is wrong, empty when it holds.
+ */
+export function stripSpeaks(strip: StripRead, read: FaceRead, face: FaceWords) {
+  const wrong: string[] = [];
+  if (strip.count !== 1) return [`${strip.count} strips`];
+  if (face.state === "rest") {
+    if (strip.display !== "none")
+      wrong.push(`the rest strip's display is ${strip.display}, not none`);
+    return wrong;
+  }
+  if (strip.state !== "live") wrong.push(`data-plank-strip="${strip.state}"`);
+  if (strip.display === "none") wrong.push("the live strip is display: none");
+  if (strip.ariaHidden)
+    wrong.push("the live strip has an aria-hidden ancestor");
+  if (strip.shown) wrong.push("the live strip shows to the eye from 1024");
+  const t = strip.text;
+  const seen =
+    read.shownForm === null ? undefined : read.forms[read.shownForm]?.seen;
+  if (!seen) return [...wrong, "no shown face form to compare"];
+  if (!t.startsWith(`Sprint ${face.n}. `))
+    wrong.push(`the strip opens "${t.slice(0, 20)}", not "Sprint ${face.n}. "`);
+  const clock = /\d\d:\d\d UTC/.exec(seen.signed ?? "")?.[0];
+  if (!clock) wrong.push(`no clock on the face's signature "${seen.signed}"`);
+  const clocks = t.match(/\d\d:\d\d UTC/g) ?? [];
+  if (clocks.length !== 1 || clocks[0] !== clock)
+    wrong.push(
+      `the clocks ${JSON.stringify(clocks)}, not the face's ${clock} once`,
+    );
+  const names = /^Drawing now: (.+), his AI crew · /.exec(face.signed)?.[1];
+  const once: [string, string | null | undefined][] = [
+    ["the goal", face.goal],
+    ["the names", names],
+    ["the agent's line", seen.line || null],
+  ];
+  for (const [what, words] of once)
+    if (words && times(t, words) !== 1)
+      wrong.push(`${what} "${words}" ${times(t, words)} times`);
+  const crew = (t.match(/his AI crew/gi) ?? []).length;
+  if (crew !== 1) wrong.push(`"his AI crew" ${crew} times`);
+  const said = new Set(wordsOf(t));
+  const shown = [seen.n, face.goal ?? "", seen.signed, seen.line]
+    .filter(Boolean)
+    .join(" ");
+  const missing = [...new Set(wordsOf(shown))].filter((w) => !said.has(w));
+  if (missing.length > 0)
+    wrong.push(`the face's words not in the strip: ${missing.join(", ")}`);
+  return wrong;
 }
 
 type Rect = { left: number; top: number; right: number; bottom: number };
