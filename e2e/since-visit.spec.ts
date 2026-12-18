@@ -582,7 +582,7 @@ test(`N6 none since: with theseus:seen the newest merge (${NEWEST}), at 1440 x 9
       "the phone's since sentence at 320 x 568: shown, its words, its lines",
     )
     // Word rule 11 (.crew/sprint/118/interface.md) names the phone's none-since words, which rule 6
-    // had left open: "Since you left his AI crew replaced no plank.", on one line.
+    // had left open: "Since you left, his AI crew replaced no plank.", on one line.
     .toEqual([1, phoneWordsFor(0), 1]);
   expect.soft(phone.errors, "console errors at 320 x 568").toEqual([]);
   await phone.close();

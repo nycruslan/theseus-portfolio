@@ -131,11 +131,11 @@ export const wordsFor = (count: number) =>
 /**
  * The returning visitor's words on the phone's since line (below 1024, under the strip), since Ha
  * (.crew/sprint/118/interface.md, word rule 11, which shortened rule 6's "Since your last visit…"
- * because every form of it wrapped at 320 × 568): "Since you left his AI crew replaced 16 of 22.",
+ * because every form of it wrapped at 320 × 568): "Since you left, his AI crew replaced 16 of 22.",
  * "… replaced all 22." and "… replaced no plank.". The key's caption keeps `wordsFor`.
  */
 export const phoneWordsFor = (count: number) =>
-  `Since you left his AI crew replaced ${count === 0 ? "no plank" : count >= TOTAL ? `all ${TOTAL}` : `${count} of ${TOTAL}`}.`;
+  `Since you left, his AI crew replaced ${count === 0 ? "no plank" : count >= TOTAL ? `all ${TOTAL}` : `${count} of ${TOTAL}`}.`;
 
 /** A list hook's tokens: "86 87 88" to its words, "" or absent to none. */
 export const tokens = (value: string | null) =>
