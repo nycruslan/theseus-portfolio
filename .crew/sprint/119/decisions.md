@@ -57,3 +57,13 @@
       common tests ran about 38% slower than Ha's run, so Probe first checks whether the build slows
       pages before rebalancing the shards.
     - Iris's door note (it takes the pointer during a run) is not taken, since B4.17 reads it.
+13. **Fix rounds 1 and 2 integrated** (Forge 76569d2, Probe 4c28b3b).
+    - Both of Lens's Importants and both of Iris's must-fixes are fixed. Each finding has a check
+      that was red on f1379b8.
+    - On the integrated head: `pnpm verify` passes, and X4, E22 and G7 pass locally (3 passed,
+      4.2 min).
+    - **CI's cap:** Probe timed unaffected tests on main and on this head and found no slowdown, so
+      run 50397490682's +38% was the runner. At Ha's speed his estimate puts every shard at 21 to 25
+      minutes. If this head's shards hit the cap, the run reruns them once (`.crew/STATE.md`). If
+      they hit it again, the shard count and cap are the owner's (`ci.yml`, `playwright.config.ts`),
+      and it goes on Owner chores.
