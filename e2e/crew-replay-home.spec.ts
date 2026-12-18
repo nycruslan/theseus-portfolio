@@ -135,7 +135,7 @@ async function scriptsOf(browser: Browser, base: string) {
   return list;
 }
 
-test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the oracle's line in one element then exactly one a[href=\"/crew#replay\"] reading exactly Replay sprint 29, its right edge the block's at 1440 and on a line of its own at the left at 390 and 320; never copper hovered or focused, at least 24 x 24, one 2 px ink ring 2 px out; Tab reaches it right after the Contact links, the key plan's five systems and the foot's link to /log, then the key's /crew#keel, then the Log link; B4.22's first screen holds (the foot's record and its lead line, the rest line, at 1440 x 900); from 1024 the rest line no taller than without the link (1024 x 768, 1280 x 800, 1440 x 900), Contact in view at 1280 x 800; /'s scripts the default server's; following it lands on /crew with the Activity head under the bar, Pause replay shown and unpressed, k = 1, no hash, and a reload plays nothing; no link on the resting fixture", async ({
+test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the oracle's line in one element then exactly one a[href=\"/crew#replay\"] reading exactly Replay sprint 29, its right edge the block's at 1440 and on a line of its own at the left at 390 and 320; never copper hovered or focused, at least 24 x 24, one 2 px ink ring 2 px out; Tab reaches it right after the Contact links, the key plan's five systems, the door to the shown plank's face (#<n>, since sprint 119) and the foot's link to /log, then the key's /crew#keel, then the Log link; B4.22's first screen holds (the foot's record and its lead line, the rest line, at 1440 x 900); from 1024 the rest line no taller than without the link (1024 x 768, 1280 x 800, 1440 x 900), Contact in view at 1280 x 800; /'s scripts the default server's; following it lands on /crew with the Activity head under the bar, Pause replay shown and unpressed, k = 1, no hash, and a reload plays nothing; no link on the resting fixture", async ({
   page,
   browser,
   crew,
@@ -252,7 +252,9 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
     const lastSystem = lastContact + systems.length;
     // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the foot's record's one link, to the Log, comes
     // right after the systems, before the revision block, so the block's Log link is found past it.
-    const footAt = lastSystem + 1;
+    // Sprint 119 (Hb1, X5; decisions.md 4): the door to the shown plank's face (#<n>) comes between.
+    const doorAt = lastSystem + 1;
+    const footAt = lastSystem + 2;
     const linkAt = stops.indexOf("/crew#replay");
     const logAt = stops.indexOf("/log", footAt + 1);
     // Sprint 48 (K9): the key's "his rules" sits after the table, so between the rest line's link
@@ -265,6 +267,7 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
           target: Boolean(box && box.width >= 24 && box.height >= 24),
           ring,
           systems: stops.slice(lastContact + 1, lastSystem + 1),
+          door: /^#\d+$/.test(stops[doorAt] ?? ""),
           foot: stops[footAt],
           order: [linkAt - lastSystem, keelAt - linkAt, logAt - keelAt],
         },
@@ -275,8 +278,9 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
         target: true,
         ring: `1 solid 2px ${ink} 2px`,
         systems,
+        door: true,
         foot: "/log",
-        order: [2, 1, 1],
+        order: [3, 1, 1],
       });
 
     // B4.22's first screen, the rest line included: since sprint 92 (Ua, B4.22's rewrite) the

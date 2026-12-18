@@ -232,3 +232,68 @@ Hb1 reverts if a fact can't be got back with one Back, or a face's fact differs 
 ## Reds named before the build
 
 (Probe appends them here.)
+
+**Probe's bare mutant.** It was built from 9456c72 with the contract's bare change:
+- 22 hidden faces outside `[data-plan]` (number, goal, three cells and four links), shown by
+  `:target`;
+- the 2D links to `#N`;
+- `sheetUp` assigning `#N`;
+- an unstyled door from 1024, sr-only until focused, placed between the key plan and the foot
+  record.
+
+I ran the unedited specs that load `/`: 283 tests in 41 files, plus E22 and G7. I didn't run the
+`/log`, `/crew` and `/trials` chart specs, or the model, replay and moment pixel specs, which the
+change doesn't touch. Every red is listed with its edit. Each one marked *edited* is on
+`probe/119`.
+
+**Named by the contract:**
+1. **B2.9's targets** (`invariants.spec.ts:177`): the press matcher at :193. *Edited*, `^(?:#|/log/)(\d+)$`.
+2. **The skip link's next stop** (`keyboard.spec.ts:186`): the matcher at :226. *Edited.*
+3. **"Tab visits every link"** (`keyboard.spec.ts:253`): the matchers at :271 and :409. *Edited.*
+4. **B2.3** (`keyboard.spec.ts:541`): 37 becomes 38, with the door after the fifth note and before
+   the foot's `/log`. *Edited.*
+5. **B4.17** (`live-layer.spec.ts:802`): the hover loop timed out on `a[href="#101"]` (the matcher
+   at :900). *Edited.*
+6. **B1.4** (`plan.spec.ts`): the matcher at :682, which gave 44 focusables and 20 planks hit at 320
+   and 390. *Edited.* C9 (`plan.spec.ts:1587`): 46 links in the drawing. *Edited.* `readPlan`
+   (`plan.ts:175`). *Edited.*
+7. **B1.6 × 2** (`sheet.spec.ts`): the matchers at :1864 (25 links "not underlined") and :1923 (the
+   hover loop timed out). *Edited.*
+8. **E22** (`ship-moment.spec.ts`): a press went "nothing" where `/log/N` was wanted. *Rewritten*
+   as X2.
+9. **G7's E23**: the early site's `/` +2,864 B gzip over the pin, on bare faces. *Re-recorded from
+   Forge's build.*
+
+**Not named by the contract:**
+10. **"Forced colors keep exactly one ring"** (`keyboard.spec.ts:492`): `tabUntil`'s default bound,
+    37, no longer reaches Contact. *Edited* to 38.
+11. **B4.24** (`live-layer.spec.ts`, the sweeps): "the foot's link to /log right after the key
+    plan's last link" and the /crew link's place. *Edited:* the door (`#<n>`) is right after the
+    systems, the foot's link one later, and the offsets go from 2 to 3.
+12. **B4.49** (`crew-replay-home.spec.ts:138`): the replay link's Tab place. *Edited:* the door
+    between the systems and the foot's `/log`, so the order is [3, 1, 1].
+13. **F7** (`phone-ship.spec.ts`):
+    - Tab stops besides the notes at 1440 × 900 go from 34 to 35. *Edited.*
+    - Main's children in order at 390 and 320 gain the mutant's wrapper. That edit follows Forge's
+      DOM: if the open faces add a child to `main`, MAIN_CHILDREN gains it, with this reason.
+14. **W10** (`phone-window.spec.ts`): the Tab walk from the first contact link to the Log link at
+    1024 and 1440. *Edited:* one more stop from 1024, whose href is read as `#<n>`.
+15. **B2.7** (`read.spec.ts`), on `/` in print: 68 "facts hidden", the closed faces' lines. *Edited:*
+    `[data-open-face]` is excluded, since the faces are hidden on screen until opened, as on paper,
+    and X1 reads each one open.
+16. **B2.9's "each section a region named by its heading"** (`invariants.spec.ts:229`): timed out
+    on the mutant's heading-less `<section>` faces. *No edit:* a face is not a `section`, or it is
+    named by a heading.
+17. **B1.1** (`sheet.spec.ts`): text above or left of the h1 at four desk windows. The cause is the
+    mutant's door, absolutely placed at the sheet's top left. *No edit:* it holds if the door sits
+    in the band over the closed face's number (decisions.md 4). Re-read on the build.
+18. **S4 in pencil** (`home-plank-pencil.spec.ts`), at 1366 × 625 in Off: 1 hull pixel within 4 px
+    of the face's ink, at 1115.5, 361.5.
+    - It reproduces for seats 5.0 and 0.0 (sprints 108 and 110 in pencil). It is borderline for 5.1
+      and 1.1, red once and green on a rerun.
+    - All three S4 tests are green on head, run on the same machine.
+    - I didn't find the cause in the mutant's markup. *No edit:* re-read on Forge's build before
+      anything is changed.
+
+**Red on head too, so not the mutant's:** B2.9 axe in light and dark (`invariants.spec.ts:92`)
+timed out at 90 s in `AxeBuilder.analyze` on this loaded machine, on head and on the mutant alike.

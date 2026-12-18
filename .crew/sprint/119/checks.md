@@ -104,6 +104,18 @@ per-plank landings at 1366 and 1024 are the first to share a document.
   `/log/N` stays accepted because rule 1 lets a cut plank keep it. Which plank gets which form is
   X1's to pin, so the matcher doesn't loosen what a plank may be.
 
+- **Kept checks the mutant found reading the door's Tab stop or the closed faces** (the contract's
+  "Reds named before the build", 10 to 15):
+  - "forced colors keep exactly one ring", through `tabUntil`'s bound (38);
+  - B4.24's Tab order: the door after the systems, and the offsets 2 to 3;
+  - B4.49's replay link's place: the door, then [3, 1, 1];
+  - F7's Tab stops at 1440 × 900: 34 to 35;
+  - W10's walk from 1024: one stop more, its href `#<n>`;
+  - B2.7's print read excludes `[data-open-face]`.
+
+  Each keeps its assertions and adds the door's place. B2.7 is narrowed by the hidden faces, which
+  are hidden on screen as on paper and read open by X1. **For Lens.**
+
 ## Re-recorded after the build
 
 - **E23's early-site pin** (`BASE.earlyHtmlGzip`, 30,164 B, `HTML_BUDGET` 256): the faces add
@@ -137,4 +149,9 @@ None.
 
 ## Reds named before the build
 
-See the contract's section of the same name.
+See the contract's section of the same name: 18 mutant reds, 13 of them edited on `probe/119`. The
+other five are:
+- E22, rewritten;
+- E23, re-recorded from Forge's build;
+- F7's main children, B2.9's sections and B1.1, which follow Forge's DOM and the door's place;
+- S4 in pencil, to re-read on the build.
