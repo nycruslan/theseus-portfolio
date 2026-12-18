@@ -4087,6 +4087,12 @@ main:has(> [data-model]) {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  /* Out of sight the number needs no display size: it takes the strip's type step, since every
+     laid-out text, clipped or not, is set in one (B2.9; decision 10's 24 px is the phone's). */
+  .title-block [data-plank-strip="live"] > .plank-strip-n {
+    font-size: inherit;
+  }
 }
 
 /* The crew line (components/crew-line.tsx; E2): on /read 13 px graphite on an 18 px line, 6 px
