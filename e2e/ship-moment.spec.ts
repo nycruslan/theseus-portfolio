@@ -155,10 +155,12 @@ const GA_BASE_CHUNK = 180_954;
  */
 const GA_BUDGET = 1024 + 2423 + GC_SHARE + GD_SHARE;
 /**
- * Sprint 119 (Hb1, .crew/sprint/119/contract.md, X6 and "Budgets"): the chunk on Ha's merged base,
- * 184,781 B by G7's method, and Hb1's share of the milestone's +3 KB over it.
+ * Sprint 119 (Hb1, .crew/sprint/119/contract.md, X6 and "Budgets"): the chunk on Ha's merged base by
+ * G7's method, and Hb1's share of the milestone's +3 KB over it. The contract says 184,781 B, but G7's
+ * own read of Ha's merged head is 184,984 B (CI's run 50357849265 on 5b46f76, and this suite on
+ * 9456c72), so the pin is the read: 184,781 would leave Hb1 53 B, not 256.
  */
-const HA_CHUNK = 184_781;
+const HA_CHUNK = 184_984;
 const HB1_CHUNK_SHARE = 256;
 /**
  * Sprint 119 (Hb1, "Budgets"): / on the default server with today's records (22 aboard), as served,

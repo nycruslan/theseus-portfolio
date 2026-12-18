@@ -78,7 +78,9 @@ per-plank landings at 1366 and 1024 are the first to share a document.
     nothing in `[data-plan]` or `[data-model]` is a Tab stop or a link outside aria-hidden), as
     decisions.md 4 keeps the closed face inert.
 - **G7** (`ship-moment.spec.ts`) gains X6's two shares, measured by its own methods:
-  - the chunk at most +256 B gzip -9 over Ha's 184,781 B;
+  - the chunk at most +256 B gzip -9 over Ha's 184,984 B. The contract says 184,781, but G7's own
+    read of Ha's merged head is 184,984 B, in CI (run 50357849265 on 5b46f76) and here (9456c72).
+    At the contract's figure Hb1 would have 53 B, not 256;
   - `/` on the default server, as served gzip, at most +4,096 B over Ha's 31,146 B. That figure is
     my read of 9456c72's build (records to 118) with E23's method. A merge moves it by its goal's
     bytes.
