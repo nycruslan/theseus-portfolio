@@ -19,6 +19,7 @@ import {
   openRead,
   openWords,
   STRIP,
+  seatRead,
   shiftsSoFar,
   shownFaces,
   squash,
@@ -189,7 +190,7 @@ function facedOn(read: OpenRead, aboard: readonly number[]) {
 // ---------------------------------------------------------------------------------------------
 // X1
 
-test(`X1 every address opens its face: with scripts off and in Off with WebGL refused, at ${FIVE.map(([w, h]) => at(w, h)).join(", ")}, on the default server: / closed shows no ${openOf("N")}, the faces are the newest of the planks aboard (all ${aboardOf().length}, or rule 1's cut to at least the newest ${FACE_FLOOR}), each one's 2D press link goes to #N and a plank cut from them keeps /log/N; a fresh load of /#N for each plank aboard shows exactly one open face, N's (none for a cut plank), outside every aria-hidden ancestor and holding #N's target, its words the record's (number, goal, Drawn, Checked and Tested with their names, how it merged, Laid only with a merge record, the first thing that went wrong) and no others, as /log/N gives them, with a ‹ step to the plank before in merge order and a › step to the one after (none at either end), Its record to /log/N and Put it back to no element; /#abc and /#<the newest plank no longer aboard> show none; on the live fixture, at 1440 x 900 and 390 x 664, /#<the pencil> shows none and the pencil's seat has no face`, async ({
+test(`X1 every address opens its face: with scripts off and in Off with WebGL refused, at ${FIVE.map(([w, h]) => at(w, h)).join(", ")}, on the default server: / closed shows no ${openOf("N")}, the faces are the newest of the planks aboard (all ${aboardOf().length}, or rule 1's cut to at least the newest ${FACE_FLOOR}), each one's 2D press link goes to #N and a plank cut from them keeps /log/N; a fresh load of /#N for each plank aboard shows exactly one open face, N's (none for a cut plank), outside every aria-hidden ancestor and holding #N's target, its words the record's (number, goal, Drawn, Checked and Tested with their names, how it merged, Laid only with a merge record, the first thing that went wrong) and no others, as /log/N gives them, with a ‹ step to the plank before in merge order and a › step to the one after (none at either end), Its record to /log/N and Put it back to no element, in that order with the steps last, and its seat open (its plank in the shown drawing unpainted with a 1.5 px ink edge, its hull number the one painted boxed); /#abc and /#<the newest plank no longer aboard> show none; on the live fixture, at 1440 x 900 and 390 x 664, /#<the pencil> shows none and the pencil's seat has no face`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -258,17 +259,24 @@ test(`X1 every address opens its face: with scripts off and in Off with WebGL re
           expect
             .soft(faceProblems(read, n, faced), `/#${n}'s face, ${where}`)
             .toEqual([]);
-          // Its seat stands open (direction 3): its 2D link hidden, its hull number the one boxed.
+          // Its seat stands open (direction 3; decisions.md 9): its plank unpainted with a 1.5 px
+          // ink edge, and its hull number the one boxed as painted (an outline), since :target
+          // can't move [data-boxed] without script.
+          const seat = await seatRead(run.page, n);
           expect
             .soft(
-              [
-                read.presses.filter((p) => p.sprint === String(n) && p.shown)
-                  .length,
-                read.boxed,
-              ],
-              `/#${n}: its 2D links shown, and the boxed hull numbers, ${where}`,
+              {
+                planks: seat.planks.map(
+                  (p) =>
+                    p.fillOpacity === 0 &&
+                    Math.abs(p.strokeWidth - 1.5) <= 0.05 &&
+                    p.stroke === seat.ink,
+                ),
+                boxed: seat.boxed,
+              },
+              `/#${n}: its plank in the shown drawing unpainted with a 1.5 px ink edge, and the hull numbers boxed, ${where}: ${JSON.stringify(seat.planks)}`,
             )
-            .toEqual([0, [String(n)]]);
+            .toEqual({ planks: [true], boxed: [String(n)] });
           if (logged.has(n)) continue;
           // The words /log/N gives: the face's record words are there too (rule 2).
           logged.add(n);

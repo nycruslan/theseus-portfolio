@@ -123,6 +123,18 @@ None.
   open face by design (direction.md 5). Each node set aside is listed in the "X5 veiled"
   annotation. **For Lens to accept, put by Atlas.**
 
+- **X1's open seat (decisions.md 9, Atlas's ruling).** The direction says the open plank's link
+  is hidden and its number boxed. With no script, `:target` can't move `[data-boxed]`, and the
+  plank stays the seat. So X1 reads both as painted:
+  - the plank's `path[data-sprint=N]` in the shown drawing has fill-opacity 0 and a 1.5 px stroke in
+    ink;
+  - exactly one number in `[data-plan]` has an outline wider than 0, and it is N.
+
+  It doesn't read the link as hidden or check `[data-boxed]` (e2e/open-face.ts `seatRead`).
+- **Rule 1's cut (decisions.md 9).** 12 faces fit the budget (107 to 118). X1 reads the count off
+  the page and holds it to at least 8, the newest. Every older plank's 2D press link stays
+  `/log/N`, and its `/#N` shows no face.
+
 ## Reds named before the build
 
 See the contract's section of the same name.

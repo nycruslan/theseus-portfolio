@@ -214,6 +214,51 @@ export function openRead(page: Page) {
 }
 export type OpenRead = Awaited<ReturnType<typeof openRead>>;
 
+/**
+ * Plank `n`'s seat as painted in the shown drawing (decisions.md 9): each shown
+ * `path[data-plank][data-sprint=n]`'s fill-opacity, stroke width and stroke colour; the page's ink
+ * (--foreground, resolved); and the hull numbers boxed as painted, the shown numbers in
+ * `[data-plan]` with an outline wider than 0.
+ */
+export function seatRead(page: Page, n: number) {
+  return page.evaluate((n) => {
+    const plan = document.querySelector("main > [data-plan]");
+    const probe = document.createElement("span");
+    probe.style.color = "var(--foreground)";
+    document.body.append(probe);
+    const ink = getComputedStyle(probe).color;
+    probe.remove();
+    const planks = [
+      ...(plan?.querySelectorAll(`path[data-plank][data-sprint="${n}"]`) ?? []),
+    ]
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => {
+        const s = getComputedStyle(el);
+        return {
+          fillOpacity: Number.parseFloat(s.fillOpacity),
+          fill: s.fill,
+          strokeWidth: Number.parseFloat(s.strokeWidth),
+          stroke: s.stroke,
+        };
+      });
+    const boxed = [
+      ...new Set(
+        [...(plan?.querySelectorAll("*") ?? [])]
+          .filter((el) => {
+            if (el.getClientRects().length === 0) return false;
+            if (!/^\d+$/.test((el.textContent ?? "").trim())) return false;
+            const s = getComputedStyle(el);
+            return (
+              s.outlineStyle !== "none" && Number.parseFloat(s.outlineWidth) > 0
+            );
+          })
+          .map((el) => (el.textContent ?? "").trim()),
+      ),
+    ];
+    return { ink, planks, boxed };
+  }, n);
+}
+
 /** The shown faces' numbers. */
 export const shownFaces = (read: OpenRead) =>
   read.faces.filter((face) => face.shown).map((face) => face.n);
