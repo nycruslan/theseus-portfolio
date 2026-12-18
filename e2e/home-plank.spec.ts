@@ -17,11 +17,13 @@ import {
   type FaceWords,
   faceFor,
   faceRead,
+  goalSeen,
   NEWEST,
   PHONE_WINDOWS,
   restFace,
   STRIP,
   stripRead,
+  stripSpeaks,
 } from "./face";
 import {
   composite,
@@ -48,8 +50,9 @@ import { at } from "./window";
 // to L5, this file's checks until now): the label and its leader are gone, and their words, caps,
 // fit and sweeps are the face's (.crew/sprint/118/checks.md).
 //
-// S4 (the face clear of the drawing at every seat) is e2e/lines-clear.spec.ts, so it runs in CI's
-// second shard. The oracle is e2e/face.ts: the records (e2e/retros.ts) at rest, the fixture server's answer live.
+// S4 (the face clear of the drawing at every seat) is e2e/newest-clear.spec.ts (at rest) and
+// e2e/lines-clear.spec.ts (in pencil), in CI's third and second shards. The oracle is e2e/face.ts:
+// the records (e2e/retros.ts) at rest, the fixture server's answer live.
 // Every live read is on the feed's harness (e2e/crew-feed.ts), a `next start` of the checkout's
 // build per answer, read until / shows the state; the suite's webServer is the down state.
 
@@ -328,7 +331,12 @@ function wordsHold(
     )
     .toBe(true);
   expect.soft(visibleText(read, "n"), `the number ${w}`).toBe(face.n);
-  expect.soft(visibleText(read, "goal"), `the goal ${w}`).toBe(face.goal ?? "");
+  expect
+    .soft(
+      goalSeen(visibleText(read, "goal"), face.goal),
+      `the goal ${w} (as painted: "${visibleText(read, "goal")}")`,
+    )
+    .toBe(face.goal ?? "");
   if (face.state === "rest") {
     expect
       .soft(visibleText(read, "signed"), `the signature ${w}`)
@@ -372,6 +380,10 @@ function wordsHold(
         `characters in copper outside "Drawing now" ${w}`,
       )
       .toBe("");
+  // Decision 13 (Important 2 on a558633): every glyph the shown form paints inside the plan's box.
+  expect
+    .soft(read.outside, `glyphs of the shown form outside [data-plan] ${where}`)
+    .toEqual([]);
   if (read.shownBox && read.plan)
     expect
       .soft(
@@ -382,6 +394,41 @@ function wordsHold(
         `the shown form ${JSON.stringify(read.shownBox)} inside [data-plan] ${JSON.stringify(read.plan)} ${where}`,
       )
       .toBe(true);
+}
+
+/**
+ * Decision 13 (Important 1 on a558633): from 1024 the face is inside aria-hidden [data-plan], so
+ * the live strip, visually hidden, says the face's words to a screen reader (e2e/face.ts,
+ * stripSpeaks), and the accessibility tree has them: every word of its text is in its aria
+ * snapshot. At rest the strip stays display: none.
+ */
+async function stripSpeaksHolds(
+  page: Page,
+  read: FaceRead,
+  face: FaceWords,
+  where: string,
+) {
+  const strip = await stripRead(page);
+  expect
+    .soft(
+      stripSpeaks(strip, read, face),
+      `what the strip says to a screen reader ${where}`,
+    )
+    .toEqual([]);
+  if (face.state !== "live") return;
+  const aria = await page
+    .locator(STRIP)
+    .ariaSnapshot({ timeout: 5000 })
+    .catch((error: unknown) => `(no snapshot: ${String(error).slice(0, 80)})`);
+  const words = (t: string) =>
+    new Set(t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  const heard = words(aria);
+  expect
+    .soft(
+      [...words(strip.text)].filter((w) => !heard.has(w)),
+      `the strip's words missing from its accessibility tree ${where} (${aria.slice(0, 200)})`,
+    )
+    .toEqual([]);
 }
 
 /** The hull's boxed number: every [data-boxed] is the shown plank's, and one shows. */
@@ -536,6 +583,8 @@ test("S2 signed while live: on the live and open fixtures and live answers shape
         const read = await faceRead(run.page);
         wordsHold(read, shown.face, width, where, Date.now(), shown.ageMs);
         boxedHolds(read, shown.face, where);
+        if (width === 1440)
+          await stripSpeaksHolds(run.page, read, shown.face, where);
         const first = await firstWindow(run.page, loaded);
         expect
           .soft(
@@ -767,6 +816,16 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
         expect
           .soft(strip.n?.text, `[data-strip-n] ${where}`)
           .toBe(shown.face.n);
+        // Decision 13 (Lens's nit on a558633): the number is said as "Sprint <n>. ", the words
+        // outside [data-strip-n] and visually hidden, so the strip looks as it did.
+        expect
+          .soft(strip.number, `the words around [data-strip-n] ${where}`)
+          .toEqual({
+            before: "Sprint ",
+            after: ". ",
+            beforeHidden: true,
+            afterHidden: true,
+          });
         expect
           .soft(strip.n?.fontSize, `[data-strip-n]'s size ${where}`)
           .toBe(24);

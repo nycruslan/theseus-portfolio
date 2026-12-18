@@ -589,7 +589,7 @@ test("B4.15 the pencil plank: on the live fixture (31), with sprint 999 and on t
   }
 });
 
-test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the first row is tr[data-pencil] with Rev n, one link to /crew in Description holding the goal whole, the oracle's signatures, then the four newest retros without n; one line from 1024, folded with labels at 390; the link lands on /crew; drawing now whole, uncut and within the viewport's width in live only; Waiting for owner in open, — when quiet; none of the feed's other words on / (since sprint 111 a role line only in the agent's line on /: Ga's label, [data-pen], until sprint 118, and since Ha the plank face's [data-face-line])", async ({
+test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the first row is tr[data-pencil] with Rev n, one link to /crew in Description holding the goal whole, the oracle's signatures, then the four newest retros without n; one line from 1024, folded with labels at 390; the link lands on /crew; drawing now whole, uncut and within the viewport's width in live only; Waiting for owner in open, — when quiet; none of the feed's other words on / (since sprint 111 a role line only in the agent's line on /: Ga's label, [data-pen], until sprint 118, and since Ha the plank face's [data-face-line], whose words the live strip may also say to a screen reader since decision 13)", async ({
   page,
   crew,
 }) => {
@@ -740,8 +740,10 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
   // sprint 111 (Ga, .crew/sprint/110/decisions.md 3) the working agent's own line is lettered on /:
   // in Ga's label, [data-pen], until sprint 118, and since Ha in the plank's face, [data-face-line]
   // in each form (.crew/sprint/118/interface.md, word rule 4; S2 in e2e/home-plank.spec.ts says
-  // which). A role line may appear there and nowhere else, and none of the other words even there;
-  // the live strip carries the goal and Drawing now's names, no role line (word rule 5).
+  // which). A role line may appear there and nowhere else, and none of the other words even there.
+  // Since decision 13 (round 7, Lens on a558633) the live strip says the face's words to a screen
+  // reader, the agent's line among them: it may carry [data-face-line]'s own words, and no other
+  // role line and none of the other words.
   const body = crew.feed.body("home-live");
   const current = body.current as Record<string, unknown>;
   const lines = (current.roles as Record<string, unknown>[])
@@ -759,13 +761,18 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
     ];
     // Each form's line, shown or not: the words the face holds for the agent.
     const inPen = lines.map((el) => el.textContent ?? "").join("\n");
-    const was = lines.map((el) => el.style.display);
-    for (const el of lines) el.style.display = "none";
+    const strips = [
+      ...document.querySelectorAll<HTMLElement>('p[data-plank-strip="live"]'),
+    ];
+    const inStrip = strips.map((el) => el.textContent ?? "").join("\n");
+    const hidden = [...lines, ...strips];
+    const was = hidden.map((el) => el.style.display);
+    for (const el of hidden) el.style.display = "none";
     const outside = document.body.innerText;
-    lines.forEach((el, i) => {
+    hidden.forEach((el, i) => {
       el.style.display = was[i] ?? "";
     });
-    return { inPen, outside };
+    return { inPen, inStrip, outside };
   });
   expect
     .soft(
@@ -777,6 +784,17 @@ test("B4.16 the pencil row: on the live and open fixtures at 1440 and 390 the fi
     .soft(
       others.filter((w) => read.inPen.includes(w)),
       "the feed's now line, health line and moments in the face's [data-face-line] on the live site",
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      [
+        ...lines.filter(
+          (w) => read.inStrip.includes(w) && !read.inPen.includes(w),
+        ),
+        ...others.filter((w) => read.inStrip.includes(w)),
+      ],
+      "role lines the face's [data-face-line] doesn't hold, and the feed's now line, health line and moments, in the live strip on the live site",
     )
     .toEqual([]);
 });

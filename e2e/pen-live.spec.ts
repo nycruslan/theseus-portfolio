@@ -15,8 +15,10 @@ import {
   type FaceWords,
   faceFor,
   faceRead,
+  goalSeen,
   inkNear,
   stripRead,
+  stripSpeaks,
 } from "./face";
 import { layerFor } from "./live-layer";
 import { note } from "./model";
@@ -254,7 +256,12 @@ async function wordsTrue(
     expect.soft(read.count, `one ${FACE} ${where}`).toBe(1);
     expect.soft(read.state, `data-plank-face ${where}`).toBe(face.state);
     expect.soft(read.n, `data-plank-n ${where}`).toBe(face.n);
-    expect.soft(seen("goal"), `the goal ${where}`).toBe(face.goal ?? "");
+    expect
+      .soft(
+        goalSeen(seen("goal"), face.goal),
+        `the goal ${where} ("${seen("goal")}")`,
+      )
+      .toBe(face.goal ?? "");
     if (face.state === "rest") {
       expect.soft(seen("signed"), `the signature ${where}`).toBe(face.signed);
       expect
@@ -290,10 +297,20 @@ async function wordsTrue(
         `the copper words ${where}`,
       )
       .toBe(face.copper);
+    // Decision 13: the strip the poll writes says the face's words to a screen reader from 1024.
+    expect
+      .soft(
+        stripSpeaks(await stripRead(page), read, face),
+        `what the strip says to a screen reader ${where}`,
+      )
+      .toEqual([]);
   } else {
     const strip = await stripRead(page);
     expect.soft(strip.count, `one strip ${where}`).toBe(1);
     expect.soft(strip.n?.text, `the strip's number ${where}`).toBe(face.n);
+    expect
+      .soft(strip.number, `the words around the strip's number ${where}`)
+      .toEqual(SAID_NUMBER);
     expect
       .soft(strip.lines.length, `the strip's lines ${where}`)
       .toBe(face.strip.length);
@@ -310,11 +327,20 @@ async function wordsTrue(
   }
 }
 
+/** The strip's number said "Sprint <n>. ", the words outside it and visually hidden (decision 13). */
+const SAID_NUMBER = {
+  before: "Sprint ",
+  after: ". ",
+  beforeHidden: true,
+  afterHidden: true,
+};
+
 /** The face's and the strip's words as served: what V2 holds the ends to. */
 async function restRead(page: Page) {
   const face = await faceRead(page);
   const strip = await stripRead(page);
   return {
+    number: strip.number,
     state: face.state,
     n: face.n,
     forms: Object.fromEntries(
@@ -452,6 +478,13 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
   await plain.goto(`${resting.base}/`);
   const reference = await restRead(plain);
   expect(reference.state, `${FACE} on ${resting.where}`).toBe("rest");
+  // The rest strip the poll writes (restHtml) is held to this one, which says its number too.
+  expect
+    .soft(
+      reference.number,
+      `the words around the strip's number on ${resting.where}`,
+    )
+    .toEqual(SAID_NUMBER);
   const restingMarks = await liveMarks(plain);
   expect
     .soft(restingMarks, `the live marks on ${resting.where}`)
