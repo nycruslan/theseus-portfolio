@@ -4442,8 +4442,9 @@ main:has(> [data-model]) {
      so a switch while they show would move them (X3: CLS 0). With script they show once the form is
      known, the full form over a settled or still model, the flat form in Off or with WebGL refused,
      and are hidden until then: a press finds it known, and a landing on /#N shows the note first and
-     the words a moment later. If nothing is known 3 s after the face opens (the scene's import
-     failed), the flat form shows. */
+     the words a moment later. If nothing is known 10 s after the face opens (the scene's import
+     failed), the flat form shows: long after a settle on a slow machine, whose loft ended past 3 s
+     in the suite (X3 read the switch as a shift with a 3 s wait). */
   @media screen and (scripting: enabled) and (forced-colors: none) {
     .sheet:not(
         :has(> [data-model]:is([data-state="settled"], [data-state="still"]))
@@ -4455,7 +4456,7 @@ main:has(> [data-model]) {
       > [data-open-face]:target
       > :not(div:last-child) {
       visibility: hidden;
-      animation: open-face-late 0s 3s forwards;
+      animation: open-face-late 0s 10s forwards;
     }
   }
 
@@ -4651,7 +4652,7 @@ main:has(> [data-model]) {
   }
 }
 
-/* The open face's words, shown 3 s after it opens where the form never became known. */
+/* The open face's words, shown 10 s after it opens where the form never became known. */
 @keyframes open-face-late {
   from,
   to {
