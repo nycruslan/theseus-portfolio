@@ -339,11 +339,23 @@ export function livePen(
       // key's newest row and the revisions' count.
       const at = new Date(merge);
       rewrite(".plan-pen, .plank-erase, tr[data-pencil], [data-key]", () => "");
-      // Each drawing's plank goes last among those laid since the base, in a link as theirs, so
-      // Off's marked still rims it as the deploy's does; no href yet, since its page in the Log
-      // comes with the deploy.
-      for (const path of plan.querySelectorAll("path[data-pencil]"))
-        path.parentElement?.querySelector("g")?.append(path);
+      // Each drawing's plank goes last among those laid since the base with a merge time, before
+      // any merged with none yet (the wrapper's data-undated), as the deploy orders them by the
+      // replay's rule, since where two share an edge the later's rim paints over it; in a link as
+      // theirs, so Off's marked still rims it as the deploy's does; no href yet, since its page in
+      // the Log comes with the deploy.
+      const late = plan.getAttribute("data-undated")?.split(" ") ?? [];
+      for (const path of plan.querySelectorAll("path[data-pencil]")) {
+        const laid = path.parentElement?.querySelector("g");
+        laid?.insertBefore(
+          path,
+          [...(laid?.children ?? [])].find((link) =>
+            late.includes(
+              link.firstElementChild?.getAttribute("data-sprint") ?? "",
+            ),
+          ) ?? null,
+        );
+      }
       rewrite("path[data-pencil], .plan-pencil", (html) =>
         html
           .replace(/ data-pencil.*? d=/, " data-wash=0 class=plank-seated d=")

@@ -113,8 +113,10 @@ export function LinesPlan({
   // The replay's hooks (.crew/sprint/107/decisions.md 2; Ec's, .crew/sprint/103/interface.md, as
   // its case of one): on the sheet's drawing, the sprints laid since the base in merge order, each
   // seat's leaving plank aligned with them (a sprint, or "original"), and each leaving plank's wash
-  // ("-" for an original), which the 3D reads at mount. On the wrapper, so the drawings inside it
-  // are the record's as they were; one wash says every leaving plank's.
+  // ("-" for an original), which the 3D reads at mount; and those that merged with no merge time
+  // yet, last in that order, before which a merge while you look inks its plank, as the next deploy
+  // orders it (lib/model/pen-live.ts). On the wrapper, so the drawings inside it are the record's as
+  // they were; one wash says every leaving plank's.
   const out =
     view === "sheet" && replay?.into.length
       ? replayHooks(replay, seats, pencil, washes)
@@ -183,7 +185,7 @@ function runs(list: readonly (number | null)[]) {
  * - the washes are one value where every leaving plank has the same, and none for originals.
  */
 function replayHooks(
-  { into, out }: Replay,
+  { into, out, undated = [] }: Replay,
   seats: ReadonlyMap<string, number>,
   pencil: Pencil | null | undefined,
   washes: ReadonlyMap<number, Wash> | undefined,
@@ -199,6 +201,7 @@ function replayHooks(
       ? {}
       : { "data-in": runs(into) }),
     "data-out": out.every((sprint) => sprint === null) ? "original" : runs(out),
+    ...(undated.length ? { "data-undated": undated.join(" ") } : {}),
     ...(was.every((wash) => wash === "-")
       ? {}
       : {
