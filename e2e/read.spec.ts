@@ -853,6 +853,10 @@ function printView(page: Page) {
             // Sprint 101 (Ea, E2): /'s crew line is shown below 1024 only, as on screen (W9 reads
             // it, and /read's in print); it says how the site is made, not one of his facts.
             !el.matches("p[data-crew-line]") &&
+            // Sprint 118 (Ha): /'s plank strip stands in the crew line's place, shown below 1024
+            // only as the line was (S5 reads it); from 1024 and on paper the face inside [data-plan]
+            // says the same, in its flat form.
+            !el.matches("p[data-plank-strip]") &&
             // Sprint 106 (Fa, F4): its second line, the dated sentence ([data-since]), is shown
             // below 1024 only, as the crew line is; from 1024 the key's caption says it.
             !el.matches("[data-since]") &&

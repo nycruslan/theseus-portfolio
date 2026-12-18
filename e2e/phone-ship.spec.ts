@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { profile } from "../content/profile";
 import { STATE_WAIT, crewTest as test, untilHome } from "./crew-feed";
-import { STRIP } from "./face";
+import { NEWEST, restFace, STRIP } from "./face";
 import { type Box, firstScreen } from "./first-screen";
 import {
   composite,
@@ -75,6 +75,8 @@ const SHORT_WINDOWS = [
 ] as const;
 /** The contract's margin above the fold for the facts and links (W8 as written). */
 const FOLD_MARGIN = 8;
+/** The strip's first line on the default server: the newest plank's, by the oracle (e2e/face.ts). */
+const STRIP_FIRST = NEWEST ? String(restFace(NEWEST).strip[0] ?? "") : "";
 /** F1: the painted ship spans at least this share of the window's width. */
 const SPAN = 0.8;
 /** F4: each of the crew line's lines at most this many characters. */
@@ -363,11 +365,12 @@ function phoneOrder(page: Page) {
         linkText: squashed(links[0]?.textContent ?? ""),
       };
     },
-    { band: BAND, crew: CREW_LINE, hook: SINCE },
+    // Since Ha (sprint 118) the plank's strip stands where the crew line stood on /.
+    { band: BAND, crew: STRIP, hook: SINCE },
   );
 }
 
-test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), on the default server, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the first window less 8 px (W8 as written), and on screen the band's box starts under the lead (and the shown notes) and ends above the caption (the crew line and its second line), which ends above the first contact link. And in short and landscape windows (Lens's fix round 1: 640 x 460, 752 x 460, 667 x 375, 740 x 360 and 568 x 320), in Full at rest and with WebGL refused, the h1, the headline, the lead and the three contact links are wholly inside the first window less 8 px (at 568 x 320 inside the window, where main's links end 0.8 px inside the 8), wherever the band stands", async ({
+test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), on the default server, WebGL refused, the h1, the headline, the bio's lead and the three contact links are wholly inside the first window less 8 px (W8 as written), and on screen the band's box starts under the lead (and the shown notes) and ends above the caption (the plank's strip, in the crew line's place since sprint 118, and the since line), which ends above the first contact link. And in short and landscape windows (Lens's fix round 1: 640 x 460, 752 x 460, 667 x 375, 740 x 360 and 568 x 320), in Full at rest and with WebGL refused, the h1, the headline, the lead and the three contact links are wholly inside the first window less 8 px (at 568 x 320 inside the window, where main's links end 0.8 px inside the 8), wherever the band stands", async ({
   page,
   browser,
 }) => {
@@ -392,9 +395,9 @@ test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 6
       `${k}: band ${o.band?.top.toFixed(1)} to ${o.band?.bottom.toFixed(1)}, caption ${o.line?.top.toFixed(1)} to ${(o.since ?? o.line)?.bottom.toFixed(1)}, ${o.linkText} ${o.link?.top.toFixed(1)}`,
     );
     expect.soft(o.band, `${BAND}'s box ${where}`).not.toBeNull();
-    expect.soft(o.line, `${CREW_LINE} shown ${where}`).not.toBeNull();
+    expect.soft(o.line, `${STRIP} shown ${where}`).not.toBeNull();
     expect
-      .soft(o.since, `the crew line's second line (${SINCE}) shown ${where}`)
+      .soft(o.since, `the since line under the strip (${SINCE}) shown ${where}`)
       .not.toBeNull();
     expect
       .soft(o.link, `a contact link after the caption ${where}`)
@@ -410,7 +413,7 @@ test("F2 the links stay: at F1's windows and every phone window W8 pins (390 x 6
     expect
       .soft(
         o.band.bottom <= o.line.top + 0.5,
-        `the band's box ends above the caption ${where}: band ${o.band.bottom}, crew line ${o.line.top}`,
+        `the band's box ends above the caption ${where}: band ${o.band.bottom}, strip ${o.line.top}`,
       )
       .toBe(true);
     const caption = o.since ?? o.line;
@@ -976,7 +979,7 @@ test.describe("on records shaped for the base", () => {
   });
 });
 
-test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for the Tab stops), main's children are main's, in its order; the h1, headline, lead and three contact links are descendants of main > header (e2e/first-screen.ts's read, the file unedited); in the accessibility tree the name, the headline, the crew line and its second line, the contact links, then Read as page and the Motion group, in that order, with nothing from the band (every text in [data-plan] and [data-model] under aria-hidden); and `/` has as many Tab stops besides the notes as on the base", async ({
+test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for the Tab stops), main's children are main's, in its order; the h1, headline, lead and three contact links are descendants of main > header (e2e/first-screen.ts's read, the file unedited); in the accessibility tree the name, the headline, the plank's strip (the crew line's place since sprint 118) and the since line, the contact links, then Read as page and the Motion group, in that order, with nothing from the band (every text in [data-plan] and [data-model] under aria-hidden); and `/` has as many Tab stops besides the notes as on the base", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -1077,7 +1080,8 @@ test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for t
     const order = [
       index("the h1", (l) => l.includes(`heading "${profile.name}"`)),
       index("the headline", (l) => l.includes(profile.headline)),
-      index("the crew line", (l) => l.includes(CREW_LINE_WORDS)),
+      // Since Ha (sprint 118) the plank's strip in the crew line's place: its first line's words.
+      index("the plank's strip", (l) => l.includes(STRIP_FIRST)),
       index("its second line", (l) => l.includes(sentence)),
       index("Case studies", (l) => l.includes('link "Case studies"')),
       index(`${email?.label}`, (l) => l.includes(`link "${email?.label}"`)),
