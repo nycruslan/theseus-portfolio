@@ -95,3 +95,10 @@ entry when the toolchain changes.
 - Develop a plank's strake from the hull: a 61 × 8 grid over its band on `lib/half-model.ts`'s surface (x, y, halfBreadth), triangles laid flat edge to edge from the deepest station outward (pick each new point nearest the parallelogram prediction), mirrored for the inside face, chord levelled; aspects run 1.7 to 14.6 (scratchpad `iris116/develop.mjs`, sprint 116).
 - Mark an HTML hull number on the 3D through a stylesheet rule on a data attribute, never its inline style: the chunk rewrites the numbers' style and wipes an inline outline (sprint 116).
 - Prototype no-script states by rewriting the served HTML with `context.route` and `javaScriptEnabled: false`; insert before the LAST `</body>` (the RSC payload holds earlier ones), and wait about 4.5 s, since `/` plays its 2D replay in CSS with no script (sprint 116, `nojs.mjs`).
+
+## Sprint 119's prototype (the open face)
+
+- Inject an open state into the branch's own build (scratch `git archive`, `next build`, `next start` with no feed): the 21 records from `/log/N`'s `<dt>`/`<dd>` and the retros, every seat's strake from `lib/strake.ts` run by `node --experimental-strip-types` on a scratch copy whose imports take `.ts` extensions (scratchpad `iris119/strakes.mts`, `desk.mjs`, `phone.mjs`, `flat.mjs`).
+- Hiding a layer of `/`'s sheet in a prototype takes `visibility: hidden !important` and `animation: none !important`: the 2D replay's zero-length animations hold `visibility` over a plain declaration, and a boxed led-out number kept painting through the hidden ship (sprint 119).
+- Draw a 2D open seat above an overlay veil with a copy of the drawing's svg (same viewBox, laid on the same box) holding only the seat: the inside rect and the frames clipped to the seat's path, then its edge in ink (sprint 119).
+
