@@ -116,13 +116,21 @@ per-plank landings at 1366 and 1024 are the first to share a document.
   Each keeps its assertions and adds the door's place. B2.7 is narrowed by the hidden faces, which
   are hidden on screen as on paper and read open by X1. **For Lens.**
 
+- **`laid-open.spec.ts`'s skip guard** (`test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), …)`,
+  line 64): a new spec, so not a kept check weakened, but named for scope.mjs's testNotes. It skips
+  under `PLAYWRIGHT_BASE_URL`, as `home-plank.spec.ts` and `pen-live.spec.ts` do. X1 to X5 read the
+  default server (the down state, 22 aboard) and the live fixture, which only this checkout's
+  build gives. A deployment serves another state. CI runs them with no base URL, so they always
+  run there.
+
 ## Re-recorded after the build
 
 - **E23's early-site pin is re-recorded** (`BASE.earlyHtmlGzip`, from 30,164 B to 35,370 B;
   `HTML_BUDGET` stays 256 B). The contract asks for this re-record with the measured figure
   (decisions.md 11).
   - **Why it grows:** the open faces, the door and the seat rules add markup to the early site's `/`
-    too. There all 16 merged planks aboard keep a face.
+    too. There the newest 12 of its 16 merged planks keep a face, since rule 1's cap of 12
+    (`lib/open-faces.ts`) holds on every site, as on the default server.
   - **The figure:** G7's own read on forge/119 at efe43e1, with Pixel merged at 2e3c928, is
     35,370 B, +5,206 over Ha's pin.
   - **The default server on the same build:** 35,090 B, +3,944 over Ha's 31,146, within Hb1's

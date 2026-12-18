@@ -44,7 +44,7 @@ import {
   valuesOf,
   watchScripts,
 } from "./moment";
-import { moved, openOf, stillBoxes } from "./open-face";
+import { moved, openOf, openWords, stillBoxes } from "./open-face";
 import type { Image } from "./pixels";
 import { holdRefusal } from "./plan";
 import {
@@ -120,8 +120,9 @@ const EARLY = MERGED[15]?.sprint ?? 0;
 /**
  * Sprint 119 (Hb1) re-records it, as its contract says ("Budgets": "E23's early-site pin is
  * re-recorded with this reason and the measured figure"; decisions.md 11): the open faces outside
- * [data-plan] (rule 1's newest 12 aboard on the default server; every merged plank aboard on the
- * early site, whose 16 all fit), the door, and the seat rules add 5,206 B gzip on the early site
+ * [data-plan] (rule 1's newest 12 aboard, on the default server and on the early site alike, where 12
+ * of its 16 merged planks keep a face: lib/open-faces.ts caps them at 12), the door, and the seat
+ * rules add 5,206 B gzip on the early site
  * (G7's own read on forge/119 at efe43e1, Pixel merged at 2e3c928: 35,370 B against Ha's 30,164).
  * The default server's / reads 35,090 B there, +3,944 B over Ha's 31,146 within Hb1's 4,096 (X6,
  * HB1_HOME_SHARE). The base is that build's, and the +256 B budget runs from it as before. The
@@ -1066,7 +1067,7 @@ async function pressPage(
   return { run, nav };
 }
 
-test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
+test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same, and in Full a tap on its open face's goal leaves the address and the face unchanged; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1187,6 +1188,48 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
             `history entries moved forward by ${what}`,
           )
           .toBe(1);
+        // A tap on the open face's words is no press (Lens's Important, fix round 2): at 390 in Full
+        // the face lies over the hull, and a tap on its goal must leave the address and the face.
+        if (n.tap && mode === "full" && went === `/#${sprint}`) {
+          const goal = await run.page.evaluate(
+            ({ face, goal }) => {
+              const root = document.querySelector(face);
+              const all = root ? [root, ...root.querySelectorAll("*")] : [];
+              const el = all
+                .filter(
+                  (e) =>
+                    e.getClientRects().length > 0 &&
+                    (e.textContent ?? "").includes(goal),
+                )
+                .at(-1);
+              const r = el?.getClientRects()[0];
+              return r
+                ? { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+                : null;
+            },
+            { face: openOf(sprint), goal: openWords(sprint)?.goal ?? "(none)" },
+          );
+          expect(
+            goal,
+            `face ${sprint}'s goal on screen, ${what}`,
+          ).not.toBeNull();
+          if (goal) {
+            nav.arm();
+            await run.page.touchscreen.tap(goal.x, goal.y);
+            await pause(800);
+            nav.disarm();
+            expect
+              .soft(
+                [
+                  nav.caught,
+                  urlNow(run.page),
+                  (await openedRead(run.page)).shown,
+                ],
+                `a tap on face ${sprint}'s goal, ${where}: the address and the face unchanged`,
+              )
+              .toEqual([[], `/#${sprint}`, [String(sprint)]]);
+          }
+        }
         if (went === `/#${sprint}`) {
           const back = await backFrom(run.page, went);
           expect

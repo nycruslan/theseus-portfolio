@@ -27,6 +27,7 @@ import {
   stillBoxes,
   wordsLeft,
 } from "./open-face";
+import { beatsDone } from "./plan";
 import { MERGED } from "./retros";
 import { openModel } from "./webgl";
 import { at, shownOn } from "./window";
@@ -87,6 +88,18 @@ type Mode = keyof typeof MODES;
 async function land(page: Page, hash: string, base = "") {
   await page.goto("about:blank");
   await page.goto(`${base}/#${hash}`);
+  return openRead(page);
+}
+
+/**
+ * The page after a fragment jump to `#hash` in the document shown (`/`): no frame is awaited, so it
+ * works with scripts off, where a frame inside evaluate never comes.
+ */
+async function hashRead(page: Page, hash: string) {
+  await page.evaluate((h) => {
+    location.hash = h;
+  }, hash);
+  await pause(100);
   return openRead(page);
 }
 
@@ -249,8 +262,13 @@ test(`X1 every address opens its face: with scripts off and in Off with WebGL re
           )
           .toEqual([]);
         for (const n of aboard) {
-          const read = await land(run.page, String(n));
           const has = faced.includes(n);
+          // A plank with a face lands fresh; one without (rule 1's cut) is read by a fragment jump
+          // in the document already shown, which :target reads alike and costs a tenth of a load
+          // (fix round 2, CI's 30-minute cap).
+          const read = has
+            ? await land(run.page, String(n))
+            : await hashRead(run.page, String(n));
           expect
             .soft(shownFaces(read), `open faces on /#${n}, ${where}`)
             .toEqual(has ? [String(n)] : []);
@@ -302,7 +320,7 @@ test(`X1 every address opens its face: with scripts off and in Off with WebGL re
             ? []
             : [[String(gone), "a plank no longer aboard"]]),
         ] as const) {
-          const read = await land(run.page, hash);
+          const read = await hashRead(run.page, hash);
           expect
             .soft(
               shownFaces(read),
@@ -584,7 +602,7 @@ function placeRead(page: Page, n: number) {
   );
 }
 
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint). / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited`, async ({
+test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -600,12 +618,24 @@ test(`X4 opening moves nothing else: in Off with WebGL refused, with each face o
   try {
     let faced: number[] = [];
     let wordiest = 0;
+    let swept = false;
     for (const { w, h, every } of windows) {
       const where = `Off, WebGL refused, ${at(w, h)}`;
       await run.page.setViewportSize({ width: w, height: h });
-      await run.page.goto("about:blank");
-      await run.page.goto("/");
-      await run.page.evaluate(() => document.fonts.ready);
+      // H10's sweep reads one document resized 1 px at a time, closed again (a jump to an address
+      // no element carries) before each width's closed read; every other window loads afresh
+      // (fix round 2, CI's 30-minute cap).
+      if (every || !swept) {
+        await run.page.goto("about:blank");
+        await run.page.goto("/");
+        await run.page.evaluate(() => document.fonts.ready);
+      } else {
+        await run.page.evaluate(() => {
+          location.hash = "closed";
+        });
+        await pause(100);
+      }
+      swept = !every;
       if (faced.length === 0) {
         faced = facedOn(await openRead(run.page), aboard);
         wordiest =
@@ -724,6 +754,67 @@ test(`X4 opening moves nothing else: in Off with WebGL refused, with each face o
       expect.soft(full.errors, `console errors, ${where}`).toEqual([]);
     } finally {
       await full.close();
+    }
+  }
+  // Closing replays nothing (Lens's Important, fix round 2): with WebGL refused (the 2D sheet) and
+  // motion allowed, in Full stored and in Off, on / with the week's beats (data-out), 300 ms after
+  // one Back and after Put it back, no 2D plank link has a running animation. The refusal is held
+  // without finishing the beats (beats: true), so a beat that restarts is seen.
+  for (const stored of [undefined, "off"] as const) {
+    const where = `WebGL refused, ${stored ?? "Full"} stored, motion allowed, 1440 x 900`;
+    const run = await openModel(browser, {
+      refuse: true,
+      beats: true,
+      reducedMotion: "no-preference",
+      ...(stored ? { stored } : {}),
+    });
+    try {
+      await run.goto("/");
+      await beatsDone(run.page, 10_000);
+      expect(
+        await run.page.evaluate(
+          () => document.querySelector("main > [data-plan][data-out]") !== null,
+        ),
+        `/ draws the week's beats (data-out), ${where}`,
+      ).toBe(true);
+      const newest = aboardOf().at(-1) ?? 0;
+      const running = () =>
+        run.page.evaluate(() =>
+          [
+            ...document.querySelectorAll('main > [data-plan] a[tabindex="-1"]'),
+          ].flatMap((a) =>
+            a
+              .getAnimations({ subtree: true })
+              .filter((x) => x.playState === "running")
+              .map(
+                (x) =>
+                  `${a.getAttribute("href")} ${(x as CSSAnimation).animationName ?? x.id}`,
+              ),
+          ),
+        );
+      await jump(run.page, newest);
+      await run.page.evaluate(() => history.back());
+      await pause(300);
+      const back = await running();
+      expect
+        .soft(back, `2D plank links animating 300 ms after one Back, ${where}`)
+        .toEqual([]);
+      await beatsDone(run.page, 10_000);
+      await jump(run.page, newest);
+      await run.page
+        .locator(`${openOf(newest)} a`, { hasText: "Put it back" })
+        .first()
+        .click({ timeout: 3000 })
+        .catch(() => undefined);
+      await pause(300);
+      expect
+        .soft(
+          [shownFaces(await openRead(run.page)), await running()],
+          `faces shown and 2D plank links animating 300 ms after Put it back, ${where}`,
+        )
+        .toEqual([[], []]);
+    } finally {
+      await run.close();
     }
   }
 });
