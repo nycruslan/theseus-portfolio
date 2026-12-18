@@ -370,8 +370,10 @@ export type FaceRead = Awaited<ReturnType<typeof faceRead>>;
 /**
  * The strip as served and laid out: how many, whether it shows, its number's words and box (its
  * size, border and font size), its lines' words in the DOM and as laid-out lines (each character's
- * box grouped by top), every character's size and colour, whether the crew line is still on /, and
- * the strip's place among the title block's children (after the notes, before the since line).
+ * box grouped by top), every character's size and colour and whether it is copper ([data-face-copper])
+ * or a graphite label (.face-g, the face's own class for its labels), --accent and --muted as the
+ * strip computes them, whether the crew line is still on /, and the strip's place among the title
+ * block's children (after the notes, before the since line).
  */
 export function stripRead(page: Page) {
   return page.evaluate((strip) => {
@@ -388,13 +390,29 @@ export function stripRead(page: Page) {
         n: null,
         lines: [] as string[],
         laid: [] as { text: string; top: number }[],
-        chars: [] as { size: number; color: string; copper: boolean }[],
+        chars: [] as {
+          size: number;
+          color: string;
+          copper: boolean;
+          label: boolean;
+        }[],
         lineStyle: [] as { size: number; height: number }[],
         copperWords: "",
+        labelWords: "",
+        tokens: { accent: "", muted: "" },
         box: null,
         place: null,
         focusable: 0,
       };
+    // A token's colour as computed in the strip, so the scheme is the strip's own.
+    const tokenColor = (name: string) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${name})`;
+      el.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    };
     const n = el.querySelector("[data-strip-n]");
     const nr = n?.getBoundingClientRect();
     const ns = n ? getComputedStyle(n) : null;
@@ -404,6 +422,7 @@ export function stripRead(page: Page) {
       size: number;
       color: string;
       copper: boolean;
+      label: boolean;
     }[] = [];
     const lines = [...el.querySelectorAll("[data-strip-line]")];
     for (const line of lines) {
@@ -427,6 +446,7 @@ export function stripRead(page: Page) {
             size: Number.parseFloat(style.fontSize),
             color: style.color,
             copper: Boolean(parent.closest("[data-face-copper]")),
+            label: Boolean(parent.closest(".face-g")),
           });
         }
       }
@@ -472,13 +492,25 @@ export function stripRead(page: Page) {
         };
       }),
       laid,
-      chars: chars.map(({ size, color, copper }) => ({ size, color, copper })),
+      chars: chars.map(({ size, color, copper, label }) => ({
+        size,
+        color,
+        copper,
+        label,
+      })),
       copperWords: squash(
         chars
           .filter((c) => c.copper)
           .map((c) => c.ch)
           .join(""),
       ),
+      labelWords: squash(
+        chars
+          .filter((c) => c.label)
+          .map((c) => c.ch)
+          .join(""),
+      ),
+      tokens: { accent: tokenColor("--accent"), muted: tokenColor("--muted") },
       box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
       place: {
         inHeader: Boolean(header),
