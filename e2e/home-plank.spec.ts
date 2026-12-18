@@ -51,7 +51,7 @@ import { at } from "./window";
 // fit and sweeps are the face's (.crew/sprint/118/checks.md).
 //
 // S4 (the face clear of the drawing at every seat) is e2e/newest-clear.spec.ts (at rest) and
-// e2e/lines-clear.spec.ts (in pencil), in CI's third and second shards. The oracle is e2e/face.ts:
+// e2e/home-plank-pencil.spec.ts (in pencil), in CI's third and first shards. The oracle is e2e/face.ts:
 // the records (e2e/retros.ts) at rest, the fixture server's answer live.
 // Every live read is on the feed's harness (e2e/crew-feed.ts), a `next start` of the checkout's
 // build per answer, read until / shows the state; the suite's webServer is the down state.

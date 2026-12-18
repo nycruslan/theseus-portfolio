@@ -263,11 +263,19 @@ export function faceRead(page: Page) {
           clip = { left: 0, top: 0, right: 0, bottom: 0 };
         return clip;
       };
-      const inside = (r: Box, c: Box) =>
-        r.left >= c.left - 0.5 &&
-        r.top >= c.top - 0.5 &&
-        r.right <= c.right + 0.5 &&
-        r.bottom <= c.bottom + 0.5;
+      // A glyph inside a box: wholly across (a line runs out sideways), and its middle half down,
+      // since a Range rect is the font's box, whose ascent and descent stand past the ink: the full
+      // form's number, at line-height 1, overhangs [data-plan]'s top by 1.1 px at 1024 with its
+      // digits wholly painted (round 7).
+      const inside = (r: Box, c: Box) => {
+        const quarter = (r.bottom - r.top) / 4;
+        return (
+          r.left >= c.left - 0.5 &&
+          r.right <= c.right + 0.5 &&
+          r.top + quarter >= c.top - 0.5 &&
+          r.bottom - quarter <= c.bottom + 0.5
+        );
+      };
       /**
        * Each character with a laid-out box, and how it is cut (round 7, Lens on a558633: a
        * character [data-plan]'s overflow cuts is not seen): `inner` where an ancestor inside the
