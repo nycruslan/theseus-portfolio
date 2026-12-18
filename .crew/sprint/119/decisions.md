@@ -43,3 +43,6 @@
       `forge/119`, in `lib/model/mount.ts`.
     - **The opened plank's strake moves to Hc.** Direction 4 asks the chunk to draw it when a face
       is opened with script. It doesn't fit Hb1's +256 B, and Hc already owns the chunk's open seat.
+11. **The door has no underline** (Forge's question on B1.6). It is the face's number, boxed on
+    hover, the same kind of mark as the drawing's press links that B1.6 already exempts. Iris's
+    direction 1 stands, and Probe exempts `a.face-door` in B1.6 with this reason in `checks.md`.
