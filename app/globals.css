@@ -4508,6 +4508,13 @@ main:has(> [data-model]) {
     main > .title-block [data-since] {
       display: none;
     }
+
+    /* And the plank's strip, 16 px taller than the crew line it replaced (.crew/sprint/118/),
+       stands right under the lead, where the line stood 6 px under it, so the links stay in the
+       window (F2 at 568 x 320). */
+    main > .title-block [data-plank-strip] {
+      margin-top: 0;
+    }
   }
 
   /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
