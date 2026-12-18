@@ -60,3 +60,24 @@ branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
       which shard, or share page loads between S2's and S5's reads.
     If that round's review finds another Important, cut scope: ship the rest face only (the live
     face reverts to Ga's label) and move the live face to Hb.
+
+13. **The run of 18 Dec, 15:09 UTC: decision 12's round, with Lens's a558633 review** (three
+    Importants and a nit). Atlas's calls, so Forge and Probe build to one interface:
+    - **Live words from 1024 (Important 1).** From 1024 `[data-plank-strip="live"]` is hidden with
+      the visually-hidden clip, not `display: none`; the rest strip stays `display: none`. The live
+      strip's text (sr-only spans included) carries every word the face's shown form says and
+      nothing twice: the names, the clock "HH:MM UTC" and `[data-face-line]`'s text when there is
+      one (open: the health line and "His AI crew"). The added words are sr-only spans, so the
+      phone strip looks as it did. PlankStrip and pen-live.ts's live strip build the same text.
+    - **The strip's number (nit).** An sr-only "Sprint " before `[data-strip-n]` and an sr-only
+      ". " after it, both outside `[data-strip-n]`, in PlankStrip, `restHtml` and the live strip.
+    - **The flat form fits (Important 2).** Decision 8's fallback, taken now (Iris's Hb item 2): at
+      every width from 1024 every glyph of the shown form lies inside `[data-plan]`'s box, with
+      S4's live answer (the longest goal on record, three names, a 72-character role line) at
+      1024, 1366 and 1440 and the longest rest record. Forge picks the means (1024's two-line flat
+      form up to 1439 and beyond, a measured goal with its own ellipsis on a fill that keeps LCD
+      text), keeping B3.1 (LCD at hand-off), CLS 0 and the held box.
+    - **CI under the cap (Important 3).** Every shard under 27 minutes with no read dropped: Probe
+      shares page loads between S2's and S5's reads or splits the long tests so Playwright's
+      even split spreads them. `playwright.config.ts` and the workflow are the owner's, untouched.
+    If Lens finds another Important on this round's head, decision 12's cut follows.
