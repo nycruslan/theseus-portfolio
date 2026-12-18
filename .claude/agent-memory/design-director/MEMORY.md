@@ -52,7 +52,8 @@
 - Large default fonts (wrapped chrome in px, capped display words, wrapping step links at their own edges): `large-font.md` (sprints 68, 69, 72).
 - Gate a layout by height only where real devices sit on both sides of the line: phones in a browser are 630 to 780 tall, so a phone gate serves lab windows; tall tablets (768 × 1024, 820 × 1180) are where today's richer page earns its keep (sprint 77).
 - Shrink a lettered drawing only down to the size its lettering was tuned for (the lifts at 768, 46rem), never by the window alone, or the fixed-px numbers outgrow their lifts (sprint 77).
-- Measure every record, not a sample, before a fold call: the worst cases were the question step, the chapter steps, the newest (hand-off row) and five-line goals, each a different record (sprint 77).
+- Measure every record, not a sample, before a fold or fit call: the worst cases were the question step, the chapter steps, the newest and five-line goals (sprint 77); a one-line flat form I passed at 8.8 ran sprints 99 to 110 past the frame at 1366 × 625 (`.crew/sprint/118/decisions.md` 13).
+- A knock-out fill's edge cuts every line under it: sprint 118's flat form left the sheet's station lines as 1 px nubs on the gunwale at 1366 × 625, so judge what a fill leaves at its foot, not only what it hides (`.crew/sprint/118/`, round 7).
 - When a chart's lettering crowds its marks, seat the label in the chart's own grammar first (a number on its dot), then a leadered pocket: `trials.md` (sprint 79).
 - Planning sprints (86, 91, 95, 100, 105, 110): which direction won, the canvas, its scores and the stop rules that cut the loser, one line each, are in `planning.md`. 95's D lost at 390 (8.2, no better than production); 100's E is the hull as the record.
 - Prototype a corner on production by covering it with a film-coloured div and placing the new block absolutely; an element appended to body misses route-scoped next/font variables, so name the family outright (sprint 86).
