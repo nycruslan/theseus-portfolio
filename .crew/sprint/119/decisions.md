@@ -37,3 +37,9 @@
      X1's "its 2D link hidden" becomes "its plank unpainted (fill-opacity 0), its edge in ink".
    - **Budget:** 12 faces (107 to 118) fit at +3,947 B gzip over 31,146, and a 13th passes 4,096.
      So sprints 97 to 106's planks keep `/log/N`.
+10. **The chunk's share** (Forge's question).
+    - **Pixel builds the skip.** A landing on `/#N` skips the week's 3D moment and leaves
+      `theseus:seen` as it was (X3, Iris's direction 3). Pixel works on `pixel/119`, from Forge's
+      `forge/119`, in `lib/model/mount.ts`.
+    - **The opened plank's strake moves to Hc.** Direction 4 asks the chunk to draw it when a face
+      is opened with script. It doesn't fit Hb1's +256 B, and Hc already owns the chunk's open seat.
