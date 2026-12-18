@@ -816,15 +816,17 @@ nav > [data-motion] {
    --foreground, and light keeps it everywhere. On screen only, since paper is light, and never in
    forced colours. Where the 2D sets the numbers, a number stands inside while it is .plan-middle
    and its tier hasn't led it out (--led-ink, set beside --led above); under the lofted model,
-   while the 3D doesn't lead it out (data-led, which the chunk sets on each number it leads out). */
+   while the 3D doesn't lead it out (data-led, which the chunk sets on each number it leads out).
+   An open face's plank (--open-ink, its seat rule's) stands on the film of its box or its open
+   seat's dark inside, never on its wash, so it keeps the ink. */
 @media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
   .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
-    color: var(--led-ink, var(--background));
+    color: var(--open-ink, var(--led-ink, var(--background)));
 
     /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it ("The
        plank laid out", below). */
     &[data-boxed] {
-      --box-ink: var(--led-ink, var(--background));
+      --box-ink: var(--open-ink, var(--led-ink, var(--background)));
     }
   }
 
@@ -838,10 +840,10 @@ nav > [data-motion] {
     )
     > .plan-view
     > .plan-plank[data-wash="0"] {
-    color: var(--background);
+    color: var(--open-ink, var(--background));
 
     &.plan-middle[data-boxed] {
-      --box-ink: var(--background);
+      --box-ink: var(--open-ink, var(--background));
       --box-ground: var(--wash-0);
     }
 
@@ -4335,6 +4337,9 @@ main:has(> [data-model]) {
     container-type: size;
   }
 
+  /* Clipped at the band's top rule, as the closed face is by the drawing's own clip: the flat form's
+     fill reaches 4 px over its glyphs, 1 px past the rule where its top is 3 px (1024 to 1365), and
+     the rule runs whole with a face open. The note, left of the face and below it, is never cut. */
   .open-faces > [data-open-face]:target {
     position: absolute;
     inset: 0 8px auto calc(21px + var(--cap) + var(--face-x));
@@ -4344,6 +4349,7 @@ main:has(> [data-model]) {
     font-size: var(--face-text);
     line-height: var(--flat-lh);
     white-space: nowrap;
+    clip-path: inset(0 -1000px -1000px);
     pointer-events: none;
   }
 
@@ -4435,7 +4441,7 @@ main:has(> [data-model]) {
   }
 
   [data-open-face]:first-of-type p > a:nth-child(3) {
-    margin-left: 50px;
+    margin-left: 44px;
   }
 
   /* Over the settled model the full form, as the closed face's: the number beside three lines in
