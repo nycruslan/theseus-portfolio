@@ -4128,16 +4128,14 @@ main:has(> [data-model]) {
   pointer-events: auto;
 }
 
+/* In ink: the number, the goal, the names, what went wrong and the links. On the merge line only
+   how it merged: its "· Laid" and its time label it, in graphite. */
 [data-open-face] > span,
 [data-open-face] > div:first-of-type > p:first-child,
-[data-open-face] :where(p) > span,
+[data-open-face]
+  :where(p:not(:last-child) > span, p:last-child > span:first-child),
 [data-open-face] a {
   color: var(--foreground);
-}
-
-/* The merge line's "· Laid" and its time label it, in graphite: only how it merged is in ink. */
-[data-open-face] > div:first-of-type > p:last-child > span ~ span {
-  color: var(--muted);
 }
 
 [data-open-face] > span {
@@ -4249,9 +4247,11 @@ main:has(> [data-model]) {
 
   /* How it merged and the day it was laid, "Merged on the checks alone, 13 Dec", as the strip says
      it: "· Laid" and the time stay in the text and in its line, read and not shown (out of the line,
-     the page's text would break the clause where they stood). */
+     the page's text would break the clause where they stood), with no width, no line and no ink. */
   [data-open-face] > div:first-of-type > p:last-child > span:not(:first-child) {
     font-size: 0;
+    line-height: 0;
+    opacity: 0;
   }
 
   [data-open-face]
@@ -4438,7 +4438,27 @@ main:has(> [data-model]) {
   }
 
   /* Over the settled model the full form, as the closed face's: the number beside three lines in
-     the measure, each line on the film under its own words. */
+     the measure, each line on the film under its own words. One copy of the words takes both forms,
+     so a switch while they show would move them (X3: CLS 0). With script they show once the form is
+     known, the full form over a settled or still model, the flat form in Off or with WebGL refused,
+     and are hidden until then: a press finds it known, and a landing on /#N shows the note first and
+     the words a moment later. If nothing is known 3 s after the face opens (the scene's import
+     failed), the flat form shows. */
+  @media screen and (scripting: enabled) and (forced-colors: none) {
+    .sheet:not(
+        :has(> [data-model]:is([data-state="settled"], [data-state="still"]))
+      ):not(
+        :root:has([data-motion][data-mode="off"], [data-motion] button:disabled)
+          *
+      )
+      > .open-faces
+      > [data-open-face]:target
+      > :not(div:last-child) {
+      visibility: hidden;
+      animation: open-face-late 0s 3s forwards;
+    }
+  }
+
   @media screen and (forced-colors: none) {
     .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
       > .open-faces
@@ -4544,6 +4564,14 @@ main:has(> [data-model]) {
     stroke-width: calc(1.5px - 0.6px * var(--veiled));
   }
 
+  /* Its edge in the drawing's own ink, the token itself rather than its mix at 0 %: the seat rule
+     sets `--veiled: 0` on the link, which is the path's container. */
+  @container style(--veiled: 0) {
+    .sheet > [data-plan] > .plan-view a > path {
+      stroke: var(--ink-of);
+    }
+  }
+
   .sheet:has(> .open-faces > :target)
     > [data-plan]:not(
       :has(
@@ -4584,10 +4612,12 @@ main:has(> [data-model]) {
 
   /*
    * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, laid
-   * over the closed face's number in its form and size, so its box is the number's: no underline
-   * and no ink of its own (the number under it is the face's), the hull number's box on hover, and
-   * the site's ring on focus. It opens the newest plank's face, so it stands only while the closed
-   * face shows that plank, never the pencil's, and goes while a face is open.
+   * over the closed face's number, no underline and no ink of its own (the number under it is the
+   * face's; its colour is the ink token, its glyphs unfilled, so the page's text stays in tokens), the hull number's box on hover, and the site's ring on focus. One box for both of the
+   * face's forms, the flat number's line and the full number's size, which the two numbers fill to a
+   * px or two at every width, so the settle moves nothing (a box that followed the form shifted at
+   * every settle). It opens the newest plank's face, so it stands only while the closed face shows
+   * that plank, never the pencil's, and goes while a face is open.
    */
   .sheet > .open-faces > .face-door {
     position: absolute;
@@ -4595,14 +4625,14 @@ main:has(> [data-model]) {
     left: calc(21px + var(--cap) + var(--face-x));
     display: block;
     min-width: 24px;
-    min-height: 24px;
-    color: transparent;
+    color: var(--foreground);
     font-family: var(--font-sofia-cond), sans-serif;
-    font-size: var(--flat-n);
+    font-size: var(--face-n);
     font-weight: 700;
     line-height: calc(2 * var(--flat-lh));
     font-variant-numeric: tabular-nums;
     text-decoration: none;
+    -webkit-text-fill-color: transparent;
     pointer-events: auto;
   }
 
@@ -4613,27 +4643,19 @@ main:has(> [data-model]) {
     }
   }
 
-  @media screen and (forced-colors: none) {
-    .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
-      > .open-faces
-      > .face-door {
-      top: calc(
-        var(--face-top) +
-        var(--face-goal-lh) /
-        2 -
-        0.36 *
-        var(--face-n)
-      );
-      font-size: var(--face-n);
-      line-height: 1;
-    }
-  }
-
   .sheet:has(> [data-plan] > [data-plank-face="live"])
     > .open-faces
     > .face-door,
   .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
     display: none;
+  }
+}
+
+/* The open face's words, shown 3 s after it opens where the form never became known. */
+@keyframes open-face-late {
+  from,
+  to {
+    visibility: visible;
   }
 }
 
