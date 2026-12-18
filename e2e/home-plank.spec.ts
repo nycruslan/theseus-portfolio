@@ -182,17 +182,16 @@ function reach(crew: Crew, name: string, answer: Partial<Answer>) {
     const site = await crew.site(name, answer, true);
     const body = crew.feed.body(name);
     const origin = crew.feed.origin;
-    const home = await untilHome(
-      site.baseURL,
-      layerFor(body, origin).home,
-      STATE_WAIT,
-    );
+    // The state judged once, with the body: its asOf is stamped now, and a check that runs
+    // minutes later would read the same body as stale (S6 read face-production as down on a
+    // loaded machine, Forge's run on 669aec1), while the server stamps each answer afresh.
+    const expected = layerFor(body, origin).home;
+    const home = await untilHome(site.baseURL, expected, STATE_WAIT);
     return {
       base: site.baseURL,
       face: faceFor(body, origin),
       home,
-      body,
-      origin,
+      expected,
     };
   });
 }
@@ -209,7 +208,7 @@ async function shownOn(crew: Crew, name: string): Promise<Shown> {
   expect(
     reached.home.seen,
     `the state / shows on the ${name} site within ${STATE_WAIT} ms`,
-  ).toBe(layerFor(reached.body, reached.origin).home);
+  ).toBe(reached.expected);
   return {
     base: reached.base,
     where: `the ${name} site`,
