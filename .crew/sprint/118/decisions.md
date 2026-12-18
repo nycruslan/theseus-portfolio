@@ -1,0 +1,26 @@
+# Sprint 118: decisions (Atlas)
+
+The run of 14 Dec built Ha (forge/118) and its checks (probe/118) but ended before integrating
+them. The run of 18 Dec resumed it: merged origin/main, probe/118 and forge/118 into the sprint
+branch (bceb33b, clean), then took Iris's read and Probe's read of CI.
+
+1. **Rule 11's comma reaches the returning forms only.** Iris gave the phone "Since you left, his
+   AI crew replaced ▭ 16 of 22." (the comma stops "you left his AI crew" misreading). The
+   first-visit form keeps contract question 4's words: "Since 30 Nov his AI crew replaced 21 of 22."
+2. **The flat form carries every word the interface names** (Laid, by, the line). Forge's build hid
+   them in the flat form; the interface's "in each form" stands, since Off, no WebGL and no script
+   are where a visitor sees only the flat form.
+3. **A resting, down or failing answer returns the rest face** (V2, V5). Forge's build kept the
+   live face when told nothing; the face would then sign a plank as "drawing now" while nobody is,
+   which is the one thing the milestone may not say falsely.
+4. **The face's type snaps to the existing steps.** No new type tokens for Ha.
+5. **The phone's contact links move 16 px lower, as `.crew/sprint/116/plan.md` priced,** so K7, G4,
+   W11 and the /trials sweep are re-recorded with that reason. W8's and F2's 8 px margin is not
+   relaxed: the strip tightens until the links sit inside it at 390 × 664 and 320 × 568. The stop
+   rule's "a contact link moves" is read as leaving the window or its margin, since the plan priced
+   this move before the contract was written.
+6. **Iris's four must-fixes go in before the merge** (strip colours below 1024, the strake's number
+   clipped at 1024, the drawing struck through the face's third line, the wrong plank boxed during
+   the replay). Her five ride-alongs (lettered strake, 768 to 1023 placement, Hc timing, the dark
+   chip, the phone's lost sentence) go to Hb and Hc.
+7. **S4 × 3 must fit CI's 30-minute shard cap** without dropping a seat or a window.
