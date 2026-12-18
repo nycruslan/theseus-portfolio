@@ -105,7 +105,15 @@ const EARLY = MERGED[15]?.sprint ?? 0;
  * own read on a328f79; Pixel's measure was 28,726), and the +256 B budget runs from it as before.
  * The script figure is unchanged: Fc adds no script.
  */
-const BASE = { scriptOver404: 2039, earlyHtmlGzip: 28_728 };
+/**
+ * Sprint 118 (Ha) re-records it again, as its contract says (.crew/sprint/118/contract.md,
+ * "Budgets": Ha's share of /'s HTML at most +2.5 KB brotli, and "E23 is re-recorded with that reason
+ * and the measured figure"): the plank's face and its strake inside [data-plan], the phone strip in
+ * the crew line's place and the boxed number add 1,436 B gzip on the early site (G7's own read in
+ * CI on bceb33b, 30,164 B against Fc's 28,728). The base is that build's, and the +256 B budget
+ * runs from it as before. The script figure is unchanged: Ha adds no script (B2.10).
+ */
+const BASE = { scriptOver404: 2039, earlyHtmlGzip: 30_164 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
 /**

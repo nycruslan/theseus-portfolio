@@ -317,7 +317,9 @@ test("app/ and components/ use the tokens: no color literal or palette utility",
   const palette =
     "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
   const rules: [string, RegExp][] = [
-    ["a hex color", /(?<![\w&])#[0-9a-fA-F]{3,8}\b/],
+    // An SVG fragment reference, url(#face-hatch), names an element, not a colour (sprint 118's
+    // pencil hatch, whose id starts with the hex-like "face").
+    ["a hex color", /(?<![\w&])(?<!url\(["']?)#[0-9a-fA-F]{3,8}\b/],
     ["rgb()", /\brgba?\(/],
     ["hsl()", /\bhsla?\(/],
     ["oklch()", /\b(?:oklch|oklab)\(/],

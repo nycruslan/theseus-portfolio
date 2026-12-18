@@ -1,6 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import { PENCIL } from "@/lib/hull-layouts";
-import { type AtWork, signedOf, stripOf } from "@/lib/pen-words";
+import {
+  type AtWork,
+  type RestWords,
+  signedOf,
+  stripOf,
+} from "@/lib/pen-words";
 import { LONGEST, strakeOf } from "@/lib/strake";
 import { utcDay, utcTime } from "@/lib/utc";
 
@@ -107,13 +112,16 @@ function Words({ face, flat }: { face: Face; flat: boolean }) {
       {goal === null ? null : dot}
       <Signed face={face} />
       {line === null ? null : (
-        <span
-          data-face-line=""
-          {...(wide ? { "data-face-wide": "" } : {})}
-          className="face-line"
-        >
-          {line}
-        </span>
+        <>
+          {dot}
+          <span
+            data-face-line=""
+            {...(wide ? { "data-face-wide": "" } : {})}
+            className="face-line"
+          >
+            {line}
+          </span>
+        </>
       )}
     </span>
   );
@@ -172,13 +180,43 @@ function Strake({ face }: { face: Face }) {
 }
 
 /**
+ * The newest merged plank's words, kept on a pencil's face as data for the poll, which writes them
+ * as this file renders them (lib/model/pen-live.ts, `restHtml`): its number, goal, the record's
+ * cells, how it merged, and when it was laid, whole and as the strip's day.
+ */
+function restWords(face: Face): RestWords | null {
+  if (face.state !== "rest") return null;
+  const { n, goal, cells, merged, laid } = face;
+  return {
+    n,
+    goal,
+    cells: cells.map(([head, who]) => [head, who]),
+    merged,
+    laid: laid === null ? null : `${utcDay(laid)}, ${utcTime(laid)} UTC`,
+    day: laid === null ? null : utcDay(laid),
+  };
+}
+
+/**
  * The face from 1024, inside `[data-plan]` and so hidden from assistive tech with the drawing: the
  * foot's lead line and the revision block say the same in words (.crew/sprint/118/contract.md,
  * settled question 1: lettering, with no link and no Tab stop). Two forms in one held box, one shown
  * (app/globals.css, "The plank laid out"): the full form with its strake once the model has settled,
  * the flat form on the 2D sheet (Off, no WebGL, no script, and until the loft settles).
+ *
+ * While the face is the pencil's, it keeps `rest`, the newest merged plank's face, as data
+ * (`data-face-rest`): an answer that the crew rests, or a feed gone down or stale, takes the page
+ * to the resting site's face and strip (lib/model/pen-live.ts), which only the server can sign.
+ * Data, not a template: React hydrates the page, and would lay a template's children out.
  */
-export function PlankFace({ face }: { face: Face }) {
+export function PlankFace({
+  face,
+  rest = null,
+}: {
+  face: Face;
+  rest?: Face | null;
+}) {
+  const kept = face.state === "live" && rest ? restWords(rest) : null;
   return (
     <div
       data-plank-face={face.state}
@@ -186,6 +224,7 @@ export function PlankFace({ face }: { face: Face }) {
       {...(face.state === "live" && face.at.asOf !== null
         ? { "data-pen-as": face.at.asOf }
         : {})}
+      {...(kept ? { "data-face-rest": JSON.stringify(kept) } : {})}
       className="face"
     >
       <div data-face-form="full" className="face-full">

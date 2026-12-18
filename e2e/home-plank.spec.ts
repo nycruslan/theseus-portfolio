@@ -17,7 +17,6 @@ import {
   type FaceWords,
   faceFor,
   faceRead,
-  inkNear,
   NEWEST,
   PHONE_WINDOWS,
   restFace,
@@ -35,17 +34,8 @@ import {
 } from "./helpers";
 import { layerFor } from "./live-layer";
 import { note, pause, REST, restPlayed } from "./model";
-import {
-  CAP_NARROW,
-  CAP_WIDE,
-  HULL_2D,
-  HULL_3D,
-  lineAtCap,
-  numbersRead,
-} from "./pen";
+import { CAP_NARROW, CAP_WIDE, lineAtCap } from "./pen";
 import { beatsDone } from "./plan";
-import { MERGED, ORDER, SEATED } from "./retros";
-import { recordsUpTo } from "./ship";
 import { type ModelRun, openModel } from "./webgl";
 import { at } from "./window";
 
@@ -57,7 +47,8 @@ import { at } from "./window";
 // to L5, this file's checks until now): the label and its leader are gone, and their words, caps,
 // fit and sweeps are the face's (.crew/sprint/118/checks.md).
 //
-// The oracle is e2e/face.ts: the records (e2e/retros.ts) at rest, the fixture server's answer live.
+// S4 (the face clear of the drawing at every seat) is e2e/lines-clear.spec.ts, so it runs in CI's
+// second shard. The oracle is e2e/face.ts: the records (e2e/retros.ts) at rest, the fixture server's answer live.
 // Every live read is on the feed's harness (e2e/crew-feed.ts), a `next start` of the checkout's
 // build per answer, read until / shows the state; the suite's webServer is the down state.
 
@@ -77,16 +68,8 @@ const AXE_TAGS = [
   "best-practice",
 ];
 
-/** The contract's clearance, px. */
-const CLEAR = 4;
-
 /** How old the production-shaped answer is when served: the clock tells the answer's, not now. */
 const PRODUCTION_AGE = 5 * 60_000;
-
-/** The longest goal on record: the face's widest goal line. */
-const LONGEST_GOAL = [...MERGED]
-  .map((r) => r.goal)
-  .sort((a, b) => b.length - a.length)[0];
 
 const productionRoles = [
   { role: "lead", state: "working", line: "Read the contract and the plan" },
@@ -699,162 +682,9 @@ test("S3 two forms, one held box: on the default server at 1440 x 900, the face'
   }
 });
 
-/**
- * S4's seats: a site per seat and state, POOL at a time, each read and stopped before the next.
- * Rest: the records up to the seat's holder (it is the newest, on its own seat), the feed resting.
- * Live: the live fixture's run pencilled on the seat (a merged sprint keeps its own seat), its goal
- * the longest on record and the lead's role form at a cap (the wide cap on ORDER's even seats, the
- * narrow on its odd ones), so the face is at its fullest.
- */
-const POOL = 3;
-const THIRDS = [ORDER.slice(0, 8), ORDER.slice(8, 15), ORDER.slice(15)];
-
-function liveAnswer(seat: string): Partial<Answer> {
-  const cap = ORDER.indexOf(seat) % 2 === 0 ? CAP_WIDE : CAP_NARROW;
-  return {
-    fixture: "live",
-    patch: {
-      current: {
-        sprint: SEATED[seat],
-        pr: null,
-        goal: LONGEST_GOAL,
-        now: "Atlas is briefing the crew.",
-        roles: [
-          { role: "lead", state: "working", line: lineAtCap("Atlas", cap) },
-          { role: "engineer", state: "working", line: "Building the face" },
-          { role: "qa-engineer", state: "working", line: "Writing the checks" },
-        ],
-      },
-    },
-  };
-}
-
-/** The face's shown form against the hull and the numbers, at one window, in Off or Full. */
-async function clears(page: Page, mode: "off" | "full", where: string) {
-  const read = await faceRead(page);
-  expect.soft(read.count, `one face ${where}`).toBe(1);
-  expect
-    .soft(read.shownForm, `the shown form ${where}`)
-    .toBe(mode === "full" ? "full" : "flat");
-  expect
-    .soft(read.rects.length, `the face's laid-out ink ${where}`)
-    .toBeGreaterThan(0);
-  const hull = await inkNear(
-    page,
-    read.rects,
-    CLEAR,
-    mode === "full" ? HULL_3D : HULL_2D,
-  );
-  expect
-    .soft(
-      hull.pixels,
-      `the hull's painted pixels (the sheer and every plank${mode === "off" ? ", the numbers' leaders" : ", the canvas"}) within ${CLEAR} px of the face's ink ${where}${hull.first ? `, first at ${hull.first.map((v) => v.toFixed(1)).join(", ")}` : ""}`,
-    )
-    .toBe(0);
-  const near = (await numbersRead(page))
-    .map((n) => ({
-      text: n.text,
-      gap: Math.min(
-        ...read.rects.map((r) =>
-          Math.hypot(
-            Math.max(0, r.left - n.right, n.left - r.right),
-            Math.max(0, r.top - n.bottom, n.top - r.bottom),
-          ),
-        ),
-      ),
-    }))
-    .filter((n) => n.gap < CLEAR)
-    .map((n) => `${n.text} ${n.gap.toFixed(1)} px`);
-  expect
-    .soft(
-      near,
-      `plank numbers' glyphs within ${CLEAR} px of the face's ink ${where}`,
-    )
-    .toEqual([]);
-  return read;
-}
-
-async function sweep(browser: Browser, crew: Crew, seats: readonly string[]) {
-  const queue = seats.flatMap((seat) => [
-    { seat, state: "rest" as const },
-    { seat, state: "live" as const },
-  ]);
-  const lines: string[] = [];
-  const worker = async () => {
-    for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
-      const { seat, state } = job;
-      const holder = SEATED[seat];
-      if (holder === undefined) {
-        lines.push(`seat ${seat}: no holder on record`);
-        continue;
-      }
-      const name = `face-${state}-${seat.replace(".", "-")}`;
-      const site =
-        state === "rest"
-          ? await crew.site(
-              name,
-              { fixture: "resting" },
-              true,
-              recordsUpTo(holder).dir,
-            )
-          : await crew.site(name, liveAnswer(seat), true);
-      try {
-        const home = await untilHome(
-          site.baseURL,
-          state === "rest" ? "resting" : "live",
-          STATE_WAIT,
-        );
-        expect
-          .soft(home.seen, `the state / shows on the ${name} site`)
-          .toBe(state === "rest" ? "resting" : "live");
-        for (const [width, height] of DESK_WINDOWS)
-          for (const mode of ["off", "full"] as const) {
-            const where = `at ${at(width, height)} in ${mode === "off" ? "Off" : "Full at rest"}, sprint ${holder} ${state === "rest" ? "the newest" : "in pencil"} on seat ${seat}`;
-            const run = await openFace(
-              browser,
-              site.baseURL,
-              width,
-              height,
-              mode,
-            );
-            try {
-              const read = await clears(run.page, mode, where);
-              expect
-                .soft(read.n, `the face's plank ${where}`)
-                .toBe(String(holder));
-              lines.push(
-                `${where}: ${read.shownForm} ${JSON.stringify(read.shownBox)}`,
-              );
-            } finally {
-              await run.close();
-            }
-          }
-      } finally {
-        await site.stop();
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: POOL }, worker));
-  return lines;
-}
-
-for (const [i, seats] of THIRDS.entries()) {
-  test(`S4 clear of the drawing, seats ${seats.join(", ")} (${i + 1} of 3): at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused, the flat form) and in Full at rest (the full form), with each seat's holder the newest merged plank (the records up to it, resting) and in pencil (the live run on it, the longest goal on record and the lead's role form at a cap), the face's shown ink (every character's box and the strake) is ${CLEAR} px or more from the hull's painted pixels (the sheer and every plank: the 2D's in Off with the numbers' leaders, the canvas in Full) and from every plank number's painted glyphs`, async ({
-    browser,
-    crew,
-  }) => {
-    test.setTimeout(1_200_000);
-    note(
-      test.info(),
-      "seats",
-      (await sweep(browser, crew, seats)).sort().join("; "),
-    );
-  });
-}
-
 // ---------------------------------------------------------------------------------------------
 
-test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper; open: the goal and health's line, no copper), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; and from 1024 the strip does not show", async ({
+test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper, painted --accent; open: the goal and health's line, no copper; the labels painted --muted, Drawn and Checked among them at rest), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; and from 1024 the strip does not show", async ({
   browser,
   crew,
 }) => {
@@ -905,6 +735,36 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
         expect
           .soft(strip.copperWords || null, `copper words in the strip ${where}`)
           .toBe(shown.face.copper);
+        // Painted, not only marked (Iris's review of bceb33b, where below 1024 the strip's copper
+        // and graphite spans set as ink): "Drawing now" in --accent, the labels in --muted, and at
+        // rest "Drawn" and "Checked" among the labels, as the face from 1024 sets them.
+        expect
+          .soft(
+            [
+              ...new Set(
+                strip.chars.filter((c) => c.copper).map((c) => c.color),
+              ),
+            ],
+            `the copper words' colour in the strip ${where}`,
+          )
+          .toEqual(shown.face.copper ? [strip.tokens.accent] : []);
+        expect
+          .soft(
+            [
+              ...new Set(
+                strip.chars.filter((c) => c.label).map((c) => c.color),
+              ),
+            ].filter((c) => c !== strip.tokens.muted),
+            `the strip's graphite labels painted other than --muted ${where}`,
+          )
+          .toEqual([]);
+        if (shown.face.state === "rest")
+          expect
+            .soft(
+              ["Drawn", "Checked"].filter((w) => !strip.labelWords.includes(w)),
+              `the strip's labels missing from its graphite words ${where}`,
+            )
+            .toEqual([]);
         expect
           .soft(strip.focusable, `links and Tab stops in the strip ${where}`)
           .toBe(0);

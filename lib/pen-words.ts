@@ -51,6 +51,20 @@ export type AtWork = {
   asOf: number | null;
 };
 
+/**
+ * The newest merged plank's face as data, kept on a pencil's face for the 3D chunk's poll
+ * (components/plank-face.tsx; lib/model/pen-live.ts): its record's words, "Laid" whole
+ * ("13 Dec, 16:11 UTC") and the strip's day ("13 Dec"), each null without a merge record.
+ */
+export type RestWords = {
+  n: number;
+  goal: string;
+  cells: (readonly [head: string, who: string])[];
+  merged: string;
+  laid: string | null;
+  day: string | null;
+};
+
 /** The crew line below 1024 on /read (components/crew-line.tsx): today's words. */
 export const REST_LINE = "Rebuilt in public by his AI crew, a plank a sprint.";
 

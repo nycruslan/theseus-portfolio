@@ -5,7 +5,8 @@
 // by the server's own rules (lib/pen-words.ts; components/plank-face.tsx). A swap writes the page
 // layer only, never the drawing or the canvas, so it draws no WebGL frame, and the face lies on
 // the band and the strip keeps its box, so nothing moves (CLS 0). The face's strake and its boxed
-// hull number stay only while the face lays out the plank the server drew. Only setTimeout,
+// hull number stay only while the face lays out the plank the server drew; an answer that ends the
+// asking takes the resting site's face back (`restOf`). Only setTimeout,
 // clearTimeout and Date.now() keep time, so a test's clock drives it, as /crew's poller
 // (components/crew-live.tsx).
 
@@ -14,6 +15,7 @@ import {
   type AtWork,
   atWorkOf,
   isRole,
+  type RestWords,
   signedOf,
   stripOf,
 } from "@/lib/pen-words";
@@ -120,11 +122,11 @@ function wordsOf(goal: string | null, at: AtWork, flat: boolean) {
   }${esc(who)}${span("face-g", clock)}</span>${
     at.line === null
       ? ""
-      : span(
+      : `${dot}${span(
           "face-line",
           at.line,
           ` data-face-line=""${at.wide ? ' data-face-wide=""' : ""}`,
-        )
+        )}`
   }</span>`;
 }
 
@@ -140,6 +142,64 @@ const stripLinesOf = (goal: string | null, at: AtWork) =>
         }${esc(text)}</span>`,
     )
     .join('<span class="sr-only">. </span>');
+
+/** A record's cells as the face signs them: "Drawn Quill · Checked Lens", the names in ink. */
+const cellsOf = (cells: RestWords["cells"]) =>
+  cells
+    .map(
+      ([head, who], i) =>
+        `${span("face-g", i ? ` · ${head} ` : `${head} `)}<span translate="no">${esc(who)}</span>`,
+    )
+    .join("");
+
+/**
+ * The newest merged plank's face forms and strip, as components/plank-face.tsx renders them at
+ * rest, from the words a pencil's face keeps (`data-face-rest`). No strake: only the shown plank's
+ * is in the HTML.
+ */
+function restHtml({ n, goal, cells, merged, laid, day }: RestWords) {
+  const form = (name: "full" | "flat") => {
+    const dot = name === "flat" ? span("face-g", " · ") : "";
+    return `<div data-face-form="${name}" class="face-${name}"><span data-face-n="" class="face-n">${n}</span><span class="face-words">${span("face-goal", goal, ' data-face-goal=""')}${dot}<span data-face-signed="" class="face-signed">${cellsOf(cells)}</span>${dot}<span data-face-merged="" class="face-merged">${esc(merged)}${laid === null ? "" : span("face-g face-laid", ` · Laid ${laid}`)}${span("face-g face-by", " · signed by his AI crew")}</span></span></div>`;
+  };
+  return {
+    face: form("full") + form("flat"),
+    strip: `<p data-plank-strip="rest" class="plank-strip"><span data-strip-n="" class="plank-strip-n">${n}</span><span data-strip-line="" class="plank-strip-line">${cellsOf(cells.slice(0, 2))}</span><span class="sr-only">. </span><span data-strip-line="" class="plank-strip-line">${esc(merged)}${day === null ? "" : span("face-g", `, ${day}`)}</span></p>`,
+  };
+}
+
+/**
+ * The newest merged plank's face as the resting site serves it: its number, its face's forms, its
+ * strip, and its hull number's spans to box. The served face and strip where the server laid it out
+ * (its strake with them), else from the words the server kept on a pencil's face, whose plank's
+ * spans are the seated ones lettered with its number. Null before any merge.
+ */
+function restOf(
+  sheet: Element,
+  plan: Element,
+  face: HTMLElement,
+  boxed: readonly Element[],
+) {
+  if (face.dataset.plankFace === "rest")
+    return {
+      n: face.dataset.plankN ?? "",
+      face: face.innerHTML,
+      strip: sheet.querySelector("[data-plank-strip]")?.outerHTML ?? null,
+      boxed,
+    };
+  if (!face.dataset.faceRest) return null;
+  const words = JSON.parse(face.dataset.faceRest) as RestWords;
+  const n = `${words.n}`;
+  return {
+    n,
+    ...restHtml(words),
+    boxed: [
+      ...plan.querySelectorAll(
+        ":scope > .plan-view > .plan-plank:not(.plan-pencil, .plan-quiet)",
+      ),
+    ].filter((span) => span.textContent === n),
+  };
+}
 
 /**
  * Starts asking for `/`'s sheet, mounted in Full; `merged` is the drawing's merged sprints in order
@@ -163,6 +223,7 @@ export function livePen(
   const servedN = face.dataset.plankN;
   const strake = face.querySelector(".face-strake")?.outerHTML ?? "";
   const boxed = [...plan.querySelectorAll("[data-boxed]")];
+  const rest = restOf(sheet, plan, face, boxed);
   /**
    * The newest told clock: the served words' asOf, then each answer's ask. A render that
    * draws a pencil with no words counts from the mount, so one failed ask doesn't read it as stale
@@ -311,26 +372,46 @@ export function livePen(
       at && sprint !== null && crew.state !== "down"
         ? { n: sprint, goal: crew.run.goal, at }
         : null,
+      inks,
     );
+  };
+
+  /** The resting site's face and strip, its plank's hull number boxed, each written once (V2). */
+  const toRest = (
+    strip: Element | null,
+    { n, face: forms, strip: line, boxed: spans }: NonNullable<typeof rest>,
+  ) => {
+    if (face.dataset.plankFace === "rest" && face.dataset.plankN === n) return;
+    face.innerHTML = forms;
+    face.dataset.plankFace = "rest";
+    face.dataset.plankN = n;
+    delete face.dataset.penAs;
+    delete face.dataset.faceRest;
+    for (const span of boxed) span.removeAttribute("data-boxed");
+    for (const span of spans) span.setAttribute("data-boxed", "");
+    if (strip && line && strip.outerHTML !== line) strip.outerHTML = line;
   };
 
   /**
    * The face and the strip as the server renders `told` (the run's number, goal and words), each
-   * written whole and only where it changed. Told nothing (resting, down, a run with no number),
-   * a live face keeps its plank, as the drawing keeps its pencil until the next render, and its
-   * words of the run go: the face and the strip keep the number and the goal.
+   * written whole and only where it changed. Told nothing (resting, down, a run with no number,
+   * or words gone stale), the page takes the resting site's (`toRest`). Where the pencil just
+   * inked, it is the newest plank and its record isn't served yet: the face and the strip keep its
+   * number and goal, and its words of the run go, until the next render.
    */
   const words = (
     told: { n: number; goal: string | null; at: AtWork } | null,
+    inked = false,
   ) => {
     const strip = sheet.querySelector("[data-plank-strip]");
+    if (!told && rest && !inked) return toRest(strip, rest);
     if (!told) {
       if (face.dataset.plankFace !== "live") return;
       // The strip's line of who is at work, with the stop before it; the goal's stays, and the
-      // number's box holds the strip's height.
+      // number's box holds the strip's height. On the flat form the dots before them go too.
       for (const node of [
         ...face.querySelectorAll(
-          "[data-face-signed], [data-face-line], .face-flat [data-face-goal] + .face-g",
+          "[data-face-signed], [data-face-line], .face-flat [data-face-goal] + .face-g, .face-flat .face-g:has(+ [data-face-line])",
         ),
         ...(strip?.querySelectorAll(
           "[data-strip-line]:has([data-face-copper]), .sr-only",

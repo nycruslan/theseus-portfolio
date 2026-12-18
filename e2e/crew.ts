@@ -408,7 +408,8 @@ export function readPanel(page: Page) {
  * Every painted property on the page that resolves to `accent` ([r, g, b, a]): text colour (where
  * the element shows text), background, borders, outline, text decoration, fill and stroke, pseudo-
  * elements included. `allowed` when it sits in a Working row's state cell or in [data-now]; `layer`
- * when it is B4b's copper on `/` (since sprint 101 with the ship key's pencil row, Ea's E3); `inTip` when it is in a `[data-tip]` in `[data-plan]` (B4d's
+ * when it is B4b's copper on `/` (since sprint 101 with the ship key's pencil row, Ea's E3, and since
+ * sprint 118 the face's "Drawing now"); `inTip` when it is in a `[data-tip]` in `[data-plan]` (B4d's
  * copper on /crew, live only: .crew/sprint/36/contract.md, B4.6's rewrite).
  * Needs installRgba as an init script.
  */
@@ -464,10 +465,12 @@ export function copperPaint(page: Page, accent: number[]) {
       // B4b's copper on / (.crew/sprint/34/contract.md, "Copper on /"): "drawing now" and its dot,
       // the tips and the copper swatch itself, not the legend's words beside it (Lens on 415b4c0);
       // since sprint 101 also the ship key's pencil row, "Drawing now · n", which E3 makes copper
-      // while live (.crew/sprint/100/first-contract.md), as live-layer.ts's copperOnHome allows.
+      // while live (.crew/sprint/100/first-contract.md), as live-layer.ts's copperOnHome allows;
+      // since sprint 118 also "Drawing now" on the plank's face and strip, [data-face-copper]
+      // (.crew/sprint/118/contract.md, check 2), as B4.17's allowed set gained it.
       const layer = Boolean(
         el.closest(
-          '[data-drawing], [data-tip], li[data-key="copper"] .swatch-tip, [data-ship-key] [data-pencil]',
+          '[data-drawing], [data-tip], li[data-key="copper"] .swatch-tip, [data-ship-key] [data-pencil], [data-face-copper]',
         ),
       );
       const inTip = Boolean(el.closest("[data-plan] [data-tip]"));
