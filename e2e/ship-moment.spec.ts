@@ -958,7 +958,14 @@ function openedRead(page: Page) {
       shown: [...document.querySelectorAll(open)]
         .filter((f) => f.checkVisibility())
         .map((f) => f.getAttribute("data-open-face")),
-      entries: history.length,
+      // The session history's place (the Navigation API): a press adds one entry after this one,
+      // where history.length can't tell, since after a Back a push replaces the forward entry.
+      entries:
+        (
+          window as Window & {
+            navigation?: { currentEntry?: { index: number } };
+          }
+        ).navigation?.currentEntry?.index ?? Number.NaN,
       scrollY,
     };
   }, "[data-open-face]");
@@ -999,9 +1006,13 @@ async function pressNewTab(
   let path: string | null = null;
   if (tab) {
     await tab
-      .waitForURL(/\/log\/\d+$/, { waitUntil: "commit", timeout: 5000 })
+      .waitForURL((url) => url.href !== "about:blank", {
+        waitUntil: "commit",
+        timeout: 5000,
+      })
       .catch(() => undefined);
-    path = new URL(tab.url()).pathname;
+    const url = new URL(tab.url());
+    path = `${url.pathname}${url.hash}`;
     await tab.close();
   }
   await pause(300);
@@ -1038,7 +1049,7 @@ async function pressPage(
   return { run, nav };
 }
 
-test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
+test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1116,7 +1127,7 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
         expect
           .soft(
             opened.entries - was.entries,
-            `history entries added by ${what}`,
+            `history entries moved forward by ${what}`,
           )
           .toBe(1);
         if (went === `/#${sprint}`) {
@@ -1194,7 +1205,15 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           )
           .toEqual([`/#${n0}`, [String(n0)]]);
       }
-      // A modifier or the middle button opens the record in a new tab, as before Hb1.
+      // Read before the modifiers' block, whose reload fetches the page's scripts again.
+      if (mode === "full")
+        expect
+          .soft(scripts, `scripts fetched by Full's presses, ${where}`)
+          .toEqual([]);
+      // A modifier or the middle button opens a new tab: the record from Full, as before Hb1 (the
+      // chunk's sheetUp), and in Off the 2D link's own address, /#<n>, its face open there, since Off
+      // has no script to send it elsewhere (B2.10; .crew/sprint/119/decisions.md 7).
+      const tabbed = mode === "full" ? `/log/${n0}` : `/#${n0}`;
       if (size === DESK && centre) {
         await run.goto("/");
         if (mode === "full") await run.waitFor(REST, FIRST);
@@ -1203,15 +1222,11 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           expect
             .soft(
               [read.path, read.here, read.shown],
-              `${how} on ${newest}, ${mode}, ${where}: /log/${n0} in a new tab, / closed here`,
+              `${how} on ${newest}, ${mode}, ${where}: ${tabbed} in a new tab, / closed here`,
             )
-            .toEqual([`/log/${n0}`, "/", []]);
+            .toEqual([tabbed, "/", []]);
         }
       }
-      if (mode === "full")
-        expect
-          .soft(scripts, `scripts fetched by Full's presses, ${where}`)
-          .toEqual([]);
       const inert = await inertRead(run.page);
       expect
         .soft(

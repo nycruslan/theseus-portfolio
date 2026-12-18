@@ -1,0 +1,126 @@
+# Sprint 119: the checks, and what they retire, narrow or re-record (Probe, for Lens)
+
+The contract's checks are X1 to X7 (prefix X, unused in `e2e/` before). X1, X3, X4 and X5 are the
+new `e2e/laid-open.spec.ts`. X2 is E22's rewrite and X6's costs are in G7
+(`e2e/ship-moment.spec.ts`). X7 is folded into V1 (`e2e/pen-live.spec.ts`).
+
+The oracle is `e2e/open-face.ts`. It states the contract's rules 1 to 3 from the records alone
+(`e2e/retros.ts`: the seats by ORDER, the revision cells, `wentWrong`, `merge.json`) and imports
+nothing from the page:
+- rule 1, every merged plank aboard in merge order (sprints ascending, the undated newest last);
+- rule 1's cut to the newest K, with K read off the page and held to at least 8;
+- rule 2, the words: the number, goal, `Drawn/Checked/Tested who`, "Merged on …", "Laid d Mon,
+  HH:MM UTC" only with a merge record, and the first `wentWrong.what`. No other words are allowed
+  beyond the labels "signed by his AI crew", "Went wrong" and "Sprint";
+- rule 3, the steps either side, none at the ends.
+
+The hooks are interface.md's: `[data-open-face="N"]`, with #N's target in it. Iris's direction and
+Atlas's rulings (decisions.md 4 to 6) are read as the spec's header says.
+
+## The suite's count and shards
+
+The count goes from 592 to 596 (149 × 4). The four new tests are `laid-open.spec.ts`'s X1, X3, X4
+and X5; X2, X6 and X7 fold into E22, G7 and V1.
+
+`laid-open` sorts between `keyboard` and `large-font-bar`, in shard 2, which has the most room.
+The estimate below sums CI's per-test times from run 50357849265 (5b46f76, the last green on Ha)
+over `playwright test --list --shard=k/4`, read with `PLAYWRIGHT_PREBUILT=1` as CI reads it.
+
+| Shard | On head | With the new file (its tests not yet timed) | First and last file |
+|---|---|---|---|
+| 1 | 24.2 min | 24.4 | agent-record to keel-ways |
+| 2 | 19.0 | 18.8, plus laid-open | keel to log-record-labels |
+| 3 | 25.0 | 25.0, plus V1's X7 (one Full page and four 30 s ticks, about 30 s) | log-record-labels to pen-live |
+| 4 | 23.6 | 22.9, plus E22's rewrite (1.3 min before) | phone-ship to window |
+
+The new tests' times were read on this machine with 2 to 3 workers and a builder's load beside
+them, so CI's will be lower:
+- X1: 409 s on the contract-shaped mock, 262 s on head, where it reds early on every window.
+- X3: 93 s.
+- X4: 331 s.
+- X5: 44 s.
+
+That is about 15 test-minutes, or 7.5 on shard 2's two workers, which puts shard 2 at about 26.3
+minutes against 27. **Read shard 2's time on the build's first CI run.** If it passes 27, X1's
+per-plank landings at 1366 and 1024 are the first to share a document.
+
+## New
+
+| ID | What it holds | Where |
+|---|---|---|
+| X1 | Every address opens its face. On closed `/` the faces are the newest aboard (all 22, or rule 1's cut to at least 8), each 2D press link goes to `#N`, and a cut plank keeps `/log/N`. On a fresh load of `/#N`: exactly one shown face, N's; outside aria-hidden; holding #N's target; its words are the record's and nothing more, and also on `/log/N`; its controls are Its record, Put it back and the steps, in that order, with Put it back going nowhere that scrolls; the seat is open (its 2D link hidden, its hull number the one boxed). `/#abc`, the newest plank no longer aboard and the live fixture's pencil show none, and the pencil's seat has no face | scripts off, and Off with WebGL refused; 1440 × 900, 1366 × 625, 1024 × 768, 390 × 664, 320 × 568; default server and the live fixture |
+| X3 | A shared address lands still. On a cold load of `/#N` (newest and oldest with a face), 2 s after load: scrollY 0; the h1, the shown contact links and the face's painted extent wholly in the first window; CLS 0; LCP is text in main outside the drawing. In Full, a landing doesn't play the replay or set `theseus:seen` | Full and scripts off, the five windows; the replay read at 1440 × 900 |
+| X4 | Opening moves nothing else. The contact links, the boxes above the band and `[data-plan]`'s box equal the closed page's to 0.5 px (page coordinates). Below 1024 the face lies inside the band's, the strip's and the since line's place, and at 320 × 568 its controls are 44 px and in the window. CLS is 0 across an open and one Back | Off with WebGL refused, every face at the five windows and W8's, three faces at each of H10's 61 widths; Full with the newest open at 1440 and 390 |
+| X5 | The keyboard and screen readers without script. The stop before the foot's `/log` is the door (`#<newest>`, outside every face, seen, ringed); Enter opens that face; the next Tab is the face's first link. The face's number, goal, signatures and "went wrong" are in the accessibility tree. No hidden face's link takes focus. Face links are at least 24 px from 1024 and 44 px below, each with a whole ring of at least 2 px. Axe is clean with a face open (one exception below). Every word is at least 13 px and 4.5:1 on its ground | scripts off at the five windows; axe and type in Off with WebGL refused, at 1440 and 390, light and dark |
+
+## Rewritten or grown (same strength or more)
+
+- **E22 → E22 with X2** (`ship-moment.spec.ts`). It keeps the same three named planks, both
+  windows, both modes and the touch drag. Ed's gap 4 is the reason: a press left `/` for a
+  22,592 B page.
+  - **Changed:** "goes to /log/<n>" becomes "goes to /#<n> with no caught document navigation".
+  - **Added, each red on head:**
+    - the face is shown within 100 ms of the release, and the history moves one entry forward
+      (`navigation.currentEntry.index`, since after a Back `history.length` doesn't grow);
+    - one Back gives `/` closed, the boxes as before to 0.5 px, and scrollY unchanged;
+    - a tap on the newest at 390;
+    - Put it back closes the face the same way;
+    - a step opens another face, and one Back returns to the first;
+    - Ctrl, Shift and the middle button open a new tab and leave `/` closed. From Full the new tab is
+      `/log/<n>`, as on head (the chunk's sheetUp). From Off it is `/#<n>`, with the face open there.
+      **Narrowed, for Lens (decisions.md 7, Atlas's ruling):** the contract's "Cmd, Ctrl, Shift or
+      the middle button opens `/log/N` in a new tab, as today" now holds in Full only. Off's press is
+      the 2D `<a href="#N">` and Off loads no chunk, so sending it to `/log/N` would need script on
+      `/` outside the chunk, which B2.10's 0 B rules out.
+    - the original and the pencil open no face either;
+    - on the early site, `/#<the number the ghost hull gives an original seat>` shows none.
+  - **Unedited:** the "scripts fetched by Full's presses" clause and the last clause (inertRead:
+    nothing in `[data-plan]` or `[data-model]` is a Tab stop or a link outside aria-hidden), as
+    decisions.md 4 keeps the closed face inert.
+- **G7** (`ship-moment.spec.ts`) gains X6's two shares, measured by its own methods:
+  - the chunk at most +256 B gzip -9 over Ha's 184,781 B;
+  - `/` on the default server, as served gzip, at most +4,096 B over Ha's 31,146 B. That figure is
+    my read of 9456c72's build (records to 118) with E23's method. A merge moves it by its goal's
+    bytes.
+- **V1** (`pen-live.spec.ts`) gains X7: answered live on N, then live with no run number, then
+  live on N, then resting, the distinct `[data-boxed]` numbers equal the face's `data-plank-n`
+  after each. The bug is Lens's nit at `lib/model/pen-live.ts:442`: `toRest` boxes the rest
+  plank's spans, and the next live answer toggles only the served spans.
+- **B2.3** (`keyboard.spec.ts`): 37 becomes 38, with `#<newest>` after the fifth note and before
+  the foot's `/log`. `tabUntil`'s default bound goes from 37 to 38.
+- **The Off press link's matcher.** `^/log/(\d+)$` becomes `^(?:#|/log/)(\d+)$`, with the same
+  structural rule (`tabindex=-1`, an aria-hidden ancestor, wrapping
+  `path[data-plank][data-sprint=N]`) in:
+  - B2.9 (`invariants.spec.ts:193`);
+  - `keyboard.spec.ts` 226, 271 and 409;
+  - B4.17 (`live-layer.spec.ts:900`);
+  - B1.4 and C9 (`plan.spec.ts` 682 and 1587);
+  - `readPlan` (`plan.ts:175`);
+  - `sheet.spec.ts` 1864 (B1.6's ink read) and 1923 (B1.6's hover loop; the contract named 1862's
+    neighbour, and this is the same matcher).
+
+  `/log/N` stays accepted because rule 1 lets a cut plank keep it. Which plank gets which form is
+  X1's to pin, so the matcher doesn't loosen what a plank may be.
+
+## Re-recorded after the build
+
+- **E23's early-site pin** (`BASE.earlyHtmlGzip`, 30,164 B, `HTML_BUDGET` 256): the faces add
+  markup to the early site's `/` too (16 aboard there). The contract re-records it with the
+  measured figure, so it's red on the build until then. The bare mutant added +3,130 B gzip to the
+  default server's `/`. I re-record it from G7's own annotation on Forge's head, with this reason.
+
+## Retired
+
+None.
+
+## Narrowed
+
+- **X5's axe** sets aside colour contrast only on nodes inside
+  `main > [data-plan][aria-hidden="true"]` that aren't the open plank's number or boxed. This is
+  the veiled hull lettering, which the direction sets at 2.8:1 (light) and 3.9:1 (dark) under an
+  open face by design (direction.md 5). Each node set aside is listed in the "X5 veiled"
+  annotation. **For Lens to accept, put by Atlas.**
+
+## Reds named before the build
+
+See the contract's section of the same name.
