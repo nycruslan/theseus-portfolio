@@ -1188,31 +1188,54 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
             `history entries moved forward by ${what}`,
           )
           .toBe(1);
-        // A tap on the open face's words is no press (Lens's Important, fix round 2): at 390 in Full
-        // the face lies over the hull, and a tap on its goal must leave the address and the face.
+        // A tap on the open face's words is no press (Lens's Important, fix round 2; mount.ts's
+        // sheetUp): at 390 in Full the face lies over the hull, so a tap on its goal, at a point
+        // where a plank of the seat map lies under it, must leave the address and the face.
         if (n.tap && mode === "full" && went === `/#${sprint}`) {
+          const points = Object.values(map?.seats ?? {}).flatMap((seat) =>
+            seat?.centre ? [seat.centre] : [],
+          );
           const goal = await run.page.evaluate(
-            ({ face, goal }) => {
+            ({ face, goal, points }) => {
               const root = document.querySelector(face);
-              const all = root ? [root, ...root.querySelectorAll("*")] : [];
-              const el = all
-                .filter(
-                  (e) =>
-                    e.getClientRects().length > 0 &&
-                    (e.textContent ?? "").includes(goal),
-                )
-                .at(-1);
-              const r = el?.getClientRects()[0];
+              const words = root
+                ? [root, ...root.querySelectorAll("*")]
+                    .filter(
+                      (e) =>
+                        e.getClientRects().length > 0 &&
+                        (e.textContent ?? "").includes(goal),
+                    )
+                    .at(-1)
+                : undefined;
+              const over = points.find((pt) => {
+                const hit = document.elementFromPoint(pt.x, pt.y);
+                return Boolean(
+                  hit && words?.contains(hit) && !hit.closest("a"),
+                );
+              });
+              if (over) return { ...over, overPlank: true };
+              const r = words?.getClientRects()[0];
               return r
-                ? { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+                ? {
+                    x: r.left + r.width / 2,
+                    y: r.top + r.height / 2,
+                    overPlank: false,
+                  }
                 : null;
             },
-            { face: openOf(sprint), goal: openWords(sprint)?.goal ?? "(none)" },
+            {
+              face: openOf(sprint),
+              goal: openWords(sprint)?.goal ?? "(none)",
+              points,
+            },
           );
-          expect(
-            goal,
-            `face ${sprint}'s goal on screen, ${what}`,
-          ).not.toBeNull();
+          note(testInfo, "E22 goal tap", `${where}: ${JSON.stringify(goal)}`);
+          expect
+            .soft(
+              goal?.overPlank,
+              `face ${sprint}'s goal over a plank of the seat map, ${what}`,
+            )
+            .toBe(true);
           if (goal) {
             nav.arm();
             await run.page.touchscreen.tap(goal.x, goal.y);
@@ -1225,9 +1248,19 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
                   urlNow(run.page),
                   (await openedRead(run.page)).shown,
                 ],
-                `a tap on face ${sprint}'s goal, ${where}: the address and the face unchanged`,
+                `a tap on face ${sprint}'s goal over a plank, ${where}: the address and the face unchanged`,
               )
               .toEqual([[], `/#${sprint}`, [String(sprint)]]);
+            // A caught navigation leaves Playwright waiting on it: the page is opened afresh, and
+            // the reads after this press start from / closed.
+            if (nav.caught.length > 0) {
+              const kept = scripts.length;
+              await run.goto("/");
+              await run.waitFor(REST, FIRST);
+              await untilHooks(run.page, (h) => h.moment === "done", 10_000);
+              scripts.splice(kept);
+              continue;
+            }
           }
         }
         if (went === `/#${sprint}`) {
