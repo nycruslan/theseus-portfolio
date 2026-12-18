@@ -190,7 +190,7 @@ test("B2.9 every link and button is a target of at least 24 x 24 px on a phone, 
     // the Log; .crew/sprint/103/decisions.md). They are drawn on / alone.
     const read = await page.evaluate(() => {
       const press = (el: Element) => {
-        const n = el.getAttribute("href")?.match(/^\/log\/(\d+)$/)?.[1];
+        const n = el.getAttribute("href")?.match(/^(?:#|\/log\/)(\d+)$/)?.[1];
         return Boolean(
           n &&
             el.matches('a[tabindex="-1"]') &&

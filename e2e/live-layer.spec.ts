@@ -897,7 +897,7 @@ async function copperPass(page: Page, shown: Shown, scheme: string) {
       (a) =>
         a.matches('a[tabindex="-1"]') &&
         a.closest('[aria-hidden="true"]') !== null &&
-        /^\/log\/\d+$/.test(a.getAttribute("href") ?? ""),
+        /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? ""),
     );
     if (href === "#main" || press || !(await link.isVisible())) continue;
     await link.hover();
@@ -1983,13 +1983,21 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
         )
         .toEqual(systems);
       const lastSystem = lastContact + systems.length;
+      // Sprint 119 (Hb1, X5; decisions.md 4): from 1024 the door to the shown plank's face, a link
+      // to #<n>, comes right after the systems and before the foot's link.
+      expect
+        .soft(
+          hrefs[lastSystem + 1] ?? "",
+          `the door (#<n>) right after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
+        )
+        .toMatch(/^#\d+$/);
       // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the foot's record's one link, to the Log, comes
-      // right after the systems, before the revision block.
-      const footAt = lastSystem + 1;
+      // right after the systems (since sprint 119, after the door), before the revision block.
+      const footAt = lastSystem + 2;
       expect
         .soft(
           hrefs[footAt],
-          `the foot's link to /log right after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
+          `the foot's link to /log right after the door on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
         )
         .toBe("/log");
       // The revision block's Log link: the first /log after the foot's (the bar has one too).
@@ -2010,7 +2018,7 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
             [crewAt - lastSystem, keelAt - crewAt, log - keelAt],
             `the /crew link's place in the Tab order on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
           )
-          .toEqual([2, 1, 1]);
+          .toEqual([3, 1, 1]);
         const stop = stops[crewAt];
         expect
           .soft(
@@ -2024,7 +2032,7 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
             [keelAt - lastSystem, log - keelAt],
             `the key's link, then the Log link, right after the foot's link after the key plan's last link on ${shown.where}, ${scheme}: ${hrefs.join(" ")}`,
           )
-          .toEqual([2, 1]);
+          .toEqual([3, 1]);
       }
 
       // Nothing animates: at load, 2 s later, and after a scroll to the bottom and back.
