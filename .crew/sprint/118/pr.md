@@ -7,11 +7,12 @@ works, and a two-line strip on phones. Nothing opens yet.
 **Size:** M. Forge built, Probe wrote the checks first, Iris read the running build twice, Lens
 reviews. Contract: `.crew/sprint/118/contract.md`; hooks and word rules:
 `.crew/sprint/118/interface.md`; decisions: `.crew/sprint/118/decisions.md`; every retired,
-narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 3).
+narrowed and re-recorded check, with its reason: `.crew/sprint/118/checks.md` (rounds 1 to 4).
 
 The run of 14 Dec built Ha and its checks on `forge/118` and `probe/118` and ended before
 integrating them; the run of 18 Dec merged them with main, took Iris's read and CI's, and ran a fix
-round (`forge/118-r2`, `probe/118-r2`, `probe/118-r3`).
+rounds (`forge/118-r2`, `probe/118-r2`, `probe/118-r3`; then CI's two reds, B4.16 and B3.1, in
+`probe/118-r4` and `forge/118-r3`).
 
 ### The contract's checks
 
@@ -30,7 +31,8 @@ The full suite's result is CI's on the head.
 
 - **Retired with Ga's label and leader (behaviour gone from `/`):** L1 to L5 of `home-pen.spec.ts`,
   each replaced by S1 to S6 as `checks.md` maps; the leader clauses of V1, D4 and D's Full read.
-- **Narrowed or retargeted:** V1, V2, V3, V5, D4, B4.3, B4.15, B4.17, B4.20, B4.23, F4, N6, N7, W9,
+- **Narrowed or retargeted:** V1, V2, V3, V5, D4, B4.3, B4.16 (the agent's line may stand only in the face's
+  `[data-face-line]`, where `[data-pen]` stood; a mutant line elsewhere still fails), B4.15, B4.17, B4.20, B4.23, F4, N6, N7, W9,
   F2, F7, E1, B2.7, B1.4 (a number with its own opaque ground is read against it), the hex-colour
   invariant (skips `url(#…)`).
 - **Re-recorded with the plan's priced move** (`.crew/sprint/116/plan.md`: the strip adds 16 px,
@@ -60,7 +62,9 @@ In `.crew/sprint/118/decisions.md`: the comma in the phone's returning since wor
 form carrying every word, a resting answer returning the rest face, type on the existing steps,
 the priced 16 px move with W8's margin kept, Iris's four must-fixes before merge and her five
 ride-alongs for Hb and Hc. Decision 4 of the plan: the pencil form holds the live line; the label
-fallback wasn't needed. The full form keys on `[data-model]`'s `data-state` "settled" or "still".
+fallback wasn't needed. B3.1 (CI only): CI renders LCD text, and the flat line turned grayscale at
+the canvas's first frame; the flat form now stands on its film and clips nothing, so it keeps LCD
+text and gives up its ellipsis (decision 8; Iris's Hb item 2 removes the long-line risk). The full form keys on `[data-model]`'s `data-state` "settled" or "still".
 
 Also carries the merge records the pre-flight writes.
 
