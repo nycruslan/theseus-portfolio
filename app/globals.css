@@ -4971,6 +4971,21 @@ main:has(> [data-model]) {
     opacity: 0.55;
   }
 
+  /* Settled or still, its leaders lie over the chunk's film, so they take the drawing's own veil
+     (above): their graphite and their dots' ink mixed 55% with the film, in sRGB, as the 2D's are
+     (Lens on acdb572). The parent's tokens, carried on names of their own, since a property can't
+     mix itself. */
+  .sheet:has(> .open-faces > :target)
+  > [data-model]:is([data-state="settled"], [data-state="still"]) {
+    --ink-of: var(--foreground);
+    --muted-of: var(--muted);
+
+    & > .model-leaders {
+      --foreground: color-mix(in srgb, var(--ink-of), var(--background) 55%);
+      --muted: color-mix(in srgb, var(--muted-of), var(--background) 55%);
+    }
+  }
+
   /*
    * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, laid
    * over the closed face's number, with no underline and no ink of its own (the number under it is

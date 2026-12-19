@@ -194,9 +194,9 @@ vec3 flatColor = diffuseColor.rgb;`,
       // Through an open seat, the inside: the far side's back faces, unlit. An open face's seat
       // (Hc, .crew/sprint/121/direction.md 3) is Fc's: the inside, flat, the frames across it at
       // the drawing's stations (every tenth of the length) and its edge in ink, uOpen.w buffer px,
-      // the 2D's 1.5 px; it shows the strip a proud plank uncovers too (its shadow line). The film
-      // (uRib.w) lies over all of it but an open seat. Each distance to a plank's edges in hull
-      // units over its screen gradient is a distance in px, read outside any branch, so its
+      // the 2D's 1.5 px. The film (uRib.w) lies over all of it but an open seat, mixed in sRGB as
+      // the lines and the 2D's veil are (Lens on acdb572). Each distance to a plank's edges in
+      // hull units over its screen gradient is a distance in px, read outside any branch, so its
       // derivatives are defined. The marked still's rim, uRim buffer px inside the plank's edges,
       // in a uniform branch.
       .replace(
@@ -219,7 +219,7 @@ float fit = min(1.0, room / (uRim.y + uRim.z));
 float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
 outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
 }
-outgoingLight = mix(outgoingLight, uGround, uRib.w * (1.0 - seat));
+outgoingLight = sRGBTransferEOTF(mix(sRGBTransferOETF(vec4(outgoingLight, 1.0)), sRGBTransferOETF(vec4(uGround, 1.0)), uRib.w * (1.0 - seat))).rgb;
 #include <opaque_fragment>`,
       );
   };

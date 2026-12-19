@@ -486,7 +486,9 @@ const show = (
   pointer?: boolean,
 ) => {
   if (unlofts?.busy()) {
-    unlofts.hold(() => show(n, replace, reveal, pointer));
+    // Released after the press's click has gone, a held open brings its face into view itself
+    // (Lens on acdb572): the click's own reveal ran before the face was there.
+    unlofts.hold(() => show(n, replace, reveal || !replace, pointer));
     return;
   }
   const [x, y] = [scrollX, scrollY];
