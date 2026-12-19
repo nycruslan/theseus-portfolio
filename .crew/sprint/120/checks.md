@@ -58,7 +58,10 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   re-rastering the hull's sheer 80 px above the strip's door when the door's visibility flipped
   (Forge's read on 8189a4d: 0 px with a no-op style instead).
 - **Z6's type** reads the door's shown words (skipping the sr-only " sprint" and any run 1 px or
-  less), and any `[data-cue]`, at 13 px and 4.5:1 on its ground in both schemes.
+  less), and any `[data-cue]`, at 13 px and 4.5:1 on its ground in both schemes. It reads the
+  default server at rest, where the cue is "Open". During a run forge/120 (0919355) draws "Open D"
+  as the door's `::after`, which a text walk can't see: that form is Iris's to read, in ink on the
+  film as "Open".
 - **Every Z1 and Z2 window is guarded:** an error thrown inside one window's reads (a tap that left
   the page) is a soft failure of that window, and the next starts from a fresh `/`.
 
@@ -69,9 +72,11 @@ suite's own config with `PLAYWRIGHT_PREBUILT=1`), with this branch's `e2e/` at 7
 rewritten test is red there for its Z clauses (`main-z` run):
 
 - **X4 (Z1, Z2):** no shown door at any phone window ("0 doors shown"), so no link named "Open
-  sprint 119", no tap, no Tab stop before the first contact link; on 7806dbe a tap at 640 × 460's
-  band then left the page and threw, which hid Z2 (fixed in f7ae0db by the per-window guard; Z2's
-  reds are shown on the second run below).
+  sprint 119", no tap, no Tab stop before the first contact link. On 7806dbe a tap at 640 × 460's
+  band left the page and threw, which hid Z2; with the per-window guard (f7ae0db) and a second run
+  on main (`main-z2`, this branch at 7df9184's checks), Z2 is red at all eight windows on both
+  servers: no door after the last contact link (100 soft reds in all), the strip above the links,
+  and the stern press.
 - **X5 (Z3, Z6):** at 1440 × 900 and 1024 × 768 Enter on Hb1's door opens the face but focus stays
   on the door; ← and → open nothing; the ends, the step's replace, one Back to `/`, Escape, Put it
   back's close, the pressed face's focus and a landing's Escape all fail. At 390 × 664 there is no
