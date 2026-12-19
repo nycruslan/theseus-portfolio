@@ -126,6 +126,7 @@ export function boardOf(piece: Piece, rows: number) {
     board: { ...piece, position: own, normal: turned, board },
     centre,
     basis: [x, y, z] as const,
+    chord: [Math.hypot(...sub(bow, stern)), 2 * half] as const,
     box: box as [number, number, number, number],
   };
 }

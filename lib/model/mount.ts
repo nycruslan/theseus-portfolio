@@ -3027,7 +3027,7 @@ function start(
     let film = 0;
     const s = loft?.at(1).pose.s ?? 1;
     const fly = (seat: string, pose: Partial<Flyer>) => {
-      const { board, centre, basis } = boardAt(seat);
+      const { board, centre, basis, chord } = boardAt(seat);
       const slot = PLANKS.findIndex((plank) => plank.id === seat);
       open.add(slot);
       flyers.push({
@@ -3035,6 +3035,7 @@ function start(
         board,
         centre,
         basis,
+        chord,
         turn: 1,
         rise: 0,
         travel: 1,
@@ -3085,14 +3086,16 @@ function start(
   };
   /**
    * The page's layers for a motion, held at its clock: the closed face's form and the caption go
-   * as the open face, or its note, comes. When the plank is the one the closed face shows, its words
-   * hold and only its strake goes (direction.md 1). Below 1024, the face alone.
+   * as the open face, or its note, comes. In Full, when the plank is the one the closed face shows,
+   * its words hold and only its strake goes (direction.md 1). Below 1024, the face alone.
    */
   const layersOf = (o: Out) => {
     const length = o.fade ? FADE_MS : OUT_MS;
     const page = host.parentElement;
     const closed = page?.querySelector(":scope > [data-plan] > .face");
-    const own = closed?.querySelector(".face-n")?.textContent === o.n;
+    // In Full the shown plank's words hold; Calm crossfades the two faces whole (direction.md 6).
+    const own =
+      !o.fade && closed?.querySelector(".face-n")?.textContent === o.n;
     const gone: Keyframe[] = (
       o.fade
         ? [{ opacity: 1 }, { opacity: 0 }]

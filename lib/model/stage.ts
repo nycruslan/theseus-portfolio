@@ -565,9 +565,13 @@ function flyerGeometry(boards: readonly Board[]) {
 export type Flyer = {
   slot: number;
   board: Board;
-  /** Its chord's middle and its own frame's axes, in the model's frame (lib/model/unloft.ts). */
+  /**
+   * Its chord's middle and its own frame's axes, in the model's frame, and its chord's length on
+   * its seat and laid flat (lib/model/unloft.ts).
+   */
   centre: Vec3;
   basis: readonly [Vec3, Vec3, Vec3];
+  chord: readonly [number, number];
   turn: number;
   rise: number;
   travel: number;
@@ -1203,11 +1207,24 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
           // Its own frame in the model's, turned by the model's pose, swung toward the view's own
           // as it lays flat, then its half turn about its chord.
           basis.set(...x, 0, ...y, 0, ...z, 0, 0, 0, 0, 1).transpose();
-          swing
-            .setFromRotationMatrix(basis)
-            .premultiply(model.quaternion)
-            .slerp(turned.identity(), each.lay)
-            .multiply(turned.setFromAxisAngle(X_AXIS, each.turn * Math.PI));
+          // Its chord's length on screen runs straight from its seat's to its column's, so no frame
+          // shows it larger than both: swinging square to the view lengthens it as the scale goes.
+          swing.setFromRotationMatrix(basis).premultiply(model.quaternion);
+          const [c3, flat] = each.chord;
+          const seen = (c: number) =>
+            Math.hypot(
+              ...centre
+                .copy(X_AXIS)
+                .applyQuaternion(swing)
+                .toArray()
+                .slice(0, 2),
+            ) * c;
+          const from = pose.s * seen(c3);
+          swing.slerp(turned.identity(), each.lay);
+          const chord = c3 + (flat - c3) * each.lay;
+          const scale =
+            (from + (each.to[2] * flat - from) * each.lay) / seen(chord);
+          swing.multiply(turned.setFromAxisAngle(X_AXIS, each.turn * Math.PI));
           shown.uTurn.value[k]?.set(swing.x, swing.y, swing.z, swing.w);
           centre.set(...each.centre).applyMatrix4(model.matrixWorld);
           const t = each.travel;
@@ -1218,7 +1235,7 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
             each.lay,
           );
           shown.uScale.value[k]?.set(
-            pose.s + (each.to[2] - pose.s) * each.lay,
+            scale,
             each.keep,
             each.alpha,
             (2 * each.rise * (1 - t)) / height,
