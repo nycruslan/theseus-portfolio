@@ -106,3 +106,19 @@
     - **Lens's Back-reload sequence wasn't red on 1ec8411** in Probe's two runs, so Z3 holds the
       sequence without proving the fix. Pixel's `swap` keeps Next's state through every replaced
       entry anyway.
+11. **Lens ship on dd0d55b, with no Important. CI's one red is D1** (`home-tally.spec.ts:659`): at
+    1024 × 768 in Full on the home-live site, 1 tick pixel lies within 1 px of the pencil number's
+    chip. Shards 1 to 3 were cancelled at the 30-minute cap, and shard 1 had failed only D1.
+    Fix round 2 is the sprint's last (the sprint skill).
+    - **Pixel takes Lens's pre-existing finding.** From 768 up, a touch press on a plank opens the
+      face on pointerup, and the click that follows lands on the face's own links ("Its record"
+      leaves `/`). This sprint's scroll keep makes it reachable from every scroll position, and it is
+      the tablet visitor's misfire this sprint exists to end. So it rides here, with two of Lens's
+      nits in the same function:
+      - a step reveals only when it opens from a closed page;
+      - the face's entry gets its scroll restoration back.
+    - **Probe** adds a touch press to Z2's Full read at 768 × 1024.
+    - **Forge** traces D1 against main and this head before anything changes. He also measures the
+      style recalc that the contract's Budgets asked to be reported.
+    - **E23's figures are restated in the retro,** as Lens's nit asks. Against sprint 119's pin,
+      the build is about +278 B, and Hc's contract starts from the real number.
