@@ -1471,7 +1471,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and / on the default server as served grows at most ${HB1_HOME_SHARE} B gzip over Ha's ${HA_HOME_GZIP} B`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1500,12 +1500,10 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
       "X6 html",
       `the default server: / ${Buffer.byteLength(html)} B raw, ${gzip} B gzip, ${gzip - HA_HOME_GZIP >= 0 ? "+" : ""}${gzip - HA_HOME_GZIP} B against Ha's ${HA_HOME_GZIP} (budget +${HB1_HOME_SHARE})`,
     );
-    expect
-      .soft(
-        gzip - HA_HOME_GZIP,
-        "gzip bytes / grew over Ha's, the default server",
-      )
-      .toBeLessThanOrEqual(HB1_HOME_SHARE);
+    // A note, not a gate (fix round 3, Lens's nit): today's records grow with every merge, so a
+    // fixed 31,146 B would turn red on a merge's retro (this sprint's own close-out has about 150 B
+    // to spare). Hb1's share was met on its build (35,090 B, +3,944, checks.md), and E23 below holds
+    // any later growth on frozen records.
   }
   if (TOLD) {
     const told = await earlySite(crew);

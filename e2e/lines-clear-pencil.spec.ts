@@ -8,8 +8,10 @@ import { note } from "./model";
 // a cap, so the face is at its fullest. The newest merged plank on every seat, and the longest rest
 // records, are e2e/newest-clear.spec.ts's; the reads are e2e/lines-clear.ts's. Split by state in
 // round 7 so the sweep leaves CI's second shard, which hit its 30-minute cap on a558633 and took
-// 28.6 min on 5708eb6: this half sorts into the first shard, that one into the third (decision 13,
-// Important 3; the expected split is in .crew/sprint/118/checks.md, round 7).
+// 28.6 min on 5708eb6: this half sorted into the first shard, that one into the third (decision 13,
+// Important 3; the expected split is in .crew/sprint/118/checks.md, round 7). Sprint 119's fix round
+// 3 renamed it from home-plank-pencil.spec.ts so it sorts into the second shard, by then the
+// lightest, out of the first, which hit the 30-minute cap on 26325a1 (.crew/sprint/119/checks.md).
 
 test.describe.configure({ mode: "default" });
 test.skip(
