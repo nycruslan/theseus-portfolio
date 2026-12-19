@@ -4591,6 +4591,15 @@ main:has(> [data-model]) {
     display: none;
   }
 
+  /* The since line is words, not a control, and touches the door's foot (or stands 5 px under it
+     from 768), so Chrome's touch adjustment moved a finger's tap on it to the door, the nearest
+     thing a tap does something to, and opened the face (Probe's X4, Z1). A style under :active
+     makes it a tap target of its own, which a tap inside it then keeps; the colour is its own, so
+     nothing shows. */
+  .sheet > .title-block [data-since]:active {
+    color: var(--foreground);
+  }
+
   @media (forced-colors: active) {
     .sheet .face-door {
       forced-color-adjust: none;
