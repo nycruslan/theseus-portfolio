@@ -77,7 +77,8 @@ were made.
   none.
 - **Built so the chunk never rewrites it:** D holds through every swap (rule 2), so both forms go
   in the HTML. CSS shows the number only while `[data-plank-strip="live"]`.
-- **A merge-lag page served live** shows N in pencil and "Open N". That is redundant, and true.
+- **A merge-lag page served live,** whose pencil is the door's own plank N, reads plain "Open".
+  The server decides, so the swap to N's rest face keeps it.
 
 ### Hover (a fine pointer below 1024)
 
