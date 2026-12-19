@@ -50,9 +50,13 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   1024) at Iris's place to 1 px (direction A, B, D: round the band, 2 px out above and below, 2 px
   in at the window's sides, the foot 2 px in on a short window; round the strip's box 2 px out from
   768). Forge draws it as a `::before`, so an outline read would see none.
-- **Z6's forced-colours read** shoots the band and the strip with the door and with it hidden, and
-  sets aside the boxes of the door's own words (its cue, "Open"), which are text by Iris's
-  direction A and paint in forced colours as any word does.
+- **Z6's forced-colours read** shoots the door's box, 4 px out, with the door and with it hidden,
+  as X5's Hb1 read does, and sets aside the boxes of the door's own words (its cue, "Open", and its
+  underline), which are text by Iris's direction A and paint in forced colours as any word does.
+  Below 1024 that box holds all the door lies over (the band and the strip on a phone, the strip
+  from 768). A first draft shot the band and the strip whole, and counted 9 px of Chrome
+  re-rastering the hull's sheer 80 px above the strip's door when the door's visibility flipped
+  (Forge's read on 8189a4d: 0 px with a no-op style instead).
 - **Z6's type** reads the door's shown words (skipping the sr-only " sprint" and any run 1 px or
   less), and any `[data-cue]`, at 13 px and 4.5:1 on its ground in both schemes.
 - **Every Z1 and Z2 window is guarded:** an error thrown inside one window's reads (a tap that left

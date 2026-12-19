@@ -2730,7 +2730,7 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
       }
     }
   // Forced colours: the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over
-  // the strip or the ship (X5's pixel read), outside the boxes of the cue's own words.
+  // the strip or the ship (X5's pixel read on the door's box), outside the boxes of the cue's words.
   for (const [width, height] of [
     [390, 664],
     [768, 1024],
@@ -2756,27 +2756,16 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
         );
         if (!door) return null;
         door.setAttribute("data-z-door", "");
-        const parts = [
-          document.querySelector("main > [data-plan]"),
-          document.querySelector("main p[data-plank-strip]"),
-        ].flatMap((el) => (el ? [el.getBoundingClientRect()] : []));
+        // The door's box, 4 px out (a ring's reach), which below 1024 holds all it lies over: the
+        // band and the strip on a phone, the strip from 768. Outside it the door paints nothing,
+        // and Chrome re-rasters the hull's sheer a hair differently when the door's visibility
+        // flips (Forge on 8189a4d: 9 px on the curve 80 px above the strip's door, 0 with a no-op
+        // style), so the shot is the door's box alone, as X5's Hb1 read is.
         const d = door.getBoundingClientRect();
-        const left = Math.max(
-          0,
-          Math.min(...parts.map((r) => r.left), d.left) - 2,
-        );
-        const top = Math.max(
-          0,
-          Math.min(...parts.map((r) => r.top), d.top) - 2,
-        );
-        const right = Math.min(
-          innerWidth,
-          Math.max(...parts.map((r) => r.right), d.right) + 2,
-        );
-        const bottom = Math.min(
-          innerHeight,
-          Math.max(...parts.map((r) => r.bottom), d.bottom) + 2,
-        );
+        const left = Math.max(0, d.left - 4);
+        const top = Math.max(0, d.top - 4);
+        const right = Math.min(innerWidth, d.right + 4);
+        const bottom = Math.min(innerHeight, d.bottom + 4);
         // The cue's own words, set aside: a range over the door's text and every [data-cue].
         const words: {
           left: number;
