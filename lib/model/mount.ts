@@ -393,6 +393,134 @@ function unswapSince(root: Element | null | undefined) {
 const offNow = () =>
   document.querySelector('[data-motion][data-mode="off"]') !== null;
 
+// The walk (.crew/sprint/120/contract.md, rule 5; interface.md, "The chunk's seam"): with the chunk,
+// `/`'s faces still open and close by the address alone, since every look of an open face keys on
+// `:target` (app/globals.css, "The open faces"). The chunk adds what a link can't: the page stays
+// where it is, the arrows walk the faces in merge order, a step replaces its entry, Escape and
+// "Put it back" close, and focus goes to the opened face and back to the door. Without the chunk
+// the links do all of it but these (rule 6); `sheetListen` takes these on and off with the model.
+
+/**
+ * The open face's entry was pushed in this document, so its close goes back one; a landing's is
+ * replaced by `/` closed. Module state, so it holds across a mount: a Back from the Log puts the
+ * page back from the cache, and the model mounts again.
+ */
+let pushed = false;
+/**
+ * Focus was in the face, or on nothing in particular, as the address left it: a close gives it to
+ * the door.
+ */
+let held = false;
+const opened = () => document.querySelector("[data-open-face]:target");
+/** Focus is in the face, or on nothing in particular (the body, or main after the skip link). */
+const near = (face: Element | null) => {
+  const at = document.activeElement;
+  return Boolean(face && at && (face.contains(at) || at.contains(face)));
+};
+const plain = (event: KeyboardEvent | MouseEvent) =>
+  !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
+
+/**
+ * Opens face `n` by its address, in a new entry or this one. The browser's fragment scroll, to the
+ * top by the face's long scroll margin, has run by the time the address is set, so the page goes
+ * back in the same task and no frame shows the jump: a phone's tap whose page jumped let the click
+ * after it land on a case study (Quill, decisions.md 2). Focus goes to the face itself, which takes
+ * it only from script, so a landing's fragment focuses nothing (interface.md).
+ */
+const show = (n: string, replace: boolean) => {
+  const [x, y] = [scrollX, scrollY];
+  if (replace) location.replace(`#${n}`);
+  else {
+    // The closed entry keeps no scroll to restore, so a Back to it moves nothing; `hashed` hands
+    // the browser its restoring back once the page is there again.
+    history.scrollRestoration = "manual";
+    location.assign(`#${n}`);
+    pushed = true;
+  }
+  scrollTo(x, y);
+  const face = document.getElementById(n);
+  if (face) {
+    face.tabIndex = -1;
+    face.focus({ preventScroll: true });
+  }
+};
+
+/**
+ * Back one entry to the closed page this document opened it from, or, after a landing, the same
+ * entry as `/` closed: an address no element has clears `:target` and scrolls nothing. The entry
+ * keeps the state Next gave it, since its router reloads the page on a later Back to an entry whose
+ * state lacks it, and a fragment's replace leaves none to copy.
+ */
+const close = () => {
+  if (!opened()) return;
+  // Cleared at once, so a second Escape before the Back lands replaces rather than going back two.
+  if (pushed) {
+    pushed = false;
+    return history.back();
+  }
+  const state = history.state;
+  location.replace("#ship");
+  history.replaceState(state, "", "/");
+};
+
+/** ← and → walk while focus is near the open face; Escape closes it from anywhere. */
+const walkKey = (event: KeyboardEvent) => {
+  const face = opened();
+  if (!face || !plain(event)) return;
+  if (event.key === "Escape") return close();
+  const by =
+    event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+  if (!by || !near(face)) return;
+  const faces = [...document.querySelectorAll("[data-open-face]")];
+  const to = faces[faces.indexOf(face) + by];
+  if (to) show(to.id, true);
+};
+
+/**
+ * A plain click or Enter on a link to a face (a door, a step, the drawing's own press): opened in
+ * place, a step replacing the open face's entry; on "Put it back", the close. A modified click
+ * keeps the browser's new tab or window.
+ */
+const walkClick = (event: MouseEvent) => {
+  // A click's target is an element: the link, or the text's parent inside it.
+  const href = (event.target as Element).closest("a")?.getAttribute("href");
+  if (href?.[0] !== "#" || event.defaultPrevented || !plain(event)) return;
+  const face = document.getElementById(href.slice(1));
+  if (href === "#ship") close();
+  else if (face?.matches("[data-open-face]")) show(face.id, Boolean(opened()));
+  else return;
+  event.preventDefault();
+};
+
+/**
+ * Every move of the address fires this first, while the face it leaves is still the target. That
+ * face takes no focus from here on: a fragment navigation focuses a focusable target and scrolls
+ * to it, as a later Back to its address would (interface.md, Probe's note).
+ */
+const popped = () => {
+  const face = opened();
+  held = near(face);
+  face?.removeAttribute("tabindex");
+};
+
+/** The address has moved, and the page with it: a close gives focus to the door of this width. */
+const hashed = () => {
+  if (opened()) return;
+  history.scrollRestoration = "auto";
+  if (held) {
+    [...document.querySelectorAll<HTMLElement>("a.face-door")]
+      .find((door) => door.checkVisibility())
+      ?.focus({ preventScroll: true });
+  }
+};
+
+const WALK = [
+  ["keydown", walkKey],
+  ["click", walkClick],
+  ["popstate", popped],
+  ["hashchange", hashed],
+] as const;
+
 /** The sheet's tokens as the page computes them now (contract, "Colours come from the tokens"). */
 function palette(): Palette {
   const css = getComputedStyle(document.documentElement);
@@ -2672,10 +2800,12 @@ function start(
     const href = `/log/${n}`;
     // As the drawing's links: the middle button, Cmd, Ctrl and Shift open the record in a new tab,
     // and a plain press opens the plank's face in place, by its address, where the page has it
-    // (.crew/sprint/119/contract.md, X2).
+    // (.crew/sprint/119/contract.md, X2), as the walk opens it: the page still, focus on the face,
+    // and over an open face in its entry, so one Back still closes (.crew/sprint/120/, rule 5).
     if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
       window.open(href, "_blank", "noopener");
-    } else location.assign(document.getElementById(`${n}`) ? `#${n}` : href);
+    } else if (document.getElementById(`${n}`)) show(`${n}`, Boolean(opened()));
+    else location.assign(href);
   };
   const sheetCancel = () => {
     sheetPress = null;
@@ -2691,6 +2821,11 @@ function start(
     for (const [type, handler] of sheetInputs) {
       if (active) addEventListener(type, handler, { passive: true });
       else removeEventListener(type, handler);
+    }
+    // Not passive: a click on a face's link is the walk's, not the browser's.
+    for (const [type, handler] of WALK) {
+      if (active) addEventListener(type, handler as EventListener);
+      else removeEventListener(type, handler as EventListener);
     }
   };
   sheetListen(true);
