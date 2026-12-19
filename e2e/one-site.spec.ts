@@ -80,11 +80,14 @@ test("the Studio is linked from the first screen and from /crew", async ({
   for (const width of [1440, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     // Sprint 96 (Ja, .crew/sprint/96/decisions.md): the title block's row of links, its notes
-    // (J's, above the row) left out.
+    // (J's, above the row) left out. Sprint 120 (Hb2): and the phone's door, a link to a plank's
+    // number over the ship (hidden from 768, so its box would read a second line at 0).
     const tops = await first
       .locator("a:not([data-note])")
       .evaluateAll((links) =>
-        links.map((link) => Math.round(link.getBoundingClientRect().top)),
+        links
+          .filter((link) => !/^#\d+$/.test(link.getAttribute("href") ?? ""))
+          .map((link) => Math.round(link.getBoundingClientRect().top)),
       );
     expect(new Set(tops).size, `one line of links at ${width}`).toBe(1);
   }

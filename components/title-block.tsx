@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CrewLine } from "@/components/crew-line";
 import { Notes } from "@/components/notes";
+import { FaceDoor } from "@/components/open-faces";
 import { profile } from "@/content/profile";
 import { splitBio } from "@/lib/bio";
 import type { Since } from "@/lib/ship-key";
@@ -15,15 +16,21 @@ const LINK =
 // paint (B1.9). Its name, role and lead are the sheet's sky, read first at every width; from 1024
 // the contact links stand at the sheet's foot, on the right, and below it they follow the lead, and
 // below 768 the ship between his notes and its caption, by the grid alone (app/globals.css, "The
-// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, and
-// `strip` the phone strip, the plank laid out below 1024 (components/plank-face.tsx).
+// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, `strip`
+// the phone strip, the plank laid out below 1024 (components/plank-face.tsx), and `door` the plank
+// the doors open (.crew/sprint/120/contract.md, rule 2). The phone's door is laid over the ship and
+// the strip where the ship stands over them, read last in the sky so Tab meets it just before the
+// contact links (rule 4).
 export function TitleBlock({
   since,
   strip = null,
+  door,
 }: {
   since: Since | null;
   /** The phone strip, in the crew line's place (components/crew-line.tsx). */
   strip?: ReactNode;
+  /** The plank the doors open, none before any merge. */
+  door?: number;
 }) {
   return (
     <header className="title-block">
@@ -40,6 +47,7 @@ export function TitleBlock({
         </p>
         <Notes />
         <CrewLine since={since} strip={strip} />
+        {door === undefined ? null : <FaceDoor n={door} cue />}
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px

@@ -3433,6 +3433,128 @@ main:has(> [data-model]) {
 }
 
 /*
+ * From 768 to 1023 the strip, then the since line, stand 6 px under the band, as below 768
+ * (.crew/sprint/120/contract.md, rule 3 and call 2; Iris, .crew/sprint/119/direction.md 2): the
+ * title block's rows are the sheet's, as on a phone ("The sheet on a phone window"), so the band
+ * stands between its contact links and its strip, and an open face takes the band's, the strip's
+ * and the since line's place with no blank left above the links ("The open faces"). Everything
+ * above the contact links stays put and the links rise by the strip's and the since line's 58 px;
+ * the since line's foot, and all below it, stays where the band's was. The block's own edge now
+ * runs under the since line, so the ink rule that closes it under the links is drawn in the contact
+ * row, 12 px under them, edge to edge as it was. Where subgrid is missing the page keeps the order
+ * before Hb2, the strip above the links.
+ */
+@supports (grid-template-rows: subgrid) {
+  @media (48rem <= width < 64rem) {
+    .sheet {
+      grid-template-areas:
+        "name"
+        "role"
+        "lead"
+        "notes"
+        "contact"
+        "band"
+        "crew"
+        "since"
+        "key"
+        "record"
+        "revisions"
+        "facts";
+    }
+
+    /* Its box now spans the band's rows, so it stays out of hit testing and its children, each in
+       its own row, take the pointer: the ship keeps its planks' presses (rule 3; Probe's Z2). */
+    main > .title-block {
+      display: grid;
+      grid-row: name-start / since-end;
+      grid-column: 1;
+      grid-template-rows: subgrid;
+      padding-bottom: 0;
+      border-bottom: 0;
+      pointer-events: none;
+    }
+
+    main > .title-block > * {
+      pointer-events: auto;
+    }
+
+    main > .title-block::after {
+      content: "";
+      grid-area: contact / 1;
+      align-self: end;
+      height: 1px;
+      margin: 0 -16px;
+      background: var(--foreground);
+    }
+
+    main > .title-block > .title-sky {
+      display: contents;
+    }
+
+    main > .title-block h1 {
+      grid-row: name;
+    }
+
+    main > .title-block .title-role {
+      grid-row: role;
+    }
+
+    main > .title-block .title-lead {
+      grid-row: lead;
+    }
+
+    main > .title-block [data-notes] {
+      grid-row: notes;
+    }
+
+    main > .title-block [data-plank-strip] {
+      grid-row: crew;
+    }
+
+    /* 5 px under the strip, so the strip door's ring, 2 to 4 px under it, never cuts its ascenders
+       (Iris, .crew/sprint/120/direction.md B); the key plan comes 5 px closer, so nothing under the
+       since line moves. */
+    main > .title-block [data-since] {
+      grid-row: since;
+      margin-top: 5px;
+    }
+
+    .sheet > .key-plan {
+      margin-top: 11px;
+    }
+
+    /* In the first column, as the rule drawn in its row is, so neither takes a column of its own. */
+    main > .title-block .title-contact {
+      grid-area: contact / 1;
+      margin-bottom: 13px;
+    }
+
+    /* The strip's door's cue ("The doors below 1024") stands on its first line, as on a phone. */
+    main > .title-block [data-plank-strip] {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    main > .title-block [data-plank-strip]::after {
+      content: "Open" / "";
+      grid-area: 1 / 3;
+      visibility: hidden;
+    }
+
+    main > .title-block [data-plank-strip="live"]::after {
+      content: "Open " var(--d, "") / "";
+    }
+
+    main > .title-block [data-strip-line] {
+      grid-column: 2 / -1;
+    }
+
+    main > .title-block [data-strip-line]:not([data-strip-line] ~ *) {
+      grid-column: 2;
+    }
+  }
+}
+
+/*
  * The ship's key (components/ship-key.tsx; .crew/sprint/100/first-contract.md, E2 and E3; Iris's
  * call 1 and her frames, .crew/sprint/100/design/): from 1024, at the band's top left, a column 200
  * px wide at x 41 (fit 2 widens it), the caption in 13 px on Iris's 19 px lines, its first 12 px
@@ -4334,6 +4456,198 @@ main:has(> [data-model]) {
   }
 }
 
+/* From 768 to 1023 the face takes the band's, the strip's and the since line's place whole, as
+   they stand under the links ("From 768 to 1023 the strip"), on the film from the band's top to the
+   since line's foot, its rows from the top, 12 px under the title block's ink rule as a phone's
+   are under their air, and the film under them left bare for Hc's opened strake (Iris, .crew/
+   sprint/120/direction.md B). */
+@supports (grid-template-rows: subgrid) {
+  @media (48rem <= width < 64rem) {
+    .sheet > .open-faces {
+      grid-row: band-start / since-end;
+    }
+
+    .open-faces > [data-open-face]:target {
+      inset: 0;
+      align-content: start;
+      padding-top: 12px;
+    }
+  }
+}
+
+/*
+ * The doors below 1024 (components/open-faces.tsx, `FaceDoor`; .crew/sprint/120/contract.md, rules
+ * 2 to 4; interface.md; Iris, .crew/sprint/120/direction.md A, B and D): one shown at a time, a
+ * plain link to the shown plank's face, laid over what it opens and taking its presses, so a finger
+ * never has to find a 7 px plank.
+ * - Below 768 where the ship stands over the strip, the title block's, from the band's top to the
+ *   strip's foot across the band's whole width ("The sheet on a phone window"): the ship and the
+ *   strip are one door, and Tab meets it just before the contact links.
+ * - Below 768 where the ship follows the links, the sheet's own, after the title block: the band's
+ *   box, met after the links, with no cue, since the strip stands apart from it above the links.
+ * - From 768 to 1023, that one on the strip under the band, the strip's box and 5 px over and under
+ *   it, 44 px: the ship there keeps its planks' own presses, as from 1024, since its planks are as
+ *   tall as there ("From 768 to 1023 the strip").
+ * Its cue is its own words, "Open" in ink on the strip's first line at the text edge, underlined as
+ * the site's links are, in a column the strip keeps for it; "Open D" while the strip shows the
+ * pencil's number, a plank the door doesn't open. Its ring is the site's, drawn round what it opens
+ * rather than its own box (the band, or the strip from 768), 2 px out and never past the window's
+ * edges. While a face is open every door goes, and comes back when it closes, where the walk with
+ * script returns focus to it.
+ *
+ * Without script a door is a fragment link, which scrolls a scrolled page to its top as it opens
+ * the face (the face's scroll margin is longer than the page's offset to it, so a landing stays
+ * still). With the chunk the open keeps the page where it is (lib/model/mount.ts); without it the
+ * jump stays, since the fix, an id on a fixed anchor, would rewrite the 12 seat rules' `:has()`
+ * that sprint 119 made cheap (.crew/sprint/120/decisions.md 1).
+ */
+@media (width < 64rem) {
+  /* The cue's line, the strip's first, measured up from the door's foot; the ring's box round the
+     band, from the door's: 2 px out over and under it, 2 px in from the window's sides. */
+  .sheet .face-door {
+    --cue-foot: 17px;
+    --ring: -4px 2px 36px;
+    position: relative;
+    z-index: 2;
+    color: var(--foreground);
+    font-size: var(--step-sm);
+    line-height: 17px;
+    text-decoration: none;
+  }
+
+  .sheet .face-door > span,
+  .sheet .face-door::after {
+    position: absolute;
+    right: 16px;
+    bottom: var(--cue-foot);
+    white-space: nowrap;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+  }
+
+  /* Read only in a short phone window. */
+  .sheet > .face-door > span {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* "Open D" while the strip shows the pencil's number, generated from `--d` (main's, components/
+     sheet.tsx) and unread, laid over "Open" at its place: the two trade by opacity, so nothing
+     moves as the chunk swaps the strip (V5, CLS 0), and the name, "Open sprint D", stays the
+     words in the door. Where the pencil is D itself `--d` is empty, so the form is "Open". */
+  .sheet .face-door::after {
+    content: "Open " var(--d) / "";
+    opacity: 0;
+  }
+
+  /* No cue in a short phone window, so no second form. */
+  .sheet > .face-door::after {
+    content: none;
+  }
+
+  .sheet:has(> .title-block [data-plank-strip="live"]) .face-door > span {
+    opacity: 0;
+  }
+
+  .sheet:has(> .title-block [data-plank-strip="live"]) .face-door::after {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .sheet .face-door:hover > span,
+    .sheet .face-door:hover::after {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  .sheet .face-door:focus-visible {
+    outline: none;
+  }
+
+  .sheet .face-door:focus-visible::before {
+    content: "";
+    position: absolute;
+    inset: var(--ring);
+    border: 2px solid var(--foreground);
+  }
+
+  /* In a short phone window the band's box: the ring 2 px in at its foot, where Read as page's row
+     hangs from it. */
+  .sheet > .face-door {
+    --ring: -4px 2px 2px;
+    display: block;
+    grid-area: band;
+    margin-top: var(--narrow-air, 0);
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    @media (48rem <= width) {
+      .sheet > .face-door {
+        --cue-foot: 22px;
+        --ring: 1px 12px;
+        grid-area: crew;
+        align-self: end;
+        height: 44px;
+        margin: 0 0 -5px;
+      }
+
+      .sheet > .face-door > span {
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+      }
+
+      .sheet > .face-door::after {
+        content: "Open " var(--d) / "";
+      }
+    }
+  }
+
+  .sheet:has(> .open-faces > :target) .face-door {
+    display: none;
+  }
+
+  /* The since line is words, not a control, and touches the door's foot (or stands 5 px under it
+     from 768), so Chrome's touch adjustment moved a finger's tap on it to the door, the nearest
+     thing a tap does something to, and opened the face (Probe's X4, Z1). A style under :active
+     makes it a tap target of its own, which a tap inside it then keeps; the colour is its own, so
+     nothing shows. */
+  .sheet > .title-block [data-since]:active {
+    color: var(--foreground);
+  }
+
+  @media (forced-colors: active) {
+    .sheet .face-door {
+      forced-color-adjust: none;
+      color: CanvasText;
+
+      &:focus-visible::before {
+        border-color: CanvasText;
+      }
+    }
+  }
+}
+
+/* With the chunk an opened face takes focus (lib/model/mount.ts): from the keyboard the site's ring
+   goes round its number, never round the face, at every width (Iris, .crew/sprint/120/direction.md
+   C). From 1024 the number stands where the door's did, so the ring stays where the door's was and
+   a walk changes only the number inside it. */
+@media (scripting: enabled) {
+  [data-open-face]:focus-visible {
+    outline: none;
+  }
+
+  /* Unclipped, since from 1024 the flat form's number is cut at the band's rule, ring and all. */
+  .sheet > .open-faces > [data-open-face]:focus-visible > span {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    clip-path: none;
+  }
+}
+
 /*
  * From 1024 (Iris, direction.md 1): the open face keeps the closed face's box, size and form, the
  * full form over the settled model and the flat form on the 2D sheet, and the closed face hides. Its
@@ -4646,7 +4960,7 @@ main:has(> [data-model]) {
    * tokens), the hull number's box on hover and the site's ring on focus. One box for both of the
    * face's forms, the flat number's line and the full number's size, which the two numbers fill to
    * a px or two at every width, so the settle moves nothing (a box that followed the form shifted
-   * at every settle). It opens the newest merged plank's face, and goes while a face is open.
+   * at every settle). It opens rule 2's plank (.crew/sprint/120/), and goes while a face is open.
    */
   .sheet > .open-faces > .face-door {
     position: absolute;
@@ -4670,6 +4984,13 @@ main:has(> [data-model]) {
       outline: 1px solid var(--foreground);
       outline-offset: 2px;
     }
+  }
+
+  /* Its ring clear of the band's top rule: from 1024 to 1365 the door stands 3 px under it, where
+     the site's 2 px offset laid the ring's top on the rule, and only one of its 2 px showed (Probe's
+     X5, Z3). */
+  .sheet > .open-faces > .face-door:focus-visible {
+    outline-offset: min(2px, var(--flat-top) - 3px);
   }
 
   /* While the crew works the closed face is the pencil's, so the door to the newest merged plank
@@ -5186,8 +5507,32 @@ main:has(> [data-model]) {
         grid-row: notes;
       }
 
+      /* In the first column, as the door laid over it is, so neither takes a column of its own. Its
+         first line keeps a column for the door's cue at the text edge ("The doors below 1024"), the
+         cue's own words laid out unseen, the pencil's "Open D" from the number the title block
+         carries (components/title-block.tsx), and its second runs under it (Iris, .crew/sprint/
+         120/direction.md A). The strip is the chunk's to rewrite; the cue never is. */
       main > .title-block [data-plank-strip] {
-        grid-row: crew;
+        grid-area: crew / 1;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+
+      main > .title-block [data-plank-strip]::after {
+        content: "Open" / "";
+        grid-area: 1 / 3;
+        visibility: hidden;
+      }
+
+      main > .title-block [data-plank-strip="live"]::after {
+        content: "Open " var(--d, "") / "";
+      }
+
+      main > .title-block [data-strip-line] {
+        grid-column: 2 / -1;
+      }
+
+      main > .title-block [data-strip-line]:not([data-strip-line] ~ *) {
+        grid-column: 2;
       }
 
       main > .title-block [data-since] {
@@ -5196,6 +5541,19 @@ main:has(> [data-model]) {
 
       main > .title-block .title-contact {
         grid-row: contact;
+      }
+
+      /* The phone's door ("The doors below 1024"): from the band's top, under its air, to the
+         strip's foot, edge to edge, so the ship and the strip are one door, met just before the
+         contact links; the sheet's own, after them, isn't shown here. */
+      .sheet > .face-door {
+        display: none;
+      }
+
+      main > .title-block > .title-sky > .face-door {
+        display: block;
+        grid-area: band-start / 1 / crew-end;
+        margin: var(--narrow-air) -16px 0;
       }
     }
   }
@@ -5251,7 +5609,7 @@ main:has(> [data-model]) {
 
   /* The row under the title block's ink rule, at its rows' height, not stretched down its grid
      row. */
-  main > header + .foot {
+  main > :is(header, .face-door) + .foot {
     align-self: start;
     justify-content: flex-end;
     column-gap: 16px;
@@ -5264,7 +5622,7 @@ main:has(> [data-model]) {
      the row (here 100% is the row's inner width, less the 16 px between them). Never at the default
      font, where they need 247 px of a 288 px row at 320 (266 of 327 at 359). That set width is its
      floor too, for this group a step smaller, so not the foot's. */
-  main > header + .foot > [data-motion] {
+  main > :is(header, .face-door) + .foot > [data-motion] {
     --row-need: calc(var(--narrow-read) + 16px + var(--narrow-slot) - 100%);
     flex: none;
     width: max(var(--narrow-slot), clamp(0px, var(--row-need) * 1000, 100%));
@@ -5276,18 +5634,18 @@ main:has(> [data-model]) {
      page's fill is clipped to a 24 px band round its line and underline, so its text keeps its
      place, centred in the row. The buttons' fill lies inside their frames, at the lowest
      specificity, so the pressed ink and the hover tint still win. */
-  main > header + .foot > a {
+  main > :is(header, .face-door) + .foot > a {
     padding-block: 10px;
     background: var(--background) content-box;
   }
 
-  :where(main > header + .foot [data-motion]) button {
+  :where(main > :is(header, .face-door) + .foot [data-motion]) button {
     background: var(--background);
   }
 
   /* The approved frame's group, a step smaller than the links, at the phone's 44 px. The title
      block's ink rule is its top edge. */
-  main > header + .foot [data-motion] button {
+  main > :is(header, .face-door) + .foot [data-motion] button {
     min-width: 44px;
     padding: 0 12px;
     border-top-width: 0;

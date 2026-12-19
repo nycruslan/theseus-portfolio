@@ -107,6 +107,38 @@ const seatRules = (faces: readonly OpenFace[]) =>
   `${faces.map(({ n }) => `.sheet:has(>.open-faces>[id="${n}"]:target)>[data-plan] :is([href="#${n}"],[data-n="${n}"])`).join()}{--veiled:0;--open-ink:var(--ink-of);--foreground:var(--ink-of);--wash-0:var(--wash-0-of)}`;
 
 /**
+ * A door to the shown plank's face (.crew/sprint/120/contract.md, rules 2 to 4; interface.md): a
+ * plain link to its address, named "Open sprint N". The page has three, one shown at each width,
+ * each where Tab meets it as the eye does (app/globals.css, "The doors below 1024" and "From 1024"):
+ * the phone's over the ship and the strip, before the contact links; the strip's from 768 to 1023
+ * (and the band's in a short phone window), after them; and from 1024 the one laid over the closed
+ * face's number, whose unfilled number is the box it takes. Every one opens the same plank (rule
+ * 2), so the chunk's walk returns focus to whichever is shown.
+ *
+ * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
+ * strip's first line, its name's first word, the rest read only. While the crew works the strip
+ * shows the pencil's number, and the stylesheet draws "Open N" in its place, generated and unread
+ * (app/globals.css, "The doors below 1024"), so the name never changes. In a short phone window the
+ * cue is read only (D).
+ */
+export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
+  return (
+    <a href={`#${n}`} className="face-door">
+      {cue ? (
+        <span>
+          Open<span className="sr-only">{` sprint ${n}`}</span>
+        </span>
+      ) : (
+        <>
+          <span className="sr-only">Open sprint </span>
+          {n}
+        </>
+      )}
+    </a>
+  );
+}
+
+/**
  * The open faces of the newest planks that keep one (lib/open-faces.ts, 12 of them), in merge order,
  * each opened by its address with no script; the door to the shown plank's face that the keyboard
  * meets from 1024, its own link laid over the closed face's number, since the drawing it lies in is
@@ -118,19 +150,14 @@ export function OpenFaces({
   door,
 }: {
   faces: readonly OpenFace[];
-  /** The plank the closed face shows at rest, the newest with a face. */
+  /** The plank every door opens (components/sheet.tsx; .crew/sprint/120/contract.md, rule 2). */
   door: number | undefined;
 }) {
   if (faces.length === 0) return null;
   return (
     <div className="open-faces">
       <style>{seatRules(faces)}</style>
-      {door === undefined ? null : (
-        <a href={`#${door}`} className="face-door">
-          <span className="sr-only">Open sprint </span>
-          {door}
-        </a>
-      )}
+      {door === undefined ? null : <FaceDoor n={door} />}
       {faces.map((face) => (
         <Face key={face.n} face={face} />
       ))}
