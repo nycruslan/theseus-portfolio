@@ -432,8 +432,10 @@ const REVEAL = 72;
 let unlofts: {
   busy(): boolean;
   hold(press: () => void): void;
-  moved(from: Element | null, to: Element | null): void;
+  moved(from: Element | null, to: Element | null, press: boolean): void;
 } | null = null;
+/** The address is moving by the walk's own open, not a Back or Forward (Iris, direction.md 6). */
+let pressed = false;
 
 /** Brings face `n`'s number down under the bar if it opened above the window: only up. */
 const inView = (n: string) => {
@@ -488,6 +490,7 @@ const show = (
     return;
   }
   const [x, y] = [scrollX, scrollY];
+  pressed = true;
   if (replace) swap(`#${n}`);
   else {
     // The closed entry keeps no scroll to restore, so a Back to it moves nothing; `hashed` hands
@@ -498,6 +501,7 @@ const show = (
     history.scrollRestoration = "auto";
     pushed = true;
   }
+  pressed = false;
   scrollTo(x, y);
   const face = document.getElementById(n);
   if (!face) return;
@@ -595,7 +599,7 @@ const popped = () => {
   held = near(face);
   face?.removeAttribute("tabindex");
   const to = document.getElementById(location.hash.slice(1));
-  unlofts?.moved(face, to?.matches("[data-open-face]") ? to : null);
+  unlofts?.moved(face, to?.matches("[data-open-face]") ? to : null, pressed);
 };
 
 /** The address has moved, and the page with it: a close gives focus to the door of this width. */
@@ -1893,7 +1897,9 @@ function start(
     stage.draw(e, loft);
     // At rest the key takes the weeks' colours from the frame just drawn, in this task: never from
     // a frame the replay is drawing.
-    if (e === 1 && !moving() && momentFrame === null) swatch();
+    // Nor while a face is open or moving: the film would be read for the weeks' colours, and each
+    // read is a sync GPU round trip a frame (Lens on ac96fa8).
+    if (e === 1 && !moving() && momentFrame === null && !out) swatch();
     // The ticks' one test hook beside data-state: the ticks this frame drew (/crew's contract, "At
     // rest"; on `/` since Gc).
     host.dataset.marks = String(marked);
@@ -2502,6 +2508,7 @@ function start(
     apply(next);
     if (moving()) rest("settled");
     else redraw();
+    release();
   };
 
   const recolour = () => {
@@ -2544,7 +2551,7 @@ function start(
         raf = 0;
       }
       endMoment();
-      return;
+      return release();
     }
     markNow();
     redraw();
@@ -2583,8 +2590,11 @@ function start(
     pending = false;
     state = null;
     delete host.dataset.state;
-    // The drawing is the page again, as it stands: a replay cut short is done, with no rim.
+    // The drawing is the page again, as it stands: a replay cut short is done, with no rim, and a
+    // face's motion ends where its address is, a held press dropped (Lens on ac96fa8).
     endMoment();
+    waiting = null;
+    endOut();
     unswatch();
     unpick();
     // The marks go with the hover now, so the restored frame inks no plank the pointer has left
@@ -2979,6 +2989,18 @@ function start(
   /** A press the week's moment holds, to play once it ends (check 6). */
   let waiting: (() => void) | null = null;
   let gliding = 0;
+  /** The page draws itself: the context is lost, or forced colours show the 2D drawing. */
+  const still = () => blank || forced.matches;
+  /** The model is off its rest, or the week's moment plays: a press waits (check 6). */
+  const busy = () => !still() && (!resting() || momentState !== "done");
+  /** Any motion ends where its address has gone, a cut: landed if its face is open, else home. */
+  const endOut = () => {
+    cancelAnimationFrame(gliding);
+    gliding = 0;
+    hook();
+    fading(out, false);
+    out = out && opened() === out.face ? { ...out, u: 1, dir: 0 } : null;
+  };
   const newOut = (n: string, face: HTMLElement, u = 0): Out => ({
     n,
     seat: seatOf(n),
@@ -3130,8 +3152,17 @@ function start(
     if (more) gliding = requestAnimationFrame(glide);
   }
   /** A face opens, closes or is walked to: `popped`, at the address's every move. */
-  const faceMoved = (from: Element | null, to: Element | null) => {
-    if (!stage || blank) return;
+  const faceMoved = (
+    from: Element | null,
+    to: Element | null,
+    press: boolean,
+  ) => {
+    // With no canvas to move, or the model off its rest, a move is a cut: the rest lands an open
+    // face (`release`), and a held press waits for it (Lens on ac96fa8).
+    if (!stage || still() || busy()) {
+      endOut();
+      return;
+    }
     const n = to?.getAttribute("data-open-face") ?? "";
     const o = out;
     if (to instanceof HTMLElement && seatOf(n)) {
@@ -3142,9 +3173,10 @@ function start(
         return run(o, 1);
       }
       fading(o, false);
-      out = newOut(n, to, from ? 1 : 0);
-      if (!from) return run(out, 1);
-      // A walk, a cut (direction.md 5): the new plank lies landed, the old one home at once.
+      // A walk, and a Back or Forward that reopens a face, are cuts (direction.md 5 and 6): the
+      // new plank lies landed, the old one home at once. Only the walk's own opens move.
+      out = newOut(n, to, from || !press ? 1 : 0);
+      if (out.u < 1) return run(out, 1);
       hook();
       return draw(1);
     }
@@ -3165,7 +3197,7 @@ function start(
    * `/#N` lies landed, a cut (direction.md 6).
    */
   const release = () => {
-    if (crew || ghost || !resting() || momentState !== "done") return;
+    if (crew || ghost || busy()) return;
     const press = waiting;
     waiting = null;
     press?.();
@@ -3178,7 +3210,7 @@ function start(
   };
   if (!crew && !ghost) {
     unlofts = {
-      busy: () => !resting() || momentState !== "done",
+      busy,
       hold: (press) => {
         waiting = press;
       },
@@ -3824,6 +3856,7 @@ function start(
     // Hc's motion and hooks go with the model; Off's open face is the drawing's own (a cut).
     cancelAnimationFrame(gliding);
     fading(out, false);
+    waiting = null;
     unlofts = null;
     delete host.dataset.unloft;
     delete host.dataset.unloftN;
