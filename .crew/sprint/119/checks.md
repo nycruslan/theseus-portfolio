@@ -315,6 +315,46 @@ per-test times):
   - **For the owner (`ci.yml` and `playwright.config.ts`, proposed for the retro):** five or six
     shards, or a 40-minute cap. Until then a cancelled shard is rerun once (STATE.md).
 
+## T14 on 473e64f (shard 4: 11 pointer entries at 208 ms against 200 ms, job 155583179847)
+
+T14 is unedited. Measured on this machine, one worker on one port, alternating builds of main
+(b2649da) and 473e64f.
+
+- **T14 itself, 5 runs each:**
+
+  | | main | 473e64f |
+  |---|---|---|
+  | Longest pointer entry | 112, 96, 120, 104, 112 ms | 120, 96, 104, 104, 96 ms |
+  | Long frames over 200 ms | 11, 12, 8, 11, 13 | 16, 16, 15, 16, 18 |
+  | Longest long frame | 267 to 293 ms | 298 to 336 ms |
+
+  The gated pointer entries don't move here. The frames during the drag are about 15% longer, and
+  there are about 45% more over 200 ms. CI's eleven 208 ms entries are one input's group of events
+  (pointerout, over, enter) waiting on one long frame, so the build makes that overrun likelier on
+  CI's slower runner.
+- **The framed `/`'s style recalc** (CDP RecalcStyleDuration, 40 viewport resizes of
+  `/trials/frame` at 4x CPU, medians of 5 runs, twice each):
+  - main 2,551 and 2,647 ms; 473e64f 3,539 and 3,600 ms, so recalc is +36%;
+  - layout is +3%.
+- **Stripped from 473e64f one at a time** (in the page, by DOM and CSSOM), recalc median:
+
+  | Stripped | Recalc |
+  |---|---|
+  | Nothing | 3,539 to 3,600 ms |
+  | The 12 inline seat rules (`.open-faces > style`) | 3,047 ms |
+  | The `.sheet:has(> .open-faces > :target) > [data-plan] > .plan-view` rules (`.plan-view`, `.plan-view *`, `a > path`, `> .plan-plank`) | 3,056 ms |
+  | Both of those | 2,536 ms, main's |
+  | Every `:has(…:target)` rule | 2,634 to 2,726 ms |
+  | The faces' DOM (12 articles) | 3,449 ms |
+  | The style query (`@container style(--veiled: 0)`) | no gain, 3,658 ms |
+
+- **The costs, for Forge:** two families of rules, about half each.
+  - **The seat rules.** `:has([id="N"]:target) :is([href="#N"],[data-n="N"])` has no subject
+    before the `:has()`, so any element can be its anchor.
+  - **The veil's custom properties.** `.sheet:has(> .open-faces > :target) > [data-plan] >
+    .plan-view *` and its siblings re-match `:has()` for every element of the drawing on each
+    recalc, even closed.
+
 ## Reds named before the build
 
 See the contract's section of the same name: 18 mutant reds, 13 of them edited on `probe/119`. The
