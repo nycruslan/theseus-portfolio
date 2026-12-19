@@ -80,6 +80,10 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   for one case, a door opened from a page scrolled past the band. None of Z1, Z3 or Z4's flows
   opens from there (Z4 opens from scrollY 120 at 1440 and 390, where the number stays in the
   window), so their reads are unedited and still hold the rest of rule 5.
+- **Red on 1ec8411** (a scratch build of it, this branch's `e2e/`, X5 alone, 180 s): the click on
+  the strip's door and Enter on it each open face 119 with its number's top at −60.7 px, the page
+  still at 520 (no scroll event). They are X5's only two reds there: every other clause in X5 passes
+  on 1ec8411.
 
 ## Red on main
 
