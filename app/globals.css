@@ -778,13 +778,16 @@ nav > [data-motion] {
 
 /* Wherever the 2D is the drawing, on paper and in forced colours too, after a Full visit as before
    one (the model's data-state stays): on screen the lofted model resets it (below, beside the
-   hollow rule), so the number rides from its own place. */
+   hollow rule), so the number rides from its own place. Its chip and the chip's 2 px only while it
+   is led out: standing in, its box is its ink, as every other number's is, which Iris's air is
+   read from (W10) and Ha's box stands 2 px out from (119 on seat 3.0, the first such number to be
+   boxed, read 2.17 px of air where its digits keep 4.17). Centred, the digits don't move. */
 .sheet > [data-plan] > .plan-wide > [class*="plan-out-"] {
   translate: calc(var(--led, 0) * var(--dx) - 50%)
     calc(var(--led, 0) * (50% + var(--dy)) - 50% + 1px);
 
   &:not(.plan-pencil) {
-    padding-inline: 2px;
+    padding-inline: calc(var(--led, 0) * 2px);
     background: color-mix(
       in srgb,
       var(--chip) calc(var(--led, 0) * 100%),
