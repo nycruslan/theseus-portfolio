@@ -1,4 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
+import { type Crew, crewTest as test, untilHome } from "./crew-feed";
+import { layerFor } from "./live-layer";
 import { note, pause, REST } from "./model";
 import {
   CLOCK_FRAME,
@@ -23,7 +25,7 @@ import {
 } from "./open-face";
 import { decodePng, type Image } from "./pixels";
 import { LEVELS } from "./replay";
-import { PLANK_IDS, SEATED } from "./retros";
+import { MERGED, PLANK_IDS, SEATED } from "./retros";
 import { type ModelRun, openModel } from "./webgl";
 
 // Sprint 121, Hc: the unloft (.crew/sprint/121/contract.md, checks 1 to 8, here Q1 to Q8; the hooks
@@ -291,6 +293,7 @@ async function fullAtRest(
   height: number,
   extra: Parameters<typeof openModel>[1] = {},
   played = true,
+  base = "",
 ) {
   const run = await openModel(browser, {
     width,
@@ -301,7 +304,7 @@ async function fullAtRest(
   if (played) await run.context.addInitScript(playedThisVisit);
   await run.context.addInitScript(recordUnloft, HOOKS);
   await run.context.addInitScript(recordMoment);
-  await run.goto("/");
+  await run.goto(`${base}/`);
   return run;
 }
 
@@ -1285,8 +1288,129 @@ async function pointOn(page: Page, map: SeatMap, seat: string) {
   return null;
 }
 
-test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2)`, async ({
+/** The merge-lag state (sprint 120's Z5): the live fixture with the newest merged sprint as its run. */
+const LAG_N = MERGED.at(-1)?.sprint ?? 0;
+
+/** pen-live.spec.ts's `pen-live-lag` site, once per worker, showing its state on / (Z5's reach). */
+function lagSite(crew: Crew) {
+  return crew.once("laid-open-motion pen-live-lag", async () => {
+    const name = "pen-live-lag";
+    const site = await crew.site(
+      name,
+      { fixture: "live", patch: { current: { sprint: LAG_N } } },
+      true,
+    );
+    const want = layerFor(crew.feed.body(name), crew.feed.origin).home;
+    const home = await untilHome(site.baseURL, want);
+    return { base: site.baseURL, want, seen: home.seen };
+  });
+}
+
+/**
+ * Decision 14 (Lens on eef0204): in the merge-lag state the door's plank, pencilled, has no seat
+ * in the chunk, so its face opens as a cut with the film. At 1440 x 900 on the pen-live-lag site,
+ * in Full at rest: Q5's film, the door's Enter leaves the canvas the closed frame filmed (all but
+ * 1% of the opaque pixels outside the face's box, where nothing lands); and Q7's walk, ← to the
+ * face before and → back onto the door's, is a cut (no data-unloft, only the door's face shown
+ * from the first frame, opaque, and no frame drawn from WALK_BY after the key). On eef0204 the hull
+ * stayed unfilmed and the walk played the previous face's put-back.
+ */
+async function lagRead(browser: Browser, crew: Crew) {
+  const lag = await lagSite(crew);
+  expect(lag.seen, `the pen-live-lag site shows ${lag.want} on /`).toBe(
+    lag.want,
+  );
+  const run = await fullAtRest(browser, 1440, 900, {}, true, lag.base);
+  try {
+    await toRest(run);
+    const { faced, d } = await facedHere(run.page);
+    const clip = await canvasClip(run.page);
+    expect.soft(clip, "the canvas, the merge-lag site").not.toBeNull();
+    if (!clip) return;
+    const corner = away(1440, 900);
+    await run.page.mouse.move(corner.x, corner.y);
+    await run.step(6 * CLOCK_FRAME);
+    await canvasStill(run.page);
+    const before = await canvasShot(run.page, clip);
+    const ground = await groundRgb(run.page);
+
+    // Q5 on the lag site: the door's face opens as a cut with the film.
+    await focusDoor(run.page);
+    await run.page.keyboard.press("Enter");
+    await run.step(1200);
+    const open = await canvasShot(run.page, clip);
+    const faceBox = await run.page.evaluate((d) => {
+      const r = document
+        .querySelector(`[data-open-face="${d}"]`)
+        ?.getBoundingClientRect();
+      return r
+        ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+        : null;
+    }, d);
+    const outsideFace = (i: number) => {
+      if (!faceBox) return true;
+      const x = clip.x + (i % clip.width);
+      const y = clip.y + Math.floor(i / clip.width);
+      return !(
+        x >= faceBox.left - 8 &&
+        x <= faceBox.right + 8 &&
+        y >= faceBox.top - 8 &&
+        y <= faceBox.bottom + 8
+      );
+    };
+    const film = filmOff(open, filmOf(before, ground), outsideFace);
+    const shown = (await stateRead(run.page)).faces.map((f) => f.n);
+    expect
+      .soft(
+        {
+          shown,
+          pencil: d === LAG_N,
+          filmed: film.off / Math.max(1, film.compared) <= SAME,
+        },
+        `Q5 on the merge-lag site (decision 14): the pencilled door's face ${d} opens, and the canvas outside its box is the closed frame filmed (${film.off} of ${film.compared} off by more than ${PATH_LEVELS} levels)`,
+      )
+      .toEqual({ shown: [String(d)], pencil: true, filmed: true });
+
+    // Q7 on the lag site: → onto the pencilled door's face is a cut.
+    const before7 = faced.at(faced.indexOf(d) - 1);
+    await run.page.keyboard.press("ArrowLeft");
+    await run.step(OPEN_BY);
+    const t0 = await now(run.page);
+    const drawn = (await run.frames()).length;
+    await run.page.keyboard.press("ArrowRight");
+    const frames = await framesAfter(run, OPEN_BY, null, null);
+    const first = frames.states[0];
+    const end = frames.states.at(-1);
+    const late = (await run.frames())
+      .slice(drawn)
+      .filter((f) => f.t - t0 > WALK_BY).length;
+    expect
+      .soft(
+        {
+          unloft: hookValuesAfter(await unloftLog(run.page), "data-unloft", t0),
+          first: first?.faces.map((f) => `${f.n} ${f.opacity >= 0.999}`) ?? [],
+          end: end?.faces.map((f) => f.n) ?? [],
+          focus: end?.focus,
+          late,
+        },
+        `Q7 on the merge-lag site (decision 14): → from ${before7} onto the pencilled door's face ${d} is a cut: no data-unloft, only ${d} shown and opaque from the first frame, focus on it, no frame drawn from ${WALK_BY} ms`,
+      )
+      .toEqual({
+        unloft: [],
+        first: [`${d} true`],
+        end: [String(d)],
+        focus: `face ${d}`,
+        late: 0,
+      });
+    expect.soft(run.errors, "console errors, the merge-lag site").toEqual([]);
+  } finally {
+    await run.close();
+  }
+}
+
+test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2); and on the merge-lag site (pen-live-lag, decision 14) the pencilled door's face opens with the canvas the closed frame filmed outside its box (Q5), and → onto it from the face before is a cut, no data-unloft, only it shown and opaque from the first frame, no frame drawn from ${WALK_BY} ms (Q7)`, async ({
   browser,
+  crew,
 }) => {
   test.setTimeout(400_000);
   const [width, height] = [1440, 900];
@@ -1425,6 +1549,7 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
   } finally {
     await run.close();
   }
+  await lagRead(browser, crew);
 });
 
 // ---------------------------------------------------------------------------------------------
