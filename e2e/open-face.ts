@@ -31,11 +31,19 @@ export const FACE_FLOOR = 8;
 /**
  * Rule 1 on the default server (no pencil): every merged plank aboard, in merge order (data-merged's,
  * the sprints ascending; the undated newest is the highest number, so last). With a pencil on a
- * seat, its plank is no longer aboard: pass that seat.
+ * seat, its plank is no longer aboard: pass that seat. Since Hb2 (sprint 120, rule 1's change) a
+ * merged plank on the pencil's seat stays aboard when the pencil is its own sprint, the feed still
+ * pencilling a sprint that has merged: pass the pencil's number too.
  */
-export function aboardOf(pencilSeat: string | null = null) {
+export function aboardOf(
+  pencilSeat: string | null = null,
+  pencilSprint: number | null = null,
+) {
   return Object.entries(SEATED)
-    .filter(([seat, n]) => n !== undefined && seat !== pencilSeat)
+    .filter(
+      ([seat, n]) =>
+        n !== undefined && (seat !== pencilSeat || n === pencilSprint),
+    )
     .map(([, n]) => n as number)
     .sort((a, b) => a - b);
 }
@@ -386,4 +394,438 @@ export async function logWords(page: Page, n: number) {
         .replace(/&amp;/g, "&"),
     ),
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sprint 120, Hb2: the phone's door and the keyboard's walk (.crew/sprint/120/contract.md, Z1 to
+// Z6; the hooks are .crew/sprint/120/interface.md's). A door is found as Hb1's is, by its href and
+// its place: a link to a plank's number outside every face, the drawing, the model's layer and
+// every aria-hidden ancestor. Assertion-free reads, as above.
+
+/**
+ * Rule 2's accessible name for a door to `n`: "Open N" since decision 9 (Lens on 1ec8411, WCAG
+ * 2.5.3), so the shown cue, "Open" or "Open N", is an unbroken run of it. "Open sprint N" before.
+ */
+export const doorName = (n: number | string) => `Open ${n}`;
+
+/**
+ * Rule 2's D: the plank the closed face and the strip show where it has a face, else the newest
+ * plank with one. The closed face shows the pencil while the crew works (`pencil`, the number the
+ * drawing pencils), else the newest merged plank, the newest with a face. So D is the pencil where
+ * rule 1 keeps its face (a merged sprint pencilled on its own seat, the merge-lag state), and the
+ * newest plank with a face otherwise (the default server, and a run on an unmerged seat).
+ */
+const doorOf = (faced: readonly number[], pencil: number | null = null) =>
+  pencil !== null && faced.includes(pencil) ? pencil : (faced.at(-1) ?? 0);
+
+/** F2's short and landscape phone windows: the ship follows the links, and the door is the band. */
+export const SHORT_PHONES = [
+  [640, 460],
+  [752, 460],
+  [667, 375],
+  [740, 360],
+  [568, 320],
+] as const;
+
+/** Z2's windows from 768 to 1023. */
+export const TABLETS = [
+  [768, 1024],
+  [792, 575],
+  [800, 600],
+  [820, 1180],
+  [834, 1112],
+  [900, 700],
+  [1000, 700],
+  [1023, 768],
+] as const;
+
+type Edges = { left: number; top: number; right: number; bottom: number };
+
+/** Whether two boxes share more than `px` each way. */
+export const overlaps = (a: Edges, b: Edges, px = 0.5) =>
+  Math.min(a.right, b.right) - Math.max(a.left, b.left) > px &&
+  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > px;
+
+/** Whether `inner` lies inside `outer`, to `px`. */
+export const inside = (inner: Edges, outer: Edges, px = 0.5) =>
+  inner.left >= outer.left - px &&
+  inner.top >= outer.top - px &&
+  inner.right <= outer.right + px &&
+  inner.bottom <= outer.bottom + px;
+
+/** The nine points Z1 taps: the box's corners 4 px in, its edges' middles and its centre. */
+export function ninePoints(box: Edges) {
+  const xs = [box.left + 4, (box.left + box.right) / 2, box.right - 4];
+  const ys = [box.top + 4, (box.top + box.bottom) / 2, box.bottom - 4];
+  return ys.flatMap((y) => xs.map((x) => ({ x, y })));
+}
+
+/**
+ * Every door on the page, and what Z1 and Z2 measure it against (viewport coordinates): the band,
+ * the strip, the shown since line, the shown notes, the shown contact links, every other shown link
+ * outside the drawing and the faces, and the shown planks' painted boxes; with the address, the
+ * history's index (the Navigation API) and scrollY.
+ */
+export function doorsRead(page: Page) {
+  return page.evaluate(
+    ({ contact, strip }) => {
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+        };
+      };
+      const shown = (el: Element) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({ visibilityProperty: true });
+      const outside = (el: Element) =>
+        !el.closest(
+          '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+        );
+      const isDoor = (a: Element) =>
+        /^#\d+$/.test(a.getAttribute("href") ?? "") && outside(a);
+      const links = [...document.querySelectorAll("main a[href]")];
+      const plan = document.querySelector("main > [data-plan]");
+      const stripEl = document.querySelector(strip);
+      const since = [
+        ...document.querySelectorAll("main > header [data-since]"),
+      ].find(shown);
+      return {
+        doors: links.filter(isDoor).map((a) => ({
+          href: a.getAttribute("href") ?? "",
+          // The name as aria-label gives it, else the link's words (its sr-only part included).
+          name: (a.getAttribute("aria-label") ?? a.textContent ?? "")
+            .replace(/\s+/g, " ")
+            .trim(),
+          shown: shown(a),
+          box: box(a),
+        })),
+        others: links
+          .filter((a) => !isDoor(a) && outside(a) && shown(a))
+          .map((a) => ({ href: a.getAttribute("href") ?? "", box: box(a) })),
+        band: plan && shown(plan) ? box(plan) : null,
+        strip: stripEl && shown(stripEl) ? box(stripEl) : null,
+        since: since ? box(since) : null,
+        notes: [...document.querySelectorAll("main > header [data-notes] li")]
+          .filter(shown)
+          .map(box),
+        contacts: [...document.querySelectorAll(contact)]
+          .filter(shown)
+          .map((a) => ({ href: a.getAttribute("href") ?? "", box: box(a) })),
+        planks: [...(plan?.querySelectorAll("path[data-plank]") ?? [])]
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => ({
+            seat: el.getAttribute("data-plank") ?? "",
+            sprint: el.getAttribute("data-sprint"),
+            href: el.closest("a")?.getAttribute("href") ?? null,
+            box: box(el),
+          })),
+        hash: location.hash,
+        path: location.pathname,
+        index:
+          (
+            window as Window & {
+              navigation?: { currentEntry?: { index: number } };
+            }
+          ).navigation?.currentEntry?.index ?? Number.NaN,
+        scrollY,
+        width: innerWidth,
+        height: innerHeight,
+      };
+    },
+    { contact: CONTACT_LINKS, strip: STRIP },
+  );
+}
+export type DoorsRead = Awaited<ReturnType<typeof doorsRead>>;
+
+/** The shown doors in a read. */
+export const shownDoors = (read: DoorsRead) =>
+  read.doors.filter((door) => door.shown);
+
+/** What the topmost element at each point is: the shown door's href when it is the door or in it. */
+export function hitsAt(
+  page: Page,
+  points: readonly { x: number; y: number }[],
+) {
+  return page.evaluate((points) => {
+    return points.map(({ x, y }) => {
+      const el = document.elementFromPoint(x, y);
+      const a = el?.closest("a[href]");
+      return {
+        x,
+        y,
+        href: a?.getAttribute("href") ?? null,
+        what: el
+          ? `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} class="${el.getAttribute("class") ?? ""}">`
+          : "(nothing)",
+      };
+    });
+  }, points);
+}
+
+/**
+ * Where focus is: the face it is on or in, whether it is a door (and its href), and its ring as B2.9
+ * reads it (outline style and width, and any clipping ancestor that cuts it).
+ */
+export function activeRead(page: Page) {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body)
+      return {
+        tag: "body",
+        on: null,
+        in: null,
+        door: null,
+        href: null,
+        ringed: false,
+        ring: "",
+        cutBy: [] as string[],
+      };
+    const face = el.closest("[data-open-face]");
+    const href = el.getAttribute("href");
+    const door =
+      href !== null &&
+      /^#\d+$/.test(href) &&
+      !el.closest(
+        '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+      )
+        ? href
+        : null;
+    const r = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const width = Number.parseFloat(style.outlineWidth) || 0;
+    const offset = Number.parseFloat(style.outlineOffset) || 0;
+    const reach = width + Math.max(0, offset);
+    const ring = {
+      left: r.left - reach,
+      top: r.top - reach,
+      right: r.right + reach,
+      bottom: r.bottom + reach,
+    };
+    const cutBy: string[] = [];
+    for (
+      let a = el.parentElement;
+      a && a !== document.body;
+      a = a.parentElement
+    ) {
+      const s = getComputedStyle(a);
+      if (
+        s.overflowX === "visible" &&
+        s.overflowY === "visible" &&
+        s.clipPath === "none"
+      )
+        continue;
+      const b = a.getBoundingClientRect();
+      if (
+        ring.left < b.left - 0.5 ||
+        ring.top < b.top - 0.5 ||
+        ring.right > b.right + 0.5 ||
+        ring.bottom > b.bottom + 0.5
+      )
+        cutBy.push(`<${a.tagName.toLowerCase()} class="${a.className}">`);
+    }
+    // In the window, too: a ring past the viewport's edge isn't whole to the eye.
+    if (
+      ring.left < -0.5 ||
+      ring.top < -0.5 ||
+      ring.right > innerWidth + 0.5 ||
+      ring.bottom > innerHeight + 0.5
+    )
+      cutBy.push("the window's edge");
+    return {
+      tag: el.tagName.toLowerCase(),
+      on: el.matches("[data-open-face]")
+        ? el.getAttribute("data-open-face")
+        : null,
+      in: face?.getAttribute("data-open-face") ?? null,
+      door,
+      href,
+      ringed: style.outlineStyle !== "none" && width >= 2,
+      ring: `${style.outlineStyle} ${width}px`,
+      cutBy,
+    };
+  });
+}
+
+/**
+ * With script (the chunk's path): records every scroll event's scrollY from now, with the value it
+ * started from, so a check can tell a page that never moved from one that jumped and came back.
+ */
+export function watchScroll(page: Page) {
+  return page.evaluate(() => {
+    const w = window as Window & {
+      __zScroll?: { from: number; seen: number[] };
+      __zScrollOn?: boolean;
+    };
+    w.__zScroll = { from: scrollY, seen: [] };
+    if (!w.__zScrollOn) {
+      addEventListener("scroll", () => w.__zScroll?.seen.push(scrollY), {
+        passive: true,
+      });
+      w.__zScrollOn = true;
+    }
+  });
+}
+
+/** What watchScroll saw: the start, every scroll event's scrollY, and scrollY now. */
+export function scrollSeen(page: Page) {
+  return page.evaluate(() => {
+    const w = window as Window & {
+      __zScroll?: { from: number; seen: number[] };
+    };
+    return {
+      from: w.__zScroll?.from ?? Number.NaN,
+      seen: w.__zScroll?.seen ?? [],
+      now: scrollY,
+    };
+  });
+}
+
+/** Scroll events that read other than the start, or an end that does, past 0.5 px. */
+export const scrollMoves = (seen: Awaited<ReturnType<typeof scrollSeen>>) =>
+  [...seen.seen, seen.now].filter((y) => Math.abs(y - seen.from) > 0.5);
+
+/**
+ * With script: times a face's showing from the next `type` event (captured on the window), every
+ * frame for 2 s; `faceShown` reads the delay. Face `n` or, with none given, any face that wasn't
+ * shown when the event came.
+ */
+export function watchFace(
+  page: Page,
+  type: "pointerup" | "keydown" | "click",
+  n?: number,
+) {
+  return page.evaluate(
+    ({ type, n }) => {
+      const w = window as Window & {
+        __zFace?: { at: number; shown: number; n: string | null };
+      };
+      w.__zFace = { at: Number.NaN, shown: Number.NaN, n: null };
+      addEventListener(
+        type,
+        () => {
+          const open = w.__zFace;
+          if (!open) return;
+          open.at = performance.now();
+          const before = new Set(
+            [...document.querySelectorAll("[data-open-face]")]
+              .filter((f) => f.checkVisibility())
+              .map((f) => f.getAttribute("data-open-face")),
+          );
+          const frame = () => {
+            const face = [
+              ...document.querySelectorAll("[data-open-face]"),
+            ].find(
+              (f) =>
+                f.checkVisibility() &&
+                (n === null
+                  ? !before.has(f.getAttribute("data-open-face"))
+                  : f.getAttribute("data-open-face") === String(n)),
+            );
+            if (face) {
+              open.shown = performance.now();
+              open.n = face.getAttribute("data-open-face");
+            } else if (performance.now() - open.at < 2000)
+              requestAnimationFrame(frame);
+          };
+          frame();
+        },
+        { capture: true, once: true },
+      );
+    },
+    { type, n: n ?? null },
+  );
+}
+
+/** The delay watchFace measured, ms (NaN if the face never showed), and the face it saw. */
+export function faceShown(page: Page) {
+  return page.evaluate(() => {
+    const w = window as Window & {
+      __zFace?: { at: number; shown: number; n: string | null };
+    };
+    return {
+      delay: (w.__zFace?.shown ?? Number.NaN) - (w.__zFace?.at ?? Number.NaN),
+      n: w.__zFace?.n ?? null,
+    };
+  });
+}
+
+/** The pencil the page draws (its seat and number), and rule 1's planks with a face by the oracle. */
+export async function facedHere(page: Page) {
+  const pencil = await page.evaluate(() => {
+    const path = document.querySelector("main > [data-plan] path[data-pencil]");
+    return {
+      seat: path?.getAttribute("data-plank") ?? null,
+      n: path?.getAttribute("data-sprint") ?? null,
+    };
+  });
+  const aboard = aboardOf(
+    pencil.seat,
+    pencil.n === null ? null : Number(pencil.n),
+  );
+  const faced = facedOf(aboard, (await openRead(page)).faces.length);
+  return {
+    faced,
+    d: doorOf(faced, pencil.n === null ? null : Number(pencil.n)),
+  };
+}
+
+/**
+ * The shown door's cue as a visitor sees it (decision 9): the words of its text nodes whose element
+ * is painted (opacity above 0 up the tree, a box over 1 px, visible), then the quoted strings of a
+ * shown ::before or ::after's `content` before its alt text (forge/120 draws "Open D" during a run
+ * as the door's ::after); with the door's name as `doorsRead` reads it.
+ */
+export function cueRead(page: Page) {
+  return page.evaluate(() => {
+    const door = [...document.querySelectorAll("main a[href]")].find(
+      (a) =>
+        /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+        a.getClientRects().length > 0 &&
+        !a.closest(
+          '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+        ),
+    );
+    if (!door) return null;
+    const opacity = (el: Element | null) => {
+      let o = 1;
+      for (let a = el; a; a = a.parentElement)
+        o *= Number(getComputedStyle(a).opacity);
+      return o;
+    };
+    let text = "";
+    const walker = document.createTreeWalker(door, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (
+        r.width > 1 &&
+        r.height > 1 &&
+        opacity(el) > 0.01 &&
+        el.checkVisibility({ visibilityProperty: true })
+      )
+        text += node.textContent ?? "";
+    }
+    for (const pseudo of ["::before", "::after"]) {
+      const cs = getComputedStyle(door, pseudo);
+      if (cs.content === "none" || cs.content === "normal") continue;
+      if (Number(cs.opacity) * opacity(door) <= 0.01) continue;
+      const own = cs.content.split(" / ")[0] ?? "";
+      text += [...own.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+        .map((m) => m[1] ?? "")
+        .join("");
+    }
+    return {
+      cue: text.replace(/\s+/g, " ").trim(),
+      name: (door.getAttribute("aria-label") ?? door.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    };
+  });
 }

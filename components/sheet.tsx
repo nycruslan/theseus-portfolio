@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { sofiaCondensed } from "@/app/fonts";
 import { Bar } from "@/components/bar";
 import { Facts } from "@/components/facts";
@@ -6,7 +7,7 @@ import { FootRecord } from "@/components/foot-record";
 import { KeyPlan } from "@/components/key-plan";
 import { LinesPlan } from "@/components/lines-plan";
 import { Model, MotionControl } from "@/components/model";
-import { type OpenFace, OpenFaces } from "@/components/open-faces";
+import { FaceDoor, type OpenFace, OpenFaces } from "@/components/open-faces";
 import { Particulars } from "@/components/particulars";
 import { type Face, PlankStrip } from "@/components/plank-face";
 import { Revisions, signatures } from "@/components/revisions";
@@ -72,7 +73,7 @@ export function Sheet({
   // The plank laid out: the pencil's while the crew works or waits, else the newest merged one.
   const rest = restFaceOf(entries, seat);
   // Every merged plank aboard that keeps a face, opened by its address (.crew/sprint/119/).
-  const faces = openFacesOf(entries, seats, pencil?.seat);
+  const faces = openFacesOf(entries, seats, pencil);
   const face: Face | null =
     pencil && atWork
       ? {
@@ -83,6 +84,19 @@ export function Sheet({
           at: atWork,
         }
       : rest;
+  // What every door opens (.crew/sprint/120/contract.md, rule 2): the plank the closed face and the
+  // strip show where it has a face, else the newest with one. Rule 1 keeps it through the chunk's
+  // swaps between live and rest, so no door is ever rewritten.
+  const door = faces.some(({ n }) => n === face?.n) ? face?.n : faces.at(-1)?.n;
+  // The doors' cue, "Open", says "Open D" while the strip shows another plank, the pencil's during a
+  // run (Iris, .crew/sprint/120/direction.md A; decisions.md 9): `--d` is the door's number, for the
+  // doors and for the room the strip keeps them on its first line (app/globals.css, "The doors
+  // below 1024"), and the strip marks when it shows another (`PlankStrip`'s `door`), as the chunk
+  // does when it rewrites it. The strip's markup is the chunk's to rewrite, the cue never is.
+  const cue =
+    door === undefined
+      ? {}
+      : { style: { "--d": `"${door}"` } as CSSProperties };
 
   return (
     <>
@@ -111,6 +125,7 @@ export function Sheet({
         id="main"
         tabIndex={-1}
         className={`sheet ${sofiaCondensed.variable}`}
+        {...cue}
       >
         <script
           type="application/ld+json"
@@ -132,8 +147,15 @@ export function Sheet({
         <Model seated={[...seats.keys()]} />
         <TitleBlock
           since={key.since}
-          strip={face ? <PlankStrip face={face} /> : null}
+          strip={face ? <PlankStrip face={face} door={door} /> : null}
+          door={door}
         />
+        {/* The door below 768 where the ship follows the contact links, and from 768 to 1023 the
+          strip's, under the band (app/globals.css, "The doors below 1024"): after the contact links
+          and before Read as page's row and the key plan, so Tab meets it where the eye does
+          (.crew/sprint/120/contract.md, rule 4). The phone's, over the ship and the strip, is the
+          title block's, before the contact links. */}
+        {door === undefined ? null : <FaceDoor n={door} cue />}
         {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links
@@ -151,7 +173,7 @@ export function Sheet({
         {/* The planks' open faces and, from 1024, the keyboard's door to the shown plank's: after his
           systems' fifth note and before the record's link to the Log, so the Tab after the door
           lands in the face it opened (.crew/sprint/119/contract.md, X5). */}
-        <OpenFaces faces={faces} door={faces.at(-1)?.n} />
+        <OpenFaces faces={faces} door={door} />
         <FootRecord entries={entries} layer={layer} />
         {/* Whose ship it is, at the band's left from 1024 (components/ship-key.tsx): read after the
           record. After everything that sets the band's place and before the revisions, whose
@@ -214,10 +236,10 @@ function restFaceOf(
 function openFacesOf(
   entries: readonly SprintEntry[],
   seats: ReadonlyMap<string, number>,
-  pencilSeat: string | undefined,
+  pencil: { seat: string; sprint: number } | null,
 ): OpenFace[] {
   const records = new Map(entries.map((entry) => [entry.sprint, entry]));
-  const kept = facedOf(seats, pencilSeat);
+  const kept = facedOf(seats, pencil);
   return kept.flatMap((sprint, i) => {
     const entry = records.get(sprint);
     if (!entry) return [];

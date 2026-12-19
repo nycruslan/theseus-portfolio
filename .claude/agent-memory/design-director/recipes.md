@@ -51,6 +51,7 @@ entry when the toolchain changes.
 
 ## Live state (moved from MEMORY.md, sprint 88)
 
+- A merge-lag feed for a local copy patches only `current.sprint` and the clock on the live fixture, as Probe's `pen-live-lag` site does: mine also named sprint 120's goal and PR, and the page sat in rest past 60 s (sprint 120 review).
 - Judge a live panel on the real cache and the real feed: production served `/crew`'s build page after a quiet spell and a poll at hydration swapped the panel (CLS 0.12 at 1440), and the real feed moved the now line 23 px, which fixtures never show (sprint 35). A stale ISR copy of `/` can serve the no-feed state mid-run, so check the served state in every prototype measurement (sprint 57), or reset whatever is served to the default block and build each state from it: production went from replay to live within minutes (sprint 60; `recipes.md`).
 
 ## Review method (moved from MEMORY.md, sprint 89)
@@ -102,3 +103,8 @@ entry when the toolchain changes.
 - Hiding a layer of `/`'s sheet in a prototype takes `visibility: hidden !important` and `animation: none !important`: the 2D replay's zero-length animations hold `visibility` over a plain declaration, and a boxed led-out number kept painting through the hidden ship (sprint 119).
 - Draw a 2D open seat above an overlay veil with a copy of the drawing's svg (same viewBox, laid on the same box) holding only the seat: the inside rect and the frames clipped to the seat's path, then its edge in ink (sprint 119).
 
+
+## Sprint 120's prototypes
+
+- `/` hydrates (58 scripts), so DOM moved at DOMContentLoaded is put back; move nodes after load. A DOM move after the 3D mounts leaves the model laid on the band's old place even after a resize, so shoot layout moves in Off (`localStorage['theseus:motion'] = 'off'` before load) and judge the 3D in the build (`iris120/proto.mjs`).
+- A live pencil site without the e2e harness: copy `.next` to a folder whose other entries are links to the worktree, serve it with `CREW_FEED_URL` at an http fixture server (`iris120/feed.mjs`, asOf now, run 120), and wait one 30 s revalidate before the page shows the pencil.

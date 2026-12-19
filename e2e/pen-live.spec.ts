@@ -21,7 +21,16 @@ import {
   stripSpeaks,
 } from "./face";
 import { layerFor } from "./live-layer";
-import { note } from "./model";
+import { note, pause } from "./model";
+import {
+  cueRead,
+  doorsRead,
+  facedHere,
+  openRead,
+  openWords,
+  shownFaces,
+  squash,
+} from "./open-face";
 import { HULL_3D, numbersRead } from "./pen";
 import {
   liveMarks,
@@ -34,7 +43,8 @@ import {
   servedAsOf,
   stillRead,
 } from "./pen-live";
-import { refuseWebGl } from "./webgl";
+import { MERGED } from "./retros";
+import { openModel, refuseWebGl } from "./webgl";
 import { at } from "./window";
 
 // Sprint 112, Gb: live while you look (.crew/sprint/112/contract.md, checks 1 to 5, written before
@@ -160,6 +170,13 @@ const OPEN_NEXT = () =>
       },
     },
   });
+/**
+ * Z5 (sprint 120, Hb2): the merge-lag state, the feed still pencilling the newest merged sprint N
+ * on its own seat, as on production for minutes after every merge and on every preview (E22's
+ * "merged sprint in pencil on its own seat").
+ */
+const LAG_N = MERGED.at(-1)?.sprint ?? 0;
+const LAG = () => feedOf("live", { current: { sprint: LAG_N } });
 const routed = (feed: unknown): Reply => ({
   json: toAnswer(feed, FIXTURE_STUDIO),
 });
@@ -177,6 +194,7 @@ const SITES: Record<string, Partial<Answer>> = {
   "home-live": { fixture: "live" },
   "home-resting": { fixture: "resting" },
   "pen-live-next": { fixture: "live", patch: { current: NEXT } },
+  "pen-live-lag": { fixture: "live", patch: { current: { sprint: LAG_N } } },
   // Live with nobody at work: every role the live fixture has working, waiting.
   "pen-live-idle": {
     fixture: "live",
@@ -407,11 +425,11 @@ async function openTrue(live: PenLive, where: string) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick the face ([data-plank-face], since Ha) lays out the oracle's words for B, its signature at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words (His AI crew · HH:MM UTC, health's line, nothing in copper), on the live fixture's seat and on the next seat, a run in progress's, and no [data-drawing] or [data-ship-key] li[data-pencil] or [data-pen-leader] left (decisions.md 11); at 390 x 664 the strip's lines change to B's with Drawing now in copper, and open gives open's strip without it; and (X7, sprint 119) answered live on the fixture's run, then live without a run number, then live on it again, then resting, after each answer at most one number on the hull carries data-boxed, the one the face shows: exactly it where a hull number reads it, none where none does (decisions.md 21)", async ({
+test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick the face ([data-plank-face], since Ha) lays out the oracle's words for B, its signature at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words (His AI crew · HH:MM UTC, health's line, nothing in copper), on the live fixture's seat and on the next seat, a run in progress's, and no [data-drawing] or [data-ship-key] li[data-pencil] or [data-pen-leader] left (decisions.md 11); at 390 x 664 the strip's lines change to B's with Drawing now in copper, and open gives open's strip without it; and (X7, sprint 119) answered live on the fixture's run, then live without a run number, then live on it again, then resting, after each answer at most one number on the hull carries data-boxed, the one the face shows: exactly it where a hull number reads it, none where none does (decisions.md 21); and (Z5, sprint 120) on a site whose feed pencils N, the newest merged sprint, on its own seat, at 1440 x 900 and 390 x 664: as served (Off, WebGL refused) N keeps its face among rule 1's newest, /#N opens it with its record's words and every door goes to #N; in Full at 390 x 664, once the feed answers the next run (N+1), the door's cue reads Open N beside N+1 (decision 9); once answered resting, the closed face and the strip are N's rest face, the one boxed hull number is N, every door still goes to #N, and Enter on the shown door opens N's face", async ({
   browser,
   crew,
 }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(540_000);
   const live = await siteOn(crew, "home-live");
   for (const [width, height] of [
     [1440, 900],
@@ -505,6 +523,174 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
       }
     } finally {
       await page.close();
+    }
+  }
+  // Z5 (sprint 120, Hb2; Lens's door nit and sprint 119's decision 22): while the feed pencils N,
+  // the newest merged sprint, on its own seat, N keeps its face (rule 1), /#N opens it with its
+  // record's words, every door goes to #N and the faces are the newest by rule 1, N among them; once
+  // the feed answers resting the closed face and the strip are N's rest face, exactly one hull
+  // number is boxed, N, every door still goes to #N, and Enter on the shown one opens N's face.
+  {
+    const lag = await siteOn(crew, "pen-live-lag");
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 664],
+    ] as const) {
+      const where = `at ${at(width, height)} on ${lag.where} (${LAG_N} in pencil on its own seat)`;
+      // As served: Off with WebGL refused, the server's render.
+      const off = await openModel(browser, {
+        width,
+        height,
+        refuse: true,
+        stored: "off",
+      });
+      try {
+        await off.page.goto(`${lag.base}/`);
+        const { faced, d } = await facedHere(off.page);
+        const served = await openRead(off.page);
+        expect
+          .soft(
+            {
+              faces: served.faces.map((f) => Number(f.n)).sort((a, b) => a - b),
+              last: faced.at(-1),
+              d,
+            },
+            `the faces as served (rule 1 with the pencil's own sprint aboard), Off, ${where}`,
+          )
+          .toEqual({ faces: faced, last: LAG_N, d: LAG_N });
+        const doors = await doorsRead(off.page);
+        expect
+          .soft(
+            [
+              doors.doors.length > 0,
+              doors.doors
+                .filter((x) => x.href !== `#${LAG_N}`)
+                .map((x) => x.href),
+            ],
+            `the doors as served all go to #${LAG_N}, Off, ${where}`,
+          )
+          .toEqual([true, []]);
+        await off.page.goto("about:blank");
+        await off.page.goto(`${lag.base}/#${LAG_N}`);
+        const open = await openRead(off.page);
+        const words = openWords(LAG_N);
+        const face = open.faces.find((f) => f.n === String(LAG_N));
+        expect
+          .soft(
+            {
+              shown: shownFaces(open),
+              missing: [
+                words?.n ?? "(no record)",
+                words?.goal ?? "",
+                ...(words?.cells ?? []),
+                words?.how ?? "",
+                ...(words?.wrong ? [words.wrong] : []),
+              ].filter((piece) => !squash(face?.text ?? "").includes(piece)),
+            },
+            `/#${LAG_N}, Off, ${where}`,
+          )
+          .toEqual({ shown: [String(LAG_N)], missing: [] });
+      } finally {
+        await off.close();
+      }
+      // In Full through V1's answers: served live on N, then answered resting.
+      const page = await openAged(browser, lag.base, TICK, {
+        width,
+        height,
+        first: routed(LAG()),
+      });
+      try {
+        const before = await doorsRead(page.page);
+        expect
+          .soft(
+            before.doors
+              .filter((x) => x.href !== `#${LAG_N}`)
+              .map((x) => x.href),
+            `doors not to #${LAG_N} as served, Full, ${where}`,
+          )
+          .toEqual([]);
+        // Lens's nit (decision 9): a merge-lag page left open into the next run, the feed now
+        // answering live on N+1, shows N+1 in pencil, and the door, still to N, says "Open N"
+        // beside it, never the bare "Open" that names the strip's own number. Below 1024, where the
+        // cue shows.
+        if (width < LABEL_FROM) {
+          await swapTo(
+            page,
+            routed(feedOf("live", { current: { sprint: LAG_N + 1 } })),
+          );
+          const cue = await cueRead(page.page);
+          expect
+            .soft(
+              {
+                cue: cue?.cue,
+                doors: (await doorsRead(page.page)).doors.map((x) => x.href),
+              },
+              `the cue once the feed answers the next run (${LAG_N + 1}), Full, ${where}`,
+            )
+            .toMatchObject({ cue: `Open ${LAG_N}` });
+          expect
+            .soft(
+              (await doorsRead(page.page)).doors
+                .filter((x) => x.href !== `#${LAG_N}`)
+                .map((x) => x.href),
+              `doors not to #${LAG_N} during the next run, Full, ${where}`,
+            )
+            .toEqual([]);
+        }
+        const resting = RESTING();
+        await swapTo(page, routed(resting));
+        await wordsTrue(
+          page.page,
+          faceOf(resting),
+          null,
+          `after resting, Full, ${where}`,
+          width,
+        );
+        const boxed = await boxedRead(page.page);
+        expect
+          .soft(
+            { face: boxed.face, boxed: boxed.numbers },
+            `the rest face and the boxed hull numbers after resting, Full, ${where}`,
+          )
+          .toEqual({ face: String(LAG_N), boxed: [String(LAG_N)] });
+        const after = await doorsRead(page.page);
+        expect
+          .soft(
+            [
+              after.doors.length > 0,
+              after.doors
+                .filter((x) => x.href !== `#${LAG_N}`)
+                .map((x) => x.href),
+            ],
+            `the doors after resting all go to #${LAG_N}, Full, ${where}`,
+          )
+          .toEqual([true, []]);
+        await page.page.evaluate(() => {
+          const door = [...document.querySelectorAll("main a[href]")].find(
+            (a) =>
+              /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+              a.getClientRects().length > 0 &&
+              !a.closest(
+                '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+              ),
+          ) as HTMLElement | undefined;
+          door?.focus({ focusVisible: true } as FocusOptions);
+        });
+        await page.page.keyboard.press("Enter");
+        let shown: string[] = [];
+        for (let k = 0; k < 20 && shown.length === 0; k++) {
+          shown = shownFaces(await openRead(page.page));
+          if (shown.length === 0) await pause(50);
+        }
+        expect
+          .soft(shown, `Enter on the shown door after resting, Full, ${where}`)
+          .toEqual([String(LAG_N)]);
+        expect
+          .soft(page.run.errors, `console errors, Full, ${where}`)
+          .toEqual([]);
+      } finally {
+        await page.close();
+      }
     }
   }
   // The open swap on the seat a run in progress takes (decisions.md 11): from the next-seat site served
