@@ -1893,8 +1893,19 @@ async function z2Full(browser: Browser) {
     await full.goto("/");
     await full.waitFor(REST, FIRST);
     const { faced } = await facedHere(full.page);
-    // The 2D drawing's geometry under the 3D, which lays itself on the drawing's place.
+    // The 2D drawing's geometry under the 3D, which lays itself on the drawing's place. In Full at
+    // rest the 2D links take no pointer (the 3D is the drawing, and the window takes the press), so
+    // `elementsFromPoint` would list no path: they take it for this read alone, and give it back
+    // before the hover and the click (Forge on c028fbe).
+    await full.page.evaluate(() => {
+      const style = document.createElement("style");
+      style.id = "z2-hit";
+      style.textContent =
+        "main > [data-plan] :is(a, path) { pointer-events: auto !important; }";
+      document.head.append(style);
+    });
     const stern = await sternPress(full.page);
+    await full.page.evaluate(() => document.getElementById("z2-hit")?.remove());
     expect
       .soft(
         stern,
