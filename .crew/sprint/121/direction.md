@@ -3,7 +3,7 @@
 This answers the brief's six calls for `contract.md`. Pixel builds from it as written. The canvas
 (https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L) has no comments, and Hc adds no artboard to
 it. The frames are in `design/`, listed in `frames.json`:
-- `unloft-timing.webp` charts the clock below;
+- `unloft-timing.webp` charts the clock as first written (the turn's window has since moved, below);
 - `today-1440-open-113.webp` shows today's open face, with the empty column the plank lands in;
 - `today-1440-off-open-113.webp` shows Off's open seat, the look the 3D seat takes.
 
@@ -52,7 +52,7 @@ The curves are `lib/model/moment.ts`'s: `outCubic`, `inOut` (cubic), `smoothstep
 | Closed face out | 0 to 120 | 0 to 0.171 | linear | The shown face's words and its strake go, with the caption. If the plank pressed *is* the shown one (the newest), its words hold and only its strake goes. |
 | Veil | 0 to 240 | 0 to 0.343 | `outCubic` | The ship and its lettering go from 0 to 0.55 film. |
 | Lift | 0 to 180 | 0 to 0.257 | `outCubic` | Out of the seat by 8 hull units along the replay's "out" (up the screen and half as far toward the viewer): 11 px at 1440, 8 at 1366, 7 at 1024. It starts from proud's offset if the plank is proud. |
-| Turn | 100 to 460 | 0.143 to 0.657 | `inOut` | 180° about the plank's own chord, top seam toward the viewer, so its inside faces up and its top seam ends lowest, as the strake draws it. |
+| Turn | 250 to 550 | 0.357 to 0.786 | `inOut` | 180° about the plank's own chord, top seam toward the viewer, so its inside faces up and its top seam ends lowest, as the strake draws it. |
 | Travel | 100 to 700 | 0.143 to 1 | `inOut` | Its centre on a straight line from the lifted place to the landing's centre. |
 | Flatten | 260 to 640 | 0.371 to 0.914 | `smoothstep` | It unbends to the developed shape, its chord levels, its scale goes from the hull's to the column's, its shading goes (lit share to 0) and its wash goes to `--card`. |
 | Words in | 540 to 700 | 0.771 to 1 | linear | The open face's words, the note in the caption's column and the strake's number. |
@@ -66,6 +66,15 @@ about 0.1. That answers within 100 ms.
   corner between them rounds itself.
 - The plank never leaves the band, and it passes in front of every plank (the replay's near depth).
 - By 540 ms it is 92% of the way there and 83% flat, so no word is ever set over it mid-flight.
+- **The turn is centred on the travel's fastest moment** (400 ms, half the way). Pixel's 04ab41f
+  turned over 100 to 460 ms, so the plank went edge-on at about 250 ms, 6% along, at its seat, and
+  read as a flip in place (my early read).
+- **Its middle holds on its seat's middle** (within 2 px) until the travel moves it, so the lift is
+  the only motion in the first 100 ms. In 04ab41f, 110, 117 and 120 slid 40 to 45 px along their
+  length by 100 ms, as the flyer dropped the hull's perspective.
+- **The hull numbers it passes over hide** while its outline covers their middles, a hard cut, by
+  the replay's rule (`occludeReplay`, `.crew/sprint/103/decisions.md` 3.1). In 04ab41f, 107 printed
+  on 120's plank at 300 ms.
 
 **The plank in flight (the flyer):**
 - It is drawn as one piece in the replay's flight draw (`flightMaterial`), changed as follows:
@@ -126,17 +135,25 @@ during the flight.
 | Words, note and the strake's number out | 0 to 114 | linear |
 | Travel back | 0 to 429 | `inOut`, the same straight line |
 | Unflatten | 43 to 314 | It takes its curve, its shading and its wash back first, off the pattern. |
-| Turn back | 171 to 429 | Outside out again, the top seam rising away. |
+| Turn back | 107 to 321 | Outside out again, the top seam rising away. |
 | Film lifts | 329 to 500 | 0.55 to 0 |
 | Home | 371 to 500 | The lift reversed is a cubic ease-in: driven into the seat and stopped dead, the replay's knock. |
 | Closed face and caption back | 414 to 500 | linear (if the plank was the shown one, its words held throughout) |
 | Seat closes | 500 | On the frame it is home, the flyer goes and the card's plank shows in the same frame. |
+
+**The door's ring** comes back with the closed face, on its layer. After a keyboard close in
+04ab41f, the door's 2 px ring stood round an empty box from 100 to 414 ms, before the face's number
+was back.
 
 ## 3. The open seat in the 3D: Fc's look
 
 - **The replay's open seat:** the near side is gone (`uLooks[slot].x`), and the far side's back
   faces show unlit in `uInside` with their seams through it. That is `#8c9491` in light, and in
   dark the film taken 55% toward black (`REPLAY_INSIDE_DARK`).
+  - **Accepted from Pixel's 04ab41f:** the inside is painted on the seat itself, not drawn from
+    the far side's back faces. Those would ink the far side's sheer, unfilmed, under the deck edge
+    for as long as a face is open. Painted, it is Off's 2D seat exactly: the inside, the frames and
+    the ink edge.
 - **Its edge in ink at 1.5 px**, in the card's own pass. The near side's fragments within 1.5
   buffer px of the piece's edges are drawn in ink instead of being discarded.
   - That is Off's 2D seat, and my sprint-119 lesson: Fc's inside under a 0.55 veil without an ink
@@ -144,6 +161,10 @@ during the flight.
 - **The inside and the rim stay out of the film.** The hull's boxed number stays at the seat in
   ink, above the film (Hb1, check 5).
 - It shows from `u` > 0 until the seat closes, and for the proud cue (section 4).
+- **Keep its frames** (my early read, against Atlas's decision 8, which drops them). Without them
+  the light seat is one flat `#8c9491` band, which reads as a darker plank, not a gone one (my
+  sprint-105 lesson). With them it reads as ribs showing, as Off's 2D seat does. They are one line
+  of the card's shader, under 100 B by my estimate; Pixel measures.
 
 ## 4. The proud cue: Full, from 1024
 
@@ -163,7 +184,8 @@ during the flight.
   height, under its lower seam, closed by the seat's ink rim. This is the draughtsman's shadow
   line, the heavy edge away from the light, and the light here is upper left.
 - **Its top edge** overlaps the plank above by the offset. It is in front.
-- **Its hull number** rides with it, by the same offset on the same curve.
+- **Its hull number** may stay where it is: at 3 to 4 px, 04ab41f read as proud on 109, 110 and
+  117 without it.
 - **Nothing else moves or changes weight.**
 
 **Timing:**
@@ -184,7 +206,6 @@ during the flight.
   3. **A fractional offset at rest** (3.5 px): every edge smears into a grey double line. Whole px
      only.
 - **These are must-fixes:**
-  - the number left on the seat while the plank lifts;
   - any sideways part to the offset, so the ends slide against the neighbours' butts;
   - a strip on the top seam, or a soft blurred shadow (a UI card's);
   - any other plank, seam or the outline changing.
@@ -210,12 +231,12 @@ during the flight.
 
 **Calm and `prefers-reduced-motion: reduce`, from 1024:** a 200 ms linear fade, and nothing moves.
 - On the open:
-  - the closed face and caption go from 1 to 0;
-  - the open face, the note and the strake's number go from 0 to 1;
-  - the film goes from 0 to 0.55, in the canvas;
-  - the landed strake goes from 0 to 1 alpha in its column, in its landed shape;
-  - the seat's inside and rim mix in over the seated plank.
-- If the seat's mix costs bytes, the seat may cut at 100 ms.
+  - the closed face's words and the caption go from 1 to 0 over 0 to 80 ms;
+  - the open face's words, the note and the strake's number go from 0 to 1 over 120 to 200 ms, so
+    two faces' words never stand over each other (they did at 100 ms in 04ab41f, at 1440 and 390);
+  - fills and films take the whole 200 ms.
+- **The canvas** (the film, the open seat and the landed strake) cuts at 100 ms, in the words' gap,
+  since Atlas's decision 8 keeps the canvas out of the fade.
 - The close is the same fade, reversed.
 - No proud cue: they keep today's hover ink.
 
