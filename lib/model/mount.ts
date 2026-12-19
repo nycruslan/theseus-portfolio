@@ -3016,7 +3016,11 @@ function start(
   /** The flyer, its open seat and the film, as the next draw shows them. */
   const lifted = () => {
     const o = out;
-    if (!o || !desk.matches || blank) return stage?.unloft(null, 0);
+    // A face with no seat to fly from (the pencil's own, merge-lag) lies open under the film all the
+    // same, Hb1's 0.55 (decision 14).
+    if (!o || !desk.matches || blank) {
+      return stage?.unloft(null, desk.matches && opened() ? 0.55 : 0);
+    }
     const board = boardAt(o.seat);
     // Where it lands (direction.md 1): the closed face's strake column, its left edge the column's
     // and its middle where the closed face centres its strake, at that strake's scale.
@@ -3182,6 +3186,15 @@ function start(
       hook();
       return draw(1);
     }
+    // A face with no seat opens as a cut under the film, and the put-back is only for an address
+    // that leaves every face (Lens on eef0204, decision 14). Its film follows `:target`, which
+    // moves after this popstate: drawn the next frame.
+    if (to) {
+      fading(o, false);
+      out = null;
+      hook();
+      return requestAnimationFrame(() => draw(1));
+    }
     const was = from?.getAttribute("data-open-face") ?? "";
     const back =
       o?.n === was
@@ -3189,7 +3202,8 @@ function start(
         : from instanceof HTMLElement && seatOf(was)
           ? newOut(was, from, 1)
           : null;
-    if (!back) return;
+    // Closing a face with no seat lifts its film, the next frame.
+    if (!back) return requestAnimationFrame(() => draw(1));
     out = back;
     fading(back, true);
     run(back, -1);
