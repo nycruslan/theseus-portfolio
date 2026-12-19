@@ -50,3 +50,7 @@
    - Z2's 2 s CLS wait runs in Off only.
    Together they take about 4.7 test-minutes off. If a shard still estimates over 27 minutes, a
    spec file moves between shards by rename, not by cutting more clauses.
+7. **Integrated** on `sprint/120-phone-door` from Forge's 7a27325: his build, Pixel's walk
+   (d9634f3, 0594e96) and Probe's checks up to 86a97d9. `pnpm verify` passes on the merge. On
+   Forge's runs, every Z check and 128 of 128 kept-check tests pass. Forge's note: Z2's Full press
+   found 0.0 at one grid point, so it may be fragile on CI.
