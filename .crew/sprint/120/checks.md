@@ -255,6 +255,18 @@ same run's untouched tests against CI: F2 1.2×, W9 1.4×, C9 1.6×, K7 2×, B4.
 moves" (`TAP_GRID`, `laid-open.spec.ts`), since shard 2 passes 27 on this estimate. It saves about
 half a minute; it can't bring shard 2 under 27.
 
+**Narrowed by Atlas's decision 6 (CI's 30-minute cap, Owner chores #204), for Lens.** Every clause
+still runs somewhere:
+- **Z1's touch set** (the corner taps, the taps on the since line, the notes and the first contact
+  link, the 60 px drag, and each of the open face's links tapped) runs on the default server with
+  scripts off and in Full at rest. On the live fixture, and in Off with WebGL refused, Z1 reads the
+  door's place, size and name at every window, a tap at its centre that opens D's face with one
+  Back closing it, the short windows' tap, and (scripts off) the keyboard. The reasons: the live
+  fixture's own risk is D (the pencil has no face), which the centre tap opens; Off serves the same
+  links and CSS below 1024 as scripts off; and both still read every place clause.
+- **Z2's CLS over the load and 2 s** runs in Off with WebGL refused, on both servers, at the eight
+  windows; with scripts off nothing arrives late to shift. Every other Z2 clause runs in both modes.
+
 **Needs decision (Atlas), before the build's first CI run:** shard 2 needs about 4 more minutes
 off, and the contract has no second cut. The cheapest, each keeping every clause somewhere:
 1. Z1's touch reads (the taps beyond the centre, the taps elsewhere, the drag, the face's links)

@@ -631,7 +631,7 @@ function placeRead(page: Page, n: number) {
   );
 }
 
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at its corners (4 px in) and its centre (the contract's cut from nine points, for shard 2's time) opens D's face in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window, scrolled until its centre is in the window where it isn't, a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the same taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s; and at 768 x 1024 in Off and in Full a click on the stern plank a visitor can press most of, nearest its middle, opens its own face (or /log/N where rule 1 gives it none)`, async ({
+test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at its centre opens D's face, and on the default server with scripts off a tap at its corners (4 px in) too (the contract's cut from nine points, and decision 6's: the touch set, these corner taps, the taps elsewhere, the drag and the face's links below, on the default server with scripts off and in Full) in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window, scrolled until its centre is in the window where it isn't, a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the same taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s (in Off, decision 6); and at 768 x 1024 in Off and in Full a click on the stern plank a visitor can press most of, nearest its middle, opens its own face (or /log/N where rule 1 gives it none)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1494,10 +1494,36 @@ async function z1(
             return;
           }
           if (!TAPPED.some(([tw, th]) => tw === w && th === h)) return;
-          const touch = await phoneTouch(run, nav, d, scripted, reopen);
-          expect
-            .soft(touch, `the phone door's taps, drag and face links, ${where}`)
-            .toEqual([]);
+          // The whole touch set (the tap grid, taps elsewhere, the drag, the face's links) runs on
+          // the default server with scripts off and in Full; the live fixture and Off read the
+          // door's place and name above, a tap at its centre and one Back here, and the keyboard
+          // below. Atlas's decision 6 (CI's 30-minute cap, Owner chores #204): the live fixture's
+          // own risk is D, which the centre tap opens, and Off serves the same links and CSS below
+          // 1024 as scripts off.
+          if (site.base === "" && mode !== "Off, WebGL refused") {
+            const touch = await phoneTouch(run, nav, d, scripted, reopen);
+            expect
+              .soft(
+                touch,
+                `the phone door's taps, drag and face links, ${where}`,
+              )
+              .toEqual([]);
+          } else {
+            const b = shownDoors(await doorsRead(run.page))[0]?.box;
+            if (b) {
+              const tap = await tapOpens(
+                run.page,
+                nav,
+                { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 },
+                d,
+                scripted,
+              );
+              expect
+                .soft(tap.problems, `a tap at the door's centre, ${where}`)
+                .toEqual([]);
+              if (tap.fresh) await reopen();
+            }
+          }
           if (mode !== "scripts off") return;
           // The keyboard without script: one hull stop, just before the first contact link; Enter
           // opens D's face, and the next Tab is its first link.
@@ -1612,15 +1638,19 @@ async function z2(
           const where = `Z2, ${mode}, ${at(w, h)}, ${site.where}`;
           await run.page.setViewportSize({ width: w, height: h });
           await freshHome(run.page, site.base);
-          // Stillness: CLS over the load and 2 s.
-          await pause(2000);
-          const shifts = await shiftsSoFar(run.page);
-          expect
-            .soft(
-              shifts.sum,
-              `CLS over the load and 2 s, ${where}: ${shifts.where.join("; ")}`,
-            )
-            .toBe(0);
+          // Stillness: CLS over the load and 2 s, in Off (with script, where a late shift would come
+          // from), on both servers. Scripts off has none to wait for: Atlas's decision 6 (CI's
+          // 30-minute cap, Owner chores #204).
+          if (mode === "Off, WebGL refused") {
+            await pause(2000);
+            const shifts = await shiftsSoFar(run.page);
+            expect
+              .soft(
+                shifts.sum,
+                `CLS over the load and 2 s, ${where}: ${shifts.where.join("; ")}`,
+              )
+              .toBe(0);
+          }
           const read = await doorsRead(run.page);
           const f = (v: number | undefined) => (v ?? Number.NaN).toFixed(1);
           note(
