@@ -114,12 +114,25 @@ const seatRules = (faces: readonly OpenFace[]) =>
  * (and the band's in a short phone window), after them; and from 1024 the one laid over the closed
  * face's number, whose unfilled number is the box it takes. Every one opens the same plank (rule
  * 2), so the chunk's walk returns focus to whichever is shown.
+ *
+ * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
+ * strip's first line, and "Open N" while the crew works, since the strip then shows the pencil's
+ * number: the number is read always and shown only then, so the name keeps starting with the word
+ * seen. In a short phone window the cue is read only (D).
  */
-export function FaceDoor({ n }: { n: number }) {
+export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
   return (
     <a href={`#${n}`} className="face-door">
-      <span className="sr-only">Open sprint </span>
-      {n}
+      {cue ? (
+        <span>
+          Open<span className="sr-only"> sprint</span> <span>{n}</span>
+        </span>
+      ) : (
+        <>
+          <span className="sr-only">Open sprint </span>
+          {n}
+        </>
+      )}
     </a>
   );
 }

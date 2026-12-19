@@ -137,14 +137,14 @@ export function Sheet({
         <TitleBlock
           since={key.since}
           strip={face ? <PlankStrip face={face} /> : null}
-          door={door === undefined ? null : <FaceDoor n={door} />}
+          door={door}
         />
         {/* The door below 768 where the ship follows the contact links, and from 768 to 1023 the
           strip's, under the band (app/globals.css, "The doors below 1024"): after the contact links
           and before Read as page's row and the key plan, so Tab meets it where the eye does
           (.crew/sprint/120/contract.md, rule 4). The phone's, over the ship and the strip, is the
           title block's, before the contact links. */}
-        {door === undefined ? null : <FaceDoor n={door} />}
+        {door === undefined ? null : <FaceDoor n={door} cue />}
         {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links

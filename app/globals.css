@@ -3504,14 +3504,45 @@ main:has(> [data-model]) {
       grid-row: crew;
     }
 
+    /* 5 px under the strip, so the strip door's ring, 2 to 4 px under it, never cuts its ascenders
+       (Iris, .crew/sprint/120/direction.md B); the key plan comes 5 px closer, so nothing under the
+       since line moves. */
     main > .title-block [data-since] {
       grid-row: since;
+      margin-top: 5px;
+    }
+
+    .sheet > .key-plan {
+      margin-top: 11px;
     }
 
     /* In the first column, as the rule drawn in its row is, so neither takes a column of its own. */
     main > .title-block .title-contact {
       grid-area: contact / 1;
       margin-bottom: 13px;
+    }
+
+    /* The strip's door's cue ("The doors below 1024") stands on its first line, as on a phone. */
+    main > .title-block [data-plank-strip] {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    main > .title-block [data-plank-strip]::after {
+      content: "Open" / "";
+      grid-area: 1 / 3;
+      visibility: hidden;
+    }
+
+    main > .title-block [data-plank-strip="live"]::after {
+      content: "Open " var(--d) / "";
+    }
+
+    main > .title-block [data-strip-line] {
+      grid-column: 2 / -1;
+    }
+
+    main > .title-block [data-strip-line]:not([data-strip-line] ~ *) {
+      grid-column: 2;
     }
   }
 }
@@ -4420,7 +4451,9 @@ main:has(> [data-model]) {
 
 /* From 768 to 1023 the face takes the band's, the strip's and the since line's place whole, as
    they stand under the links ("From 768 to 1023 the strip"), on the film from the band's top to the
-   since line's foot, its rows from the top. */
+   since line's foot, its rows from the top, 12 px under the title block's ink rule as a phone's
+   are under their air, and the film under them left bare for Hc's opened strake (Iris, .crew/
+   sprint/120/direction.md B). */
 @supports (grid-template-rows: subgrid) {
   @media (48rem <= width < 64rem) {
     .sheet > .open-faces {
@@ -4430,26 +4463,30 @@ main:has(> [data-model]) {
     .open-faces > [data-open-face]:target {
       inset: 0;
       align-content: start;
+      padding-top: 12px;
     }
   }
 }
 
 /*
  * The doors below 1024 (components/open-faces.tsx, `FaceDoor`; .crew/sprint/120/contract.md, rules
- * 2 to 4; interface.md): one shown at a time, a plain link to the shown plank's face, laid over what
- * it opens and taking its presses, so a finger never has to find a 7 px plank.
+ * 2 to 4; interface.md; Iris, .crew/sprint/120/direction.md A, B and D): one shown at a time, a
+ * plain link to the shown plank's face, laid over what it opens and taking its presses, so a finger
+ * never has to find a 7 px plank.
  * - Below 768 where the ship stands over the strip, the title block's, from the band's top to the
  *   strip's foot across the band's whole width ("The sheet on a phone window"): the ship and the
  *   strip are one door, and Tab meets it just before the contact links.
  * - Below 768 where the ship follows the links, the sheet's own, after the title block: the band's
- *   box, met after the links.
- * - From 768 to 1023, that one on the strip under the band, 44 px tall: the ship there keeps its
- *   planks' own presses, as from 1024, since its planks are as tall as there
- *   ("From 768 to 1023 the strip").
- * The door's number is its box's only text, unfilled, so nothing it says paints over what it lies
- * on, in forced colours too (as the door from 1024). Its ring is drawn inside its box, which runs
- * to the window's edges. While a face is open every door goes, and comes back when it closes, where
- * the walk with script returns focus to it.
+ *   box, met after the links, with no cue, since the strip stands apart from it above the links.
+ * - From 768 to 1023, that one on the strip under the band, the strip's box and 5 px over and under
+ *   it, 44 px: the ship there keeps its planks' own presses, as from 1024, since its planks are as
+ *   tall as there ("From 768 to 1023 the strip").
+ * Its cue is its own words, "Open" in ink on the strip's first line at the text edge, underlined as
+ * the site's links are, in a column the strip keeps for it; "Open D" while the strip shows the
+ * pencil's number, a plank the door doesn't open. Its ring is the site's, drawn round what it opens
+ * rather than its own box (the band, or the strip from 768), 2 px out and never past the window's
+ * edges. While a face is open every door goes, and comes back when it closes, where the walk with
+ * script returns focus to it.
  *
  * Without script a door is a fragment link, which scrolls a scrolled page to its top as it opens
  * the face (the face's scroll margin is longer than the page's offset to it, so a landing stays
@@ -4458,20 +4495,73 @@ main:has(> [data-model]) {
  * that sprint 119 made cheap (.crew/sprint/120/decisions.md 1).
  */
 @media (width < 64rem) {
+  /* The cue's line, the strip's first, measured up from the door's foot; the ring's box round the
+     band, from the door's: 2 px out over and under it, 2 px in from the window's sides. */
   .sheet .face-door {
+    --cue-foot: 17px;
+    --ring: -4px 2px 36px;
     position: relative;
     z-index: 2;
     color: var(--foreground);
     font-size: var(--step-sm);
+    line-height: 17px;
     text-decoration: none;
-    -webkit-text-fill-color: transparent;
+  }
+
+  .sheet .face-door > span {
+    position: absolute;
+    right: 16px;
+    bottom: var(--cue-foot);
+    white-space: nowrap;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+  }
+
+  /* The number, read always and shown only while the strip shows the pencil's; read only, and the
+     whole cue in a short phone window. */
+  .sheet .face-door > span > span:last-child,
+  .sheet > .face-door > span {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sheet .face-door > span > span:last-child {
+    position: absolute;
+  }
+
+  .sheet:has(> .title-block [data-plank-strip="live"])
+    .face-door
+    > span
+    > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  @media (hover: hover) {
+    .sheet .face-door:hover > span {
+      text-decoration-thickness: 2px;
+    }
   }
 
   .sheet .face-door:focus-visible {
-    outline-offset: -2px;
+    outline: none;
   }
 
+  .sheet .face-door:focus-visible::before {
+    content: "";
+    position: absolute;
+    inset: var(--ring);
+    border: 2px solid var(--foreground);
+  }
+
+  /* In a short phone window the band's box: the ring 2 px in at its foot, where Read as page's row
+     hangs from it. */
   .sheet > .face-door {
+    --ring: -4px 2px 2px;
     display: block;
     grid-area: band;
     margin-top: var(--narrow-air, 0);
@@ -4480,10 +4570,19 @@ main:has(> [data-model]) {
   @supports (grid-template-rows: subgrid) {
     @media (48rem <= width) {
       .sheet > .face-door {
+        --cue-foot: 22px;
+        --ring: 1px 12px;
         grid-area: crew;
         align-self: end;
         height: 44px;
         margin: 0 0 -5px;
+      }
+
+      .sheet > .face-door > span {
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
       }
     }
   }
@@ -4497,10 +4596,27 @@ main:has(> [data-model]) {
       forced-color-adjust: none;
       color: CanvasText;
 
-      &:focus-visible {
-        outline-color: CanvasText;
+      &:focus-visible::before {
+        border-color: CanvasText;
       }
     }
+  }
+}
+
+/* With the chunk an opened face takes focus (lib/model/mount.ts): from the keyboard the site's ring
+   goes round its number, never round the face, at every width (Iris, .crew/sprint/120/direction.md
+   C). From 1024 the number stands where the door's did, so the ring stays where the door's was and
+   a walk changes only the number inside it. */
+@media (scripting: enabled) {
+  [data-open-face]:focus-visible {
+    outline: none;
+  }
+
+  /* Unclipped, since from 1024 the flat form's number is cut at the band's rule, ring and all. */
+  .sheet > .open-faces > [data-open-face]:focus-visible > span {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    clip-path: none;
   }
 }
 
@@ -5356,9 +5472,32 @@ main:has(> [data-model]) {
         grid-row: notes;
       }
 
-      /* In the first column, as the door laid over it is, so neither takes a column of its own. */
+      /* In the first column, as the door laid over it is, so neither takes a column of its own. Its
+         first line keeps a column for the door's cue at the text edge ("The doors below 1024"), the
+         cue's own words laid out unseen, the pencil's "Open D" from the number the title block
+         carries (components/title-block.tsx), and its second runs under it (Iris, .crew/sprint/
+         120/direction.md A). The strip is the chunk's to rewrite; the cue never is. */
       main > .title-block [data-plank-strip] {
         grid-area: crew / 1;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+
+      main > .title-block [data-plank-strip]::after {
+        content: "Open" / "";
+        grid-area: 1 / 3;
+        visibility: hidden;
+      }
+
+      main > .title-block [data-plank-strip="live"]::after {
+        content: "Open " var(--d) / "";
+      }
+
+      main > .title-block [data-strip-line] {
+        grid-column: 2 / -1;
+      }
+
+      main > .title-block [data-strip-line]:not([data-strip-line] ~ *) {
+        grid-column: 2;
       }
 
       main > .title-block [data-since] {
