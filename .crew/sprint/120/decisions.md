@@ -135,3 +135,13 @@
 
     The close-out is notes only. `merge.mjs` merges once `check` passes, and a shard cancelled at
     the cap is rerun once (`.crew/STATE.md`).
+14. **The close-out turned X5 red, and the cause is the check's aim** (CI job 155839876955, shard
+    2).
+    - **What happened:** Z3's mouse press aimed at the door plank's 2D centre, and in Full at 1024
+      the 3D picks 2.2 (107) there. With the retro merging 120, the faced planks are 109 to 120, so
+      107 has no face.
+    - **The fix (Probe 9d1c1d3):** the aim is read off the 3D's own pick, and the test fails hard
+      when no point is found. The assertions are unchanged.
+    - **The result:** X5 passes on 58cbb4b.
+    - **The pattern:** it is sprint 119's decision 21 again, a check that moves with the
+      close-out's records.
