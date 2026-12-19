@@ -132,6 +132,12 @@ const boxedRead = (page: Page) =>
       document
         .querySelector("main > [data-plan] [data-plank-face]")
         ?.getAttribute("data-plank-n") ?? null,
+    // The hull's plank numbers, the pencil's included: whether one of them reads the face's number.
+    lettered: [
+      ...document.querySelectorAll(
+        "main > [data-plan] .plan-view > span.plan-plank",
+      ),
+    ].map((el) => (el.textContent ?? "").trim()),
   }));
 /**
  * The run in progress as production's is during a sprint: unmerged (999, another repository's PR),
@@ -401,7 +407,7 @@ async function openTrue(live: PenLive, where: string) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick the face ([data-plank-face], since Ha) lays out the oracle's words for B, its signature at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words (His AI crew · HH:MM UTC, health's line, nothing in copper), on the live fixture's seat and on the next seat, a run in progress's, and no [data-drawing] or [data-ship-key] li[data-pencil] or [data-pen-leader] left (decisions.md 11); at 390 x 664 the strip's lines change to B's with Drawing now in copper, and open gives open's strip without it; and (X7, sprint 119) answered live on the fixture's run, then live without a run number, then live on it again, then resting, after each answer at most one number on the hull carries data-boxed, the one the face shows", async ({
+test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fixture) with /api/crew answering B (another agent at work, another line), within one 30 s tick the face ([data-plank-face], since Ha) lays out the oracle's words for B, its signature at the answer's clock (the page's clock when it asked, HH:MM UTC); then answered open, open's words (His AI crew · HH:MM UTC, health's line, nothing in copper), on the live fixture's seat and on the next seat, a run in progress's, and no [data-drawing] or [data-ship-key] li[data-pencil] or [data-pen-leader] left (decisions.md 11); at 390 x 664 the strip's lines change to B's with Drawing now in copper, and open gives open's strip without it; and (X7, sprint 119) answered live on the fixture's run, then live without a run number, then live on it again, then resting, after each answer at most one number on the hull carries data-boxed, the one the face shows: exactly it where a hull number reads it, none where none does (decisions.md 21)", async ({
   browser,
   crew,
 }) => {
@@ -470,12 +476,32 @@ test("V1 the swap: on the live site in Full at 1440 x 900, served A (the live fi
       for (const [what, feed] of sequence) {
         await swapTo(page, routed(feed));
         const boxed = await boxedRead(page.page);
+        // The contract's words, at most one number boxed, the one the face shows, read in two
+        // branches (decisions.md 21): where a hull number reads the face's number, exactly that one
+        // is boxed, as before (while live the face is the pencil's, and its own number is the one
+        // boxed, as S2 holds); where none does, none is boxed. The second comes when the pencil's
+        // run sits on the seat of the face's plank, so the face's number is lettered nowhere, which
+        // the 22-seat order brings round every 22 merges (the close-out's 119 on 3.0, under the live
+        // fixture's 31).
+        const lettered =
+          boxed.face !== null && boxed.lettered.includes(boxed.face);
+        note(
+          test.info(),
+          "X7 branch",
+          `after ${what}: face ${boxed.face}, ${lettered ? "lettered on the hull: exactly it boxed" : "not lettered on the hull (the pencil holds its seat): none boxed"}; boxed ${JSON.stringify(boxed.numbers)}`,
+        );
+        expect
+          .soft(
+            boxed.numbers.length,
+            `hull numbers boxed after ${what}, ${where} (at most one)`,
+          )
+          .toBeLessThanOrEqual(1);
         expect
           .soft(
             boxed.numbers,
-            `the boxed hull numbers after ${what}, ${where} (face ${boxed.face})`,
+            `the boxed hull numbers after ${what}, ${where} (face ${boxed.face}, ${lettered ? "lettered" : "not lettered"} on the hull)`,
           )
-          .toEqual(boxed.face === null ? [] : [boxed.face]);
+          .toEqual(lettered && boxed.face !== null ? [boxed.face] : []);
       }
     } finally {
       await page.close();
