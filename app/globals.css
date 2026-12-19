@@ -3462,6 +3462,8 @@ main:has(> [data-model]) {
         "facts";
     }
 
+    /* Its box now spans the band's rows, so it stays out of hit testing and its children, each in
+       its own row, take the pointer: the ship keeps its planks' presses (rule 3; Probe's Z2). */
     main > .title-block {
       display: grid;
       grid-row: name-start / since-end;
@@ -3469,6 +3471,11 @@ main:has(> [data-model]) {
       grid-template-rows: subgrid;
       padding-bottom: 0;
       border-bottom: 0;
+      pointer-events: none;
+    }
+
+    main > .title-block > * {
+      pointer-events: auto;
     }
 
     main > .title-block::after {
@@ -4508,7 +4515,8 @@ main:has(> [data-model]) {
     text-decoration: none;
   }
 
-  .sheet .face-door > span {
+  .sheet .face-door > span,
+  .sheet .face-door::after {
     position: absolute;
     right: 16px;
     bottom: var(--cue-foot);
@@ -4525,25 +4533,31 @@ main:has(> [data-model]) {
     clip-path: inset(50%);
   }
 
-  /* "Open D", over "Open" at its place, shown instead of it while the strip shows the pencil's
-     number: a trade of opacity, so nothing moves as the chunk swaps the strip (V5, CLS 0), and the
-     read words, "Open sprint D", stay in the first form, which keeps its node in the tree. */
-  .sheet .face-door > span + span,
-  .sheet:has(> .title-block [data-plank-strip="live"])
-    .face-door
-    > span:not(:last-child) {
+  /* "Open D" while the strip shows the pencil's number, generated from `--d` (main's, components/
+     sheet.tsx) and unread, laid over "Open" at its place: the two trade by opacity, so nothing
+     moves as the chunk swaps the strip (V5, CLS 0), and the name, "Open sprint D", stays the
+     words in the door. Where the pencil is D itself `--d` is empty, so the form is "Open". */
+  .sheet .face-door::after {
+    content: "Open " var(--d) / "";
     opacity: 0;
   }
 
-  .sheet:has(> .title-block [data-plank-strip="live"])
-    .face-door
-    > span
-    + span {
+  /* No cue in a short phone window, so no second form. */
+  .sheet > .face-door::after {
+    content: none;
+  }
+
+  .sheet:has(> .title-block [data-plank-strip="live"]) .face-door > span {
+    opacity: 0;
+  }
+
+  .sheet:has(> .title-block [data-plank-strip="live"]) .face-door::after {
     opacity: 1;
   }
 
   @media (hover: hover) {
-    .sheet .face-door:hover > span {
+    .sheet .face-door:hover > span,
+    .sheet .face-door:hover::after {
       text-decoration-thickness: 2px;
     }
   }
@@ -4584,6 +4598,10 @@ main:has(> [data-model]) {
         height: auto;
         overflow: visible;
         clip-path: none;
+      }
+
+      .sheet > .face-door::after {
+        content: "Open " var(--d) / "";
       }
     }
   }
