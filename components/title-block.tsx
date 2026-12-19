@@ -15,15 +15,20 @@ const LINK =
 // paint (B1.9). Its name, role and lead are the sheet's sky, read first at every width; from 1024
 // the contact links stand at the sheet's foot, on the right, and below it they follow the lead, and
 // below 768 the ship between his notes and its caption, by the grid alone (app/globals.css, "The
-// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, and
-// `strip` the phone strip, the plank laid out below 1024 (components/plank-face.tsx).
+// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, `strip`
+// the phone strip, the plank laid out below 1024 (components/plank-face.tsx), and `door` the phone's
+// door to its face, laid over the ship and the strip where the ship stands over them and read last
+// in the sky, so Tab meets it just before the contact links (.crew/sprint/120/contract.md, rule 4).
 export function TitleBlock({
   since,
   strip = null,
+  door = null,
 }: {
   since: Since | null;
   /** The phone strip, in the crew line's place (components/crew-line.tsx). */
   strip?: ReactNode;
+  /** The phone's door (components/open-faces.tsx, `FaceDoor`). */
+  door?: ReactNode;
 }) {
   return (
     <header className="title-block">
@@ -40,6 +45,7 @@ export function TitleBlock({
         </p>
         <Notes />
         <CrewLine since={since} strip={strip} />
+        {door}
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px

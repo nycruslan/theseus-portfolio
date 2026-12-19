@@ -180,7 +180,9 @@ function restHtml({ n, goal, cells, merged, laid, day }: RestWords) {
  * The newest merged plank's face as the resting site serves it: its number, its face's forms, its
  * strip, and its hull number's spans to box. The served face and strip where the server laid it out
  * (its strake with them), else from the words the server kept on a pencil's face, whose plank's
- * spans are the seated ones lettered with its number. Null before any merge.
+ * spans are the ones lettered with its number: the seated ones, or the pencil's own where the feed
+ * still pencils the sprint that merged (sprint 119's decision 22), so one number is boxed at rest
+ * there too. Null before any merge.
  */
 function restOf(
   sheet: Element,
@@ -203,7 +205,7 @@ function restOf(
     ...restHtml(words),
     boxed: [
       ...plan.querySelectorAll(
-        ":scope > .plan-view > .plan-plank:not(.plan-pencil, .plan-quiet)",
+        ":scope > .plan-view > .plan-plank:not(.plan-quiet)",
       ),
     ].filter((span) => span.textContent === n),
   };

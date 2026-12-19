@@ -1,6 +1,7 @@
-// Which planks on `/` keep an open face (.crew/sprint/119/contract.md, rule 1), one rule for the
-// faces the sheet renders (components/open-faces.tsx) and the drawing's links to them
-// (components/lines-plan.tsx), so a press never points at a face the page lacks.
+// Which planks on `/` keep an open face (.crew/sprint/119/contract.md, rule 1; .crew/sprint/120/
+// contract.md, rule 1), one rule for the faces the sheet renders (components/open-faces.tsx) and the
+// drawing's links to them (components/lines-plan.tsx), so a press never points at a face the page
+// lacks.
 
 /**
  * The newest planks that keep a face in the HTML. Every word, element and seat rule of a face is in
@@ -13,16 +14,21 @@
 const FACES = 12;
 
 /**
- * The sprints with a face, in merge order: every merged plank aboard, so not the pencil (its seat's
- * plank is out while it is drawn), an original or a plank since replaced, the newest FACES of them.
- * Merge order is `data-merged`'s, the sprints ascending, which leaves the undated newest last.
+ * The sprints with a face, in merge order: every merged plank aboard, so not an original or a plank
+ * since replaced, the newest FACES of them. Nor the plank on the pencil's seat, which is out while
+ * the pencil is drawn, unless the pencil is that plank's own sprint: the feed still pencils a sprint
+ * for minutes after it merges, and on every preview, and its face stays so the door and the boxed
+ * number agree from the server's render on (.crew/sprint/120/decisions.md 1). Merge order is
+ * `data-merged`'s, the sprints ascending, which leaves the undated newest last.
  */
 export function facedOf(
   seats: ReadonlyMap<string, number>,
-  pencilSeat?: string,
+  pencil?: { seat: string; sprint: number } | null,
 ): number[] {
   return [...seats]
-    .filter(([seat]) => seat !== pencilSeat)
+    .filter(
+      ([seat, sprint]) => seat !== pencil?.seat || sprint === pencil.sprint,
+    )
     .map(([, sprint]) => sprint)
     .sort((a, b) => a - b)
     .slice(-FACES);

@@ -271,7 +271,7 @@ function SheetDrawings({
 }) {
   // The planks with an open face, which a press opens in place (lib/open-faces.ts), by the rule
   // the sheet renders them by.
-  const faced = new Set(facedOf(seats, pencil?.seat));
+  const faced = new Set(facedOf(seats, pencil));
   // The pencil's number is lettered like a seated plank's, on the seat it takes.
   const { wide, narrow } = pencil
     ? linesPlans(
