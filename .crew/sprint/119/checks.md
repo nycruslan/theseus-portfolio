@@ -262,7 +262,8 @@ per-test times):
     box, 2 px out, is shot with the door and again with it hidden, and must be the same.
   - **On 26325a1:** 745 and 615 px differ at rest, 728 and 586 during a run. Forced colours fills
     the door's unfilled number in LinkText: a blue "118" painted over the face's black one at rest,
-    and over the pencil's number during a run. The shots were checked by eye.
+    and over the pencil's number during a run. I checked the 1440 rest pair by eye; the run's
+    pairs I read by pixel count only.
   - Forge is fixing it.
 - **Lens's nit, `.band-keel` at 0.45 under an open face.**
   - **Why X5's axe missed it:** axe can't settle its ground, so its colour-contrast puts it under
