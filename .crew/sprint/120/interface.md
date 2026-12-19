@@ -78,7 +78,47 @@ newest merged sprint in the records. The checks read:
 Nothing new is needed: rule 1 is `lib/open-faces.ts`'s `facedOf`, and the checks' oracle is
 `e2e/open-face.ts`'s `aboardOf`, each written to rule 1 separately.
 
+## Where the doors are (Forge)
+
+Three `a.face-door` in the HTML, each `href="#D"` and named "Open sprint D", one shown per width.
+Every door is `display: none` while a face is open (`:target`), so focus returns to one after the
+close has cleared `:target`.
+- **Below 768, where the ship stands over the strip** (the subgrid windows, "The sheet on a phone
+  window"): the last child of `main > header .title-sky`, after the since line, so Tab meets it
+  just before the first contact link. `main`'s children don't change for it.
+- **Below 768, where the ship follows the links** (F2's short and landscape windows, and where
+  subgrid is missing), **and from 768 to 1023:** `main > a.face-door`, `main`'s child right after
+  `header.title-block`, so Tab meets it after the last contact link and before Read as page's row
+  (below 768) or the key plan's first link (from 768). This is F7's one new `MAIN_CHILDREN` entry.
+- **From 1024:** Hb1's, `main > .open-faces > a.face-door`, unchanged.
+
+## The chunk's seam (Forge for Pixel, `lib/model/mount.ts`)
+
+What the walk reads and calls; the page and CSS are Forge's, the walk Pixel's.
+- **The door of the current width:** `[...document.querySelectorAll("a.face-door")].find((a) =>
+  a.checkVisibility())`. Its href is rule 2's D, fixed in the HTML through every swap (rule 1), so
+  the chunk never writes a door.
+- **The faces, in merge order:** `main > .open-faces > [data-open-face]`, in DOM order, each with
+  `id="N"`. The HTML carries no `tabindex` on them: Chrome focuses a focusable fragment target on
+  a landing, which rule 5 forbids. The chunk sets `tabindex="-1"` on a face before
+  `focus({ preventScroll: true })`.
+- **Inside a face:** the steps are its `a[href="#M"]` (M a face's number); "Put it back" is its
+  `a[href="#ship"]` (no element has that id, so following it clears `:target` and scrolls
+  nothing); "Its record" is `a[href="/log/N"]`.
+- **Every open and closed look is keyed on `:target`** (app/globals.css, "The open faces"), so the
+  chunk opens and closes by the address only (`location.assign` / `location.replace` /
+  `history.back()`), never by a class, attribute or style. `history.pushState` and `replaceState`
+  don't move `:target`: a landing's close can `location.replace("#ship")` (clears it, no scroll)
+  and then `history.replaceState(null, "", "/")`.
+- **The presses:** below 768 the phone's door lies over the ship and takes its taps, so
+  `sheetDown`'s `CONTROLS` check (`a[href]`) leaves them to the door's click. From 768
+  `sheetUp`'s per-plank press stays (rule 3).
+- **Focus on an opened face:** the ring is CSS on `[data-open-face]:focus-visible` (Forge, to
+  Iris's call C), so a pointer-opened face shows none.
+- **`lib/model/pen-live.ts`** is Forge's this sprint (decision 22's box in `toRest`). Pixel's
+  edits stay in `mount.ts`. Both count against the chunk's +768 B.
+
 ## Agreed
 
-- Forge: (pending)
+- Forge: agreed (the doors' places and the chunk's seam above).
 - Atlas: approved (at 64a6316).
