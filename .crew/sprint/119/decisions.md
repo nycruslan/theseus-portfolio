@@ -115,3 +115,12 @@
       `.plan-view *`. Stripping both returns main's figure.
     - **Why now:** a regression of the INP budget would make T14 flaky for every later sprint, so
       Forge anchors the rules before the merge. The close-out notes are already on the branch.
+19. **The recalc fix** (Forge e1acbd5).
+    - **The rules:** each seat rule's `:has()` is anchored on `.sheet`. The veil's colour tokens
+      are set once on `.plan-view` and inherited, so `.plan-view *` is gone.
+    - **Recalc**, medians of 9 runs: main 1,797 ms, before the fix 2,746 (+53%), after it 1,976
+      (+10%).
+    - **T14:** 4 of 4 pass.
+    - **The look:** 92 of 96 first screens are pixel-identical, and the other 4 differ by at most
+      5 px of 11/255, then match on rerun.
+    - **The remaining +10%** has no single rule behind it. It is a follow-up for Forge.
