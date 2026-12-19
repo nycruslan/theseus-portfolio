@@ -6,15 +6,46 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 2,
-  "minutes": 0,
+  "minutes": 370,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 256996, "minutes": 25 },
-    { "role": "design-director", "model": "opus", "tokens": 589830, "minutes": 75 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 650753, "minutes": 202 },
-    { "role": "engineer", "model": "opus", "tokens": 708644, "minutes": 250 },
-    { "role": "creative-engineer", "model": "opus", "tokens": 405483, "minutes": 103 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 256996,
+      "minutes": 25
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 589830,
+      "minutes": 75
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 650753,
+      "minutes": 202
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 708644,
+      "minutes": 250
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 405483,
+      "minutes": 103
+    }
   ],
-  "lens": { "runs": 3, "tokens": 0, "important": 2, "actedOn": 2, "nits": 6 },
+  "lens": {
+    "runs": 3,
+    "tokens": 30379117,
+    "important": 2,
+    "actedOn": 2,
+    "nits": 7
+  },
   "wentWrong": [
     {
       "what": "A face opened from a scrolled page landed above the window",
@@ -55,6 +86,10 @@
     {
       "who": "Quill",
       "what": "Hc's contract starts from the real budgets: about 334 B of the HTML's 6 KB and 2.3 KB of the chunk's 3 KB"
+    },
+    {
+      "who": "Forge",
+      "what": "Hide the doors in print: the \"Open\" cue prints on landscape paper (Lens's nit on abfcc60, globals.css print block)"
     }
   ]
 }

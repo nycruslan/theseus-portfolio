@@ -128,3 +128,10 @@
       same aim, (101, 587) under 111's "Put it back". X5 and E22 pass too.
     - **D1 is the base's** (Forge: 1 in 6 on main and on this head, at the same pixel), so nothing
       changed for it.
+13. **Lens ship on abfcc60** (one nit: the door's cue prints on landscape paper, a follow-up for
+    Forge). CI on that head:
+    - shards 1 to 3 pass;
+    - shard 4 was cancelled at the cap after 138 of 149 tests, none failed.
+
+    The close-out is notes only. `merge.mjs` merges once `check` passes, and a shard cancelled at
+    the cap is rerun once (`.crew/STATE.md`).
