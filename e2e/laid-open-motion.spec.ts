@@ -690,7 +690,75 @@ async function walkRead(
   );
 }
 
-test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, at least ${MOVING_FRAMES} frames paint the plank on its way (pixels off the blend from the closed frame to the open one, which a fade or Iris's film can't paint), and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) with at least ${MOVING_FRAMES / 2} frames off the blend on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, are cuts (decision 5): the face walked to alone, opaque and focused, no data-unloft set, no frame drawn from ${WALK_BY} ms after the last key, at most 8 draws a frame`, async ({
+/**
+ * Fix round 1 (Lens on ac96fa8, Important 1): with the model's WebGL context lost at rest, the
+ * door's click still opens its face, at once and with no motion (the chunk has nothing to draw
+ * it with), and Escape closes it. On ac96fa8 the press was held for ever and the link prevented.
+ */
+async function lostRead(run: ModelRun, where: string, door: string) {
+  const n = door.slice(1);
+  const lost = await run.lose();
+  await run.step(6 * CLOCK_FRAME);
+  const t0 = await now(run.page);
+  await run.page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("a.face-door")]
+      .find((a) => a.checkVisibility())
+      ?.click(),
+  );
+  const opened = await framesAfter(run, 2 * CLOCK_FRAME, null, null);
+  const first = opened.states[0];
+  await run.page.keyboard.press("Escape");
+  const closed = await framesAfter(run, 6 * CLOCK_FRAME, null, null);
+  const end = closed.states.at(-1);
+  expect
+    .soft(
+      {
+        lost,
+        shown: first?.faces.map((f) => f.n) ?? [],
+        opaque: (first?.faces[0]?.opacity ?? 0) >= 0.999,
+        hash: first?.hash,
+        unloft: hookValuesAfter(await unloftLog(run.page), "data-unloft", t0),
+        closed: end?.faces.map((f) => f.n) ?? [],
+        closedHash: end?.hash,
+      },
+      `Q1 with the context lost (fix round 1, Lens's Important 1), the door's click opens face ${n} at once, as a cut, and Escape closes it, ${where}`,
+    )
+    .toEqual({
+      lost: true,
+      shown: [n],
+      opaque: true,
+      hash: `#${n}`,
+      unloft: [],
+      closed: [],
+      closedHash: "",
+    });
+}
+
+/**
+ * Fix round 1 (Lens's nit 1): Forward to the face just put back reopens it as a cut, as Iris's
+ * landings have it (direction.md 6): opaque at the first frame, no motion hook. Then Back puts it
+ * home again, so the walk after starts from the same entry.
+ */
+async function forwardRead(run: ModelRun, where: string, n: number) {
+  const t0 = await now(run.page);
+  await run.page.evaluate(() => history.forward());
+  const frames = await framesAfter(run, 2 * CLOCK_FRAME, null, null);
+  const first = frames.states[0];
+  expect
+    .soft(
+      {
+        shown: first?.faces.map((f) => f.n) ?? [],
+        opaque: (first?.faces[0]?.opacity ?? 0) >= 0.999,
+        unloft: hookValuesAfter(await unloftLog(run.page), "data-unloft", t0),
+      },
+      `Q2 Forward after the put-back reopens face ${n} as a cut (fix round 1, Lens's nit 1), ${where}`,
+    )
+    .toEqual({ shown: [String(n)], opaque: true, unloft: [] });
+  await run.page.evaluate(() => history.back());
+  await run.step(HOME_BY + 100);
+}
+
+test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, at least ${MOVING_FRAMES} frames paint the plank on its way (pixels off the blend from the closed frame to the open one, which a fade or Iris's film can't paint), and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) with at least ${MOVING_FRAMES / 2} frames off the blend on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1024 with the context lost the door's click opens its face at once (a cut, no hook) and Escape closes it, and at 1440 Forward after the put-back reopens the face as a cut (fix round 1, Lens's Important 1 and nit 1); at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, are cuts (decision 5): the face walked to alone, opaque and focused, no data-unloft set, no frame drawn from ${WALK_BY} ms after the last key, at most 8 draws a frame`, async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -752,7 +820,12 @@ test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's cl
         opened,
         t0,
       );
-      if (width !== 1440 || !door) continue;
+      if (!door) continue;
+      if (width === 1024) {
+        await lostRead(run, where, door);
+        continue;
+      }
+      await forwardRead(run, where, aim.n);
 
       // Q1 by the door's Enter, then Q7's walk, then Q2's Put it back.
       const n = Number(door.slice(1));
@@ -1032,6 +1105,18 @@ test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, w
 // ---------------------------------------------------------------------------------------------
 // Q5: the open seat (Q4, the proud cue, retired by decision 8)
 
+/** The ship key's lit washes, `--wash-lit-0` to `-3` as the chunk writes them; [] with no key. */
+function litWashes(page: Page) {
+  return page.evaluate(() => {
+    const key = document.querySelector<HTMLElement>("[style*='--wash-lit-0']");
+    return key
+      ? [0, 1, 2, 3].map((n) =>
+          key.style.getPropertyValue(`--wash-lit-${n}`).trim(),
+        )
+      : [];
+  });
+}
+
 /** The page's --background as painted, RGB. */
 function groundRgb(page: Page) {
   return page.evaluate(() => {
@@ -1139,7 +1224,7 @@ async function pointOn(page: Page, map: SeatMap, seat: string) {
   return null;
 }
 
-test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, and the hull's boxed number is that plank's alone (X1's read)`, async ({
+test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2)`, async ({
   browser,
 }) => {
   test.setTimeout(400_000);
@@ -1190,6 +1275,10 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
         .toEqual({ same: true, frames: 0 });
     }
 
+    // Fix round 1 (Lens's Important 2): the ship key's lit washes are the hull's at rest, never the
+    // filmed canvas's, so they hold while a face is open.
+    const litAtRest = await litWashes(run.page);
+
     // Q5, the open seat. While a face is open the chunk films the hull itself (Pixel, Iris's
     // direction on iris/121): every hull pixel mixed 0.55 toward --background, the landed plank flat
     // in the strake column (inside the face's box from 1024), the seat unfilmed, Fc's inside.
@@ -1222,6 +1311,13 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
     const rest = filmOff(open, filmed, (i) => !close6[i] && !inFace(i));
     const seatNow = await seatRead(run.page, d);
     const state = await stateRead(run.page);
+    const litOpen = await litWashes(run.page);
+    expect
+      .soft(
+        { read: litAtRest.length === 4, same: litOpen },
+        `Q5 the ship key's lit washes hold while face ${d} is open (fix round 1, Lens's Important 2): at rest ${litAtRest.join(" ")}, open ${litOpen.join(" ")}`,
+      )
+      .toEqual({ read: true, same: litAtRest });
     expect
       .soft(
         {
@@ -1254,6 +1350,76 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
 // ---------------------------------------------------------------------------------------------
 // Q6 and Q8: the moment first, and a face above the window
 
+/**
+ * Fix round 1 (Lens on ac96fa8, Important 3): on a first visit, a face opened by the address during
+ * the loft and closed by Back during it leaves nothing behind: once the replay is done no face is
+ * shown, inert or fading and data-unloft is unset; then the door opens its face (opaque and focused
+ * within OPEN_BY) and Escape closes it (within HOME_BY, focus on the door). On ac96fa8 the face
+ * stayed inert and opaque with data-unloft "home" stuck.
+ */
+async function backInTheLoft(browser: Browser) {
+  const run = await fullAtRest(browser, 1440, 900, {}, false);
+  try {
+    const state = await run.until(["lofting", ...REST], CLOCK_FRAME, 60_000);
+    expect.soft(state, "Q6 fix round 1: the loft is running").toBe("lofting");
+    const { faced, d } = await facedHere(run.page);
+    const m = faced.at(-4) ?? faced[0];
+    await run.page.evaluate((m) => {
+      location.hash = `#${m}`;
+    }, m);
+    await run.step(CLOCK_FRAME);
+    await run.page.evaluate(() => history.back());
+    await run.step(3 * CLOCK_FRAME);
+    await untilMoment(run, "done");
+    await run.step(4 * CLOCK_FRAME);
+    const left = await run.page.evaluate(() => ({
+      stuck: [...document.querySelectorAll<HTMLElement>("[data-open-face]")]
+        .filter((f) => f.inert || f.hasAttribute("data-fading"))
+        .map((f) => f.id),
+      unloft:
+        document.querySelector("[data-model]")?.getAttribute("data-unloft") ??
+        null,
+    }));
+    const rest = await stateRead(run.page);
+    await run.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("a.face-door")]
+        .find((a) => a.checkVisibility())
+        ?.click(),
+    );
+    const opened = (await framesAfter(run, OPEN_BY, null, null)).states.at(-1);
+    await run.page.keyboard.press("Escape");
+    const closed = (await framesAfter(run, HOME_BY, null, null)).states.at(-1);
+    expect
+      .soft(
+        {
+          shown: rest.faces.map((f) => f.n),
+          stuck: left.stuck,
+          unloft: left.unloft,
+          opened:
+            opened?.faces.map((f) => `${f.n} ${f.opacity >= 0.999}`) ?? [],
+          focus: opened?.focus,
+          closed: closed?.faces.map((f) => f.n) ?? [],
+          closedFocus: closed?.focus,
+        },
+        `Q6 a face opened by the address in the loft and closed by Back in it (#${m}) leaves nothing behind, and the door then opens ${d} and Escape closes it (fix round 1, Lens's Important 3)`,
+      )
+      .toEqual({
+        shown: [],
+        stuck: [],
+        unloft: null,
+        opened: [`${d} true`],
+        focus: `face ${d}`,
+        closed: [],
+        closedFocus: `door #${d}`,
+      });
+    expect
+      .soft(run.errors, "console errors, Q6's Back in the loft")
+      .toEqual([]);
+  } finally {
+    await run.close();
+  }
+}
+
 /** The moment's times on a first visit: landed's, and data-moment's playing and done after it. */
 async function momentTimes(run: ModelRun) {
   const states = await run.states();
@@ -1275,7 +1441,7 @@ async function untilMoment(run: ModelRun, value: string, limit = 30_000) {
   return false;
 }
 
-test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, the door pressed 10 frames into the week's replay opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift`, async ({
+test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, the door pressed 10 frames into the week's replay opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift; and (fix round 1, Lens's Important 3) a face opened by the address during a first visit's loft and closed by Back in it leaves no face shown, inert or fading and no data-unloft once the replay is done, after which the door opens its face and Escape closes it`, async ({
   browser,
 }) => {
   test.setTimeout(400_000);
@@ -1376,6 +1542,7 @@ test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright'
   } finally {
     await run.close();
   }
+  await backInTheLoft(browser);
 
   // Q8: a press that opens a face above the window.
   const [width, height] = [1024, 768];
