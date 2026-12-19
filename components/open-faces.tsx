@@ -116,11 +116,12 @@ const seatRules = (faces: readonly OpenFace[]) =>
  * 2), so the chunk's walk returns focus to whichever is shown.
  *
  * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
- * strip's first line, and "Open N" while the crew works, since the strip then shows the pencil's
- * number (`numbered`): the number is read always and shown only then, so the name keeps starting
- * with the word seen. Where the pencil is N itself, a sprint the feed still pencils after it merged,
- * the cue stays "Open" (`plain`), as the strip already shows N; the server decides, so it holds
- * through the chunk's swaps. In a short phone window the cue is read only (D).
+ * strip's first line, its name's first word, the rest read only. While the crew works the strip
+ * shows the pencil's number, so a second form, "Open N", seen and not read, takes the first's place
+ * (`numbered`): the two lie at one place and trade by opacity, so the chunk's swaps move nothing
+ * (V5) and the name never changes. Where the pencil is N itself, a sprint the feed still pencils
+ * after it merged, the cue stays "Open" (`plain`), as the strip already shows N; the server decides,
+ * so it holds through the swaps. In a short phone window the cue is read only (D).
  */
 export function FaceDoor({
   n,
@@ -132,14 +133,15 @@ export function FaceDoor({
 }) {
   return (
     <a href={`#${n}`} className="face-door">
-      {cue === "numbered" ? (
-        <span>
-          Open<span className="sr-only"> sprint</span> <span>{n}</span>
-        </span>
-      ) : cue === "plain" ? (
-        <span>
-          Open<span className="sr-only">{` sprint ${n}`}</span>
-        </span>
+      {cue ? (
+        <>
+          <span>
+            Open<span className="sr-only">{` sprint ${n}`}</span>
+          </span>
+          {cue === "numbered" ? (
+            <span aria-hidden="true">{`Open ${n}`}</span>
+          ) : null}
+        </>
       ) : (
         <>
           <span className="sr-only">Open sprint </span>

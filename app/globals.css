@@ -4517,9 +4517,7 @@ main:has(> [data-model]) {
     text-underline-offset: 3px;
   }
 
-  /* The number, read always and shown only while the strip shows the pencil's; read only, and the
-     whole cue in a short phone window. */
-  .sheet .face-door > span > span:not(.sr-only),
+  /* Read only in a short phone window. */
   .sheet > .face-door > span {
     width: 1px;
     height: 1px;
@@ -4527,18 +4525,21 @@ main:has(> [data-model]) {
     clip-path: inset(50%);
   }
 
-  .sheet .face-door > span > span:not(.sr-only) {
-    position: absolute;
+  /* "Open D", over "Open" at its place, shown instead of it while the strip shows the pencil's
+     number: a trade of opacity, so nothing moves as the chunk swaps the strip (V5, CLS 0), and the
+     read words, "Open sprint D", stay in the first form, which keeps its node in the tree. */
+  .sheet .face-door > span + span,
+  .sheet:has(> .title-block [data-plank-strip="live"])
+    .face-door
+    > span:not(:last-child) {
+    opacity: 0;
   }
 
   .sheet:has(> .title-block [data-plank-strip="live"])
     .face-door
     > span
-    > span:not(.sr-only) {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
+    + span {
+    opacity: 1;
   }
 
   @media (hover: hover) {
@@ -4965,6 +4966,13 @@ main:has(> [data-model]) {
       outline: 1px solid var(--foreground);
       outline-offset: 2px;
     }
+  }
+
+  /* Its ring clear of the band's top rule: from 1024 to 1365 the door stands 3 px under it, where
+     the site's 2 px offset laid the ring's top on the rule, and only one of its 2 px showed (Probe's
+     X5, Z3). */
+  .sheet > .open-faces > .face-door:focus-visible {
+    outline-offset: min(2px, var(--flat-top) - 3px);
   }
 
   /* While the crew works the closed face is the pencil's, so the door to the newest merged plank
