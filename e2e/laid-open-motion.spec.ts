@@ -1,0 +1,1319 @@
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { note, REST } from "./model";
+import {
+  CLOCK_FRAME,
+  canvasClip,
+  catchNavigations,
+  hooksNow,
+  momentLog,
+  pixelsOff,
+  playedThisVisit,
+  recordMoment,
+  restMap,
+  type SeatMap,
+  seatRegions,
+} from "./moment";
+import {
+  facedHere,
+  openWords,
+  scrollSeen,
+  seatRead,
+  watchScroll,
+  wordsLeft,
+} from "./open-face";
+import { decodePng, type Image } from "./pixels";
+import { LEVELS } from "./replay";
+import { PLANK_IDS, SEATED } from "./retros";
+import { type ModelRun, openModel } from "./webgl";
+
+// Sprint 121, Hc: the unloft (.crew/sprint/121/contract.md, checks 1 to 8, here Q1 to Q8; the hooks
+// are .crew/sprint/121/interface.md's, approved by Atlas with decision 4). In Full a pressed plank
+// lifts from its seat, turns inside up and lays flat as its face in about 700 ms, and goes home in
+// about 500; Calm and reduced motion fade the face over about 200 ms with no plank moving; Off and
+// a page without the chunk keep Hb1's cut. The plank under the pointer, or the door's plank with
+// keyboard focus, stands proud; an open face's seat is drawn empty in the canvas.
+//
+// Every motion is read on Playwright's clock, one 16 ms frame at a time, so no read races a frame
+// on a loaded SwiftShader: the canvas shot alone each frame (`canvasShot`, which also leaves out
+// today's veil, `[data-model]::after`, and keeps focus where it is), the face's own opacity (the product of computed opacity
+// from the face up to main, interface.md "The fade") and `[data-model]`'s data-unloft,
+// data-unloft-n and data-proud, logged with the clock's time by an init script. A Full page at rest
+// with no replay to wait for is a tab whose replay played (`playedThisVisit`), which opens settled.
+// Seat regions come from `restMap` (three Calm loads painted by data-wash).
+//
+// Q1, Q2 and Q7 are one test (the same Full pages); Q3 one; Q4 and Q5 one (the same seat map); Q6
+// and Q8 one. The count goes from 596 to 600 (150 × 4); the file sorts beside laid-open.spec.ts, in
+// shard 2 (.crew/sprint/121/checks.md).
+
+/** The motion hooks (interface.md). */
+const HOOKS = ["data-unloft", "data-unloft-n", "data-proud"];
+/** A frame "changed" when this many canvas pixels differ from the frame before by over LEVELS. */
+const MOVED_PX = 20;
+/** The suite's usual tolerance for "the same frame": 1% of the covered pixels past LEVELS. */
+const SAME = 0.01;
+/** Full's unloft: the face shown, focused and opaque by 900 ms; the put-back done by 700 ms. */
+const OPEN_BY = 900;
+const HOME_BY = 700;
+/** Something visible within 100 ms of the press. */
+const ANSWER_BY = 100;
+/** A frame-to-frame motion is a move, not a cut: at least this many changed frames. */
+const MOVING_FRAMES = 8;
+/** Calm's fade, about 200 ms: opaque (open) or gone (close) from 120 to 320 ms after the press. */
+const FADE_FROM = 120;
+const FADE_BY = 320;
+/** The walk is short: no frame drawn from this long after the key (an unloft runs about 700). */
+const WALK_BY = 450;
+
+/**
+ * An init script: every value the motion hooks take on [data-model], in order, with
+ * performance.now() (the clock's time). A value set and replaced within one task is still
+ * recorded, from the mutation records' old values; one removed is recorded as null.
+ */
+function recordUnloft(names: string[]) {
+  const log: { name: string; value: string | null; t: number }[] = [];
+  (window as Window & { __unloft?: typeof log }).__unloft = log;
+  const last = (name: string) => {
+    for (let i = log.length - 1; i >= 0; i--)
+      if (log[i]?.name === name) return log[i]?.value ?? null;
+    return null;
+  };
+  const push = (name: string, value: string | null) => {
+    if (last(name) !== value) log.push({ name, value, t: performance.now() });
+  };
+  new MutationObserver((records) => {
+    for (const record of records) {
+      const name = record.attributeName ?? "";
+      if (
+        record.type === "attributes" &&
+        record.target instanceof Element &&
+        record.target.matches("[data-model]") &&
+        names.includes(name)
+      )
+        push(name, record.oldValue);
+    }
+    const host = document.querySelector("[data-model]");
+    if (host) for (const name of names) push(name, host.getAttribute(name));
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: names,
+    attributeOldValue: true,
+  });
+}
+
+type HookEntry = { name: string; value: string | null; t: number };
+
+const unloftLog = (page: Page): Promise<HookEntry[]> =>
+  page.evaluate(() =>
+    ((window as Window & { __unloft?: HookEntry[] }).__unloft ?? []).map(
+      (e) => ({ ...e }),
+    ),
+  );
+
+/**
+ * The canvas alone over nothing, in `clip`, with focus kept: moment.ts's `canvasAlone` hides
+ * everything with `visibility: hidden`, which blurs the focused element (the face, the door), so a
+ * focus read after it reads the body. Here every element neither the canvas nor holding it, and
+ * every pseudo-element (the veil), is clipped away (`clip-path`, which moves no focus and which no
+ * rule transitions, where opacity would start the face's own fade), and the canvas's holders lose
+ * their paint.
+ */
+async function canvasShot(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+) {
+  const handle = await page.addStyleTag({
+    content: `body *:not(:has([data-model] canvas)):not([data-model] canvas), *::before, *::after { clip-path: inset(50%) !important; }
+html, body, body *:has([data-model] canvas) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }`,
+  });
+  const png = await page.screenshot({ clip, omitBackground: true });
+  await handle.evaluate((style) => (style as Element).remove());
+  return decodePng(png);
+}
+
+/**
+ * The opacity animations and transitions running on face `n` or a holder up to main, as declared
+ * (Q3): CSS and Web Animations run on the document's timeline, which Playwright's clock doesn't
+ * hold, so a 200 ms fade can end in real time between two clocked frames. Read right after the
+ * press, each one's duration and its first and last opacity.
+ */
+function fadesOn(page: Page, n: string) {
+  return page.evaluate((n) => {
+    const face = document.querySelector(`[data-open-face="${n}"]`);
+    const out: { duration: number; from: number; to: number }[] = [];
+    for (let a: Element | null = face; a; a = a.parentElement) {
+      for (const animation of a.getAnimations()) {
+        const effect = animation.effect as KeyframeEffect | null;
+        const frames = effect?.getKeyframes() ?? [];
+        const values = frames
+          .map((f) => f.opacity)
+          .filter((v) => v !== undefined && v !== null)
+          .map(Number);
+        if (values.length < 2) continue;
+        out.push({
+          duration: Number(effect?.getComputedTiming().duration ?? Number.NaN),
+          from: values[0] ?? Number.NaN,
+          to: values.at(-1) ?? Number.NaN,
+        });
+      }
+      if (a.matches("main")) break;
+    }
+    return out;
+  }, n);
+}
+
+/** The clock's time in the page. */
+const now = (page: Page) => page.evaluate(() => performance.now());
+
+/**
+ * One frame's state as a visitor meets it: each shown face with its opacity (its own and its
+ * ancestors' up to main), where focus is, the address, the entry, scrollY and the motion hooks.
+ */
+function stateRead(page: Page) {
+  return page.evaluate(() => {
+    const opacity = (el: Element) => {
+      let o = 1;
+      for (let a: Element | null = el; a; a = a.parentElement) {
+        o *= Number(getComputedStyle(a).opacity);
+        if (a.matches("main")) break;
+      }
+      return o;
+    };
+    const faces = [...document.querySelectorAll("[data-open-face]")]
+      .filter((f) => f.checkVisibility())
+      .map((f) => ({
+        n: f.getAttribute("data-open-face") ?? "",
+        opacity: opacity(f),
+        text: (f as HTMLElement).innerText,
+        controls: [...f.querySelectorAll("a")].map((a) => a.textContent ?? ""),
+      }));
+    const at = document.activeElement;
+    const host = document.querySelector("[data-model]");
+    const nav = (
+      window as Window & {
+        navigation?: { currentEntry?: { index: number } };
+      }
+    ).navigation;
+    return {
+      t: performance.now(),
+      faces,
+      focus: at?.matches("[data-open-face]")
+        ? `face ${at.getAttribute("data-open-face")}`
+        : at?.matches("a.face-door")
+          ? `door ${at.getAttribute("href")}`
+          : (at?.tagName.toLowerCase() ?? "none"),
+      hash: location.hash,
+      index: nav?.currentEntry?.index ?? -1,
+      scrollY,
+      unloft: host?.getAttribute("data-unloft") ?? null,
+      unloftN: host?.getAttribute("data-unloft-n") ?? null,
+      proud: host?.getAttribute("data-proud") ?? null,
+    };
+  });
+}
+type StateRead = Awaited<ReturnType<typeof stateRead>>;
+
+/** Pixels two shots differ at past LEVELS, with the covered count. */
+const offOf = (a: Image, b: Image, mask?: (i: number) => boolean) =>
+  pixelsOff(a, b, LEVELS, mask);
+
+/** The pixels two shots differ at past LEVELS, as a mask grown by `r` px. */
+function diffMask(a: Image, b: Image, r: number) {
+  const { width, height } = a;
+  const out = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    let d = 0;
+    for (let c = 0; c < 4; c++)
+      d = Math.max(
+        d,
+        Math.abs((a.data[i * 4 + c] ?? 0) - (b.data[i * 4 + c] ?? 0)),
+      );
+    if (d <= LEVELS) continue;
+    const [x, y] = [i % width, Math.floor(i / width)];
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        const [px, py] = [x + dx, y + dy];
+        if (px >= 0 && py >= 0 && px < width && py < height)
+          out[py * width + px] = 1;
+      }
+  }
+  return out;
+}
+
+/** A Full page at rest with nothing to replay: a tab whose replay played opens settled. */
+async function fullAtRest(
+  browser: Browser,
+  width: number,
+  height: number,
+  extra: Parameters<typeof openModel>[1] = {},
+  played = true,
+) {
+  const run = await openModel(browser, {
+    width,
+    height,
+    clock: true,
+    ...extra,
+  });
+  if (played) await run.context.addInitScript(playedThisVisit);
+  await run.context.addInitScript(recordUnloft, HOOKS);
+  await run.context.addInitScript(recordMoment);
+  await run.goto("/");
+  return run;
+}
+
+/** Steps the clock to rest and 4 frames past it. */
+async function toRest(run: ModelRun) {
+  await run.until(REST, CLOCK_FRAME, 60_000);
+  await run.step(4 * CLOCK_FRAME);
+}
+
+/** The shown door's href ("#N"), focused from script with its ring as a keyboard gives it. */
+async function focusDoor(page: Page) {
+  return page.evaluate(() => {
+    const door = [
+      ...document.querySelectorAll<HTMLElement>("a.face-door"),
+    ].find((a) => a.checkVisibility());
+    door?.focus({ focusVisible: true } as FocusOptions);
+    return door?.getAttribute("href") ?? null;
+  });
+}
+
+/**
+ * A point in the band where the 3D picks a plank with a face (`data-pick`), hovering a 16 x 10 grid
+ * over the band's part in the window (and `within`'s rows when given); the first such point, or
+ * null. The seat's sprint is SEATED's.
+ */
+async function aimAt(
+  page: Page,
+  faced: readonly number[],
+  within?: { top: number; bottom: number },
+) {
+  const band = await page.evaluate(() => {
+    const r = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    return r
+      ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      : null;
+  });
+  if (!band) return null;
+  const top = Math.max(band.top, within?.top ?? band.top);
+  const bottom = Math.min(band.bottom, within?.bottom ?? band.bottom);
+  for (let j = 0; j < 10; j++)
+    for (let i = 0; i < 16; i++) {
+      const x = band.left + (band.right - band.left) * ((i + 0.5) / 16);
+      const y = top + (bottom - top) * ((j + 0.5) / 10);
+      await page.mouse.move(x, y);
+      const seat = await page.evaluate(
+        () =>
+          document.querySelector("[data-model]")?.getAttribute("data-pick") ??
+          null,
+      );
+      const n = seat ? SEATED[seat] : undefined;
+      if (n !== undefined && faced.includes(n)) return { x, y, n, seat };
+    }
+  return null;
+}
+
+/** Focuses the open face's "Put it back" and presses Enter (Hb2's keyboard close; Off has no Escape). */
+async function putBack(page: Page) {
+  await page.evaluate(() => {
+    const link = [
+      ...document.querySelectorAll<HTMLElement>("[data-open-face] a"),
+    ].find(
+      (a) =>
+        a.checkVisibility() &&
+        /put it back/i.test(
+          a.getAttribute("aria-label") ?? a.textContent ?? "",
+        ),
+    );
+    link?.focus();
+  });
+  await page.keyboard.press("Enter");
+}
+
+/** A corner of the window clear of the hull, for the pointer to rest at. */
+const away = (width: number, height: number) => ({
+  x: width - 3,
+  y: height - 3,
+});
+
+type Frames = {
+  /** Each frame's state, from the first after the action. */
+  states: StateRead[];
+  /** Changed pixels against the shot before the action, per frame. */
+  fromBefore: number[];
+  /** Changed pixels against the frame before, per frame. */
+  fromLast: number[];
+  /** Covered pixels, per frame (the larger of the pair). */
+  covered: number[];
+  /** Pixels changed against `before` outside `mask`, summed over the frames (Q3). */
+  outside: number;
+  last: Image | null;
+};
+
+/**
+ * Steps the clock one frame at a time for `ms` after an action already taken at `t0`, each frame
+ * read (stateRead) and, with a clip, its canvas shot alone and compared with `before` and the
+ * frame before. `mask` (when given) is where changes against `before` are allowed (Q3).
+ */
+async function framesAfter(
+  run: ModelRun,
+  ms: number,
+  clip: { x: number; y: number; width: number; height: number } | null,
+  before: Image | null,
+  mask?: Uint8Array,
+): Promise<Frames> {
+  const out: Frames = {
+    states: [],
+    fromBefore: [],
+    fromLast: [],
+    covered: [],
+    outside: 0,
+    last: before,
+  };
+  const t0 = await now(run.page);
+  for (let t = 0; t < ms; t += CLOCK_FRAME) {
+    await run.step(CLOCK_FRAME);
+    const state = await stateRead(run.page);
+    state.t -= t0;
+    out.states.push(state);
+    if (!clip || !before) continue;
+    const shot = await canvasShot(run.page, clip);
+    const b = offOf(shot, before);
+    out.fromBefore.push(b.off);
+    out.covered.push(b.covered);
+    out.fromLast.push(out.last ? offOf(shot, out.last).off : 0);
+    if (mask) out.outside += offOf(shot, before, (i) => !mask[i]).off;
+    out.last = shot;
+  }
+  return out;
+}
+
+/** The first frame's time (ms after the action) at which `ok` holds, or NaN. */
+const firstWhen = (frames: Frames, ok: (s: StateRead, i: number) => boolean) =>
+  frames.states.find((s, i) => ok(s, i))?.t ?? Number.NaN;
+
+/** Frames that changed against the one before. */
+const moving = (frames: Frames) =>
+  frames.fromLast.filter((off) => off > MOVED_PX).length;
+
+/** The hook values set after `t` (null for a removal), in order. */
+const hookValuesAfter = (log: readonly HookEntry[], name: string, t: number) =>
+  log.filter((e) => e.name === name && e.t >= t).map((e) => e.value);
+
+/** A face's words, as rule 2 gives them: nothing left but separators, and each word there. */
+function wordsProblem(n: number, face: StateRead["faces"][number] | undefined) {
+  const words = openWords(n);
+  if (!words) return `no record for ${n}`;
+  if (!face) return `face ${n} not shown`;
+  const left = wordsLeft(face.text, words, face.controls);
+  const text = face.text.replace(/\s+/g, " ");
+  const missing = [words.n, words.goal, ...words.cells, words.how]
+    .concat(words.wrong ? [words.wrong] : [])
+    .filter((w) => !text.includes(w));
+  return left || missing.length
+    ? `left "${left}", missing ${JSON.stringify(missing)}`
+    : "";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Q1, Q2 and Q7: the unloft, the put-back and the walk (Full)
+
+/**
+ * Q1: an open (already pressed) read frame by frame for OPEN_BY ms against `before`: something
+ * visible by ANSWER_BY, the canvas moving across frames, face `n` shown, focused and opaque by
+ * OPEN_BY with its words the record's, data-unloft "out" for `n` set and gone, at most 8 draws a
+ * frame (B3.6).
+ */
+async function unloftRead(
+  run: ModelRun,
+  where: string,
+  n: number,
+  clip: { x: number; y: number; width: number; height: number },
+  before: Image,
+  t0: number,
+) {
+  const drawn = (await run.frames()).length;
+  const frames = await framesAfter(run, OPEN_BY, clip, before);
+  const answered = firstWhen(
+    frames,
+    (s, i) =>
+      (frames.fromBefore[i] ?? 0) > MOVED_PX ||
+      s.faces.some((f) => f.opacity > 0.05),
+  );
+  expect
+    .soft(
+      answered,
+      `Q1 something visible answers the press within ${ANSWER_BY} ms, ${where}`,
+    )
+    .toBeLessThanOrEqual(ANSWER_BY);
+  expect
+    .soft(
+      moving(frames),
+      `Q1 the canvas changes across frames as the plank travels (frames changed against the one before, of ${frames.states.length}), ${where}`,
+    )
+    .toBeGreaterThanOrEqual(MOVING_FRAMES);
+  const end = frames.states.at(-1);
+  const face = end?.faces.find((f) => f.n === String(n));
+  expect
+    .soft(
+      {
+        shown: end?.faces.map((f) => f.n) ?? [],
+        opaque: (face?.opacity ?? 0) >= 0.999,
+        focus: end?.focus,
+        hash: end?.hash,
+      },
+      `Q1 by ${OPEN_BY} ms face ${n} alone is shown, fully opaque and focused, at /#${n}, ${where}`,
+    )
+    .toEqual({
+      shown: [String(n)],
+      opaque: true,
+      focus: `face ${n}`,
+      hash: `#${n}`,
+    });
+  expect
+    .soft(
+      wordsProblem(n, face),
+      `Q1 face ${n}'s words are /log/${n}'s, ${where}`,
+    )
+    .toBe("");
+  const log = await unloftLog(run.page);
+  expect
+    .soft(
+      {
+        unloft: hookValuesAfter(log, "data-unloft", t0),
+        n: hookValuesAfter(log, "data-unloft-n", t0),
+      },
+      `Q1 data-unloft is "out" for ${n}, then gone by ${OPEN_BY} ms (interface.md), ${where}`,
+    )
+    .toEqual({ unloft: ["out", null], n: [String(n), null] });
+  const draws = (await run.frames()).slice(drawn).map((f) => f.draws);
+  expect
+    .soft(
+      Math.max(0, ...draws),
+      `Q1 at most 8 draws a frame during the unloft (B3.6), ${where}`,
+    )
+    .toBeLessThanOrEqual(8);
+  note(
+    test.info(),
+    "Q1 unloft",
+    `${where}: answered ${answered} ms; moving frames ${moving(frames)} of ${frames.states.length}; opacity by frame ${frames.states.map((s) => (s.faces.find((f) => f.n === String(n))?.opacity ?? 0).toFixed(2)).join(" ")}; unloft ${JSON.stringify(log.filter((e) => e.t >= t0))}`,
+  );
+  return frames;
+}
+
+/**
+ * Q2: a close (already taken) read for HOME_BY ms: the face gone, the canvas back to `before`
+ * within the suite's tolerance, focus on the door, the entry `index`, the canvas moving on the way
+ * home and data-unloft "home" set and gone.
+ */
+async function homeRead(
+  run: ModelRun,
+  where: string,
+  n: number,
+  door: string,
+  index: number,
+  clip: { x: number; y: number; width: number; height: number },
+  before: Image,
+  t0: number,
+) {
+  const frames = await framesAfter(run, HOME_BY, clip, before);
+  const end = frames.states.at(-1);
+  const off = frames.fromBefore.at(-1) ?? Number.NaN;
+  const covered = frames.covered.at(-1) ?? 1;
+  expect
+    .soft(
+      {
+        shown: end?.faces.map((f) => f.n) ?? [],
+        focus: end?.focus,
+        hash: end?.hash,
+        index: end?.index,
+      },
+      `Q2 by ${HOME_BY} ms no face is shown, focus is on the door, / at the entry before the open, ${where}`,
+    )
+    .toEqual({ shown: [], focus: `door ${door}`, hash: "", index });
+  expect
+    .soft(
+      off / covered,
+      `Q2 by ${HOME_BY} ms the canvas is the frame from before the open (${off} of ${covered} pixels past ${LEVELS} levels), ${where}`,
+    )
+    .toBeLessThanOrEqual(SAME);
+  expect
+    .soft(
+      moving(frames),
+      `Q2 the canvas changes across frames as the plank goes home, ${where}`,
+    )
+    .toBeGreaterThanOrEqual(MOVING_FRAMES / 2);
+  const log = await unloftLog(run.page);
+  expect
+    .soft(
+      {
+        unloft: hookValuesAfter(log, "data-unloft", t0),
+        n: hookValuesAfter(log, "data-unloft-n", t0),
+      },
+      `Q2 data-unloft is "home" for ${n}, then gone by ${HOME_BY} ms, ${where}`,
+    )
+    .toEqual({ unloft: ["home", null], n: [String(n), null] });
+  note(
+    test.info(),
+    "Q2 put-back",
+    `${where}: moving frames ${moving(frames)}; end off ${off} of ${covered}; ${JSON.stringify({ shown: end?.faces.map((f) => f.n), focus: end?.focus, hash: end?.hash, index: end?.index })}`,
+  );
+}
+
+/** Q7: a walk key read for WALK_BY + 250 ms: no unloft or put-back, the face walked to, no frames late. */
+async function walkRead(
+  run: ModelRun,
+  where: string,
+  to: number,
+  t0: number,
+  drawnAt: number,
+) {
+  const frames = await framesAfter(run, OPEN_BY, null, null);
+  const end = frames.states.at(-1);
+  const face = end?.faces.find((f) => f.n === String(to));
+  expect
+    .soft(
+      {
+        shown: end?.faces.map((f) => f.n) ?? [],
+        opaque: (face?.opacity ?? 0) >= 0.999,
+        focus: end?.focus,
+        hash: end?.hash,
+      },
+      `Q7 the walk shows face ${to} alone, opaque and focused, ${where}`,
+    )
+    .toEqual({
+      shown: [String(to)],
+      opaque: true,
+      focus: `face ${to}`,
+      hash: `#${to}`,
+    });
+  const log = await unloftLog(run.page);
+  const values = hookValuesAfter(log, "data-unloft", t0);
+  expect
+    .soft(
+      values.filter((v) => v !== null && v !== "walk"),
+      `Q7 a walk never replays the unloft or the put-back (data-unloft only "walk" or nothing), ${where}`,
+    )
+    .toEqual([]);
+  const late = (await run.frames())
+    .slice(drawnAt)
+    .filter((f) => f.t - t0 > WALK_BY);
+  expect
+    .soft(
+      late.length,
+      `Q7 the walk is short: no frame drawn from ${WALK_BY} ms after the last key, ${where}`,
+    )
+    .toBe(0);
+  const draws = (await run.frames()).slice(drawnAt).map((f) => f.draws);
+  expect
+    .soft(
+      Math.max(0, ...draws),
+      `Q7 never two animations stacked: at most 8 draws a frame (B3.6), ${where}`,
+    )
+    .toBeLessThanOrEqual(8);
+  note(
+    test.info(),
+    "Q7 walk",
+    `${where}: unloft ${JSON.stringify(values)}; late frames ${late.length}`,
+  );
+}
+
+test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, the canvas changes across at least ${MOVING_FRAMES} frames, and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) and moving on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, show the face walked to alone, opaque and focused, never set data-unloft but to "walk", draw no frame from ${WALK_BY} ms after the last key and at most 8 draws a frame`, async ({
+  browser,
+}) => {
+  test.setTimeout(600_000);
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+  ] as const) {
+    const where = `${width} x ${height}`;
+    const run = await fullAtRest(browser, width, height);
+    try {
+      await toRest(run);
+      const { faced } = await facedHere(run.page);
+      const clip = await canvasClip(run.page);
+      expect.soft(clip, `the canvas, ${where}`).not.toBeNull();
+      if (!clip) continue;
+      const aim = await aimAt(run.page, faced);
+      expect
+        .soft(
+          aim,
+          `Q1 a point where the 3D picks a plank with a face, ${where}`,
+        )
+        .not.toBeNull();
+      if (!aim) continue;
+      // The rest frame with focus on the door, as every close leaves it (decision 4: its plank proud).
+      const door = await focusDoor(run.page);
+      const corner = away(width, height);
+      await run.page.mouse.move(corner.x, corner.y);
+      await run.step(6 * CLOCK_FRAME);
+      const before = await canvasShot(run.page, clip);
+      const index = (await stateRead(run.page)).index;
+
+      // Q1: a press on the plank.
+      let t0 = await now(run.page);
+      await run.page.mouse.click(aim.x, aim.y);
+      await unloftRead(
+        run,
+        `${where}, a press on ${aim.seat} (${aim.n})`,
+        aim.n,
+        clip,
+        before,
+        t0,
+      );
+      await run.page.mouse.move(corner.x, corner.y);
+      await run.step(2 * CLOCK_FRAME);
+
+      // Q2: Escape at 1024, Back at 1440.
+      t0 = await now(run.page);
+      if (width === 1024) await run.page.keyboard.press("Escape");
+      else await run.page.evaluate(() => history.back());
+      await homeRead(
+        run,
+        `${where}, ${width === 1024 ? "Escape" : "Back"}`,
+        aim.n,
+        door ?? "",
+        index,
+        clip,
+        before,
+        t0,
+      );
+      if (width !== 1440 || !door) continue;
+
+      // Q1 by the door's Enter, then Q7's walk, then Q2's Put it back.
+      const n = Number(door.slice(1));
+      await focusDoor(run.page);
+      await run.step(2 * CLOCK_FRAME);
+      t0 = await now(run.page);
+      await run.page.keyboard.press("Enter");
+      await unloftRead(run, `${where}, the door's Enter`, n, clip, before, t0);
+      const steps = faced.slice(0, faced.indexOf(n) + 1);
+      const one = steps.at(-2);
+      if (one === undefined) continue;
+      t0 = await now(run.page);
+      let drawn = (await run.frames()).length;
+      await run.page.keyboard.press("ArrowLeft");
+      await walkRead(run, `${where}, ← from ${n}`, one, t0, drawn);
+      drawn = (await run.frames()).length;
+      await run.page.keyboard.press("ArrowLeft");
+      await run.step(3 * CLOCK_FRAME);
+      await run.page.keyboard.press("ArrowLeft");
+      await run.step(3 * CLOCK_FRAME);
+      t0 = await now(run.page);
+      await run.page.keyboard.press("ArrowRight");
+      const to = steps.at(-3);
+      if (to === undefined) continue;
+      await walkRead(
+        run,
+        `${where}, ←, ← and → 3 frames apart from ${one}`,
+        to,
+        t0,
+        drawn,
+      );
+      t0 = await now(run.page);
+      await putBack(run.page);
+      await homeRead(
+        run,
+        `${where}, Put it back after the walk`,
+        to,
+        door,
+        index,
+        clip,
+        before,
+        t0,
+      );
+      expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Q3: Calm, reduced motion, Off and no chunk
+
+/**
+ * One open and one close by the door's Enter and Put it back's (Off has no Escape), read frame by frame. With `fade`, the
+ * face fades in and out over about 200 ms and the canvas changes only where the open frame differs
+ * from the closed one (no plank travels); without it (Off, no chunk) both are cuts.
+ */
+async function fadeRead(run: ModelRun, where: string, fade: boolean) {
+  const clip = fade ? await canvasClip(run.page) : null;
+  if (fade) expect.soft(clip, `Q3 the canvas, ${where}`).not.toBeNull();
+  const door = await focusDoor(run.page);
+  expect.soft(door, `Q3 a shown door, ${where}`).not.toBeNull();
+  if (!door) return;
+  const n = door.slice(1);
+  await run.step(6 * CLOCK_FRAME);
+  const before = clip ? await canvasShot(run.page, clip) : null;
+
+  // The open, then the shot of the open face's canvas at rest, which says where it may change.
+  let t0 = await now(run.page);
+  await run.page.keyboard.press("Enter");
+  const pressed = await stateRead(run.page);
+  const fadesIn = await fadesOn(run.page, n);
+  const opening = await framesAfter(run, 600, null, null);
+  const open = clip ? await canvasShot(run.page, clip) : null;
+  const opacities = opening.states.map(
+    (s) => s.faces.find((f) => f.n === n)?.opacity ?? 0,
+  );
+  const opaqueAt = firstWhen(opening, (s) =>
+    s.faces.some((f) => f.n === n && f.opacity >= 0.999),
+  );
+  const log = await unloftLog(run.page);
+  if (fade) {
+    // Clocked (the chunk steps the opacity on its frames) or declared (CSS or Web Animations, on
+    // the document's own timeline): either way about 200 ms from below 1 to 1.
+    const clocked =
+      opacities.some((o) => o > 0.05 && o < 0.95) &&
+      opaqueAt >= FADE_FROM &&
+      opaqueAt <= FADE_BY;
+    const declared = fadesIn.some(
+      (f) =>
+        f.duration >= FADE_FROM &&
+        f.duration <= FADE_BY &&
+        f.from <= 0.5 &&
+        f.to >= 0.999,
+    );
+    const first = pressed.faces.find((f) => f.n === n);
+    expect
+      .soft(
+        {
+          shownAtPress: first !== undefined,
+          belowOneAtPress: (first?.opacity ?? 1) < 0.95,
+          fadesAbout200: clocked || declared,
+          opaqueAtEnd: (opacities.at(-1) ?? 0) >= 0.999,
+          focus: opening.states.at(-1)?.focus,
+        },
+        `Q3 the open is a fade: face ${n} shown in the press's task below full opacity, rising to 1 over ${FADE_FROM} to ${FADE_BY} ms (by frame ${opacities.map((o) => o.toFixed(2)).join(" ")}; declared ${JSON.stringify(fadesIn)}), then opaque and focused, ${where}`,
+      )
+      .toEqual({
+        shownAtPress: true,
+        belowOneAtPress: true,
+        fadesAbout200: true,
+        opaqueAtEnd: true,
+        focus: `face ${n}`,
+      });
+    expect
+      .soft(
+        hookValuesAfter(log, "data-unloft", t0),
+        `Q3 data-unloft is "fade" for the open, then gone, ${where}`,
+      )
+      .toEqual(["fade", null]);
+  } else {
+    expect
+      .soft(
+        { first: opacities[0], hash: opening.states[0]?.hash },
+        `Q3 the open is a cut, as today: face ${n} wholly opaque at the first frame, ${where}`,
+      )
+      .toEqual({ first: 1, hash: `#${n}` });
+    expect
+      .soft(
+        log.filter((e) => e.value !== null).length,
+        `Q3 no motion hook is ever set, ${where}`,
+      )
+      .toBe(0);
+  }
+
+  // The open again, now read against where it may change: no plank travels.
+  if (clip && before && open) {
+    const allowed = diffMask(open, before, 3);
+    await putBack(run.page);
+    await run.step(600);
+    await focusDoor(run.page);
+    await run.step(6 * CLOCK_FRAME);
+    t0 = await now(run.page);
+    await run.page.keyboard.press("Enter");
+    const again = await framesAfter(run, 400, clip, before, allowed);
+    expect
+      .soft(
+        again.outside,
+        `Q3 no plank moves in the canvas during the open: pixels changed outside where the open frame differs from the closed one, summed over ${again.states.length} frames, ${where}`,
+      )
+      .toBeLessThanOrEqual(MOVED_PX);
+    await run.step(200);
+  }
+
+  // The close.
+  t0 = await now(run.page);
+  await putBack(run.page);
+  const closed = await stateRead(run.page);
+  const fadesOut = await fadesOn(run.page, n);
+  const allowed =
+    clip && before && open ? diffMask(open, before, 3) : undefined;
+  const closing = await framesAfter(run, 600, clip, open, allowed);
+  const gone = closing.states.map(
+    (s) => s.faces.find((f) => f.n === n)?.opacity ?? 0,
+  );
+  const goneAt = firstWhen(closing, (s) => !s.faces.some((f) => f.n === n));
+  if (fade) {
+    const clocked =
+      gone.some((o) => o > 0.05 && o < 0.95) &&
+      goneAt >= FADE_FROM &&
+      goneAt <= FADE_BY;
+    const declared = fadesOut.some(
+      (f) => f.duration >= FADE_FROM && f.duration <= FADE_BY && f.to <= 0.05,
+    );
+    expect
+      .soft(
+        {
+          shownAtPress: closed.faces.some((f) => f.n === n && f.opacity > 0.05),
+          fadesAbout200: clocked || declared,
+          goneBy: goneAt <= FADE_BY,
+          focus: closing.states.at(-1)?.focus,
+          hash: closing.states.at(-1)?.hash,
+        },
+        `Q3 the close is a fade: face ${n} still shown in the press's task, falling over ${FADE_FROM} to ${FADE_BY} ms (by frame ${gone.map((o) => o.toFixed(2)).join(" ")}; declared ${JSON.stringify(fadesOut)}), gone by ${FADE_BY} ms, focus on the door at /, ${where}`,
+      )
+      .toEqual({
+        shownAtPress: true,
+        fadesAbout200: true,
+        goneBy: true,
+        focus: `door ${door}`,
+        hash: "",
+      });
+    expect
+      .soft(
+        closing.outside,
+        `Q3 no plank moves in the canvas during the close, ${where}`,
+      )
+      .toBeLessThanOrEqual(MOVED_PX);
+  } else {
+    expect
+      .soft(
+        goneAt,
+        `Q3 the close is a cut, as today: the face gone at the first frame, ${where}`,
+      )
+      .toBeLessThanOrEqual(CLOCK_FRAME);
+  }
+  note(
+    test.info(),
+    "Q3",
+    `${where}: open opacities ${opacities.map((o) => o.toFixed(2)).join(" ")}; close ${gone.map((o) => o.toFixed(2)).join(" ")}; unloft ${JSON.stringify(log)}`,
+  );
+}
+
+test(`Q3 Calm, reduced motion and Off: on Playwright's clock, with Calm stored at 1440 x 900 and with reduced motion (nothing stored) at 1024 x 768, the door's Enter fades face N in (shown in the press's task below full opacity, rising to 1 over ${FADE_FROM} to ${FADE_BY} ms, by the clock's frames or as a declared opacity animation, then opaque and focused) and Put it back fades it out (still shown in the press's task, falling over ${FADE_FROM} to ${FADE_BY} ms, gone by ${FADE_BY} ms, focus on the door at /), data-unloft "fade" set and gone, and the canvas changes only where the open frame differs from the closed one (no plank travels); with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set`, async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  for (const [where, options, fade] of [
+    ["Calm, 1440 x 900", { stored: "calm" }, true],
+    [
+      "reduced motion, 1024 x 768",
+      { reducedMotion: "reduce", width: 1024, height: 768 },
+      true,
+    ],
+    ["Off, 1440 x 900", { stored: "off" }, false],
+    ["WebGL refused, 1440 x 900", { refuse: true }, false],
+  ] as const) {
+    const width = "width" in options ? options.width : 1440;
+    const height = "height" in options ? options.height : 900;
+    const run = await fullAtRest(browser, width, height, options);
+    try {
+      if (fade) await toRest(run);
+      else await run.step(1000);
+      await fadeRead(run, where, fade);
+      expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Q4 and Q5: the proud cue and the open seat
+
+/** A point inside `seat`'s mapped pixels where the 3D picks it, from its centre outward. */
+async function pointOn(page: Page, map: SeatMap, seat: string) {
+  const own = PLANK_IDS.indexOf(seat);
+  const spot = map.seats[seat];
+  if (!spot || own < 0) return null;
+  const { clip, index } = map;
+  const tries: { x: number; y: number }[] = [];
+  for (let r = 0; r < 40 && tries.length < 30; r += 3)
+    for (const [dx, dy] of [
+      [0, 0],
+      [r, 0],
+      [-r, 0],
+      [0, r],
+      [0, -r],
+    ]) {
+      const x = Math.round(spot.centre.x + (dx ?? 0) - clip.x);
+      const y = Math.round(spot.centre.y + (dy ?? 0) - clip.y);
+      if (x < 0 || y < 0 || x >= clip.width || y >= clip.height) continue;
+      if (index[y * clip.width + x] === own)
+        tries.push({ x: x + clip.x + 0.5, y: y + clip.y + 0.5 });
+    }
+  for (const p of tries) {
+    await page.mouse.move(p.x, p.y);
+    const pick = await page.evaluate(
+      () =>
+        document.querySelector("[data-model]")?.getAttribute("data-pick") ??
+        null,
+    );
+    if (pick === seat) return p;
+  }
+  return null;
+}
+
+test(`Q4 the proud cue and Q5 the open seat: in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) sets data-proud to its number and changes the canvas (at least ${MOVED_PX} pixels) only within 10 px of that seat; leaving sets none, the canvas is the rest frame again (1%) and no frame is drawn for 2 s; keyboard focus on the door does the same for its plank (decision 4) and a blur undoes it; with that face open by the door's Enter, the canvas shot alone (no veil) differs from the closed frame on at least half of the seat's own pixels and on at most 0.5% of the covered pixels more than 6 px from it, data-proud is unset, and the hull's boxed number is that plank's alone (X1's read)`, async ({
+  browser,
+}) => {
+  test.setTimeout(400_000);
+  const [width, height] = [1440, 900];
+  const map = await restMap(browser, "", { width, height });
+  expect(map, "Q4 the seat map at 1440 x 900").not.toBeNull();
+  if (!map) return;
+  const run = await fullAtRest(browser, width, height);
+  try {
+    await toRest(run);
+    const { d } = await facedHere(run.page);
+    const seat = Object.entries(SEATED).find(([, n]) => n === d)?.[0] ?? "";
+    const clip = map.clip;
+    const near = seatRegions(map, [seat], 10).get(seat);
+    const close6 = seatRegions(map, [seat], 6).get(seat);
+    const own = PLANK_IDS.indexOf(seat);
+    expect(
+      near,
+      `Q4 the door's plank ${d} has a seat (${seat}) in the map`,
+    ).toBeDefined();
+    if (!near || !close6) return;
+    const corner = away(width, height);
+    await run.page.mouse.move(corner.x, corner.y);
+    await run.step(6 * CLOCK_FRAME);
+    const before = await canvasShot(run.page, clip);
+
+    // Q4, the pointer.
+    const point = await pointOn(run.page, map, seat);
+    expect.soft(point, `Q4 a point where the 3D picks ${seat}`).not.toBeNull();
+    if (point) {
+      await run.step(4 * CLOCK_FRAME);
+      const proud = await canvasShot(run.page, clip);
+      const hooks = await stateRead(run.page);
+      const all = offOf(proud, before);
+      const outside = offOf(proud, before, (i) => !near[i]);
+      expect
+        .soft(
+          {
+            proud: hooks.proud,
+            drawn: all.off >= MOVED_PX,
+            outside: outside.off,
+          },
+          `Q4 under the pointer ${seat} (${d}) stands proud: data-proud, ${all.off} pixels changed, none more than 10 px from its seat`,
+        )
+        .toEqual({ proud: String(d), drawn: true, outside: 0 });
+      await run.page.mouse.move(corner.x, corner.y);
+      await run.step(4 * CLOCK_FRAME);
+      const left = await canvasShot(run.page, clip);
+      const back = offOf(left, before);
+      const drawn = (await run.frames()).length;
+      await run.step(2000);
+      expect
+        .soft(
+          {
+            proud: (await stateRead(run.page)).proud,
+            same: back.off / back.covered <= SAME,
+            frames: (await run.frames()).length - drawn,
+          },
+          `Q4 the pointer gone, the cue goes: data-proud unset, the rest frame again (${back.off} of ${back.covered}), no frame for 2 s`,
+        )
+        .toEqual({ proud: null, same: true, frames: 0 });
+    }
+
+    // Q4, keyboard focus on the door (decision 4).
+    await run.page.evaluate(() =>
+      (document.querySelector("main") as HTMLElement | null)?.focus(),
+    );
+    let tabs = 0;
+    while (tabs++ < 80) {
+      await run.page.keyboard.press("Tab");
+      if ((await stateRead(run.page)).focus.startsWith("door")) break;
+    }
+    // A Tab stop below the fold scrolls; the shots compare the first window.
+    await run.page.evaluate(() => scrollTo(0, 0));
+    await run.step(4 * CLOCK_FRAME);
+    const focused = await canvasShot(run.page, clip);
+    const fHooks = await stateRead(run.page);
+    const fAll = offOf(focused, before);
+    const fOut = offOf(focused, before, (i) => !near[i]);
+    expect
+      .soft(
+        {
+          focus: fHooks.focus,
+          proud: fHooks.proud,
+          drawn: fAll.off >= MOVED_PX,
+          outside: fOut.off,
+        },
+        `Q4 with keyboard focus on the door its plank ${d} stands proud (${fAll.off} pixels), nothing else changes`,
+      )
+      .toEqual({
+        focus: `door #${d}`,
+        proud: String(d),
+        drawn: true,
+        outside: 0,
+      });
+    await run.page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    );
+    await run.step(4 * CLOCK_FRAME);
+    const blurred = offOf(await canvasShot(run.page, clip), before);
+    expect
+      .soft(
+        {
+          proud: (await stateRead(run.page)).proud,
+          same: blurred.off / blurred.covered <= SAME,
+        },
+        `Q4 focus gone, the cue goes (${blurred.off} of ${blurred.covered})`,
+      )
+      .toEqual({ proud: null, same: true });
+
+    // Q5, the open seat.
+    await focusDoor(run.page);
+    await run.page.keyboard.press("Enter");
+    await run.step(1200);
+    const open = await canvasShot(run.page, clip);
+    let mine = 0;
+    let mineOff = 0;
+    for (let i = 0; i < map.index.length; i++) {
+      if (map.index[i] !== own) continue;
+      mine++;
+      let dd = 0;
+      for (let c = 0; c < 4; c++)
+        dd = Math.max(
+          dd,
+          Math.abs((open.data[i * 4 + c] ?? 0) - (before.data[i * 4 + c] ?? 0)),
+        );
+      if (dd > LEVELS) mineOff++;
+    }
+    const rest = offOf(open, before, (i) => !close6[i]);
+    const seatNow = await seatRead(run.page, d);
+    const state = await stateRead(run.page);
+    expect
+      .soft(
+        {
+          open: state.faces.map((f) => f.n),
+          emptied: mineOff / Math.max(1, mine) >= 0.5,
+          elsewhere: rest.off / rest.covered <= 0.005,
+          proud: state.proud,
+          boxed: seatNow.boxed,
+        },
+        `Q5 with face ${d} open its seat ${seat} is drawn empty in the canvas (${mineOff} of its ${mine} pixels changed; ${rest.off} of ${rest.covered} elsewhere), nothing proud, the boxed number its own`,
+      )
+      .toEqual({
+        open: [String(d)],
+        emptied: true,
+        elsewhere: true,
+        proud: null,
+        boxed: [String(d)],
+      });
+    note(
+      test.info(),
+      "Q4 Q5",
+      `seat ${seat} (${d}): own pixels ${mine}, changed open ${mineOff}; elsewhere ${rest.off}/${rest.covered}`,
+    );
+    expect.soft(run.errors, "console errors, Q4 and Q5").toEqual([]);
+  } finally {
+    await run.close();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Q6 and Q8: the moment first, and a face above the window
+
+/** The moment's times on a first visit: landed's, and data-moment's playing and done after it. */
+async function momentTimes(run: ModelRun) {
+  const states = await run.states();
+  const landed = states.find((s) => s.state === "landed")?.t ?? Number.NaN;
+  const log = await momentLog(run.page);
+  const at = (value: string) =>
+    (log.find((e) => e.name === "data-moment" && e.value === value)?.t ??
+      Number.NaN) - landed;
+  return { playing: at("playing"), done: at("done"), landed };
+}
+
+/** Steps a first visit's clock until data-moment is `value`, at most `limit` ms of clock. */
+async function untilMoment(run: ModelRun, value: string, limit = 30_000) {
+  await run.until(["landed", ...REST], CLOCK_FRAME, 60_000);
+  for (let t = 0; t < limit; t += CLOCK_FRAME) {
+    if ((await hooksNow(run.page)).moment === value) return true;
+    await run.step(CLOCK_FRAME);
+  }
+  return false;
+}
+
+test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, the door pressed 10 frames into the week's replay opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift`, async ({
+  browser,
+}) => {
+  test.setTimeout(400_000);
+  // Q6: the unpressed reference, then the pressed visit.
+  const plain = await fullAtRest(browser, 1440, 900, {}, false);
+  let reference: Awaited<ReturnType<typeof momentTimes>> | null = null;
+  try {
+    expect
+      .soft(
+        await untilMoment(plain, "playing"),
+        "Q6 the replay plays, unpressed",
+      )
+      .toBe(true);
+    await untilMoment(plain, "done");
+    reference = await momentTimes(plain);
+  } finally {
+    await plain.close();
+  }
+  const run = await fullAtRest(browser, 1440, 900, {}, false);
+  try {
+    expect
+      .soft(await untilMoment(run, "playing"), "Q6 the replay plays, pressed")
+      .toBe(true);
+    await run.step(10 * CLOCK_FRAME);
+    const door = await run.page.evaluate(() => {
+      const a = [...document.querySelectorAll("a.face-door")].find((x) =>
+        x.checkVisibility(),
+      );
+      const r = a?.getBoundingClientRect();
+      return a && r
+        ? {
+            href: a.getAttribute("href") ?? "",
+            x: r.left + r.width / 2,
+            y: r.top + r.height / 2,
+          }
+        : null;
+    });
+    expect.soft(door, "Q6 a shown door at 1440 x 900").not.toBeNull();
+    if (door) {
+      const n = door.href.slice(1);
+      await run.page.mouse.click(door.x, door.y);
+      const early: string[] = [];
+      let doneSeen = false;
+      for (let t = 0; t < 8000 && !doneSeen; t += CLOCK_FRAME) {
+        await run.step(CLOCK_FRAME);
+        const hooks = await hooksNow(run.page);
+        doneSeen = hooks.moment === "done";
+        if (!doneSeen) {
+          const s = await stateRead(run.page);
+          if (s.faces.length)
+            early.push(`${hooks.moment} ${s.faces.map((f) => f.n)}`);
+        }
+      }
+      const after = await framesAfter(run, OPEN_BY, null, null);
+      const end = after.states.at(-1);
+      const times = await momentTimes(run);
+      const log = await unloftLog(run.page);
+      const firstSet = log.find(
+        (e) => e.name === "data-unloft" && e.value !== null,
+      );
+      expect
+        .soft(
+          {
+            early: early.slice(0, 3),
+            unloftAfterDone:
+              (firstSet?.t ?? Number.NaN) - times.landed >= times.done,
+            shown: end?.faces.map((f) => f.n) ?? [],
+            opaque: (end?.faces[0]?.opacity ?? 0) >= 0.999,
+            focus: end?.focus,
+          },
+          `Q6 a press during the replay is held: no face before done, the unloft from done, face ${n} shown, opaque and focused within ${OPEN_BY} ms of it`,
+        )
+        .toEqual({
+          early: [],
+          unloftAfterDone: true,
+          shown: [n],
+          opaque: true,
+          focus: `face ${n}`,
+        });
+      if (reference)
+        expect
+          .soft(
+            {
+              playing:
+                Math.abs(times.playing - reference.playing) <= CLOCK_FRAME,
+              done: Math.abs(times.done - reference.done) <= CLOCK_FRAME,
+            },
+            `Q6 the replay starts and ends on the same frames pressed (${times.playing.toFixed(0)}, ${times.done.toFixed(0)} ms after landed) as unpressed (${reference.playing.toFixed(0)}, ${reference.done.toFixed(0)})`,
+          )
+          .toEqual({ playing: true, done: true });
+      note(
+        test.info(),
+        "Q6",
+        `pressed ${JSON.stringify(times)}; unpressed ${JSON.stringify(reference)}; early ${JSON.stringify(early.slice(0, 5))}; unloft ${JSON.stringify(log)}`,
+      );
+    }
+    expect.soft(run.errors, "console errors, Q6").toEqual([]);
+  } finally {
+    await run.close();
+  }
+
+  // Q8: a press that opens a face above the window.
+  const [width, height] = [1024, 768];
+  const above = await fullAtRest(browser, width, height);
+  const nav = await catchNavigations(above.page);
+  try {
+    await toRest(above);
+    const { faced } = await facedHere(above.page);
+    const bandTop = await above.page.evaluate(
+      () =>
+        (document.querySelector("main > [data-plan]")?.getBoundingClientRect()
+          .top ?? 0) + scrollY,
+    );
+    // The band's top (where the faces lie from 1024) 60 px above the window's top.
+    await above.page.evaluate((y) => scrollTo(0, y), Math.round(bandTop + 60));
+    await above.step(4 * CLOCK_FRAME);
+    const aim = await aimAt(above.page, faced, { top: 70, bottom: height });
+    expect
+      .soft(
+        aim,
+        "Q8 a point where the 3D picks a plank with a face, scrolled, 1024 x 768",
+      )
+      .not.toBeNull();
+    if (aim) {
+      await watchScroll(above.page);
+      const shiftsBefore = await rawShifts(above.page);
+      nav.arm();
+      await above.page.mouse.click(aim.x, aim.y);
+      await above.step(1500);
+      nav.disarm();
+      const seen = await scrollSeen(above.page);
+      const placed = await above.page.evaluate((n) => {
+        const face = document.querySelector(`[data-open-face="${n}"]`);
+        const r = face?.getBoundingClientRect();
+        return r && face?.checkVisibility()
+          ? { top: r.top, bottom: r.bottom, vh: innerHeight }
+          : null;
+      }, aim.n);
+      const shifts = (await rawShifts(above.page)) - shiftsBefore;
+      expect
+        .soft(
+          {
+            navigations: nav.caught,
+            inView:
+              placed !== null &&
+              placed.top >= 52 - 0.5 &&
+              placed.bottom <= placed.vh + 0.5,
+            onlyUp: [...seen.seen, seen.now].every((y) => y <= seen.from + 0.5),
+            shifts,
+          },
+          `Q8 a press on ${aim.seat} (${aim.n}) with its face above the window brings the face wholly into view under the bar (${JSON.stringify(placed)}, scrollY ${seen.from} to ${seen.now}), only up, no layout shift`,
+        )
+        .toEqual({ navigations: [], inView: true, onlyUp: true, shifts: 0 });
+    }
+    expect.soft(above.errors, "console errors, Q8").toEqual([]);
+  } finally {
+    await above.close();
+  }
+});
+
+/** Every layout shift's value so far, those after input too (a press must move no box at all). */
+function rawShifts(page: Page) {
+  return page.evaluate(() => {
+    const observer = new PerformanceObserver(() => {});
+    observer.observe({ type: "layout-shift", buffered: true });
+    let sum = 0;
+    for (const entry of observer.takeRecords())
+      sum += (entry as PerformanceEntry & { value: number }).value;
+    return sum;
+  });
+}
