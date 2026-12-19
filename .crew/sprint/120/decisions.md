@@ -96,3 +96,13 @@
      - Iris's read (on `probe/120-fix`).
    - **CI's cap:** shards 1 and 2 were cancelled with no test failed. Owner chores #204 still
      stands. The fix round's push reruns them.
+10. **Fix round 1 integrated** from Forge's ec8eb68, Pixel's b8c7071 and Probe's 82701a9.
+    `pnpm verify` passes on the merge.
+    - **Forge's runs** on his head with Probe's checks: B3.1, X1, X4, E22, V1, V5 and G7 pass. X5
+      passes once Pixel's fix is merged in (3.6 min).
+    - **Pixel's runs:** X5 and E22 pass on his.
+    - **B3.1's cause:** the cue's glyphs lost LCD text once the canvas gave the door a layer. Each
+      cue form now has its own layer from the first paint.
+    - **Lens's Back-reload sequence wasn't red on 1ec8411** in Probe's two runs, so Z3 holds the
+      sequence without proving the fix. Pixel's `swap` keeps Next's state through every replaced
+      entry anyway.

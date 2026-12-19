@@ -49,8 +49,9 @@ None is retired. `checks.md` gives each change and its reason. In short:
 - `home-plank-pencil.spec.ts` gets its old name back by a pure rename, moving it to shard 1.
 - **Z6's forced-colours read** shoots the door's own box. Shooting the whole band counted 9 px of
   the hull's curve re-rasterised 80 px above the door.
-- **The cue's words inside the door's name:** "Open 119" is inside "Open sprint 119" in order, but
-  not as one run (WCAG 2.5.3). No axe rule reads it.
+- **The door's name is "Open D"** at every width (decision 9, after your 2.5.3 finding). Z1 and Z2
+  read the shown cue ("Open", or "Open D" while the strip shows another plank) as an unbroken run of
+  it.
 - **Re-recorded:** T4's sweep (768 to 1023 rise 58.0 px) and W11's two skies. F7, W9, U14, F2, C9,
   K7, J5, G4 and one-site take the door, as listed in the contract's "Reds named before the build".
 
@@ -64,6 +65,22 @@ None is retired. `checks.md` gives each change and its reason. In short:
   the boxed number agree.
 - **Short and landscape phones:** the door is the band alone. Moving the strip under the band there
   too is a follow-up.
+
+### Fix round 1 (decisions 8 to 10)
+
+- **Iris's must-fix:** a face opened from a scrolled page by a door or Enter now scrolls up just
+  enough to put its number 72 px down. A pointerup press never scrolls, so decision 2's misfire
+  stays fixed. A tap after a keyboard pass no longer rings the face.
+- **Lens's Importants:**
+  - Replaced entries carry Next's history state into the close (`swap`). Probe's sequence for it
+    wasn't red on 1ec8411, so the fix is defensive (decision 10).
+  - The door's name is "Open D".
+- **Lens's nits:** the close keeps the query string. The cue reads "Open D" whenever the strip shows
+  a plank other than the door's.
+- **CI's B3.1** (471 px of the title block changed at the hand-off at 390 × 844): the cue's glyphs
+  lost LCD text when the canvas gave the door a layer. Each cue form now has its own layer from the
+  first paint (Forge reproduced the 471 px, then 0).
+- **Costs:** the chunk is +573 B of 768 over Hb1's.
 
 ### CI
 
