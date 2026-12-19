@@ -54,3 +54,45 @@
    (d9634f3, 0594e96) and Probe's checks up to 86a97d9. `pnpm verify` passes on the merge. On
    Forge's runs, every Z check and 128 of 128 kept-check tests pass. Forge's note: Z2's Full press
    found 0.0 at one grid point, so it may be fragile on CI.
+8. **Iris on 1ec8411: changes, 8.6** (8.7 once her must-fix lands). Better than production at 390
+   and 768, and the same at 1440. Her earlier open reads pass: the rings after a real Tab, none
+   after a tap, the pencil state, axe, CLS 0.
+   - **Her must-fix goes to fix round 1:** from a scrolled page, a door or Enter opens the face
+     above the window (768 × 1024 from 520: the number at −61). Pixel scrolls up just enough to put
+     the number 72 px down, on click or Enter opens only, never on the pointerup press. Probe adds
+     the read, and rule 5 gains the clause.
+   - **Pixel also tries her follow-up 1** if it stays small: a tap after a keyboard pass rings the
+     face's number.
+   - **Her follow-ups 2 and 3** (a plank press's same floor; the strip under the band in short
+     windows) go to the roadmap's open items.
+9. **Lens on 1ec8411: changes, two Importants and two nits. CI: shard 3 failed on B3.1, and shards 1
+   and 2 were cancelled at the cap** (run 50490537894). This is fix round 1, together with Iris's
+   must-fix (decision 8).
+   - **Pixel** (`lib/model/mount.ts`):
+     - **Lens's Important:** `close()` after a landing, a walk or step, then Escape writes a null
+       state, so a later Back reloads `/`. Next's state is carried through replaced walks.
+     - **Lens's nit:** closing keeps the query string.
+     - **Iris's must-fix** (decision 8).
+   - **Forge:**
+     - **B3.1 at 390 × 844, DPR 2, light:** 471 pixels of the title block change at the hand-off.
+       He traces it first: the door's cue, ring or opacity swap changing when the chunk mounts is
+       the suspect.
+     - **Lens's nit:** a merge-lag page left open into the next run reads "Open" beside N+1. `--d` is
+       always the door's number, and the bare "Open" shows only while the strip's number is D.
+   - **The door's name (Lens's Important, WCAG 2.5.3; Atlas decides for Quill and Iris).** The door
+     is named "Open D" at every width, and rule 2 is amended.
+     - **Why:** the visible cue, "Open" at rest and "Open 119" during a run, is then an unbroken run
+       of the name.
+     - **From 1024,** the visible number is inside it too.
+     - **What it costs:** the word "sprint" in the name. The face it opens is announced as
+       "Sprint N" when focus moves to it.
+     - **What it keeps:** Iris's cue and the 320 layout.
+     - **The alternative was rejected:** the run's cue reading "Open sprint 119" costs the goal its
+       width at 320.
+   - **Probe:**
+     - rule 2's new name in the oracle;
+     - Z1 reads the cue as a run of the name in both states;
+     - Lens's sequence in Z3 (landing, ←, Escape, open, Escape, with no new document);
+     - Iris's read (on `probe/120-fix`).
+   - **CI's cap:** shards 1 and 2 were cancelled with no test failed. Owner chores #204 still
+     stands. The fix round's push reruns them.
