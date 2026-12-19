@@ -149,3 +149,9 @@
       too, since S2 boxes it while live. Both pass on the head with the close-out's retro.
     - **Hb2's follow-up:** on a preview whose live run is the newest merged sprint, the rest face
       skips the pencil's own span, so nothing is boxed.
+23. **Lens ship on ced95e5 (nothing Important). CI's only red is the cap.**
+    - Shards 1 and 3 passed. Shards 2 and 4 were cancelled at 30 minutes with no test failed.
+    - The one rerun passed shard 2 and cancelled shard 4 again, at 141 of 144 tests, none failed.
+    - So the sprint holds on the owner's CI setting (Owner chores #204), not on its code.
+    - The PR is marked ready, and this notes-only push reruns CI. If it passes, `merge.mjs` merges.
+      If not, the next run's pre-flight continues the PR and reruns it.
