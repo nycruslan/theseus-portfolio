@@ -1339,7 +1339,13 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
             `one Back after the step returns to face ${n0}, ${mode}, ${where}`,
           )
           .toEqual([`/#${n0}`, [String(n0)]]);
-      }
+      } else
+        expect
+          .soft(
+            false,
+            `a second click on ${newest}, after Put it back, opened face ${n0}, ${mode}, ${where}`,
+          )
+          .toBe(true);
       // Read before the modifiers' block, whose reload fetches the page's scripts again.
       if (mode === "full")
         expect
