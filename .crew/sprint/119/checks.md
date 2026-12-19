@@ -254,6 +254,66 @@ per-test times):
 - **What's left:** rerun the cancelled shards once, as STATE.md says. The cap or the split is the
   owner's (`ci.yml`, `playwright.config.ts`).
 
+## Fix round 3 (Lens on 26325a1)
+
+- **Lens's Important, the door in forced colours: reproduced, and red on 26325a1.**
+  - **The check:** X5, in forced colours, Off with WebGL refused, at 1440 × 900 and 1024 × 768, on
+    the default server and on the live fixture (a run, the closed face the pencil's). The door's
+    box, 2 px out, is shot with the door and again with it hidden, and must be the same.
+  - **On 26325a1:** 745 and 615 px differ at rest, 728 and 586 during a run. Forced colours fills
+    the door's unfilled number in LinkText: a blue "118" painted over the face's black one at rest,
+    and over the pencil's number during a run. The shots were checked by eye.
+  - Forge is fixing it.
+- **Lens's nit, `.band-keel` at 0.45 under an open face.**
+  - **Why X5's axe missed it:** axe can't settle its ground, so its colour-contrast puts it under
+    "incomplete", not "violations".
+  - **Now:** X5 reads every incomplete colour-contrast node outside aria-hidden by hand, with every
+    ancestor's opacity applied, against 4.5:1 (3:1 large).
+  - **On 26325a1:** `.band-keel > span` reads 2.81:1 at opacity 0.45 in light and dark. That's the
+    only one of the 98 nodes (at 1440) and 57 (at 390) under its floor.
+- **Lens's nit, X6's HTML read is now a note (narrowed, for Lens).**
+  - G7 still reads `/` on the default server and annotates it against Ha's 31,146 B, but no longer
+    gates on it.
+  - **Why:** today's records grow with every merge's retro. This sprint's own close-out has about
+    150 B to spare, so a fixed pin turns red on the next merge.
+  - **Hb1's 4,096 B share was met on its build:** 35,090 B, +3,944, on efe43e1 (above).
+  - **E23 holds any later growth** on frozen records (the early site), +256 B over its re-recorded
+    35,370 B.
+- **CI's cap on 26325a1:** shards 2 and 3 passed (22.3 and 26.8 min); 1 and 4 were cancelled at
+  30.4 min.
+
+  | Shard | Ran | Test time on 2 workers | Speed against Ha's (common tests) | Left |
+  |---|---|---|---|---|
+  | 1 | 108 of 150 | 22.2 min | 1.34× | hull-replay G3 and G4, invariants (21), keel-ways (7): about 12 min of Ha's test time |
+  | 2 | 106 of 148 listed | 17.0 | 1.03× | none |
+  | 3 | 148 of 154 listed | 24.9 | 1.01× | none |
+  | 4 | 121 of 144 | 27.0 | 1.38× | trials T8 and T36, window W2 to W7 (9): about 4 min |
+
+  - **The two cancelled shards drew slow runners.** On f1379b8's run all four did. Each shard's
+    own tests ran 1.34 to 1.38 times Ha's, the same tests that ran at 1.01 to 1.03 times elsewhere.
+  - **This sprint's tests in shards 1 and 4:** none in shard 1. In shard 4, E22 (about 110 s at
+    Ha's speed) and G7's two short reads.
+  - **The arithmetic:** the suite is about 94.5 test-minutes at Ha's speed, 23.6 a shard on two
+    workers. At 1.35× that's 32 a shard, past the 30-minute cap for any split into four. Moving a
+    file from shard 1 or 4 into shard 2 only moves where a slow runner overruns.
+    - Moving `hull-replay` as well would put shard 2 at 27.7 min at Ha's speed.
+    - Moving E22 into `laid-open` would save shard 4 only 0.9 min.
+  - **What I did:** one pure rename, `home-plank-pencil.spec.ts` to `lines-clear-pencil.spec.ts`
+    (S4 in pencil, its own commit). It moves its three serial tests, about 4.6 min, from shard 1
+    into shard 2, the lightest.
+  - **Estimate after it** (`--list --shard` on this head):
+
+    | Shard | At Ha's speed | At 1.36× |
+    |---|---|---|
+    | 1 | 22.3 min | 30.8 min |
+    | 2 | 23.5 min | 33.9 min |
+    | 3 | 25.0 min | 31.6 min |
+    | 4 | 23.8 min | 33.0 min |
+
+    That is under 27 for every shard at normal speed, and over 30 for every shard on a slow runner.
+  - **For the owner (`ci.yml` and `playwright.config.ts`, proposed for the retro):** five or six
+    shards, or a 40-minute cap. Until then a cancelled shard is rerun once (STATE.md).
+
 ## Reds named before the build
 
 See the contract's section of the same name: 18 mutant reds, 13 of them edited on `probe/119`. The

@@ -19,8 +19,10 @@ import { at } from "./window";
 // Sprint 118, Ha: the plank laid out clears the lines plan (.crew/sprint/118/contract.md, check 4).
 // The reads S4 asserts, assertion-free, shared by its two files: e2e/newest-clear.spec.ts (every
 // seat's holder as the newest merged plank, and the longest rest records) and
-// e2e/home-plank-pencil.spec.ts (every seat in pencil). Split so the sweep leaves CI's second shard
-// for its first and third (round 7, .crew/sprint/118/checks.md; decision 13, Important 3 on a558633).
+// e2e/lines-clear-pencil.spec.ts (every seat in pencil). Split so the sweep left CI's second shard
+// for its first and third (round 7, .crew/sprint/118/checks.md; decision 13, Important 3 on a558633);
+// since sprint 119's fix round 3 the pencil half sorts into the second again, then the lightest
+// (.crew/sprint/119/checks.md, "CI's cap").
 //
 // The full form is read settled in Calm: it shows over the model at rest as in Full, and Calm's
 // band is Full's rest pixel for pixel (Probe's measure on bceb33b, seats 3.1, 5.0 and 0.0 at the
