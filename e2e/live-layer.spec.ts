@@ -1737,11 +1737,12 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
  */
 const HB2_SHARE = 768;
 /**
- * Sprint 121 (Hc, .crew/sprint/121/contract.md "Budgets"): the unloft lives in the chunk by design,
- * and on f971967 (185,722 B, G7's read in CI) both clauses had 96 B left. So each takes Hc's share,
- * the rest of the H milestone's +3 KB over Ha's 184,984 B (G7's HC_CHUNK_SHARE, which holds it).
+ * Sprint 121 (Hc, .crew/sprint/121/contract.md "Budgets"; decision 10): the unloft lives in the chunk
+ * by design, and on f971967 (185,722 B, G7's read in CI) both clauses had 96 B left. So each takes
+ * Hc's share as built: G7's read of Pixel's final head (74bd6ba), 189,408 B, +3,686 (G7's
+ * HC_CHUNK_SHARE; decision 10 lets Hc pass the plan's 2,334).
  */
-const HC_SHARE = 3 * 1024 - (185_722 - 184_984);
+const HC_SHARE = 189_408 - 185_722;
 const MILESTONE_BASE_CHUNK = 180_954;
 const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE;
 const GD_BASE_CHUNK = 184_811;

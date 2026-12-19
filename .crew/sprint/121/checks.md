@@ -33,14 +33,23 @@ Iris's two rulings (decision 5: the walk is a cut; Full below 1024 fades).
     57 frames moving.
 - **"The frame from before"** is the suite's usual tolerance: at most 1% of the covered pixels past
   8 levels (G5's and G6's).
-- **The fade** (Q3) is read two ways, and either passes. The first is the clocked opacity: a frame
-  between 0.05 and 0.95, reaching 1 from 120 to 320 ms. The second is a declared opacity animation
-  or transition on the face (`getAnimations()`), from at most 0.5 to 1 (or down to at most 0.05 for
-  a close), lasting 150 to 300 ms. The reason is that CSS and Web Animations run on the document's
-  timeline, which Playwright's clock doesn't hold, so a 200 ms CSS fade can end in real time
-  between two clocked frames. Either way the face must be shown in the press's task below full
-  opacity (open), or still shown (close).
-- **Seat regions** (Q4, Q5) come from `restMap`: three Calm loads painted by `data-wash`.
+- **The fade** (Q3, since decision 8 and Iris's must 5) is the words in sequence, read two ways,
+  and either passes.
+  - **By the clock:** each bound takes one 16 ms frame of slack.
+    - Open: the face is at most 0.05 opaque on every frame before 112 ms, passes through 0.05 to
+      0.95, and is wholly opaque from 184 to 232 ms.
+    - Close: the face is opaque in the press's task, passes through 0.05 to 0.95, and is at most
+      0.05 by 96 ms.
+  - **As declared:** an opacity animation on the face (`getAnimations()`, its delay, duration and
+    keyframe offsets), leaving its first value at 120 ms and reaching 1 at 200 ms (open), or
+    reaching 0 at 80 ms (close), each to 20 ms. CSS and Web Animations run on the document's
+    timeline, which Playwright's clock doesn't hold.
+  - Pixel's build holds its Web Animations paused and sets their time on its own frames, so the
+    clock reads them.
+- **The canvas in a fade cuts at most once each way,** on a frame within 32 ms of 100 ms. "A cut"
+  is a frame whose canvas differs from the frame before on more than 20 pixels, so no plank can
+  travel. The close must end on the frame from before the open.
+- **Seat regions** (Q5) come from `restMap`: three Calm loads painted by `data-wash`.
 
 ## Where each check lives
 
@@ -49,15 +58,32 @@ Iris's two rulings (decision 5: the walk is a cut; Full below 1024 fades).
 | Q1 | "Q1 the unloft, Q2 the put-back and Q7 the walk" | Full at 1440 × 900 and 1024 × 768: a press on a plank with a face (and at 1440 the door's Enter). Something visible within 100 ms; at least 8 moving frames; by 900 ms that face alone is shown, opacity 1 and focused at `/#N`, with the record's words (X1's oracle); `data-unloft` "out" for N, then gone; at most 8 draws a frame (B3.6) |
 | Q2 | the same test | Escape (1024), Back (1440), and Put it back after the walk (1440). By 700 ms: no face, the canvas back to the frame from before the open, focus on the door, the entry from before the open. At least 4 moving frames on the way home; `data-unloft` "home" for N, then gone |
 | Q7 | the same test | At 1440 ← from the door's face, then ←, ← and → 3 frames apart: the face walked to, alone, opaque and focused; no `data-unloft` set (a cut, decision 5); no frame drawn from 100 ms after the last key; at most 8 draws a frame |
-| Q3 | "Q3 Calm, reduced motion, Full below 1024 and Off" | The door's Enter, then Put it back: a fade (above) with Calm stored at 1440 × 900, with reduced motion at 1024 × 768, and in Full at 390 × 664 (decision 5). `data-unloft` "fade" set, then gone. No frame has more than 20 pixels off the blend between its ends (no plank travels), on the open and on the close. Off stored and WebGL refused at 1440 × 900 stay cuts: opacity 1 at the first frame, gone at the first frame, no hook set |
-| Q4 | "Q4 the proud cue and Q5 the open seat" | Full at 1440 × 900. The pointer where `data-pick` is the door's plank's seat: `data-proud` is N, and at least 20 pixels change, none more than 10 px from the seat (Iris: 3 to 4 px proud, plus its shadow line). The pointer gone: the hook is unset, the rest frame is back, and no frame is drawn for 2 s. Keyboard focus on the door (Tab) does the same for its plank (decision 4), and a blur undoes it |
-| Q5 | the same test | The door's face open, 1200 ms on, the canvas alone (no veil). At least half the seat's own mapped pixels are neither the closed frame's colour nor that colour filmed (0.55 toward `--background` as painted). Every opaque pixel more than 6 px from the seat and outside the face's box grown 8 px (where the landed plank lies flat in the strake column) is the closed frame filmed, to 16 levels, on all but 1%. `data-proud` is unset, and the hull's boxed number is N's alone (X1's `seatRead`). The seat's colours (Fc's inside, `#8c9491` light) are Iris's to judge |
+| Q3 | "Q3 Calm, reduced motion, Full below 1024 and Off" | The door's Enter, then Put it back, with Calm stored at 1440 × 900, with reduced motion at 1024 × 768, and in Full at 390 × 664 (decision 5). The open shows the face in the press's task and its words come in over 120 to 200 ms. The close takes them out by 80 ms, and the face is gone by 200, with focus on the door at `/`. The canvas cuts at most once each way, at about 100 ms, and ends as before the open. `data-unloft` "fade" set, then gone. Off stored and WebGL refused at 1440 × 900 stay cuts: opacity 1 at the first frame, gone at the first frame, no hook set |
+| Q4 | retired (decision 8) | See "Retired" below |
+| Q5 | "Q5 the open seat (Q4 … retired …)" | Q4's stillness clause, kept: the pointer over the door's plank's seat and away leaves the rest frame (1%), and no frame is drawn for 2 s. Then: The door's face open, 1200 ms on, the canvas alone (no veil). At least half the seat's own mapped pixels are neither the closed frame's colour nor that colour filmed (0.55 toward `--background` as painted). Every opaque pixel more than 6 px from the seat and outside the face's box grown 8 px (where the landed plank lies flat in the strake column) is the closed frame filmed, to 16 levels, on all but 1%. `data-proud` is unset, and the hull's boxed number is N's alone (X1's `seatRead`). The seat's colours (Fc's inside, `#8c9491` light) are Iris's to judge |
 | Q6 | "Q6 the moment first and Q8 a face above the window" | Full at 1440 × 900 on a first visit, the door clicked 10 frames into the replay. No face before `data-moment` is done; `data-unloft` first set at or after done; the face shown, opaque and focused within 900 ms of done. `playing` and `done` fall within one frame of an unpressed first visit's |
 | Q8 | the same test | Full at 1024 × 768, scrolled so the band's top (where the faces lie) is 60 px above the window. A press on a plank with a face, 1.5 s on: the face wholly in the window under the 52 px bar; every scroll event at most the start (only up); no layout shift at all (raw entries, input or not); no navigation |
 
 Budgets not in a Q test: the chunk is G7's and B4.23's, re-recorded below. `/`'s HTML is E23's,
 unedited. Script outside the chunk is B2.10's, unedited. Paint is B3.6's 8 draws, read inside Q1
 and Q7, and G7's CLS. INP on the slow profile is B3.9's, unedited.
+
+## Retired, for Lens
+
+- **Q4, the proud cue** (contract check 4). Decision 8 cut the cue for the chunk's budget, and it
+  moves to the follow-ups. The contract's cut order put it last before the sprint's core. Gone:
+  - `data-proud` set to the plank under the pointer, the canvas changing within 10 px of its seat
+    only, and unset when the pointer leaves;
+  - the same with keyboard focus on the door (decision 4), and undone by a blur.
+
+  The hook leaves interface.md. The behaviour isn't built, so nothing is left to check.
+- **Kept from Q4:** its stillness clause, folded into Q5's test. The pointer over a plank and away
+  leaves the rest frame and draws no frame for 2 s. No kept read on `/` hovers the hull and then
+  counts frames: B3.6's "still at rest" takes no input, and the Z checks hover only to aim. With
+  today's hover ink (Iris, direction.md 6), a hover that left a frame loop running would pass
+  every other check.
+- **The suite's count is unchanged** (600): Q5's test keeps its place. Its title now starts "Q5",
+  so CI lists it under the new name.
 
 ## Red on main
 
@@ -74,8 +100,8 @@ reasons below.
 - **Q3:** Calm and reduced motion open at opacity 1 in the press's task, with nothing declared, and
   close with the face gone at once. `data-unloft` "fade" is never set. Off and WebGL refused pass
   (cuts, as today), which is the guard half of check 3.
-- **Q4:** `data-proud` is never set, and the canvas doesn't change under the pointer or with the
-  door focused.
+- **Q4:** retired (above). On main it read `data-proud` never set; its kept stillness clause passes
+  on main, as it should.
 - **Q5:** 0 of the seat's 4,105 pixels change when its face opens (on main the 3D draws no open
   seat or film; only the CSS veil covers it), so the canvas is neither emptied nor filmed.
 - **Q6:** the door clicked during the replay opens face 120 at once, while `data-moment` is still
@@ -99,25 +125,33 @@ faded the face over 200 ms by a Web Animation. The run used the unedited kept ch
   it). Its two clauses leave 96 B on main (4,768 of 4,864 over the milestone's base; 911 of 1,007
   over Gd's), so any Hc build over 96 B turns them red.
 
-### Re-recorded for Hc's share (G7 and B4.23)
+### Re-recorded for Hc's share (G7 and B4.23; decision 10)
 
-The contract gives Hc "at most the 2.3 KB gzip -9 left of the milestone's 3 KB (G7's H clause)".
-The unloft lives in the chunk by design, as Hb2's walk did, so the older clauses take Hc's share,
-as sprint 120 took Hb2's.
+The contract gave Hc "at most the 2.3 KB gzip -9 left of the milestone's 3 KB (G7's H clause)",
+that is 3,072 − (185,722 − 184,984) = 2,334 B. Decisions 10 and 11 let Hc ship the unloft whole at its
+measured size instead. So every clause is pinned to the measured figure on Pixel's final head, not
+to a round share.
 - **The base:** G7's own read on main is 185,722 B (CI run 50516190809 on f971967, job
-  155871109487, the "G7 chunk" annotation; Pixel's read agrees).
-- **Hc's share:** 3,072 − (185,722 − 184,984) = 2,334 B gzip -9.
+  155871109487, the "G7 chunk" annotation).
+- **Hc's chunk:** 189,408 B gzip -9 on pixel/121 74bd6ba (7932be4, Pixel's final head, changes only
+  his memory), which is +3,686 B (decision 11). The figure is G7's
+  and B4.23's own read in this suite (see "On Pixel's head" below), and Pixel's figure agrees. It is
+  +3,650 on 4576cee (189,372) plus 36 B for his two fixes. If Pixel's head moves again, re-read it
+  with G7 and re-pin `HC_CHUNK` and `HC_SHARE`.
 - **G7 (`ship-moment.spec.ts`):**
-  - `CHUNK_BUDGET` (Fb's 6 KB) and `GA_BUDGET` (the G milestone's) each add `HC_CHUNK_SHARE`.
-  - The H milestone's clause over Ha's 184,984 B becomes the milestone's whole +3,072 B (it was Hb1's
-    256 + Hb2's 768). This is the plan's budget.
-  - The per-sprint pin moves from Hb2's (+768 over Hb1's 185,043) to Hc's (+2,334 over Hb2's
+  - `HC_CHUNK = 189_408`, so `HC_CHUNK_SHARE` is 3,686.
+  - The per-sprint pin moves from Hb2's (+768 over Hb1's 185,043) to Hc's (+3,686 over Hb2's
     185,722), as Hb2's replaced Hb1's.
+  - `CHUNK_BUDGET` (Fb's 6 KB) and `GA_BUDGET` (the G milestone's) each add Hc's share, as they
+    took Hb2's. On 74bd6ba they leave 217 B and 286 B, the slack they had on main.
+  - The H milestone's clause over Ha's 184,984 B becomes what Hb1, Hb2 and Hc spent, +4,424 B. It
+    was Hb1's 256 + Hb2's 768, and the plan's budget was 3,072. Decision 10 records the overrun of
+    1,352 B.
 - **B4.23 (`live-layer.spec.ts`):** `MILESTONE_BUDGET` and `GD_BUDGET` each add `HC_SHARE`, the same
-  2,334 B.
-- **Weakening note for Lens:** the `expect(` counts are unchanged. The bounds grow only by Hc's
-  planned share, and the cap that holds Hc's chunk is the H clause at the plan's 3 KB, plus the
-  250,000 B cap.
+  3,686 B. Each leaves the 96 B it had on main.
+- **Weakening note for Lens:** the `expect(` counts are unchanged, and every bound is the measured
+  chunk plus the slack it had on main. A byte more on the chunk turns the per-sprint pin red. The
+  250,000 B cap is unedited.
 
 ### At risk on the build (not reachable with the mutant)
 
@@ -127,9 +161,8 @@ as sprint 120 took Hb2's.
   note (2) keeps the address moving in the press's task.
 - **G2, G5 and G6 with a held press (Q6):** none of them presses during the moment, so a hold can't
   reach them. Q6 reads the timing against an unpressed visit itself.
-- **B4.21 and B3.6's stillness:** the proud cue is drawn on hover or focus only, and none of those
-  checks hovers the hull or focuses the door. If B3.6's "at rest" read leaves the mouse over the
-  hull after a hover, it would see the cue's frame. Run B3.6 on Pixel's head.
+- **B4.21 and B3.6's stillness:** the proud cue is cut (decision 8), so nothing new draws on hover
+  or focus.
 
 ## The suite's count and shards
 
@@ -150,7 +183,7 @@ as sprint 120 took Hb2's.
   - Q1: 1.5 minutes;
   - Q3: about 1 minute;
   - Q6: 2.2 minutes;
-  - Q4: under 1 minute on main, where it fails early.
+  - Q5 (with Q4's stillness clause): under 1 minute on main.
 
   On a build that moves, Q1 shoots about 300 frames, so expect about 3 minutes. That is about 7
   test-minutes, or 3.5 minutes on shard 2's two workers. Shard 2 comes to about 29 minutes.
@@ -158,3 +191,32 @@ as sprint 120 took Hb2's.
   at 1024 × 768 (its press and Escape, about 40 s), then Q6's unpressed reference (about 45 s),
   which can become a constant pinned from main's read: playing 2,416 ms and done 5,216 ms after
   landed.
+
+## On Pixel's head (decisions 8 to 11)
+
+I ran this branch's `e2e/` on pixel/121 74bd6ba: a scratch build, `PLAYWRIGHT_PREBUILT=1` on its own
+port, 2 workers. 7932be4 adds only Pixel's memory, so the run stands for it. Result: 6 passed in
+5.2 minutes.
+- **Q1, Q2 and Q7 pass.**
+  - Q1: the press is answered at 16 ms. At 1440 × 900, 40 or more of 57 frames have more than 20
+    pixels off the blend (up to 4,881 pixels).
+  - Q2: about 30 frames on the way home, and the end frame is 0 pixels off the frame from before
+    the open.
+  - Q7: no `data-unloft` set and no frame late.
+- **Q3 passes.** In Calm at 1440 and with reduced motion at 1024, the canvas cuts once each way, at
+  112 ms and 128 ms. At 390 the canvas doesn't change. Off and WebGL refused stay cuts.
+- **Q5 passes.** All 4,105 of the seat's pixels are emptied, and 3 of 112,597 pixels elsewhere are
+  off the filmed closed frame. Q4's kept stillness clause passes too.
+- **Q6 and Q8 pass.** Playing and done fall at 2,416 and 5,216 ms after landed, pressed or not.
+  `data-unloft` is set at 5,248 ms, after done.
+- **G7 and B4.23 pass,** at 189,408 B.
+
+Fixes in the checks since Pixel's first runs on 4576cee:
+- **Q3 is rewritten to Iris's must 5** (decision 8). Its old close window was "falling over 120 to
+  320 ms", and a declared read can't tell an animation the chunk runs both ways.
+- **Q3, Q1 and Q5 wait out the canvas's own CSS animations in real time before the shot taken
+  before a press** (`canvasStill`). Reduced motion's 240 ms canvas fade-in (app/globals.css) runs
+  on the document's timeline, which Playwright's clock doesn't hold. On 4576cee it moved 18,726
+  pixels on Q3's first six frames at 1024 (Pixel's read).
+- **Q5's red on 4576cee was the build's:** 7,250 of 112,597 pixels were off the film, which Pixel
+  had mixed linearly. 74bd6ba mixes it in sRGB again.

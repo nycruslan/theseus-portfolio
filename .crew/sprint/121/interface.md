@@ -28,17 +28,16 @@ races a frame.
 - **`data-unloft-n`: the plank that motion moves,** its sprint number N as the face's
   `data-open-face` reads it (for `home`, the face being put back).
   Set and removed with `data-unloft`.
-- **`data-proud`: the plank drawn proud now,** its sprint number N, absent when none is. It names
-  the plank under the pointer (the seat `data-pick` reads) or, with keyboard focus on a door
-  (`a.face-door`, whose href is `#N`), the door's plank. Set and removed in the task of the frame
-  that draws the change. Never set while `data-unloft` is, while a face is open, or in Calm, Off or
-  reduced motion: the cue is Full's alone, from 1024 (Pixel; Iris: 3 to 4 px proud). The checks
-  read it at 1440 × 900.
+- **`data-proud`: retired with the proud cue** (decision 8, cut for the chunk's budget). Q4 is retired
+  and its hook unused; Q5 keeps Q4's stillness clause, which reads no hook.
 - **A press held by the moment (Pixel, agreed):** during the loft or the replay a press is held
   whole, with no address change, focus or face until the moment ends, then runs as a fresh press
   with `data-unloft` set in that task.
 
 ## The fade (Calm, reduced motion, and Full below 1024)
+
+- **Since decision 8 (Iris's must 5):** the words go over 0 to 80 ms and come over 120 to 200, and
+  the canvas (film, open seat, landed strake) cuts once, at 100 ms, in the gap. Q3 reads that.
 
 - **The fade is the face's own opacity:** the product of computed `opacity` from
   `[data-open-face="N"]` up to `main`, read once a frame, or a CSS or Web Animations opacity

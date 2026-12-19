@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { note, REST } from "./model";
+import { note, pause, REST } from "./model";
 import {
   CLOCK_FRAME,
   canvasClip,
@@ -27,23 +27,24 @@ import { PLANK_IDS, SEATED } from "./retros";
 import { type ModelRun, openModel } from "./webgl";
 
 // Sprint 121, Hc: the unloft (.crew/sprint/121/contract.md, checks 1 to 8, here Q1 to Q8; the hooks
-// are .crew/sprint/121/interface.md's, approved by Atlas with decision 4). In Full a pressed plank
-// lifts from its seat, turns inside up and lays flat as its face in about 700 ms, and goes home in
-// about 500; Calm and reduced motion fade the face over about 200 ms with no plank moving; Off and
-// a page without the chunk keep Hb1's cut. The plank under the pointer, or the door's plank with
-// keyboard focus, stands proud; an open face's seat is drawn empty in the canvas.
+// are .crew/sprint/121/interface.md's, approved by Atlas with decision 4). In Full from 1024 a
+// pressed plank lifts from its seat, turns inside up and lays flat as its face in about 700 ms, and
+// goes home in about 500. Calm, reduced motion and every width below 1024 fade the words in sequence
+// over 200 ms, with the canvas cutting once at 100 ms (decisions 5 and 8). Off and a page without
+// the chunk keep Hb1's cut. An open face's seat is drawn empty in the canvas, under Iris's film.
+// Q4, the proud cue, is retired: decision 8 cut it for the chunk's budget.
 //
 // Every motion is read on Playwright's clock, one 16 ms frame at a time, so no read races a frame
 // on a loaded SwiftShader: the canvas shot alone each frame (`canvasShot`, which also leaves out
-// today's veil, `[data-model]::after`, and keeps focus where it is), the face's own opacity (the product of computed opacity
-// from the face up to main, interface.md "The fade") and `[data-model]`'s data-unloft,
-// data-unloft-n and data-proud, logged with the clock's time by an init script. A Full page at rest
-// with no replay to wait for is a tab whose replay played (`playedThisVisit`), which opens settled.
-// Seat regions come from `restMap` (three Calm loads painted by data-wash).
+// today's veil, `[data-model]::after`, and keeps focus where it is), the face's own opacity (the
+// product of computed opacity from the face up to main, interface.md "The fade") and
+// `[data-model]`'s data-unloft and data-unloft-n, logged with the clock's time by an init script.
+// A Full page at rest with no replay to wait for is a tab whose replay played (`playedThisVisit`),
+// which opens settled. Seat regions come from `restMap` (three Calm loads painted by data-wash).
 //
-// Q1, Q2 and Q7 are one test (the same Full pages); Q3 one; Q4 and Q5 one (the same seat map); Q6
-// and Q8 one. The count goes from 596 to 600 (150 × 4); the file sorts beside laid-open.spec.ts, in
-// shard 2 (.crew/sprint/121/checks.md).
+// Q1, Q2 and Q7 are one test (the same Full pages); Q3 one; Q5 one (with Q4's stillness clause);
+// Q6 and Q8 one. The count goes from 596 to 600 (150 × 4); the file sorts beside
+// laid-open.spec.ts, in shard 2 (.crew/sprint/121/checks.md).
 
 /** The motion hooks (interface.md). */
 const HOOKS = ["data-unloft", "data-unloft-n", "data-proud"];
@@ -58,9 +59,16 @@ const HOME_BY = 700;
 const ANSWER_BY = 100;
 /** A frame-to-frame motion is a move, not a cut: at least this many changed frames. */
 const MOVING_FRAMES = 8;
-/** Calm's fade, about 200 ms: opaque (open) or gone (close) from 120 to 320 ms after the press. */
-const FADE_FROM = 120;
-const FADE_BY = 320;
+/**
+ * Calm's fade (Iris, direction.md 6, must 5; decision 8): 200 ms linear, the words going over 0 to
+ * 80 ms and coming over 120 to 200, so two faces' words never stand together; the canvas cuts once,
+ * at 100 ms, in the gap. Read on 16 ms frames, so each bound takes a frame of slack.
+ */
+const WORDS_OUT_BY = 80;
+const WORDS_IN_FROM = 120;
+const WORDS_IN_BY = 200;
+const CANVAS_CUT_AT = 100;
+const SLACK = CLOCK_FRAME;
 /**
  * The walk is a cut (Iris, decision 5): its frame is drawn on the next frame or two, and none from
  * this long after the key (an unloft runs about 700).
@@ -136,34 +144,89 @@ html, body, body *:has(canvas) { background: transparent !important; border-colo
 }
 
 /**
- * The opacity animations and transitions running on face `n` or a holder up to main, as declared
- * (Q3): CSS and Web Animations run on the document's timeline, which Playwright's clock doesn't
- * hold, so a 200 ms fade can end in real time between two clocked frames. Read right after the
- * press, each one's duration and its first and last opacity.
+ * The opacity animations and transitions on face `n` or a holder up to main, as declared (Q3): CSS
+ * and Web Animations run on the document's timeline, which Playwright's clock doesn't hold, so a
+ * fade the browser plays can end in real time between two clocked frames. Each one's delay, its
+ * duration and its keyframes' opacity at their computed offsets.
  */
 function fadesOn(page: Page, n: string) {
   return page.evaluate((n) => {
     const face = document.querySelector(`[data-open-face="${n}"]`);
-    const out: { duration: number; from: number; to: number }[] = [];
+    const out: {
+      delay: number;
+      duration: number;
+      frames: { at: number; opacity: number }[];
+    }[] = [];
     for (let a: Element | null = face; a; a = a.parentElement) {
       for (const animation of a.getAnimations()) {
         const effect = animation.effect as KeyframeEffect | null;
-        const frames = effect?.getKeyframes() ?? [];
-        const values = frames
-          .map((f) => f.opacity)
-          .filter((v) => v !== undefined && v !== null)
-          .map(Number);
-        if (values.length < 2) continue;
+        const frames = (effect?.getKeyframes() ?? [])
+          .filter((f) => f.opacity !== undefined && f.opacity !== null)
+          .map((f) => ({
+            at: Number(f.computedOffset),
+            opacity: Number(f.opacity),
+          }));
+        if (frames.length < 2) continue;
         out.push({
+          delay: Number(effect?.getTiming().delay ?? 0),
           duration: Number(effect?.getComputedTiming().duration ?? Number.NaN),
-          from: values[0] ?? Number.NaN,
-          to: values.at(-1) ?? Number.NaN,
+          frames,
         });
       }
       if (a.matches("main")) break;
     }
     return out;
   }, n);
+}
+type Declared = Awaited<ReturnType<typeof fadesOn>>[number];
+
+/**
+ * A declared fade's words, played forward: when it leaves its first opacity and when it reaches
+ * its last, ms from its start.
+ */
+function wordsWindow(fade: Declared) {
+  const first = fade.frames[0]?.opacity ?? Number.NaN;
+  const last = fade.frames.at(-1)?.opacity ?? Number.NaN;
+  let leave = 0;
+  for (const f of fade.frames) {
+    if (Math.abs(f.opacity - first) > 0.01) break;
+    leave = f.at;
+  }
+  let reach = 1;
+  for (const f of [...fade.frames].reverse()) {
+    if (Math.abs(f.opacity - last) > 0.01) break;
+    reach = f.at;
+  }
+  return {
+    first,
+    last,
+    leave: fade.delay + leave * fade.duration,
+    reach: fade.delay + reach * fade.duration,
+  };
+}
+
+/**
+ * Waits in real time (up to 3 s) until nothing animates the canvas or its holders: reduced
+ * motion's 240 ms fade-in of the canvas (app/globals.css) runs on the document's timeline, which
+ * Playwright's clock doesn't hold, so a shot taken during it reads the hull mid-fade (Pixel's read
+ * on 4576cee: 18,726 pixels moving on Q3's first six frames at 1024 x 768).
+ */
+async function canvasStill(page: Page) {
+  const end = Date.now() + 3000;
+  while (Date.now() < end) {
+    const running = await page.evaluate(() => {
+      let n = 0;
+      for (
+        let a: Element | null = document.querySelector("[data-model] canvas");
+        a;
+        a = a.parentElement
+      )
+        n += a.getAnimations().filter((x) => x.playState === "running").length;
+      return n;
+    });
+    if (!running) return;
+    await pause(100);
+  }
 }
 
 /** The clock's time in the page. */
@@ -656,6 +719,7 @@ test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's cl
       const corner = away(width, height);
       await run.page.mouse.move(corner.x, corner.y);
       await run.step(6 * CLOCK_FRAME);
+      await canvasStill(run.page);
       const before = await canvasShot(run.page, clip);
       const index = (await stateRead(run.page)).index;
 
@@ -742,12 +806,84 @@ test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's cl
 });
 
 // ---------------------------------------------------------------------------------------------
-// Q3: Calm, reduced motion, Off and no chunk
+// Q3: Calm, reduced motion, Full below 1024, Off and no chunk
+
+/** Frames whose canvas differs from the frame before (the first from `before`), with their times. */
+function canvasChanges(frames: Frames, before: Image) {
+  const out: number[] = [];
+  frames.shots.forEach((shot, i) => {
+    const last = i ? frames.shots[i - 1] : before;
+    if (last && offOf(shot, last).off > MOVED_PX)
+      out.push(frames.states[i]?.t ?? Number.NaN);
+  });
+  return out;
+}
 
 /**
- * One open and one close by the door's Enter and Put it back's (Off has no Escape), read frame by frame. With `fade`, the
- * face fades in and out over about 200 ms and the canvas changes only where the open frame differs
- * from the closed one (no plank travels); without it (Off, no chunk) both are cuts.
+ * The open's words by the clock: face `n` at most 0.05 opaque until WORDS_IN_FROM (less a frame),
+ * between 0.05 and 0.95 on some frame, and wholly opaque from WORDS_IN_BY (plus a frame's slack
+ * either way); or, played by the browser, a declared fade from at most 0.05 to 1 that leaves at
+ * WORDS_IN_FROM and arrives at WORDS_IN_BY, each to 20 ms.
+ */
+function wordsIn(frames: Frames, n: string, declared: readonly Declared[]) {
+  const o = frames.states.map(
+    (s) => s.faces.find((f) => f.n === n)?.opacity ?? 0,
+  );
+  const t = frames.states.map((s) => s.t);
+  const arrive = t[o.findIndex((v) => v >= 0.999)] ?? Number.NaN;
+  const clocked =
+    o.every((v, i) => (t[i] ?? 0) > WORDS_IN_FROM - SLACK / 2 || v <= 0.05) &&
+    o.some((v) => v > 0.05 && v < 0.95) &&
+    arrive >= WORDS_IN_BY - SLACK &&
+    arrive <= WORDS_IN_BY + 2 * SLACK;
+  const played = declared.some((fade) => {
+    const w = wordsWindow(fade);
+    return (
+      w.first <= 0.05 &&
+      w.last >= 0.999 &&
+      Math.abs(w.leave - WORDS_IN_FROM) <= 20 &&
+      Math.abs(w.reach - WORDS_IN_BY) <= 20
+    );
+  });
+  return { ok: clocked || played, o, arrive };
+}
+
+/**
+ * The close's words by the clock: face `n` still shown and opaque in the press's task, between 0.05
+ * and 0.95 on some frame, and at most 0.05 (or gone) from WORDS_OUT_BY plus a frame; or a declared
+ * fade from 1 to at most 0.05 that arrives at WORDS_OUT_BY, to 20 ms.
+ */
+function wordsOut(
+  frames: Frames,
+  n: string,
+  atPress: StateRead,
+  declared: readonly Declared[],
+) {
+  const o = frames.states.map(
+    (s) => s.faces.find((f) => f.n === n)?.opacity ?? 0,
+  );
+  const t = frames.states.map((s) => s.t);
+  const out = t[o.findIndex((v) => v <= 0.05)] ?? Number.NaN;
+  const pressed = atPress.faces.find((f) => f.n === n)?.opacity ?? 0;
+  const clocked =
+    o.some((v) => v > 0.05 && v < 0.95) && out <= WORDS_OUT_BY + SLACK;
+  const played = declared.some((fade) => {
+    const w = wordsWindow(fade);
+    return (
+      w.first >= 0.95 &&
+      w.last <= 0.05 &&
+      w.leave <= 20 &&
+      Math.abs(w.reach - WORDS_OUT_BY) <= 20
+    );
+  });
+  return { ok: pressed >= 0.95 && (clocked || played), o, out };
+}
+
+/**
+ * One open by the door's Enter and one close by Put it back's (Off has no Escape), read frame by
+ * frame. With `fade` (Calm, reduced motion, Full below 1024): the words fade in sequence and the
+ * canvas changes at most once, a single cut near 100 ms, so no plank travels; without it (Off, no
+ * chunk), both are cuts, as today, and no hook is set.
  */
 async function fadeRead(run: ModelRun, where: string, fade: boolean) {
   const clip = fade ? await canvasClip(run.page) : null;
@@ -757,53 +893,38 @@ async function fadeRead(run: ModelRun, where: string, fade: boolean) {
   if (!door) return;
   const n = door.slice(1);
   await run.step(6 * CLOCK_FRAME);
+  if (clip) await canvasStill(run.page);
   const before = clip ? await canvasShot(run.page, clip) : null;
 
-  // The open: the face's opacity, and the canvas's frames against the blend from closed to open.
+  // The open.
   let t0 = await now(run.page);
   await run.page.keyboard.press("Enter");
   const pressed = await stateRead(run.page);
-  const fadesIn = await fadesOn(run.page, n);
-  const opening = await framesAfter(run, 600, clip, before);
+  const declaredIn = await fadesOn(run.page, n);
+  const opening = await framesAfter(run, 400, clip, before);
   const open = opening.shots.at(-1) ?? null;
-  const opacities = opening.states.map(
-    (s) => s.faces.find((f) => f.n === n)?.opacity ?? 0,
-  );
-  const opaqueAt = firstWhen(opening, (s) =>
-    s.faces.some((f) => f.n === n && f.opacity >= 0.999),
-  );
   const log = await unloftLog(run.page);
+  const opens = before ? canvasChanges(opening, before) : [];
+  const cut = (changes: readonly number[]) =>
+    changes.length === 0 ||
+    (changes.length === 1 &&
+      Math.abs((changes[0] ?? 0) - CANVAS_CUT_AT) <= 2 * SLACK);
   if (fade) {
-    // Clocked (the chunk steps the opacity on its frames) or declared (CSS or Web Animations, on
-    // the document's own timeline): either way about 200 ms from below 1 to 1.
-    const clocked =
-      opacities.some((o) => o > 0.05 && o < 0.95) &&
-      opaqueAt >= FADE_FROM &&
-      opaqueAt <= FADE_BY;
-    const declared = fadesIn.some(
-      (f) =>
-        f.duration >= FADE_FROM &&
-        f.duration <= FADE_BY &&
-        f.from <= 0.5 &&
-        f.to >= 0.999,
-    );
-    const first = pressed.faces.find((f) => f.n === n);
+    const words = wordsIn(opening, n, declaredIn);
     expect
       .soft(
         {
-          shownAtPress: first !== undefined,
-          belowOneAtPress: (first?.opacity ?? 1) < 0.95,
-          fadesAbout200: clocked || declared,
-          opaqueAtEnd: (opacities.at(-1) ?? 0) >= 0.999,
+          shownAtPress: pressed.faces.some((f) => f.n === n),
+          wordsIn: words.ok,
+          canvasCutsOnce: cut(opens),
           focus: opening.states.at(-1)?.focus,
         },
-        `Q3 the open is a fade: face ${n} shown in the press's task below full opacity, rising to 1 over ${FADE_FROM} to ${FADE_BY} ms (by frame ${opacities.map((o) => o.toFixed(2)).join(" ")}; declared ${JSON.stringify(fadesIn)}), then opaque and focused, ${where}`,
+        `Q3 the open fades: face ${n} shown in the press's task, its words in over ${WORDS_IN_FROM} to ${WORDS_IN_BY} ms (by frame ${words.o.map((o) => o.toFixed(2)).join(" ")}, opaque at ${words.arrive} ms; declared ${JSON.stringify(declaredIn)}), the canvas changing at most once, at about ${CANVAS_CUT_AT} ms (changes at ${opens.join(", ")} ms), focus on the face, ${where}`,
       )
       .toEqual({
         shownAtPress: true,
-        belowOneAtPress: true,
-        fadesAbout200: true,
-        opaqueAtEnd: true,
+        wordsIn: true,
+        canvasCutsOnce: true,
         focus: `face ${n}`,
       });
     expect
@@ -815,7 +936,10 @@ async function fadeRead(run: ModelRun, where: string, fade: boolean) {
   } else {
     expect
       .soft(
-        { first: opacities[0], hash: opening.states[0]?.hash },
+        {
+          first: opening.states[0]?.faces.find((f) => f.n === n)?.opacity,
+          hash: opening.states[0]?.hash,
+        },
         `Q3 the open is a cut, as today: face ${n} wholly opaque at the first frame, ${where}`,
       )
       .toEqual({ first: 1, hash: `#${n}` });
@@ -827,60 +951,40 @@ async function fadeRead(run: ModelRun, where: string, fade: boolean) {
       .toBe(0);
   }
 
-  if (fade && before && open) {
-    const offs = offPaths(opening, before, open);
-    expect
-      .soft(
-        Math.max(0, ...offs),
-        `Q3 no plank travels in the canvas during the open: each frame's pixels off the blend from the closed frame to the open one (${offs.join(" ")}), ${where}`,
-      )
-      .toBeLessThanOrEqual(MOVED_PX);
-  }
-
   // The close.
   t0 = await now(run.page);
   await putBack(run.page);
   const closed = await stateRead(run.page);
-  const fadesOut = await fadesOn(run.page, n);
-  const closing = await framesAfter(run, 600, clip, open);
-  const gone = closing.states.map(
-    (s) => s.faces.find((f) => f.n === n)?.opacity ?? 0,
-  );
+  const declaredOut = await fadesOn(run.page, n);
+  const closing = await framesAfter(run, 400, clip, open);
+  const closes = open ? canvasChanges(closing, open) : [];
   const goneAt = firstWhen(closing, (s) => !s.faces.some((f) => f.n === n));
   if (fade) {
-    const clocked =
-      gone.some((o) => o > 0.05 && o < 0.95) &&
-      goneAt >= FADE_FROM &&
-      goneAt <= FADE_BY;
-    const declared = fadesOut.some(
-      (f) => f.duration >= FADE_FROM && f.duration <= FADE_BY && f.to <= 0.05,
-    );
+    const words = wordsOut(closing, n, closed, declaredOut);
+    const end = closing.states.at(-1);
     expect
       .soft(
         {
-          shownAtPress: closed.faces.some((f) => f.n === n && f.opacity > 0.05),
-          fadesAbout200: clocked || declared,
-          goneBy: goneAt <= FADE_BY,
-          focus: closing.states.at(-1)?.focus,
-          hash: closing.states.at(-1)?.hash,
+          wordsOut: words.ok,
+          goneBy: goneAt <= WORDS_IN_BY + 2 * SLACK,
+          canvasCutsOnce: cut(closes),
+          sameAsBefore:
+            !before ||
+            !closing.shots.at(-1) ||
+            offOf(closing.shots.at(-1) as Image, before).off <= MOVED_PX,
+          focus: end?.focus,
+          hash: end?.hash,
         },
-        `Q3 the close is a fade: face ${n} still shown in the press's task, falling over ${FADE_FROM} to ${FADE_BY} ms (by frame ${gone.map((o) => o.toFixed(2)).join(" ")}; declared ${JSON.stringify(fadesOut)}), gone by ${FADE_BY} ms, focus on the door at /, ${where}`,
+        `Q3 the close fades: face ${n} opaque in the press's task, its words out by ${WORDS_OUT_BY} ms (by frame ${words.o.map((o) => o.toFixed(2)).join(" ")}, out at ${words.out} ms; declared ${JSON.stringify(declaredOut)}), gone by ${WORDS_IN_BY} ms (${goneAt}), the canvas changing at most once, at about ${CANVAS_CUT_AT} ms (changes at ${closes.join(", ")} ms), back to the frame before the open, focus on the door at /, ${where}`,
       )
       .toEqual({
-        shownAtPress: true,
-        fadesAbout200: true,
+        wordsOut: true,
         goneBy: true,
+        canvasCutsOnce: true,
+        sameAsBefore: true,
         focus: `door ${door}`,
         hash: "",
       });
-    const shut = closing.shots.at(-1);
-    const offs = open && shut ? offPaths(closing, open, shut) : [];
-    expect
-      .soft(
-        Math.max(0, ...offs),
-        `Q3 no plank travels in the canvas during the close: each frame's pixels off the blend from the open frame to the closed one (${offs.join(" ")}), ${where}`,
-      )
-      .toBeLessThanOrEqual(MOVED_PX);
   } else {
     expect
       .soft(
@@ -892,11 +996,11 @@ async function fadeRead(run: ModelRun, where: string, fade: boolean) {
   note(
     test.info(),
     "Q3",
-    `${where}: open opacities ${opacities.map((o) => o.toFixed(2)).join(" ")}; close ${gone.map((o) => o.toFixed(2)).join(" ")}; unloft ${JSON.stringify(log)}`,
+    `${where}: canvas changes on the open at ${opens.join(", ")} ms, on the close at ${closes.join(", ")} ms; unloft ${JSON.stringify(log)}`,
   );
 }
 
-test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, with Calm stored at 1440 x 900, with reduced motion (nothing stored) at 1024 x 768 and in Full at 390 x 664 (decision 5: no column to land in below 1024), the door's Enter fades face N in (shown in the press's task below full opacity, rising to 1 over ${FADE_FROM} to ${FADE_BY} ms, by the clock's frames or as a declared opacity animation, then opaque and focused) and Put it back fades it out (still shown in the press's task, falling over ${FADE_FROM} to ${FADE_BY} ms, gone by ${FADE_BY} ms, focus on the door at /), data-unloft "fade" set and gone, and no frame of the canvas paints a pixel off the blend between the closed and the open frame (no plank travels; Iris's film and the seat's emptying are blends); with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set`, async ({
+test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, with Calm stored at 1440 x 900, with reduced motion (nothing stored) at 1024 x 768 and in Full at 390 x 664 (decision 5: no column to land in below 1024), the door's Enter shows face N in the press's task and fades its words in over ${WORDS_IN_FROM} to ${WORDS_IN_BY} ms, and Put it back fades them out by ${WORDS_OUT_BY} ms with the face gone by ${WORDS_IN_BY} ms and focus on the door at / (Iris's must 5, decision 8: the words in sequence, by the clock's frames or a declared fade), data-unloft "fade" set and gone, and the canvas changes at most once each way, a single cut at about ${CANVAS_CUT_AT} ms, so no plank travels, and ends as before the open; with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set`, async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -926,7 +1030,7 @@ test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, w
 });
 
 // ---------------------------------------------------------------------------------------------
-// Q4 and Q5: the proud cue and the open seat
+// Q5: the open seat (Q4, the proud cue, retired by decision 8)
 
 /** The page's --background as painted, RGB. */
 function groundRgb(page: Page) {
@@ -1035,13 +1139,13 @@ async function pointOn(page: Page, map: SeatMap, seat: string) {
   return null;
 }
 
-test(`Q4 the proud cue and Q5 the open seat: in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) sets data-proud to its number and changes the canvas (at least ${MOVED_PX} pixels) only within 10 px of that seat; leaving sets none, the canvas is the rest frame again (1%) and no frame is drawn for 2 s; keyboard focus on the door does the same for its plank (decision 4) and a blur undoes it; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, and the hull's boxed number is that plank's alone (X1's read)`, async ({
+test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, and the hull's boxed number is that plank's alone (X1's read)`, async ({
   browser,
 }) => {
   test.setTimeout(400_000);
   const [width, height] = [1440, 900];
   const map = await restMap(browser, "", { width, height });
-  expect(map, "Q4 the seat map at 1440 x 900").not.toBeNull();
+  expect(map, "Q5 the seat map at 1440 x 900").not.toBeNull();
   if (!map) return;
   const run = await fullAtRest(browser, width, height);
   try {
@@ -1049,102 +1153,42 @@ test(`Q4 the proud cue and Q5 the open seat: in Full on Playwright's clock at 14
     const { d } = await facedHere(run.page);
     const seat = Object.entries(SEATED).find(([, n]) => n === d)?.[0] ?? "";
     const clip = map.clip;
-    const near = seatRegions(map, [seat], 10).get(seat);
     const close6 = seatRegions(map, [seat], 6).get(seat);
     const own = PLANK_IDS.indexOf(seat);
     expect(
-      near,
-      `Q4 the door's plank ${d} has a seat (${seat}) in the map`,
+      close6,
+      `Q5 the door's plank ${d} has a seat (${seat}) in the map`,
     ).toBeDefined();
-    if (!near || !close6) return;
+    if (!close6) return;
     const corner = away(width, height);
     await run.page.mouse.move(corner.x, corner.y);
     await run.step(6 * CLOCK_FRAME);
+    await canvasStill(run.page);
     const before = await canvasShot(run.page, clip);
 
-    // Q4, the pointer.
+    // Q4 is retired: the proud cue was cut for the chunk's budget (decision 8; a follow-up). Its
+    // stillness clause stays, since no kept read on / hovers the hull and then counts frames: with
+    // today's hover ink (Iris, direction.md 6), the pointer over a plank and away leaves the rest
+    // frame and draws nothing for 2 s.
     const point = await pointOn(run.page, map, seat);
-    expect.soft(point, `Q4 a point where the 3D picks ${seat}`).not.toBeNull();
+    expect.soft(point, `a point where the 3D picks ${seat}`).not.toBeNull();
     if (point) {
       await run.step(4 * CLOCK_FRAME);
-      const proud = await canvasShot(run.page, clip);
-      const hooks = await stateRead(run.page);
-      const all = offOf(proud, before);
-      const outside = offOf(proud, before, (i) => !near[i]);
-      expect
-        .soft(
-          {
-            proud: hooks.proud,
-            drawn: all.off >= MOVED_PX,
-            outside: outside.off,
-          },
-          `Q4 under the pointer ${seat} (${d}) stands proud: data-proud, ${all.off} pixels changed, none more than 10 px from its seat`,
-        )
-        .toEqual({ proud: String(d), drawn: true, outside: 0 });
       await run.page.mouse.move(corner.x, corner.y);
       await run.step(4 * CLOCK_FRAME);
-      const left = await canvasShot(run.page, clip);
-      const back = offOf(left, before);
+      const back = offOf(await canvasShot(run.page, clip), before);
       const drawn = (await run.frames()).length;
       await run.step(2000);
       expect
         .soft(
           {
-            proud: (await stateRead(run.page)).proud,
             same: back.off / back.covered <= SAME,
             frames: (await run.frames()).length - drawn,
           },
-          `Q4 the pointer gone, the cue goes: data-proud unset, the rest frame again (${back.off} of ${back.covered}), no frame for 2 s`,
+          `Q4's stillness, kept: the pointer over ${seat} (${d}) and away, the rest frame again (${back.off} of ${back.covered}) and no frame for 2 s`,
         )
-        .toEqual({ proud: null, same: true, frames: 0 });
+        .toEqual({ same: true, frames: 0 });
     }
-
-    // Q4, keyboard focus on the door (decision 4).
-    await run.page.evaluate(() =>
-      (document.querySelector("main") as HTMLElement | null)?.focus(),
-    );
-    let tabs = 0;
-    while (tabs++ < 80) {
-      await run.page.keyboard.press("Tab");
-      if ((await stateRead(run.page)).focus.startsWith("door")) break;
-    }
-    // A Tab stop below the fold scrolls; the shots compare the first window.
-    await run.page.evaluate(() => scrollTo(0, 0));
-    await run.step(4 * CLOCK_FRAME);
-    const focused = await canvasShot(run.page, clip);
-    const fHooks = await stateRead(run.page);
-    const fAll = offOf(focused, before);
-    const fOut = offOf(focused, before, (i) => !near[i]);
-    expect
-      .soft(
-        {
-          focus: fHooks.focus,
-          proud: fHooks.proud,
-          drawn: fAll.off >= MOVED_PX,
-          outside: fOut.off,
-        },
-        `Q4 with keyboard focus on the door its plank ${d} stands proud (${fAll.off} pixels), nothing else changes`,
-      )
-      .toEqual({
-        focus: `door #${d}`,
-        proud: String(d),
-        drawn: true,
-        outside: 0,
-      });
-    await run.page.evaluate(() =>
-      (document.activeElement as HTMLElement | null)?.blur(),
-    );
-    await run.step(4 * CLOCK_FRAME);
-    const blurred = offOf(await canvasShot(run.page, clip), before);
-    expect
-      .soft(
-        {
-          proud: (await stateRead(run.page)).proud,
-          same: blurred.off / blurred.covered <= SAME,
-        },
-        `Q4 focus gone, the cue goes (${blurred.off} of ${blurred.covered})`,
-      )
-      .toEqual({ proud: null, same: true });
 
     // Q5, the open seat. While a face is open the chunk films the hull itself (Pixel, Iris's
     // direction on iris/121): every hull pixel mixed 0.55 toward --background, the landed plank flat
@@ -1198,10 +1242,10 @@ test(`Q4 the proud cue and Q5 the open seat: in Full on Playwright's clock at 14
       });
     note(
       test.info(),
-      "Q4 Q5",
+      "Q5",
       `seat ${seat} (${d}): own pixels ${seatRead5.all}, emptied ${seatRead5.off}; elsewhere off the film ${rest.off}/${rest.compared}; ground ${ground.join(",")}; face box ${JSON.stringify(faceBox)}`,
     );
-    expect.soft(run.errors, "console errors, Q4 and Q5").toEqual([]);
+    expect.soft(run.errors, "console errors, Q5").toEqual([]);
   } finally {
     await run.close();
   }
