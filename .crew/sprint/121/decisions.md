@@ -90,3 +90,16 @@
     - **Outside the chunk, CSS only:** a `data-fading` hook on four face rules in
       `app/globals.css`. `lib/develop.ts` is split from `lib/strake.ts` (all 22 strakes identical),
       and `lib/model/moment.ts` exports its easings. No HTML changes.
+12. **Lens: changes on ac96fa8, fix round 1 to Pixel.** Three Important findings in
+    `lib/model/mount.ts`, traced in code: a lost context holds every open and close for good
+    (:3181); `swatch()` reads the GPU about 66 times a frame through the motion and samples filmed
+    colours (:1896); and a motion started before rest stalls with an inert face (:3107). Two
+    cheap nits ride along: a Back or Forward reopening a face is a cut (Iris's section 6), and a
+    press held through a resize is released or cleared. Lens's budget nit is answered in the
+    contract: its Budgets now point at decision 10. G7's stale title goes to the follow-ups.
+    - **Fix round 1 integrated** (Pixel's 7f6fee1, Probe's 1d3a20d). All five are fixed in
+      `mount.ts`. Probe added lasting checks for the three Importants and the Forward nit, inside
+      Q1's, Q5's and Q6's tests, each red on ac96fa8's code and green on 7f6fee1. The resize nit has
+      Pixel's reproduction only, since it would cost shard 2 about 45 s. The chunk is 189,504 B
+      (+3,782, +96 for these fixes), and G7 and B4.23 are re-pinned to it. G7's title says what it
+      checks.
