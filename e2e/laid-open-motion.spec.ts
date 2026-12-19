@@ -1105,6 +1105,67 @@ test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, w
 // ---------------------------------------------------------------------------------------------
 // Q5: the open seat (Q4, the proud cue, retired by decision 8)
 
+/** The 3D's leaders (`[data-model] > .model-leaders`): their paths' box, 2 px out, in the window. */
+function leadersBox(page: Page) {
+  return page.evaluate(() => {
+    const paths = [
+      ...document.querySelectorAll("[data-model] > .model-leaders *"),
+    ]
+      .map((p) => p.getBoundingClientRect())
+      .filter((r) => r.width > 0 || r.height > 0);
+    if (!paths.length) return null;
+    const x = Math.max(
+      0,
+      Math.floor(Math.min(...paths.map((r) => r.left)) - 2),
+    );
+    const y = Math.max(0, Math.floor(Math.min(...paths.map((r) => r.top)) - 2));
+    const right = Math.min(
+      innerWidth,
+      Math.ceil(Math.max(...paths.map((r) => r.right)) + 2),
+    );
+    const bottom = Math.min(
+      innerHeight,
+      Math.ceil(Math.max(...paths.map((r) => r.bottom)) + 2),
+    );
+    return right > x && bottom > y
+      ? { x, y, width: right - x, height: bottom - y }
+      : null;
+  });
+}
+
+/**
+ * The leaders' ink in `clip`, shot alone (everything else clipped away, as `canvasShot` does): each
+ * pixel composited over the ground and its largest channel's distance from it, summed. However the
+ * film is drawn (opacity, or the stroke mixed toward the ground), a filmed leader's ink falls to
+ * about 0.45 of its rest.
+ */
+async function leadersInk(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+  ground: readonly number[],
+) {
+  const handle = await page.addStyleTag({
+    content: `body *:not(:has(.model-leaders)):not(.model-leaders):not(.model-leaders *), *::before, *::after { clip-path: inset(50%) !important; }
+html, body, body *:has(.model-leaders) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }`,
+  });
+  const image = decodePng(
+    await page.screenshot({ clip, omitBackground: true }),
+  );
+  await handle.evaluate((style) => (style as Element).remove());
+  let ink = 0;
+  for (let i = 0; i < image.width * image.height; i++) {
+    const a = (image.data[i * 4 + 3] ?? 0) / 255;
+    let far = 0;
+    for (let c = 0; c < 3; c++)
+      far = Math.max(
+        far,
+        Math.abs(a * ((image.data[i * 4 + c] ?? 0) - (ground[c] ?? 0))),
+      );
+    ink += far;
+  }
+  return Math.round(ink);
+}
+
 /** The ship key's lit washes, `--wash-lit-0` to `-3` as the chunk writes them; [] with no key. */
 function litWashes(page: Page) {
   return page.evaluate(() => {
@@ -1224,7 +1285,7 @@ async function pointOn(page: Page, map: SeatMap, seat: string) {
   return null;
 }
 
-test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2)`, async ({
+test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2)`, async ({
   browser,
 }) => {
   test.setTimeout(400_000);
@@ -1278,6 +1339,13 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
     // Fix round 1 (Lens's Important 2): the ship key's lit washes are the hull's at rest, never the
     // filmed canvas's, so they hold while a face is open.
     const litAtRest = await litWashes(run.page);
+    // Fix round 2 (Lens on acdb572): the 3D's leaders take the film with the hull while a face is
+    // open; on acdb572 they stood at full ink over the filmed hull.
+    const ground0 = await groundRgb(run.page);
+    const leaders = await leadersBox(run.page);
+    const leadersAtRest = leaders
+      ? await leadersInk(run.page, leaders, ground0)
+      : 0;
 
     // Q5, the open seat. While a face is open the chunk films the hull itself (Pixel, Iris's
     // direction on iris/121): every hull pixel mixed 0.55 toward --background, the landed plank flat
@@ -1312,6 +1380,18 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
     const seatNow = await seatRead(run.page, d);
     const state = await stateRead(run.page);
     const litOpen = await litWashes(run.page);
+    const leadersOpen = leaders
+      ? await leadersInk(run.page, leaders, ground0)
+      : 0;
+    expect
+      .soft(
+        {
+          drawn: leadersAtRest > 0,
+          filmed: leadersOpen <= 0.6 * leadersAtRest,
+        },
+        `Q5 the 3D's leaders take the film while face ${d} is open (fix round 2, Lens on acdb572): their ink ${leadersOpen} open against ${leadersAtRest} at rest (the film leaves about 0.45; at most 0.6), in ${JSON.stringify(leaders)}`,
+      )
+      .toEqual({ drawn: true, filmed: true });
     expect
       .soft(
         { read: litAtRest.length === 4, same: litOpen },
@@ -1351,14 +1431,24 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
 // Q6 and Q8: the moment first, and a face above the window
 
 /**
- * Fix round 1 (Lens on ac96fa8, Important 3): on a first visit, a face opened by the address during
- * the loft and closed by Back during it leaves nothing behind: once the replay is done no face is
- * shown, inert or fading and data-unloft is unset; then the door opens its face (opaque and focused
- * within OPEN_BY) and Escape closes it (within HOME_BY, focus on the door). On ac96fa8 the face
- * stayed inert and opaque with data-unloft "home" stuck.
+ * Fix round 1 (Lens on ac96fa8, Important 3), at 1024 x 768 on a first visit: a face opened by the
+ * address during the loft and closed by Back during it leaves nothing behind. Once the loft has
+ * settled and the replay plays, no face is shown, inert or fading and data-unloft is unset (on
+ * ac96fa8 the face stayed inert and opaque with data-unloft "home" stuck).
+ *
+ * Fix round 2 (Lens on acdb572), on the same page: from Q8's scroll (the band's top 60 px above the
+ * window), a 3D plank pressed at Q8's aim during the replay is held, and once the replay is done
+ * its face comes wholly into the window under the bar, the page going only up (on acdb572 nothing
+ * scrolled). Q8's played page found the aim, since the settled hull is the same.
+ *
+ * Then the door opens its face (opaque and focused within OPEN_BY) and Escape closes it (within
+ * HOME_BY, focus on the door).
  */
-async function backInTheLoft(browser: Browser) {
-  const run = await fullAtRest(browser, 1440, 900, {}, false);
+async function backInTheLoft(
+  browser: Browser,
+  held: { x: number; y: number; scroll: number } | null,
+) {
+  const run = await fullAtRest(browser, 1024, 768, {}, false);
   try {
     const state = await run.until(["lofting", ...REST], CLOCK_FRAME, 60_000);
     expect.soft(state, "Q6 fix round 1: the loft is running").toBe("lofting");
@@ -1370,8 +1460,11 @@ async function backInTheLoft(browser: Browser) {
     await run.step(CLOCK_FRAME);
     await run.page.evaluate(() => history.back());
     await run.step(3 * CLOCK_FRAME);
-    await untilMoment(run, "done");
-    await run.step(4 * CLOCK_FRAME);
+    const playing = await untilMoment(run, "playing");
+    expect
+      .soft(playing, "Q6 fix rounds 1 and 2: the replay plays after the loft")
+      .toBe(true);
+    await run.step(6 * CLOCK_FRAME);
     const left = await run.page.evaluate(() => ({
       stuck: [...document.querySelectorAll<HTMLElement>("[data-open-face]")]
         .filter((f) => f.inert || f.hasAttribute("data-fading"))
@@ -1381,6 +1474,44 @@ async function backInTheLoft(browser: Browser) {
         null,
     }));
     const rest = await stateRead(run.page);
+
+    // Fix round 2: a plank pressed during the replay from a scrolled page.
+    let placed: { top: number; bottom: number; vh: number } | null = null;
+    let seen: Awaited<ReturnType<typeof scrollSeen>> | null = null;
+    if (held) {
+      await run.page.evaluate((y) => scrollTo(0, y), held.scroll);
+      await run.step(2 * CLOCK_FRAME);
+      await watchScroll(run.page);
+      await run.page.mouse.click(held.x, held.y);
+      await untilMoment(run, "done");
+      await framesAfter(run, OPEN_BY + 600, null, null);
+      seen = await scrollSeen(run.page);
+      placed = await run.page.evaluate(() => {
+        const face = [...document.querySelectorAll("[data-open-face]")].find(
+          (f) => f.checkVisibility(),
+        );
+        const r = face?.getBoundingClientRect();
+        return r ? { top: r.top, bottom: r.bottom, vh: innerHeight } : null;
+      });
+      await run.page.keyboard.press("Escape");
+      await framesAfter(run, HOME_BY, null, null);
+    } else await untilMoment(run, "done");
+    expect
+      .soft(
+        {
+          aim: held !== null,
+          inView:
+            placed !== null &&
+            placed.top >= 52 - 0.5 &&
+            placed.bottom <= placed.vh + 0.5,
+          onlyUp:
+            seen !== null &&
+            [...seen.seen, seen.now].every((y) => y <= seen.from + 0.5),
+        },
+        `Q8 a 3D plank pressed during the replay from a scrolled page brings its face wholly into view under the bar once the replay is done (${JSON.stringify(placed)}, scrollY ${seen?.from} to ${seen?.now}), only up (fix round 2, Lens on acdb572)`,
+      )
+      .toEqual({ aim: true, inView: true, onlyUp: true });
+
     await run.page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("a.face-door")]
         .find((a) => a.checkVisibility())
@@ -1401,7 +1532,7 @@ async function backInTheLoft(browser: Browser) {
           closed: closed?.faces.map((f) => f.n) ?? [],
           closedFocus: closed?.focus,
         },
-        `Q6 a face opened by the address in the loft and closed by Back in it (#${m}) leaves nothing behind, and the door then opens ${d} and Escape closes it (fix round 1, Lens's Important 3)`,
+        `Q6 a face opened by the address in the loft and closed by Back in it (#${m}) leaves nothing behind once the replay plays, and the door then opens ${d} and Escape closes it (fix round 1, Lens's Important 3)`,
       )
       .toEqual({
         shown: [],
@@ -1413,7 +1544,7 @@ async function backInTheLoft(browser: Browser) {
         closedFocus: `door #${d}`,
       });
     expect
-      .soft(run.errors, "console errors, Q6's Back in the loft")
+      .soft(run.errors, "console errors, Q6's first visit at 1024")
       .toEqual([]);
   } finally {
     await run.close();
@@ -1441,7 +1572,7 @@ async function untilMoment(run: ModelRun, value: string, limit = 30_000) {
   return false;
 }
 
-test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, the door pressed 10 frames into the week's replay opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift; and (fix round 1, Lens's Important 3) a face opened by the address during a first visit's loft and closed by Back in it leaves no face shown, inert or fading and no data-unloft once the replay is done, after which the door opens its face and Escape closes it`, async ({
+test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, the door pressed 10 frames into the week's replay opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift; and on a first visit at 1024 x 768, (fix round 1, Lens's Important 3) a face opened by the address during the loft and closed by Back in it leaves no face shown, inert or fading and no data-unloft once the replay plays, (fix round 2) a plank pressed at Q8's aim from Q8's scroll during the replay brings its face wholly into view under the bar once the replay is done, the page going only up, after which the door opens its face and Escape closes it`, async ({
   browser,
 }) => {
   test.setTimeout(400_000);
@@ -1542,9 +1673,9 @@ test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright'
   } finally {
     await run.close();
   }
-  await backInTheLoft(browser);
-
-  // Q8: a press that opens a face above the window.
+  // Q8: a press that opens a face above the window; its aim and scroll serve fix round 2's press
+  // during the replay on a first visit (backInTheLoft).
+  let held: { x: number; y: number; scroll: number } | null = null;
   const [width, height] = [1024, 768];
   const above = await fullAtRest(browser, width, height);
   const nav = await catchNavigations(above.page);
@@ -1557,7 +1688,8 @@ test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright'
           .top ?? 0) + scrollY,
     );
     // The band's top (where the faces lie from 1024) 60 px above the window's top.
-    await above.page.evaluate((y) => scrollTo(0, y), Math.round(bandTop + 60));
+    const scroll = Math.round(bandTop + 60);
+    await above.page.evaluate((y) => scrollTo(0, y), scroll);
     await above.step(4 * CLOCK_FRAME);
     const aim = await aimAt(above.page, faced, { top: 70, bottom: height });
     expect
@@ -1567,6 +1699,7 @@ test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright'
       )
       .not.toBeNull();
     if (aim) {
+      held = { x: aim.x, y: aim.y, scroll };
       await watchScroll(above.page);
       const shiftsBefore = await rawShifts(above.page);
       nav.arm();
@@ -1601,6 +1734,7 @@ test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright'
   } finally {
     await above.close();
   }
+  await backInTheLoft(browser, held);
 });
 
 /** Every layout shift's value so far, those after input too (a press must move no box at all). */
