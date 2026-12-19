@@ -147,7 +147,16 @@ const EARLY = MERGED[15]?.sprint ?? 0;
  * HB1_HOME_SHARE). The base is that build's, and the +256 B budget runs from it as before. The
  * script figure is unchanged: Hb1 adds no script outside the chunk (B2.10).
  */
-const BASE = { scriptOver404: 2039, earlyHtmlGzip: 35_370 };
+/**
+ * Sprint 120 (Hb2) re-records it, Atlas's call (.crew/sprint/120/decisions.md 4): the pin above was
+ * read on forge/119 at efe43e1, before Hb1's fix rounds, and main's own read after Hb1 merged is
+ * 35,529 B (CI's run 50471651255 on dbd4715, the "E23 html" annotation), +159 B already. The
+ * early site's records are frozen at sprint 17, so the bytes are sprint 119's own markup after
+ * efe43e1, its fix rounds (the seat rules moved onto the sheet's :has() in decisions 18 and 19 among
+ * them; not traced byte by byte). Unedited, E23 would leave Hb2 97 B of the contract's 256. The base
+ * is main's read, and the +256 B budget runs from it as before. The script figure is unchanged.
+ */
+const BASE = { scriptOver404: 2039, earlyHtmlGzip: 35_529 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
 /**

@@ -1348,6 +1348,25 @@ async function phoneTouch(
   return problems;
 }
 
+/**
+ * Runs one window's reads; an error thrown in them (a tap that left the page, say) is a soft failure
+ * of that window, and the next window starts from a fresh `/`, so one broken read can't hide the rest.
+ */
+async function guarded(
+  where: string,
+  reopen: () => Promise<void>,
+  body: () => Promise<void>,
+) {
+  try {
+    await body();
+  } catch (error) {
+    expect
+      .soft(String(error).split("\n")[0], `the reads threw, ${where}`)
+      .toBe("");
+    await reopen().catch(() => undefined);
+  }
+}
+
 /** Z1: the phone's door, on one site in one mode (scripts off, Off with WebGL refused, or Full). */
 async function z1(
   browser: Browser,
@@ -1378,134 +1397,139 @@ async function z1(
     const windows = scripted
       ? ([[390, 664]] as const)
       : ([...PHONES, ...SHORT_PHONES] as const);
-    for (const [w, h] of windows) {
-      const where = `Z1, ${mode}, ${at(w, h)}, ${site.where}`;
-      const short = SHORT_PHONES.some(([sw, sh]) => sw === w && sh === h);
-      await run.page.setViewportSize({ width: w, height: h });
-      await reopen();
-      const read = await doorsRead(run.page);
-      const problems = doorProblems(read, d, short ? "short" : "phone");
-      note(
-        testInfo,
-        "Z1 door",
-        `${where}: D ${d}; doors ${JSON.stringify(read.doors.map((x) => [x.href, x.shown, Math.round(x.box.top * 10) / 10, Math.round(x.box.bottom * 10) / 10]))}; band ${read.band?.top.toFixed(1)} to ${read.band?.bottom.toFixed(1)}, strip ${read.strip?.top.toFixed(1)} to ${read.strip?.bottom.toFixed(1)}`,
-      );
-      expect
-        .soft(problems, `the phone's door by rules 2 and 3, ${where}`)
-        .toEqual([]);
-      expect
-        .soft(
-          await run.page
-            .getByRole("link", { name: doorName(d), exact: true })
-            .filter({ visible: true })
-            .count(),
-          `shown links named "${doorName(d)}", ${where}`,
-        )
-        .toBe(1);
-      if (short) {
-        const b = shownDoors(read)[0]?.box ?? read.band;
-        if (!b) continue;
-        const tap = await tapOpens(
-          run.page,
-          nav,
-          { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 },
-          d,
-          scripted,
-        );
-        expect
-          .soft(
-            tap.problems,
-            `a tap at the short window's door's centre, ${where}`,
-          )
-          .toEqual([]);
-        continue;
-      }
-      if (!TAPPED.some(([tw, th]) => tw === w && th === h)) continue;
-      const touch = await phoneTouch(run, nav, d, scripted, reopen);
-      expect
-        .soft(touch, `the phone door's taps, drag and face links, ${where}`)
-        .toEqual([]);
-      if (mode !== "scripts off") continue;
-      // The keyboard without script: one hull stop, just before the first contact link; Enter
-      // opens D's face, and the next Tab is its first link.
-      await reopen();
-      await run.page.evaluate(() =>
-        (document.querySelector("main") as HTMLElement | null)?.focus(),
-      );
-      const stops: {
-        href: string | null;
-        door: string | null;
-        contact: boolean;
-      }[] = [];
-      for (let i = 0; i < 120; i++) {
-        await run.page.keyboard.press("Tab");
-        const stop = await run.page.evaluate((contact) => {
-          const el = document.activeElement;
-          if (!el || el === document.body) return null;
-          const href = el.getAttribute("href");
-          return {
-            href,
-            door:
-              href !== null &&
-              /^#\d+$/.test(href) &&
-              !el.closest(
-                '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+    for (const [w, h] of windows)
+      await guarded(
+        `Z1, ${mode}, ${at(w, h)}, ${site.where}`,
+        reopen,
+        async () => {
+          const where = `Z1, ${mode}, ${at(w, h)}, ${site.where}`;
+          const short = SHORT_PHONES.some(([sw, sh]) => sw === w && sh === h);
+          await run.page.setViewportSize({ width: w, height: h });
+          await reopen();
+          const read = await doorsRead(run.page);
+          const problems = doorProblems(read, d, short ? "short" : "phone");
+          note(
+            testInfo,
+            "Z1 door",
+            `${where}: D ${d}; doors ${JSON.stringify(read.doors.map((x) => [x.href, x.shown, Math.round(x.box.top * 10) / 10, Math.round(x.box.bottom * 10) / 10]))}; band ${read.band?.top.toFixed(1)} to ${read.band?.bottom.toFixed(1)}, strip ${read.strip?.top.toFixed(1)} to ${read.strip?.bottom.toFixed(1)}`,
+          );
+          expect
+            .soft(problems, `the phone's door by rules 2 and 3, ${where}`)
+            .toEqual([]);
+          expect
+            .soft(
+              await run.page
+                .getByRole("link", { name: doorName(d), exact: true })
+                .filter({ visible: true })
+                .count(),
+              `shown links named "${doorName(d)}", ${where}`,
+            )
+            .toBe(1);
+          if (short) {
+            const b = shownDoors(read)[0]?.box;
+            if (!b) return;
+            const tap = await tapOpens(
+              run.page,
+              nav,
+              { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 },
+              d,
+              scripted,
+            );
+            expect
+              .soft(
+                tap.problems,
+                `a tap at the short window's door's centre, ${where}`,
               )
-                ? href
-                : null,
-            contact: el.matches(contact),
-          };
-        }, CONTACT_LINKS);
-        if (!stop) break;
-        stops.push(stop);
-      }
-      const doorsMet = stops.filter((s) => s.door !== null);
-      const firstContact = stops.findIndex((s) => s.contact);
-      note(
-        testInfo,
-        "Z1 Tab",
-        `${where}: ${stops.length} stops; doors at ${stops.flatMap((s, i) => (s.door ? [i] : [])).join(", ")}; first contact link at ${firstContact}`,
+              .toEqual([]);
+            return;
+          }
+          if (!TAPPED.some(([tw, th]) => tw === w && th === h)) return;
+          const touch = await phoneTouch(run, nav, d, scripted, reopen);
+          expect
+            .soft(touch, `the phone door's taps, drag and face links, ${where}`)
+            .toEqual([]);
+          if (mode !== "scripts off") return;
+          // The keyboard without script: one hull stop, just before the first contact link; Enter
+          // opens D's face, and the next Tab is its first link.
+          await reopen();
+          await run.page.evaluate(() =>
+            (document.querySelector("main") as HTMLElement | null)?.focus(),
+          );
+          const stops: {
+            href: string | null;
+            door: string | null;
+            contact: boolean;
+          }[] = [];
+          for (let i = 0; i < 120; i++) {
+            await run.page.keyboard.press("Tab");
+            const stop = await run.page.evaluate((contact) => {
+              const el = document.activeElement;
+              if (!el || el === document.body) return null;
+              const href = el.getAttribute("href");
+              return {
+                href,
+                door:
+                  href !== null &&
+                  /^#\d+$/.test(href) &&
+                  !el.closest(
+                    '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+                  )
+                    ? href
+                    : null,
+                contact: el.matches(contact),
+              };
+            }, CONTACT_LINKS);
+            if (!stop) break;
+            stops.push(stop);
+          }
+          const doorsMet = stops.filter((s) => s.door !== null);
+          const firstContact = stops.findIndex((s) => s.contact);
+          note(
+            testInfo,
+            "Z1 Tab",
+            `${where}: ${stops.length} stops; doors at ${stops.flatMap((s, i) => (s.door ? [i] : [])).join(", ")}; first contact link at ${firstContact}`,
+          );
+          expect
+            .soft(
+              doorsMet.map((s) => s.door),
+              `the hull's Tab stops in a walk of the page, ${where}`,
+            )
+            .toEqual([`#${d}`]);
+          expect
+            .soft(
+              stops.findIndex((s) => s.door !== null),
+              `the door's Tab stop, just before the first contact link (${firstContact}), ${where}`,
+            )
+            .toBe(firstContact - 1);
+          await reopen();
+          await run.page.evaluate(
+            (contact) =>
+              (document.querySelector(contact) as HTMLElement | null)?.focus(),
+            CONTACT_LINKS,
+          );
+          await run.page.keyboard.press("Shift+Tab");
+          const on = await activeRead(run.page);
+          expect
+            .soft(on.door, `Shift+Tab from the first contact link, ${where}`)
+            .toBe(`#${d}`);
+          if (on.door === `#${d}`) {
+            await run.page.keyboard.press("Enter");
+            const { shown } = await untilShown(run.page, 2000);
+            expect
+              .soft(shown, `the face Enter on the door opens, ${where}`)
+              .toEqual([String(d)]);
+            await run.page.keyboard.press("Tab");
+            const next = await activeRead(run.page);
+            const first = (await linksAt(run.page, d))[0]?.href;
+            expect
+              .soft(
+                [next.in, next.href],
+                `the Tab after the door's Enter lands on face ${d}'s first link, ${where}`,
+              )
+              .toEqual([String(d), first]);
+          }
+        },
       );
-      expect
-        .soft(
-          doorsMet.map((s) => s.door),
-          `the hull's Tab stops in a walk of the page, ${where}`,
-        )
-        .toEqual([`#${d}`]);
-      expect
-        .soft(
-          stops.findIndex((s) => s.door !== null),
-          `the door's Tab stop, just before the first contact link (${firstContact}), ${where}`,
-        )
-        .toBe(firstContact - 1);
-      await reopen();
-      await run.page.evaluate(
-        (contact) =>
-          (document.querySelector(contact) as HTMLElement | null)?.focus(),
-        CONTACT_LINKS,
-      );
-      await run.page.keyboard.press("Shift+Tab");
-      const on = await activeRead(run.page);
-      expect
-        .soft(on.door, `Shift+Tab from the first contact link, ${where}`)
-        .toBe(`#${d}`);
-      if (on.door === `#${d}`) {
-        await run.page.keyboard.press("Enter");
-        const { shown } = await untilShown(run.page, 2000);
-        expect
-          .soft(shown, `the face Enter on the door opens, ${where}`)
-          .toEqual([String(d)]);
-        await run.page.keyboard.press("Tab");
-        const next = await activeRead(run.page);
-        const first = (await linksAt(run.page, d))[0]?.href;
-        expect
-          .soft(
-            [next.in, next.href],
-            `the Tab after the door's Enter lands on face ${d}'s first link, ${where}`,
-          )
-          .toEqual([String(d), first]);
-      }
-    }
     expect
       .soft(run.errors, `console errors, Z1, ${mode}, ${site.where}`)
       .toEqual([]);
@@ -1530,157 +1554,162 @@ async function z2(
   try {
     await freshHome(run.page, site.base);
     const { d, faced } = await facedHere(run.page);
-    for (const [w, h] of TABLETS) {
-      const where = `Z2, ${mode}, ${at(w, h)}, ${site.where}`;
-      await run.page.setViewportSize({ width: w, height: h });
-      await freshHome(run.page, site.base);
-      // Stillness: CLS over the load and 2 s.
-      await pause(2000);
-      const shifts = await shiftsSoFar(run.page);
-      expect
-        .soft(
-          shifts.sum,
-          `CLS over the load and 2 s, ${where}: ${shifts.where.join("; ")}`,
-        )
-        .toBe(0);
-      const read = await doorsRead(run.page);
-      const f = (v: number | undefined) => (v ?? Number.NaN).toFixed(1);
-      note(
-        testInfo,
-        "Z2 place",
-        `${where}: contacts ${f(read.contacts[0]?.box.top)} to ${f(Math.max(...read.contacts.map((c) => c.box.bottom)))}; band ${f(read.band?.top)} to ${f(read.band?.bottom)}; strip ${f(read.strip?.top)} to ${f(read.strip?.bottom)}; since ${f(read.since?.top)} to ${f(read.since?.bottom)}; door ${JSON.stringify(shownDoors(read).map((x) => [x.href, f(x.box.top), f(x.box.bottom)]))}`,
-      );
-      // The order: the contact links, the band, the strip 6 px under it, the since line under that.
-      const order: string[] = [];
-      const { band, strip, since } = read;
-      if (!band || !strip || !since)
-        order.push(
-          `missing: ${!band ? "band " : ""}${!strip ? "strip " : ""}${!since ? "since line" : ""}`,
-        );
-      else {
-        for (const c of read.contacts)
-          if (c.box.bottom > band.top + 0.5)
-            order.push(
-              `the contact link ${c.href} (foot ${f(c.box.bottom)}) isn't above the band (${f(band.top)})`,
-            );
-        if (Math.abs(strip.top - band.bottom - 6) > 0.5)
-          order.push(
-            `the strip stands ${f(strip.top - band.bottom)} px under the band, not 6`,
-          );
-        if (since.top < strip.bottom - 0.5)
-          order.push(
-            `the since line (top ${f(since.top)}) isn't under the strip (foot ${f(strip.bottom)})`,
-          );
-      }
-      expect.soft(order, `the order under the band, ${where}`).toEqual([]);
-      const above = await aboveLinks(run.page);
-      expect
-        .soft(
-          moved(ABOVE_768[at(w, h)] ?? {}, above),
-          `boxes above the contact links against main's, ${where}`,
-        )
-        .toEqual([]);
-      expect
-        .soft(
-          read.contacts
-            .filter(
-              (c) =>
-                !inside(c.box, {
-                  left: 0,
-                  top: 0,
-                  right: read.width,
-                  bottom: read.height,
-                }),
+    for (const [w, h] of TABLETS)
+      await guarded(
+        `Z2, ${mode}, ${at(w, h)}, ${site.where}`,
+        () => freshHome(run.page, site.base),
+        async () => {
+          const where = `Z2, ${mode}, ${at(w, h)}, ${site.where}`;
+          await run.page.setViewportSize({ width: w, height: h });
+          await freshHome(run.page, site.base);
+          // Stillness: CLS over the load and 2 s.
+          await pause(2000);
+          const shifts = await shiftsSoFar(run.page);
+          expect
+            .soft(
+              shifts.sum,
+              `CLS over the load and 2 s, ${where}: ${shifts.where.join("; ")}`,
             )
-            .map((c) => `${c.href}: ${f(c.box.top)} to ${f(c.box.bottom)}`),
-          `contact links outside the first window, ${where}`,
-        )
-        .toEqual([]);
-      if (STRIP_SEEN.some(([sw, sh]) => sw === w && sh === h))
-        expect
-          .soft(
-            strip &&
-              inside(strip, {
-                left: 0,
-                top: 0,
-                right: read.width,
-                bottom: read.height,
-              }),
-            `the strip wholly in the first window, ${where}: ${f(strip?.top)} to ${f(strip?.bottom)}`,
-          )
-          .toBe(true);
-      expect
-        .soft(
-          doorProblems(read, d, "tablet"),
-          `the strip's door by rules 2 and 3, ${where}`,
-        )
-        .toEqual([]);
-      // Tab: after the last contact link, before the key plan's first link.
-      await run.page.evaluate((contact) => {
-        const shown = [...document.querySelectorAll(contact)].filter(
-          (a) => a.getClientRects().length > 0,
-        );
-        (shown.at(-1) as HTMLElement | undefined)?.focus();
-      }, CONTACT_LINKS);
-      await run.page.keyboard.press("Tab");
-      const door = await activeRead(run.page);
-      await run.page.keyboard.press("Tab");
-      const key = await run.page.evaluate(() => {
-        const first = [
-          ...document.querySelectorAll("main > [data-key-plan] a[href]"),
-        ].find((a) => a.getClientRects().length > 0);
-        return first !== undefined && document.activeElement === first;
-      });
-      expect
-        .soft(
-          [door.door, key],
-          `the Tab after the last contact link is the door, and the next the key plan's first link, ${where}`,
-        )
-        .toEqual([`#${d}`, true]);
-      // A click at the door's centre opens D's face in the band's, the strip's and the since line's
-      // place, and nothing else moves.
-      const closed = await stillBoxes(run.page);
-      const room = await placeRead(run.page, d);
-      const box = shownDoors(read)[0]?.box;
-      if (!box) continue;
-      await run.page.evaluate(() => scrollTo(0, 0));
-      nav.arm();
-      await run.page.mouse.click(
-        (box.left + box.right) / 2,
-        (box.top + box.bottom) / 2,
+            .toBe(0);
+          const read = await doorsRead(run.page);
+          const f = (v: number | undefined) => (v ?? Number.NaN).toFixed(1);
+          note(
+            testInfo,
+            "Z2 place",
+            `${where}: contacts ${f(read.contacts[0]?.box.top)} to ${f(Math.max(...read.contacts.map((c) => c.box.bottom)))}; band ${f(read.band?.top)} to ${f(read.band?.bottom)}; strip ${f(read.strip?.top)} to ${f(read.strip?.bottom)}; since ${f(read.since?.top)} to ${f(read.since?.bottom)}; door ${JSON.stringify(shownDoors(read).map((x) => [x.href, f(x.box.top), f(x.box.bottom)]))}`,
+          );
+          // The order: the contact links, the band, the strip 6 px under it, the since line under that.
+          const order: string[] = [];
+          const { band, strip, since } = read;
+          if (!band || !strip || !since)
+            order.push(
+              `missing: ${!band ? "band " : ""}${!strip ? "strip " : ""}${!since ? "since line" : ""}`,
+            );
+          else {
+            for (const c of read.contacts)
+              if (c.box.bottom > band.top + 0.5)
+                order.push(
+                  `the contact link ${c.href} (foot ${f(c.box.bottom)}) isn't above the band (${f(band.top)})`,
+                );
+            if (Math.abs(strip.top - band.bottom - 6) > 0.5)
+              order.push(
+                `the strip stands ${f(strip.top - band.bottom)} px under the band, not 6`,
+              );
+            if (since.top < strip.bottom - 0.5)
+              order.push(
+                `the since line (top ${f(since.top)}) isn't under the strip (foot ${f(strip.bottom)})`,
+              );
+          }
+          expect.soft(order, `the order under the band, ${where}`).toEqual([]);
+          const above = await aboveLinks(run.page);
+          expect
+            .soft(
+              moved(ABOVE_768[at(w, h)] ?? {}, above),
+              `boxes above the contact links against main's, ${where}`,
+            )
+            .toEqual([]);
+          expect
+            .soft(
+              read.contacts
+                .filter(
+                  (c) =>
+                    !inside(c.box, {
+                      left: 0,
+                      top: 0,
+                      right: read.width,
+                      bottom: read.height,
+                    }),
+                )
+                .map((c) => `${c.href}: ${f(c.box.top)} to ${f(c.box.bottom)}`),
+              `contact links outside the first window, ${where}`,
+            )
+            .toEqual([]);
+          if (STRIP_SEEN.some(([sw, sh]) => sw === w && sh === h))
+            expect
+              .soft(
+                strip &&
+                  inside(strip, {
+                    left: 0,
+                    top: 0,
+                    right: read.width,
+                    bottom: read.height,
+                  }),
+                `the strip wholly in the first window, ${where}: ${f(strip?.top)} to ${f(strip?.bottom)}`,
+              )
+              .toBe(true);
+          expect
+            .soft(
+              doorProblems(read, d, "tablet"),
+              `the strip's door by rules 2 and 3, ${where}`,
+            )
+            .toEqual([]);
+          // Tab: after the last contact link, before the key plan's first link.
+          await run.page.evaluate((contact) => {
+            const shown = [...document.querySelectorAll(contact)].filter(
+              (a) => a.getClientRects().length > 0,
+            );
+            (shown.at(-1) as HTMLElement | undefined)?.focus();
+          }, CONTACT_LINKS);
+          await run.page.keyboard.press("Tab");
+          const door = await activeRead(run.page);
+          await run.page.keyboard.press("Tab");
+          const key = await run.page.evaluate(() => {
+            const first = [
+              ...document.querySelectorAll("main > [data-key-plan] a[href]"),
+            ].find((a) => a.getClientRects().length > 0);
+            return first !== undefined && document.activeElement === first;
+          });
+          expect
+            .soft(
+              [door.door, key],
+              `the Tab after the last contact link is the door, and the next the key plan's first link, ${where}`,
+            )
+            .toEqual([`#${d}`, true]);
+          // A click at the door's centre opens D's face in the band's, the strip's and the since line's
+          // place, and nothing else moves.
+          const closed = await stillBoxes(run.page);
+          const room = await placeRead(run.page, d);
+          const box = shownDoors(read)[0]?.box;
+          if (!box) return;
+          await run.page.evaluate(() => scrollTo(0, 0));
+          nav.arm();
+          await run.page.mouse.click(
+            (box.left + box.right) / 2,
+            (box.top + box.bottom) / 2,
+          );
+          const shown = await untilShown(run.page);
+          nav.disarm();
+          expect
+            .soft(
+              [shown.shown, nav.caught, (await doorsRead(run.page)).hash],
+              `a click at the door's centre, ${where}`,
+            )
+            .toEqual([[String(d)], [], `#${d}`]);
+          if (shown.shown.join() !== String(d)) return;
+          const place = await placeRead(run.page, d);
+          const spots = [room.band, room.strip, room.since].filter(
+            (b): b is NonNullable<typeof b> => b !== null,
+          );
+          const top = Math.min(...spots.map((b) => b.top));
+          const bottom = Math.max(...spots.map((b) => b.bottom));
+          expect
+            .soft(
+              Boolean(
+                place.face &&
+                  place.face.top >= top - 0.5 &&
+                  place.face.bottom <= bottom + 0.5,
+              ),
+              `face ${d} inside the band's, the strip's and the since line's place (${top.toFixed(1)} to ${bottom.toFixed(1)}), ${where}: ${JSON.stringify(place.face)}`,
+            )
+            .toBe(true);
+          expect
+            .soft(
+              moved(closed, await stillBoxes(run.page)),
+              `boxes moved by face ${d}, ${where}`,
+            )
+            .toEqual([]);
+        },
       );
-      const shown = await untilShown(run.page);
-      nav.disarm();
-      expect
-        .soft(
-          [shown.shown, nav.caught, (await doorsRead(run.page)).hash],
-          `a click at the door's centre, ${where}`,
-        )
-        .toEqual([[String(d)], [], `#${d}`]);
-      if (shown.shown.join() !== String(d)) continue;
-      const place = await placeRead(run.page, d);
-      const spots = [room.band, room.strip, room.since].filter(
-        (b): b is NonNullable<typeof b> => b !== null,
-      );
-      const top = Math.min(...spots.map((b) => b.top));
-      const bottom = Math.max(...spots.map((b) => b.bottom));
-      expect
-        .soft(
-          Boolean(
-            place.face &&
-              place.face.top >= top - 0.5 &&
-              place.face.bottom <= bottom + 0.5,
-          ),
-          `face ${d} inside the band's, the strip's and the since line's place (${top.toFixed(1)} to ${bottom.toFixed(1)}), ${where}: ${JSON.stringify(place.face)}`,
-        )
-        .toBe(true);
-      expect
-        .soft(
-          moved(closed, await stillBoxes(run.page)),
-          `boxes moved by face ${d}, ${where}`,
-        )
-        .toEqual([]);
-    }
     // The ship keeps its presses at 768 x 1024: the largest stern plank opens its own face, or
     // /log/N where rule 1 gives it none.
     if (mode === "Off, WebGL refused") {
@@ -1889,8 +1918,138 @@ function groundOf(layers: readonly string[]): Rgb {
 // ---------------------------------------------------------------------------------------------
 // Z3 and Z6's doors (sprint 120, Hb2), read inside X5
 
+/**
+ * The focus ring as painted, wherever the build draws it (an outline, or a pseudo-element round the
+ * band or the strip, Iris's direction A to D): the window shot with the focused element focused
+ * from the keyboard, against the same shot with it blurred, then focused again with focusVisible.
+ * The ring is the changed pixels' outer box; it is whole when each side, 2 px in from that box, is
+ * changed along at least 90% of its length (the ink it crosses is the only gap allowed), and in the
+ * window when the box is.
+ */
+async function ringRead(page: Page) {
+  const shot = async () => decodePng(await page.screenshot());
+  const on = await shot();
+  await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    (window as Window & { __zRing?: HTMLElement | null }).__zRing = el;
+    el?.blur();
+  });
+  await pause(150);
+  const off = await shot();
+  await page.evaluate(() =>
+    (window as Window & { __zRing?: HTMLElement | null }).__zRing?.focus({
+      focusVisible: true,
+    } as FocusOptions),
+  );
+  await pause(150);
+  const changed = (x: number, y: number) => {
+    const i = (y * on.width + x) * 4;
+    return [0, 1, 2].some(
+      (c) => Math.abs((on.data[i + c] ?? 0) - (off.data[i + c] ?? 0)) > 48,
+    );
+  };
+  let left = on.width;
+  let top = on.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < on.height; y++)
+    for (let x = 0; x < on.width; x++)
+      if (changed(x, y)) {
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+      }
+  if (right < 0) return { box: null, whole: false, sides: "no ring painted" };
+  const share = (points: [number, number][]) =>
+    points.filter(([x, y]) => changed(x, y)).length /
+    Math.max(1, points.length);
+  const span = (a: number, b: number) =>
+    Array.from({ length: Math.max(0, b - a + 1) }, (_, k) => a + k);
+  // Each side 2 px thick: both its rows (or columns) changed along the side's length.
+  const sides = {
+    top: Math.min(
+      share(span(left + 4, right - 4).map((x) => [x, top])),
+      share(span(left + 4, right - 4).map((x) => [x, top + 1])),
+    ),
+    bottom: Math.min(
+      share(span(left + 4, right - 4).map((x) => [x, bottom])),
+      share(span(left + 4, right - 4).map((x) => [x, bottom - 1])),
+    ),
+    left: Math.min(
+      share(span(top + 4, bottom - 4).map((y) => [left, y])),
+      share(span(top + 4, bottom - 4).map((y) => [left + 1, y])),
+    ),
+    right: Math.min(
+      share(span(top + 4, bottom - 4).map((y) => [right, y])),
+      share(span(top + 4, bottom - 4).map((y) => [right - 1, y])),
+    ),
+  };
+  return {
+    // The outer box in CSS px (the shots are at DPR 1): right and bottom are the last pixels' far edges.
+    box: { left, top, right: right + 1, bottom: bottom + 1 },
+    whole: Object.values(sides).every((v) => v >= 0.9),
+    sides: Object.entries(sides)
+      .map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`)
+      .join(", "),
+  };
+}
+
+/**
+ * Where Iris puts the door's ring (direction A, B and D): below 768 round the band, 2 px out above
+ * and below and 2 px in from the window's sides, its foot 2 px in on the short windows; from 768 to
+ * 1023 round the strip's box, 2 px out. The outer box, so each is the box ± 4 (a 2 px ring 2 px out)
+ * or ∓ 2 (2 px in).
+ */
+function ringWanted(read: DoorsRead, place: "phone" | "short" | "tablet") {
+  const { band, strip } = read;
+  if (place === "tablet")
+    return strip
+      ? {
+          left: strip.left - 4,
+          top: strip.top - 4,
+          right: strip.right + 4,
+          bottom: strip.bottom + 4,
+        }
+      : null;
+  return band
+    ? {
+        left: 2,
+        top: band.top - 4,
+        right: read.width - 2,
+        bottom: place === "short" ? band.bottom - 2 : band.bottom + 4,
+      }
+    : null;
+}
+
+/** What is wrong with a ring read against the window and, where given, Iris's place for it (1 px). */
+function ringProblems(
+  ring: Awaited<ReturnType<typeof ringRead>>,
+  size: { width: number; height: number },
+  wanted: Edges | null,
+) {
+  const out: string[] = [];
+  if (!ring.box) return [ring.sides];
+  if (!ring.whole) out.push(`not whole (${ring.sides})`);
+  if (
+    !inside(
+      ring.box,
+      { left: 0, top: 0, right: size.width, bottom: size.height },
+      0,
+    )
+  )
+    out.push(`outside the window: ${JSON.stringify(ring.box)}`);
+  if (wanted)
+    for (const k of ["left", "top", "right", "bottom"] as const)
+      if (Math.abs(ring.box[k] - wanted[k]) > 1)
+        out.push(`its outer ${k} ${ring.box[k]}, not ${wanted[k].toFixed(1)}`);
+  return out;
+}
+
+type Edges = { left: number; top: number; right: number; bottom: number };
+
 /** Focuses the door of this width from its neighbour, as Tab meets it (rule 4), and reads focus. */
-async function tabToDoor(page: Page, width: number) {
+async function tabToDoor(page: Page, width: number, short = false) {
   if (width >= DOOR_FROM) {
     // Hb1's place: the stop before the foot's link to /log.
     await page.evaluate(() =>
@@ -1901,8 +2060,8 @@ async function tabToDoor(page: Page, width: number) {
       )?.focus(),
     );
     await page.keyboard.press("Shift+Tab");
-  } else if (width >= 768) {
-    // After the last contact link.
+  } else if (width >= 768 || short) {
+    // After the last contact link (from 768, and in F2's short windows, where the ship follows them).
     await page.evaluate((contact) => {
       const shown = [...document.querySelectorAll(contact)].filter(
         (a) => a.getClientRects().length > 0,
@@ -2125,6 +2284,13 @@ async function z3(
     await key("Enter", d);
     await key("ArrowLeft", faced[i - 1] ?? null);
     const escaped = await key("Escape", null);
+    const ring = ringProblems(
+      await ringRead(page),
+      { width, height },
+      width < DOOR_FROM
+        ? ringWanted(await doorsRead(page), width < 768 ? "phone" : "tablet")
+        : null,
+    );
     expect
       .soft(
         {
@@ -2132,17 +2298,17 @@ async function z3(
           entry: escaped.r.index,
           faces: escaped.faces,
           focus: escaped.a.door,
-          ring: escaped.a.ringed && escaped.a.cutBy.length === 0,
+          ring,
           moves: escaped.moves,
         },
-        `Escape after Enter and ←, ${where} (ring ${escaped.a.ring}${escaped.a.cutBy.length ? `, cut by ${escaped.a.cutBy.join(" ")}` : ""})`,
+        `Escape after Enter and ←, ${where}`,
       )
       .toEqual({
         address: "/",
         entry: start.r.index,
         faces: [],
         focus: `#${d}`,
-        ring: true,
+        ring: [],
         moves: [],
       });
     // Put it back, followed with Enter, closes the same way.
@@ -2380,9 +2546,11 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
     for (const [width, height] of [
       [390, 664],
       [320, 568],
+      [640, 460],
       [768, 1024],
     ] as const) {
       const where = `Z6, Off, WebGL refused, ${scheme}, ${at(width, height)}`;
+      const place = width >= 768 ? "tablet" : width === 640 ? "short" : "phone";
       const run = await openModel(browser, {
         width,
         height,
@@ -2393,16 +2561,26 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
       try {
         await run.goto("/");
         const { d } = await facedHere(run.page);
-        const focused = await tabToDoor(run.page, width);
+        const focused = await tabToDoor(run.page, width, place === "short");
+        const ring = await ringRead(run.page);
+        note(
+          testInfo,
+          "Z6 ring",
+          `${where}: ${JSON.stringify(ring.box)}, ${ring.sides}`,
+        );
         expect
           .soft(
             {
               door: focused.door,
-              ring: focused.ringed && focused.cutBy.length === 0,
+              ring: ringProblems(
+                ring,
+                { width, height },
+                ringWanted(await doorsRead(run.page), place),
+              ),
             },
-            `the door focused from the keyboard, ${where} (${focused.ring}${focused.cutBy.length ? `, cut by ${focused.cutBy.join(" ")}` : ""})`,
+            `the door focused from the keyboard, and its ring (Iris's place, whole, in the window), ${where}`,
           )
-          .toEqual({ door: `#${d}`, ring: true });
+          .toEqual({ door: `#${d}`, ring: [] });
         const runs = await doorTypeRead(run.page);
         const weak = runs.flatMap((r) => {
           const fg = parseColor(r.color);
@@ -2420,7 +2598,7 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
         expect
           .soft(weak, `the door's words under 13 px or 4.5:1, ${where}`)
           .toEqual([]);
-        if (width === 320) continue;
+        if (width === 320 || place === "short") continue;
         const focusedAxe = await new AxeBuilder({ page: run.page })
           .withTags(AXE_TAGS)
           .analyze();
@@ -2582,7 +2760,7 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
   }
 }
 
-test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing. Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window, its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
+test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole, in the window and, below 1024, where Iris puts it; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing. Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568, 640 x 460 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window where Iris puts it (round the band below 768, 2 px out above and below and 2 px in at the sides, its foot 2 px in on a short window; round the strip's box, 2 px out, from 768), its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320 and 640); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
   browser,
   crew,
 }, testInfo) => {
