@@ -1097,7 +1097,7 @@ test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for t
       index("the plank's strip", (l) => l.includes(STRIP_FIRST)),
       index("its second line", (l) => l.includes(sentence)),
       // Sprint 120 (Hb2): the phone's door, after the strip and before the contact links (rule 4).
-      index("the door", (l) => /link "Open sprint \d+"/.test(l)),
+      index("the door", (l) => /link "Open \d+"/.test(l)),
       index("Case studies", (l) => l.includes('link "Case studies"')),
       index(`${email?.label}`, (l) => l.includes(`link "${email?.label}"`)),
       index("Read as page", (l) => l.includes('link "Read as page"')),

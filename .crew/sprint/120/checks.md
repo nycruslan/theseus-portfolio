@@ -7,7 +7,7 @@ its files and counts (`--list --shard=k/4` with `PLAYWRIGHT_PREBUILT=1`, diffed 
 
 The hooks are `interface.md`'s (proposed by Probe, approved by Atlas at 64a6316, Forge's sections
 agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outside every face,
-`[data-plan]`, `[data-model]` and aria-hidden, named "Open sprint D". The oracle is
+`[data-plan]`, `[data-model]` and aria-hidden, named "Open D" (decision 9; "Open sprint D" until then). The oracle is
 `e2e/open-face.ts`:
 - `aboardOf(seat, sprint)` takes rule 1's change: the pencil's seat keeps its plank when the
   pencil is that plank's own sprint;
@@ -66,6 +66,45 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   film as "Open".
 - **Every Z1 and Z2 window is guarded:** an error thrown inside one window's reads (a tap that left
   the page) is a soft failure of that window, and the next starts from a fresh `/`.
+
+## Fix round 1 (Atlas, on Iris's read of 1ec8411)
+
+- **The door's name is "Open D"** (decision 9, Lens's Important on 1ec8411, WCAG 2.5.3), so its
+  shown cue is an unbroken run of its name. The oracle's `doorName` and F7's tree read follow it.
+  Z1 (at every phone window but the short ones, which show no cue) and Z2 (at every window from 768
+  to 1023) now read the shown cue against the name (`cueRead`): the words of its painted text and of
+  a shown `::before` or `::after`'s quoted `content`. It must read "Open" at rest and "Open D" while
+  the strip shows the pencil (the live fixture), none in a short window, and lie whole inside the
+  name. The earlier note "the cue inside the name" is gone: it described "Open 119" as words in
+  order with "sprint" between them, and markup the build no longer renders.
+- **Lens's landing sequence in Z3** (decision 9, Lens's Important on 1ec8411): at each of Z3's three
+  windows, a landing on `/#M`, ←, Escape, the door's Enter, then Escape, and again ending with Back.
+  The document must not be replaced (a marker set on the window after the landing survives, read
+  2 s after the last key so a late reload is seen), and the page must close to `/` at the landing's
+  entry with focus on the door and `scrollY` as landed.
+  - **Not red on 1ec8411:** a scratch build of 1ec8411, X5 alone, twice (with a 150 ms and a 2 s
+    wait): at 1440 × 900, 1024 × 768 and 390 × 664 both endings close to `/` at entry 0, focus on
+    the door, the marker alive. So this read doesn't reproduce Lens's reload as I wrote his steps;
+    it holds the sequence, and I'd want his exact steps (or Pixel's repro) to make it bite.
+- **Lens's merge-lag nit in V1** (decision 9): on `pen-live-lag` in Full at 390 × 664, once the feed
+  answers live on N+1, the door still goes to `#N` and its cue reads "Open N", never the bare "Open"
+  beside N+1.
+
+- **Rule 5 gains the scrolled door open** (`contract.md`): with the chunk, a door's click or Enter
+  from a page scrolled past the band scrolls up just enough to put the opened face's number at
+  72 px, and never down; a plank's press still keeps `scrollY`.
+- **The read is inside X5** (`zScrolledOpen`, no new test): in Full at rest at 768 × 1024 from
+  scrollY 520, a click on the strip's door, then Escape, then Enter on the door (focused without
+  scrolling). Each must show D's face with its number's top (`[data-open-face="D"] > span`) at
+  72 px (1 px), and every scroll event's `scrollY` at most the start's: the page only goes up.
+- **For Lens:** this changes what Z3 and Z4 promised ("every open leaves `scrollY` where it was")
+  for one case, a door opened from a page scrolled past the band. None of Z1, Z3 or Z4's flows
+  opens from there (Z4 opens from scrollY 120 at 1440 and 390, where the number stays in the
+  window), so their reads are unedited and still hold the rest of rule 5.
+- **Red on 1ec8411** (a scratch build of it, this branch's `e2e/`, X5 alone, 180 s): the click on
+  the strip's door and Enter on it each open face 119 with its number's top at −60.7 px, the page
+  still at 520 (no scroll event). They are X5's only two reds there: every other clause in X5 passes
+  on 1ec8411.
 
 ## Red on main
 
@@ -194,18 +233,6 @@ rewritten test is red there for its Z clauses (`main-z` run):
 - **Rings, forced colours, axe and type:** in X5, as above. Axe runs with the door focused and with
   D's face open at 390 × 664 and 768 × 1024 in both schemes, with X5's one exception (colour
   contrast on the veiled hull lettering under an open face).
-
-## For Lens: the cue inside the name
-
-Iris's cue (direction A) is the door's own words: "Open" at rest, "Open 119" while the strip shows
-the pencil. Forge renders it as `Open<span class="sr-only"> sprint</span> <span>D</span>`, so the
-door's accessible name is exactly "Open sprint D" at every width (Z1 reads it with `getByRole`
-exact), and it begins with the word on screen, so a voice command "Open" finds it.
-- "Open" is the name's first word.
-- "Open 119" is in the name as its words in order, not as one run: "sprint" sits between them.
-  WCAG 2.5.3 asks that the visible label be in the name; axe's `label-content-name-mismatch` is an
-  experimental rule outside X5's tags, so no check reads this. I read it as meeting the criterion
-  (the words, in order, and the name starts with the label), and name it for you.
 
 ## Iris's 0 px at 320, read
 

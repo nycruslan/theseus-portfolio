@@ -402,8 +402,11 @@ export async function logWords(page: Page, n: number) {
 // its place: a link to a plank's number outside every face, the drawing, the model's layer and
 // every aria-hidden ancestor. Assertion-free reads, as above.
 
-/** Rule 2's accessible name for a door to `n`. */
-export const doorName = (n: number | string) => `Open sprint ${n}`;
+/**
+ * Rule 2's accessible name for a door to `n`: "Open N" since decision 9 (Lens on 1ec8411, WCAG
+ * 2.5.3), so the shown cue, "Open" or "Open N", is an unbroken run of it. "Open sprint N" before.
+ */
+export const doorName = (n: number | string) => `Open ${n}`;
 
 /**
  * Rule 2's D: the plank the closed face and the strip show where it has a face, else the newest
@@ -770,4 +773,59 @@ export async function facedHere(page: Page) {
     faced,
     d: doorOf(faced, pencil.n === null ? null : Number(pencil.n)),
   };
+}
+
+/**
+ * The shown door's cue as a visitor sees it (decision 9): the words of its text nodes whose element
+ * is painted (opacity above 0 up the tree, a box over 1 px, visible), then the quoted strings of a
+ * shown ::before or ::after's `content` before its alt text (forge/120 draws "Open D" during a run
+ * as the door's ::after); with the door's name as `doorsRead` reads it.
+ */
+export function cueRead(page: Page) {
+  return page.evaluate(() => {
+    const door = [...document.querySelectorAll("main a[href]")].find(
+      (a) =>
+        /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+        a.getClientRects().length > 0 &&
+        !a.closest(
+          '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+        ),
+    );
+    if (!door) return null;
+    const opacity = (el: Element | null) => {
+      let o = 1;
+      for (let a = el; a; a = a.parentElement)
+        o *= Number(getComputedStyle(a).opacity);
+      return o;
+    };
+    let text = "";
+    const walker = document.createTreeWalker(door, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (
+        r.width > 1 &&
+        r.height > 1 &&
+        opacity(el) > 0.01 &&
+        el.checkVisibility({ visibilityProperty: true })
+      )
+        text += node.textContent ?? "";
+    }
+    for (const pseudo of ["::before", "::after"]) {
+      const cs = getComputedStyle(door, pseudo);
+      if (cs.content === "none" || cs.content === "normal") continue;
+      if (Number(cs.opacity) * opacity(door) <= 0.01) continue;
+      const own = cs.content.split(" / ")[0] ?? "";
+      text += [...own.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+        .map((m) => m[1] ?? "")
+        .join("");
+    }
+    return {
+      cue: text.replace(/\s+/g, " ").trim(),
+      name: (door.getAttribute("aria-label") ?? door.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    };
+  });
 }
