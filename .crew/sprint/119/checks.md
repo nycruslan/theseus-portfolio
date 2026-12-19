@@ -355,6 +355,31 @@ T14 is unedited. Measured on this machine, one worker on one port, alternating b
     .plan-view *` and its siblings re-match `:has()` for every element of the drawing on each
     recalc, even closed.
 
+## X7 narrowed on the close-out (decisions.md 21, for Lens)
+
+- **What changed.** V1's X7 still holds the contract's words, "at most one number on the hull
+  carries data-boxed, the one the face shows". It now reads them in two branches, and logs which
+  one ran ("X7 branch") after every answer:
+  - **Always:** at most one distinct number is boxed.
+  - **Where a hull plank number reads the face's number:** exactly that number is boxed. This is
+    the old strict read, kept.
+  - **Where none does:** none is boxed.
+- **Why.** The live fixture's run 31 takes its seat by `seatOf(merged, 31) ?? nextSeat`, which
+  is ORDER[7], 3.0. Since the close-out's retro, 3.0 is also 119's seat (index 117).
+  - So while live, nothing on the hull reads "119".
+  - After a numberless or resting answer the face rests on 119, and there is no number to box.
+  - The 22-seat order brings this round every 22 merges. Forge traced it, and it reproduces on
+    main b2649da plus the close-out's retro.json alone.
+- **Different from Atlas's wording.** The decision said "a non-pencil hull span". The read counts
+  the pencil's number too. While live, the face is the pencil's (31), and its own number on the
+  hull is the one boxed, as S2 holds. Excluding the pencil turned that correct box into a red on
+  the sprint head.
+- **What it still catches.** Lens's original bug, two numbers boxed after live, numberless, then
+  live again, reds the "at most one" clause in either branch.
+- **On the sprint head with the close-out's retro (21d1880):** V1 passes.
+  - Live on 31 and again live on 31: 31 is lettered, and exactly 31 is boxed.
+  - Numberless and resting: the face is 119, not lettered, and nothing is boxed.
+
 ## Reds named before the build
 
 See the contract's section of the same name: 18 mutant reds, 13 of them edited on `probe/119`. The
