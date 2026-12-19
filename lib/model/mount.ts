@@ -419,6 +419,8 @@ const near = (face: Element | null) => {
 };
 const plain = (event: KeyboardEvent | MouseEvent) =>
   !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
+/** Where a revealed face's number may start: under the 52 px bar, its 4 px ring and 16 px of air. */
+const REVEAL = 72;
 
 /**
  * Opens face `n` by its address, in a new entry or this one. The browser's fragment scroll, to the
@@ -426,8 +428,23 @@ const plain = (event: KeyboardEvent | MouseEvent) =>
  * back in the same task and no frame shows the jump: a phone's tap whose page jumped let the click
  * after it land on a case study (Quill, decisions.md 2). Focus goes to the face itself, which takes
  * it only from script, so a landing's fragment focuses nothing (interface.md).
+ *
+ * A link's open (`reveal`: a door, a step, a click or Enter) then brings a face that opened above
+ * the window down under the bar: from a page scrolled past the band, the strip's door at 768 put
+ * the face's number at −61 (Iris's must-fix on 1ec8411). Only up, and only to the number's top
+ * at REVEAL px, so a face already in view doesn't move. Never on the hull's own press: its scroll
+ * would land the click after the pointerup on what slid under the finger (decision 2).
+ *
+ * A `pointer`'s open shows no ring, even after a keyboard pass: focus from script keeps the ring of
+ * the element it leaves, and a blur first doesn't drop it in Chromium 156, where `focusVisible`
+ * does (Iris's follow-up 1; TypeScript's FocusOptions lacks it).
  */
-const show = (n: string, replace: boolean) => {
+const show = (
+  n: string,
+  replace: boolean,
+  reveal?: boolean,
+  pointer?: boolean,
+) => {
   const [x, y] = [scrollX, scrollY];
   if (replace) location.replace(`#${n}`);
   else {
@@ -439,10 +456,14 @@ const show = (n: string, replace: boolean) => {
   }
   scrollTo(x, y);
   const face = document.getElementById(n);
-  if (face) {
-    face.tabIndex = -1;
-    face.focus({ preventScroll: true });
-  }
+  if (!face) return;
+  face.tabIndex = -1;
+  face.focus({ preventScroll: true, focusVisible: !pointer } as FocusOptions);
+  // Its number is its first child (components/open-faces.tsx).
+  const top = reveal
+    ? (face.firstElementChild?.getBoundingClientRect().top ?? REVEAL)
+    : REVEAL;
+  if (top < REVEAL) scrollBy(0, top - REVEAL);
 };
 
 /**
@@ -487,8 +508,10 @@ const walkClick = (event: MouseEvent) => {
   if (href?.[0] !== "#" || event.defaultPrevented || !plain(event)) return;
   const face = document.getElementById(href.slice(1));
   if (href === "#ship") close();
-  else if (face?.matches("[data-open-face]")) show(face.id, Boolean(opened()));
-  else return;
+  else if (face?.matches("[data-open-face]")) {
+    // Enter's click has no detail; a pointer's counts its presses.
+    show(face.id, Boolean(opened()), true, event.detail > 0);
+  } else return;
   event.preventDefault();
 };
 
@@ -2804,7 +2827,8 @@ function start(
     // and over an open face in its entry, so one Back still closes (.crew/sprint/120/, rule 5).
     if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
       window.open(href, "_blank", "noopener");
-    } else if (document.getElementById(`${n}`)) show(`${n}`, Boolean(opened()));
+    } else if (document.getElementById(`${n}`))
+      show(`${n}`, Boolean(opened()), false, true);
     else location.assign(href);
   };
   const sheetCancel = () => {
