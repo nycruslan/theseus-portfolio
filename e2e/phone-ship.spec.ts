@@ -119,6 +119,10 @@ const MAIN_CHILDREN = [
   "div[data-plan]",
   "div[data-model]",
   "header",
+  // Sprint 120 (Hb2, Forge's DOM, .crew/sprint/120/interface.md "Where the doors are"): the door of
+  // F2's short windows and of 768 to 1023, main's child right after the header, so Tab meets it
+  // after the last contact link. The phone's own door is the title block's, so it adds no child.
+  "a",
   "div[data-foot]",
   "dl[data-particulars]",
   "div[data-key-plan]",
@@ -129,10 +133,13 @@ const MAIN_CHILDREN = [
   "section",
   "div",
 ];
-/** Sprint 119 (Hb1, X5; decisions.md 4): from 1024 the door to the shown plank's face is one more. */
+/**
+ * Sprint 119 (Hb1, X5; decisions.md 4): from 1024 the door to the shown plank's face is one more.
+ * Sprint 120 (Hb2, rule 4): below 768 the phone's door is one more, the hull's one stop there.
+ */
 const STOPS_LESS_NOTES: Record<string, number> = {
-  "390 x 664": 33,
-  "320 x 568": 33,
+  "390 x 664": 34,
+  "320 x 568": 34,
   "1440 x 900": 35,
 };
 const FIRST_SCREEN_SHA256 =
@@ -982,7 +989,7 @@ test.describe("on records shaped for the base", () => {
   });
 });
 
-test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for the Tab stops), main's children are main's, in its order; the h1, headline, lead and three contact links are descendants of main > header (e2e/first-screen.ts's read, the file unedited); in the accessibility tree the name, the headline, the plank's strip (the crew line's place since sprint 118) and the since line, the contact links, then Read as page and the Motion group, in that order, with nothing from the band (every text in [data-plan] and [data-model] under aria-hidden); and `/` has as many Tab stops besides the notes as on the base", async ({
+test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for the Tab stops), main's children are main's, in its order; the h1, headline, lead and three contact links are descendants of main > header (e2e/first-screen.ts's read, the file unedited); in the accessibility tree the name, the headline, the plank's strip (the crew line's place since sprint 118) and the since line, the phone's door (since sprint 120), the contact links, then Read as page and the Motion group, in that order, with nothing from the band (every text in [data-plan] and [data-model] under aria-hidden); and `/` has as many Tab stops besides the notes as on the base", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -1086,6 +1093,8 @@ test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for t
       // Since Ha (sprint 118) the plank's strip in the crew line's place: its first line's words.
       index("the plank's strip", (l) => l.includes(STRIP_FIRST)),
       index("its second line", (l) => l.includes(sentence)),
+      // Sprint 120 (Hb2): the phone's door, after the strip and before the contact links (rule 4).
+      index("the door", (l) => /link "Open sprint \d+"/.test(l)),
       index("Case studies", (l) => l.includes('link "Case studies"')),
       index(`${email?.label}`, (l) => l.includes(`link "${email?.label}"`)),
       index("Read as page", (l) => l.includes('link "Read as page"')),

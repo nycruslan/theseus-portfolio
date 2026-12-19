@@ -1,36 +1,64 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import {
+  type Browser,
+  expect,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 import { crewTest as test } from "./crew-feed";
 import { PHONE_WINDOWS } from "./face";
 import { composite, contrast, parseColor, type Rgb } from "./helpers";
-import { FIRST, note, pause, REST } from "./model";
-import { momentLog, PLAYED_MS, recordMoment, valuesOf } from "./moment";
+import { FIRST, note, pause, REST, touchDrag } from "./model";
+import {
+  catchNavigations,
+  momentLog,
+  PLAYED_MS,
+  recordMoment,
+  valuesOf,
+} from "./moment";
 import {
   aboardOf,
+  activeRead,
   CONTACT_LINKS,
   DOOR_FROM,
+  type DoorsRead,
+  doorName,
+  doorsRead,
   FACE_FLOOR,
   FIVE,
+  facedHere,
   facedOf,
+  faceShown,
+  hitsAt,
+  inside,
   logWords,
   moved,
+  ninePoints,
   type OpenRead,
   openOf,
   openRead,
   openWords,
+  overlaps,
+  SHORT_PHONES,
   STRIP,
+  scrollMoves,
+  scrollSeen,
   seatRead,
   shiftsSoFar,
+  shownDoors,
   shownFaces,
   squash,
   stepsOf,
   stillBoxes,
+  TABLETS,
+  watchFace,
+  watchScroll,
   wordsLeft,
 } from "./open-face";
 import { decodePng } from "./pixels";
 import { beatsDone } from "./plan";
-import { MERGED } from "./retros";
-import { openModel } from "./webgl";
+import { MERGED, SEATED } from "./retros";
+import { type ModelRun, openModel } from "./webgl";
 import { at, shownOn } from "./window";
 
 // Sprint 119, Hb1: any plank opens by its address (.crew/sprint/119/contract.md, X1 to X7, written
@@ -360,7 +388,7 @@ test(`X1 every address opens its face: with scripts off and in Off with WebGL re
         });
         expect(pencil.n, `the pencil's number, ${where}`).not.toBeNull();
         const closed = await openRead(run.page);
-        const aboardLive = aboardOf(pencil.seat);
+        const aboardLive = aboardOf(pencil.seat, Number(pencil.n));
         expect
           .soft(
             closed.faces.map((f) => Number(f.n)).sort((a, b) => a - b),
@@ -603,10 +631,11 @@ function placeRead(page: Page, n: number) {
   );
 }
 
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited`, async ({
+test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at each of nine points of it (corners 4 px in, edges' middles, centre) opens D's face in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls 60 px (2 px) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window a tap at its centre opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the nine taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s; and at 768 x 1024 in Off and in Full a click at the middle of the largest stern plank opens its own face (or /log/N where rule 1 gives it none)`, async ({
   browser,
+  crew,
 }, testInfo) => {
-  test.setTimeout(600_000);
+  test.setTimeout(1_500_000);
   const aboard = aboardOf();
   const run = await openModel(browser, { refuse: true, stored: "off" });
   const windows = [
@@ -818,7 +847,940 @@ test(`X4 opening moves nothing else: in Off with WebGL refused, with each face o
       await run.close();
     }
   }
+  // Z1 and Z2 (sprint 120, Hb2): the phone's door, and the strip's door from 768 to 1023.
+  const live = await shownOn(crew, "live", "laid-open");
+  const sites = [{ base: "", where: "the default server" }, live];
+  for (const site of sites)
+    for (const mode of Object.keys(MODES) as Mode[]) {
+      await z1(browser, site, mode, testInfo);
+      await z2(browser, site, mode, testInfo);
+    }
+  await z1(browser, sites[0] ?? { base: "", where: "" }, "Full", testInfo);
+  await z2Full(browser);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Z1 and Z2 (sprint 120, Hb2), read inside X4
+
+/** Z1's phone windows: W8's below 768, where the ship stands over the strip (Fa's order). */
+const PHONES = PHONE_WINDOWS.filter(([w]) => w < 768);
+/** Z1's touch windows. */
+const TAPPED = [
+  [390, 664],
+  [320, 568],
+] as const;
+/** Z2's windows where the strip is wholly in the first window (Iris: 800 x 600 puts it 8 px under). */
+const STRIP_SEEN = TABLETS.filter(
+  ([w, h]) => !(w === 792 && h === 575) && !(w === 800 && h === 600),
+);
+
+/**
+ * Main's boxes above the contact links at Z2's windows (page coordinates, [left, top, width,
+ * height]): the h1, the role, the lead and each note shown above them, read on 6329696's product
+ * code (main at dbd4715), scripts off and Off alike, by this spec's own `aboveLinks`. From 768 to
+ * 1023 the strip and the since line leave this place for the band's foot, and nothing else above
+ * the links may move (Z2).
+ */
+const ABOVE_768: Record<string, Record<string, number[]>> = {
+  "768 x 1024": {
+    h1: [16, 64, 736, 68.25],
+    role: [16, 142.25, 736, 29.891],
+    lead: [16, 180.141, 548, 71.156],
+    "note 0": [62, 261.297, 690, 24],
+    "note 1": [62, 285.297, 690, 24],
+    "note 2": [62, 309.297, 690, 24],
+    "note 3": [62, 333.297, 690, 24],
+    "note 4": [62, 357.297, 690, 24],
+  },
+  "792 x 575": {
+    h1: [16, 64, 760, 69.156],
+    role: [16, 143.156, 760, 30.5],
+    lead: [16, 181.656, 548, 71.203],
+  },
+  "800 x 600": {
+    h1: [16, 64, 768, 69.469],
+    role: [16, 143.469, 768, 30.5],
+    lead: [16, 181.969, 548, 71.297],
+  },
+  "820 x 1180": {
+    h1: [16, 64, 788, 70.203],
+    role: [16, 144.203, 788, 30.5],
+    lead: [16, 182.703, 548, 71.344],
+    "note 0": [62, 264.047, 742, 24],
+    "note 1": [62, 288.047, 742, 24],
+    "note 2": [62, 312.047, 742, 24],
+    "note 3": [62, 336.047, 742, 24],
+    "note 4": [62, 360.047, 742, 24],
+  },
+  "834 x 1112": {
+    h1: [16, 64, 802, 70.734],
+    role: [16, 144.734, 802, 30.5],
+    lead: [16, 183.234, 548, 71.391],
+    "note 0": [62, 264.625, 756, 24],
+    "note 1": [62, 288.625, 756, 24],
+    "note 2": [62, 312.625, 756, 24],
+    "note 3": [62, 336.625, 756, 24],
+    "note 4": [62, 360.625, 756, 24],
+  },
+  "900 x 700": {
+    h1: [16, 64, 868, 73.234],
+    role: [16, 147.234, 868, 30.5],
+    lead: [16, 185.734, 548, 71.672],
+    "note 0": [62, 267.406, 822, 24],
+  },
+  "1000 x 700": {
+    h1: [16, 64, 968, 77],
+    role: [16, 151, 968, 30.688],
+    lead: [16, 189.688, 548, 72.094],
+    "note 0": [62, 271.781, 922, 24],
+  },
+  "1023 x 768": {
+    h1: [16, 64, 991, 77.875],
+    role: [16, 151.875, 991, 30.766],
+    lead: [16, 190.641, 548, 72.234],
+    "note 0": [62, 272.875, 945, 24],
+  },
+};
+
+/** The h1, role, lead and shown notes whose boxes end above the first contact link (page coordinates). */
+function aboveLinks(page: Page) {
+  return page.evaluate((contact) => {
+    const quad = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return [r.left, r.top + scrollY, r.width, r.height].map(
+        (v) => Math.round(v * 1000) / 1000,
+      );
+    };
+    const contacts = [...document.querySelectorAll(contact)].filter(
+      (a) => a.getClientRects().length > 0,
+    );
+    const top = Math.min(
+      ...contacts.map((a) => a.getBoundingClientRect().top + scrollY),
+    );
+    const header = document.querySelector("main > header");
+    const out: Record<string, number[]> = {};
+    for (const [key, el] of [
+      ["h1", header?.querySelector("h1")],
+      ["role", header?.querySelector(".title-role")],
+      ["lead", header?.querySelector(".title-lead")],
+      ...[...(header?.querySelectorAll("[data-notes] li") ?? [])].map(
+        (li, i) => [`note ${i}`, li] as const,
+      ),
+    ] as const) {
+      if (!el || el.getClientRects().length === 0) continue;
+      const b = quad(el);
+      if ((b[1] ?? 0) + (b[3] ?? 0) <= top + 0.5) out[key] = b;
+    }
+    return out;
+  }, CONTACT_LINKS);
+}
+
+/**
+ * What is wrong with the doors in `read` by rules 2 and 3 below 1024: exactly one shown, every door
+ * to #D and named "Open sprint D"; the shown one's box (below 768) the band's top to the strip's foot
+ * the band's full width, or the band's box in a short window, or (768 to 1023) holding the strip's
+ * box; at least 44 x 44; over no note, since line or link outside the drawing, and from 768 over no
+ * plank.
+ */
+function doorProblems(
+  read: DoorsRead,
+  d: number,
+  place: "phone" | "short" | "tablet",
+) {
+  const problems: string[] = [];
+  const doors = shownDoors(read);
+  if (doors.length !== 1)
+    problems.push(
+      `${doors.length} doors shown (${doors.map((x) => x.href).join(", ")})`,
+    );
+  const wrong = read.doors.filter(
+    (x) => x.href !== `#${d}` || x.name !== doorName(d),
+  );
+  if (wrong.length)
+    problems.push(
+      `doors not to #${d} named "${doorName(d)}": ${wrong.map((x) => `${x.href} "${x.name}"`).join(", ")}`,
+    );
+  const door = doors[0];
+  const { band, strip } = read;
+  if (!door || !band || !strip)
+    return [
+      ...problems,
+      `no ${!door ? "door" : !band ? "band" : "strip"} to measure`,
+    ];
+  const f = (v: number) => v.toFixed(1);
+  if (place === "tablet") {
+    if (!inside(strip, door.box))
+      problems.push(
+        `the door ${f(door.box.top)} to ${f(door.box.bottom)}, ${f(door.box.left)} to ${f(door.box.right)}, doesn't hold the strip's ${f(strip.top)} to ${f(strip.bottom)}, ${f(strip.left)} to ${f(strip.right)}`,
+      );
+    for (const plank of read.planks)
+      if (overlaps(door.box, plank.box))
+        problems.push(`the door meets plank ${plank.seat} (${plank.sprint})`);
+  } else {
+    if (place === "phone" && strip.top < band.bottom - 0.5)
+      problems.push(
+        `the strip (top ${f(strip.top)}) isn't under the ship (foot ${f(band.bottom)}): not Fa's order`,
+      );
+    const want =
+      place === "short"
+        ? band
+        : {
+            left: band.left,
+            top: band.top,
+            right: band.right,
+            bottom: strip.bottom,
+          };
+    for (const k of ["left", "top", "right", "bottom"] as const)
+      if (Math.abs(door.box[k] - want[k]) > 0.5)
+        problems.push(
+          `the door's ${k} ${f(door.box[k])}, not ${f(want[k])} (${place === "short" ? "the band's" : "the band's top to the strip's foot"})`,
+        );
+  }
+  if (door.box.width < 44 || door.box.height < 44)
+    problems.push(`the door ${f(door.box.width)} x ${f(door.box.height)}`);
+  for (const [i, note] of read.notes.entries())
+    if (overlaps(door.box, note)) problems.push(`the door covers note ${i}`);
+  if (read.since && overlaps(door.box, read.since))
+    problems.push("the door covers the since line");
+  for (const other of read.others)
+    if (overlaps(door.box, other.box))
+      problems.push(`the door covers the link ${other.href}`);
+  return problems;
+}
+
+/** A fresh `/` on `base`, its fonts in. */
+async function freshHome(page: Page, base: string) {
+  await page.goto("about:blank");
+  await page.goto(`${base}/`);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Polls (from the test, so it works with scripts off) until a face shows: the faces and the ms. */
+async function untilShown(page: Page, timeout = 600) {
+  const t = Date.now();
+  let shown: string[] = [];
+  while (Date.now() - t < timeout) {
+    shown = shownFaces(await openRead(page));
+    if (shown.length) return { shown, ms: Date.now() - t };
+    await pause(10);
+  }
+  return { shown, ms: Number.NaN };
+}
+
+type Nav = Awaited<ReturnType<typeof catchNavigations>>;
+
+/**
+ * A tap at `point` that must open D's face in place: `/#D`, one new entry, D's face shown within
+ * 100 ms and no other, no document navigation; and one Back that closes it with the boxes and
+ * scrollY as before. With script, every scroll event in between reads the start's scrollY.
+ */
+async function tapOpens(
+  page: Page,
+  nav: Nav,
+  point: { x: number; y: number },
+  d: number,
+  scripted: boolean,
+) {
+  const problems: string[] = [];
+  const before = await doorsRead(page);
+  const boxes = await stillBoxes(page);
+  if (scripted) {
+    await watchScroll(page);
+    await watchFace(page, "pointerup", d);
+  }
+  nav.arm();
+  await page.touchscreen.tap(point.x, point.y);
+  const shown = await untilShown(page);
+  await pause(250);
+  nav.disarm();
+  const after = await doorsRead(page);
+  const faces = shownFaces(await openRead(page));
+  if (nav.caught.length) problems.push(`left / for ${nav.caught.join(", ")}`);
+  if (`${after.path}${after.hash}` !== `/#${d}`)
+    problems.push(`the address is ${after.path}${after.hash}`);
+  if (after.index - before.index !== 1)
+    problems.push(`history moved ${after.index - before.index} entries`);
+  if (faces.join() !== String(d))
+    problems.push(`faces shown: ${faces.join() || "none"}`);
+  const delay = scripted ? (await faceShown(page)).delay : shown.ms;
+  if (!(delay <= 100))
+    problems.push(`face ${d} shown ${delay.toFixed(0)} ms after the tap`);
+  if (scripted) {
+    const moves = scrollMoves(await scrollSeen(page));
+    if (moves.length)
+      problems.push(
+        `scrollY moved from ${before.scrollY} through ${moves.join(", ")}`,
+      );
+  } else if (Math.abs(after.scrollY - before.scrollY) > 0.5)
+    problems.push(`scrollY ${before.scrollY} to ${after.scrollY}`);
+  if (nav.caught.length) return { problems, fresh: true };
+  await page.evaluate(() => history.back());
+  for (let i = 0; i < 40; i++) {
+    if ((await doorsRead(page)).hash !== `#${d}`) break;
+    await pause(50);
+  }
+  await pause(150);
+  const back = await doorsRead(page);
+  const closedFaces = shownFaces(await openRead(page));
+  if (`${back.path}${back.hash}` !== `${before.path}${before.hash}`)
+    problems.push(`one Back gives ${back.path}${back.hash}`);
+  if (closedFaces.length)
+    problems.push(`faces shown after one Back: ${closedFaces.join()}`);
+  if (Math.abs(back.scrollY - before.scrollY) > 0.5)
+    problems.push(
+      `scrollY after one Back ${back.scrollY}, not ${before.scrollY}`,
+    );
+  for (const m of moved(boxes, await stillBoxes(page)))
+    problems.push(`after one Back, ${m}`);
+  return { problems, fresh: false };
+}
+
+/** A tap at `point` that must open no face: what shows after it, and where the page went. */
+async function tapNothing(
+  page: Page,
+  nav: Nav,
+  point: { x: number; y: number },
+) {
+  nav.arm();
+  await page.touchscreen.tap(point.x, point.y);
+  await pause(500);
+  nav.disarm();
+  const read = await doorsRead(page);
+  return {
+    faces: shownFaces(await openRead(page)),
+    caught: [...nav.caught],
+    address: `${read.path}${read.hash}`,
+  };
+}
+
+/** The centre of the first shown element in face `n` whose words include `words`, or null. */
+function wordsAt(page: Page, n: number, words: string) {
+  return page.evaluate(
+    ({ face, words }) => {
+      const root = document.querySelector(face);
+      const el = root
+        ? [root, ...root.querySelectorAll("*")]
+            .filter(
+              (e) =>
+                e.getClientRects().length > 0 &&
+                !e.closest("a") &&
+                (e.textContent ?? "").replace(/\s+/g, " ").includes(words),
+            )
+            .at(-1)
+        : undefined;
+      const r = el?.getClientRects()[0];
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    },
+    { face: openOf(n), words },
+  );
+}
+
+/** The centres of face `n`'s shown links, by href. */
+function linksAt(page: Page, n: number) {
+  return page.evaluate((face) => {
+    return [...document.querySelectorAll(`${face} a[href]`)]
+      .filter((a) => a.getClientRects().length > 0)
+      .map((a) => {
+        const r = a.getBoundingClientRect();
+        return {
+          href: a.getAttribute("href") ?? "",
+          name: (a.getAttribute("aria-label") ?? a.textContent ?? "").trim(),
+          x: r.left + r.width / 2,
+          y: r.top + r.height / 2,
+        };
+      });
+  }, openOf(n));
+}
+
+/**
+ * Z1's touch reads at one tapped window: the nine taps (from scrollY 120 with script), the taps that
+ * open nothing, the drag, and the open face's own links. Every problem is returned, prefixed.
+ */
+async function phoneTouch(
+  run: ModelRun,
+  nav: Nav,
+  d: number,
+  scripted: boolean,
+  reopen: () => Promise<void>,
+) {
+  const page = run.page;
+  const problems: string[] = [];
+  const from = scripted ? 120 : 0;
+  const to = async (y: number) => {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await pause(100);
+  };
+  let door = shownDoors(await doorsRead(page))[0];
+  if (!door) return ["no door shown to tap"];
+  // The nine points, each from `/` closed; with script from scrollY 120 (today's misfire).
+  for (let i = 0; i < 9; i++) {
+    await to(from);
+    const box = shownDoors(await doorsRead(page))[0]?.box ?? door.box;
+    const p = ninePoints(box)[i] ?? { x: 0, y: 0 };
+    const [hit] = await hitsAt(page, [p]);
+    if (hit?.href !== `#${d}`)
+      problems.push(
+        `the point ${p.x.toFixed(1)},${p.y.toFixed(1)} hits ${hit?.what} (${hit?.href}), not the door`,
+      );
+    const tap = await tapOpens(page, nav, p, d, scripted);
+    problems.push(
+      ...tap.problems.map(
+        (m) =>
+          `a tap at ${p.x.toFixed(1)},${p.y.toFixed(1)} from scrollY ${from}: ${m}`,
+      ),
+    );
+    if (tap.fresh) await reopen();
+  }
+  await to(0);
+  door = shownDoors(await doorsRead(page))[0] ?? door;
+  // Taps that open nothing: the since line, each shown note, the first contact link.
+  const read = await doorsRead(page);
+  const elsewhere = [
+    ...(read.since ? [["the since line", read.since] as const] : []),
+    ...read.notes.map((n, i) => [`note ${i}`, n] as const),
+    ...(read.contacts[0]
+      ? [["the first contact link", read.contacts[0].box] as const]
+      : []),
+  ];
+  for (const [what, b] of elsewhere) {
+    const went = await tapNothing(page, nav, {
+      x: (b.left + b.right) / 2,
+      y: (b.top + b.bottom) / 2,
+    });
+    if (went.faces.length || /^\/#\d+$/.test(went.address))
+      problems.push(
+        `a tap on ${what} opened ${went.faces.join() || went.address}`,
+      );
+    if (went.caught.length || went.address !== "/") await reopen();
+  }
+  // A 60 px drag from the door's centre scrolls by its distance and opens nothing.
+  door = shownDoors(await doorsRead(page))[0] ?? door;
+  const c = {
+    x: (door.box.left + door.box.right) / 2,
+    y: (door.box.top + door.box.bottom) / 2,
+  };
+  const y0 = (await doorsRead(page)).scrollY;
+  nav.arm();
+  await touchDrag(page, c.x, c.y, 60);
+  await pause(600);
+  nav.disarm();
+  const dragged = await doorsRead(page);
+  if (Math.abs(dragged.scrollY - y0 - 60) > 2)
+    problems.push(
+      `a 60 px drag from the door's centre scrolled ${(dragged.scrollY - y0).toFixed(1)} px`,
+    );
+  if (
+    `${dragged.path}${dragged.hash}` !== "/" ||
+    nav.caught.length ||
+    shownFaces(await openRead(page)).length
+  )
+    problems.push(
+      `a drag from the door went to ${nav.caught.join() || `${dragged.path}${dragged.hash}`}, faces ${shownFaces(await openRead(page)).join() || "none"}`,
+    );
+  await to(0);
+  // With D's face open, each of its links does its own work when tapped, and a tap on its goal or
+  // its "went wrong" opens nothing else.
+  const words = openWords(d);
+  const open = async () => {
+    await to(0);
+    const b = shownDoors(await doorsRead(page))[0]?.box;
+    if (!b) return false;
+    await page.touchscreen.tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+    return (await untilShown(page)).shown.join() === String(d);
+  };
+  for (const piece of [words?.goal, words?.wrong]) {
+    if (!piece) continue;
+    if (!(await open())) {
+      problems.push(`the door's centre didn't open face ${d}`);
+      break;
+    }
+    const at = await wordsAt(page, d, piece.slice(0, 24));
+    if (!at) {
+      problems.push(`no shown words "${piece.slice(0, 24)}" in face ${d}`);
+      continue;
+    }
+    const went = await tapNothing(page, nav, at);
+    if (
+      went.faces.join() !== String(d) ||
+      went.address !== `/#${d}` ||
+      went.caught.length
+    )
+      problems.push(
+        `a tap on face ${d}'s "${piece.slice(0, 24)}" gave ${went.caught.join() || went.address}, faces ${went.faces.join() || "none"}`,
+      );
+    await reopen();
+  }
+  const { before, after } = stepsOf(d, (await facedHere(page)).faced);
+  for (const want of [
+    { href: `/log/${d}`, what: "Its record", ends: `/log/${d}` },
+    { href: "", what: "Put it back", ends: "closed" },
+    ...(before
+      ? [{ href: `#${before}`, what: `‹ ${before}`, ends: `/#${before}` }]
+      : []),
+    ...(after
+      ? [{ href: `#${after}`, what: `${after} ›`, ends: `/#${after}` }]
+      : []),
+  ]) {
+    if (!(await open())) {
+      problems.push(`the door's centre didn't open face ${d}`);
+      break;
+    }
+    const link = (await linksAt(page, d)).find((l) =>
+      want.href ? l.href === want.href : l.name === "Put it back",
+    );
+    if (!link) {
+      problems.push(`no ${want.what} in face ${d}`);
+      await reopen();
+      continue;
+    }
+    const went = await tapNothing(page, nav, link);
+    const got = went.caught[0]
+      ? went.caught[0]
+      : went.faces.length === 0 && /^\/(#\D.*)?$/.test(went.address)
+        ? "closed"
+        : went.address;
+    if (got !== want.ends)
+      problems.push(
+        `${want.what} tapped in face ${d} gave ${got} (faces ${went.faces.join() || "none"}), not ${want.ends}`,
+      );
+    await reopen();
+  }
+  return problems;
+}
+
+/** Z1: the phone's door, on one site in one mode (scripts off, Off with WebGL refused, or Full). */
+async function z1(
+  browser: Browser,
+  site: { base: string; where: string },
+  mode: "scripts off" | "Off, WebGL refused" | "Full",
+  testInfo: TestInfo,
+) {
+  const scripted = mode === "Full";
+  const options = mode === "Full" ? {} : MODES[mode as Mode];
+  const run = await openModel(browser, {
+    width: 390,
+    height: 664,
+    touch: true,
+    ...options,
+  });
+  const nav = await catchNavigations(run.page);
+  const reopen = async () => {
+    await freshHome(run.page, site.base);
+    if (scripted) await run.waitFor(REST, FIRST);
+  };
+  try {
+    await reopen();
+    const { faced, d } = await facedHere(run.page);
+    expect(
+      faced.length,
+      `faces on / on ${site.where}, ${mode}`,
+    ).toBeGreaterThan(0);
+    const windows = scripted
+      ? ([[390, 664]] as const)
+      : ([...PHONES, ...SHORT_PHONES] as const);
+    for (const [w, h] of windows) {
+      const where = `Z1, ${mode}, ${at(w, h)}, ${site.where}`;
+      const short = SHORT_PHONES.some(([sw, sh]) => sw === w && sh === h);
+      await run.page.setViewportSize({ width: w, height: h });
+      await reopen();
+      const read = await doorsRead(run.page);
+      const problems = doorProblems(read, d, short ? "short" : "phone");
+      note(
+        testInfo,
+        "Z1 door",
+        `${where}: D ${d}; doors ${JSON.stringify(read.doors.map((x) => [x.href, x.shown, Math.round(x.box.top * 10) / 10, Math.round(x.box.bottom * 10) / 10]))}; band ${read.band?.top.toFixed(1)} to ${read.band?.bottom.toFixed(1)}, strip ${read.strip?.top.toFixed(1)} to ${read.strip?.bottom.toFixed(1)}`,
+      );
+      expect
+        .soft(problems, `the phone's door by rules 2 and 3, ${where}`)
+        .toEqual([]);
+      expect
+        .soft(
+          await run.page
+            .getByRole("link", { name: doorName(d), exact: true })
+            .filter({ visible: true })
+            .count(),
+          `shown links named "${doorName(d)}", ${where}`,
+        )
+        .toBe(1);
+      if (short) {
+        const b = shownDoors(read)[0]?.box ?? read.band;
+        if (!b) continue;
+        const tap = await tapOpens(
+          run.page,
+          nav,
+          { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 },
+          d,
+          scripted,
+        );
+        expect
+          .soft(
+            tap.problems,
+            `a tap at the short window's door's centre, ${where}`,
+          )
+          .toEqual([]);
+        continue;
+      }
+      if (!TAPPED.some(([tw, th]) => tw === w && th === h)) continue;
+      const touch = await phoneTouch(run, nav, d, scripted, reopen);
+      expect
+        .soft(touch, `the phone door's taps, drag and face links, ${where}`)
+        .toEqual([]);
+      if (mode !== "scripts off") continue;
+      // The keyboard without script: one hull stop, just before the first contact link; Enter
+      // opens D's face, and the next Tab is its first link.
+      await reopen();
+      await run.page.evaluate(() =>
+        (document.querySelector("main") as HTMLElement | null)?.focus(),
+      );
+      const stops: {
+        href: string | null;
+        door: string | null;
+        contact: boolean;
+      }[] = [];
+      for (let i = 0; i < 120; i++) {
+        await run.page.keyboard.press("Tab");
+        const stop = await run.page.evaluate((contact) => {
+          const el = document.activeElement;
+          if (!el || el === document.body) return null;
+          const href = el.getAttribute("href");
+          return {
+            href,
+            door:
+              href !== null &&
+              /^#\d+$/.test(href) &&
+              !el.closest(
+                '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+              )
+                ? href
+                : null,
+            contact: el.matches(contact),
+          };
+        }, CONTACT_LINKS);
+        if (!stop) break;
+        stops.push(stop);
+      }
+      const doorsMet = stops.filter((s) => s.door !== null);
+      const firstContact = stops.findIndex((s) => s.contact);
+      note(
+        testInfo,
+        "Z1 Tab",
+        `${where}: ${stops.length} stops; doors at ${stops.flatMap((s, i) => (s.door ? [i] : [])).join(", ")}; first contact link at ${firstContact}`,
+      );
+      expect
+        .soft(
+          doorsMet.map((s) => s.door),
+          `the hull's Tab stops in a walk of the page, ${where}`,
+        )
+        .toEqual([`#${d}`]);
+      expect
+        .soft(
+          stops.findIndex((s) => s.door !== null),
+          `the door's Tab stop, just before the first contact link (${firstContact}), ${where}`,
+        )
+        .toBe(firstContact - 1);
+      await reopen();
+      await run.page.evaluate(
+        (contact) =>
+          (document.querySelector(contact) as HTMLElement | null)?.focus(),
+        CONTACT_LINKS,
+      );
+      await run.page.keyboard.press("Shift+Tab");
+      const on = await activeRead(run.page);
+      expect
+        .soft(on.door, `Shift+Tab from the first contact link, ${where}`)
+        .toBe(`#${d}`);
+      if (on.door === `#${d}`) {
+        await run.page.keyboard.press("Enter");
+        const { shown } = await untilShown(run.page, 2000);
+        expect
+          .soft(shown, `the face Enter on the door opens, ${where}`)
+          .toEqual([String(d)]);
+        await run.page.keyboard.press("Tab");
+        const next = await activeRead(run.page);
+        const first = (await linksAt(run.page, d))[0]?.href;
+        expect
+          .soft(
+            [next.in, next.href],
+            `the Tab after the door's Enter lands on face ${d}'s first link, ${where}`,
+          )
+          .toEqual([String(d), first]);
+      }
+    }
+    expect
+      .soft(run.errors, `console errors, Z1, ${mode}, ${site.where}`)
+      .toEqual([]);
+  } finally {
+    await run.close();
+  }
+}
+
+/** Z2: 768 to 1023, on one site in one mode (scripts off, or Off with WebGL refused). */
+async function z2(
+  browser: Browser,
+  site: { base: string; where: string },
+  mode: Mode,
+  testInfo: TestInfo,
+) {
+  const run = await openModel(browser, {
+    width: 768,
+    height: 1024,
+    ...MODES[mode],
+  });
+  const nav = await catchNavigations(run.page);
+  try {
+    await freshHome(run.page, site.base);
+    const { d, faced } = await facedHere(run.page);
+    for (const [w, h] of TABLETS) {
+      const where = `Z2, ${mode}, ${at(w, h)}, ${site.where}`;
+      await run.page.setViewportSize({ width: w, height: h });
+      await freshHome(run.page, site.base);
+      // Stillness: CLS over the load and 2 s.
+      await pause(2000);
+      const shifts = await shiftsSoFar(run.page);
+      expect
+        .soft(
+          shifts.sum,
+          `CLS over the load and 2 s, ${where}: ${shifts.where.join("; ")}`,
+        )
+        .toBe(0);
+      const read = await doorsRead(run.page);
+      const f = (v: number | undefined) => (v ?? Number.NaN).toFixed(1);
+      note(
+        testInfo,
+        "Z2 place",
+        `${where}: contacts ${f(read.contacts[0]?.box.top)} to ${f(Math.max(...read.contacts.map((c) => c.box.bottom)))}; band ${f(read.band?.top)} to ${f(read.band?.bottom)}; strip ${f(read.strip?.top)} to ${f(read.strip?.bottom)}; since ${f(read.since?.top)} to ${f(read.since?.bottom)}; door ${JSON.stringify(shownDoors(read).map((x) => [x.href, f(x.box.top), f(x.box.bottom)]))}`,
+      );
+      // The order: the contact links, the band, the strip 6 px under it, the since line under that.
+      const order: string[] = [];
+      const { band, strip, since } = read;
+      if (!band || !strip || !since)
+        order.push(
+          `missing: ${!band ? "band " : ""}${!strip ? "strip " : ""}${!since ? "since line" : ""}`,
+        );
+      else {
+        for (const c of read.contacts)
+          if (c.box.bottom > band.top + 0.5)
+            order.push(
+              `the contact link ${c.href} (foot ${f(c.box.bottom)}) isn't above the band (${f(band.top)})`,
+            );
+        if (Math.abs(strip.top - band.bottom - 6) > 0.5)
+          order.push(
+            `the strip stands ${f(strip.top - band.bottom)} px under the band, not 6`,
+          );
+        if (since.top < strip.bottom - 0.5)
+          order.push(
+            `the since line (top ${f(since.top)}) isn't under the strip (foot ${f(strip.bottom)})`,
+          );
+      }
+      expect.soft(order, `the order under the band, ${where}`).toEqual([]);
+      const above = await aboveLinks(run.page);
+      expect
+        .soft(
+          moved(ABOVE_768[at(w, h)] ?? {}, above),
+          `boxes above the contact links against main's, ${where}`,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          read.contacts
+            .filter(
+              (c) =>
+                !inside(c.box, {
+                  left: 0,
+                  top: 0,
+                  right: read.width,
+                  bottom: read.height,
+                }),
+            )
+            .map((c) => `${c.href}: ${f(c.box.top)} to ${f(c.box.bottom)}`),
+          `contact links outside the first window, ${where}`,
+        )
+        .toEqual([]);
+      if (STRIP_SEEN.some(([sw, sh]) => sw === w && sh === h))
+        expect
+          .soft(
+            strip &&
+              inside(strip, {
+                left: 0,
+                top: 0,
+                right: read.width,
+                bottom: read.height,
+              }),
+            `the strip wholly in the first window, ${where}: ${f(strip?.top)} to ${f(strip?.bottom)}`,
+          )
+          .toBe(true);
+      expect
+        .soft(
+          doorProblems(read, d, "tablet"),
+          `the strip's door by rules 2 and 3, ${where}`,
+        )
+        .toEqual([]);
+      // Tab: after the last contact link, before the key plan's first link.
+      await run.page.evaluate((contact) => {
+        const shown = [...document.querySelectorAll(contact)].filter(
+          (a) => a.getClientRects().length > 0,
+        );
+        (shown.at(-1) as HTMLElement | undefined)?.focus();
+      }, CONTACT_LINKS);
+      await run.page.keyboard.press("Tab");
+      const door = await activeRead(run.page);
+      await run.page.keyboard.press("Tab");
+      const key = await run.page.evaluate(() => {
+        const first = [
+          ...document.querySelectorAll("main > [data-key-plan] a[href]"),
+        ].find((a) => a.getClientRects().length > 0);
+        return first !== undefined && document.activeElement === first;
+      });
+      expect
+        .soft(
+          [door.door, key],
+          `the Tab after the last contact link is the door, and the next the key plan's first link, ${where}`,
+        )
+        .toEqual([`#${d}`, true]);
+      // A click at the door's centre opens D's face in the band's, the strip's and the since line's
+      // place, and nothing else moves.
+      const closed = await stillBoxes(run.page);
+      const room = await placeRead(run.page, d);
+      const box = shownDoors(read)[0]?.box;
+      if (!box) continue;
+      await run.page.evaluate(() => scrollTo(0, 0));
+      nav.arm();
+      await run.page.mouse.click(
+        (box.left + box.right) / 2,
+        (box.top + box.bottom) / 2,
+      );
+      const shown = await untilShown(run.page);
+      nav.disarm();
+      expect
+        .soft(
+          [shown.shown, nav.caught, (await doorsRead(run.page)).hash],
+          `a click at the door's centre, ${where}`,
+        )
+        .toEqual([[String(d)], [], `#${d}`]);
+      if (shown.shown.join() !== String(d)) continue;
+      const place = await placeRead(run.page, d);
+      const spots = [room.band, room.strip, room.since].filter(
+        (b): b is NonNullable<typeof b> => b !== null,
+      );
+      const top = Math.min(...spots.map((b) => b.top));
+      const bottom = Math.max(...spots.map((b) => b.bottom));
+      expect
+        .soft(
+          Boolean(
+            place.face &&
+              place.face.top >= top - 0.5 &&
+              place.face.bottom <= bottom + 0.5,
+          ),
+          `face ${d} inside the band's, the strip's and the since line's place (${top.toFixed(1)} to ${bottom.toFixed(1)}), ${where}: ${JSON.stringify(place.face)}`,
+        )
+        .toBe(true);
+      expect
+        .soft(
+          moved(closed, await stillBoxes(run.page)),
+          `boxes moved by face ${d}, ${where}`,
+        )
+        .toEqual([]);
+    }
+    // The ship keeps its presses at 768 x 1024: the largest stern plank opens its own face, or
+    // /log/N where rule 1 gives it none.
+    if (mode === "Off, WebGL refused") {
+      await run.page.setViewportSize({ width: 768, height: 1024 });
+      await freshHome(run.page, site.base);
+      const read = await doorsRead(run.page);
+      const stern = read.planks
+        .filter((p) => p.seat.endsWith(".0") && p.href !== null)
+        .sort(
+          (a, b) => b.box.width * b.box.height - a.box.width * a.box.height,
+        )[0];
+      expect
+        .soft(
+          stern,
+          `a stern plank to press, Z2, ${mode}, 768 x 1024, ${site.where}`,
+        )
+        .toBeDefined();
+      if (stern) {
+        const n = Number(stern.sprint);
+        const point = {
+          x: (stern.box.left + stern.box.right) / 2,
+          y: (stern.box.top + stern.box.bottom) / 2,
+        };
+        const [hit] = await hitsAt(run.page, [point]);
+        nav.arm();
+        await run.page.mouse.click(point.x, point.y);
+        await pause(500);
+        nav.disarm();
+        const after = await doorsRead(run.page);
+        const want = faced.includes(n) ? `/#${n}` : `/log/${n}`;
+        expect
+          .soft(
+            nav.caught[0] ?? `${after.path}${after.hash}`,
+            `a click at the middle of the largest stern plank (${stern.seat}, ${n}; the point hits ${hit?.what} ${hit?.href}), Z2, ${mode}, 768 x 1024, ${site.where}`,
+          )
+          .toBe(want);
+      }
+    }
+    expect
+      .soft(run.errors, `console errors, Z2, ${mode}, ${site.where}`)
+      .toEqual([]);
+  } finally {
+    await run.close();
+  }
+}
+
+/** Z2's press in Full at 768 x 1024: the seat the 3D picks under the largest stern plank's middle opens its own face. */
+async function z2Full(browser: Browser) {
+  const full = await openModel(browser, { width: 768, height: 1024 });
+  const nav = await catchNavigations(full.page);
+  try {
+    await full.goto("/");
+    await full.waitFor(REST, FIRST);
+    const { faced } = await facedHere(full.page);
+    const read = await doorsRead(full.page);
+    const stern = read.planks
+      .filter((p) => p.seat.endsWith(".0"))
+      .sort(
+        (a, b) => b.box.width * b.box.height - a.box.width * a.box.height,
+      )[0];
+    expect
+      .soft(stern, "a stern plank to press, Z2, Full, 768 x 1024")
+      .toBeDefined();
+    if (!stern) return;
+    const point = {
+      x: (stern.box.left + stern.box.right) / 2,
+      y: (stern.box.top + stern.box.bottom) / 2,
+    };
+    await full.page.mouse.move(point.x, point.y);
+    await pause(200);
+    const seat = await full.page.evaluate(
+      () =>
+        document.querySelector("[data-model]")?.getAttribute("data-pick") ??
+        null,
+    );
+    expect
+      .soft(
+        seat,
+        `the 3D seat under the 2D's ${stern.seat}'s middle, Z2, Full, 768 x 1024`,
+      )
+      .not.toBeNull();
+    const n = seat === null ? Number.NaN : (SEATED[seat] ?? Number.NaN);
+    nav.arm();
+    await full.page.mouse.click(point.x, point.y);
+    await pause(800);
+    nav.disarm();
+    const after = await doorsRead(full.page);
+    expect
+      .soft(
+        nav.caught[0] ?? `${after.path}${after.hash}`,
+        `a click at the middle of the largest stern plank (${stern.seat}; the 3D picks ${seat}), Z2, Full, 768 x 1024`,
+      )
+      .toBe(faced.includes(n) ? `/#${n}` : `/log/${n}`);
+    expect
+      .soft(full.errors, "console errors, Z2, Full, 768 x 1024")
+      .toEqual([]);
+  } finally {
+    await full.close();
+  }
+}
 
 // ---------------------------------------------------------------------------------------------
 // X5
@@ -924,11 +1886,707 @@ function groundOf(layers: readonly string[]): Rgb {
   return base;
 }
 
-test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same)`, async ({
+// ---------------------------------------------------------------------------------------------
+// Z3 and Z6's doors (sprint 120, Hb2), read inside X5
+
+/** Focuses the door of this width from its neighbour, as Tab meets it (rule 4), and reads focus. */
+async function tabToDoor(page: Page, width: number) {
+  if (width >= DOOR_FROM) {
+    // Hb1's place: the stop before the foot's link to /log.
+    await page.evaluate(() =>
+      (
+        document.querySelector(
+          '[data-foot-record] a[href="/log"]',
+        ) as HTMLElement | null
+      )?.focus(),
+    );
+    await page.keyboard.press("Shift+Tab");
+  } else if (width >= 768) {
+    // After the last contact link.
+    await page.evaluate((contact) => {
+      const shown = [...document.querySelectorAll(contact)].filter(
+        (a) => a.getClientRects().length > 0,
+      );
+      (shown.at(-1) as HTMLElement | undefined)?.focus();
+    }, CONTACT_LINKS);
+    await page.keyboard.press("Tab");
+  } else {
+    // Just before the first contact link.
+    await page.evaluate(
+      (contact) =>
+        (document.querySelector(contact) as HTMLElement | null)?.focus(),
+      CONTACT_LINKS,
+    );
+    await page.keyboard.press("Shift+Tab");
+  }
+  return activeRead(page);
+}
+
+/** The words of face `n` missing from its accessibility tree (X5's read). */
+async function treeMissing(page: Page, n: number) {
+  const words = openWords(n);
+  const tree = squash(
+    await page
+      .locator(openOf(n))
+      .ariaSnapshot({ timeout: 3000 })
+      .catch(() => ""),
+  );
+  return [
+    words?.n ?? "(no record)",
+    words?.goal ?? "",
+    ...(words?.cells ?? []),
+    ...(words?.wrong ? [words.wrong] : []),
+  ].filter((piece) => !tree.includes(piece));
+}
+
+/**
+ * Z3 at one window in Full at rest on the default server: open from the door with Enter, walk with
+ * the arrows, the ends, ↑ and ↓, a step followed with Enter, one Back, Escape, Put it back, a
+ * landing's Escape and a pointer's open; each key's address, entry index, focus and scrollY logged.
+ */
+async function z3(
+  browser: Browser,
+  width: number,
+  height: number,
+  testInfo: TestInfo,
+) {
+  const where = `Z3, Full, ${at(width, height)}`;
+  const run = await openModel(browser, { width, height, touch: width < 768 });
+  const page = run.page;
+  const log: string[] = [];
+  const read = async (what: string) => {
+    const r = await doorsRead(page);
+    const a = await activeRead(page);
+    const faces = shownFaces(await openRead(page));
+    log.push(
+      `${what}: ${r.path}${r.hash} entry ${r.index}, focus ${a.on ? `on face ${a.on}` : a.door ? `on the door ${a.door}` : a.in ? `in face ${a.in} (${a.href})` : (a.href ?? a.tag)}, scrollY ${r.scrollY}, faces ${faces.join() || "none"}`,
+    );
+    return { r, a, faces };
+  };
+  /** One key with the face it should show (or none): its reads, timed and scroll-watched. */
+  const key = async (press: string, n: number | null) => {
+    await watchScroll(page);
+    if (n !== null) await watchFace(page, "keydown", n);
+    await page.keyboard.press(press);
+    await pause(150);
+    const got = await read(press);
+    return {
+      ...got,
+      delay: n === null ? 0 : (await faceShown(page)).delay,
+      moves: scrollMoves(await scrollSeen(page)),
+    };
+  };
+  try {
+    await run.goto("/");
+    await run.waitFor(REST, FIRST);
+    const { faced, d } = await facedHere(page);
+    const i = faced.indexOf(d);
+    const start = await read("at rest");
+    // Open: Tab to the door, then Enter.
+    const door = await tabToDoor(page, width);
+    expect.soft(door.door, `Tab reaches the door, ${where}`).toBe(`#${d}`);
+    const open = await key("Enter", d);
+    expect
+      .soft(
+        {
+          address: `${open.r.path}${open.r.hash}`,
+          entries: open.r.index - start.r.index,
+          faces: open.faces,
+          focus: open.a.on,
+          moves: open.moves,
+        },
+        `Enter on the door, ${where}`,
+      )
+      .toEqual({
+        address: `/#${d}`,
+        entries: 1,
+        faces: [String(d)],
+        focus: String(d),
+        moves: [],
+      });
+    expect
+      .soft(open.delay, `ms from Enter to face ${d} shown, ${where}`)
+      .toBeLessThanOrEqual(100);
+    // Walk: ← three times, → once, each replacing the entry, focus on the face, scrollY still.
+    const walk = [
+      ["ArrowLeft", faced[i - 1]],
+      ["ArrowLeft", faced[i - 2]],
+      ["ArrowLeft", faced[i - 3]],
+      ["ArrowRight", faced[i - 2]],
+    ] as const;
+    for (const [press, m] of walk) {
+      if (m === undefined) continue;
+      const got = await key(press, m);
+      expect
+        .soft(
+          {
+            address: `${got.r.path}${got.r.hash}`,
+            entry: got.r.index,
+            faces: got.faces,
+            focus: got.a.on,
+            moves: got.moves,
+          },
+          `${press} toward face ${m}, ${where}`,
+        )
+        .toEqual({
+          address: `/#${m}`,
+          entry: open.r.index,
+          faces: [String(m)],
+          focus: String(m),
+          moves: [],
+        });
+      expect
+        .soft(got.delay, `ms from ${press} to face ${m} shown, ${where}`)
+        .toBeLessThanOrEqual(100);
+      expect
+        .soft(
+          await treeMissing(page, m),
+          `face ${m}'s words missing from the accessibility tree after ${press}, ${where}`,
+        )
+        .toEqual([]);
+    }
+    // The ends: ← at the oldest and → at the newest change nothing.
+    for (const [press, end] of [
+      ["ArrowLeft", faced[0]],
+      ["ArrowRight", faced.at(-1)],
+    ] as const) {
+      for (let k = 0; k < faced.length; k++) {
+        if ((await doorsRead(page)).hash === `#${end}`) break;
+        await page.keyboard.press(press);
+        await pause(60);
+      }
+      const at0 = await read(`walked to ${end}`);
+      const got = await key(press, null);
+      expect
+        .soft(
+          [`${got.r.path}${got.r.hash}`, got.r.index, got.faces, got.a.on],
+          `${press} at the end (face ${end}), ${where}`,
+        )
+        .toEqual([`/#${end}`, at0.r.index, [String(end)], String(end)]);
+    }
+    // ↑ and ↓ open nothing.
+    const still = await read("before ↓ and ↑");
+    for (const press of ["ArrowDown", "ArrowUp"]) {
+      await page.keyboard.press(press);
+      await pause(150);
+      const got = await read(press);
+      expect
+        .soft(
+          [`${got.r.path}${got.r.hash}`, got.faces],
+          `${press} with face ${still.faces.join()} open, ${where}`,
+        )
+        .toEqual([`${still.r.path}${still.r.hash}`, still.faces]);
+    }
+    await page.evaluate((y) => scrollTo(0, y), start.r.scrollY);
+    await pause(150);
+    // A step link followed with Enter replaces the entry too.
+    const shownNow = (await read("before the step")).faces[0] ?? "";
+    const stepTo = await page.evaluate((face) => {
+      const a = [...document.querySelectorAll(`${face} a[href^="#"]`)].find(
+        (l) =>
+          l.getClientRects().length > 0 &&
+          /^#\d+$/.test(l.getAttribute("href") ?? ""),
+      ) as HTMLElement | undefined;
+      a?.focus({ focusVisible: true } as FocusOptions);
+      return a?.getAttribute("href") ?? null;
+    }, openOf(shownNow));
+    const stepped = await key("Enter", stepTo ? Number(stepTo.slice(1)) : null);
+    expect
+      .soft(
+        [`${stepped.r.path}${stepped.r.hash}`, stepped.r.index, stepped.moves],
+        `Enter on face ${shownNow}'s step ${stepTo}, ${where}`,
+      )
+      .toEqual([`/${stepTo}`, open.r.index, []]);
+    // Back: one Back from any step gives / closed, the entry before the open, focus on the door.
+    await watchScroll(page);
+    await page.evaluate(() => history.back());
+    await pause(400);
+    const back = await read("one Back");
+    expect
+      .soft(
+        {
+          address: `${back.r.path}${back.r.hash}`,
+          entry: back.r.index,
+          faces: back.faces,
+          focus: back.a.door,
+          moves: scrollMoves(await scrollSeen(page)),
+        },
+        `one Back from the walk, ${where}`,
+      )
+      .toEqual({
+        address: "/",
+        entry: start.r.index,
+        faces: [],
+        focus: `#${d}`,
+        moves: [],
+      });
+    // Escape: Enter, ←, Escape closes in one, focus on the door, its ring whole.
+    await tabToDoor(page, width);
+    await key("Enter", d);
+    await key("ArrowLeft", faced[i - 1] ?? null);
+    const escaped = await key("Escape", null);
+    expect
+      .soft(
+        {
+          address: `${escaped.r.path}${escaped.r.hash}`,
+          entry: escaped.r.index,
+          faces: escaped.faces,
+          focus: escaped.a.door,
+          ring: escaped.a.ringed && escaped.a.cutBy.length === 0,
+          moves: escaped.moves,
+        },
+        `Escape after Enter and ←, ${where} (ring ${escaped.a.ring}${escaped.a.cutBy.length ? `, cut by ${escaped.a.cutBy.join(" ")}` : ""})`,
+      )
+      .toEqual({
+        address: "/",
+        entry: start.r.index,
+        faces: [],
+        focus: `#${d}`,
+        ring: true,
+        moves: [],
+      });
+    // Put it back, followed with Enter, closes the same way.
+    await tabToDoor(page, width);
+    await key("Enter", d);
+    const put = await page.evaluate((face) => {
+      const a = [...document.querySelectorAll(`${face} a`)].find(
+        (l) =>
+          (l.getAttribute("aria-label") ?? l.textContent ?? "").trim() ===
+          "Put it back",
+      ) as HTMLElement | undefined;
+      a?.focus({ focusVisible: true } as FocusOptions);
+      return a !== undefined;
+    }, openOf(d));
+    const putBack = await key("Enter", null);
+    expect
+      .soft(
+        {
+          found: put,
+          address: `${putBack.r.path}${putBack.r.hash}`,
+          entry: putBack.r.index,
+          faces: putBack.faces,
+          focus: putBack.a.door,
+          moves: putBack.moves,
+        },
+        `Put it back followed with Enter, ${where}`,
+      )
+      .toEqual({
+        found: true,
+        address: "/",
+        entry: start.r.index,
+        faces: [],
+        focus: `#${d}`,
+        moves: [],
+      });
+    // A pointer press opens with focus on the face, and Escape returns it to the door.
+    if (width >= DOOR_FROM) {
+      const plank = (await doorsRead(page)).planks.find(
+        (p) => p.sprint === String(d),
+      );
+      const point = plank
+        ? {
+            x: (plank.box.left + plank.box.right) / 2,
+            y: (plank.box.top + plank.box.bottom) / 2,
+          }
+        : null;
+      if (point) {
+        await page.mouse.move(point.x, point.y);
+        await pause(200);
+        const seat = await page.evaluate(
+          () =>
+            document.querySelector("[data-model]")?.getAttribute("data-pick") ??
+            null,
+        );
+        const n = seat === null ? Number.NaN : (SEATED[seat] ?? Number.NaN);
+        await page.mouse.click(point.x, point.y);
+        await pause(300);
+        const pressed = await read(`a press on ${seat}`);
+        expect
+          .soft(
+            [pressed.faces, pressed.a.on],
+            `a press on plank ${seat} (${n}), ${where}`,
+          )
+          .toEqual([[String(n)], String(n)]);
+        const esc = await key("Escape", null);
+        expect
+          .soft([esc.faces, esc.a.door], `Escape after a press, ${where}`)
+          .toEqual([[], `#${d}`]);
+      } else
+        expect
+          .soft(point, `plank ${d}'s place to press, ${where}`)
+          .not.toBeNull();
+    } else {
+      const b = shownDoors(await doorsRead(page))[0]?.box;
+      if (b) {
+        await page.touchscreen.tap(
+          (b.left + b.right) / 2,
+          (b.top + b.bottom) / 2,
+        );
+        await pause(300);
+        const tapped = await read("a tap on the door");
+        expect
+          .soft([tapped.faces, tapped.a.on], `a tap on the door, ${where}`)
+          .toEqual([[String(d)], String(d)]);
+        const esc = await key("Escape", null);
+        expect
+          .soft([esc.faces, esc.a.door], `Escape after a tap, ${where}`)
+          .toEqual([[], `#${d}`]);
+      } else expect.soft(b, `the door to tap, ${where}`).toBeDefined();
+    }
+    // Z6's paint: CLS across the open, the walk and the closes.
+    const shifts = await shiftsSoFar(page);
+    note(
+      testInfo,
+      "Z6 CLS",
+      `${where}: ${shifts.sum} ${shifts.where.join("; ")}`,
+    );
+    expect
+      .soft(shifts.sum, `CLS across open, walk and close, ${where}`)
+      .toBe(0);
+    // A landing: Escape replaces the entry with / closed, and focus goes to the door.
+    const m = faced[Math.floor(faced.length / 2)] ?? d;
+    await page.goto("about:blank");
+    await run.goto(`/#${m}`);
+    await run.waitFor(REST, FIRST);
+    const landed = await read(`a landing on /#${m}`);
+    expect
+      .soft(
+        [landed.faces, landed.a.on, landed.a.in],
+        `a landing on /#${m} moves no focus, ${where}`,
+      )
+      .toEqual([[String(m)], null, null]);
+    const left = await key("Escape", null);
+    expect
+      .soft(
+        {
+          address: `${left.r.path}${left.r.hash}`,
+          entry: left.r.index,
+          faces: left.faces,
+          focus: left.a.door,
+        },
+        `Escape after a landing on /#${m}, ${where}`,
+      )
+      .toEqual({
+        address: "/",
+        entry: landed.r.index,
+        faces: [],
+        focus: `#${d}`,
+      });
+    expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+  } finally {
+    note(testInfo, "Z3 keys", `${where}: ${log.join(" | ")}`);
+    await run.close();
+  }
+}
+
+/** Z3 without the chunk: ←, → and Escape change nothing on an open face. */
+async function z3Without(browser: Browser, width: number, height: number) {
+  for (const [mode, options] of Object.entries(MODES) as [
+    Mode,
+    (typeof MODES)[Mode],
+  ][]) {
+    const where = `Z3, ${mode}, ${at(width, height)}`;
+    const run = await openModel(browser, { width, height, ...options });
+    try {
+      await run.page.goto("/");
+      const { d } = await facedHere(run.page);
+      await run.page.goto("about:blank");
+      await run.page.goto(`/#${d}`);
+      const before = await doorsRead(run.page);
+      for (const press of ["ArrowLeft", "ArrowRight", "Escape"]) {
+        await run.page.keyboard.press(press);
+        await pause(200);
+        const r = await doorsRead(run.page);
+        expect
+          .soft(
+            [
+              `${r.path}${r.hash}`,
+              r.index,
+              shownFaces(await openRead(run.page)),
+            ],
+            `${press} on face ${d} without the chunk, ${where}`,
+          )
+          .toEqual([`/#${d}`, before.index, [String(d)]]);
+      }
+    } finally {
+      await run.close();
+    }
+  }
+}
+
+/** The shown door's text runs (its own words and any [data-cue]'s), size and ground, as typeRead. */
+function doorTypeRead(page: Page) {
+  return page.evaluate(() => {
+    const isDoor = (a: Element) =>
+      /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+      !a.closest(
+        '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+      );
+    const roots = [
+      ...[...document.querySelectorAll("main a[href]")].filter(
+        (a) => isDoor(a) && a.getClientRects().length > 0,
+      ),
+      ...[...document.querySelectorAll("[data-cue]")].filter(
+        (el) => el.getClientRects().length > 0,
+      ),
+    ];
+    const out: {
+      text: string;
+      size: number;
+      color: string;
+      ground: string[];
+    }[] = [];
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = (node.textContent ?? "").trim();
+        const el = node.parentElement;
+        if (!text || !el || el.getClientRects().length === 0) continue;
+        if (
+          !el.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          })
+        )
+          continue;
+        // Visually hidden words (the sr-only "Open sprint ") are read, not shown.
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1) continue;
+        const style = getComputedStyle(el);
+        if (Number.parseFloat(style.fontSize) === 0) continue;
+        const ground: string[] = [];
+        for (let a: Element | null = el; a; a = a.parentElement)
+          ground.push(getComputedStyle(a).backgroundColor);
+        out.push({
+          text: text.slice(0, 40),
+          size: Number.parseFloat(style.fontSize),
+          color: style.color,
+          ground,
+        });
+      }
+    }
+    return out;
+  });
+}
+
+/**
+ * Z6's doors below 1024, in Off with WebGL refused: each focused from the keyboard shows a whole ring
+ * of 2 px or more in the window (light and dark); its shown words are at least 13 px and 4.5:1; axe
+ * is clean with it focused and with D's face open; and in forced colours it paints nothing over the
+ * strip or the ship outside its cue's own words.
+ */
+async function z6Doors(browser: Browser, testInfo: TestInfo) {
+  for (const scheme of ["light", "dark"] as const)
+    for (const [width, height] of [
+      [390, 664],
+      [320, 568],
+      [768, 1024],
+    ] as const) {
+      const where = `Z6, Off, WebGL refused, ${scheme}, ${at(width, height)}`;
+      const run = await openModel(browser, {
+        width,
+        height,
+        scheme,
+        refuse: true,
+        stored: "off",
+      });
+      try {
+        await run.goto("/");
+        const { d } = await facedHere(run.page);
+        const focused = await tabToDoor(run.page, width);
+        expect
+          .soft(
+            {
+              door: focused.door,
+              ring: focused.ringed && focused.cutBy.length === 0,
+            },
+            `the door focused from the keyboard, ${where} (${focused.ring}${focused.cutBy.length ? `, cut by ${focused.cutBy.join(" ")}` : ""})`,
+          )
+          .toEqual({ door: `#${d}`, ring: true });
+        const runs = await doorTypeRead(run.page);
+        const weak = runs.flatMap((r) => {
+          const fg = parseColor(r.color);
+          const ground = groundOf(r.ground);
+          const ratio = fg ? contrast(composite(fg, ground), ground) : 0;
+          return r.size < 13 || ratio < 4.5
+            ? [`"${r.text}": ${r.size} px, ${ratio.toFixed(2)}:1`]
+            : [];
+        });
+        note(
+          testInfo,
+          "Z6 type",
+          `${where}: ${runs.length} shown runs in the door or its cue, ${weak.length} weak`,
+        );
+        expect
+          .soft(weak, `the door's words under 13 px or 4.5:1, ${where}`)
+          .toEqual([]);
+        if (width === 320) continue;
+        const focusedAxe = await new AxeBuilder({ page: run.page })
+          .withTags(AXE_TAGS)
+          .analyze();
+        expect
+          .soft(
+            focusedAxe.violations.map(
+              (v) =>
+                `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+            ),
+            `axe with the door focused, ${where}`,
+          )
+          .toEqual([]);
+        await run.page.goto("about:blank");
+        await run.goto(`/#${d}`);
+        const found = await new AxeBuilder({ page: run.page })
+          .withTags(AXE_TAGS)
+          .analyze();
+        // X5's one exception, as there: colour contrast on the veiled hull lettering only.
+        const left: string[] = [];
+        for (const v of found.violations)
+          for (const node of v.nodes) {
+            const target = node.target.join(" ");
+            const veiled =
+              v.id === "color-contrast" &&
+              (await run.page.evaluate(
+                ({ target, n }) => {
+                  const el = document.querySelector(target);
+                  return Boolean(
+                    el?.closest('main > [data-plan][aria-hidden="true"]') &&
+                      !el.closest("[data-boxed]") &&
+                      !el.matches("[data-boxed]") &&
+                      (el.textContent ?? "").trim() !== n,
+                  );
+                },
+                { target, n: String(d) },
+              ));
+            if (!veiled) left.push(`${v.id}: ${target}`);
+          }
+        expect.soft(left, `axe with face ${d} open, ${where}`).toEqual([]);
+      } finally {
+        await run.close();
+      }
+    }
+  // Forced colours: the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over
+  // the strip or the ship (X5's pixel read), outside the boxes of the cue's own words.
+  for (const [width, height] of [
+    [390, 664],
+    [768, 1024],
+  ] as const) {
+    const where = `Z6, forced colours, Off, WebGL refused, ${at(width, height)}`;
+    const run = await openModel(browser, {
+      width,
+      height,
+      refuse: true,
+      stored: "off",
+      forcedColors: "active",
+    });
+    try {
+      await run.goto("/");
+      const area = await run.page.evaluate(() => {
+        const isDoor = (a: Element) =>
+          /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+          !a.closest(
+            '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+          );
+        const door = [...document.querySelectorAll("main a[href]")].find(
+          (a) => isDoor(a) && a.getClientRects().length > 0,
+        );
+        if (!door) return null;
+        door.setAttribute("data-z-door", "");
+        const parts = [
+          document.querySelector("main > [data-plan]"),
+          document.querySelector("main p[data-plank-strip]"),
+        ].flatMap((el) => (el ? [el.getBoundingClientRect()] : []));
+        const d = door.getBoundingClientRect();
+        const left = Math.max(
+          0,
+          Math.min(...parts.map((r) => r.left), d.left) - 2,
+        );
+        const top = Math.max(
+          0,
+          Math.min(...parts.map((r) => r.top), d.top) - 2,
+        );
+        const right = Math.min(
+          innerWidth,
+          Math.max(...parts.map((r) => r.right), d.right) + 2,
+        );
+        const bottom = Math.min(
+          innerHeight,
+          Math.max(...parts.map((r) => r.bottom), d.bottom) + 2,
+        );
+        // The cue's own words, set aside: a range over the door's text and every [data-cue].
+        const words: {
+          left: number;
+          top: number;
+          right: number;
+          bottom: number;
+        }[] = [];
+        const range = document.createRange();
+        const walker = document.createTreeWalker(door, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          range.selectNodeContents(node);
+          for (const r of range.getClientRects())
+            if (r.width > 1 && r.height > 1) words.push(r);
+        }
+        for (const el of document.querySelectorAll("[data-cue]"))
+          for (const r of el.getClientRects()) words.push(r);
+        return {
+          clip: { x: left, y: top, width: right - left, height: bottom - top },
+          words: words.map((r) => ({
+            left: r.left - left - 1,
+            top: r.top - top - 1,
+            right: r.right - left + 1,
+            bottom: r.bottom - top + 1,
+          })),
+        };
+      });
+      expect.soft(area, `the shown door, ${where}`).not.toBeNull();
+      if (!area) continue;
+      const shown = decodePng(await run.page.screenshot({ clip: area.clip }));
+      await run.page.addStyleTag({
+        content: "[data-z-door] { visibility: hidden !important; }",
+      });
+      await pause(200);
+      const hidden = decodePng(await run.page.screenshot({ clip: area.clip }));
+      let painted = 0;
+      for (let y = 0; y < shown.height; y++)
+        for (let x = 0; x < shown.width; x++) {
+          if (
+            area.words.some(
+              (w) => x >= w.left && x <= w.right && y >= w.top && y <= w.bottom,
+            )
+          )
+            continue;
+          const i = (y * shown.width + x) * 4;
+          if (
+            [0, 1, 2].some(
+              (c) =>
+                Math.abs((shown.data[i + c] ?? 0) - (hidden.data[i + c] ?? 0)) >
+                16,
+            )
+          )
+            painted++;
+        }
+      note(
+        testInfo,
+        "Z6 forced",
+        `${where}: ${painted} px painted by the door outside its words`,
+      );
+      expect
+        .soft(
+          painted,
+          `px the door paints over the strip or the ship, ${where}`,
+        )
+        .toBe(0);
+    } finally {
+      await run.close();
+    }
+  }
+}
+
+test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing. Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window, its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
   browser,
   crew,
 }, testInfo) => {
-  test.setTimeout(420_000);
+  test.setTimeout(1_200_000);
   const aboard = aboardOf();
   const probe = await openModel(browser, { noScript: true });
   await probe.page.goto("/");
@@ -1268,9 +2926,10 @@ test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 
       });
       try {
         await run.goto(`${site.base}/`);
+        // The shown door (Hb2 adds two more a.face-door, hidden from 1024, before it in the DOM).
         const box = await run.page.evaluate(() => {
-          const r = document
-            .querySelector("a.face-door")
+          const r = [...document.querySelectorAll("a.face-door")]
+            .find((a) => a.getClientRects().length > 0)
             ?.getBoundingClientRect();
           return r && r.width > 0
             ? {
@@ -1311,4 +2970,14 @@ test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 
         await run.close();
       }
     }
+  // Z3 and Z6's doors (sprint 120, Hb2).
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [390, 664],
+  ] as const)
+    await z3(browser, width, height, testInfo);
+  await z3Without(browser, 1440, 900);
+  await z3Without(browser, 390, 664);
+  await z6Doors(browser, testInfo);
 });

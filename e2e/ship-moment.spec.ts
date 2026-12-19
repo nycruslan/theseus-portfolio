@@ -1,5 +1,10 @@
 import { gzipSync } from "node:zlib";
-import { type Browser, expect, type Page } from "@playwright/test";
+import {
+  type Browser,
+  expect,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 import {
   type Crew,
   STATE_WAIT,
@@ -44,7 +49,21 @@ import {
   valuesOf,
   watchScripts,
 } from "./moment";
-import { moved, openOf, openWords, stillBoxes } from "./open-face";
+import {
+  doorsRead,
+  facedHere,
+  hitsAt,
+  moved,
+  openOf,
+  openRead,
+  openWords,
+  scrollMoves,
+  scrollSeen,
+  shownDoors,
+  shownFaces,
+  stillBoxes,
+  watchScroll,
+} from "./open-face";
 import type { Image } from "./pixels";
 import { holdRefusal } from "./plan";
 import {
@@ -141,11 +160,21 @@ const HTML_BUDGET = 256;
 const MAIN_CHUNK = 178_427;
 const GC_SHARE = 600;
 /**
+ * Sprint 120 (Hb2, .crew/sprint/120/contract.md, Z6 and "Budgets"): the chunk on Hb1's merged base
+ * by G7's own method, 185,043 B (CI's run 50471651255 on dbd4715, the "G7 chunk" annotation), and
+ * Hb2's share over it, 768 B gzip -9, for the walk, Escape, focus and the scroll keep. Hb2's share
+ * lives in the chunk by design, as Gc's and Gd's did, so the older clauses take it too: Fb's 6 KB
+ * over main's (CHUNK_BUDGET) had 128 B left on dbd4715 and the G milestone's over Ga's base 197, and
+ * the H milestone's clause over Ha's holds Hb1's share and Hb2's together.
+ */
+const HB1_CHUNK = 185_043;
+const HB2_CHUNK_SHARE = 768;
+/**
  * Sprint 114 (Gd): the milestone's last 239 B, its merge while you look (see GA_BUDGET). Fb's 6 KB
  * plus Gc's 600 B already holds it (185,050 B against 185,171 B), so CHUNK_BUDGET is unchanged.
  */
 const GD_SHARE = 239;
-const CHUNK_BUDGET = 6 * 1024 + GC_SHARE;
+const CHUNK_BUDGET = 6 * 1024 + GC_SHARE + HB2_CHUNK_SHARE;
 /**
  * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
  * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
@@ -164,7 +193,7 @@ const GA_BASE_CHUNK = 180_954;
  * .crew/sprint/114/contract.md check 5) adds Gd's 239 B, the milestone's last, as sprint 113 added
  * Gc's; B4.23 holds Gd's own +239 B over main's 184,811 B.
  */
-const GA_BUDGET = 1024 + 2423 + GC_SHARE + GD_SHARE;
+const GA_BUDGET = 1024 + 2423 + GC_SHARE + GD_SHARE + HB2_CHUNK_SHARE;
 /**
  * Sprint 119 (Hb1, .crew/sprint/119/contract.md, X6 and "Budgets"): the chunk on Ha's merged base by
  * G7's method, and Hb1's share of the milestone's +3 KB over it. The contract says 184,781 B, but G7's
@@ -1067,11 +1096,139 @@ async function pressPage(
   return { run, nav };
 }
 
-test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same, and in Full a tap on its open face's goal leaves the address and the face unchanged; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest)", async ({
+/**
+ * Z4 (sprint 120, Hb2: Lens's nit, the chunk's half): in Full at rest from scrollY 120, a press on
+ * the newest plank (1440) or a tap on the door (390), a step, ←, Escape, Put it back and Back each
+ * leave scrollY at 120 through every scroll event, to 0.5 px. Each action's scroll trace is noted.
+ */
+async function z4(
+  browser: Browser,
+  size: { width: number; height: number },
+  point: { x: number; y: number } | undefined,
+  testInfo: TestInfo,
+) {
+  const where = `Z4, Full, ${at(size.width, size.height)}, from scrollY 120`;
+  const { run, nav } = await pressPage(browser, size, "", "full");
+  const page = run.page;
+  const phone = size.width < 768;
+  const traces: string[] = [];
+  try {
+    const { d } = await facedHere(page);
+    const from = async () => {
+      await page.evaluate(() => scrollTo(0, 120));
+      await pause(150);
+      await watchScroll(page);
+    };
+    /** Where to press to open: the door's centre (390) or the newest plank's, at scrollY 120. */
+    const press = async () => {
+      if (phone) {
+        const b = shownDoors(await doorsRead(page))[0]?.box;
+        if (!b) return "no door";
+        return pressAt(
+          page,
+          nav,
+          { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 },
+          true,
+        );
+      }
+      // The seat map's point was taken at scrollY 0.
+      return point
+        ? pressAt(page, nav, { x: point.x, y: point.y - 120 })
+        : "no point";
+    };
+    const kept = async (what: string) => {
+      const seen = await scrollSeen(page);
+      traces.push(
+        `${what}: ${seen.from} > ${seen.seen.join(" ") || "(no scroll event)"} > ${seen.now}`,
+      );
+      return scrollMoves(seen);
+    };
+    // A press, then a step (its own link, clicked where it stands), ←, and Escape.
+    await from();
+    const went = await press();
+    expect.soft(went, `the press, ${where}`).toMatch(/^\/#\d+$/);
+    expect
+      .soft(await kept("the press"), `scrollY through the press, ${where}`)
+      .toEqual([]);
+    const opened = Number(urlNow(page).replace(/^\/#/, ""));
+    const step = await page.evaluate((face) => {
+      const a = [...document.querySelectorAll(`${face} a[href^="#"]`)].find(
+        (l) =>
+          l.getClientRects().length > 0 &&
+          /^#\d+$/.test(l.getAttribute("href") ?? ""),
+      );
+      const r = a?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    }, `[data-open-face="${opened}"]`);
+    await watchScroll(page);
+    if (step) {
+      if (phone) await page.touchscreen.tap(step.x, step.y);
+      else await page.mouse.click(step.x, step.y);
+      await pause(300);
+    }
+    expect.soft(step, `a step in face ${opened}, ${where}`).not.toBeNull();
+    expect
+      .soft(await kept("a step"), `scrollY through a step, ${where}`)
+      .toEqual([]);
+    for (const key of ["ArrowLeft", "Escape"]) {
+      await watchScroll(page);
+      await page.keyboard.press(key);
+      await pause(300);
+      expect
+        .soft(await kept(key), `scrollY through ${key}, ${where}`)
+        .toEqual([]);
+    }
+    expect
+      .soft(shownFaces(await openRead(page)), `faces after Escape, ${where}`)
+      .toEqual([]);
+    // Put it back.
+    await from();
+    await press();
+    await watchScroll(page);
+    const put = await page.evaluate(() => {
+      const a = [...document.querySelectorAll("[data-open-face] a")].find(
+        (l) =>
+          l.getClientRects().length > 0 &&
+          (l.getAttribute("aria-label") ?? l.textContent ?? "").trim() ===
+            "Put it back",
+      );
+      const r = a?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    });
+    if (put) {
+      if (phone) await page.touchscreen.tap(put.x, put.y);
+      else await page.mouse.click(put.x, put.y);
+      await pause(300);
+    }
+    expect.soft(put, `Put it back to press, ${where}`).not.toBeNull();
+    expect
+      .soft(await kept("Put it back"), `scrollY through Put it back, ${where}`)
+      .toEqual([]);
+    // Back.
+    await from();
+    await press();
+    await watchScroll(page);
+    await page.evaluate(() => history.back());
+    await pause(400);
+    expect
+      .soft(await kept("Back"), `scrollY through one Back, ${where}`)
+      .toEqual([]);
+    expect
+      .soft(shownFaces(await openRead(page)), `faces after one Back, ${where}`)
+      .toEqual([]);
+    expect.soft(d, `D, ${where}`).toBeGreaterThan(0);
+    expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+  } finally {
+    note(testInfo, "Z4 scroll", `${where}: ${traces.join(" | ")}`);
+    await run.close();
+  }
+}
+
+test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same, and in Full a tap on its open face's goal leaves the address and the face unchanged; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest). Since Hb2 (sprint 120): at 390 the phone's door lies over the ship, so every press and tap there, the original's and the pencil's included, opens D's face (the shown plank's where it has a face, else the newest with one), not the pressed plank's, and the drag starts on the door; in Full a step followed by one Back closes to / (steps replace their entry), while Off keeps Back returning to the face before it; and Z4: in Full at rest from scrollY 120, at 1440 x 900 and 390 x 664 with touch, a press on the newest plank or a tap on the door, a step, ←, Escape, Put it back and one Back each leave scrollY at 120 through every scroll event", async ({
   browser,
   crew,
 }, testInfo) => {
-  test.setTimeout(720_000);
+  test.setTimeout(900_000);
   const moment = momentOf() as Moment;
   const seats = seatsFor(MERGED);
   const early = TOLD ? earlySite(crew) : null;
@@ -1114,6 +1271,11 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           ? [{ seat: newest, why: "the newest, tapped", tap: true }]
           : []),
       ];
+      // Below 768 the phone's door lies over the ship and takes every press to D's face, the
+      // shown plank's, not the pressed plank's (sprint 120, rule 3: the roadmap's 7 to 8 px planks
+      // and the misfire Quill measured).
+      const phone = size.width < 768;
+      const { d } = await facedHere(run.page);
       // Rule 1's cut (decisions.md 9): a plank without a face keeps its press to /log/N.
       const faces = await run.page.evaluate(() =>
         [...document.querySelectorAll("[data-open-face]")].map((f) =>
@@ -1133,8 +1295,8 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
         )
         .toBe(true);
       for (const n of presses) {
-        const sprint = seats.get(n.seat) ?? 0;
-        const what = `${n.tap ? "a tap" : "a click"} on ${n.seat}, ${n.why}, in ${mode}, ${where}`;
+        const sprint = phone ? d : (seats.get(n.seat) ?? 0);
+        const what = `${n.tap ? "a tap" : "a click"} on ${n.seat}, ${n.why}, in ${mode}, ${where}${phone ? `, the door's to ${d}` : ""}`;
         if (!faces.includes(sprint)) {
           const went = await pressAt(
             run.page,
@@ -1284,7 +1446,7 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
         }
       }
       // The other ways out, on the newest: Put it back, and a step with one Back.
-      const n0 = seats.get(newest) ?? 0;
+      const n0 = phone ? d : (seats.get(newest) ?? 0);
       const centre = map?.seats[newest]?.centre;
       const before = await stillBoxes(run.page);
       const was = await openedRead(run.page);
@@ -1333,12 +1495,16 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           )
           .toBe(`/#${on.shown[0] ?? ""}`);
         const back = await backFrom(run.page, urlNow(run.page));
+        // With the chunk a step replaces its entry, so one Back from any step closes to / (sprint
+        // 120, rule 5); in Off each step is its own entry, and Back returns to the face before it.
         expect
           .soft(
             [back.url, back.shown],
-            `one Back after the step returns to face ${n0}, ${mode}, ${where}`,
+            mode === "full"
+              ? `one Back after the step closes to /, ${mode}, ${where}`
+              : `one Back after the step returns to face ${n0}, ${mode}, ${where}`,
           )
-          .toEqual([`/#${n0}`, [String(n0)]]);
+          .toEqual(mode === "full" ? ["/", []] : [`/#${n0}`, [String(n0)]]);
       } else
         expect
           .soft(
@@ -1398,18 +1564,27 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           )[0] ?? "";
         const { run, nav } = await pressPage(browser, size, told.base, mode);
         const went = await pressAt(run.page, nav, map?.seats[seat]?.centre);
+        // Below 768 the door over the ship takes the press to that site's D (sprint 120, rule 3): the
+        // early site's newest merged plank, or the merged sprint in pencil on its own seat, which
+        // keeps its face (rule 1) and is the plank the closed face shows (rule 2).
+        const door =
+          size.width < 768
+            ? pending === early
+              ? EARLY
+              : (seats.get(pencilSeat) ?? 0)
+            : null;
         expect
           .soft(
             went,
             `a click on ${what} (${seat}) on ${told.where}, ${mode}, ${where}`,
           )
-          .toBe("nothing");
+          .toBe(door === null ? "nothing" : `/#${door}`);
         expect
           .soft(
             (await openedRead(run.page)).shown,
             `faces shown after a click on ${what} (${seat}) on ${told.where}, ${mode}, ${where}`,
           )
-          .toEqual([]);
+          .toEqual(door === null ? [] : [String(door)]);
         // An original's address: the number the ghost hull letters its seat with (X1).
         const ghost = GHOST[seat];
         if (pending === early && ghost !== undefined) {
@@ -1425,12 +1600,22 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
         await run.close();
       }
     }
-    // A touch drag that starts on a plank scrolls and opens nothing.
+    // A touch drag that starts on the door, over the newest plank, scrolls and opens nothing (since
+    // sprint 120 the door lies over the ship below 768, so a drag on the ship starts on it).
     if (size.width < 768)
       for (const mode of ["full", "off"] as const) {
         const map = mode === "full" ? aim.full : aim.off;
         const from = map?.seats[newest]?.centre;
         const { run, nav } = await pressPage(browser, size, "", mode);
+        if (from) {
+          const [hit] = await hitsAt(run.page, [from]);
+          expect
+            .soft(
+              hit?.href,
+              `the drag's start, over the newest plank, is on the door, ${mode}, ${where}`,
+            )
+            .toMatch(/^#\d+$/);
+        }
         nav.arm();
         if (from) await touchDrag(run.page, from.x, from.y, 150);
         await pause(800);
@@ -1449,6 +1634,7 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           .toEqual(["/"]);
         await run.close();
       }
+    await z4(browser, size, aim.full?.seats[newest]?.centre, testInfo);
   }
 });
 
@@ -1477,7 +1663,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and since Hb2 (Z6) at most ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B (Hb1's and Hb2's shares together over Ha's, and Hb2's taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1685,9 +1871,15 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
   expect
     .soft(
       gzip9 - HA_CHUNK,
-      `the 3D chunk's growth over Ha's ${HA_CHUNK} B, gzip -9 bytes (Hb1's share)`,
+      `the 3D chunk's growth over Ha's ${HA_CHUNK} B, gzip -9 bytes (Hb1's share and Hb2's)`,
     )
-    .toBeLessThanOrEqual(HB1_CHUNK_SHARE);
+    .toBeLessThanOrEqual(HB1_CHUNK_SHARE + HB2_CHUNK_SHARE);
+  expect
+    .soft(
+      gzip9 - HB1_CHUNK,
+      `the 3D chunk's growth over Hb1's ${HB1_CHUNK} B, gzip -9 bytes (Hb2's share, Z6)`,
+    )
+    .toBeLessThanOrEqual(HB2_CHUNK_SHARE);
   expect
     .soft(gzip9, "the 3D chunk, gzip -9 bytes")
     .toBeLessThanOrEqual(250_000);
