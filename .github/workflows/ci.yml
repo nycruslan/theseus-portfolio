@@ -46,9 +46,9 @@ jobs:
       # The team's harness: the gate and lens checks, merge.mjs, the hooks and the broadcast.
       - run: pnpm test:harness
 
-  # The end-to-end checks with axe, split by Playwright into eight shards that run side by side.
-  # In one job they took 32 of its 35 minutes by sprint 50 (#114), and every spec a sprint adds
-  # made the crew wait longer for `check`. Each shard builds the site itself, in seconds, rather than
+  # The end-to-end checks with axe, split by Playwright into eight shards that run side by
+  # side. In one job they took 32 of its 35 minutes by sprint 50 (#114), and every spec a sprint
+  # adds made the crew wait longer for `check`. Each shard builds the site itself, in seconds, rather than
   # downloading a build from another job.
   e2e:
     name: e2e (${{ matrix.shard }}/8)
