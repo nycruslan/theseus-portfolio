@@ -2633,16 +2633,22 @@ async function z3(
       await page.evaluate(() => {
         (window as Window & { __zMarker?: number }).__zMarker = 1;
       });
+      // Every document the page loads from here (a reload or a soft navigation that rebuilds /).
+      let loads = 0;
+      const counted = (frame: { parentFrame(): unknown }) => {
+        if (!frame.parentFrame()) loads++;
+      };
+      page.on("framenavigated", counted);
       await key("ArrowLeft", faced[faced.indexOf(m) - 1] ?? null);
       await key("Escape", null);
       await tabToDoor(page, width);
       await key("Enter", d);
       if (last === "Escape") await key("Escape", null);
-      else {
-        await page.evaluate(() => history.back());
-        await pause(600);
-      }
-      const end = await read(`${what}: end`);
+      else await page.evaluate(() => history.back());
+      // A reload comes a beat after the popstate that asks for it: wait it out before reading.
+      await pause(2000);
+      page.off("framenavigated", counted);
+      const end = await read(`${what}: end (${loads} navigations)`);
       const marker = await page
         .evaluate(
           () => (window as Window & { __zMarker?: number }).__zMarker ?? "gone",

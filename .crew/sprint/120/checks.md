@@ -79,8 +79,13 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   order with "sprint" between them, and markup the build no longer renders.
 - **Lens's landing sequence in Z3** (decision 9, Lens's Important on 1ec8411): at each of Z3's three
   windows, a landing on `/#M`, ←, Escape, the door's Enter, then Escape, and again ending with Back.
-  The document must not be replaced (a marker set on the window after the landing survives), and
-  the page must close to `/` at the landing's entry with focus on the door and `scrollY` as landed.
+  The document must not be replaced (a marker set on the window after the landing survives, read
+  2 s after the last key so a late reload is seen), and the page must close to `/` at the landing's
+  entry with focus on the door and `scrollY` as landed.
+  - **Not red on 1ec8411:** a scratch build of 1ec8411, X5 alone, twice (with a 150 ms and a 2 s
+    wait): at 1440 × 900, 1024 × 768 and 390 × 664 both endings close to `/` at entry 0, focus on
+    the door, the marker alive. So this read doesn't reproduce Lens's reload as I wrote his steps;
+    it holds the sequence, and I'd want his exact steps (or Pixel's repro) to make it bite.
 - **Lens's merge-lag nit in V1** (decision 9): on `pen-live-lag` in Full at 390 × 664, once the feed
   answers live on N+1, the door still goes to `#N` and its cue reads "Open N", never the bare "Open"
   beside N+1.
