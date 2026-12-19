@@ -33,3 +33,51 @@
    - **Shard 2's cap: Atlas accepts the risk** rather than pinning Q6's reference times up front,
      since a pinned reference would stop checking that the replay is unchanged. If shard 2 passes
      30 minutes on CI with no test failing, Q1's run at 1024 goes first (`checks.md`).
+7. **Pixel's first build** (pixel/121 04ab41f) goes to Iris for her early read. He deviates from
+   her section 3 on one point: the open seat's inside is painted on the seat itself, not drawn as
+   the far side's back faces, which would ink the far sheer unfilmed (the replay's 1,011 px at
+   1440). Iris accepts or overrules it in her read.
+8. **The chunk ran over** (Pixel, 04ab41f): +4,417 B gzip -9 over main's 185,722, against Hc's
+   2,334. Atlas didn't raise the share to Pixel's estimated floor (about 3.4 KB), since the plan's
+   stop rule names the chunk budget. Instead:
+   - **Cut, in order:** golf; fold the flyer into the replay's flight material (G2, G5 and G6
+     hold); the proud cue (the contract's cut order); Calm's and reduced motion's in-canvas fade
+     (the face's own opacity fades, as `interface.md` reads it); the open seat's drawn frames (its
+     inside and ink edge stay).
+   - **Ceiling:** Hc's share may rise from 2,334 B to at most 3,000 B, re-pinned to the measured
+     figure. The milestone's chunk is then about 3.7 KB over Ha's, against the plan's 3 KB, and
+     still about 60 KB under the 250,000 B cap. The chunk loads after LCP, so no paint budget moves.
+     This is the reason Lens reads for G7's and B4.23's re-pin.
+   - **Past 3,000 B, the stop rule applies.** The flatten and the film aren't cut, since without
+     them Hc is a flip card (Iris's section 7).
+9. **Iris's early read of 04ab41f: changes, 9.0 at 1440 and 8.6 at 390.** It reads as a drawing's
+   detail drawn out, not a flip card, so Hc stands. Her six musts are in `direction.md` (iris/121
+   2e2479b): centre the turn on the travel; no slide in the first 100 ms; hide hull numbers under
+   the flyer; the door's ring on the closed face's layer; sequence the words in every 200 ms fade;
+   and the flight-material fold must keep the landed face lit, edged and opaque. She accepted
+   Pixel's seat (decision 7). Atlas amends decision 8:
+   - **The open seat keeps its frames** (step 5 withdrawn): without them it reads as a darker plank,
+     not a hole (Iris's sprint 105 lesson).
+   - **The proud cue stays cut for budget.** Iris read it as proud, not misregistration, so it's a
+     follow-up if the chunk has room.
+   - **The strake's number** comes only after the musts and under the ceiling. The proud number and
+     the lettering transition aren't built (Iris withdrew both).
+10. **The chunk lands at +3,650 B, and Atlas keeps Hc rather than cut it to a fade** (pixel/121
+    4576cee: 189,372 B gzip -9 over main's 185,722). That is 650 B past decision 8's ceiling after
+    every cut that didn't break the motion: golf, the proud cue, Calm's in-canvas fade, and Iris's
+    musts at their own cost. The milestone's chunk ends about 4.4 KB over Ha's, against the plan's
+    3 KB. This is an override of the plan's stop rule, made openly, for these reasons:
+    - **What the 3 KB protected still holds.** The chunk is 60.6 KB under its 250,000 B cap and
+      loads after LCP. B3.6's draws (5 a frame in the unloft, Iris's count), INP and CLS are
+      unchanged by bytes.
+    - **What's left is the unloft itself:** `develop()` and the plank's frame (about 1 KB, and a
+      compact unfold drifted 9 to 35 hull units on the counter and keel planks, which breaks the
+      flatten), and the flyer, its transforms and the film (about 1 KB).
+    - **The trades on offer cost the visitor more than 650 B.** Hiding the numbers under the flyer
+      (about 270 B) is Iris's must 3: without it, 107 prints across 120's plank. The seat's frames
+      (75 B) keep the seat reading as a hole. A fade only removes the milestone's one new moment.
+    - **Not taken:** the flight-material fold (about −100 B, with risk to the replay's frames) and
+      moving the page's layers to CSS (about −120 B). Neither brings it under 3,000 B.
+
+    G7 and B4.23 are re-pinned to the measured figure, not a round one, and Lens judges the reason.
+    The proud cue goes to the follow-ups, since Iris read it as proud, not misregistration.
