@@ -1,0 +1,24 @@
+# Sprint 120 (Hb2): decisions
+
+1. **Quill's product calls are taken** (`contract.md`; Atlas):
+   - **768 to 1023:** the planks keep their own presses and the strip alone is the door there, at
+     least 44 px tall. Planks there are as tall as at 1024, where each opens its own face, so one
+     door over the whole ship would open the wrong plank. This departs from Iris's sprint 119
+     direction 2 and the roadmap's "one door there too".
+   - **The since line moves under the band with the strip** from 768 to 1023, so an open face
+     leaves no blank above the contact links (Quill measured 52 px today). Iris places it.
+   - **Rule 1:** a merged plank keeps its face while the feed still shows its own sprint in pencil
+     (Lens's option b on sprint 119's merge-lag door), so the door and the boxed number agree from
+     the server's render on.
+   - **The arrows, Escape and focus return live in the 3D chunk.** Off, no WebGL, forced colours
+     and scripts off keep Hb1's link-only path, since `/` keeps 0 B of script outside the chunk.
+   - **The scroll rider covers the chunk's path only.** A no-script press from a scrolled page
+     still jumps to the top: the fix would rewrite the 12 seat rules' `:has()`, which sprint 119
+     made cheap (its decisions 18 and 19). It is named in a code comment and the PR.
+   - **Focus on close** goes to the door for the current width. With the chunk, "Put it back"
+     closes as Escape does.
+   - **All three riders ride:** the scroll keep, the merge-lag door and sprint 119's decision 22.
+2. **Why the scroll rider matters:** Quill measured 6 of 6 taps on the phone's ship from a scrolled
+   page leaving `/` for a case study. The press's `#N` jumps to the top on pointerup and the
+   following click lands on what is then under the finger. The phone door can't ship on that.
+3. **Cut order if the sprint runs long:** Z2 (768 to 1023) first, then the arrow keys.
