@@ -423,6 +423,17 @@ const plain = (event: KeyboardEvent | MouseEvent) =>
 const REVEAL = 72;
 
 /**
+ * Replaces the address's fragment and keeps the entry's state. A fragment's replace leaves the
+ * entry none, and Next's router reloads the page on a later Back to an entry whose state lacks its
+ * own: a landing walked by ← or a step, then closed, kept `null` (Lens on 1ec8411).
+ */
+const swap = (hash: string) => {
+  const state = history.state;
+  location.replace(hash);
+  if (state) history.replaceState(state, "");
+};
+
+/**
  * Opens face `n` by its address, in a new entry or this one. The browser's fragment scroll, to the
  * top by the face's long scroll margin, has run by the time the address is set, so the page goes
  * back in the same task and no frame shows the jump: a phone's tap whose page jumped let the click
@@ -446,7 +457,7 @@ const show = (
   pointer?: boolean,
 ) => {
   const [x, y] = [scrollX, scrollY];
-  if (replace) location.replace(`#${n}`);
+  if (replace) swap(`#${n}`);
   else {
     // The closed entry keeps no scroll to restore, so a Back to it moves nothing; `hashed` hands
     // the browser its restoring back once the page is there again.
@@ -468,9 +479,8 @@ const show = (
 
 /**
  * Back one entry to the closed page this document opened it from, or, after a landing, the same
- * entry as `/` closed: an address no element has clears `:target` and scrolls nothing. The entry
- * keeps the state Next gave it, since its router reloads the page on a later Back to an entry whose
- * state lacks it, and a fragment's replace leaves none to copy.
+ * entry as the page closed, its query kept: an address no element has clears `:target` and
+ * scrolls nothing.
  */
 const close = () => {
   if (!opened()) return;
@@ -479,9 +489,8 @@ const close = () => {
     pushed = false;
     return history.back();
   }
-  const state = history.state;
-  location.replace("#ship");
-  history.replaceState(state, "", "/");
+  swap("#ship");
+  history.replaceState(history.state, "", location.pathname + location.search);
 };
 
 /** ← and → walk while focus is near the open face; Escape closes it from anywhere. */
