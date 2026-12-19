@@ -1885,7 +1885,13 @@ function sternPress(page: Page) {
   });
 }
 
-/** Z2's press in Full at 768 x 1024: the seat the 3D picks under the largest stern plank's middle opens its own face. */
+/**
+ * Z2's press in Full at 768 x 1024, read off the 3D itself: the settled model doesn't lie exactly on
+ * the 2D sheet, so the 2D's painted point for a plank can fall off the 3D's (Forge on af2e4ed). A
+ * mouse hovers a 12 x 8 grid over the band and reads `[data-model]`'s `data-pick` at each point; the
+ * stern seat (x.0) picked at the most points is the plank a visitor can press most of, and a click
+ * at the middle of its points must open its own face (or `/log/N` where rule 1 gives it none).
+ */
 async function z2Full(browser: Browser) {
   const full = await openModel(browser, { width: 768, height: 1024 });
   const nav = await catchNavigations(full.page);
@@ -1893,41 +1899,42 @@ async function z2Full(browser: Browser) {
     await full.goto("/");
     await full.waitFor(REST, FIRST);
     const { faced } = await facedHere(full.page);
-    // The 2D drawing's geometry under the 3D, which lays itself on the drawing's place. In Full at
-    // rest the 2D links take no pointer (the 3D is the drawing, and the window takes the press), so
-    // `elementsFromPoint` would list no path: they take it for this read alone, and give it back
-    // before the hover and the click (Forge on c028fbe).
-    await full.page.evaluate(() => {
-      const style = document.createElement("style");
-      style.id = "z2-hit";
-      style.textContent =
-        "main > [data-plan] :is(a, path) { pointer-events: auto !important; }";
-      document.head.append(style);
-    });
-    const stern = await sternPress(full.page);
-    await full.page.evaluate(() => document.getElementById("z2-hit")?.remove());
+    const band = (await doorsRead(full.page)).band;
+    expect.soft(band, "the band, Z2, Full, 768 x 1024").not.toBeNull();
+    if (!band) return;
+    const picks = new Map<string, { x: number; y: number }[]>();
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 12; i++) {
+        const x = band.left + (band.right - band.left) * ((i + 0.5) / 12);
+        const y = band.top + (band.bottom - band.top) * ((j + 0.5) / 8);
+        await full.page.mouse.move(x, y);
+        const seat = await full.page.evaluate(
+          () =>
+            document.querySelector("[data-model]")?.getAttribute("data-pick") ??
+            null,
+        );
+        if (!seat?.endsWith(".0")) continue;
+        picks.set(seat, [...(picks.get(seat) ?? []), { x, y }]);
+      }
+    const [seat, points] = [...picks].sort(
+      (a, b) => b[1].length - a[1].length,
+    )[0] ?? ["", []];
+    note(
+      test.info(),
+      "Z2 Full picks",
+      `768 x 1024: ${[...picks].map(([k, v]) => `${k}:${v.length}`).join(" ")}`,
+    );
+    const point = points[Math.floor(points.length / 2)];
     expect
       .soft(
-        stern,
-        "a stern plank to press, a point on it as painted, Z2, Full, 768 x 1024",
+        point,
+        "a stern seat the 3D picks in the band, Z2, Full, 768 x 1024",
       )
-      .not.toBeNull();
-    if (!stern) return;
-    const point = { x: stern.x, y: stern.y };
+      .toBeDefined();
+    if (!point) return;
+    const n = SEATED[seat] ?? Number.NaN;
     await full.page.mouse.move(point.x, point.y);
     await pause(200);
-    const seat = await full.page.evaluate(
-      () =>
-        document.querySelector("[data-model]")?.getAttribute("data-pick") ??
-        null,
-    );
-    expect
-      .soft(
-        seat,
-        `the 3D seat under the 2D's ${stern.seat}, Z2, Full, 768 x 1024`,
-      )
-      .not.toBeNull();
-    const n = seat === null ? Number.NaN : (SEATED[seat] ?? Number.NaN);
     nav.arm();
     await full.page.mouse.click(point.x, point.y);
     await pause(800);
@@ -1936,7 +1943,7 @@ async function z2Full(browser: Browser) {
     expect
       .soft(
         nav.caught[0] ?? `${after.path}${after.hash}`,
-        `a click on the stern plank a visitor can press most of (${stern.seat}; the 3D picks ${seat}), Z2, Full, 768 x 1024`,
+        `a click on the stern seat the 3D picks most (${seat}, ${n}, at ${point.x.toFixed(0)},${point.y.toFixed(0)}), Z2, Full, 768 x 1024`,
       )
       .toBe(faced.includes(n) ? `/#${n}` : `/log/${n}`);
     expect
