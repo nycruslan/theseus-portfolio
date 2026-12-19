@@ -1928,8 +1928,8 @@ function sternPress(page: Page) {
  * Z2's touch press in Full at 768 x 1024 (fix round 2, decision 11; Lens's finding on dd0d55b): from
  * 768 up a plank's press opens its face on pointerup, and with a finger the click that follows used
  * to land on the opened face's own links ("Its record" left `/`). A touch context, a real tap
- * (`page.touchscreen.tap`), at a point where the 3D picks a plank with a face and where, once open,
- * that face lays one of its links: the face opens at `/#N` with one entry pushed, nothing else is
+ * (`page.touchscreen.tap`), at a point inside the faces' row of links where the 3D picks a plank
+ * whose own face, once open, lays one of its links there: the face opens at `/#N` with one entry pushed, nothing else is
  * followed (no document navigation, no other address, the face still shown) 800 ms on.
  */
 async function z2Touch(browser: Browser, testInfo: TestInfo) {
@@ -1948,38 +1948,12 @@ async function z2Touch(browser: Browser, testInfo: TestInfo) {
     const band = (await doorsRead(page)).band;
     expect.soft(band, `the band, ${where}`).not.toBeNull();
     if (!band) return;
-    // The seats the 3D picks over the band, a 16 x 10 grid (a mouse only reads the hover).
-    const picks = new Map<string, { x: number; y: number }[]>();
-    for (let j = 0; j < 10; j++)
-      for (let i = 0; i < 16; i++) {
-        const x = band.left + (band.right - band.left) * ((i + 0.5) / 16);
-        const y = band.top + (band.bottom - band.top) * ((j + 0.5) / 10);
-        await page.mouse.move(x, y);
-        const seat = await page.evaluate(
-          () =>
-            document.querySelector("[data-model]")?.getAttribute("data-pick") ??
-            null,
-        );
-        if (seat) picks.set(seat, [...(picks.get(seat) ?? []), { x, y }]);
-      }
-    await page.mouse.move(0, 0);
-    // For each seat with a face, its opened face's links (opened by address in this document, then
-    // one Back): the first pick point that lies inside one of them.
-    let aim: {
-      seat: string;
-      n: number;
-      x: number;
-      y: number;
-      link: string;
-    } | null = null;
-    for (const [seat, points] of picks) {
-      const n = SEATED[seat];
-      if (n === undefined || !faced.includes(n)) continue;
+    /** Face `n` opened by address in this document: its shown links' boxes; then one Back. */
+    const linkBoxes = async (n: number) => {
       await page.evaluate((h) => {
         location.hash = h;
       }, String(n));
       await pause(300);
-      const links = await linksAt(page, n);
       const boxes = await page.evaluate((face) => {
         return [...document.querySelectorAll(`${face} a[href]`)]
           .filter((a) => a.getClientRects().length > 0)
@@ -1996,33 +1970,77 @@ async function z2Touch(browser: Browser, testInfo: TestInfo) {
       }, openOf(n));
       await page.evaluate(() => history.back());
       await pause(400);
-      const hit = points.find((p) =>
-        boxes.some(
-          (b) =>
-            p.x > b.left + 2 &&
-            p.x < b.right - 2 &&
-            p.y > b.top + 2 &&
-            p.y < b.bottom - 2,
-        ),
+      return boxes;
+    };
+    /** The seat the 3D picks under the mouse at a point, read by hover (a finger can't hover). */
+    const pickAt = async (x: number, y: number) => {
+      await page.mouse.move(x, y);
+      return page.evaluate(
+        () =>
+          document.querySelector("[data-model]")?.getAttribute("data-pick") ??
+          null,
       );
-      if (hit) {
-        const link =
-          boxes.find(
-            (b) =>
-              hit.x > b.left &&
-              hit.x < b.right &&
-              hit.y > b.top &&
-              hit.y < b.bottom,
-          )?.href ?? "";
-        aim = { seat, n, x: hit.x, y: hit.y, link };
-        note(
-          testInfo,
-          "Z2 touch aim",
-          `${where}: ${seat} (${n}) at ${hit.x.toFixed(0)},${hit.y.toFixed(0)}, under its face's ${link} (${links.length} links)`,
+    };
+    // Where the faces lay their links (the newest's: every face's controls share one row), then the
+    // seats the 3D picks inside those boxes with the page closed; then, per seat with a face,
+    // whether its own face lays a link at that point.
+    const row = await linkBoxes(faced.at(-1) ?? 0);
+    const candidates: { seat: string; n: number; x: number; y: number }[] = [];
+    for (const b of row)
+      for (let j = 0; j < 3; j++)
+        for (let i = 0; i < 6; i++) {
+          const x = b.left + 3 + ((b.right - b.left - 6) * (i + 0.5)) / 6;
+          const y = b.top + 3 + ((b.bottom - b.top - 6) * (j + 0.5)) / 3;
+          const seat = await pickAt(x, y);
+          const n = seat === null ? undefined : SEATED[seat];
+          if (seat && n !== undefined && faced.includes(n))
+            candidates.push({ seat, n, x, y });
+        }
+    await page.mouse.move(0, 0);
+    let aim: {
+      seat: string;
+      n: number;
+      x: number;
+      y: number;
+      link: string;
+    } | null = null;
+    const tried = new Set<string>();
+    for (const c of candidates) {
+      if (tried.has(c.seat)) continue;
+      tried.add(c.seat);
+      const boxes = await linkBoxes(c.n);
+      // A point inside one of its own face's links, 2 px in, where the hover picks the same seat
+      // 4 px to each side too: the hover's pick is the coarse hull and the press's the exact one,
+      // which can differ at a plank's edge (Pixel on 13c06c8).
+      for (const p of candidates.filter((o) => o.seat === c.seat)) {
+        const b = boxes.find(
+          (box) =>
+            p.x > box.left + 2 &&
+            p.x < box.right - 2 &&
+            p.y > box.top + 2 &&
+            p.y < box.bottom - 2,
         );
+        if (!b) continue;
+        let steady = true;
+        for (const [dx, dy] of [
+          [4, 0],
+          [-4, 0],
+          [0, 4],
+          [0, -4],
+        ] as const)
+          if ((await pickAt(p.x + dx, p.y + dy)) !== c.seat) steady = false;
+        if (!steady) continue;
+        aim = { ...p, link: b.href };
         break;
       }
+      if (aim) break;
     }
+    await page.mouse.move(0, 0);
+    note(
+      testInfo,
+      "Z2 touch aim",
+      `${where}: ${row.length} links in the newest face's row, ${candidates.length} picked points in them (${[...new Set(candidates.map((c) => c.seat))].join(" ")}); aim ${aim ? `${aim.seat} (${aim.n}) at ${aim.x.toFixed(0)},${aim.y.toFixed(0)} under ${aim.link}` : "none"}`,
+    );
     expect
       .soft(
         aim,
