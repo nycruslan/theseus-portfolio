@@ -4103,9 +4103,9 @@ main:has(> [data-model]) {
 
 /*
  * The open faces (components/open-faces.tsx; .crew/sprint/119/contract.md and interface.md; Iris,
- * .crew/sprint/119/direction.md): every merged plank's face is in the HTML, and the one the address
- * names, `/#N`, is shown by `:target` alone, so a press, a link or a shared address opens it with no
- * script, and Back closes it. The others are `display: none`: no box, no Tab stop and no node in the
+ * .crew/sprint/119/direction.md): the newest planks that keep a face (lib/open-faces.ts, 12 of them)
+ * have it in the HTML, and the one the address names, `/#N`, is shown by `:target` alone, so a
+ * press, a link or a shared address opens it with no script, and Back closes it. The others are `display: none`: no box, no Tab stop and no node in the
  * accessibility tree. They lie over the band, outside the drawing, so what the open one says is
  * read. Opening and closing are a cut in every mode (decisions.md 6).
  *
@@ -4854,6 +4854,11 @@ main:has(> [data-model]) {
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     --cap: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
 
+    /* The flat form stands 2 px higher here than at 1440 (--flat-top 6, not 8): on the short band
+       its second line runs over the bow, where the 2D sheer lies 3.2 to 4.2 px under its glyphs'
+       box from x 1100 to 1140 at 1366 x 625, and the run's longest line (the lead's at the wide cap,
+       its clock's digits as wide as "08:08") reached past x 1113, inside S4's 4 px (sprint 119:
+       the same on Ha's main, by the time of day). */
     @media (width >= 85.375rem) {
       --face-x: 26px;
       --face-top: 8px;
@@ -4863,6 +4868,7 @@ main:has(> [data-model]) {
       --measure: 500px;
       --strake-gap: 28px;
       --col: 350px;
+      --flat-top: 6px;
     }
   }
 }
