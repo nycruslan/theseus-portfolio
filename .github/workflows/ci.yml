@@ -46,22 +46,27 @@ jobs:
       # The team's harness: the gate and lens checks, merge.mjs, the hooks and the broadcast.
       - run: pnpm test:harness
 
-  # The end-to-end checks with axe, split by Playwright into four shards that run side by side. In
+  # The end-to-end checks with axe, split by Playwright into eight shards that run side by side. In
   # one job they took 32 of its 35 minutes by sprint 50 (#114), and every spec a sprint adds made
   # the crew wait longer for `check`. Each shard builds the site itself, in seconds, rather than
   # downloading a build from another job.
   e2e:
-    name: e2e (${{ matrix.shard }}/4)
+    name: e2e (${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     # Shards aren't even: Playwright splits by test count, and the Log's 3D checks land together.
     # By sprint 64 the slowest took 14 minutes on a quick runner and over 20 on a slow one, with
     # the same tests 43% slower everywhere (#131). 30 leaves room for a slow runner.
+    # Four shards stopped fitting by sprint 119: about 94.5 test-minutes on 2 workers is 23.6 a
+    # shard, and a runner 1.35x slower took two of them past 30 with no test failing (#204). By
+    # sprint 120's per-test times, eight take 6 to 15 minutes, at most 20 on that runner; six would
+    # still put one near 26, as the heavy 3D specs bunch together. The suite grew from 496 tests
+    # (sprint 92) to 596 (sprint 120). Actions minutes are free for a public repository.
     timeout-minutes: 30
     strategy:
       # Every shard finishes, so one run reports every failing spec, not only the first shard's.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +89,7 @@ jobs:
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
       # Served by `next start` from the build this job just made.
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/8
         env:
           PLAYWRIGHT_PREBUILT: "1"
       - if: failure()
