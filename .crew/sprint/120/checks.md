@@ -213,4 +213,60 @@ it inside a CI job.
 
 ## The suite's count and the shards
 
-TO FILL
+**The count stays 596** (149 × 4): no test is added or removed, and `--list --shard=k/4` with
+`PLAYWRIGHT_PREBUILT=1` lists the same files and counts per shard on this branch as on e9cc04f's
+`e2e/` (149, 149, 154, 144; shard 2 is keel to log-record-labels, laid-open among them; shard 3 ends
+at pen-live; shard 4 is phone-ship to window, ship-moment among them).
+
+**The base, main's CI run 50471651255 on dbd4715** (the jobs' logs, list reporter times summed):
+
+| Shard | Tests, test-min | Job log, min | Rewritten here |
+|---|---|---|---|
+| 1 | 44.8 | 24.0 | none |
+| 2 | 47.6 | 25.2 | X4 (1.5 min there), X5 (17 s) |
+| 3 | 49.6 | 26.2 | V1 (42 s) |
+| 4 | 54.0 | 28.3 | E22 (2.3 min), G7 (2.7 min) |
+
+Shard 4 is already past 27 on main's own run, with nothing of Hb2 in it.
+
+**The rewritten tests' cost**, read on forge/120 at 8189a4d (Pixel's walk merged), this branch's
+`e2e/` at a59b9d1, 2 workers beside a 3-worker mutant run, scaled to CI by 1/1.6 (the median of the
+same run's untouched tests against CI: F2 1.2×, W9 1.4×, C9 1.6×, K7 2×, B4.23 2.7×):
+- **X4:** 952 s here, about 595 s in CI, less about 29 s for the tap grid's cut (below): about
+  +476 s over main's 90. Z1 is most of it: four site-and-mode pages, each through 14 windows, with
+  the touch reads at 390 and 320 (taps, Back, taps elsewhere, the drag, the face's links), then
+  Full's. Z2's 2 s CLS waits are about 40 s of CI time.
+- **X5:** 336 s here, about 210 s in CI: +193 s (Z3's three Full pages, Z6's eight scheme-and-window
+  pages and two forced-colours shots).
+- **E22:** 232 s here against CI's 138 on main: about +30 s (Z4's two Full pages).
+- **V1:** 85 s here, about 53 s: +11 s (the merge-lag site, two Off pages and two Full pages).
+- **G7:** unchanged. It timed out at 420 s here on main's build and on forge/120 alike, under this
+  machine's load, before its chunk read; Pixel reports it green on pixel/120. Its 2.7 CI minutes
+  are main's.
+
+| Shard | Estimate, min | Against 27 |
+|---|---|---|
+| 1 | 24.0 | under |
+| 2 | about 30.8 | **over, even with the cut** |
+| 3 | about 26.3 | under |
+| 4 | about 28.5 | over, as main already is (28.3) |
+
+**What I did:** the contract's cut, "Z1's tap grid drops to its corners and centre before any check
+moves" (`TAP_GRID`, `laid-open.spec.ts`), since shard 2 passes 27 on this estimate. It saves about
+half a minute; it can't bring shard 2 under 27.
+
+**Needs decision (Atlas), before the build's first CI run:** shard 2 needs about 4 more minutes
+off, and the contract has no second cut. The cheapest, each keeping every clause somewhere:
+1. Z1's touch reads (the taps beyond the centre, the taps elsewhere, the drag, the face's links)
+   on the default server only, with the live fixture keeping the door's place, its name, the
+   centre tap and the keyboard: about −2.5 test-min. The live fixture's own risk is D (the pencil
+   has no face) and the cue "Open 119", which the place and the centre tap read.
+2. Z1's touch reads in scripts off and Full only, Off keeping the place and the centre tap (Off and
+   scripts off serve the same links and CSS below 1024): about −2.5 test-min. With 1, about −4.
+3. Z2's CLS wait in Off only: about −0.7 test-min.
+4. Or the owner's Owner chores #204 (a fifth shard or a 40-minute cap), which this sprint's
+   contract keeps out of scope.
+
+The estimate is rough: this machine ran 2 to 3 times CI's per-test time for some tests, and the
+build's own first CI run is the measure. **Read shard 2's and shard 4's times on the build's first
+CI run.**
