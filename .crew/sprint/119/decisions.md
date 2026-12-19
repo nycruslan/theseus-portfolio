@@ -141,3 +141,11 @@
       which since the close-out is 119's, so no 119 is lettered and nothing is boxed. The check now
       reads: at most one number boxed; the face's own number exactly when it is lettered; none
       otherwise. This recurs every 22 merges. It goes to Lens in `checks.md`.
+22. **W10 fixed** (Forge 1ef51aa): the chip's padding is `calc(var(--led, 0) * 2px)`.
+    - Pixel for pixel, every led-out chip, Full, 1024 and phones are unchanged.
+    - From 1280 the box around 119 stands 2 px out at the sides instead of 4. That is the 2 px every
+      other boxed number keeps, so Atlas takes it; Iris confirms it as a follow-up.
+    - **V1 narrowed and E22 hardened** (Probe 73dc671, b3ffe49). V1 counts the pencil's own number
+      too, since S2 boxes it while live. Both pass on the head with the close-out's retro.
+    - **Hb2's follow-up:** on a preview whose live run is the newest merged sprint, the rest face
+      skips the pencil's own span, so nothing is boxed.

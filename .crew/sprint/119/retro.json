@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 4,
+  "fixRounds": 5,
   "minutes": 440,
   "agents": [
     {
@@ -70,6 +70,10 @@
     {
       "who": "Forge",
       "what": "Hb2: the phone's door and the keyboard's walk; keep scrollY when a scripted press opens a face (Lens's nit on 473e64f)"
+    },
+    {
+      "who": "Iris",
+      "what": "Confirm the box around a seated tier number now stands 2 px out at the sides, as on every other number"
     },
     {
       "who": "Iris",
