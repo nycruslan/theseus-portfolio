@@ -2683,24 +2683,67 @@ async function z3(
       });
     // A pointer press opens with focus on the face, and Escape returns it to the door.
     if (width >= DOOR_FROM) {
-      const plank = (await doorsRead(page)).planks.find(
-        (p) => p.sprint === String(d),
-      );
-      const point = plank
-        ? {
-            x: (plank.box.left + plank.box.right) / 2,
-            y: (plank.box.top + plank.box.bottom) / 2,
-          }
-        : null;
-      if (point) {
-        await page.mouse.move(point.x, point.y);
-        await pause(200);
-        const seat = await page.evaluate(
+      // Where the 3D picks a plank with a face, read by hover: first over D's own 2D box (20 px out),
+      // then over the whole band. The 2D's centre of D's plank isn't where the 3D picks it: on the
+      // close-out head (58cbb4b) at 1024 x 768 it picked 2.2 (107), which the close-out's merge had
+      // taken out of the newest 12, so the press opened nothing (CI job 155839876955).
+      const pickAt = async (x: number, y: number) => {
+        await page.mouse.move(x, y);
+        return page.evaluate(
           () =>
             document.querySelector("[data-model]")?.getAttribute("data-pick") ??
             null,
         );
-        const n = seat === null ? Number.NaN : (SEATED[seat] ?? Number.NaN);
+      };
+      const read0 = await doorsRead(page);
+      const own = read0.planks.find((p) => p.sprint === String(d))?.box;
+      const grids = [
+        ...(own
+          ? [
+              {
+                left: own.left - 20,
+                top: own.top - 20,
+                right: own.right + 20,
+                bottom: own.bottom + 20,
+                cols: 12,
+                rows: 8,
+                only: d,
+              },
+            ]
+          : []),
+        ...(read0.band
+          ? [{ ...read0.band, cols: 16, rows: 10, only: null as number | null }]
+          : []),
+      ];
+      let point: { x: number; y: number; seat: string; n: number } | null =
+        null;
+      for (const g of grids) {
+        for (let j = 0; j < g.rows && !point; j++)
+          for (let i = 0; i < g.cols && !point; i++) {
+            const x = g.left + ((g.right - g.left) * (i + 0.5)) / g.cols;
+            const y = g.top + ((g.bottom - g.top) * (j + 0.5)) / g.rows;
+            if (x < 0 || y < 0 || x > width || y > height) continue;
+            const seat = await pickAt(x, y);
+            const n = seat === null ? undefined : SEATED[seat];
+            if (
+              seat !== null &&
+              n !== undefined &&
+              faced.includes(n) &&
+              (g.only === null || n === g.only)
+            )
+              point = { x, y, seat, n };
+          }
+        if (point) break;
+      }
+      // Loud, so the press can't be skipped: no point where the 3D picks a plank with a face.
+      expect(
+        point,
+        `a point where the 3D picks a plank with a face (D, ${d}, first), ${where}`,
+      ).not.toBeNull();
+      if (point) {
+        const { seat, n } = point;
+        await page.mouse.move(point.x, point.y);
+        await pause(200);
         await page.mouse.click(point.x, point.y);
         await pause(300);
         const pressed = await read(`a press on ${seat}`);
@@ -2714,10 +2757,7 @@ async function z3(
         expect
           .soft([esc.faces, esc.a.door], `Escape after a press, ${where}`)
           .toEqual([[], `#${d}`]);
-      } else
-        expect
-          .soft(point, `plank ${d}'s place to press, ${where}`)
-          .not.toBeNull();
+      }
     } else {
       const b = shownDoors(await doorsRead(page))[0]?.box;
       if (b) {

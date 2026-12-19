@@ -128,6 +128,23 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   open face keeps `scrollY`. Z3's and Z4's step and arrow reads already want `scrollY` unmoved
   (every scroll event at the start's), so no read changes for it.
 
+## The close-out (decision 13's head, 58cbb4b)
+
+- **X5's pointer press in Z3 aims where the 3D picks a plank with a face** (`laid-open.spec.ts`,
+  the "pointer press" block). It aimed at the centre of D's 2D plank box. In Full at 1024 × 768 the
+  3D picks another seat there, 2.2 (107). The close-out's retro makes 120 merged, so the newest 12
+  faces are 109 to 120, and 107 no longer has one. The press opened nothing (CI job 155839876955,
+  shard 2, twice). The same class as sprint 119's decision 21: a check whose aim moves with the
+  close-out's records.
+  - **Now:** it hovers a 12 × 8 grid over D's 2D box, 20 px out, for the point where `data-pick` is
+    D's seat; failing that, a 16 × 10 grid over the band for any seat whose plank has a face. The
+    press there must open that plank's face with focus on it, and Escape must return focus to the
+    door, as before. Finding no such point is a hard failure, not a skip.
+  - **The assertions are unedited.** Only the aim moved.
+  - **Green on 58cbb4b:** a scratch build of it, X5 alone, 1 passed in 3.5 min. At 1440 × 900 and
+    1024 × 768 the 3D picked no point of 120's 2D box as 120, so the band's grid gave 0.0 (110): the
+    press opened 110 with focus on it, and Escape returned focus to the door.
+
 ## Red on main
 
 All Z checks were run on main's product code (scratch build of e9cc04f's tree, `next start`, the
