@@ -106,6 +106,28 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   still at 520 (no scroll event). They are X5's only two reds there: every other clause in X5 passes
   on 1ec8411.
 
+## Fix round 2 (decision 11)
+
+- **Z2's touch press, in X4** (`z2Touch`, no new test): in Full at rest at 768 × 1024 in a touch
+  context. The newest face is opened by address in the same document to read where the faces lay
+  their row of links, then closed with one Back. Inside those links the seats the 3D picks are read
+  by hovering a 6 × 3 grid per link with the mouse, which only reads `data-pick`; a finger can't
+  hover. For each such seat with a face, its own face is opened the same way and its links read. The
+  aim is the first picked point that lies 2 px inside one of them and where the hover picks the
+  same seat 4 px to each side, since the hover's pick is the coarse hull and the press's the exact
+  one (Pixel on 13c06c8). A real tap there (`page.touchscreen.tap`) must open that face at `/#N`
+  with one entry pushed. 800 ms on there must be no document navigation and no other address, and
+  the face must still show. This is Lens's pre-existing finding: the click that follows a finger's
+  pointerup landed on the opened face's own links ("Its record" left `/`).
+  - **Red on dd0d55b** (a scratch build, X4 alone, twice): the aim is 1.0 (111) at (101, 587), under
+    its face's Put it back (`#ship`). The tap leaves the address `/` with no face shown: the
+    face opened and the trailing click closed it. It is X4's only red on dd0d55b. A first draft took
+    the aim from a 16 × 10 grid over the whole band, which found no point inside a link (Pixel: 48 px
+    between columns against 44 px rows of links).
+- **Rule 5, for Lens's nit:** only an open from a closed page reveals; a step or an arrow from an
+  open face keeps `scrollY`. Z3's and Z4's step and arrow reads already want `scrollY` unmoved
+  (every scroll event at the start's), so no read changes for it.
+
 ## Red on main
 
 All Z checks were run on main's product code (scratch build of e9cc04f's tree, `next start`, the

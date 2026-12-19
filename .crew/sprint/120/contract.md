@@ -100,6 +100,8 @@ or one Back closes from any step, with focus back on the hull.
      a door, never a plank's pointerup press, if the opened face's number would stand above 72 px
      in the window, the page scrolls up just enough to put its top at 72, and never down. At
      768 × 1024 from scrollY 520 the strip's door had put the number at −61.
+     - **Only an open from a closed page reveals** (fix round 2, Lens's nit on dd0d55b, decision
+       11): a step or an arrow from a face already open keeps `scrollY`, as every other open does.
    - **Opening:** focus moves to the opened face, whose accessible name is "Sprint N", without
      scrolling. A landing on `/#N` moves no focus, and stays still as X3 has it.
    - **Walking:** while a face is open and focus is in it, on the door or nowhere, ← opens the
