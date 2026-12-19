@@ -51,6 +51,7 @@ entry when the toolchain changes.
 
 ## Live state (moved from MEMORY.md, sprint 88)
 
+- A merge-lag feed for a local copy patches only `current.sprint` and the clock on the live fixture, as Probe's `pen-live-lag` site does: mine also named sprint 120's goal and PR, and the page sat in rest past 60 s (sprint 120 review).
 - Judge a live panel on the real cache and the real feed: production served `/crew`'s build page after a quiet spell and a poll at hydration swapped the panel (CLS 0.12 at 1440), and the real feed moved the now line 23 px, which fixtures never show (sprint 35). A stale ISR copy of `/` can serve the no-feed state mid-run, so check the served state in every prototype measurement (sprint 57), or reset whatever is served to the default block and build each state from it: production went from replay to live within minutes (sprint 60; `recipes.md`).
 
 ## Review method (moved from MEMORY.md, sprint 89)
