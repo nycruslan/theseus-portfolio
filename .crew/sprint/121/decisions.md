@@ -81,3 +81,12 @@
 
     G7 and B4.23 are re-pinned to the measured figure, not a round one, and Lens judges the reason.
     The proud cue goes to the follow-ups, since Iris read it as proud, not misregistration.
+11. **Pixel's build integrated** (pixel/121 7932be4, code at 74bd6ba). `pnpm verify` passes on the
+    merge. The chunk is 189,408 B, +3,686 over main: 36 B past decision 10's figure, for two
+    correctness fixes (the face blinked to 0 for a frame at a close, and Q5 read the lines'
+    film off by 7,250 px). Decision 10's reasoning covers it, and G7 and B4.23 pin 189,408.
+    - **Cut:** the proud cue (decision 8). The strake's number is a follow-up: over 100 B, and its
+      digits would enter the face's text that X1's oracle reads.
+    - **Outside the chunk, CSS only:** a `data-fading` hook on four face rules in
+      `app/globals.css`. `lib/develop.ts` is split from `lib/strake.ts` (all 22 strakes identical),
+      and `lib/model/moment.ts` exports its easings. No HTML changes.
