@@ -74,7 +74,7 @@ rewritten test is red there for its Z clauses (`main-z` run):
 - **X4 (Z1, Z2):** no shown door at any phone window ("0 doors shown"), so no link named "Open
   sprint 119", no tap, no Tab stop before the first contact link. On 7806dbe a tap at 640 × 460's
   band left the page and threw, which hid Z2; with the per-window guard (f7ae0db) and a second run
-  on main (`main-z2`, this branch at 7df9184's checks), Z2 is red at all eight windows on both
+  on main (`main-z2`, this branch's checks at a186490), Z2 is red at all eight windows on both
   servers: no door after the last contact link (100 soft reds in all), the strip above the links,
   and the stern press.
 - **X5 (Z3, Z6):** at 1440 × 900 and 1024 × 768 Enter on Hb1's door opens the face but focus stays
