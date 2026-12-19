@@ -1573,14 +1573,15 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           )[0] ?? "";
         const { run, nav } = await pressPage(browser, size, told.base, mode);
         const went = await pressAt(run.page, nav, map?.seats[seat]?.centre);
-        // Below 768 the door over the ship takes the press to that site's D (sprint 120, rule 3): the
-        // early site's newest merged plank, or the merged sprint in pencil on its own seat, which
-        // keeps its face (rule 1) and is the plank the closed face shows (rule 2).
+        // Below 768 the door over the ship takes the press to that site's D (sprint 120, rule 3):
+        // the early site's newest merged plank, or on the pencil's site rule 2's D, the pencilled
+        // sprint where rule 1 keeps its face among the newest 12, else the newest with a face (the
+        // oracle's doorOf; Forge on 8189a4d: 101 in pencil is aboard but past the 12, so D is 119).
         const door =
           size.width < 768
             ? pending === early
               ? EARLY
-              : (seats.get(pencilSeat) ?? 0)
+              : (await facedHere(run.page)).d
             : null;
         expect
           .soft(

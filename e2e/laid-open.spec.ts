@@ -2796,6 +2796,7 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
       await pause(200);
       const hidden = decodePng(await run.page.screenshot({ clip: area.clip }));
       let painted = 0;
+      const where2: string[] = [];
       for (let y = 0; y < shown.height; y++)
         for (let x = 0; x < shown.width; x++) {
           if (
@@ -2811,13 +2812,16 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
                 Math.abs((shown.data[i + c] ?? 0) - (hidden.data[i + c] ?? 0)) >
                 16,
             )
-          )
+          ) {
             painted++;
+            if (where2.length < 12)
+              where2.push(`${x + area.clip.x},${y + area.clip.y}`);
+          }
         }
       note(
         testInfo,
         "Z6 forced",
-        `${where}: ${painted} px painted by the door outside its words`,
+        `${where}: ${painted} px painted by the door outside its words (${where2.join(" ")})`,
       );
       expect
         .soft(

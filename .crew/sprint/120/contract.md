@@ -381,3 +381,69 @@ expect them, not a fence.
 ## Reds named before the build
 
 (Probe appends them here.)
+
+**Probe's contract mutant.** A scratch build of the base's product code (a01e152, main at dbd4715)
+with the contract's bare change:
+- a transparent link to `#D`, named "Open sprint D", as the title block's last sky child, placed by
+  the phone subgrid from the band's top to the strip's foot (the ship over the strip), and one as
+  `main`'s child after the header, on the band in F2's short windows and on the strip (44 px) from
+  768 to 1023 (as forge/120 placed them since);
+- from 768 to 1023 the title block as a row subgrid, the strip and the since line under the band;
+- the faces given `tabindex="-1"`, `facedOf` keeping the pencil's own merged sprint, D by rule 2;
+- in `mount.ts` a bare keydown listener (← → by `location.replace`, Escape by `history.back()`),
+  and step clicks replaced.
+
+I ran the unedited specs that load `/` (e9cc04f's `e2e/`) in two batches, 3 workers on a machine
+shared with two builders: 138 tests in 19 files (the contract's kept specs and their neighbours),
+then 191 in 36 more. I didn't run `/log`, `/crew` and `/trials`' chart specs, which load no `/`.
+Each red is listed with its edit; *edited* means on `probe/120`.
+
+**Named by the contract:**
+1. **E22** (`ship-moment.spec.ts`): at 390 every press opened D's face, not the pressed plank's (or
+   `/log/N`); in Full one Back after a step closed to `/`. *Rewritten* as the contract says, with
+   Z4. The pencil's and the original's "goes nowhere" holds at 1440 only (decision 4).
+2. **F7** (`phone-ship.spec.ts`): 34 stops besides the notes at 390 and 320 (33 on the base), and
+   `MAIN_CHILDREN` gains an `a` between the header and the foot row. *Edited*; the tree gains the
+   door before the contact links. On forge/120 at b4de1f6 F7 passes as edited.
+3. **W9's E2 clause** (`phone-window.spec.ts`): the strip 6 px under the notes at 768 × 1024.
+   *Edited* to the band's box at every width below 1024.
+4. **U14** (in W10): one more stop, "Open sprint 119", between the contact links and the key plan at
+   768 × 1024. *Edited*. Passes on forge/120.
+5. **T4** (`trials.spec.ts`): the sweep differs at 792 × 575 (281.8 measured, 223.8 swept) and
+   768 × 1024 (602.4 against 544.4), the freeboards rising by the strip's and the since line's 58
+   px. *Not edited:* the sweep is retaken on the build (`pnpm build && node
+   .crew/sprint/63/trials-sweep.mjs`).
+6. **G7** (E23): the mutant's early site is 35,694 B, +324 over the old pin and +165 over main's
+   35,529. *Re-pinned* to main's read (decision 4), so the bare mutant is within Hb2's 256.
+
+**Not named by the contract:**
+7. **B4.23** (`live-layer.spec.ts`): the chunk +4,237 over the G milestone's 180,954 (budget 4,096)
+   and +380 over Gd's 184,811 (239). Both had 7 B left on dbd4715. *Edited:* each takes Hb2's 768,
+   as G7's clauses do (decision 4).
+8. **F2** (`phone-ship.spec.ts`): "the caption ends above the first contact link" took the door, the
+   first link after the caption in the title block, at every phone window. *Edited:* it skips links
+   to a plank's number.
+9. **C9** (`plan.spec.ts`): "interactive elements" at the drawing's nine points at 390 found the
+   door over the ship, rule 3's design. *Edited:* the door is allowed as the drawing's press links
+   are; nothing in the drawing may be hit.
+10. **K7** (`sheet-foot.spec.ts`): the contact links at 768 × 1024 and 792 × 575 stood at main's own
+    places, not 58 px under them. *Edited:* from 768 to 1023 they are at main's places (2 px).
+11. **W11** (`phone-window.spec.ts`): the sky's height at 792 × 575 (553.9, was 324.9) and 768 ×
+    1024 (677.1, was 453.3). The title block spans the band's rows as a subgrid there, as below
+    768, so `main > header`'s box takes the band in. *Re-recorded from the build* (FA_HEIGHTS, the
+    reason in the spec), not from the mutant.
+12. **"Tab visits every link"** (`keyboard.spec.ts:255`): 12 `<article tabindex="-1">`. *No edit:*
+    the mutant's own, from the contract's "faces given tabindex=-1". forge/120 sets it from the
+    chunk only before it focuses a face (interface.md, "The chunk's seam").
+13. **W9's first window at 792 × 575** (on forge/120, b4de1f6, not the mutant): the strip ends at
+    587.9 in a 575 px window, under the band by Iris's direction B. *Edited:* there it is read in
+    the window's width only; Z2 holds the strip in the first window at the six windows the contract
+    names.
+
+**Red on the mutant under this machine's load, not yet read against the base** (each to be rerun
+alone on the base and the build before anything is changed):
+- B1.1 (`sheet.spec.ts:192`), timed out at 30 s in a `page.evaluate`;
+- G5 (timed out at 300 s) and G6 (`data-marked` null after the loft gave up);
+- T2 and T5 (`trials.spec.ts`), timed out at 180 s, T5 with a truncated trace zip.
+
+BATCH 2
