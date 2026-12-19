@@ -8,7 +8,7 @@ import {
 import { crewTest as test } from "./crew-feed";
 import { PHONE_WINDOWS } from "./face";
 import { composite, contrast, parseColor, type Rgb } from "./helpers";
-import { FIRST, note, pause, REST, touchDrag } from "./model";
+import { FIRST, note, pause, REST, TOUCH_SLOP, touchDrag } from "./model";
 import {
   catchNavigations,
   momentLog,
@@ -631,7 +631,7 @@ function placeRead(page: Page, n: number) {
   );
 }
 
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at each of nine points of it (corners 4 px in, edges' middles, centre) opens D's face in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls 60 px (2 px) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window a tap at its centre opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the nine taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s; and at 768 x 1024 in Off and in Full a click at the middle of the largest stern plank opens its own face (or /log/N where rule 1 gives it none)`, async ({
+test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at each of nine points of it (corners 4 px in, edges' middles, centre) opens D's face in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the nine taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s; and at 768 x 1024 in Off and in Full a click at the middle of the largest stern plank opens its own face (or /log/N where rule 1 gives it none)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1113,7 +1113,9 @@ async function tapOpens(
       );
   } else if (Math.abs(after.scrollY - before.scrollY) > 0.5)
     problems.push(`scrollY ${before.scrollY} to ${after.scrollY}`);
-  if (nav.caught.length) return { problems, fresh: true };
+  // Back only from D's face: a tap that pushed nothing would take Back off the page.
+  if (nav.caught.length || after.hash !== `#${d}`)
+    return { problems, fresh: true };
   await page.evaluate(() => history.back());
   for (let i = 0; i < 40; i++) {
     if ((await doorsRead(page)).hash !== `#${d}`) break;
@@ -1253,7 +1255,23 @@ async function phoneTouch(
       );
     if (went.caught.length || went.address !== "/") await reopen();
   }
-  // A 60 px drag from the door's centre scrolls by its distance and opens nothing.
+  // A 60 px drag from the door's centre scrolls the page as far as the same drag on the lead's
+  // words, 2 px allowed, and opens nothing. "By its distance" is read against that drag, since
+  // Chromium's touch slop keeps about 15 px of any drag from the scroll (e2e/model.ts TOUCH_SLOP;
+  // Pixel's run on pixel/120: 45 px for 60, with scripts off), wherever it starts.
+  const lead = await page.evaluate(() => {
+    const r = document
+      .querySelector("main > header .title-lead")
+      ?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  });
+  let onWords = Number.NaN;
+  if (lead) {
+    await touchDrag(page, lead.x, lead.y, 60);
+    await pause(600);
+    onWords = (await doorsRead(page)).scrollY;
+    await to(0);
+  }
   door = shownDoors(await doorsRead(page))[0] ?? door;
   const c = {
     x: (door.box.left + door.box.right) / 2,
@@ -1265,9 +1283,12 @@ async function phoneTouch(
   await pause(600);
   nav.disarm();
   const dragged = await doorsRead(page);
-  if (Math.abs(dragged.scrollY - y0 - 60) > 2)
+  if (
+    !(onWords >= 60 - TOUCH_SLOP - 2) ||
+    Math.abs(dragged.scrollY - y0 - onWords) > 2
+  )
     problems.push(
-      `a 60 px drag from the door's centre scrolled ${(dragged.scrollY - y0).toFixed(1)} px`,
+      `a 60 px drag from the door's centre scrolled ${(dragged.scrollY - y0).toFixed(1)} px, the same drag on the lead ${onWords.toFixed(1)}`,
     );
   if (
     `${dragged.path}${dragged.hash}` !== "/" ||
@@ -1428,17 +1449,23 @@ async function z1(
           if (short) {
             const b = shownDoors(read)[0]?.box;
             if (!b) return;
+            // The centre of the door the visitor sees: the band can run past the window's foot
+            // there (Iris's direction D), and a tap lands only inside the window.
+            const seen = {
+              top: Math.max(0, b.top),
+              bottom: Math.min(h, b.bottom),
+            };
             const tap = await tapOpens(
               run.page,
               nav,
-              { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 },
+              { x: (b.left + b.right) / 2, y: (seen.top + seen.bottom) / 2 },
               d,
               scripted,
             );
             expect
               .soft(
                 tap.problems,
-                `a tap at the short window's door's centre, ${where}`,
+                `a tap at the centre of the short window's door in the window, ${where}`,
               )
               .toEqual([]);
             return;

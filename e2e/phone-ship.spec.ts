@@ -353,10 +353,13 @@ function phoneOrder(page: Page) {
       const line = header?.querySelector(crew) ?? null;
       const since = header?.querySelector(hook) ?? null;
       const last = since && shown(since) ? since : line;
-      // The first link after the caption in the title block: the contact row's first.
+      // The first link after the caption in the title block: the contact row's first. Since Hb2
+      // (sprint 120, rule 3) the phone's door, a link to a plank's number, is the title block's last
+      // sky child after the caption and lies over the ship: it is no contact link.
       const links = [...(header?.querySelectorAll("a[href]") ?? [])].filter(
         (a) =>
           !a.hasAttribute("data-note") &&
+          !/^#\d+$/.test(a.getAttribute("href") ?? "") &&
           shown(a) &&
           last !== null &&
           Boolean(

@@ -1,0 +1,189 @@
+# Sprint 120: the checks, and what they narrow or re-record (Probe, for Lens)
+
+The contract's checks are Z1 to Z6 (prefix Z, unused in `e2e/` before). No test is added: each Z
+check lives in a test the contract names, so the suite stays at 596 (149 × 4) and every shard keeps
+its files and counts (`--list --shard=k/4` with `PLAYWRIGHT_PREBUILT=1`, diffed against e9cc04f's
+`e2e/`: identical).
+
+The hooks are `interface.md`'s (proposed by Probe, approved by Atlas at 64a6316, Forge's sections
+agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outside every face,
+`[data-plan]`, `[data-model]` and aria-hidden, named "Open sprint D". The oracle is
+`e2e/open-face.ts`:
+- `aboardOf(seat, sprint)` takes rule 1's change: the pencil's seat keeps its plank when the
+  pencil is that plank's own sprint;
+- `doorOf(faced, pencil)` is rule 2's D: the pencilled plank where rule 1 keeps its face (the
+  merge-lag state, and E22's pencil site), else the newest plank with a face;
+- the reads (`doorsRead`, `hitsAt`, `activeRead`, `watchScroll`/`scrollSeen`, `watchFace`/
+  `faceShown`, `facedHere`) hold no assertion, so each spec's own expects stay in its patch.
+
+## Where each Z check lives
+
+| Check | Test | What it reads |
+|---|---|---|
+| Z1 | X4 (`laid-open.spec.ts`) | the phone's door: place, nine taps, Back, taps elsewhere, drag, the face's links, short windows, keyboard without script; Full's touch reads from scrollY 120 |
+| Z2 | X4 | 768 to 1023: order, boxes above the links against main's, first window, the strip's door, Tab, open, CLS, the stern plank's press (Off and Full) |
+| Z3 | X5 (title grows to "without script, and with the chunk") | the walk with the chunk at 1440 × 900, 1024 × 768, 390 × 664; without it, ←, → and Escape change nothing |
+| Z4 | E22 (`ship-moment.spec.ts`) | scrollY from 120 through a press or tap, a step, ←, Escape, Put it back and Back, every scroll event read |
+| Z5 | V1 (`pen-live.spec.ts`) and X1's oracle | a new site, `pen-live-lag` (the live fixture with `current.sprint` = the newest merged), in Off as served and in Full through V1's answers |
+| Z6 | G7 (the chunk) and X5 (paint, rings, forced colours, axe, type) | see below |
+
+### Reading notes
+
+- **Z1's touch reads** run at 390 × 664 and 320 × 568 in scripts off and in Off with WebGL refused,
+  on both servers, and in Full at rest at 390 × 664 on the default server, where the nine taps
+  start from scrollY 120 and every scroll event in the tap must read 120 (`watchScroll`): a jump
+  painted and restored fails, one restored in the same task passes (interface.md).
+- **"Shown within 100 ms"** is timed in the page with script (a capturing `pointerup` or `keydown`,
+  then every frame). With scripts off no frame runs inside `evaluate`, so it is polled from the test
+  every 10 ms from the tap's return, which can only overstate the delay.
+- **Z2's boxes above the contact links** are pinned from main (`ABOVE_768`, read on dbd4715's
+  product code by the spec's own `aboveLinks`, scripts off and Off alike): the h1, the role, the
+  lead and each note shown above the links. Every key must match, so a note newly shown above the
+  links fails it as a move.
+- **Z2's stern press in Full** hovers the 2D plank's middle and reads `[data-model]`'s `data-pick`:
+  the seat the 3D picks there is the plank whose face the click must open (or `/log/N`).
+- **Z3's ring after Escape, and Z6's door rings,** are read as painted (`ringRead`): the window shot
+  with the door focused from the keyboard against the same shot blurred, then refocused with
+  `focusVisible`. The ring is the changed pixels' outer box. It is whole when each side, 2 px
+  thick, is changed along at least 90% of its length, in the window when the box is, and (below
+  1024) at Iris's place to 1 px (direction A, B, D: round the band, 2 px out above and below, 2 px
+  in at the window's sides, the foot 2 px in on a short window; round the strip's box 2 px out from
+  768). Forge draws it as a `::before`, so an outline read would see none.
+- **Z6's forced-colours read** shoots the band and the strip with the door and with it hidden, and
+  sets aside the boxes of the door's own words (its cue, "Open"), which are text by Iris's
+  direction A and paint in forced colours as any word does.
+- **Z6's type** reads the door's shown words (skipping the sr-only " sprint" and any run 1 px or
+  less), and any `[data-cue]`, at 13 px and 4.5:1 on its ground in both schemes.
+- **Every Z1 and Z2 window is guarded:** an error thrown inside one window's reads (a tap that left
+  the page) is a soft failure of that window, and the next starts from a fresh `/`.
+
+## Red on main
+
+All Z checks were run on main's product code (scratch build of e9cc04f's tree, `next start`, the
+suite's own config with `PLAYWRIGHT_PREBUILT=1`), with this branch's `e2e/` at 7806dbe. Every
+rewritten test is red there for its Z clauses (`main-z` run):
+
+- **X4 (Z1, Z2):** no shown door at any phone window ("0 doors shown"), so no link named "Open
+  sprint 119", no tap, no Tab stop before the first contact link; on 7806dbe a tap at 640 × 460's
+  band then left the page and threw, which hid Z2 (fixed in f7ae0db by the per-window guard; Z2's
+  reds are shown on the second run below).
+- **X5 (Z3, Z6):** at 1440 × 900 and 1024 × 768 Enter on Hb1's door opens the face but focus stays
+  on the door; ← and → open nothing; the ends, the step's replace, one Back to `/`, Escape, Put it
+  back's close, the pressed face's focus and a landing's Escape all fail. At 390 × 664 there is no
+  door to Tab to. Z6: no door focused at 390, 320 and 768, and no shown door in forced colours.
+- **E22 (Z4 and the rewrite):** at 1440 × 900 the press from scrollY 120 jumps to 0 (`120 > 0 > 0`,
+  the "Z4 scroll" note), one Back after a step returns to the face before it, not `/`; at 390 every
+  press opens the pressed plank's face (or `/log/N`), not D's.
+- **V1 (Z5):** on `pen-live-lag`, 119 has no face as served (rule 1 before its change), so the
+  faces, the doors (`#118`), `/#119`, the boxed number after resting and Enter on the door all fail.
+- **G7 (Z6's chunk):** Hb2's clause can't be red on main, which is the base it measures from
+  (185,043 B, +0). It is a guard, as the contract says ("every one but Z6 red on main").
+- **The kept edits:** F7 (33 stops, no door in the tree, MAIN_CHILDREN without the `a`), W9 (the
+  strip 6 px under the band at 768 × 1024 and 792 × 575, where it stands above the links) and U14
+  (no door between the contact links and the key plan at 768 × 1024) are red on main, as their edits
+  intend.
+
+## Rewritten or grown (same strength or more), for Lens
+
+- **E22** (`ship-moment.spec.ts`), rewritten as the contract says:
+  - **Below 768 every press opens D's face** (the shown plank's where it has one, else the newest
+    with one), not the pressed plank's, and the touch drag starts on the door (a precondition reads
+    that its start hits the door) and must still scroll 100 px of 150 and go nowhere. This retires
+    the per-plank press below 768. The reason is the roadmap's 7 to 8 px planks and the misfire
+    Quill measured (6 of 6 taps from a scrolled page left `/`).
+  - **In Full a step followed by one Back closes to `/`,** since steps replace their entry; Off keeps
+    "Back returns to the face before it".
+  - **Narrowed, Atlas's ruling (decisions.md 4):** "the pencil's and the original's press goes
+    nowhere" holds at 1440 only. At 390 rule 3 makes the whole ship the door, so a press there on
+    the original's or the pencil's plank opens that site's D: the early site's newest merged plank,
+    or the merged sprint in pencil on its own seat, which keeps its face by rule 1 and is the plank
+    the closed face shows (rule 2).
+  - **Unedited:** the last clause (nothing in the drawing is a Tab stop or exposed), 1440's presses,
+    modifiers and "no script fetched".
+  - **Hosts Z4.**
+- **X1's oracle** (`aboardOf`) gains rule 1's change, and X1's call passes the pencil's number. X1's
+  assertions are unedited.
+- **X4** hosts Z1 and Z2 and takes `crew` for the live fixture. Its below-1024 "the band and the
+  strip's place" already read the since line.
+- **X5** hosts Z3 and Z6's doors; its title grows to "without script, and with the chunk". Its Hb1
+  reads are unedited but one: **the forced-colours door read** took `document.querySelector("a.face-door")`,
+  the first in the DOM, which is now the phone's (hidden from 1024). It reads the shown one.
+- **V1** hosts Z5 on a new site in its `SITES`, `pen-live-lag`. X7's branches are unedited.
+- **F7** (`phone-ship.spec.ts`): at 390 and 320 the tree gains the door between the strip's second
+  line and the contact links, and the Tab stops besides the notes go from 33 to 34. 1440's 35 are
+  unchanged. `MAIN_CHILDREN` gains one `a` between the header and `[data-foot]`: Forge's door for
+  F2's short windows and 768 to 1023 (interface.md, "Where the doors are"); the phone's own door is
+  the title block's, so it adds no child.
+- **U14** (in W10): at 768 × 1024 one more stop, an `#<n>` link, between the contact links and the
+  key plan's. The phones' walk from the first contact link is unedited.
+- **W9's E2 clause:** "6 px under the shown notes from 768" becomes "6 px under the band's box at
+  every width below 1024". The two branches became one: the notes' branch could no longer be
+  reached, so the spec has one `expect(` fewer, with no claim dropped (the notes' foot stays in the
+  message). **For Lens.**
+
+## Kept checks the contract mutant found (edited, each with its reason)
+
+- **F2** (`phone-ship.spec.ts`): "the caption ends above the first contact link" took the first
+  link after the caption in the title block, which is now the phone's door (the title block's last
+  sky child, over the ship). It skips links to a plank's number. The contact links are unchanged.
+- **C9** (`plan.spec.ts`): "interactive elements at" the drawing's nine points finds the phone's door
+  over the ship at 390, by rule 3's design. It allows a link to a plank's number outside the
+  drawing, every face and aria-hidden, as it allows the drawing's own press links. Nothing inside
+  the drawing may still be hit.
+- **K7** (`sheet-foot.spec.ts`): from 768 to 1023 the contact links stood 58 px under main's (the
+  crew line, its second line and the strip, sprints 101 to 118). Since the strip and the since line
+  now stand under the band, the links are at main's places again, 2 px allowed (the contract: "the
+  contact links only rise").
+- **B4.23** (`live-layer.spec.ts`) and **G7**: the chunk's older budgets (see Z6 below).
+
+## Z6: the costs
+
+- **The chunk (G7), Atlas's ruling (decisions.md 4):** Hb2's +768 B gzip -9 over Hb1's 185,043 B
+  (G7's own read in CI, run 50471651255 on dbd4715). Hb2's share lives in the chunk by design, as
+  Gc's and Gd's did, and the older clauses had almost nothing left on dbd4715, so each takes it:
+  - G7's Fb clause (6 KB + Gc's 600 over main's 178,427) had 128 B left: `CHUNK_BUDGET` gains 768;
+  - G7's G-milestone clause over Ga's base (180,954) had 197 B left: `GA_BUDGET` gains 768;
+  - G7's H clause over Ha's 184,984 holds Hb1's 256 and Hb2's 768 together;
+  - B4.23's milestone clause (4,096 over 180,954) and Gd's (239 over 184,811) had 7 B each: both
+    gain 768.
+
+  The new clause, at most 768 over 185,043, is the strict one. **For Lens.**
+- **E23 re-pinned, Atlas's ruling (decisions.md 4):** `BASE.earlyHtmlGzip` goes from 35,370 B to
+  35,529 B, main's own read (CI's run 50471651255 on dbd4715, the "E23 html" annotation). The pin
+  was read on forge/119 at efe43e1, before Hb1's fix rounds; the early site's records are frozen at
+  sprint 17, so the +159 B are sprint 119's own markup after efe43e1 (its fix rounds, among them the
+  seat rules moved onto the sheet's `:has()`, decisions 18 and 19). I didn't trace them byte by
+  byte. Unedited, E23 would have left Hb2 97 B of the contract's 256. `HTML_BUDGET` stays 256.
+- **Script outside the chunk:** B2.10 and E23's script figure unedited (2,039 B over a 404).
+- **Paint:** CLS 0 across open, walk and close at 390 × 664 and 1440 × 900 (and 1024 × 768) in Z3's
+  flow; LCP text in main is X3's, unedited; the 100 ms answer is Z1's and Z3's; T14 unedited.
+- **Rings, forced colours, axe and type:** in X5, as above. Axe runs with the door focused and with
+  D's face open at 390 × 664 and 768 × 1024 in both schemes, with X5's one exception (colour
+  contrast on the veiled hull lettering under an open face).
+
+## For Lens: the cue inside the name
+
+Iris's cue (direction A) is the door's own words: "Open" at rest, "Open 119" while the strip shows
+the pencil. Forge renders it as `Open<span class="sr-only"> sprint</span> <span>D</span>`, so the
+door's accessible name is exactly "Open sprint D" at every width (Z1 reads it with `getByRole`
+exact), and it begins with the word on screen, so a voice command "Open" finds it.
+- "Open" is the name's first word.
+- "Open 119" is in the name as its words in order, not as one run: "sprint" sits between them.
+  WCAG 2.5.3 asks that the visible label be in the name; axe's `label-content-name-mismatch` is an
+  experimental rule outside X5's tags, so no check reads this. I read it as meeting the criterion
+  (the words, in order, and the name starts with the label), and name it for you.
+
+## Iris's 0 px at 320, read
+
+In Playwright 1.64's headless shell (Chromium 156.0.8078.4, the suite's and CI's browser), on
+forge/120 at b4de1f6 with the build's fonts loaded (Sofia Sans, Sofia Sans Extra Condensed), scripts
+off, at 320 × 568: the strip's line 1, "Drawn Forge, Pixel · Checked Lens" (119's), sets 190 px of
+words in a 190 px column (75 to 265), the cue "Open" at x 275 to 304. `scrollWidth` equals
+`clientWidth` (190) and a clone of the line set with no width cap is 190 px: no ellipsis, 0 px of
+slack, as Iris read it. At 340 the column is 210 (20 px spare), at 390 it is 260. This is the same
+browser build and fonts CI uses (`pnpm-lock.yaml`'s Playwright, the vendored faces); I couldn't run
+it inside a CI job.
+
+## The suite's count and the shards
+
+TO FILL
