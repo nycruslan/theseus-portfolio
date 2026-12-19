@@ -96,8 +96,9 @@ rewritten test is red there for its Z clauses (`main-z` run):
   - **Narrowed, Atlas's ruling (decisions.md 4):** "the pencil's and the original's press goes
     nowhere" holds at 1440 only. At 390 rule 3 makes the whole ship the door, so a press there on
     the original's or the pencil's plank opens that site's D: the early site's newest merged plank,
-    or the merged sprint in pencil on its own seat, which keeps its face by rule 1 and is the plank
-    the closed face shows (rule 2).
+    or on the pencil's site rule 2's D from the oracle (`facedHere`). E22's pencil site pencils 101
+    on its own seat (0.2): rule 1 keeps it aboard, but past the newest 12, so it has no face and D
+    is 119 (Forge's read on 8189a4d, which caught my first draft taking the pencil).
   - **Unedited:** the last clause (nothing in the drawing is a Tab stop or exposed), 1440's presses,
     modifiers and "no script fetched".
   - **Hosts Z4.**
@@ -120,6 +121,24 @@ rewritten test is red there for its Z clauses (`main-z` run):
   every width below 1024". The two branches became one: the notes' branch could no longer be
   reached, so the spec has one `expect(` fewer, with no claim dropped (the notes' foot stays in the
   message). **For Lens.**
+- **W9's "wholly in the first window", narrowed at 792 × 575:** under the band the strip ends at
+  587.9 in a 575 px window (forge/120 at b4de1f6), by Iris's direction B ("the strip is in the
+  first window at every tablet window I named but 800 × 600"; 792 × 575 is shorter still). There
+  W9 reads it inside the window's width only. Z2 (X4) holds it wholly in the first window at the
+  six windows the contract names. **For Lens.**
+- **Z1's drag, read against the same drag on the lead.** The contract's "scrolls the page by its
+  distance (±2 px)" can't hold anywhere on the page: Chromium's touch slop keeps about 15 px of any
+  drag from the scroll (`e2e/model.ts` `TOUCH_SLOP`; Pixel measured 45 px for 60 on pixel/120 with
+  scripts off). So Z1 drags 60 px on the lead's words first, then 60 px from the door's centre, and
+  wants the second to scroll as far as the first, 2 px allowed, with the first at least
+  60 − 16 − 2. What the clause guards, that the door takes nothing from a drag, holds. **For Lens,
+  and Quill's word if the contract should read so.**
+- **Z1's short windows tap the door where it is seen:** the band runs past the window's foot there
+  (640 × 460: 365.1 to 571.2), so the tap is at the centre of the door's part inside the window,
+  which is where a visitor taps (Iris's direction D).
+- **Z2's stern press is on the plank's fill:** 0.0 is curved and its box's centre lies off its path
+  (Forge: the point hit the header at 768 × 1024). The press is at the point in its fill nearest
+  that centre (`isPointInFill`), in Off and in Full.
 
 ## Kept checks the contract mutant found (edited, each with its reason)
 
