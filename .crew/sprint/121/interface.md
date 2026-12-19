@@ -15,9 +15,10 @@ races a frame.
 - **`data-unloft`: the face motion running now.** One value at a time, absent at rest:
   - `out`: Full, a plank lifting from its seat, turning inside up and laying flat as its face;
   - `home`: Full, the put-back ("Put it back", Escape, Back);
-  - `walk`: Full, ← or → (or a followed step) between open faces, if Iris's call is a slide. A cut
-    sets nothing;
-  - `fade`: Calm, or reduced motion with no mode stored, the 200 ms fade of an open or a close.
+  - `fade`: Calm, reduced motion with no mode stored, or Full below 1024 (decision 5: no column to
+    land in), the 200 ms fade of an open or a close.
+  - ← and → (and a followed step) are a cut at every mode and width (decision 5): they set nothing.
+    (`walk` was proposed for a slide; Iris ruled a cut, so it is unused.)
   - **When:** set in the task the press (pointerup, click or keydown) or the Back's `popstate` runs
     in, or, if a moment holds the press (contract 6), in the task the held press starts in. Removed
     in the task of the frame that draws the motion's end pose. A motion cut short by another press
@@ -25,19 +26,28 @@ races a frame.
   - **Never set** in Off, with WebGL refused, with scripts off, or by a cold load of `/#N` (a
     landing lands still, X3).
 - **`data-unloft-n`: the plank that motion moves,** its sprint number N as the face's
-  `data-open-face` reads it (for `home`, the face being put back; for `walk`, the face walked to).
+  `data-open-face` reads it (for `home`, the face being put back).
   Set and removed with `data-unloft`.
 - **`data-proud`: the plank drawn proud now,** its sprint number N, absent when none is. It names
   the plank under the pointer (the seat `data-pick` reads) or, with keyboard focus on a door
   (`a.face-door`, whose href is `#N`), the door's plank. Set and removed in the task of the frame
   that draws the change. Never set while `data-unloft` is, while a face is open, or in Calm, Off or
-  reduced motion if Iris rules the cue Full's alone (say so here; the checks read Full only).
+  reduced motion: the cue is Full's alone, from 1024 (Pixel; Iris: 3 to 4 px proud). The checks
+  read it at 1440 × 900.
+- **A press held by the moment (Pixel, agreed):** during the loft or the replay a press is held
+  whole, with no address change, focus or face until the moment ends, then runs as a fresh press
+  with `data-unloft` set in that task.
 
-## The fade (Calm and reduced motion)
+## The fade (Calm, reduced motion, and Full below 1024)
 
 - **The fade is the face's own opacity:** the product of computed `opacity` from
-  `[data-open-face="N"]` up to `main`, read once a frame. Q3 and Q1 read it so; a fade drawn
-  another way (a `::before` veil, `filter`, a canvas cross-fade over the words) reads as a cut.
+  `[data-open-face="N"]` up to `main`, read once a frame, or a CSS or Web Animations opacity
+  animation declared on it (Playwright's clock doesn't hold the document's timeline, so Q3 also
+  reads the declared duration, 150 to 300 ms). A fade drawn another way (a `::before` veil,
+  `filter`, a canvas cross-fade over the words) reads as a cut.
+- **Pixel's close (his note, agreed):** `[data-open-face][data-fading]`, set by the chunk for the
+  200 ms with the face `inert`, keeps the face shown while its opacity falls; the address and
+  `:target` move in the close's task, and a browser Back fades the same way.
 - **An open:** the face is shown (`checkVisibility()`) from the press's task, focused (Hb2's rule),
   its opacity below 1 at the first frame after the press and 1 by about 200 ms.
 - **A close:** the face stays shown while its opacity falls, then is gone (`checkVisibility()`
@@ -45,7 +55,7 @@ races a frame.
   clears at the start or the end of the fade is Pixel's, as long as no focus lands on a face that
   is fading out.
 
-## In Full
+## In Full from 1024
 
 - **The face is fully opaque, shown and focused within 900 ms of the press** by the same read, and
   its words are `/log/N`'s (X1's oracle, `e2e/open-face.ts`).
@@ -70,4 +80,5 @@ races a frame.
   (`a.face-door`, href `#N`, outside any face), which draws plank N proud; focus inside an open face
   draws nothing proud, since the plank is out of its seat; nothing in `[data-plan]` or
   `[data-model]` gains a Tab stop (E22 stands).
-- Pixel: (pending)
+- Pixel: agreed (his message on 236477a/ea6e16c), with `data-fading` and the held press above.
+- Iris's rulings (decision 5): the walk is a cut; Full below 1024 fades.

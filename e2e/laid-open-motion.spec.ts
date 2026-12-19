@@ -61,8 +61,11 @@ const MOVING_FRAMES = 8;
 /** Calm's fade, about 200 ms: opaque (open) or gone (close) from 120 to 320 ms after the press. */
 const FADE_FROM = 120;
 const FADE_BY = 320;
-/** The walk is short: no frame drawn from this long after the key (an unloft runs about 700). */
-const WALK_BY = 450;
+/**
+ * The walk is a cut (Iris, decision 5): its frame is drawn on the next frame or two, and none from
+ * this long after the key (an unloft runs about 700).
+ */
+const WALK_BY = 100;
 
 /**
  * An init script: every value the motion hooks take on [data-model], in order, with
@@ -124,8 +127,8 @@ async function canvasShot(
   clip: { x: number; y: number; width: number; height: number },
 ) {
   const handle = await page.addStyleTag({
-    content: `body *:not(:has([data-model] canvas)):not([data-model] canvas), *::before, *::after { clip-path: inset(50%) !important; }
-html, body, body *:has([data-model] canvas) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }`,
+    content: `body *:not(:has(canvas)):not(canvas), *::before, *::after { clip-path: inset(50%) !important; }
+html, body, body *:has(canvas) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }`,
   });
   const png = await page.screenshot({ clip, omitBackground: true });
   await handle.evaluate((style) => (style as Element).remove());
@@ -563,7 +566,7 @@ async function homeRead(
   );
 }
 
-/** Q7: a walk key read for WALK_BY + 250 ms: no unloft or put-back, the face walked to, no frames late. */
+/** Q7: a walk key read for OPEN_BY ms: a cut (no motion hook set, no frame late), the face walked to. */
 async function walkRead(
   run: ModelRun,
   where: string,
@@ -594,8 +597,8 @@ async function walkRead(
   const values = hookValuesAfter(log, "data-unloft", t0);
   expect
     .soft(
-      values.filter((v) => v !== null && v !== "walk"),
-      `Q7 a walk never replays the unloft or the put-back (data-unloft only "walk" or nothing), ${where}`,
+      values,
+      `Q7 a walk is a cut: it sets no data-unloft (decision 5), ${where}`,
     )
     .toEqual([]);
   const late = (await run.frames())
@@ -604,7 +607,7 @@ async function walkRead(
   expect
     .soft(
       late.length,
-      `Q7 the walk is short: no frame drawn from ${WALK_BY} ms after the last key, ${where}`,
+      `Q7 the walk is a cut: no frame drawn from ${WALK_BY} ms after the last key, ${where}`,
     )
     .toBe(0);
   const draws = (await run.frames()).slice(drawnAt).map((f) => f.draws);
@@ -621,7 +624,7 @@ async function walkRead(
   );
 }
 
-test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, the canvas changes across at least ${MOVING_FRAMES} frames, and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) and moving on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, show the face walked to alone, opaque and focused, never set data-unloft but to "walk", draw no frame from ${WALK_BY} ms after the last key and at most 8 draws a frame`, async ({
+test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, the canvas changes across at least ${MOVING_FRAMES} frames, and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) and moving on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, are cuts (decision 5): the face walked to alone, opaque and focused, no data-unloft set, no frame drawn from ${WALK_BY} ms after the last key, at most 8 draws a frame`, async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -896,7 +899,7 @@ async function fadeRead(run: ModelRun, where: string, fade: boolean) {
   );
 }
 
-test(`Q3 Calm, reduced motion and Off: on Playwright's clock, with Calm stored at 1440 x 900 and with reduced motion (nothing stored) at 1024 x 768, the door's Enter fades face N in (shown in the press's task below full opacity, rising to 1 over ${FADE_FROM} to ${FADE_BY} ms, by the clock's frames or as a declared opacity animation, then opaque and focused) and Put it back fades it out (still shown in the press's task, falling over ${FADE_FROM} to ${FADE_BY} ms, gone by ${FADE_BY} ms, focus on the door at /), data-unloft "fade" set and gone, and the canvas changes only where the open frame differs from the closed one (no plank travels); with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set`, async ({
+test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, with Calm stored at 1440 x 900, with reduced motion (nothing stored) at 1024 x 768 and in Full at 390 x 664 (decision 5: no column to land in below 1024), the door's Enter fades face N in (shown in the press's task below full opacity, rising to 1 over ${FADE_FROM} to ${FADE_BY} ms, by the clock's frames or as a declared opacity animation, then opaque and focused) and Put it back fades it out (still shown in the press's task, falling over ${FADE_FROM} to ${FADE_BY} ms, gone by ${FADE_BY} ms, focus on the door at /), data-unloft "fade" set and gone, and the canvas changes only where the open frame differs from the closed one (no plank travels); with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set`, async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -907,6 +910,7 @@ test(`Q3 Calm, reduced motion and Off: on Playwright's clock, with Calm stored a
       { reducedMotion: "reduce", width: 1024, height: 768 },
       true,
     ],
+    ["Full below 1024, 390 x 664", { width: 390, height: 664 }, true],
     ["Off, 1440 x 900", { stored: "off" }, false],
     ["WebGL refused, 1440 x 900", { refuse: true }, false],
   ] as const) {

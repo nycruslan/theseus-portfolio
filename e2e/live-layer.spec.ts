@@ -1736,10 +1736,16 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
  * So each takes Hb2's share; G7 holds Hb2's own +768 B over Hb1's 185,043.
  */
 const HB2_SHARE = 768;
+/**
+ * Sprint 121 (Hc, .crew/sprint/121/contract.md "Budgets"): the unloft lives in the chunk by design,
+ * and on f971967 (185,722 B, G7's read in CI) both clauses had 96 B left. So each takes Hc's share,
+ * the rest of the H milestone's +3 KB over Ha's 184,984 B (G7's HC_CHUNK_SHARE, which holds it).
+ */
+const HC_SHARE = 3 * 1024 - (185_722 - 184_984);
 const MILESTONE_BASE_CHUNK = 180_954;
-const MILESTONE_BUDGET = 4096 + HB2_SHARE;
+const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE;
 const GD_BASE_CHUNK = 184_811;
-const GD_BUDGET = 239 + HB2_SHARE;
+const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(

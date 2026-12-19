@@ -179,11 +179,24 @@ const GC_SHARE = 600;
 const HB1_CHUNK = 185_043;
 const HB2_CHUNK_SHARE = 768;
 /**
+ * Sprint 121 (Hc, .crew/sprint/121/contract.md "Budgets"): the chunk on Hb2's merged base by G7's own
+ * method, 185,722 B (CI's run 50516190809 on f971967, job 155871109487, the "G7 chunk" annotation;
+ * Pixel's read of the sprint branch agrees), and Hc's share over it: what is left of the H
+ * milestone's +3 KB over Ha's 184,984 B, 3,072 less the 738 Hb1 and Hb2 spent, 2,334 B gzip -9.
+ * The unloft lives in the chunk by design, as Hb2's walk did, so the older clauses take it too:
+ * on f971967 Fb's 6 KB over main's had 217 B left and the G milestone's over Ga's base 286, and
+ * the H milestone's clause over Ha's becomes its whole +3 KB. Hc's own clause over Hb2's base is
+ * the per-sprint pin, as Hb2's over Hb1's was (.crew/sprint/121/checks.md).
+ */
+const HB2_CHUNK = 185_722;
+const H_MILESTONE_SHARE = 3 * 1024;
+const HC_CHUNK_SHARE = H_MILESTONE_SHARE - (HB2_CHUNK - 184_984);
+/**
  * Sprint 114 (Gd): the milestone's last 239 B, its merge while you look (see GA_BUDGET). Fb's 6 KB
  * plus Gc's 600 B already holds it (185,050 B against 185,171 B), so CHUNK_BUDGET is unchanged.
  */
 const GD_SHARE = 239;
-const CHUNK_BUDGET = 6 * 1024 + GC_SHARE + HB2_CHUNK_SHARE;
+const CHUNK_BUDGET = 6 * 1024 + GC_SHARE + HB2_CHUNK_SHARE + HC_CHUNK_SHARE;
 /**
  * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
  * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
@@ -202,7 +215,8 @@ const GA_BASE_CHUNK = 180_954;
  * .crew/sprint/114/contract.md check 5) adds Gd's 239 B, the milestone's last, as sprint 113 added
  * Gc's; B4.23 holds Gd's own +239 B over main's 184,811 B.
  */
-const GA_BUDGET = 1024 + 2423 + GC_SHARE + GD_SHARE + HB2_CHUNK_SHARE;
+const GA_BUDGET =
+  1024 + 2423 + GC_SHARE + GD_SHARE + HB2_CHUNK_SHARE + HC_CHUNK_SHARE;
 /**
  * Sprint 119 (Hb1, .crew/sprint/119/contract.md, X6 and "Budgets"): the chunk on Ha's merged base by
  * G7's method, and Hb1's share of the milestone's +3 KB over it. The contract says 184,781 B, but G7's
@@ -1673,7 +1687,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and since Hb2 (Z6) at most ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B (Hb1's and Hb2's shares together over Ha's, and Hb2's taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and since Hc (sprint 121) at most ${HC_CHUNK_SHARE} B over Hb2's ${HB2_CHUNK} B (Hb2's ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B before it; the H milestone's whole +${H_MILESTONE_SHARE} B over Ha's, and Hb2's and Hc's shares taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1883,13 +1897,13 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
       gzip9 - HA_CHUNK,
       `the 3D chunk's growth over Ha's ${HA_CHUNK} B, gzip -9 bytes (Hb1's share and Hb2's)`,
     )
-    .toBeLessThanOrEqual(HB1_CHUNK_SHARE + HB2_CHUNK_SHARE);
+    .toBeLessThanOrEqual(H_MILESTONE_SHARE);
   expect
     .soft(
-      gzip9 - HB1_CHUNK,
-      `the 3D chunk's growth over Hb1's ${HB1_CHUNK} B, gzip -9 bytes (Hb2's share, Z6)`,
+      gzip9 - HB2_CHUNK,
+      `the 3D chunk's growth over Hb2's ${HB2_CHUNK} B, gzip -9 bytes (Hc's share, sprint 121)`,
     )
-    .toBeLessThanOrEqual(HB2_CHUNK_SHARE);
+    .toBeLessThanOrEqual(HC_CHUNK_SHARE);
   expect
     .soft(gzip9, "the 3D chunk, gzip -9 bytes")
     .toBeLessThanOrEqual(250_000);
