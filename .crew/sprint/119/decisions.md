@@ -81,3 +81,15 @@
         whose retro changes `/`'s words.
       - shards 1 and 4, cancelled at 30.4 min while 2 and 3 passed in 22.3 and 26.8.
     - If Lens finds another Important after this round, scope is cut (the sprint skill).
+15. **Fix round 2 integrated** (Forge 04d9109, Probe 8153bd4).
+    - **The door in forced colours:** it reproduced, and is fixed with `forced-color-adjust: none`
+      and CanvasText. X5's pixel read was red on 26325a1 and passes on this head.
+    - **The keel's lettering:** at full ink. X5 now reads axe's incomplete contrast nodes by hand.
+    - **X6's HTML:** a note, not a gate. E23 holds growth on frozen records.
+    - **"Went wrong" from 1024:** clamped to 3 lines (Atlas), which keeps the note inside the
+      shortest band, 180 px. 5 of 12 sentences end in an ellipsis on the desk, and the whole
+      sentence stays in the text. More lines where the band has room is Iris's follow-up.
+    - **CI's cap:** Probe's measurements show four shards can't fit 30 minutes on a runner about
+      1.35× slower. The fix (five shards or a 40-minute cap) is the owner's, on Owner chores #204.
+      `home-plank-pencil.spec.ts` is renamed `lines-clear-pencil.spec.ts` to move 4.6 min into
+      shard 2.
