@@ -489,7 +489,7 @@ function Drawing({
     const inPencil = tallied && !inked;
     // `/`'s press with no model (.crew/sprint/103/contract.md, "The press"): each merged
     // plank opens its face in place, by its address (.crew/sprint/119/contract.md), and one whose
-    // face the HTML can't carry its sprint's page in the Log. The drawing stays hidden from
+    // face the HTML can't carry opens its sprint's page in the Log. The drawing stays hidden from
     // assistive tech and the link takes no Tab stop: the keyboard's way to a face is the door and
     // its steps (components/open-faces.tsx); app/globals.css lets it take the pointer only while
     // the 3D has no state.

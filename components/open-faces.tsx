@@ -94,10 +94,10 @@ function Face({ face }: { face: OpenFace }) {
 
 /**
  * The open plank's seat and number on the drawing (Iris, direction.md 3): CSS can't match the
- * target's id to the drawing's planks, so one selector a plank with a face, each giving that plank's
- * 2D link and its hull number (`data-n`) the drawing's own ink over the veil (app/globals.css, "The
- * open faces", `--veiled`), the number in ink whatever its wash would letter it in (`--open-ink`,
- * "The wash's ink"). Short, since they are in the HTML twice too.
+ * target's id to the drawing's planks, so the rule has one selector per plank with a face, each
+ * giving that plank's 2D link and its hull number (`data-n`) the drawing's own ink over the veil
+ * (app/globals.css, "The open faces", `--veiled`), and the number the ink whatever its wash would
+ * letter it in (`--open-ink`, "The wash's ink"). Short, since it is in the HTML twice too.
  */
 const seatRules = (faces: readonly OpenFace[]) =>
   `${faces.map(({ n }) => `:has([id="${n}"]:target) :is([href="#${n}"],[data-n="${n}"])`).join()}{--veiled:0;--open-ink:var(--ink-of)}`;

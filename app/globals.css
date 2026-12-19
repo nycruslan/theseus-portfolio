@@ -4420,11 +4420,16 @@ main:has(> [data-model]) {
     font-weight: 600;
   }
 
+  /* Three lines at most, as below 1024, cut with an ellipsis, so the note never runs past the band's
+     foot however long the crew's words; the whole sentence stays in the text (Lens on 26325a1). */
   [data-open-face] > div:last-child > p > span {
-    display: block;
+    display: -webkit-box;
     margin-top: 4px;
+    overflow: hidden;
     font-weight: 400;
     text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
   /* The links, two rows of 24 px: the actions 20 px apart, then the steps 16 px apart. The break is
@@ -4542,10 +4547,11 @@ main:has(> [data-model]) {
 
   /*
    * The veil (Iris, direction.md 1): the band under the film at 0.55, the drawing, its numbers and
-   * leaders, the canvas and the keel's lettering, all but the open plank's seat and number. On the
-   * drawing it is its own ink mixed with the film, so the open plank's link and number, which their
-   * seat rule sets `--veiled: 0` on (components/open-faces.tsx), keep the drawing's ink through it.
-   * The canvas and the keel's lettering take it as film laid over them.
+   * leaders and the canvas, all but the open plank's seat and number. On the drawing it is its own
+   * ink mixed with the film, so the open plank's link and number, which their seat rule sets
+   * `--veiled: 0` on (components/open-faces.tsx), keep the drawing's ink through it. The canvas
+   * takes it as film laid over it. The keel's lettering, "Keel: his rules", is read, not drawn, so it
+   * keeps its ink (Lens on 26325a1).
    */
   .sheet:has(> .open-faces > :target) > [data-plan] {
     --ink-of: var(--foreground);
@@ -4631,10 +4637,6 @@ main:has(> [data-model]) {
     opacity: 0.55;
   }
 
-  .sheet:has(> .open-faces > :target) > .band-key > .band-keel {
-    opacity: 0.45;
-  }
-
   /*
    * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, laid
    * over the closed face's number, with no underline and no ink of its own (the number under it is
@@ -4680,6 +4682,27 @@ main:has(> [data-model]) {
 
   .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
     display: none;
+  }
+
+  /* In forced colours the system would fill the door's glyphs, a second number over the face's
+     own (or "118" over the pencil's "119"): the door keeps its own colours there, its glyphs
+     unfilled, and draws its box, ring and live number in the system's (Lens on 26325a1). */
+  @media (forced-colors: active) {
+    .sheet > .open-faces > .face-door {
+      forced-color-adjust: none;
+      color: CanvasText;
+
+      &:hover,
+      &:focus-visible {
+        outline-color: CanvasText;
+      }
+    }
+
+    .sheet:has(> [data-plan] > [data-plank-face="live"])
+      > .open-faces
+      > .face-door:is(:hover, :focus-visible) {
+      background: Canvas;
+    }
   }
 }
 
