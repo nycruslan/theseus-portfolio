@@ -857,6 +857,10 @@ function printView(page: Page) {
             // only as the line was (S5 reads it); from 1024 and on paper the face inside [data-plan]
             // says the same, in its flat form.
             !el.matches("p[data-plank-strip]") &&
+            // Sprint 119 (Hb1): the open faces ([data-open-face]) are hidden on screen until their
+            // address opens one, as on paper; X1 reads every one open, and each says what /log/N
+            // and the revision block say.
+            !el.closest("[data-open-face]") &&
             // Sprint 106 (Fa, F4): its second line, the dated sentence ([data-since]), is shown
             // below 1024 only, as the crew line is; from 1024 the key's caption says it.
             !el.matches("[data-since]") &&

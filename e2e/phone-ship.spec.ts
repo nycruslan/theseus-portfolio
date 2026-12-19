@@ -122,15 +122,18 @@ const MAIN_CHILDREN = [
   "div[data-foot]",
   "dl[data-particulars]",
   "div[data-key-plan]",
+  // Sprint 119 (Hb1): the open faces' wrapper, .open-faces, outside aria-hidden (rule 5).
+  "div",
   "div[data-foot-record]",
   "div[data-ship-key]",
   "section",
   "div",
 ];
+/** Sprint 119 (Hb1, X5; decisions.md 4): from 1024 the door to the shown plank's face is one more. */
 const STOPS_LESS_NOTES: Record<string, number> = {
   "390 x 664": 33,
   "320 x 568": 33,
-  "1440 x 900": 34,
+  "1440 x 900": 35,
 };
 const FIRST_SCREEN_SHA256 =
   "ecd96061385cd73898ce2a371f49ecb3a8709950d3f6aa65cb5bb0e15a2919cd";

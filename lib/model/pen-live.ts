@@ -451,6 +451,9 @@ export function livePen(
     // The served clock stays through swaps, as the hook's one reader, a mount, takes it; a face
     // the server laid out at rest takes the answer's.
     if (at.asOf !== null) face.dataset.penAs ??= `${at.asOf}`;
+    // One hull number boxed, the face's: the resting site's, which an answer that told no run
+    // number boxed (`toRest`), goes before the served plank's is boxed again (Lens on bd59216).
+    for (const span of rest?.boxed ?? []) span.removeAttribute("data-boxed");
     for (const span of boxed) span.toggleAttribute("data-boxed", same);
     const next = `<p data-plank-strip="live" class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;

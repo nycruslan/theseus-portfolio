@@ -162,8 +162,12 @@ const PLAYED_CREW = "theseus:crew";
 const OFFSETS = /--ghost-[xy]:[^;]*;?\s*/g;
 /** How far a press may travel, in CSS px, and still open its plank: further is a drag or a scroll. */
 const PRESS_SLOP = 10;
-/** What keeps its own press wherever it lies, over the hull or not. */
-const CONTROLS = "a[href], button, input, select, textarea, label, summary";
+/**
+ * What keeps its own press wherever it lies, over the hull or not: an open plank's face too, which
+ * below 1024 lies over the ship, so a press on its words opens nothing under them (Lens on f1379b8).
+ */
+const CONTROLS =
+  "a[href], button, input, select, textarea, label, summary, [data-open-face]";
 /** The inputs that end the loft at its settled frame; each still does its own work. */
 const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
@@ -853,9 +857,17 @@ function start(
           : { into: String(sprint), out: String(held), ...leaving(held) };
       });
   })();
+  /**
+   * None on a landing on a plank's open face, `/#N` (Iris, .crew/sprint/119/direction.md 3): the
+   * replay would seat the open plank again. Nor the marked still, whose showing is seen, so
+   * `theseus:seen` stays as it was and the next open of `/` plays the week. The face is the one
+   * `:target` shows, so `/#N` for a plank without one, or junk, opens `/` as it is.
+   */
   const replay = (() => {
     const order = returning ?? fb;
-    if (!order.length) return null;
+    if (!order.length || document.querySelector("[data-open-face]:target")) {
+      return null;
+    }
     const seats = order.map((laying) => {
       const path = sheets.wide.drawing.querySelector(
         `path[data-plank][data-sprint="${laying.into}"]:not([data-pencil])`,
@@ -2656,11 +2668,14 @@ function start(
     if (!done || done.id !== event.pointerId) return;
     const travel = Math.hypot(event.clientX - done.x, event.clientY - done.y);
     if (travel > PRESS_SLOP) return;
-    const href = `/log/${lettered.get(done.seat)}`;
-    // As the drawing's links: the middle button, Cmd, Ctrl and Shift open it in a new tab.
+    const n = lettered.get(done.seat);
+    const href = `/log/${n}`;
+    // As the drawing's links: the middle button, Cmd, Ctrl and Shift open the record in a new tab,
+    // and a plain press opens the plank's face in place, by its address, where the page has it
+    // (.crew/sprint/119/contract.md, X2).
     if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
       window.open(href, "_blank", "noopener");
-    } else location.assign(href);
+    } else location.assign(document.getElementById(`${n}`) ? `#${n}` : href);
   };
   const sheetCancel = () => {
     sheetPress = null;

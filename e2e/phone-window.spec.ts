@@ -1166,8 +1166,15 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
         ...walk.contact,
         ...(width < 768 ? ["Read as page", ...MODES] : []),
         ...walk.block,
+        // Sprint 119 (Hb1, X5; decisions.md 4): from 1024 the door to the shown plank's face, its
+        // words Forge's, its href read below.
+        ...(width >= 1024 ? [expect.any(String)] : []),
         "All in the Log",
       ]);
+    if (width >= 1024)
+      expect
+        .soft(walk.hrefs.at(-2), `the door before the Log link ${where}`)
+        .toMatch(/^#\d+$/);
   }
   await tabs.close();
 
@@ -2070,6 +2077,7 @@ async function tabWalk(page: Page) {
         name: (el?.getAttribute("aria-label") ?? el?.textContent ?? "")
           .replace(/\s+/g, " ")
           .trim(),
+        href: el?.getAttribute("href") ?? "",
         log: Boolean(el?.matches('main > [data-foot-record] a[href="/log"]')),
       };
     });
@@ -2090,14 +2098,17 @@ async function tabWalk(page: Page) {
     ].filter(shown);
     return { contact: contact.map(name), block: block.map(name) };
   });
-  const seen = [(await read()).name];
+  const first = await read();
+  const seen = [first.name];
+  const hrefs = [first.href];
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press("Tab");
     const now = await read();
     seen.push(now.name);
+    hrefs.push(now.href);
     if (now.log) break;
   }
-  return { ...lists, seen };
+  return { ...lists, seen, hrefs };
 }
 
 /** B4.15's sprint 999 site, the same name and answer as crew-hull.spec.ts's, so a worker reuses it. */

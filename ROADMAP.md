@@ -108,20 +108,38 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
 - [x] Sprint 116 (L, #198, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
   plan; Quill's merge watcher (`merge-watch.mjs`) for the rest read across a merge.
 - [x] Ha (M, Forge, with Probe's checks and Iris's read), sprint 118 (#202): one plank laid out, still.
-  Left open: Quill's cold read at 1440 and 390 ("After Ha" above) decides whether Ha stays, before
-  Hb starts; Lens's nit on the poll's boxed numbers (`lib/model/pen-live.ts:442`) rides with Hb;
-  Iris's Hb items in `.crew/sprint/118/decisions.md` 14.
+  Quill's cold read (sprint 119, `.crew/sprint/119/cold-read.md`) passed at 1440 and 390 at rest:
+  Forge drew 118 and it merged on the checks alone, every word is `/log/118`'s, and the links held
+  (0 px at 1440, the priced 9 px at 390). So Ha stays. Left open: Lens's nit on the poll's boxed
+  numbers (`lib/model/pen-live.ts:442`) rides with Hb1; Iris's Hb items in
+  `.crew/sprint/118/decisions.md` 14.
   - The newest plank, or the pencil while live, laid in the band's sky from 1024, in the phone
     strip below. It is server-rendered with its signatures, and the hull's number is boxed.
   - It comes in the full form once the loft settles and the flat form on the 2D sheet.
   - The pencil form takes "Drawing now"'s words and Gb's poll.
   - The phone's since line reads "his AI crew replaced".
   - 0 B of script.
-- [ ] Hb (M, Forge with Pixel): any plank opens.
-  - All 22 faces in the HTML, with `/#N` by `:target`.
+- Hb is split in two (sprint 119, `.crew/sprint/119/contract.md`, "The split"). Ha's seven review
+  rounds for one face say that the plan's Hb is two sprints. Hb's stop rule applies to Hb1, and the
+  ship-as-button rule to Hb2.
+- [x] Hb1 (M, Forge with Pixel), sprint 119 (#203): any plank opens by its address, without script.
+  Left open:
+  - faces for 97 to 106, cut by the HTML budget;
+  - "went wrong" is clamped to 3 lines from 1024 (Iris's follow-up);
+  - a scripted press keeps `scrollY` (Lens's nit, Hb2);
+  - the opened plank's strake drawn by the chunk (Hc);
+  - CI's shard cap (Owner chores #204).
+
+  Hb2 also takes the strip under the ship from 768 to 1023 (decision 5).
+  - The newest 12 planks' faces are in the HTML (`lib/open-faces.ts`; older planks keep `/log/N`),
+    each with "went wrong", "Its record", "Put it back" and
+    44 px steps to its neighbours, and `/#N` opens it by `:target` at every width.
   - The 2D's and the chunk's presses go to `#N`.
-  - The ship and strip are the phone's door, with the 44 px stepper.
-  - With script: one Tab stop on the hull, with arrows, Escape and focus return.
+  - One Tab stop from 1024 opens the shown plank. X1 to X7.
+- [ ] Hb2 (M, Forge with Pixel): the phone's door and the keyboard's walk.
+  - The ship and strip are one 44 px door on phones, cut if a tap scrolls or misfires.
+  - With script: one Tab stop on the hull, with arrows, Escape and focus return, and steps that
+    replace their history entry.
 - [ ] Hc (M, Pixel): the unloft and put-back, the proud cue, Calm's fade and Off's cut.
 - [ ] Hd (S, Quill, notes only): the demo, live and at rest, cold five-second reads and an unaided
   find, open, read and put back at six windows; scripts off on `/#107`.

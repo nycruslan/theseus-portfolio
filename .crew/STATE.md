@@ -96,6 +96,15 @@ makes stale.
   It reads text against text, not only against the window's edge, and once with WebGL on: sprint
   70's record printed "Approved" over its fact well inside the window, and the yard's hint shows
   only while the model plays (`.crew/sprint/70/retro.json`).
+- **Text that prints the clock is measured at its widest digits.** Sprint 119's S4 in pencil
+  passed or failed by the hour: Ha's live flat form at 1366 × 625 cleared the sheer by 4 px except
+  at clocks like "08:08", which widen its line. It failed on main too, and the contract mutant's
+  red looked like the change's (`.crew/sprint/119/decisions.md` 16). A fit check that prints
+  HH:MM pins the widest clock.
+- **When a shard is cancelled at CI's cap with no test failing, read the runner's speed before
+  rebalancing.** In sprint 119, tests the change couldn't reach ran 1.35× slower, and no split of four
+  fits 30 minutes at that speed. The shard count and cap are the owner's (Owner chores #204). Until
+  they change, rerun the cancelled jobs once (`.crew/sprint/119/checks.md`).
 - **A drawing that moves with the clock is checked past its next threshold, with times computed
   from now.** CI's default server is the feed-down state, frozen at the newest merge record. So it
   can't see what the live page draws an hour or a day later. Sprint 93's wake would have folded at

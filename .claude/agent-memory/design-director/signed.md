@@ -1,0 +1,23 @@
+# Signed on the inside (sprints 116 to 119): the plank laid out, its face and its doors
+
+Iris's detail file, linked from `MEMORY.md`. Each line is a lesson with its numbers; the directions are
+`.crew/sprint/116/direction-iris.md` (Ha's canvas) and `.crew/sprint/119/direction.md` (Hb's open face).
+
+## Moved from MEMORY.md (sprint 119)
+
+- A knock-out fill's edge cuts every line under it: sprint 118's flat form left the sheet's station lines as 1 px nubs on the gunwale at 1366 × 625, so judge what a fill leaves at its foot, not only what it hides (`.crew/sprint/118/`, round 7).
+- Tie a plank on the sheet to its seat by boxing the hull's number, not by a rim or a leader: the marked still already rims every replaced plank, and a leader from the band's sky to a keel seat ran about 175 px through five planks at 1440 and read as a station line; chevrons at a strip's butt ends read as a carousel (sprint 116 sketch, `.crew/sprint/116/proposal-iris.md`).
+- Clear a band's lettering against every plank it could show, not the one drawn: lay each of the 22 out in turn and measure against the 3D's painted pixels and the 2D's, since the 2D sheet (Off, no WebGL, the first frame) stands 40 to 47 px under the band's top and needs its own flat form (sprint 116, `.crew/sprint/116/direction-iris.md`).
+- A word added to a phone line can wrap it at 320 and push the links out ("his AI crew has replaced 21 of 22" put them at 583.5 of 568): measure every count form, and trade a word for one ("replaced" for "has replaced") (sprint 116).
+- Lettering laid over the band's sky knocks out the drawing under its own words (a `--background` fill on each line's box, fit to its text): a faint 2D rule ran through Ha's third line at 1440, 1366 and 1024 and read as a strikethrough of "Merged on the checks alone" (`.crew/sprint/118/`, my review).
+- A boxed hull number must letter the plank its face names: in a visit's replay the 3D chunk letters the seat's base plank (73) inside 117's box, beside the face's 117; hide the box's paint while `[data-model]`'s data-moment is waiting or playing, as the 2D's CSS replay already does (`.crew/sprint/118/`).
+- A long developed strake (seat 0.1, 380 × 26 px at 1440) reads as an empty input field beside the face's words: letter its number on its face from 1366, led out only where it is under 17 px deep, so it reads as the hull's own plank (`.crew/sprint/118/`, for Hb).
+
+## Sprint 119 (Hb's open face)
+
+- From 1024 the open face's extras ("went wrong" and four links) take the band caption's box (204 to 236 px wide, 23 px in, 10 down), the caption hidden while open; the face keeps its closed box. Under the words they covered 110, 117, 101 and 114 at every seat at 1024 x 768 and four planks' own seats; in the caption's column 0 numbers and 0 seats over 22 seats at five desk windows, the longest note 52 px clear of the band's foot at 1024 x 768.
+- The phone's open face takes the ship's, the strip's and the since line's place: 161.4 px at 320 x 568 (y 306.0 to 467.4), 183.7 at 390 x 664, growing 0.32 px per px of width. Rows 34 + 4 + 17 + 17 + 4 + 17n + 44: 154 px with two lines of went wrong, 171 with three, so three only from 360 (174.2) and a two-line clamp below; at 320 10 of 21 records clamp.
+- One control order at every width ("Its record, Put it back, ‹ N-1, N+1 ›"): the desk note sets them in two rows, and a shared DOM order keeps Tab equal to the eye without `order` on focusable elements.
+- The 2D seat open on a veiled sheet reads as gone only with its edge redrawn in ink above the veil: Fc's inside and frames alone under a 0.55 veil read as one darker plank (`open-n-1440-2d-107.webp`).
+- From 768 to 1023 the strip belongs under the band, not in the title block 118 px above the ship with the links between; moved, it ends in the first window at every tablet window I read but 800 x 600 (8 px under).
+- A door laid over another plank's number misreads when it shows: during a run Hb1's door flips the pencil's 119 to a boxed 118 on hover, beside 119's goal and "Drawing now"; keep such a door to the keyboard, where its label says what Enter opens (sprint 119 review).
