@@ -40,3 +40,13 @@
      during a run). The visible words appear in order in the name. Lens is told in `checks.md`.
    - **Short and landscape phones:** the door is the band alone, with no cue. Moving the strip and
      since line under the band there too is a follow-up after Hb2 (it re-records F2).
+6. **The shard cap** (Probe's estimate, Atlas). Shard 2 estimated about 30.8 minutes with Z1 and
+   Z2 in full (main's run read 25.2). Owner chores #204 is still open, so three cuts are taken.
+   Each keeps every clause running somewhere:
+   - Z1's touch reads run on the default server only. The live fixture keeps place, name, the
+     centre tap and the keyboard.
+   - The same touch reads run with scripts off and in Full only. Off keeps place and the centre
+     tap.
+   - Z2's 2 s CLS wait runs in Off only.
+   Together they take about 4.7 test-minutes off. If a shard still estimates over 27 minutes, a
+   spec file moves between shards by rename, not by cutting more clauses.
