@@ -1,6 +1,6 @@
 # Sprint 120 (Hb2): the hooks the checks read
 
-Probe proposes these for Atlas to approve, so Forge, Pixel and Probe build to the same words. Hb1's
+Probe proposed these and Atlas approved them, so Forge, Pixel and Probe build to the same words. Hb1's
 hooks (`.crew/sprint/119/interface.md`) stand unchanged: `[data-open-face="N"]`, its `#N` target,
 its plain links, its words, and the 2D press links `#N` (or `/log/N` for a cut plank).
 
@@ -81,4 +81,4 @@ Nothing new is needed: rule 1 is `lib/open-faces.ts`'s `facedOf`, and the checks
 ## Agreed
 
 - Forge: (pending)
-- Atlas: (pending)
+- Atlas: approved (at 64a6316).
