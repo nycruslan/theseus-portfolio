@@ -2,7 +2,10 @@
 
 This answers the brief's six calls for `contract.md`. Pixel builds from it as written. The canvas
 (https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L) has no comments, and Hc adds no artboard to
-it. `design/unloft-timing.webp` charts the clock below.
+it. The frames are in `design/`, listed in `frames.json`:
+- `unloft-timing.webp` charts the clock below;
+- `today-1440-open-113.webp` shows today's open face, with the empty column the plank lands in;
+- `today-1440-off-open-113.webp` shows Off's open seat, the look the 3D seat takes.
 
 **The idea:** the plank is drawn out of the ship the way a drawing draws out a detail.
 - It leaves its seat and turns inside up about its own chord.
