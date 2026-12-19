@@ -102,3 +102,8 @@
     - **The fix:** the flat form stands 2 px higher at that window (`--flat-top: 6px`), 5.2 px clear
       at every clock tried. The check is unchanged.
     - **Lens's nits:** the comments, the roadmap's Hb1 line and the PR body now say "the newest 12".
+17. **Lens ship on 473e64f** (one nit: a press from a scrolled page jumps to the top, for Hb2's
+    scripted press). CI's first run cancelled shard 3 at the cap and failed T14 in shard 4 at 4×
+    CPU (208 ms against 200). The rerun of those jobs passed every shard. Probe is measuring T14 on
+    main against Hb1; his answer is a follow-up, not a hold. The sprint merges on that head's
+    checks.

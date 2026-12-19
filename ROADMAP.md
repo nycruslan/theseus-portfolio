@@ -122,7 +122,15 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
 - Hb is split in two (sprint 119, `.crew/sprint/119/contract.md`, "The split"). Ha's seven review
   rounds for one face say that the plan's Hb is two sprints. Hb's stop rule applies to Hb1, and the
   ship-as-button rule to Hb2.
-- [ ] Hb1 (M, Forge with Pixel), sprint 119: any plank opens by its address, without script.
+- [x] Hb1 (M, Forge with Pixel), sprint 119 (#203): any plank opens by its address, without script.
+  Left open:
+  - faces for 97 to 106, cut by the HTML budget;
+  - "went wrong" is clamped to 3 lines from 1024 (Iris's follow-up);
+  - a scripted press keeps `scrollY` (Lens's nit, Hb2);
+  - the opened plank's strake drawn by the chunk (Hc);
+  - CI's shard cap (Owner chores #204).
+
+  Hb2 also takes the strip under the ship from 768 to 1023 (decision 5).
   - The newest 12 planks' faces are in the HTML (`lib/open-faces.ts`; older planks keep `/log/N`),
     each with "went wrong", "Its record", "Put it back" and
     44 px steps to its neighbours, and `/#N` opens it by `:target` at every width.

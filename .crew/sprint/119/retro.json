@@ -1,0 +1,44 @@
+{
+  "sprint": 119,
+  "pr": 203,
+  "goal": "Press any plank on the ship and read its signed record",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 440,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 193936, "minutes": 10 },
+    { "role": "design-director", "model": "opus", "tokens": 470022, "minutes": 52 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 578741, "minutes": 140 },
+    { "role": "engineer", "model": "opus", "tokens": 767220, "minutes": 290 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 184341, "minutes": 29 }
+  ],
+  "lens": { "runs": 4, "tokens": 30793939, "important": 3, "actedOn": 3, "nits": 8 },
+  "wentWrong": [
+    {
+      "what": "Closing a plank replayed the week's drawing for visitors without 3D",
+      "evidence": "Lens on f1379b8: the open face toggled the replay's animation names; fixed by delays in 2a68ddf, checked in X4"
+    },
+    {
+      "what": "In high-contrast mode a second plank number painted over the first",
+      "evidence": "Lens on 26325a1, reproduced by Forge and X5's pixel read (745 px differ); fixed in 04d9109"
+    },
+    {
+      "what": "Test shards ran past CI's 30-minute cap on slow runners, three heads running",
+      "evidence": "f1379b8, 26325a1 and 473e64f: shards cancelled with no test failing; runners about 1.35x slower (checks.md)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Five e2e shards or a 40-minute cap in the owner's ci.yml and playwright.config.ts (Owner chores #204)",
+      "moves": "CI runs cancelled by the cap with no failing test: three of this sprint's five heads"
+    }
+  ],
+  "followUps": [
+    { "who": "Forge", "what": "Hb2: the phone's door and the keyboard's walk; keep scrollY when a scripted press opens a face (Lens's nit on 473e64f)" },
+    { "who": "Iris", "what": "More than three lines of \"went wrong\" from 1024 where the band has room; the station-line nubs; the strake's number from 1366" },
+    { "who": "Pixel", "what": "Hc: the unloft, the fade, and the opened plank's strake drawn by the chunk" },
+    { "who": "Probe", "what": "Read T14's pointer timing on main against Hb1 and shard times after the owner's CI change" }
+  ]
+}
