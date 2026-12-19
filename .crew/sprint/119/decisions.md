@@ -93,3 +93,12 @@
       1.35× slower. The fix (five shards or a 40-minute cap) is the owner's, on Owner chores #204.
       `home-plank-pencil.spec.ts` is renamed `lines-clear-pencil.spec.ts` to move 4.6 min into
       shard 2.
+16. **Lens ship on b93299f. CI's one red, S4 in pencil at 1366 × 625 in Off, is fixed in the
+    build** (Forge e83c052).
+    - **The cause is Ha's:** the live flat form's second line ends where its clock's digits put it.
+      At "08:08" its last glyph comes within 4 px of the sheer.
+    - **The red is clock-dependent:** main fails the same way at the same hours, and so did Probe's
+      mutant.
+    - **The fix:** the flat form stands 2 px higher at that window (`--flat-top: 6px`), 5.2 px clear
+      at every clock tried. The check is unchanged.
+    - **Lens's nits:** the comments, the roadmap's Hb1 line and the PR body now say "the newest 12".
