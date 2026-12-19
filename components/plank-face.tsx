@@ -280,12 +280,23 @@ function Told({ part }: { part: StripPart }) {
  * From 1024 the face says it in the drawing, which is hidden from assistive tech, so there the live
  * strip stays for screen readers, clipped from sight (app/globals.css; decisions.md 13), and says
  * all the face says: what the lines leave out is read, not shown (`stripOf`).
+ *
+ * `door` is the plank the doors open (.crew/sprint/120/contract.md, rule 2): a strip that shows
+ * another, the pencil's during a run, is marked `data-strip-other`, and the doors' cue then names
+ * the plank they open, "Open D" (app/globals.css, "The doors below 1024"). The chunk marks the
+ * strips it writes the same way.
  */
-export function PlankStrip({ face }: { face: Face }) {
+export function PlankStrip({ face, door }: { face: Face; door?: number }) {
   // The two lines are two sentences to a screen reader, not one run.
   const stop = <span className="sr-only">. </span>;
   return (
-    <p data-plank-strip={face.state} className="plank-strip">
+    <p
+      data-plank-strip={face.state}
+      {...(door === undefined || door === face.n
+        ? {}
+        : { "data-strip-other": "" })}
+      className="plank-strip"
+    >
       <span className="sr-only">Sprint </span>
       <span data-strip-n="" className="plank-strip-n">
         {face.n}

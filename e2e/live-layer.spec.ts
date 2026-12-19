@@ -1729,10 +1729,17 @@ async function scriptsOf(browser: Browser, base: string, refuse: boolean) {
  * check 5: 4,096 less the 3,857 spent), over main's chunk at Gd's base (f1a494c, Gc's 184,213 plus
  * its 598; Pixel's and B4.23's own read, 184,811 B).
  */
+/**
+ * Sprint 120 (Hb2, .crew/sprint/120/contract.md "Budgets"; decisions.md 4, as G7's): Hb2's 768 B
+ * for the walk lives in the chunk by design, as Gc's and Gd's did, and Ha's and Hb1's growth had
+ * left both clauses 7 B on dbd4715 (185,043 B: +4,089 over the milestone's base, +232 over Gd's).
+ * So each takes Hb2's share; G7 holds Hb2's own +768 B over Hb1's 185,043.
+ */
+const HB2_SHARE = 768;
 const MILESTONE_BASE_CHUNK = 180_954;
-const MILESTONE_BUDGET = 4096;
+const MILESTONE_BUDGET = 4096 + HB2_SHARE;
 const GD_BASE_CHUNK = 184_811;
-const GD_BUDGET = 239;
+const GD_BUDGET = 239 + HB2_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(

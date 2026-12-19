@@ -136,10 +136,28 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
     44 px steps to its neighbours, and `/#N` opens it by `:target` at every width.
   - The 2D's and the chunk's presses go to `#N`.
   - One Tab stop from 1024 opens the shown plank. X1 to X7.
-- [ ] Hb2 (M, Forge with Pixel): the phone's door and the keyboard's walk.
-  - The ship and strip are one 44 px door on phones, cut if a tap scrolls or misfires.
-  - With script: one Tab stop on the hull, with arrows, Escape and focus return, and steps that
-    replace their history entry.
+- [x] Hb2 (M, Forge with Pixel), sprint 120 (#205): the phone's door and the keyboard's walk.
+  - **Phones:** the ship and strip are one 44 px door, cued "Open" (or "Open D" while the strip
+    shows another plank). The door is named "Open D".
+  - **768 to 1023:** the strip and the since line sit under the band, and the strip is the door.
+    The planks keep their own presses there (decision 1).
+  - **With the chunk:** Enter opens a face and focuses it, ← and → walk merge order, and Escape or
+    "Put it back" closes it with focus back on the door. Steps and walks replace their history
+    entry.
+  - **No scripted open moves the page,** except to show a face that would open above the window.
+  - **A touch press** no longer passes its click to the face it opened.
+
+  Left open:
+  - a no-script press from a scrolled page still jumps to the top (decision 1);
+  - a plank press can open a face above the window (Iris);
+  - the strip should move under the band in short windows too (Iris);
+  - D1's 1-in-6 antialiasing red, which is on main too (Forge);
+  - shard 4's cap (Owner chores #204).
+
+  Budgets after Hb2:
+  - **The chunk:** 89 B of Hb2's +768 left, and about 2.3 KB of the milestone's 3 KB for Hc.
+  - **`/`'s HTML:** about 334 B of the milestone's 6 KB left for Hc, measured against sprint 119's
+    pin (Lens's nit: E23 moved to main's 35,529).
 - [ ] Hc (M, Pixel): the unloft and put-back, the proud cue, Calm's fade and Off's cut.
 - [ ] Hd (S, Quill, notes only): the demo, live and at rest, cold five-second reads and an unaided
   find, open, read and put back at six windows; scripts off on `/#107`.

@@ -105,6 +105,12 @@ makes stale.
   rebalancing.** In sprint 119, tests the change couldn't reach ran 1.35× slower, and no split of four
   fits 30 minutes at that speed. The shard count and cap are the owner's (Owner chores #204). Until
   they change, rerun the cancelled jobs once (`.crew/sprint/119/checks.md`).
+- **A touch press that opens on pointerup hands its click to what it opened.** Chromium fires the
+  tap's mousedown and click where the finger lifted, after the open. In sprint 120 a tablet tap
+  closed or walked the face it had just opened (2 of 12 at 768 × 1024), and on main a scrolled
+  phone tap followed a case study link (6 of 6). Mouse checks can't see it. A pointerup open
+  swallows that tap's own mousedown and click, and the check taps with a real touchscreen on the
+  opened thing's links (`.crew/sprint/120/decisions.md` 11).
 - **A drawing that moves with the clock is checked past its next threshold, with times computed
   from now.** CI's default server is the feed-down state, frozen at the newest merge record. So it
   can't see what the live page draws an hour or a day later. Sprint 93's wake would have folded at

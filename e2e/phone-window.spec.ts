@@ -684,7 +684,7 @@ function drawingReads(page: Page, shown: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the shown notes (0.5 px) from 768 and 6 px under the band's box below it (since Fa, sprint 106, where the ship stands between them), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown [data-plan] [data-plank] and lettering span lies inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41, reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the band's box (0.5 px) at every width below 1024 (below 768 since Fa, sprint 106, where the ship stands between them; from 768 since Hb2, sprint 120, until then 6 px under the shown notes), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
@@ -907,36 +907,33 @@ async function saysWhatItIs(page: Page, browser: Browser) {
       .soft(line.place?.after, `${STRIP} after [data-notes] ${where}`)
       .toBe(true);
     // Sprint 106 (Fa, Iris's call 1): below 768 the ship stands between the notes and the crew
-    // line's place, so there the strip stands under the band's box; from 768 to 1023 the band is
-    // where it was, and the strip 6 px under the shown notes as the line was.
-    if (width < 768) {
-      const band = await page.evaluate(
-        () =>
-          document.querySelector("main > [data-plan]")?.getBoundingClientRect()
-            .bottom ?? null,
-      );
-      expect
-        .soft(
-          band !== null &&
-            line.box !== null &&
-            Math.abs(line.box.top - band - 6) <= 0.5,
-          `${STRIP} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band})`,
-        )
-        .toBe(true);
-    } else if (notesBottom !== null && line.box)
-      expect
-        .soft(
-          Math.abs(line.box.top - notesBottom - 6),
-          `${STRIP} 6 px under the notes ${where} (top ${line.box.top}, notes ${notesBottom})`,
-        )
-        .toBeLessThanOrEqual(0.5);
+    // line's place, so there the strip stands under the band's box. Sprint 120 (Hb2, Iris's
+    // direction 2 and the contract's rule 3): from 768 to 1023 too, so the band's box at every
+    // width below 1024 (until then the strip stood 6 px under the shown notes there, as the line had).
+    const band = await page.evaluate(
+      () =>
+        document.querySelector("main > [data-plan]")?.getBoundingClientRect()
+          .bottom ?? null,
+    );
+    expect
+      .soft(
+        band !== null &&
+          line.box !== null &&
+          Math.abs(line.box.top - band - 6) <= 0.5,
+        `${STRIP} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band}; notes' foot ${notesBottom})`,
+      )
+      .toBe(true);
+    // Sprint 120 (Hb2, Z2; Iris's direction B): under the band at 792 x 575 (and 800 x 600) the
+    // strip ends past the first window's foot by design, so there it is read in the page's width
+    // only; Z2 (X4) holds it in the first window at every other window from 768 to 1023.
+    const below = width === 792 && height === 575;
     expect
       .soft(
         line.box !== null &&
           line.box.top >= 0 &&
-          line.box.bottom <= height &&
+          (below || line.box.bottom <= height) &&
           line.box.right <= width,
-        `${STRIP} wholly in the first window ${where}: ${JSON.stringify(line.box)}`,
+        `${STRIP} wholly in the first window${below ? "'s width (under the band, past its foot, by Iris's direction B)" : ""} ${where}: ${JSON.stringify(line.box)}`,
       )
       .toBe(true);
   }
@@ -999,7 +996,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link. E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link (since sprint 120, the strip's door between the contact links and the key plan's at 768 x 1024). E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
   page,
   browser,
   crew,
@@ -1165,6 +1162,9 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
       .toEqual([
         ...walk.contact,
         ...(width < 768 ? ["Read as page", ...MODES] : []),
+        // Sprint 120 (Hb2, rule 4): from 768 to 1023 the strip's door, after the contact links and
+        // before the key plan's, its href read below.
+        ...(width >= 768 && width < 1024 ? [expect.any(String)] : []),
         ...walk.block,
         // Sprint 119 (Hb1, X5; decisions.md 4): from 1024 the door to the shown plank's face, its
         // words Forge's, its href read below.
@@ -1174,6 +1174,13 @@ test("W10 the control: on / at every window below 768 the contract names (WebGL 
     if (width >= 1024)
       expect
         .soft(walk.hrefs.at(-2), `the door before the Log link ${where}`)
+        .toMatch(/^#\d+$/);
+    if (width >= 768 && width < 1024)
+      expect
+        .soft(
+          walk.hrefs[walk.contact.length],
+          `the door after the contact links ${where}`,
+        )
         .toMatch(/^#\d+$/);
   }
   await tabs.close();
@@ -2708,9 +2715,16 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
  * 644e230 (Fa's were 308.9, 437.3, 595.8, 590.0, 602.9, 601.9, 601.9, 471.4, 466.6 and 510.5); the
  * bands are unchanged.
  */
+/*
+ * Sprint 120 (Hb2, rule 3; Iris's direction B) re-records the two skies from 768 to 1023: the strip
+ * and the since line stand under the band there, and the title block spans the band's rows as a
+ * subgrid, as below 768, so the sky (main > header's box) runs from its top to the since line's
+ * foot. Read by this W11 on forge/120 at 8189a4d (Ha's were 324.9 and 453.3); the bands are
+ * unchanged. Re-read on the sprint's head before the merge.
+ */
 const FA_HEIGHTS: Record<string, readonly [number, number]> = {
-  "792 x 575": [324.9, 229],
-  "768 x 1024": [453.3, 223.8],
+  "792 x 575": [558.9, 229],
+  "768 x 1024": [682.1, 223.8],
   "430 x 746": [604.8, 139.4],
   "412 x 780": [599.0, 133.7],
   "393 x 659": [611.9, 127.6],

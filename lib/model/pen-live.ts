@@ -180,7 +180,9 @@ function restHtml({ n, goal, cells, merged, laid, day }: RestWords) {
  * The newest merged plank's face as the resting site serves it: its number, its face's forms, its
  * strip, and its hull number's spans to box. The served face and strip where the server laid it out
  * (its strake with them), else from the words the server kept on a pencil's face, whose plank's
- * spans are the seated ones lettered with its number. Null before any merge.
+ * spans are the ones lettered with its number: the seated ones, or the pencil's own where the feed
+ * still pencils the sprint that merged (sprint 119's decision 22), so one number is boxed at rest
+ * there too. Null before any merge.
  */
 function restOf(
   sheet: Element,
@@ -203,7 +205,7 @@ function restOf(
     ...restHtml(words),
     boxed: [
       ...plan.querySelectorAll(
-        ":scope > .plan-view > .plan-plank:not(.plan-pencil, .plan-quiet)",
+        ":scope > .plan-view > .plan-plank:not(.plan-quiet)",
       ),
     ].filter((span) => span.textContent === n),
   };
@@ -229,6 +231,14 @@ export function livePen(
     ?.getAttribute("data-sprint");
   /** The plank the server laid out, whose strake and boxed hull number the face keeps. */
   const servedN = face.dataset.plankN;
+  /**
+   * The plank the doors open (rule 2, fixed through every swap): a strip that shows another is
+   * marked, as the server marks it, so the doors' cue names their plank (components/plank-face.tsx).
+   */
+  const door = sheet
+    .querySelector(".face-door")
+    ?.getAttribute("href")
+    ?.slice(1);
   const strake = face.querySelector(".face-strake")?.outerHTML ?? "";
   const boxed = [...plan.querySelectorAll("[data-boxed]")];
   const rest = restOf(sheet, plan, face, boxed);
@@ -455,7 +465,7 @@ export function livePen(
     // number boxed (`toRest`), goes before the served plank's is boxed again (Lens on bd59216).
     for (const span of rest?.boxed ?? []) span.removeAttribute("data-boxed");
     for (const span of boxed) span.toggleAttribute("data-boxed", same);
-    const next = `<p data-plank-strip="live" class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
+    const next = `<p data-plank-strip="live"${`${n}` === door ? "" : ' data-strip-other=""'} class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;
   };
 
