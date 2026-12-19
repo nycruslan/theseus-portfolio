@@ -6,7 +6,7 @@ That departs from my sprint-119 direction 2, and the reason holds: the planks th
 68.6 px tall.
 
 The canvas is https://claude.ai/artifact/YaG6J1ZaXKqdVTuFxnrL9L. It has no comments, and these
-frames are its new last section, "Hb2". Forge had the numbers below by message before the frames
+frames are its new last section, "Hb2" (version 14, 19 Dec). Forge had the numbers below by message before the frames
 were made.
 
 **Frames:** `design/`, listed in `frames.json`.
