@@ -4552,6 +4552,14 @@ main:has(> [data-model]) {
    * `--veiled: 0` on (components/open-faces.tsx), keep the drawing's ink through it. The canvas
    * takes it as film laid over it. The keel's lettering, "Keel: his rules", is read, not drawn, so it
    * keeps its ink (Lens on 26325a1).
+   *
+   * The mixed tokens are set once, on the drawing's box, and all of it inherits them; the open
+   * seat's rule gives its number back the two it draws in, its ink and the newest wash its box
+   * stands on in dark over the model (`--foreground`, `--wash-0`, "The plank laid out"), and its
+   * path takes its edge from a query, below, its fill gone. Never on every element of the drawing:
+   * a rule matching each of them, which the build writes out twice per token (a fallback for
+   * `color-mix()`), with the seat rules' `:has()` anchored on nothing, cost `/` about 40% more style
+   * work at every resize, open or not (Probe on 473e64f).
    */
   .sheet:has(> .open-faces > :target) > [data-plan] {
     --ink-of: var(--foreground);
@@ -4568,24 +4576,15 @@ main:has(> [data-model]) {
 
   .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view {
     --veiled: 1;
-  }
-
-  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view,
-  .sheet:has(> .open-faces > :target) > [data-plan] > .plan-view * {
-    --veil: calc(var(--veiled) * 55%);
-    --foreground: color-mix(in srgb, var(--ink-of), var(--film-of) var(--veil));
-    --muted: color-mix(in srgb, var(--muted-of), var(--film-of) var(--veil));
-    --pencil: color-mix(in srgb, var(--pencil-of), var(--film-of) var(--veil));
-    --card: color-mix(in srgb, var(--card-of), var(--film-of) var(--veil));
-    --card-old: color-mix(
-      in srgb,
-      var(--card-old-of),
-      var(--film-of) var(--veil)
-    );
-    --wash-0: color-mix(in srgb, var(--wash-0-of), var(--film-of) var(--veil));
-    --wash-1: color-mix(in srgb, var(--wash-1-of), var(--film-of) var(--veil));
-    --wash-2: color-mix(in srgb, var(--wash-2-of), var(--film-of) var(--veil));
-    --wash-3: color-mix(in srgb, var(--wash-3-of), var(--film-of) var(--veil));
+    --foreground: color-mix(in srgb, var(--ink-of), var(--film-of) 55%);
+    --muted: color-mix(in srgb, var(--muted-of), var(--film-of) 55%);
+    --pencil: color-mix(in srgb, var(--pencil-of), var(--film-of) 55%);
+    --card: color-mix(in srgb, var(--card-of), var(--film-of) 55%);
+    --card-old: color-mix(in srgb, var(--card-old-of), var(--film-of) 55%);
+    --wash-0: color-mix(in srgb, var(--wash-0-of), var(--film-of) 55%);
+    --wash-1: color-mix(in srgb, var(--wash-1-of), var(--film-of) 55%);
+    --wash-2: color-mix(in srgb, var(--wash-2-of), var(--film-of) 55%);
+    --wash-3: color-mix(in srgb, var(--wash-3-of), var(--film-of) 55%);
   }
 
   /* The open plank's seat on the 2D sheet (Iris, direction.md 3, in Fc's look): the plank gone, the

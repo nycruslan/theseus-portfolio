@@ -96,11 +96,15 @@ function Face({ face }: { face: OpenFace }) {
  * The open plank's seat and number on the drawing (Iris, direction.md 3): CSS can't match the
  * target's id to the drawing's planks, so the rule has one selector per plank with a face, each
  * giving that plank's 2D link and its hull number (`data-n`) the drawing's own ink over the veil
- * (app/globals.css, "The open faces", `--veiled`), and the number the ink whatever its wash would
- * letter it in (`--open-ink`, "The wash's ink"). Short, since it is in the HTML twice too.
+ * (app/globals.css, "The open faces": `--veiled`, and the two tokens the number draws in, its ink
+ * and the newest wash its box stands on in dark over the model), and the number the ink whatever
+ * its wash would letter it in (`--open-ink`, "The wash's ink"). Each `:has()` is the sheet's, never
+ * any element's: one with nothing before it is tried from every element, which with the veil's
+ * rule for every element of the drawing cost `/` about 40% more style work at every resize (Probe on
+ * 473e64f). Short, since it is in the HTML twice too.
  */
 const seatRules = (faces: readonly OpenFace[]) =>
-  `${faces.map(({ n }) => `:has([id="${n}"]:target) :is([href="#${n}"],[data-n="${n}"])`).join()}{--veiled:0;--open-ink:var(--ink-of)}`;
+  `${faces.map(({ n }) => `.sheet:has(>.open-faces>[id="${n}"]:target)>[data-plan] :is([href="#${n}"],[data-n="${n}"])`).join()}{--veiled:0;--open-ink:var(--ink-of);--foreground:var(--ink-of);--wash-0:var(--wash-0-of)}`;
 
 /**
  * The open faces of the newest planks that keep one (lib/open-faces.ts, 12 of them), in merge order,
