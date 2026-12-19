@@ -101,7 +101,9 @@ What the walk reads and calls; the page and CSS are Forge's, the walk Pixel's.
 - **The faces, in merge order:** `main > .open-faces > [data-open-face]`, in DOM order, each with
   `id="N"`. The HTML carries no `tabindex` on them: Chrome focuses a focusable fragment target on
   a landing, which rule 5 forbids. The chunk sets `tabindex="-1"` on a face before
-  `focus({ preventScroll: true })`.
+  `focus({ preventScroll: true })`, and takes it off again when the face closes: a face left
+  focusable is focused, and scrolled to, by any later fragment navigation to it (Back to `/#N`),
+  as Probe noted.
 - **Inside a face:** the steps are its `a[href="#M"]` (M a face's number); "Put it back" is its
   `a[href="#ship"]` (no element has that id, so following it clears `:target` and scrolls
   nothing); "Its record" is `a[href="/log/N"]`.
