@@ -93,7 +93,11 @@ or one Back closes from any step, with focus back on the hull.
    `[data-plan]` takes focus.
 5. **With the chunk** (Full or Calm, WebGL 2, no forced colours: where `lib/model/mount.ts` runs).
    Every open (a plank press, a door, a step, an arrow) and every close (Escape, Put it back, Back)
-   leaves `scrollY` where it was.
+   leaves `scrollY` where it was, but one:
+   - **A door's open from a scrolled page** (fix round 1, Iris on 1ec8411): on a click or Enter on
+     a door, never a plank's pointerup press, if the opened face's number would stand above 72 px
+     in the window, the page scrolls up just enough to put its top at 72, and never down. At
+     768 × 1024 from scrollY 520 the strip's door had put the number at −61.
    - **Opening:** focus moves to the opened face, whose accessible name is "Sprint N", without
      scrolling. A landing on `/#N` moves no focus, and stays still as X3 has it.
    - **Walking:** while a face is open and focus is in it, on the door or nowhere, ← opens the

@@ -2588,6 +2588,88 @@ async function z3(
   }
 }
 
+/**
+ * Rule 5's scrolled open (fix round 1, Iris on 1ec8411): with the chunk, a door's click or Enter
+ * from a page scrolled past the band opens the face with its number in the window, the page
+ * scrolling up just enough to put the number's top at 72 px, and never down. In Full at rest at
+ * 768 x 1024 from scrollY 520 (where the face's number stood at −61): a click on the strip's door,
+ * then Escape, then Enter on the door. The number is the face's own `> span` (Iris's call C rings
+ * it). A plank press keeps scrollY (Z4, E22).
+ */
+async function zScrolledOpen(browser: Browser, testInfo: TestInfo) {
+  const where = "fix round 1, Full, 768 x 1024, from scrollY 520";
+  const run = await openModel(browser, { width: 768, height: 1024 });
+  const page = run.page;
+  const notes: string[] = [];
+  try {
+    await run.goto("/");
+    await run.waitFor(REST, FIRST);
+    const { d } = await facedHere(page);
+    const numberTop = () =>
+      page.evaluate(
+        (face) =>
+          document.querySelector(`${face} > span`)?.getBoundingClientRect()
+            .top ?? null,
+        openOf(d),
+      );
+    for (const how of ["a click on the strip's door", "Enter on the door"]) {
+      await page.evaluate(() => scrollTo(0, 520));
+      await pause(200);
+      await watchScroll(page);
+      const box = shownDoors(await doorsRead(page))[0]?.box;
+      if (!box) {
+        expect.soft(box, `the strip's door, ${where}`).toBeDefined();
+        break;
+      }
+      if (how.startsWith("a click"))
+        await page.mouse.click(
+          (box.left + box.right) / 2,
+          (box.top + box.bottom) / 2,
+        );
+      else {
+        await page.evaluate(() => {
+          const door = [...document.querySelectorAll("main a[href]")].find(
+            (a) =>
+              /^#\d+$/.test(a.getAttribute("href") ?? "") &&
+              a.getClientRects().length > 0 &&
+              !a.closest(
+                '[data-open-face], [data-plan], [data-model], [aria-hidden="true"]',
+              ),
+          ) as HTMLElement | undefined;
+          door?.focus({
+            preventScroll: true,
+            focusVisible: true,
+          } as FocusOptions);
+        });
+        await page.keyboard.press("Enter");
+      }
+      await pause(500);
+      const seen = await scrollSeen(page);
+      const top = await numberTop();
+      const faces = shownFaces(await openRead(page));
+      notes.push(
+        `${how}: face ${faces.join() || "none"}, number top ${top?.toFixed(1)}, scrollY ${seen.from} > ${seen.seen.join(" ") || "(no scroll event)"} > ${seen.now}`,
+      );
+      expect
+        .soft(
+          {
+            faces,
+            top: top !== null && Math.abs(top - 72) <= 1,
+            down: [...seen.seen, seen.now].filter((y) => y > seen.from + 0.5),
+          },
+          `${how}: face ${d} with its number's top at 72 px (1 px; read ${top?.toFixed(1)}), the page scrolled only up, ${where}`,
+        )
+        .toEqual({ faces: [String(d)], top: true, down: [] });
+      await page.keyboard.press("Escape");
+      await pause(300);
+    }
+    expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+  } finally {
+    note(testInfo, "fix round 1 scrolled open", notes.join(" | "));
+    await run.close();
+  }
+}
+
 /** Z3 without the chunk: ←, → and Escape change nothing on an open face. */
 async function z3Without(browser: Browser, width: number, height: number) {
   for (const [mode, options] of Object.entries(MODES) as [
@@ -2898,7 +2980,7 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
   }
 }
 
-test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole, in the window and, below 1024, where Iris puts it; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing. Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568, 640 x 460 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window where Iris puts it (round the band below 768, 2 px out above and below and 2 px in at the sides, its foot 2 px in on a short window; round the strip's box, 2 px out, from 768), its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320 and 640); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
+test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole, in the window and, below 1024, where Iris puts it; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing; and (fix round 1, rule 5) in Full at 768 x 1024 from scrollY 520, a click on the strip's door and Enter on it each open D's face with its number's top at 72 px (1 px), every scroll event's scrollY at most the start's (the page goes only up). Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568, 640 x 460 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window where Iris puts it (round the band below 768, 2 px out above and below and 2 px in at the sides, its foot 2 px in on a short window; round the strip's box, 2 px out, from 768), its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320 and 640); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -3296,4 +3378,5 @@ test(`X5 the keyboard and screen readers, without script, and with the chunk: at
   await z3Without(browser, 1440, 900);
   await z3Without(browser, 390, 664);
   await z6Doors(browser, testInfo);
+  await zScrolledOpen(browser, testInfo);
 });

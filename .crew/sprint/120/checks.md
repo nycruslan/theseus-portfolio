@@ -67,6 +67,20 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
 - **Every Z1 and Z2 window is guarded:** an error thrown inside one window's reads (a tap that left
   the page) is a soft failure of that window, and the next starts from a fresh `/`.
 
+## Fix round 1 (Atlas, on Iris's read of 1ec8411)
+
+- **Rule 5 gains the scrolled door open** (`contract.md`): with the chunk, a door's click or Enter
+  from a page scrolled past the band scrolls up just enough to put the opened face's number at
+  72 px, and never down; a plank's press still keeps `scrollY`.
+- **The read is inside X5** (`zScrolledOpen`, no new test): in Full at rest at 768 × 1024 from
+  scrollY 520, a click on the strip's door, then Escape, then Enter on the door (focused without
+  scrolling). Each must show D's face with its number's top (`[data-open-face="D"] > span`) at
+  72 px (1 px), and every scroll event's `scrollY` at most the start's: the page only goes up.
+- **For Lens:** this changes what Z3 and Z4 promised ("every open leaves `scrollY` where it was")
+  for one case, a door opened from a page scrolled past the band. None of Z1, Z3 or Z4's flows
+  opens from there (Z4 opens from scrollY 120 at 1440 and 390, where the number stays in the
+  window), so their reads are unedited and still hold the rest of rule 5.
+
 ## Red on main
 
 All Z checks were run on main's product code (scratch build of e9cc04f's tree, `next start`, the
