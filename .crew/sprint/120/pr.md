@@ -82,6 +82,21 @@ None is retired. `checks.md` gives each change and its reason. In short:
   first paint (Forge reproduced the 471 px, then 0).
 - **Costs:** the chunk is +573 B of 768 over Hb1's.
 
+### Fix round 2 (decisions 11 and 12)
+
+- **Lens's pre-existing touch finding is fixed here.** From 768 up, a tap on a plank opened the
+  face on pointerup, and the click that followed the finger landed on the face's own links. At
+  768 × 1024, 2 of 12 taps closed the face or walked on. The chunk now swallows that tap's own
+  mousedown and click for 500 ms. Z2's new touch press was red on dd0d55b and passes on the fix.
+- **Lens's nits:**
+  - only an open from a closed page scrolls up (rule 5 says so now);
+  - the face's entry keeps auto scroll restoration;
+  - the recalc is reported: +0.7% closed and +4% open, inside this machine's ~10% drift.
+- **CI's D1 red on dd0d55b isn't this sprint's.** It fails 1 in 6 on main's build and on this
+  head alike, at the same pixel (canvas antialiasing, Gc's 0.47 px gap). It is a follow-up in
+  `checks.md`.
+- **Costs:** the chunk is +679 B of 768 over Hb1's.
+
 ### CI
 
 Owner chores #204 (the 30-minute shard cap) is still open. Probe's simulation of this head puts the

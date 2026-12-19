@@ -122,3 +122,9 @@
       style recalc that the contract's Budgets asked to be reported.
     - **E23's figures are restated in the retro,** as Lens's nit asks. Against sprint 119's pin,
       the build is about +278 B, and Hc's contract starts from the real number.
+12. **Fix round 2 integrated** from Forge's 1a4a227, Pixel's 5741b95 and c7cba8b, and Probe's
+    ec6784e. `pnpm verify` passes on the merge.
+    - **Pixel's run:** X4 with Probe's touch press passes on his fix. It was red on dd0d55b, at the
+      same aim, (101, 587) under 111's "Put it back". X5 and E22 pass too.
+    - **D1 is the base's** (Forge: 1 in 6 on main and on this head, at the same pixel), so nothing
+      changed for it.
