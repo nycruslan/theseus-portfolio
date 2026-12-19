@@ -923,13 +923,17 @@ async function saysWhatItIs(page: Page, browser: Browser) {
         `${STRIP} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band}; notes' foot ${notesBottom})`,
       )
       .toBe(true);
+    // Sprint 120 (Hb2, Z2; Iris's direction B): under the band at 792 x 575 (and 800 x 600) the
+    // strip ends past the first window's foot by design, so there it is read in the page's width
+    // only; Z2 (X4) holds it in the first window at every other window from 768 to 1023.
+    const below = width === 792 && height === 575;
     expect
       .soft(
         line.box !== null &&
           line.box.top >= 0 &&
-          line.box.bottom <= height &&
+          (below || line.box.bottom <= height) &&
           line.box.right <= width,
-        `${STRIP} wholly in the first window ${where}: ${JSON.stringify(line.box)}`,
+        `${STRIP} wholly in the first window${below ? "'s width (under the band, past its foot, by Iris's direction B)" : ""} ${where}: ${JSON.stringify(line.box)}`,
       )
       .toBe(true);
   }

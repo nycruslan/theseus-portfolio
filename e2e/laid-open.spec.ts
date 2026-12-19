@@ -2777,11 +2777,13 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
           for (const r of el.getClientRects()) words.push(r);
         return {
           clip: { x: left, y: top, width: right - left, height: bottom - top },
+          // Each word's box, 1 px out, and 5 px under it for the cue's underline (1 px, 3 px offset:
+          // Iris's direction A sets "Open" underlined as the site's links are).
           words: words.map((r) => ({
             left: r.left - left - 1,
             top: r.top - top - 1,
             right: r.right - left + 1,
-            bottom: r.bottom - top + 1,
+            bottom: r.bottom - top + 5,
           })),
         };
       });
