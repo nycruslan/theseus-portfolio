@@ -66,5 +66,8 @@ races a frame.
 
 ## Agreed
 
+- Atlas: approved (at 236477a). Decision 4: keyboard focus for the proud cue is focus on a door
+  (`a.face-door`, href `#N`, outside any face), which draws plank N proud; focus inside an open face
+  draws nothing proud, since the plank is out of its seat; nothing in `[data-plan]` or
+  `[data-model]` gains a Tab stop (E22 stands).
 - Pixel: (pending)
-- Atlas: (pending)
