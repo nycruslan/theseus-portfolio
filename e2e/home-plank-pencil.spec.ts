@@ -12,6 +12,9 @@ import { note } from "./model";
 // Important 3; the expected split is in .crew/sprint/118/checks.md, round 7). Sprint 119's fix round
 // 3 renamed it from home-plank-pencil.spec.ts so it sorts into the second shard, by then the
 // lightest, out of the first, which hit the 30-minute cap on 26325a1 (.crew/sprint/119/checks.md).
+// Sprint 120 (Atlas's decision 6) renamed it back, so it sorts into the first shard again (24.0 min
+// on dbd4715), out of the second, which X4's and X5's Hb2 checks take past 27 (.crew/sprint/120/
+// checks.md, "The suite's count and the shards").
 
 test.describe.configure({ mode: "default" });
 test.skip(

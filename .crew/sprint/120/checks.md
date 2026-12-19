@@ -216,7 +216,8 @@ it inside a CI job.
 **The count stays 596** (149 × 4): no test is added or removed, and `--list --shard=k/4` with
 `PLAYWRIGHT_PREBUILT=1` lists the same files and counts per shard on this branch as on e9cc04f's
 `e2e/` (149, 149, 154, 144; shard 2 is keel to log-record-labels, laid-open among them; shard 3 ends
-at pen-live; shard 4 is phone-ship to window, ship-moment among them).
+at pen-live; shard 4 is phone-ship to window, ship-moment among them). After decision 6's rename
+they are 150, 148, 154 and 144.
 
 **The base, main's CI run 50471651255 on dbd4715** (the jobs' logs, list reporter times summed):
 
@@ -282,3 +283,23 @@ off, and the contract has no second cut. The cheapest, each keeping every clause
 The estimate is rough: this machine ran 2 to 3 times CI's per-test time for some tests, and the
 build's own first CI run is the measure. **Read shard 2's and shard 4's times on the build's first
 CI run.**
+
+**After decision 6** (Atlas took 1, 2 and 3: about −4.7 test-min from X4), simulated by listing
+`--list --shard=k/4` as CI does and summing main's per-test times plus the added seconds
+(scratch `simshard`): shard 2 still read 28.4. So, as decision 6 says, a whole file moved by
+rename: **`lines-clear-pencil.spec.ts` is `home-plank-pencil.spec.ts` again** (a pure-rename
+commit, then its comment), its three S4-in-pencil tests (4.8 test-min, one `mode: "default"`
+group) back into shard 1, which sprint 119 had moved them out of.
+
+| Shard | Estimate, min | Against 27 |
+|---|---|---|
+| 1 | 26.2 | under |
+| 2 | 26.0 | under |
+| 3 | 26.3 | under |
+| 4 | 28.6 | **over, as on main (28.3 on dbd4715)** |
+
+**Shard 4 can't go under 27 by a rename** (each tried, simulated): any file moved earlier pushes
+shard 3's tail, `pen-live.spec.ts`'s `mode: "default"` group of 8 tests (4.1 test-min), into shard
+4 (`window` or `plan` into shard 3's range: shard 4 at 29.5); `trials` gives 28.6; a cheap file moved
+after the head of shard 4 (`headings` as `sheet-headings`) gives 28.2. Hb2 adds about 0.3 min there
+(E22's Z4). The fix is the owner's: Owner chores #204.
