@@ -87,6 +87,9 @@ export function Sheet({
   // strip show where it has a face, else the newest with one. Rule 1 keeps it through the chunk's
   // swaps between live and rest, so no door is ever rewritten.
   const door = faces.some(({ n }) => n === face?.n) ? face?.n : faces.at(-1)?.n;
+  // The doors' cue says the number only where the strip can show another plank's: never where the
+  // pencil is the door's own plank, the sprint the feed still pencils after it merged (Iris).
+  const plain = pencil !== null && pencil.sprint === door;
 
   return (
     <>
@@ -138,13 +141,16 @@ export function Sheet({
           since={key.since}
           strip={face ? <PlankStrip face={face} /> : null}
           door={door}
+          plain={plain}
         />
         {/* The door below 768 where the ship follows the contact links, and from 768 to 1023 the
           strip's, under the band (app/globals.css, "The doors below 1024"): after the contact links
           and before Read as page's row and the key plan, so Tab meets it where the eye does
           (.crew/sprint/120/contract.md, rule 4). The phone's, over the ship and the strip, is the
           title block's, before the contact links. */}
-        {door === undefined ? null : <FaceDoor n={door} cue />}
+        {door === undefined ? null : (
+          <FaceDoor n={door} cue={plain ? "plain" : "numbered"} />
+        )}
         {/* Below 768 px Read as page and the motion control, under the title block's ink rule
           (app/globals.css, "The sheet on a phone window"). In the DOM after the title block and
           before the particulars, so Tab meets them where the eye does, after the contact links

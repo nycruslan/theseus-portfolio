@@ -3534,7 +3534,7 @@ main:has(> [data-model]) {
     }
 
     main > .title-block [data-plank-strip="live"]::after {
-      content: "Open " var(--d) / "";
+      content: "Open " var(--d, "") / "";
     }
 
     main > .title-block [data-strip-line] {
@@ -4519,7 +4519,7 @@ main:has(> [data-model]) {
 
   /* The number, read always and shown only while the strip shows the pencil's; read only, and the
      whole cue in a short phone window. */
-  .sheet .face-door > span > span:last-child,
+  .sheet .face-door > span > span:not(.sr-only),
   .sheet > .face-door > span {
     width: 1px;
     height: 1px;
@@ -4527,14 +4527,14 @@ main:has(> [data-model]) {
     clip-path: inset(50%);
   }
 
-  .sheet .face-door > span > span:last-child {
+  .sheet .face-door > span > span:not(.sr-only) {
     position: absolute;
   }
 
   .sheet:has(> .title-block [data-plank-strip="live"])
     .face-door
     > span
-    > span:last-child {
+    > span:not(.sr-only) {
     position: static;
     width: auto;
     height: auto;
@@ -5489,7 +5489,7 @@ main:has(> [data-model]) {
       }
 
       main > .title-block [data-plank-strip="live"]::after {
-        content: "Open " var(--d) / "";
+        content: "Open " var(--d, "") / "";
       }
 
       main > .title-block [data-strip-line] {

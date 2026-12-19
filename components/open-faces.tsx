@@ -117,15 +117,28 @@ const seatRules = (faces: readonly OpenFace[]) =>
  *
  * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
  * strip's first line, and "Open N" while the crew works, since the strip then shows the pencil's
- * number: the number is read always and shown only then, so the name keeps starting with the word
- * seen. In a short phone window the cue is read only (D).
+ * number (`numbered`): the number is read always and shown only then, so the name keeps starting
+ * with the word seen. Where the pencil is N itself, a sprint the feed still pencils after it merged,
+ * the cue stays "Open" (`plain`), as the strip already shows N; the server decides, so it holds
+ * through the chunk's swaps. In a short phone window the cue is read only (D).
  */
-export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
+export function FaceDoor({
+  n,
+  cue,
+}: {
+  n: number;
+  /** Below 1024: the cue's words, with the pencil's number shown while live or never. */
+  cue?: "numbered" | "plain";
+}) {
   return (
     <a href={`#${n}`} className="face-door">
-      {cue ? (
+      {cue === "numbered" ? (
         <span>
           Open<span className="sr-only"> sprint</span> <span>{n}</span>
+        </span>
+      ) : cue === "plain" ? (
+        <span>
+          Open<span className="sr-only">{` sprint ${n}`}</span>
         </span>
       ) : (
         <>

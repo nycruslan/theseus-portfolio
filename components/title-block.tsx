@@ -22,22 +22,26 @@ const LINK =
 // the strip where the ship stands over them, read last in the sky so Tab meets it just before the
 // contact links (rule 4). The block carries the plank's number as `--d`, so the strip keeps room on
 // its first line for the doors' cue, "Open" or, while the crew works, "Open D" (Iris, .crew/sprint/
-// 120/direction.md A): the strip's markup is the chunk's to rewrite, the cue the doors' own.
+// 120/direction.md A): the strip's markup is the chunk's to rewrite, the cue the doors' own. `plain`
+// keeps the cue "Open" where the pencil is that plank itself (components/open-faces.tsx).
 export function TitleBlock({
   since,
   strip = null,
   door,
+  plain = false,
 }: {
   since: Since | null;
   /** The phone strip, in the crew line's place (components/crew-line.tsx). */
   strip?: ReactNode;
   /** The plank the doors open, none before any merge. */
   door?: number;
+  /** The doors' cue never shows the number: the pencil is the plank they open. */
+  plain?: boolean;
 }) {
   return (
     <header
       className="title-block"
-      {...(door === undefined
+      {...(door === undefined || plain
         ? {}
         : { style: { "--d": `"${door}"` } as CSSProperties })}
     >
@@ -54,7 +58,9 @@ export function TitleBlock({
         </p>
         <Notes />
         <CrewLine since={since} strip={strip} />
-        {door === undefined ? null : <FaceDoor n={door} cue />}
+        {door === undefined ? null : (
+          <FaceDoor n={door} cue={plain ? "plain" : "numbered"} />
+        )}
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px
