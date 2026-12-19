@@ -40,9 +40,11 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   product code by the spec's own `aboveLinks`, scripts off and Off alike): the h1, the role, the
   lead and each note shown above the links. Every key must match, so a note newly shown above the
   links fails it as a move.
-- **Z2's stern press in Full** hovers the same point on the 2D plank and reads `[data-model]`'s
-  `data-pick`: the seat the 3D picks there is the plank whose face the click must open (or
-  `/log/N`).
+- **Z2's stern press in Full** is read off the 3D itself: a mouse hovers a 12 × 8 grid over the
+  band and reads `[data-model]`'s `data-pick`; the stern seat picked at the most points is pressed
+  at the middle of them, and must open its own face (or `/log/N`). The settled model doesn't lie
+  exactly on the 2D sheet, so the 2D's painted point can fall off the 3D's plank (Forge on af2e4ed:
+  the 3D picks 0.0 at 19 points, and a click at (124, 555) opens `/#110`).
 - **Z3's ring after Escape, and Z6's door rings,** are read as painted (`ringRead`): the window shot
   with the door focused from the keyboard against the same shot blurred, then refocused with
   `focusVisible`. The ring is the changed pixels' outer box. It is whole when each side, 2 px
