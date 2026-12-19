@@ -54,3 +54,14 @@
    (d9634f3, 0594e96) and Probe's checks up to 86a97d9. `pnpm verify` passes on the merge. On
    Forge's runs, every Z check and 128 of 128 kept-check tests pass. Forge's note: Z2's Full press
    found 0.0 at one grid point, so it may be fragile on CI.
+8. **Iris on 1ec8411: changes, 8.6** (8.7 once her must-fix lands). Better than production at 390
+   and 768, and the same at 1440. Her earlier open reads pass: the rings after a real Tab, none
+   after a tap, the pencil state, axe, CLS 0.
+   - **Her must-fix goes to fix round 1:** from a scrolled page, a door or Enter opens the face
+     above the window (768 × 1024 from 520: the number at −61). Pixel scrolls up just enough to put
+     the number 72 px down, on click or Enter opens only, never on the pointerup press. Probe adds
+     the read, and rule 5 gains the clause.
+   - **Pixel also tries her follow-up 1** if it stays small: a tap after a keyboard pass rings the
+     face's number.
+   - **Her follow-ups 2 and 3** (a plank press's same floor; the strip under the band in short
+     windows) go to the roadmap's open items.
