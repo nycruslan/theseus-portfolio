@@ -631,7 +631,7 @@ function placeRead(page: Page, n: number) {
   );
 }
 
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at each of nine points of it (corners 4 px in, edges' middles, centre) opens D's face in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the nine taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s; and at 768 x 1024 in Off and in Full a click at the middle of the largest stern plank opens its own face (or /log/N where rule 1 gives it none)`, async ({
+test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at each of nine points of it (corners 4 px in, edges' middles, centre) opens D's face in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the nine taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s; and at 768 x 1024 in Off and in Full a click on the largest stern plank's fill, nearest its middle, opens its own face (or /log/N where rule 1 gives it none)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1754,12 +1754,15 @@ async function z2(
           `a stern plank to press, Z2, ${mode}, 768 x 1024, ${site.where}`,
         )
         .toBeDefined();
-      if (stern) {
+      const point = stern ? await pointOnPlank(run.page, stern.seat) : null;
+      expect
+        .soft(
+          point,
+          `a point on the stern plank's fill, Z2, ${mode}, 768 x 1024, ${site.where}`,
+        )
+        .not.toBeNull();
+      if (stern && point) {
         const n = Number(stern.sprint);
-        const point = {
-          x: (stern.box.left + stern.box.right) / 2,
-          y: (stern.box.top + stern.box.bottom) / 2,
-        };
         const [hit] = await hitsAt(run.page, [point]);
         nav.arm();
         await run.page.mouse.click(point.x, point.y);
@@ -1770,7 +1773,7 @@ async function z2(
         expect
           .soft(
             nav.caught[0] ?? `${after.path}${after.hash}`,
-            `a click at the middle of the largest stern plank (${stern.seat}, ${n}; the point hits ${hit?.what} ${hit?.href}), Z2, ${mode}, 768 x 1024, ${site.where}`,
+            `a click on the largest stern plank's fill (${stern.seat}, ${n}; the point hits ${hit?.what} ${hit?.href}), Z2, ${mode}, 768 x 1024, ${site.where}`,
           )
           .toBe(want);
       }
@@ -1781,6 +1784,44 @@ async function z2(
   } finally {
     await run.close();
   }
+}
+
+/**
+ * A point inside a plank's painted fill, nearest its box's centre: a curved plank's box centre can
+ * lie off its path (Forge on f7ae0db: 0.0's at 768 x 1024 hit the header, with no path under it).
+ * Sampled on a 21 x 21 grid of the shown path's box through `isPointInFill` in its own user space.
+ */
+function pointOnPlank(page: Page, seat: string) {
+  return page.evaluate((seat) => {
+    const path = [
+      ...document.querySelectorAll(
+        `main > [data-plan] path[data-plank="${seat}"]`,
+      ),
+    ].find((el) => el.getClientRects().length > 0) as
+      | SVGPathElement
+      | undefined;
+    const svg = path?.ownerSVGElement;
+    const ctm = path?.getScreenCTM();
+    if (!path || !svg || !ctm) return null;
+    const inverse = ctm.inverse();
+    const r = path.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let best: { x: number; y: number; d: number } | null = null;
+    for (let i = 0; i <= 20; i++)
+      for (let j = 0; j <= 20; j++) {
+        const x = r.left + (r.width * i) / 20;
+        const y = r.top + (r.height * j) / 20;
+        const local = new DOMPoint(x, y).matrixTransform(inverse);
+        const point = svg.createSVGPoint();
+        point.x = local.x;
+        point.y = local.y;
+        if (!path.isPointInFill(point)) continue;
+        const d = Math.hypot(x - cx, y - cy);
+        if (!best || d < best.d) best = { x, y, d };
+      }
+    return best ? { x: best.x, y: best.y } : null;
+  }, seat);
 }
 
 /** Z2's press in Full at 768 x 1024: the seat the 3D picks under the largest stern plank's middle opens its own face. */
@@ -1801,10 +1842,11 @@ async function z2Full(browser: Browser) {
       .soft(stern, "a stern plank to press, Z2, Full, 768 x 1024")
       .toBeDefined();
     if (!stern) return;
-    const point = {
-      x: (stern.box.left + stern.box.right) / 2,
-      y: (stern.box.top + stern.box.bottom) / 2,
-    };
+    const point = await pointOnPlank(full.page, stern.seat);
+    expect
+      .soft(point, "a point on the stern plank's fill, Z2, Full, 768 x 1024")
+      .not.toBeNull();
+    if (!point) return;
     await full.page.mouse.move(point.x, point.y);
     await pause(200);
     const seat = await full.page.evaluate(
@@ -1815,7 +1857,7 @@ async function z2Full(browser: Browser) {
     expect
       .soft(
         seat,
-        `the 3D seat under the 2D's ${stern.seat}'s middle, Z2, Full, 768 x 1024`,
+        `the 3D seat under the 2D's ${stern.seat}'s fill, Z2, Full, 768 x 1024`,
       )
       .not.toBeNull();
     const n = seat === null ? Number.NaN : (SEATED[seat] ?? Number.NaN);
@@ -1827,7 +1869,7 @@ async function z2Full(browser: Browser) {
     expect
       .soft(
         nav.caught[0] ?? `${after.path}${after.hash}`,
-        `a click at the middle of the largest stern plank (${stern.seat}; the 3D picks ${seat}), Z2, Full, 768 x 1024`,
+        `a click on the largest stern plank's fill (${stern.seat}; the 3D picks ${seat}), Z2, Full, 768 x 1024`,
       )
       .toBe(faced.includes(n) ? `/#${n}` : `/log/${n}`);
     expect

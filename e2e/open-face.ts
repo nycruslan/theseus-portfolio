@@ -412,10 +412,8 @@ export const doorName = (n: number | string) => `Open sprint ${n}`;
  * rule 1 keeps its face (a merged sprint pencilled on its own seat, the merge-lag state), and the
  * newest plank with a face otherwise (the default server, and a run on an unmerged seat).
  */
-export const doorOf = (
-  faced: readonly number[],
-  pencil: number | null = null,
-) => (pencil !== null && faced.includes(pencil) ? pencil : (faced.at(-1) ?? 0));
+const doorOf = (faced: readonly number[], pencil: number | null = null) =>
+  pencil !== null && faced.includes(pencil) ? pencil : (faced.at(-1) ?? 0);
 
 /** F2's short and landscape phone windows: the ship follows the links, and the door is the band. */
 export const SHORT_PHONES = [
