@@ -491,10 +491,12 @@ function readStill(page: Page) {
       "case studies h2's words": words(document.querySelector("#case-studies")),
     };
     // Sprint 96 (Ja): the title block's own links; its notes are J's (e2e/home-notes.spec.ts).
+    // Sprint 120 (Hb2): the phone's door, a link to a plank's number, is Z1's (laid-open.spec.ts).
     for (const link of document.querySelectorAll(
       "main > header a:not([data-note])",
     ))
-      out[`header link ${link.textContent?.trim()}`] = box(link);
+      if (!/^#\d+$/.test(link.getAttribute("href") ?? ""))
+        out[`header link ${link.textContent?.trim()}`] = box(link);
     return out;
   });
 }

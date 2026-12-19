@@ -2715,9 +2715,16 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
  * 644e230 (Fa's were 308.9, 437.3, 595.8, 590.0, 602.9, 601.9, 601.9, 471.4, 466.6 and 510.5); the
  * bands are unchanged.
  */
+/*
+ * Sprint 120 (Hb2, rule 3; Iris's direction B) re-records the two skies from 768 to 1023: the strip
+ * and the since line stand under the band there, and the title block spans the band's rows as a
+ * subgrid, as below 768, so the sky (main > header's box) runs from its top to the since line's
+ * foot. Read by this W11 on forge/120 at 8189a4d (Ha's were 324.9 and 453.3); the bands are
+ * unchanged. Re-read on the sprint's head before the merge.
+ */
 const FA_HEIGHTS: Record<string, readonly [number, number]> = {
-  "792 x 575": [324.9, 229],
-  "768 x 1024": [453.3, 223.8],
+  "792 x 575": [558.9, 229],
+  "768 x 1024": [682.1, 223.8],
   "430 x 746": [604.8, 139.4],
   "412 x 780": [599.0, 133.7],
   "393 x 659": [611.9, 127.6],
