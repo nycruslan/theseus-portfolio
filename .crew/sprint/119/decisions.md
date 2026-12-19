@@ -132,3 +132,12 @@
     - **Probe:** Lens's E22 nit, the step clause skipping silently.
     - **Hb2's follow-up:** Lens's nit on the door, which opens N-1 after the chunk swaps a live face
       to rest.
+21. **V1 and W10's reds come from the close-out's records** (Forge). Both reproduce on main with
+    only 119's retro added, and neither is from the recalc fix or the undated 119.
+    - **W10 is the build's** (since sprint 101): a tier-classed number keeps the led-out chip's 2 px
+      padding while seated. 119 is the first number on seat 3.0 to take a tier, so its span is 28 px
+      against 24. Forge pads the chip only while it is led out.
+    - **V1's X7 narrows** (Atlas approved, Probe edits). The live fixture's run 31 pencils seat 3.0,
+      which since the close-out is 119's, so no 119 is lettered and nothing is boxed. The check now
+      reads: at most one number boxed; the face's own number exactly when it is lettered; none
+      otherwise. This recurs every 22 merges. It goes to Lens in `checks.md`.
