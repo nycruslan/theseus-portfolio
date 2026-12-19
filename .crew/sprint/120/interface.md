@@ -9,7 +9,7 @@ its plain links, its words, and the 2D press links `#N` (or `/log/N` for a cut p
 A door is found as Hb1's is, by its href and its place (contract rule 7):
 - **A door** is any `main a[href="#D"]` outside every `[data-open-face]`, `[data-plan]`,
   `[data-model]` and `[aria-hidden="true"]` ancestor, where D is a plank number. Its accessible
-  name is exactly "Open sprint D" (rule 2). The steps inside a face are never doors.
+  name is exactly "Open D" (rule 2, since decision 9; "Open sprint D" before). The steps inside a face are never doors.
 - **The shown door** is the one with client rects. Exactly one is shown at every width. A door
   that isn't shown is `display: none` (or inside it), so it has no Tab stop and no node in the
   accessibility tree.
@@ -34,7 +34,7 @@ A door is found as Hb1's is, by its href and its place (contract rule 7):
 
 Any shown words Iris's cue adds (her call A) are text inside the door, or inside an element marked
 `data-cue` when she places them outside it. Z6's type read (13 px, 4.5:1, both schemes) reads them
-there. The cue must not change the door's accessible name ("Open sprint D"): visible cue words
+there. The cue must not change the door's accessible name ("Open D" since decision 9): visible cue words
 inside the link sit under an `aria-label`, or are `aria-hidden`.
 
 ## With the chunk
@@ -80,7 +80,7 @@ Nothing new is needed: rule 1 is `lib/open-faces.ts`'s `facedOf`, and the checks
 
 ## Where the doors are (Forge)
 
-Three `a.face-door` in the HTML, each `href="#D"` and named "Open sprint D", one shown per width.
+Three `a.face-door` in the HTML, each `href="#D"` and named "Open D" (decision 9; "Open sprint D" before), one shown per width.
 Every door is `display: none` while a face is open (`:target`), so focus returns to one after the
 close has cleared `:target`.
 - **Below 768, where the ship stands over the strip** (the subgrid windows, "The sheet on a phone

@@ -66,7 +66,9 @@ or one Back closes from any step, with focus back on the hull.
    - D is the plank the closed face or strip shows, where it has a face.
    - Otherwise D is the newest plank with a face. During a run on an unmerged sprint, the pencil
      has no face, so D is the newest merged plank.
-   - Each door links to `#D`. Its accessible name is "Open sprint D", as Hb1's door's is.
+   - Each door links to `#D`. Its accessible name is "Open D" (decision 9, Lens on 1ec8411, WCAG
+     2.5.3: the shown cue, "Open" at rest and "Open D" during a run, is then an unbroken run of the
+     name; until then "Open sprint D", as Hb1's door's was).
    - Rule 1 keeps D right through the chunk's swaps between live and rest, so the chunk never
      rewrites a door.
 3. **Where the doors are.** One shown door at every width. Each lies outside every face,

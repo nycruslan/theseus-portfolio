@@ -20,6 +20,7 @@ import {
   aboardOf,
   activeRead,
   CONTACT_LINKS,
+  cueRead,
   DOOR_FROM,
   type DoorsRead,
   doorName,
@@ -631,7 +632,7 @@ function placeRead(page: Page, n: number) {
   );
 }
 
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open sprint D" (D the shown plank's, else the newest with a face), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at its centre opens D's face, and on the default server with scripts off a tap at its corners (4 px in) too (the contract's cut from nine points, and decision 6's: the touch set, these corner taps, the taps elsewhere, the drag and the face's links below, on the default server with scripts off and in Full) in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window, scrolled until its centre is in the window where it isn't, a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the same taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s (in Off, decision 6); and at 768 x 1024 a click on the stern plank a visitor can press most of opens its own face, in Off at its painted point nearest its middle and in Full at the middle of the points where the 3D picks it (or /log/N where rule 1 gives it none)`, async ({
+test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open D" (D the shown plank's, else the newest with a face; "Open sprint D" until decision 9), its shown cue an unbroken run of that name ("Open" at rest, "Open D" during a run, none in a short window), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at its centre opens D's face, and on the default server with scripts off a tap at its corners (4 px in) too (the contract's cut from nine points, and decision 6's: the touch set, these corner taps, the taps elsewhere, the drag and the face's links below, on the default server with scripts off and in Full) in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window, scrolled until its centre is in the window where it isn't, a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the same taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s (in Off, decision 6); and at 768 x 1024 a click on the stern plank a visitor can press most of opens its own face, in Off at its painted point nearest its middle and in Full at the middle of the points where the 3D picks it (or /log/N where rule 1 gives it none)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -985,7 +986,7 @@ function aboveLinks(page: Page) {
 
 /**
  * What is wrong with the doors in `read` by rules 2 and 3 below 1024: exactly one shown, every door
- * to #D and named "Open sprint D"; the shown one's box (below 768) the band's top to the strip's foot
+ * to #D and named "Open D"; the shown one's box (below 768) the band's top to the strip's foot
  * the band's full width, or the band's box in a short window, or (768 to 1023) holding the strip's
  * box; at least 44 x 44; over no note, since line or link outside the drawing, and from 768 over no
  * plank.
@@ -1398,6 +1399,31 @@ async function guarded(
   }
 }
 
+/**
+ * Decision 9 (Lens on 1ec8411, WCAG 2.5.3): the shown cue is an unbroken run of the door's name,
+ * "Open" at rest and "Open D" while the strip shows the pencil (a run), none in a short window
+ * (Iris's direction D). What is wrong with the read, against those.
+ */
+async function cueProblems(page: Page, d: number, short: boolean) {
+  const read = await cueRead(page);
+  if (!read) return ["no shown door"];
+  const live = await page.evaluate(
+    (strip) =>
+      document.querySelector(strip)?.getAttribute("data-plank-strip") ===
+      "live",
+    STRIP,
+  );
+  const want = short ? "" : live ? `Open ${d}` : "Open";
+  const out: string[] = [];
+  if (read.cue !== want)
+    out.push(
+      `the shown cue reads "${read.cue}", not "${want}" (${live ? "during a run" : "at rest"})`,
+    );
+  if (read.cue && !read.name.includes(read.cue))
+    out.push(`the cue "${read.cue}" isn't a run of the name "${read.name}"`);
+  return out;
+}
+
 /** Z1: the phone's door, on one site in one mode (scripts off, Off with WebGL refused, or Full). */
 async function z1(
   browser: Browser,
@@ -1456,6 +1482,12 @@ async function z1(
               `shown links named "${doorName(d)}", ${where}`,
             )
             .toBe(1);
+          expect
+            .soft(
+              await cueProblems(run.page, d, short),
+              `the door's cue against its name, ${where}`,
+            )
+            .toEqual([]);
           if (short) {
             const b = shownDoors(read)[0]?.box;
             if (!b) return;
@@ -1721,6 +1753,12 @@ async function z2(
             .soft(
               doorProblems(read, d, "tablet"),
               `the strip's door by rules 2 and 3, ${where}`,
+            )
+            .toEqual([]);
+          expect
+            .soft(
+              await cueProblems(run.page, d, false),
+              `the door's cue against its name, ${where}`,
             )
             .toEqual([]);
           // Tab: after the last contact link, before the key plan's first link.
@@ -2581,6 +2619,56 @@ async function z3(
         faces: [],
         focus: `#${d}`,
       });
+    // Lens's sequence on 1ec8411 (decision 9): land on /#M, ←, Escape, open again by the door, then
+    // Escape, and again ending with Back. The document is never replaced (a marker set on the
+    // window right after the landing survives), the face closes, scrollY and the entry hold, and
+    // focus is on the door. On 1ec8411 the close after a landing wrote a null state, so a later
+    // Back loaded / afresh.
+    for (const last of ["Escape", "Back"] as const) {
+      const what = `land on /#${m}, ←, Escape, the door's Enter, then ${last}`;
+      await page.goto("about:blank");
+      await run.goto(`/#${m}`);
+      await run.waitFor(REST, FIRST);
+      const at0 = await read(`${what}: landed`);
+      await page.evaluate(() => {
+        (window as Window & { __zMarker?: number }).__zMarker = 1;
+      });
+      await key("ArrowLeft", faced[faced.indexOf(m) - 1] ?? null);
+      await key("Escape", null);
+      await tabToDoor(page, width);
+      await key("Enter", d);
+      if (last === "Escape") await key("Escape", null);
+      else {
+        await page.evaluate(() => history.back());
+        await pause(600);
+      }
+      const end = await read(`${what}: end`);
+      const marker = await page
+        .evaluate(
+          () => (window as Window & { __zMarker?: number }).__zMarker ?? "gone",
+        )
+        .catch(() => "gone");
+      expect
+        .soft(
+          {
+            marker,
+            address: `${end.r.path}${end.r.hash}`,
+            entry: end.r.index,
+            faces: end.faces,
+            focus: end.a.door,
+            scrollY: end.r.scrollY,
+          },
+          `${what}: the same document, / closed at the landing's entry, focus on the door, scrollY as landed, ${where}`,
+        )
+        .toEqual({
+          marker: 1,
+          address: "/",
+          entry: at0.r.index,
+          faces: [],
+          focus: `#${d}`,
+          scrollY: at0.r.scrollY,
+        });
+    }
     expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
   } finally {
     note(testInfo, "Z3 keys", `${where}: ${log.join(" | ")}`);
@@ -2740,7 +2828,7 @@ function doorTypeRead(page: Page) {
           })
         )
           continue;
-        // Visually hidden words (the sr-only "Open sprint ") are read, not shown.
+        // Visually hidden words (the sr-only part of the name) are read, not shown.
         const r = el.getBoundingClientRect();
         if (r.width <= 1 || r.height <= 1) continue;
         const style = getComputedStyle(el);
@@ -2980,7 +3068,7 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
   }
 }
 
-test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole, in the window and, below 1024, where Iris puts it; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing; and (fix round 1, rule 5) in Full at 768 x 1024 from scrollY 520, a click on the strip's door and Enter on it each open D's face with its number's top at 72 px (1 px), every scroll event's scrollY at most the start's (the page goes only up). Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568, 640 x 460 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window where Iris puts it (round the band below 768, 2 px out above and below and 2 px in at the sides, its foot 2 px in on a short window; round the strip's box, 2 px out, from 768), its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320 and 640); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
+test(`X5 the keyboard and screen readers, without script, and with the chunk: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same). Since Hb2 (sprint 120): Z3 in Full at rest at 1440 x 900, 1024 x 768 and 390 x 664 on the default server, Tab to the door and Enter opens D's face (/#D, one entry pushed, shown within 100 ms, focus on the face, no scroll event moving scrollY); ← three times opens the three faces before it in merge order and → one after, each replacing the entry with focus on the new face, its words in the accessibility tree and scrollY still; ← at the oldest and → at the newest change nothing, and ↓ and ↑ open nothing; a step followed with Enter replaces the entry; one Back then gives / closed at the entry before the open with focus on the door; Enter, ← and Escape close in one with focus on the door and its ring whole, in the window and, below 1024, where Iris puts it; Put it back followed with Enter closes the same way; a press on a plank (1024 and up) or a tap on the door (390) focuses the face and Escape returns focus to the door; a cold load of /#M moves no focus and Escape replaces the entry with / closed, focus on the door; Lens's sequence (decision 9), a landing on /#M, ←, Escape, the door's Enter, then Escape or Back, keeps one document (a window marker survives), closes to / at the landing's entry with focus on the door and scrollY as landed; CLS stays 0; and in Off with WebGL refused and with scripts off ←, → and Escape change nothing; and (fix round 1, rule 5) in Full at 768 x 1024 from scrollY 520, a click on the strip's door and Enter on it each open D's face with its number's top at 72 px (1 px), every scroll event's scrollY at most the start's (the page goes only up). Z6's doors, in Off with WebGL refused at 390 x 664, 320 x 568, 640 x 460 and 768 x 1024 in light and dark: focused from the keyboard each shows a whole ring of 2 px or more in the window where Iris puts it (round the band below 768, 2 px out above and below and 2 px in at the sides, its foot 2 px in on a short window; round the strip's box, 2 px out, from 768), its shown words are at least 13 px and 4.5:1, and axe is clean with it focused and with D's face open (but 320 and 640); in forced colours the phone's door at 390 x 664 and the strip's at 768 x 1024 paint nothing over the strip or the ship outside the cue's words`, async ({
   browser,
   crew,
 }, testInfo) => {
