@@ -25,3 +25,11 @@
      column to land in. Off and no chunk stay a cut.
    - **The flatten can't be cut** (without it Hc is a flip card). The cut order is now the strake's
      number, then the proud cue.
+6. **Probe's checks land** (Q1 to Q8 in `e2e/laid-open-motion.spec.ts`, four tests; `checks.md`).
+   The suite goes from 596 to 600. The contract mutant turned G7 and B4.23 red on the chunk
+   budget alone, and both take Hc's planned share (+2,334 B over main's 185,722 B, the H
+   milestone's 3 KB less Hb1's and Hb2's 738 B), with no fewer `expect(` calls. Lens reads it as
+   growth by the planned share.
+   - **Shard 2's cap: Atlas accepts the risk** rather than pinning Q6's reference times up front,
+     since a pinned reference would stop checking that the replay is unchanged. If shard 2 passes
+     30 minutes on CI with no test failing, Q1's run at 1024 goes first (`checks.md`).
