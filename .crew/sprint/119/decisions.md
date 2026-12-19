@@ -107,3 +107,11 @@
     CPU (208 ms against 200). The rerun of those jobs passed every shard. Probe is measuring T14 on
     main against Hb1; his answer is a follow-up, not a hold. The sprint merges on that head's
     checks.
+18. **The merge holds for a CSS fix: Hb1 made `/`'s style recalc about 36% dearer** (Probe,
+    `checks.md`).
+    - **The numbers:** at 4x CPU over 40 resizes, 2,551 ms on main against about 3,550 on
+      473e64f. CI's T14 read 208 ms against its 200.
+    - **The causes:** two `:has()` families, the seat rules with no anchor and the veil's
+      `.plan-view *`. Stripping both returns main's figure.
+    - **Why now:** a regression of the INP budget would make T14 flaky for every later sprint, so
+      Forge anchors the rules before the merge. The close-out notes are already on the branch.
