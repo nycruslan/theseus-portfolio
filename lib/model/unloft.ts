@@ -13,7 +13,7 @@ export const OUT_MS = 700;
 export const HOME_MS = 500;
 export const FADE_MS = 200;
 /** The film the open face lays over the ship: Hb1's veil, in the canvas. */
-export const FILM = 0.55;
+const FILM = 0.55;
 
 const share = (u: number, a: number, b: number) => clamp((u - a) / (b - a));
 

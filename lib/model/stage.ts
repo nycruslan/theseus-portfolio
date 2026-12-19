@@ -722,7 +722,12 @@ export function createStage(
       [outline.material.color, palette.ink],
       [marks.material.color, palette.muted],
     ] as const) {
-      colour.set(token).lerp(old.set(palette.ground), film);
+      // In sRGB, as the page's veil composited over the canvas (Hb's open look).
+      colour
+        .set(token)
+        .convertLinearToSRGB()
+        .lerp(old.set(palette.ground).convertLinearToSRGB(), film)
+        .convertSRGBToLinear();
     }
     card.uniforms.uRib.value.w = film;
   };

@@ -104,7 +104,6 @@ import { bakeShadow } from "./shadow";
 import { createShips, type Plan, type Ships, type Step } from "./ships";
 import {
   createStage,
-  type Flyer,
   type Palette,
   type ReplayFrame,
   type Stage,
@@ -3088,7 +3087,9 @@ function start(
           ].map((frame) => ({ ...frame, visibility: "visible" })),
           { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
         );
+        // Held where the clock stands, from the press's own task: a put-back starts at 1.
         layer.pause();
+        layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
         return [layer];
       });
     }
