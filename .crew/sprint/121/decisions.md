@@ -103,3 +103,18 @@
       Pixel's reproduction only, since it would cost shard 2 about 45 s. The chunk is 189,504 B
       (+3,782, +96 for these fixes), and G7 and B4.23 are re-pinned to it. G7's title says what it
       checks.
+13. **Lens: changes on acdb572, fix round 2 (the last).** Fix round 1 traced clean. Two Important
+    findings:
+    - **A 3D plank press held by the replay** never brings its face into view (`mount.ts:489`).
+    - **The 3D's leaders stay at full ink** over the film with a face open at rest, since the
+      `::after` veil narrowed (`globals.css:4965`).
+
+    Pixel fixes both, plus the film's linear mix if it's small (Lens's nit; dark would recede less
+    than the lettering). Probe adds a clause for each inside Q5 and Q6 or Q8.
+    - **Not taken:** acknowledging a press held during the replay. Contract check 6 holds presses
+      by design, so it's a follow-up for Quill.
+    - **The contract's budget line** now cites decisions 10 to 12 and G7's exact pin.
+    - **Fix round 2 integrated** (Pixel's 9a09acb; Probe's 582ba74 and bd8b83f). A held plank press
+      reveals its face, the leaders are veiled in sRGB with the 2D lettering, and the card's film
+      mixes in sRGB. Probe's two clauses fail on acdb572's code. The chunk is 189,549 B (+3,827;
+      the film 39 B, the reveal about 6 B), and G7 and B4.23 are re-pinned to it.

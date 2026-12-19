@@ -47,8 +47,9 @@ visitor's, and he grounds each in the running page.
 ## Budgets
 
 - **The chunk:** at most the 2.3 KB gzip -9 left of the milestone's 3 KB (G7's H clause), under the
-  250,000 B cap. Pixel reports the figure. **Changed by decisions 10 and 11:** Hc ships at +3,686 B
-  (189,408 B), and the milestone at +4,424 B over Ha's, an override of the stop rule made openly.
+  250,000 B cap. Pixel reports the figure. **Changed by decisions 10 to 13:** Hc ships at +3,827 B
+  (189,549 B after fix round 2), and the milestone at +4,565 B over Ha's, an override of the stop
+  rule made openly. The exact figure is G7's pin.
 - **`/`'s HTML:** about 334 B left of the 6 KB (E23); Hc should need none.
 - **Script outside the chunk:** 0 B (B2.10 unedited).
 - **Paint:** at most 8 draws a frame during the unloft (B3.6), INP at most 200 ms on the slow
