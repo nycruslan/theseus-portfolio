@@ -22,3 +22,21 @@
    page leaving `/` for a case study. The press's `#N` jumps to the top on pointerup and the
    following click lands on what is then under the finger. The phone door can't ship on that.
 3. **Cut order if the sprint runs long:** Z2 (768 to 1023) first, then the arrow keys.
+4. **Probe's three questions on the checks** (Atlas):
+   - **E23 is re-pinned to main's own read,** 35,529 B gzip (CI run 50471651255 on dbd4715), not
+     the 35,370 sprint 119 pinned. Main was already +159 B over the pin, which would leave Hb2 97 B
+     of its 256.
+   - **G7's older chunk clauses** (Fb's and the G milestone's) take Hb2's +768 B share, by the
+     Gc/Gd precedent. Hb1's clause becomes Hb1 and Hb2 together (1,024 B over Ha's).
+   - **E22 at 390:** a press on the pencil or an original opens the door's plank, since rule 3 makes
+     the whole ship the door there. 1440 is unedited.
+5. **Iris's direction is the layout** (`direction.md`, frames in `design/`, the canvas's "Hb2"
+   section). On her four questions (Atlas):
+   - **Focus rings:** on phones the ring goes round the band, and from 768 to 1023 round the strip,
+     not round each door's own box. Probe's Z6 reads them there.
+   - **The since line sits 5 px under the strip** from 768 to 1023, so the ring clears its
+     ascenders. It is still "under the strip", and the key plan holds at 745.1.
+   - **The door's name stays rule 2's "Open sprint D"** with the visible cue "Open" (or "Open 119"
+     during a run). The visible words appear in order in the name. Lens is told in `checks.md`.
+   - **Short and landscape phones:** the door is the band alone, with no cue. Moving the strip and
+     since line under the band there too is a follow-up after Hb2 (it re-records F2).

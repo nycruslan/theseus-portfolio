@@ -26,7 +26,7 @@ import {
   withLead,
   withoutLeads,
 } from "./notes";
-import { bioParts } from "./retros";
+import { bioParts, MERGED } from "./retros";
 
 // Ja, his calls in the first window (.crew/sprint/95/first-contract.md, J1 to J8; plan.md, calls 1
 // to 3; Forge's markup in .crew/sprint/96/decisions.md). Five of Ruslan's own Key decisions, one per
@@ -738,11 +738,15 @@ test("J5 read in order: at every pinned window and 1280 x 720 exactly one placem
     [320, 568],
   ] as const) {
     await openHome(page, size);
-    const stops = await tabStops(page, notesAt(size).length + 1);
+    // Sprint 120 (Hb2, rule 4): below 768 the phone's door, to the newest plank with a face, is the
+    // stop between the notes and the contact links.
+    const door = size[0] < 768 ? [`#${MERGED.at(-1)?.sprint}`] : [];
+    const stops = await tabStops(page, notesAt(size).length + 1 + door.length);
     expect
       .soft(stops, `the first Tab stops in main at ${at(size)}`)
       .toEqual([
         ...notesAt(size).map((n) => noteHref(n.slug)),
+        ...door,
         "#case-studies",
       ]);
   }

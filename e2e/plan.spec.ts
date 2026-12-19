@@ -1595,8 +1595,16 @@ test("C9. Hard gates: axe is clean, nothing in the drawing is hit or focused, no
               el.querySelector(`path[data-plank][data-sprint="${n}"]`),
           );
         };
+        // Since Hb2 (sprint 120, rule 3) the phone's door lies over the ship below 768: a link to a
+        // plank's number outside the drawing, every face and aria-hidden. It is the press there.
+        const door = (el: Element) =>
+          /^#\d+$/.test(el.getAttribute("href") ?? "") &&
+          !el.closest(
+            '[data-plan], [data-model], [data-open-face], [aria-hidden="true"]',
+          );
         const allowed = (el: Element) =>
           press(el) ||
+          door(el) ||
           (el.matches("path[data-plank]") && press(el.parentElement));
         const links = [...box.querySelectorAll("a")]
           .filter((a) => !press(a))

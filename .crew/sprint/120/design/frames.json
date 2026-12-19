@@ -1,0 +1,131 @@
+{
+  "title": "Hb2: the phone's door, the strip under the band, the keyboard's ring",
+  "frames": [
+    {
+      "file": "a-rest-320-light.webp",
+      "title": "A. 320 × 568 at rest: the cue \"Open\" on the strip's first line",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "a-rest-390-light.webp",
+      "title": "A. 390 × 664 at rest: the cue",
+      "width": 390,
+      "height": 664
+    },
+    {
+      "file": "a-run-320-light.webp",
+      "title": "A. 320 × 568 during a run: \"Open 119\" beside the pencil's 120",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "a-run-390-light.webp",
+      "title": "A. 390 × 664 during a run: \"Open 119\"",
+      "width": 390,
+      "height": 664
+    },
+    {
+      "file": "a-focus-320-light.webp",
+      "title": "A. 320 × 568, the door focused: the ring round the band",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "a-focus-390-dark.webp",
+      "title": "A. 390 × 664 dark, the door focused",
+      "width": 390,
+      "height": 664
+    },
+    {
+      "file": "prod-390-light.webp",
+      "title": "Production's layout, 390 × 664 at rest: no door, no cue",
+      "width": 390,
+      "height": 664
+    },
+    {
+      "file": "b-closed-768-light.webp",
+      "title": "B. 768 × 1024: the strip 6 px under the band, the since line 5 px under it, the cue at the text edge",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-closed-768-dark.webp",
+      "title": "B. 768 × 1024 dark",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-focus-768-light.webp",
+      "title": "B. 768 × 1024, the strip's door focused: the ring round the strip",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-run-768-light.webp",
+      "title": "B. 768 × 1024 during a run: \"Open 119\"",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-closed-1023-light.webp",
+      "title": "B. 1023 × 768 closed",
+      "width": 1023,
+      "height": 768
+    },
+    {
+      "file": "prod-768-light.webp",
+      "title": "Production's layout, 768 × 1024: the strip 118 px above the ship, the links between",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-open-768-light.webp",
+      "title": "B and C. 768 × 1024 open (118): film over the band's, strip's and since line's place, rows 12 px under the rule, the ring on the number",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-open-768-dark.webp",
+      "title": "B and C. 768 × 1024 open, dark",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "b-open-1023-light.webp",
+      "title": "B and C. 1023 × 768 open",
+      "width": 1023,
+      "height": 768
+    },
+    {
+      "file": "hb1-open-768-production.webp",
+      "title": "Hb1 today, 768 × 1024 open: the hull cut under the face, the hole above the links",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "file": "c-open-1440-light.webp",
+      "title": "C. 1440 × 900 open (118), focused: the ring on the face's number, where the door's ring was",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "c-open-390-light.webp",
+      "title": "C. 390 × 664 open, focused: the ring round the number box",
+      "width": 390,
+      "height": 664
+    },
+    {
+      "file": "c-open-320-dark.webp",
+      "title": "C. 320 × 568 open, dark, focused",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "file": "d-short-640-light.webp",
+      "title": "D. 640 × 460: the door is the band, no cue, the ring 2 px in at the foot",
+      "width": 640,
+      "height": 460
+    }
+  ]
+}
