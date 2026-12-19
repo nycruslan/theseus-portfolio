@@ -34,7 +34,6 @@ import {
   Raycaster,
   RGBAFormat,
   Scene,
-  SRGBColorSpace,
   SrcAlphaFactor,
   Vector3,
   Vector4,
@@ -438,29 +437,25 @@ gl_FragDepth = 0.0;
   return { material, uniforms };
 }
 
-/** The most planks Hc's flyer draws at once: one settling while the next rises (direction.md 4). */
-const FLYERS = 2;
-
 /**
  * Hc's flyer (.crew/sprint/121/direction.md 1): a seat's near-side plank out of its seat, in its
  * own frame (`board`'s positions: along its chord, toward its top seam, out of the hull, about the
- * chord's middle), unbent toward its developed shape (`board`, lib/develop.ts) by `uPlace[k].w`,
- * turned and laid by the quaternion `uTurn[k]`, then scaled by `uScale[k].x` and set at
- * `uPlace[k].xyz` in the view's CSS px. `uScale[k].y` is how much of the hull's perspective it
- * keeps, all of it on its seat and none once it turns, so no end grows as it nears; `.z` its alpha;
- * `.w` its lift up the screen, in clip space, so a proud plank's whole px are whole on screen. Both
- * faces are the plank's own, lit as the card with the back's normal flipped, in `uColour[k]` at its
- * lit share, with its own edges in ink, and it takes the near depth. One pass for both faces, or
- * three draws a transparent double-sided mesh twice.
+ * chord's middle), unbent toward its developed shape (`board`, lib/develop.ts) by `uPlace.w`,
+ * turned and laid by the quaternion `uTurn`, then scaled by `uScale.x` and set at `uPlace.xyz` in
+ * the view's CSS px, under the hull's own projection: it turns about its chord, so no end nears,
+ * and lands at the canvas's depth, flat. `uScale.w` is its lift up the screen,
+ * in clip space; it is opaque, in the transparent pass, after the card. Both faces are the plank's own, lit as the card with the back's normal flipped, in
+ * `uColour` at its lit share, with its own edges in ink, and it takes the near depth. One pass for
+ * both faces, or three draws a transparent double-sided mesh twice.
  */
 function flyerMaterial() {
   const uniforms = {
     uInk: { value: new Color() },
     uEdge: { value: 1 },
-    uTurn: { value: Array.from({ length: FLYERS }, () => new Vector4()) },
-    uPlace: { value: Array.from({ length: FLYERS }, () => new Vector4()) },
-    uScale: { value: Array.from({ length: FLYERS }, () => new Vector4()) },
-    uColour: { value: Array.from({ length: FLYERS }, () => new Vector4()) },
+    uTurn: { value: new Vector4() },
+    uPlace: { value: new Vector4() },
+    uScale: { value: new Vector4() },
+    uColour: { value: new Vector4() },
   };
   const material = new MeshStandardMaterial({
     roughness: 1,
@@ -475,32 +470,41 @@ function flyerMaterial() {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        `attribute float piece;\nattribute vec4 edge;\nattribute vec2 board;\nuniform vec4 uTurn[${FLYERS}];\nuniform vec4 uPlace[${FLYERS}];\nuniform vec4 uScale[${FLYERS}];\nuniform vec4 uColour[${FLYERS}];\nvarying vec4 vEdge;\nvarying vec4 vColour;\nvarying float vAlpha;\nvec3 turn(vec4 q, vec3 v) {\nreturn v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);\n}\nvoid main() {\nint k = int(piece + 0.5);\nvec4 at = uPlace[k];`,
+        `attribute vec4 edge;
+attribute vec2 board;
+uniform vec4 uTurn;
+uniform vec4 uPlace;
+uniform vec4 uScale;
+varying vec4 vEdge;
+vec3 turn(vec3 v) {
+return v + 2.0 * cross(uTurn.xyz, cross(uTurn.xyz, v) + uTurn.w * v);
+}
+void main() {`,
       )
       .replace(
         "#include <beginnormal_vertex>",
-        "#include <beginnormal_vertex>\nobjectNormal = turn(uTurn[k], normalize(mix(objectNormal, vec3(0.0, 0.0, 1.0), at.w)));",
+        "#include <beginnormal_vertex>\nobjectNormal = turn(mix(objectNormal, vec3(0.0, 0.0, 1.0), uPlace.w));",
       )
       .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nvEdge = edge;\nvColour = uColour[k];\nvAlpha = uScale[k].z;\ntransformed = at.xyz + uScale[k].x * turn(uTurn[k], mix(transformed, vec3(board, 0.0), at.w));\ntransformed.z *= uScale[k].y;",
+        "#include <begin_vertex>\nvEdge = edge;\ntransformed = uPlace.xyz + uScale.x * turn(mix(transformed, vec3(board, 0.0), uPlace.w));",
       )
       .replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\ngl_Position.y += uScale[k].w * gl_Position.w;",
+        "#include <project_vertex>\ngl_Position.y += uScale.w * gl_Position.w;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform vec3 uInk;\nuniform float uEdge;\nvarying vec4 vEdge;\nvarying vec4 vColour;\nvarying float vAlpha;\nvoid main() {",
+        "uniform vec3 uInk;\nuniform float uEdge;\nuniform vec4 uColour;\nvarying vec4 vEdge;\nvoid main() {",
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ndiffuseColor = vec4(vColour.rgb, vAlpha);",
+        "#include <color_fragment>\ndiffuseColor.rgb = uColour.rgb;",
       )
       .replace(
         "#include <opaque_fragment>",
-        `outgoingLight = mix(vColour.rgb, outgoingLight, vColour.w);
+        `outgoingLight = mix(uColour.rgb, outgoingLight, uColour.w);
 vec4 px = vEdge / max(vec4(
 length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
 length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
@@ -518,49 +522,15 @@ gl_FragDepth = 0.0;
  * A seat's plank as Hc's flyer draws it: its positions and normals in its own frame, about its
  * chord's middle, and `board`, the same vertices developed flat in that frame.
  */
-export type Board = Piece & { board: Float32Array };
-
-/** The flyer's buffers for up to FLYERS planks, each with its piece's number. */
-function flyerGeometry(boards: readonly Board[]) {
-  const n = boards.reduce((sum, b) => sum + b.position.length / 3, 0);
-  const position = new Float32Array(n * 3);
-  const normal = new Float32Array(n * 3);
-  const edge = new Float32Array(n * 4);
-  const board = new Float32Array(n * 2);
-  const piece = new Float32Array(n);
-  const index: number[] = [];
-  let v = 0;
-  boards.forEach((each, k) => {
-    const count = each.position.length / 3;
-    position.set(each.position, v * 3);
-    normal.set(each.normal, v * 3);
-    edge.set(each.edge, v * 4);
-    board.set(each.board, v * 2);
-    piece.fill(k, v, v + count);
-    for (const i of each.index) index.push(i + v);
-    v += count;
-  });
-  const geometry = new BufferGeometry();
-  for (const [name, values, size] of [
-    ["position", position, 3],
-    ["normal", normal, 3],
-    ["edge", edge, 4],
-    ["board", board, 2],
-    ["piece", piece, 1],
-  ] as const) {
-    geometry.setAttribute(name, new BufferAttribute(values, size));
-  }
-  geometry.setIndex(index);
-  return geometry;
-}
+export type Board = Piece & { board: Float32Array<ArrayBuffer> };
 
 /**
- * One plank in Hc's flyer, as the stage draws it: its seat and buffers, and its pose, from its seat
- * (`at` 0) to laid flat in the face's column (`lay` 1). `turn` is the share of its half turn about
- * its chord; `rise`, in the view's CSS px, its lift; `travel`, its share of the way from there to
- * `to` (its middle in the canvas's CSS px, and the column's px a hull unit); `lay`, its share of its
- * flatten: its developed shape, its chord level, the column's scale, its lit share gone and its
- * wash gone to the card; `keep`, how much of the hull's perspective it keeps.
+ * Hc's flyer as the stage draws it: its seat and buffers, and its pose, from its seat (all 0) to
+ * laid flat in the face's column (all 1). `turn` is the share of its half turn about its chord;
+ * `rise`, in CSS px, its lift up the screen; `travel`, its share of the way from there to `to` (its
+ * middle in the canvas's CSS px, and the column's px a hull unit); `lay`, its share of its flatten:
+ * its developed shape, its chord level, the column's scale, its lit share gone and its wash gone to
+ * the card. Its seat stands open while it flies.
  */
 export type Flyer = {
   slot: number;
@@ -577,8 +547,6 @@ export type Flyer = {
   travel: number;
   to: readonly [number, number, number];
   lay: number;
-  keep: number;
-  alpha: number;
 };
 
 /**
@@ -725,33 +693,20 @@ export function createStage(
   // Hc (.crew/sprint/121/): the flyer, in the view's own frame, not the model's; the seats that
   // stand open; the film over the rest of the ship.
   const flyer = flyerMaterial();
-  const flyers = new Mesh(flyerGeometry([]), flyer.material);
+  const flyers = new Mesh(new BufferGeometry(), flyer.material);
   flyers.frustumCulled = false;
   flyers.visible = false;
   scene.add(flyers);
-  let flown: readonly Flyer[] = [];
+  let flown: Flyer | null = null;
+  /** Its outline on the canvas in CSS px as last drawn, its seams' points: what numbers it hides. */
+  let outlined: [number, number][] = [];
   let opened: ReadonlySet<number> = new Set();
   let film = 0;
   const swing = new Quaternion();
+  const spare = new Vector3();
   const turned = new Quaternion();
   const centre = new Vector3();
-  const basis = new Matrix4();
-  /** A token mixed toward the film by its share, in sRGB, as the page's veil mixed it. */
-  const [rgb, toward] = [
-    { r: 0, g: 0, b: 0 },
-    { r: 0, g: 0, b: 0 },
-  ];
-  const filmed = (colour: Color, token: string) => {
-    if (!painted) return;
-    old.set(painted.palette.ground).getRGB(toward, SRGBColorSpace);
-    colour.set(token).getRGB(rgb, SRGBColorSpace);
-    colour.setRGB(
-      rgb.r + (toward.r - rgb.r) * film,
-      rgb.g + (toward.g - rgb.g) * film,
-      rgb.b + (toward.b - rgb.b) * film,
-      SRGBColorSpace,
-    );
-  };
+  const axes = new Matrix4();
   /**
    * The ink of every line, the tip and the ticks as the tokens give it (the edge in graphite and
    * the tip in copper, as the 2D's: never lit), under the film's share, and the card's film.
@@ -767,7 +722,7 @@ export function createStage(
       [outline.material.color, palette.ink],
       [marks.material.color, palette.muted],
     ] as const) {
-      filmed(colour, token);
+      colour.set(token).lerp(old.set(palette.ground), film);
     }
     card.uniforms.uRib.value.w = film;
   };
@@ -1197,82 +1152,109 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       flying.uniforms.uLit.value = card.uniforms.uLit.value;
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4) * (1 - film);
       shadow.visible = e > 0;
-      flyers.visible = flown.length > 0;
-      if (painted && flown.length) {
+      flyers.visible = Boolean(flown);
+      if (painted && flown) {
         const { palette, washes } = painted;
-        const shown = flyer.uniforms;
+        const { uTurn, uPlace, uScale, uColour } = flyer.uniforms;
+        const {
+          board,
+          chord,
+          centre: middle,
+          turn,
+          travel,
+          to,
+          lay,
+          rise,
+        } = flown;
+        const [x, y, z] = flown.basis;
         model.updateMatrixWorld();
-        flown.forEach((each, k) => {
-          const [x, y, z] = each.basis;
-          // Its own frame in the model's, turned by the model's pose, swung toward the view's own
-          // as it lays flat, then its half turn about its chord.
-          basis.set(...x, 0, ...y, 0, ...z, 0, 0, 0, 0, 1).transpose();
-          // Its chord's length on screen runs straight from its seat's to its column's, so no frame
-          // shows it larger than both: swinging square to the view lengthens it as the scale goes.
-          swing.setFromRotationMatrix(basis).premultiply(model.quaternion);
-          const [c3, flat] = each.chord;
-          const seen = (c: number) =>
-            Math.hypot(
-              ...centre
-                .copy(X_AXIS)
-                .applyQuaternion(swing)
-                .toArray()
-                .slice(0, 2),
-            ) * c;
-          const from = pose.s * seen(c3);
-          swing.slerp(turned.identity(), each.lay);
-          const chord = c3 + (flat - c3) * each.lay;
-          const scale =
-            (from + (each.to[2] * flat - from) * each.lay) / seen(chord);
-          swing.multiply(turned.setFromAxisAngle(X_AXIS, each.turn * Math.PI));
-          shown.uTurn.value[k]?.set(swing.x, swing.y, swing.z, swing.w);
-          centre.set(...each.centre).applyMatrix4(model.matrixWorld);
-          const t = each.travel;
-          shown.uPlace.value[k]?.set(
-            centre.x + (each.to[0] - centre.x) * t,
-            centre.y - (each.to[1] + centre.y) * t,
-            centre.z * (1 - t),
-            each.lay,
+        // Its own frame in the model's, turned by the model's pose, swung toward the view's own as
+        // it lays flat, then its half turn about its chord. Its chord's length on screen runs
+        // straight from its seat's to its column's, so no frame shows it larger than both: swinging
+        // square to the view lengthens it as the scale goes.
+        axes.set(...x, 0, ...y, 0, ...z, 0, 0, 0, 0, 1);
+        swing
+          .setFromRotationMatrix(axes.transpose())
+          .premultiply(model.quaternion);
+        const seen = (c: number) =>
+          Math.hypot(
+            ...centre.copy(X_AXIS).applyQuaternion(swing).toArray().slice(0, 2),
+          ) * c;
+        const from = pose.s * seen(chord[0]);
+        swing.slerp(turned.identity(), lay);
+        const scale =
+          (from + (to[2] * chord[1] - from) * lay) /
+          seen(chord[0] + (chord[1] - chord[0]) * lay);
+        swing.multiply(turned.setFromAxisAngle(X_AXIS, turn * Math.PI));
+        uTurn.value.set(swing.x, swing.y, swing.z, swing.w);
+        centre.set(...middle).applyMatrix4(model.matrixWorld);
+        uPlace.value.set(
+          centre.x + (to[0] - centre.x) * travel,
+          centre.y - (to[1] + centre.y) * travel,
+          centre.z * (1 - travel),
+          lay,
+        );
+        uScale.value.set(scale, 0, 0, (2 * rise * (1 - travel)) / height);
+        tint
+          .set(seatedColour(palette, washes.get(PLANKS[flown.slot]?.id ?? "")))
+          .lerp(old.set(palette.card), lay);
+        uColour.value.set(
+          tint.r,
+          tint.g,
+          tint.b,
+          card.uniforms.uLit.value * (1 - lay),
+        );
+        // Its seams' points as the shader places them, on the canvas.
+        const { position, edge } = board;
+        const seam = (k: number) =>
+          [...Array(position.length / 3).keys()].filter(
+            (v) => (edge[4 * v + k] ?? 1) < 1e-3,
           );
-          shown.uScale.value[k]?.set(
-            scale,
-            each.keep,
-            each.alpha,
-            (2 * each.rise * (1 - t)) / height,
-          );
-          tint
-            .set(seatedColour(palette, washes.get(PLANKS[each.slot]?.id ?? "")))
-            .lerp(old.set(palette.card), each.lay);
-          shown.uColour.value[k]?.set(
-            tint.r,
-            tint.g,
-            tint.b,
-            card.uniforms.uLit.value * (1 - each.lay),
-          );
+        outlined = [...seam(2), ...seam(3).reverse()].map((v) => {
+          const p = centre
+            .fromArray(position, 3 * v)
+            .lerp(
+              spare.set(
+                board.board[2 * v] ?? 0,
+                board.board[2 * v + 1] ?? 0,
+                0,
+              ),
+              lay,
+            )
+            .applyQuaternion(swing)
+            .multiplyScalar(scale)
+            .add(spare.set(uPlace.value.x, uPlace.value.y, uPlace.value.z))
+            .applyMatrix4(camera.projectionMatrix);
+          return [
+            ((p.x + 1) * width) / 2,
+            ((1 - p.y - uScale.value.w) * height) / 2,
+          ];
         });
       }
       renderer.render(scene, camera);
     },
 
     /**
-     * Hc (.crew/sprint/121/): the seats that stand open, by slot; the flyer's planks, one or two;
-     * and the film's share over the rest of the ship. The next draw shows them.
+     * Hc (.crew/sprint/121/): the flyer's planks, one or two, each one's seat open; and the film's
+     * share over the rest of the ship. The next draw shows them.
      */
-    unloft(open: ReadonlySet<number>, next: readonly Flyer[], share: number) {
-      if (
-        next.length !== flown.length ||
-        next.some((each, k) => each.board !== flown[k]?.board)
-      ) {
-        const was = flyers.geometry;
-        flyers.geometry = flyerGeometry(next.map((each) => each.board));
-        was.dispose();
+    unloft(next: Flyer | null, share: number) {
+      if (next && next.board !== flown?.board) {
+        const { board } = next.board;
+        flyers.geometry.dispose();
+        // The card's buffers, its slots unread.
+        flyers.geometry = cardGeometry({ ...next.board, slot: board });
+        flyers.geometry.setAttribute("board", new BufferAttribute(board, 2));
       }
       flown = next;
-      opened = open;
+      opened = new Set(next ? [next.slot] : []);
       film = share;
       fillStates();
       inked();
     },
+
+    /** Hc's flyer's outline on the canvas as last drawn, in CSS px; none when none flies. */
+    outline: () => (flown ? outlined : []),
 
     /**
      * The colours the last frame drew at `points` (the canvas's CSS px), read back in the task that

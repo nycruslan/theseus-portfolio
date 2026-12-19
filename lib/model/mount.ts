@@ -88,6 +88,7 @@ import { EDGE, type Frame, type Loft, makeLoft } from "./loft";
 import {
   type Beat,
   beatAt,
+  clamp,
   HOME,
   movePoint,
   movesAt,
@@ -109,16 +110,7 @@ import {
   type Stage,
   type Washes,
 } from "./stage";
-import {
-  boardOf,
-  FADE_MS,
-  FILM,
-  HOME_MS,
-  inOut,
-  OUT_MS,
-  outCubic,
-  unloftAt,
-} from "./unloft";
+import { boardOf, FADE_MS, HOME_MS, OUT_MS, unloftAt } from "./unloft";
 import { type MakePress, startYard } from "./yard";
 
 type State = "landed" | "lofting" | "settled" | "still";
@@ -1421,7 +1413,7 @@ function start(
     if (reshade) stage.shade(shadowFor(hull, loft));
     if (!crew) stage.end(sheet === sheets.narrow ? shadowEnd(next) : null);
     // A landed plank's column moves with the page's layout.
-    if (out) out.to = null;
+    if (out) out.to = undefined;
     stage.pencil(
       sheet.pencil && pencilMarks(sheet.pencil, sheet.layout, sheet.level),
     );
@@ -2878,7 +2870,6 @@ function start(
     else delete host.dataset.pick;
     canvas.style.pointerEvents = seat ? "auto" : "";
     canvas.style.cursor = seat ? "pointer" : "";
-    if (fine.matches) proudTo(seat);
   };
   const sheetMoved = (event: PointerEvent) => {
     if (event.pointerType === "touch" || sheetPress) return;
@@ -2947,21 +2938,25 @@ function start(
   // Full from 1024 a face's plank comes out of the ship on one clock, `u` (lib/model/unloft.ts): up
   // at 1/700 a ms as it opens, down at 1/500 as it goes back, turned round where it stands by a
   // reversal. The canvas draws the plank (the flyer), its open seat and the film over the rest; the
-  // page's layers (the closed face, the caption, the open face or its note) are Web Animations held
-  // at the same `u`, so words and plank can't drift apart. Calm, reduced motion and every width
-  // below 1024 fade on a clock of FADE_MS ms instead; Off loads none of this, and stays a cut. A walk is
-  // a cut. While a face is open its plank lies landed in the column, its seat open and the ship under
-  // the film; at rest, under a fine pointer or with a door's ring, a plank stands proud.
+  // page's layers (the closed face, its door, the caption, the open face or its note) are Web
+  // Animations held at the same `u`, so words and plank can't drift apart. Calm, reduced motion and
+  // every width below 1024 fade the words on a clock of FADE_MS instead, the old out by 80 ms and
+  // the new in from 120, and the canvas cuts at 100, between them. Off loads none of this, and stays
+  // a cut. A walk is a cut. While a face is open its plank lies landed in the column, its seat open
+  // and the ship under the film. (The proud cue was cut for the chunk's budget, decision 8.)
   const desk = matchMedia("(width >= 64rem)");
-  const fine = matchMedia("(hover: hover)");
   const full = () =>
     document.querySelector("[data-motion]")?.getAttribute("data-mode") ===
     "full";
   const seatOf = (n: string | null) =>
-    [...lettered].find(([, m]) => String(m) === n)?.[0];
-  const boards = new Map<string, ReturnType<typeof boardOf>>();
+    [...lettered].find(([, m]) => `${m}` === n)?.[0] ?? "";
+  type Board = ReturnType<typeof boardOf> & { slot: number };
+  const boards = new Map<string, Board>();
   const boardAt = (seat: string) => {
-    const found = boards.get(seat) ?? boardOf(pieceAt(seat), PHONE.rows);
+    const found = boards.get(seat) ?? {
+      ...boardOf(pieceAt(seat), PHONE.rows),
+      slot: PLANKS.findIndex((plank) => plank.id === seat),
+    };
     boards.set(seat, found);
     return found;
   };
@@ -2969,283 +2964,176 @@ function start(
     n: string;
     seat: string;
     face: HTMLElement;
-    /** The clock, 0 on its seat to 1 laid; and which way it runs, from when. */
+    /** The clock, 0 on its seat to 1 laid; which way it runs, and from when. */
     u: number;
     dir: number;
     at: number;
-    /** Calm's or a narrow window's fade, on FADE_MS ms, rather than the unloft. */
+    /** Calm's or a narrow window's fade, on FADE_MS, rather than the unloft. */
     fade: boolean;
     /** Its middle laid in the column, in the canvas's CSS px, and the column's px a hull unit. */
-    to: readonly [number, number, number] | null;
-    /** A proud plank's lift when pressed, in px: its own lift starts there. */
-    from: number;
+    to?: readonly [number, number, number] | null;
     layers: Animation[];
+    /** The hull's numbers it can fly over, read once a motion. */
+    under?: ReturnType<typeof underAt>;
   };
   let out: Out | null = null;
-  /** The plank to stand proud, and those standing or settling: each one's share and way. */
-  let proudSeat: string | null = null;
-  let prouds: { seat: string; p: number; dir: number; at: number }[] = [];
   /** A press the week's moment holds, to play once it ends (check 6). */
   let waiting: (() => void) | null = null;
   let gliding = 0;
-  const newOut = (n: string, seat: string, face: HTMLElement): Out => ({
+  const newOut = (n: string, face: HTMLElement, u = 0): Out => ({
     n,
-    seat,
+    seat: seatOf(n),
     face,
-    u: 0,
+    u,
     dir: 0,
-    at: performance.now(),
+    at: 0,
     fade: !full() || !desk.matches,
-    to: null,
-    from: 0,
     layers: [],
   });
-  /**
-   * Where a plank lands (direction.md 1): the closed face's strake column, its left edge the
-   * column's and its middle where the closed face centres its strake, at that strake's scale.
-   */
-  const land = ({ box }: ReturnType<typeof boardOf>) => {
+  /** The flyer, its open seat and the film, as the next draw shows them. */
+  const lifted = () => {
+    const o = out;
+    if (!o || !desk.matches || blank) return stage?.unloft(null, 0);
+    const board = boardAt(o.seat);
+    // Where it lands (direction.md 1): the closed face's strake column, its left edge the column's
+    // and its middle where the closed face centres its strake, at that strake's scale.
     const svg = host.parentElement?.querySelector<SVGSVGElement>(
-      ":scope > [data-plan] > .face svg[data-face-strake]",
+      ":scope > [data-plan] > .face svg",
     );
     const at = svg?.getBoundingClientRect();
     const across = svg?.viewBox.baseVal.width;
-    if (!at?.width || !across) return null;
-    const c = canvas.getBoundingClientRect();
-    const scale = at.width / across;
-    return [
-      at.left - c.left - box[0] * scale,
-      at.top + at.height / 2 - c.top - ((box[2] + box[3]) / 2) * scale,
-      scale,
-    ] as const;
-  };
-  /** The flyer, the open seats and the film, as the next draw shows them. */
-  const lifted = () => {
-    if (!stage) return;
-    const flyers: Flyer[] = [];
-    const open = new Set<number>();
-    let film = 0;
-    const s = loft?.at(1).pose.s ?? 1;
-    const fly = (seat: string, pose: Partial<Flyer>) => {
-      const { board, centre, basis, chord } = boardAt(seat);
-      const slot = PLANKS.findIndex((plank) => plank.id === seat);
-      open.add(slot);
-      flyers.push({
-        slot,
-        board,
-        centre,
-        basis,
-        chord,
-        turn: 1,
-        rise: 0,
-        travel: 1,
-        to: [0, 0, s],
-        lay: 1,
-        keep: 0,
-        alpha: 1,
-        ...pose,
-      });
-    };
-    const o = out;
-    if (o && desk.matches && resting() && !blank) {
-      o.to ??= land(boardAt(o.seat));
-      const to = o.to ?? undefined;
-      const at = unloftAt(o.u);
-      film = o.fade ? FILM * o.u : at.film;
-      if (!to || o.u === 0) {
-        // No column to land in: the film alone.
-      } else if (o.fade) {
-        // Calm's: the landed strake fades in its column, and the seat cuts open half way.
-        fly(o.seat, { to, alpha: o.u });
-        if (o.u < 0.5) open.clear();
-      } else {
-        fly(o.seat, { ...at, to, rise: o.from + (8 * s - o.from) * at.lift });
-      }
+    if (o.to === undefined && at && across) {
+      const c = canvas.getBoundingClientRect();
+      const [a, b0, b1] = board.box;
+      const scale = at.width / across;
+      o.to = [
+        at.left - c.left - a * scale,
+        at.top + at.height / 2 - c.top - ((b0 + b1) / 2) * scale,
+        scale,
+      ];
     }
-    for (const { seat, p, dir } of prouds) {
-      const rise = Math.max(2, Math.round(3 * s));
-      fly(seat, {
-        turn: 0,
-        travel: 0,
-        lay: 0,
-        keep: 1,
-        rise: rise * (dir > 0 ? outCubic(p) : inOut(p)),
-      });
-    }
-    stage.unloft(open, flyers, film);
+    // Calm's canvas cuts half way, between the words going and coming.
+    const u = o.fade ? Math.round(o.u) : o.u;
+    const pose = unloftAt(u);
+    stage?.unloft(
+      o.to && u
+        ? {
+            ...board,
+            ...pose,
+            to: o.to,
+            rise: 8 * (loft?.at(1).pose.s ?? 1) * pose.lift,
+          }
+        : null,
+      pose.film,
+    );
   };
   /** The hooks Probe reads (interface.md): the motion running now and its plank, or none. */
-  const hook = (kind: string | null, n = "") => {
-    if (kind) {
-      host.dataset.unloft = kind;
-      host.dataset.unloftN = n;
-    } else {
+  const hook = (kind = "", n = "") => {
+    if (kind) Object.assign(host.dataset, { unloft: kind, unloftN: n });
+    else {
       delete host.dataset.unloft;
       delete host.dataset.unloftN;
     }
   };
   /**
-   * The page's layers for a motion, held at its clock: the closed face's form and the caption go
-   * as the open face, or its note, comes. In Full, when the plank is the one the closed face shows,
-   * its words hold and only its strake goes (direction.md 1). Below 1024, the face alone.
+   * A face going keeps its look, inert, while its words go (app/globals.css, `data-fading`); its
+   * layers and the numbers it hid come back as the page has them.
    */
-  const layersOf = (o: Out) => {
-    const length = o.fade ? FADE_MS : OUT_MS;
-    const page = host.parentElement;
-    const closed = page?.querySelector(":scope > [data-plan] > .face");
-    // In Full the shown plank's words hold; Calm crossfades the two faces whole (direction.md 6).
-    const own =
-      !o.fade && closed?.querySelector(".face-n")?.textContent === o.n;
-    const gone: Keyframe[] = (
-      o.fade
-        ? [{ opacity: 1 }, { opacity: 0 }]
-        : [{ opacity: 1 }, { opacity: 0, offset: 0.171 }, { opacity: 0 }]
-    ).map((frame) => ({ ...frame, visibility: "visible" }));
-    const come: Keyframe[] = o.fade
-      ? [{ opacity: 0 }, { opacity: 1 }]
-      : [{ opacity: 0 }, { opacity: 0, offset: 0.771 }, { opacity: 1 }];
-    const layers: [Element | null | undefined, Keyframe[]][] = desk.matches
-      ? [
-          [
-            closed?.querySelector(
-              own ? ".face-full .face-strake" : ".face-full",
-            ),
-            gone,
-          ],
-          [page?.querySelector(":scope > .band-key > .band-caption"), gone],
-          [own ? o.face.lastElementChild : o.face, come],
-        ]
-      : [[o.face, come]];
-    return layers.flatMap(([element, frames]) => {
-      if (!element) return [];
-      const animation = element.animate(frames, {
-        duration: length,
-        fill: "both",
-      });
-      animation.pause();
-      animation.currentTime = o.u * length;
-      return [animation];
-    });
-  };
-  /** A put-back's face shows, inert, while its words go (app/globals.css, `data-fading`). */
   const fading = (o: Out | null, on: boolean) => {
     if (!o) return;
     o.face.inert = on;
     o.face.toggleAttribute("data-fading", on);
     if (on) return;
-    for (const animation of o.layers) animation.cancel();
+    for (const layer of o.layers) layer.cancel();
+    for (const { span } of o.under ?? [])
+      span.style.removeProperty("visibility");
     o.layers = [];
+    o.under = undefined;
   };
-  /** Runs `o`'s clock from now, `dir` up or down, with its layers and its hook. */
+  /**
+   * Runs `o`'s clock up or down from now, with its hook and the page's layers held at it: the
+   * closed face's form, its door (and the door's ring) and the caption go as the open face, or its
+   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold and only its strake
+   * goes. Below 1024, the face alone.
+   */
   const run = (o: Out, dir: number) => {
     o.dir = dir;
     o.at = performance.now();
-    if (!o.layers.length) o.layers = layersOf(o);
     hook(o.fade ? "fade" : dir > 0 ? "out" : "home", o.n);
-    kick();
-  };
-  /** The next frame draws what moves: a press's task only sets its hooks (INP). */
-  const kick = () => {
+    const page = host.parentElement;
+    const closed = page?.querySelector(":scope > [data-plan] > .face");
+    const own =
+      !o.fade && closed?.querySelector(".face-n")?.textContent === o.n;
+    const [gone, come] = o.fade ? [0.4, 0.6] : [0.171, 0.771];
+    o.under ??= on ? underAt(on.labels) : [];
+    if (!o.layers.length) {
+      o.layers = (
+        desk.matches
+          ? [
+              [closed?.querySelector(own ? ".face-strake" : ".face-full"), 1],
+              [page?.querySelector(":scope > .open-faces > .face-door"), 1],
+              [page?.querySelector(":scope > .band-key > .band-caption"), 1],
+              [own ? o.face.lastElementChild : o.face, 0],
+            ]
+          : [[o.face, 0]]
+      ).flatMap(([element, going]) => {
+        if (!(element instanceof Element) || typeof going !== "number") {
+          return [];
+        }
+        const layer = element.animate(
+          [
+            { opacity: going },
+            { opacity: 0, offset: going ? gone : come },
+            { opacity: 1 - going },
+          ].map((frame) => ({ ...frame, visibility: "visible" })),
+          { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
+        );
+        layer.pause();
+        return [layer];
+      });
+    }
     gliding ||= requestAnimationFrame(glide);
   };
   /**
-   * One frame of whatever moves, the clock's motion and the proud planks, drawn in this task. A
-   * motion's end pose ends its hook and its layers: landed, the clock still; home, its seat closed.
+   * A frame of the clock's motion, drawn in its own task (a press's task only sets its hooks, for
+   * INP). The hull's numbers under the flyer hide, a cut, by the replay's rule (direction.md 1,
+   * must 3). The end pose ends its hook and its layers: landed, the clock still; home, its seat
+   * closed.
    */
-  function glide(now = performance.now()) {
-    cancelAnimationFrame(gliding);
+  function glide(now: number) {
     gliding = 0;
-    if (!alive || !stage || !resting()) return;
-    let more = false;
     const o = out;
-    if (o?.dir) {
-      const length = o.fade ? FADE_MS : o.dir > 0 ? OUT_MS : HOME_MS;
-      o.u = Math.min(
-        1,
-        Math.max(0, o.u + (o.dir * Math.max(0, now - o.at)) / length),
-      );
-      o.at = now;
-      for (const layer of o.layers) {
-        layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
-      }
-      if (o.dir > 0 ? o.u < 1 : o.u > 0) more = true;
-      else {
-        o.dir = 0;
-        hook(null);
-        fading(o, false);
-        if (o.u === 0) out = null;
-      }
+    if (!alive || !resting() || !o?.dir) return;
+    o.u = clamp(
+      o.u +
+        (o.dir * Math.max(0, now - o.at)) /
+          (o.fade ? FADE_MS : o.dir > 0 ? OUT_MS : HOME_MS),
+    );
+    o.at = now;
+    for (const layer of o.layers) {
+      layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
     }
-    prouds = prouds.filter((each) => {
-      const length = each.dir > 0 ? 100 : 160;
-      each.p = Math.min(
-        1,
-        Math.max(0, each.p + (each.dir * Math.max(0, now - each.at)) / length),
-      );
-      each.at = now;
-      if (each.dir > 0 ? each.p < 1 : each.p > 0) more = true;
-      return each.p > 0 || each.dir > 0;
-    });
-    const proud = prouds.find((each) => each.dir > 0)?.seat;
-    if (proud) host.dataset.proud = String(lettered.get(proud));
-    else delete host.dataset.proud;
+    const more = o.u > 0 && o.u < 1;
+    if (!more) {
+      o.dir = 0;
+      hook();
+      fading(o, false);
+      if (!o.u) out = null;
+    }
     draw(1);
+    const shape = stage?.outline() ?? [];
+    for (const { span, seat, x, y } of more ? (o.under ?? []) : []) {
+      span.style.visibility =
+        seat !== o.seat && inside(shape, x, y) ? "hidden" : "";
+    }
     if (more) gliding = requestAnimationFrame(glide);
   }
-  /**
-   * The plank to stand proud now (direction.md 4): in Full from 1024, at rest, with no face open
-   * and nothing moving; one settles while the next rises, two at most.
-   */
-  function proudTo(seat: string | null | undefined) {
-    const next =
-      seat &&
-      full() &&
-      desk.matches &&
-      !out &&
-      !opened() &&
-      momentState === "done" &&
-      resting() &&
-      !blank
-        ? seat
-        : null;
-    if (next === proudSeat) return;
-    proudSeat = next;
-    const now = performance.now();
-    for (const each of prouds) {
-      each.dir = each.seat === next ? 1 : -1;
-      each.at = now;
-    }
-    if (next && !prouds.some((each) => each.seat === next)) {
-      prouds = [...prouds.slice(-1), { seat: next, p: 0, dir: 1, at: now }];
-    }
-    kick();
-  }
-  /** A door with the keyboard's ring stands its plank proud; leaving it, the pointer's again. */
-  const ringed = (event: FocusEvent) => {
-    const door = event.target instanceof Element ? event.target : null;
-    proudTo(
-      event.type === "focusin" && door?.matches("a.face-door:focus-visible")
-        ? seatOf(door.getAttribute("href")?.slice(1) ?? null)
-        : fine.matches
-          ? sheetOver
-          : null,
-    );
-  };
   /** A face opens, closes or is walked to: `popped`, at the address's every move. */
   const faceMoved = (from: Element | null, to: Element | null) => {
     if (!stage || blank) return;
-    // The pressed plank leaves from its proud lift.
-    const from_ = prouds.find((each) => each.seat === proudSeat);
-    const lift = from_
-      ? Math.max(2, Math.round(3 * (loft?.at(1).pose.s ?? 1))) *
-        outCubic(from_.p)
-      : 0;
-    proudTo(null);
-    prouds = [];
-    const n = to?.getAttribute("data-open-face") ?? null;
-    const seat = seatOf(n);
+    const n = to?.getAttribute("data-open-face") ?? "";
     const o = out;
-    if (to instanceof HTMLElement && n && seat) {
+    if (to instanceof HTMLElement && seatOf(n)) {
       if (o?.n === n && o.dir < 0 && !from) {
         // Pressed again on its way home: the clock turns up where it stands.
         o.face.inert = false;
@@ -3253,29 +3141,22 @@ function start(
         return run(o, 1);
       }
       fading(o, false);
-      const next = newOut(n, seat, to);
-      out = next;
-      if (!from) {
-        next.from = lift;
-        return run(next, 1);
-      }
+      out = newOut(n, to, from ? 1 : 0);
+      if (!from) return run(out, 1);
       // A walk, a cut (direction.md 5): the new plank lies landed, the old one home at once.
-      hook(null);
-      next.u = 1;
-      return kick();
+      hook();
+      return draw(1);
     }
-    const was = from?.getAttribute("data-open-face") ?? null;
+    const was = from?.getAttribute("data-open-face") ?? "";
     const back =
       o?.n === was
         ? o
-        : from instanceof HTMLElement && was && seatOf(was)
-          ? { ...newOut(was, seatOf(was) ?? "", from), u: 1 }
+        : from instanceof HTMLElement && seatOf(was)
+          ? newOut(was, from, 1)
           : null;
     if (!back) return;
     out = back;
-    back.from = 0;
-    back.face.inert = true;
-    back.face.setAttribute("data-fading", "");
+    fading(back, true);
     run(back, -1);
   };
   /**
@@ -3288,10 +3169,9 @@ function start(
     waiting = null;
     press?.();
     const face = opened();
-    const n = face?.getAttribute("data-open-face") ?? null;
-    const seat = seatOf(n);
-    if (!out && n && seat && face instanceof HTMLElement) {
-      out = { ...newOut(n, seat, face), u: 1 };
+    const n = face?.getAttribute("data-open-face") ?? "";
+    if (!out && face instanceof HTMLElement && seatOf(n)) {
+      out = newOut(n, face, 1);
       draw(1);
     }
   };
@@ -3303,8 +3183,6 @@ function start(
       },
       moved: faceMoved,
     };
-    document.addEventListener("focusin", ringed);
-    document.addEventListener("focusout", ringed);
   }
   const sized = new ResizeObserver(refit);
   for (const element of [wide, narrow, host, crew, theseusDrawing]) {
@@ -3946,11 +3824,8 @@ function start(
     cancelAnimationFrame(gliding);
     fading(out, false);
     unlofts = null;
-    document.removeEventListener("focusin", ringed);
-    document.removeEventListener("focusout", ringed);
     delete host.dataset.unloft;
     delete host.dataset.unloftN;
-    delete host.dataset.proud;
     for (const span of outNumbers) span?.remove();
     // Off and a teardown leave no replay: the drawing is the ship as it stands.
     delete host.dataset.moment;
