@@ -21,3 +21,11 @@ Iris's detail file, linked from `MEMORY.md`. Each line is a lesson with its numb
 - The 2D seat open on a veiled sheet reads as gone only with its edge redrawn in ink above the veil: Fc's inside and frames alone under a 0.55 veil read as one darker plank (`open-n-1440-2d-107.webp`).
 - From 768 to 1023 the strip belongs under the band, not in the title block 118 px above the ship with the links between; moved, it ends in the first window at every tablet window I read but 800 x 600 (8 px under).
 - A door laid over another plank's number misreads when it shows: during a run Hb1's door flips the pencil's 119 to a boxed 118 on hover, beside 119's goal and "Drawing now"; keep such a door to the keyboard, where its label says what Enter opens (sprint 119 review).
+
+## Sprint 120 (Hb2: the phone's door, the strip under the band, the keyboard's ring)
+
+- Put a big door's cue where the eye reads what it opens: "Open" on the strip's first line at the text edge (line 2 spans under it), not on the drawing, where the phone's number tier takes x by the newest seat and its free corner is 20 px at 320. At 320 line 1 then has 190 px, exactly the longest of 12 records (`.crew/sprint/120/direction.md` A).
+- A cue names its target when the shown plank isn't it: during a run "Open 119" beside the pencil's dashed 120; both forms in the HTML, the number shown by the strip's state, so the chunk never rewrites a door.
+- Ring the part of a door that has air round it, not its hit box: on phones the band (2 px out above and below, 2 px in at the window's edges), since a ring round band and strip hits the since line that follows at 0 px; from 768 the strip, with the since line moved 5 px down (its ink starts 2.9 px into an 18 px box) and the key plan's gap cut to 11 so nothing below moves.
+- A door that opens a face out of view reads as a dead tap while scrollY holds: in the short windows the strip sits above the links and the band below the fold, so the band stays the door there (D).
+- Focus on an opened face rings its number, never the face: from 1024 it stands where the door's ring was, so Enter and the arrows change the number inside a ring that stays put.

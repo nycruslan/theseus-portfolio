@@ -102,3 +102,8 @@ entry when the toolchain changes.
 - Hiding a layer of `/`'s sheet in a prototype takes `visibility: hidden !important` and `animation: none !important`: the 2D replay's zero-length animations hold `visibility` over a plain declaration, and a boxed led-out number kept painting through the hidden ship (sprint 119).
 - Draw a 2D open seat above an overlay veil with a copy of the drawing's svg (same viewBox, laid on the same box) holding only the seat: the inside rect and the frames clipped to the seat's path, then its edge in ink (sprint 119).
 
+
+## Sprint 120's prototypes
+
+- `/` hydrates (58 scripts), so DOM moved at DOMContentLoaded is put back; move nodes after load. A DOM move after the 3D mounts leaves the model laid on the band's old place even after a resize, so shoot layout moves in Off (`localStorage['theseus:motion'] = 'off'` before load) and judge the 3D in the build (`iris120/proto.mjs`).
+- A live pencil site without the e2e harness: copy `.next` to a folder whose other entries are links to the worktree, serve it with `CREW_FEED_URL` at an http fixture server (`iris120/feed.mjs`, asOf now, run 120), and wait one 30 s revalidate before the page shows the pencil.
