@@ -40,8 +40,9 @@ agreed at 844350a). A door is found as Hb1's is: a link to a plank's number outs
   product code by the spec's own `aboveLinks`, scripts off and Off alike): the h1, the role, the
   lead and each note shown above the links. Every key must match, so a note newly shown above the
   links fails it as a move.
-- **Z2's stern press in Full** hovers the 2D plank's middle and reads `[data-model]`'s `data-pick`:
-  the seat the 3D picks there is the plank whose face the click must open (or `/log/N`).
+- **Z2's stern press in Full** hovers the same point on the 2D plank and reads `[data-model]`'s
+  `data-pick`: the seat the 3D picks there is the plank whose face the click must open (or
+  `/log/N`).
 - **Z3's ring after Escape, and Z6's door rings,** are read as painted (`ringRead`): the window shot
   with the door focused from the keyboard against the same shot blurred, then refocused with
   `focusVisible`. The ring is the changed pixels' outer box. It is whole when each side, 2 px
@@ -136,9 +137,12 @@ rewritten test is red there for its Z clauses (`main-z` run):
 - **Z1's short windows tap the door where it is seen:** the band runs past the window's foot there
   (640 × 460: 365.1 to 571.2), so the tap is at the centre of the door's part inside the window,
   which is where a visitor taps (Iris's direction D).
-- **Z2's stern press is on the plank's fill:** 0.0 is curved and its box's centre lies off its path
-  (Forge: the point hit the header at 768 × 1024). The press is at the point in its fill nearest
-  that centre (`isPointInFill`), in Off and in Full.
+- **Z2's stern press is on the plank as painted:** the contract's "the largest stern plank" is read
+  as the stern plank (seat x.0) with the most area a pointer can hit (`elementsFromPoint` holds its
+  path, whatever lies over it), pressed at its hittable point nearest its box's centre. 0.0, the
+  largest by box, is mostly clipped by the hull's sheer at 768 × 1024: its box centre and its
+  `isPointInFill` points hit MAIN on the base build too (Forge on 8189a4d), so a press there tests
+  nothing. A cover over the plank still shows, as the point's topmost hit in the message.
 
 ## Kept checks the contract mutant found (edited, each with its reason)
 
