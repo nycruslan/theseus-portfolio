@@ -108,29 +108,29 @@ const seatRules = (faces: readonly OpenFace[]) =>
 
 /**
  * A door to the shown plank's face (.crew/sprint/120/contract.md, rules 2 to 4; interface.md): a
- * plain link to its address, named "Open sprint N". The page has three, one shown at each width,
- * each where Tab meets it as the eye does (app/globals.css, "The doors below 1024" and "From 1024"):
- * the phone's over the ship and the strip, before the contact links; the strip's from 768 to 1023
- * (and the band's in a short phone window), after them; and from 1024 the one laid over the closed
- * face's number, whose unfilled number is the box it takes. Every one opens the same plank (rule
- * 2), so the chunk's walk returns focus to whichever is shown.
+ * plain link to its address, named "Open N" at every width, so every word it shows is a run of its
+ * name (WCAG 2.5.3; decisions.md 9). The page has three, one shown at each width, each where Tab
+ * meets it as the eye does (app/globals.css, "The doors below 1024" and "From 1024"): the phone's
+ * over the ship and the strip, before the contact links; the strip's from 768 to 1023 (and the
+ * band's in a short phone window), after them; and from 1024 the one laid over the closed face's
+ * number, whose unfilled number is the box it takes. Every one opens the same plank (rule 2), so the
+ * chunk's walk returns focus to whichever is shown.
  *
  * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
- * strip's first line, its name's first word, the rest read only. While the crew works the strip
- * shows the pencil's number, and the stylesheet draws "Open N" in its place, generated and unread
- * (app/globals.css, "The doors below 1024"), so the name never changes. In a short phone window the
- * cue is read only (D).
+ * strip's first line, the number read only. While the strip shows another plank the stylesheet
+ * draws "Open N" in its place, generated and unread, the name's own words (app/globals.css, "The
+ * doors below 1024"). In a short phone window the cue is read only (D).
  */
 export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
   return (
     <a href={`#${n}`} className="face-door">
       {cue ? (
         <span>
-          Open<span className="sr-only">{` sprint ${n}`}</span>
+          Open<span className="sr-only">{` ${n}`}</span>
         </span>
       ) : (
         <>
-          <span className="sr-only">Open sprint </span>
+          <span className="sr-only">Open </span>
           {n}
         </>
       )}

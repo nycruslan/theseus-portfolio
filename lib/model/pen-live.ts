@@ -231,6 +231,14 @@ export function livePen(
     ?.getAttribute("data-sprint");
   /** The plank the server laid out, whose strake and boxed hull number the face keeps. */
   const servedN = face.dataset.plankN;
+  /**
+   * The plank the doors open (rule 2, fixed through every swap): a strip that shows another is
+   * marked, as the server marks it, so the doors' cue names their plank (components/plank-face.tsx).
+   */
+  const door = sheet
+    .querySelector(".face-door")
+    ?.getAttribute("href")
+    ?.slice(1);
   const strake = face.querySelector(".face-strake")?.outerHTML ?? "";
   const boxed = [...plan.querySelectorAll("[data-boxed]")];
   const rest = restOf(sheet, plan, face, boxed);
@@ -457,7 +465,7 @@ export function livePen(
     // number boxed (`toRest`), goes before the served plank's is boxed again (Lens on bd59216).
     for (const span of rest?.boxed ?? []) span.removeAttribute("data-boxed");
     for (const span of boxed) span.toggleAttribute("data-boxed", same);
-    const next = `<p data-plank-strip="live" class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
+    const next = `<p data-plank-strip="live"${`${n}` === door ? "" : ' data-strip-other=""'} class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;
   };
 

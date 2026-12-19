@@ -88,20 +88,15 @@ export function Sheet({
   // strip show where it has a face, else the newest with one. Rule 1 keeps it through the chunk's
   // swaps between live and rest, so no door is ever rewritten.
   const door = faces.some(({ n }) => n === face?.n) ? face?.n : faces.at(-1)?.n;
-  // The doors' cue, "Open", says "Open D" while the strip shows the pencil's number (Iris, .crew/
-  // sprint/120/direction.md A): `--d` is that form's number, for the doors and for the room the strip
-  // keeps them on its first line (app/globals.css, "The doors below 1024"); the strip's markup is
-  // the chunk's to rewrite, the cue never is. Where the pencil is the door's own plank, the sprint
-  // the feed still pencils after it merged, the strip already shows it, so the form stays "Open"
-  // (Iris's note on b4de1f6): the server decides, so it holds through the chunk's swaps.
+  // The doors' cue, "Open", says "Open D" while the strip shows another plank, the pencil's during a
+  // run (Iris, .crew/sprint/120/direction.md A; decisions.md 9): `--d` is the door's number, for the
+  // doors and for the room the strip keeps them on its first line (app/globals.css, "The doors
+  // below 1024"), and the strip marks when it shows another (`PlankStrip`'s `door`), as the chunk
+  // does when it rewrites it. The strip's markup is the chunk's to rewrite, the cue never is.
   const cue =
     door === undefined
       ? {}
-      : {
-          style: {
-            "--d": pencil?.sprint === door ? '""' : `"${door}"`,
-          } as CSSProperties,
-        };
+      : { style: { "--d": `"${door}"` } as CSSProperties };
 
   return (
     <>
@@ -152,7 +147,7 @@ export function Sheet({
         <Model seated={[...seats.keys()]} />
         <TitleBlock
           since={key.since}
-          strip={face ? <PlankStrip face={face} /> : null}
+          strip={face ? <PlankStrip face={face} door={door} /> : null}
           door={door}
         />
         {/* The door below 768 where the ship follows the contact links, and from 768 to 1023 the

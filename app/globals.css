@@ -3540,8 +3540,8 @@ main:has(> [data-model]) {
       visibility: hidden;
     }
 
-    main > .title-block [data-plank-strip="live"]::after {
-      content: "Open " var(--d, "") / "";
+    main > .title-block [data-strip-other]::after {
+      content: "Open " var(--d) / "";
     }
 
     main > .title-block [data-strip-line] {
@@ -4515,14 +4515,23 @@ main:has(> [data-model]) {
     text-decoration: none;
   }
 
+  /* The cue lies over the band's edge with the door, which takes a layer of its own once the model's
+     canvas arrives under it, and Chromium sets text in a transparent layer without LCD
+     anti-aliasing: the cue's glyphs changed at the hand-off (B3.1, 471 px at 390 x 844, DPR 2). So
+     each form is a layer from the first paint, on the film 2 px past its ends, and keeps LCD text
+     on both paths (lcd-text, sprints 44 to 118). */
   .sheet .face-door > span,
   .sheet .face-door::after {
     position: absolute;
     right: 16px;
     bottom: var(--cue-foot);
+    margin: 0 -2px;
+    padding: 0 2px;
+    background: var(--background);
     white-space: nowrap;
     text-decoration: underline 1px;
     text-underline-offset: 3px;
+    will-change: opacity;
   }
 
   /* Read only in a short phone window. */
@@ -4533,10 +4542,10 @@ main:has(> [data-model]) {
     clip-path: inset(50%);
   }
 
-  /* "Open D" while the strip shows the pencil's number, generated from `--d` (main's, components/
-     sheet.tsx) and unread, laid over "Open" at its place: the two trade by opacity, so nothing
-     moves as the chunk swaps the strip (V5, CLS 0), and the name, "Open sprint D", stays the
-     words in the door. Where the pencil is D itself `--d` is empty, so the form is "Open". */
+  /* "Open D" while the strip shows another plank (`data-strip-other`, the pencil's during a run),
+     generated from `--d` (main's, components/sheet.tsx) and unread, laid over "Open" at its place:
+     the two trade by opacity, so nothing moves as the chunk swaps the strip (V5, CLS 0), and both
+     are runs of the door's name, "Open D" (decisions.md 9). */
   .sheet .face-door::after {
     content: "Open " var(--d) / "";
     opacity: 0;
@@ -4547,11 +4556,11 @@ main:has(> [data-model]) {
     content: none;
   }
 
-  .sheet:has(> .title-block [data-plank-strip="live"]) .face-door > span {
+  .sheet:has(> .title-block [data-strip-other]) .face-door > span {
     opacity: 0;
   }
 
-  .sheet:has(> .title-block [data-plank-strip="live"]) .face-door::after {
+  .sheet:has(> .title-block [data-strip-other]) .face-door::after {
     opacity: 1;
   }
 
@@ -4626,6 +4635,11 @@ main:has(> [data-model]) {
 
       &:focus-visible::before {
         border-color: CanvasText;
+      }
+
+      & > span,
+      &::after {
+        background: Canvas;
       }
     }
   }
@@ -5523,8 +5537,8 @@ main:has(> [data-model]) {
         visibility: hidden;
       }
 
-      main > .title-block [data-plank-strip="live"]::after {
-        content: "Open " var(--d, "") / "";
+      main > .title-block [data-strip-other]::after {
+        content: "Open " var(--d) / "";
       }
 
       main > .title-block [data-strip-line] {
