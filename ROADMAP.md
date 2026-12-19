@@ -123,7 +123,8 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
   rounds for one face say that the plan's Hb is two sprints. Hb's stop rule applies to Hb1, and the
   ship-as-button rule to Hb2.
 - [ ] Hb1 (M, Forge with Pixel), sprint 119: any plank opens by its address, without script.
-  - Every face aboard is in the HTML, each with "went wrong", "Its record", "Put it back" and
+  - The newest 12 planks' faces are in the HTML (`lib/open-faces.ts`; older planks keep `/log/N`),
+    each with "went wrong", "Its record", "Put it back" and
     44 px steps to its neighbours, and `/#N` opens it by `:target` at every width.
   - The 2D's and the chunk's presses go to `#N`.
   - One Tab stop from 1024 opens the shown plank. X1 to X7.

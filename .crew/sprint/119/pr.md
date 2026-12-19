@@ -13,7 +13,7 @@ wrong, with links to its record and its neighbours and "Put it back". Back close
 - Probe: the contract mutant and the X checks, written red before the build.
 - Forge: the build. Pixel: the chunk's skip of the replay on a `/#N` landing.
 
-Files: `.crew/sprint/119/contract.md`, `interface.md`, `decisions.md` (1 to 11) and `checks.md`
+Files: `.crew/sprint/119/contract.md`, `interface.md`, `decisions.md` (1 to 15) and `checks.md`
 (every new, rewritten, narrowed and re-recorded check, with its reason).
 
 ### The contract's checks
@@ -39,6 +39,12 @@ None is retired. `checks.md` gives each change's reason. The narrowings:
 - **X1** reads the open seat as painted, from 1024 only (decisions 9 and 11).
 - **B1.6** exempts the door (decision 11).
 - **F7** takes the faces' wrapper.
+- **B2.7's print read** sets `[data-open-face]` aside; X1 reads the faces open.
+- **G7's X6 HTML read** becomes a note, not a gate. Today's records change with every merge's
+  retro, and E23 holds growth on frozen records (decision 15).
+- **`laid-open.spec.ts`'s `test.skip(`** is the suite's `PLAYWRIGHT_BASE_URL` guard for a deployed
+  target. CI never sets it, so every assertion runs.
+- **S4 in pencil** moves to shard 2 by a rename (`lines-clear-pencil.spec.ts`), unedited.
 
 **Re-recorded:** E23's early site, 30,164 to 35,370 B, for the 12 faces it serves. G7 pins Ha's
 chunk at its measured 184,984 B, not the contract's 184,781.
@@ -59,11 +65,26 @@ chunk at its measured 184,984 B, not the contract's 184,781.
 This sprint builds the recommended answer, printing it. A tick for "leave it off" drops the line in
 the next run.
 
+### Review and CI
+
+- **Lens:**
+  - changes on f1379b8, with two Importants: the 2D replay restarted on close, and a press went
+    through an open face;
+  - changes on 26325a1, with one Important: the door's number painted over the face in forced
+    colours;
+  - ship on b93299f.
+- **Iris:** changes on f1379b8, 9.1 at 1440, with two must-fixes, both fixed. Her verdict is on the
+  PR as advice.
+- **CI:** on four-shard runners about 1.35× slower, shards passed the 30-minute cap with no test
+  failing. Owner chores #204 asks for five shards or a 40-minute cap.
+
 ### Not done, for later sprints
 
 - Iris's ride-alongs: the station-line nubs under the flat form, and the strake's number on its face
   from 1366.
 - Faces for 97 to 106, if a later budget allows.
+- "Went wrong" is clamped to 3 lines from 1024. More lines where the band has room is Iris's
+  follow-up.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
