@@ -230,9 +230,42 @@ rewritten test is red there for its Z clauses (`main-z` run):
 - **Script outside the chunk:** B2.10 and E23's script figure unedited (2,039 B over a 404).
 - **Paint:** CLS 0 across open, walk and close at 390 × 664 and 1440 × 900 (and 1024 × 768) in Z3's
   flow; LCP text in main is X3's, unedited; the 100 ms answer is Z1's and Z3's; T14 unedited.
+- **Style recalc, reported and not gated** (the contract's Budgets; Lens's nit; Forge for decision
+  11). Hb2 adds two families of `.sheet:has(…)` rules, both below 1024 and both anchored on the
+  sheet: the doors hidden while a face is open, and the cue's two forms keyed on the strip's
+  `data-strip-other`. The title block's new rows from 768 take no `:has()`.
+  - **Method:** sprint 119's. CDP's `RecalcStyleDuration` over 40 viewport resizes of `/trials/frame`
+    (1440 down to 320 and back, heights 700 to 900) at 4x CPU, in the suite's headless shell. The
+    two builds take turns, 9 runs each, and each figure is the median.
+  - **The builds:** main's (dbd4715's code, served from a copy of its `.next`) against this head
+    (13c06c8, fix round 1 integrated), each on its own `next start` on one machine.
+  - **Closed:** main 3,001 ms, the head 3,021 ms (+0.7%).
+  - **With face 119 open** (`/trials/frame#119`, shown in every run): main 2,621 ms, the head
+    2,729 ms (+4%).
+  - Both are inside this machine's drift between runs (sprint 119 measured about 10%), so Hb2's rules
+    add no recalc cost these reads can see.
 - **Rings, forced colours, axe and type:** in X5, as above. Axe runs with the door focused and with
   D's face open at 390 × 664 and 768 × 1024 in both schemes, with X5's one exception (colour
   contrast on the veiled hull lettering under an open face).
+
+## D1's red on dd0d55b: main's too (Forge, fix round 2)
+
+CI's shard 1 (job 155809360655) failed D1 at 1024 × 768 in Full on the home-live site: "1 tick px
+within 1 px of the pencil number's chip (first 407.5, 590.5)", the ten slots read as 62 px.
+- **Runs:** D1, unedited, on this machine, one after another in the suite's shell, alternating the
+  two builds (each built in this worktree, `PLAYWRIGHT_PREBUILT`).
+  - **Main's build** (dbd4715's code): 1 of 6 runs failed.
+  - **This head's** (13c06c8): 1 of 6 failed.
+- **Both failures are CI's:** the same pixel (407.5, 590.5) and the same 62 px. Each passing run
+  reads 61 px.
+- **The chip's box is the same on both builds and on CI:** 406.95 to 426.95 by 577.03 to 590.03.
+  The tick slots run x 406.5 to 429.5.
+- **So the red is the canvas's antialiasing:** the first tick's top row sometimes passes the
+  read's threshold half a pixel under the chip's foot. It is not this sprint's.
+- **Nothing in Hb2 changes the page at 1024 on that site:** `--d` and `data-strip-other` style only
+  below 1024, and `restOf` boxes only the pencil's own number.
+- No change is made. The 0.47 px between the chip and the first tick is Gc's (sprint 113), a
+  follow-up for the tally if it recurs.
 
 ## Iris's 0 px at 320, read
 
