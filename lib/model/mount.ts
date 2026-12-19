@@ -460,9 +460,11 @@ const show = (
   if (replace) swap(`#${n}`);
   else {
     // The closed entry keeps no scroll to restore, so a Back to it moves nothing; `hashed` hands
-    // the browser its restoring back once the page is there again.
+    // the browser its restoring back once the page is there again. The face's own entry, which
+    // takes the mode it was pushed from, gets it back at once (Lens on dd0d55b).
     history.scrollRestoration = "manual";
     location.assign(`#${n}`);
+    history.scrollRestoration = "auto";
     pushed = true;
   }
   scrollTo(x, y);
@@ -518,10 +520,35 @@ const walkClick = (event: MouseEvent) => {
   const face = document.getElementById(href.slice(1));
   if (href === "#ship") close();
   else if (face?.matches("[data-open-face]")) {
-    // Enter's click has no detail; a pointer's counts its presses.
-    show(face.id, Boolean(opened()), true, event.detail > 0);
+    // Only an open from the closed page reveals: a step's face stands where the one it leaves did
+    // (Lens on dd0d55b). Enter's click has no detail; a pointer's counts its presses.
+    const open = Boolean(opened());
+    show(face.id, open, !open, event.detail > 0);
   } else return;
   event.preventDefault();
+};
+
+/**
+ * A finger's tap follows its pointerup with a mousedown and a click, hit-tested where it lifted.
+ * After the hull's press has opened a face there, they landed on it: focus went to main (1024) or
+ * its links were followed, "Put it back" or a step (768; Lens on dd0d55b). Both are the press's
+ * own, so the next of each within 500 ms does nothing; a later one, if the tap's never came, does
+ * its own work.
+ */
+const swallow = (up: PointerEvent) => {
+  if (up.pointerType !== "touch") return;
+  for (const type of ["mousedown", "click"]) {
+    addEventListener(
+      type,
+      (late) => {
+        if (late.timeStamp - up.timeStamp < 500) {
+          late.preventDefault();
+          late.stopPropagation();
+        }
+      },
+      { capture: true, once: true },
+    );
+  }
 };
 
 /**
@@ -2836,9 +2863,10 @@ function start(
     // and over an open face in its entry, so one Back still closes (.crew/sprint/120/, rule 5).
     if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
       window.open(href, "_blank", "noopener");
-    } else if (document.getElementById(`${n}`))
+    } else if (document.getElementById(`${n}`)) {
       show(`${n}`, Boolean(opened()), false, true);
-    else location.assign(href);
+      swallow(event);
+    } else location.assign(href);
   };
   const sheetCancel = () => {
     sheetPress = null;
