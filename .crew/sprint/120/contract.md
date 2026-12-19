@@ -440,10 +440,35 @@ Each red is listed with its edit; *edited* means on `probe/120`.
     the window's width only; Z2 holds the strip in the first window at the six windows the contract
     names.
 
-**Red on the mutant under this machine's load, not yet read against the base** (each to be rerun
-alone on the base and the build before anything is changed):
-- B1.1 (`sheet.spec.ts:192`), timed out at 30 s in a `page.evaluate`;
-- G5 (timed out at 300 s) and G6 (`data-marked` null after the loft gave up);
-- T2 and T5 (`trials.spec.ts`), timed out at 180 s, T5 with a truncated trace zip.
+14. **J5** (`home-notes.spec.ts`): the first Tab stops in main at 390 × 664, 360 × 640 and
+    320 × 568 hold `#119` (the door) before `#case-studies`. *Edited:* below 768 the door, to the
+    newest plank with a face, is the stop between the notes and the contact links (rule 4).
+15. **"The Studio is linked from the first screen"** (`one-site.spec.ts:71`): "one line of links"
+    at 1440 read two tops, the hidden phone door's (0) among the title block's links. *Edited:* it
+    skips links to a plank's number.
+16. **G4** (`plates.spec.ts:1469`): the boxes read gained "header link " (the phone door) at
+    1440 × 900 and 390 × 844. *Edited* as 15.
+17. **M2** (`plan-replay.spec.ts:841`, the 2D replay with no script at 1440 × 900): a run of the
+    replayed seats leaves early (5.0 at 400 ms, 3.1 at 280, while 5.2 and 1.3 leave at 1,700) and
+    some don't show their leaving plank's face at the beats' start. Red twice on the mutant
+    and once on forge/120 at 8189a4d, under this machine's load; green on main's build alone here,
+    and 3 of 3 on Forge's 0919355 (his runs). Which seats leave early changed between runs (2.1 at
+    1,900 ms in one, 200 in the next), so I read it as load, not Hb2: nothing in Hb2 keys a beat on
+    `main`'s children (Forge). *No edit;* re-read on the sprint's head in CI.
 
-BATCH 2
+**Red under this machine's load, green when rerun alone on the mutant** (no edit): B1.1
+(`sheet.spec.ts:192`, a 30 s timeout), G5 (300 s timeout), G6 (`data-marked` null after the loft
+gave up), T2 (`trials.spec.ts`, 180 s timeout), T41b × 3 (`bar-landing.spec.ts`, 150 s timeouts),
+I4 (`home-merge.spec.ts`), B3.7 (`model-landing.spec.ts`, the clock), B3.3 (`model-loft.spec.ts`)
+M1 (`plan-replay.spec.ts`, 3,004 ms against 3,000), T5 (`trials.spec.ts`, a 180 s timeout) and N4
+(`since-visit.spec.ts`, a 300 s timeout).
+
+**Re-recorded or re-read after the build:** T4's sweep (5 above), W11's two skies (11, read on
+8189a4d; re-read on the sprint's head), and E23's early-site read, which forge/120 at 8189a4d puts
+at 35,645 B, +116 over main's 35,529 (within Hb2's 256).
+
+**What I didn't run:** `/log`, `/crew` and `/trials`' chart specs, which load no `/` (55 of the 65 spec
+files a grep finds loading `/` ran; the ten left are `crew-*`, `log-*` and `trials-drag`, which load
+it only on the way to their own page). G7 timed out at
+420 s on this machine on main's build and on forge/120 alike, so its chunk read wasn't taken here
+(Pixel reports G7 green on pixel/120).
