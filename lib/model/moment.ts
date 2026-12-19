@@ -92,13 +92,13 @@ export type Beat = {
   numbers: { out: number; into: number };
 };
 
-const clamp = (u: number) => Math.min(1, Math.max(0, u));
-const smoothstep = (a: number, b: number, x: number) => {
+export const clamp = (u: number) => Math.min(1, Math.max(0, u));
+export const smoothstep = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const outCubic = (u: number) => 1 - (1 - u) ** 3;
-const inOut = (u: number) =>
+export const outCubic = (u: number) => 1 - (1 - u) ** 3;
+export const inOut = (u: number) =>
   u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
 
 /**

@@ -88,6 +88,7 @@ import { EDGE, type Frame, type Loft, makeLoft } from "./loft";
 import {
   type Beat,
   beatAt,
+  clamp,
   HOME,
   movePoint,
   movesAt,
@@ -108,6 +109,7 @@ import {
   type Stage,
   type Washes,
 } from "./stage";
+import { boardOf, FADE_MS, HOME_MS, OUT_MS, unloftAt } from "./unloft";
 import { type MakePress, startYard } from "./yard";
 
 type State = "landed" | "lofting" | "settled" | "still";
@@ -423,6 +425,27 @@ const plain = (event: KeyboardEvent | MouseEvent) =>
 const REVEAL = 72;
 
 /**
+ * `/`'s model while it runs, for Hc's motion (.crew/sprint/121/contract.md; Iris's direction.md):
+ * whether a press must wait for the week's moment (check 6), the press to play once it ends, and
+ * each move of the address, from the face it leaves to the one it shows.
+ */
+let unlofts: {
+  busy(): boolean;
+  hold(press: () => void): void;
+  moved(from: Element | null, to: Element | null): void;
+} | null = null;
+
+/** Brings face `n`'s number down under the bar if it opened above the window: only up. */
+const inView = (n: string) => {
+  const face = document.getElementById(n);
+  // Its number is its first child (components/open-faces.tsx).
+  const top = face?.checkVisibility()
+    ? (face.firstElementChild?.getBoundingClientRect().top ?? REVEAL)
+    : REVEAL;
+  if (top < REVEAL) scrollBy(0, top - REVEAL);
+};
+
+/**
  * Replaces the address's fragment and keeps the entry's state. A fragment's replace leaves the
  * entry none, and Next's router reloads the page on a later Back to an entry whose state lacks its
  * own: a landing walked by ← or a step, then closed, kept `null` (Lens on 1ec8411).
@@ -443,8 +466,12 @@ const swap = (hash: string) => {
  * A link's open (`reveal`: a door, a step, a click or Enter) then brings a face that opened above
  * the window down under the bar: from a page scrolled past the band, the strip's door at 768 put
  * the face's number at −61 (Iris's must-fix on 1ec8411). Only up, and only to the number's top
- * at REVEAL px, so a face already in view doesn't move. Never on the hull's own press: its scroll
- * would land the click after the pointerup on what slid under the finger (decision 2).
+ * at REVEAL px, so a face already in view doesn't move; at the click, before the unloft's first
+ * frame, so the flight plays in a page that holds still (Iris, .crew/sprint/121/direction.md 1).
+ * The hull's own press reveals at its click, which `swallow` takes (check 8): at its pointerup the
+ * scroll would land that click on what slid under the pointer (decision 2).
+ *
+ * During the week's moment the press waits, whole, for its end (.crew/sprint/121/, check 6).
  *
  * A `pointer`'s open shows no ring, even after a keyboard pass: focus from script keeps the ring of
  * the element it leaves, and a blur first doesn't drop it in Chromium 156, where `focusVisible`
@@ -456,6 +483,10 @@ const show = (
   reveal?: boolean,
   pointer?: boolean,
 ) => {
+  if (unlofts?.busy()) {
+    unlofts.hold(() => show(n, replace, reveal, pointer));
+    return;
+  }
   const [x, y] = [scrollX, scrollY];
   if (replace) swap(`#${n}`);
   else {
@@ -472,11 +503,7 @@ const show = (
   if (!face) return;
   face.tabIndex = -1;
   face.focus({ preventScroll: true, focusVisible: !pointer } as FocusOptions);
-  // Its number is its first child (components/open-faces.tsx).
-  const top = reveal
-    ? (face.firstElementChild?.getBoundingClientRect().top ?? REVEAL)
-    : REVEAL;
-  if (top < REVEAL) scrollBy(0, top - REVEAL);
+  if (reveal) inView(n);
 };
 
 /**
@@ -486,6 +513,10 @@ const show = (
  */
 const close = () => {
   if (!opened()) return;
+  if (unlofts?.busy()) {
+    unlofts.hold(close);
+    return;
+  }
   // Cleared at once, so a second Escape before the Back lands replaces rather than going back two.
   if (pushed) {
     pushed = false;
@@ -533,17 +564,20 @@ const walkClick = (event: MouseEvent) => {
  * After the hull's press has opened a face there, they landed on it: focus went to main (1024) or
  * its links were followed, "Put it back" or a step (768; Lens on dd0d55b). Both are the press's
  * own, so the next of each within 500 ms does nothing; a later one, if the tap's never came, does
- * its own work.
+ * its own work. A mouse's click, which follows its pointerup at once, is the press's too, and
+ * `then` runs at it: the press's reveal (check 8), once nothing is left to land on what it scrolls.
  */
-const swallow = (up: PointerEvent) => {
-  if (up.pointerType !== "touch") return;
-  for (const type of ["mousedown", "click"]) {
+const swallow = (up: PointerEvent, then?: () => void) => {
+  for (const type of up.pointerType === "touch"
+    ? ["mousedown", "click"]
+    : ["click"]) {
     addEventListener(
       type,
       (late) => {
         if (late.timeStamp - up.timeStamp < 500) {
           late.preventDefault();
           late.stopPropagation();
+          if (late.type === "click") then?.();
         }
       },
       { capture: true, once: true },
@@ -560,6 +594,8 @@ const popped = () => {
   const face = opened();
   held = near(face);
   face?.removeAttribute("tabindex");
+  const to = document.getElementById(location.hash.slice(1));
+  unlofts?.moved(face, to?.matches("[data-open-face]") ? to : null);
 };
 
 /** The address has moved, and the page with it: a close gives focus to the door of this width. */
@@ -1375,6 +1411,8 @@ function start(
     }
     if (reshade) stage.shade(shadowFor(hull, loft));
     if (!crew) stage.end(sheet === sheets.narrow ? shadowEnd(next) : null);
+    // A landed plank's column moves with the page's layout.
+    if (out) out.to = undefined;
     stage.pencil(
       sheet.pencil && pencilMarks(sheet.pencil, sheet.layout, sheet.level),
     );
@@ -1851,6 +1889,7 @@ function start(
     fadeHull(e);
     const rider = fit ? on?.ride : null;
     if (replay) stage.play(momentFrame);
+    if (!crew) lifted();
     stage.draw(e, loft);
     // At rest the key takes the weeks' colours from the frame just drawn, in this task: never from
     // a frame the replay is drawing.
@@ -2259,6 +2298,7 @@ function start(
     if (replays) momentFrame = { rewind: 1 };
     draw(1);
     if (replays) raf = requestAnimationFrame(playFirst);
+    else release();
   };
 
   /** The replay's frame `ms` into it: every replayed seat's beat. */
@@ -2326,6 +2366,7 @@ function start(
     if (ratio < cap) step(cap);
     endMoment(played);
     draw(1);
+    release();
   };
 
   const tick = (now: number) => {
@@ -2864,8 +2905,9 @@ function start(
     if (done.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey) {
       window.open(href, "_blank", "noopener");
     } else if (document.getElementById(`${n}`)) {
-      show(`${n}`, Boolean(opened()), false, true);
-      swallow(event);
+      const open = Boolean(opened());
+      show(`${n}`, open, false, true);
+      swallow(event, open ? undefined : () => inView(`${n}`));
     } else location.assign(href);
   };
   const sheetCancel = () => {
@@ -2890,6 +2932,259 @@ function start(
     }
   };
   sheetListen(true);
+
+  // Hc, the unloft (.crew/sprint/121/contract.md; Iris, direction.md; the hooks, interface.md). In
+  // Full from 1024 a face's plank comes out of the ship on one clock, `u` (lib/model/unloft.ts): up
+  // at 1/700 a ms as it opens, down at 1/500 as it goes back, turned round where it stands by a
+  // reversal. The canvas draws the plank (the flyer), its open seat and the film over the rest; the
+  // page's layers (the closed face, its door, the caption, the open face or its note) are Web
+  // Animations held at the same `u`, so words and plank can't drift apart. Calm, reduced motion and
+  // every width below 1024 fade the words on a clock of FADE_MS instead, the old out by 80 ms and
+  // the new in from 120, and the canvas cuts at 100, between them. Off loads none of this, and stays
+  // a cut. A walk is a cut. While a face is open its plank lies landed in the column, its seat open
+  // and the ship under the film. (The proud cue was cut for the chunk's budget, decision 8.)
+  const desk = matchMedia("(width >= 64rem)");
+  const full = () =>
+    document.querySelector("[data-motion]")?.getAttribute("data-mode") ===
+    "full";
+  const seatOf = (n: string | null) =>
+    [...lettered].find(([, m]) => `${m}` === n)?.[0] ?? "";
+  type Board = ReturnType<typeof boardOf> & { slot: number };
+  const boards = new Map<string, Board>();
+  const boardAt = (seat: string) => {
+    const found = boards.get(seat) ?? {
+      ...boardOf(pieceAt(seat), PHONE.rows),
+      slot: PLANKS.findIndex((plank) => plank.id === seat),
+    };
+    boards.set(seat, found);
+    return found;
+  };
+  type Out = {
+    n: string;
+    seat: string;
+    face: HTMLElement;
+    /** The clock, 0 on its seat to 1 laid; which way it runs, and from when. */
+    u: number;
+    dir: number;
+    at: number;
+    /** Calm's or a narrow window's fade, on FADE_MS, rather than the unloft. */
+    fade: boolean;
+    /** Its middle laid in the column, in the canvas's CSS px, and the column's px a hull unit. */
+    to?: readonly [number, number, number] | null;
+    layers: Animation[];
+    /** The hull's numbers it can fly over, read once a motion. */
+    under?: ReturnType<typeof underAt>;
+  };
+  let out: Out | null = null;
+  /** A press the week's moment holds, to play once it ends (check 6). */
+  let waiting: (() => void) | null = null;
+  let gliding = 0;
+  const newOut = (n: string, face: HTMLElement, u = 0): Out => ({
+    n,
+    seat: seatOf(n),
+    face,
+    u,
+    dir: 0,
+    at: 0,
+    fade: !full() || !desk.matches,
+    layers: [],
+  });
+  /** The flyer, its open seat and the film, as the next draw shows them. */
+  const lifted = () => {
+    const o = out;
+    if (!o || !desk.matches || blank) return stage?.unloft(null, 0);
+    const board = boardAt(o.seat);
+    // Where it lands (direction.md 1): the closed face's strake column, its left edge the column's
+    // and its middle where the closed face centres its strake, at that strake's scale.
+    const svg = host.parentElement?.querySelector<SVGSVGElement>(
+      ":scope > [data-plan] > .face svg",
+    );
+    const at = svg?.getBoundingClientRect();
+    const across = svg?.viewBox.baseVal.width;
+    if (o.to === undefined && at && across) {
+      const c = canvas.getBoundingClientRect();
+      const [a, b0, b1] = board.box;
+      const scale = at.width / across;
+      o.to = [
+        at.left - c.left - a * scale,
+        at.top + at.height / 2 - c.top - ((b0 + b1) / 2) * scale,
+        scale,
+      ];
+    }
+    // Calm's canvas cuts half way, between the words going and coming.
+    const u = o.fade ? Math.round(o.u) : o.u;
+    const pose = unloftAt(u);
+    stage?.unloft(
+      o.to && u
+        ? {
+            ...board,
+            ...pose,
+            to: o.to,
+            rise: 8 * (loft?.at(1).pose.s ?? 1) * pose.lift,
+          }
+        : null,
+      pose.film,
+    );
+  };
+  /** The hooks Probe reads (interface.md): the motion running now and its plank, or none. */
+  const hook = (kind = "", n = "") => {
+    if (kind) Object.assign(host.dataset, { unloft: kind, unloftN: n });
+    else {
+      delete host.dataset.unloft;
+      delete host.dataset.unloftN;
+    }
+  };
+  /**
+   * A face going keeps its look, inert, while its words go (app/globals.css, `data-fading`); its
+   * layers and the numbers it hid come back as the page has them.
+   */
+  const fading = (o: Out | null, on: boolean) => {
+    if (!o) return;
+    o.face.inert = on;
+    o.face.toggleAttribute("data-fading", on);
+    if (on) return;
+    for (const layer of o.layers) layer.cancel();
+    for (const { span } of o.under ?? [])
+      span.style.removeProperty("visibility");
+    o.layers = [];
+    o.under = undefined;
+  };
+  /**
+   * Runs `o`'s clock up or down from now, with its hook and the page's layers held at it: the
+   * closed face's form, its door (and the door's ring) and the caption go as the open face, or its
+   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold and only its strake
+   * goes. Below 1024, the face alone.
+   */
+  const run = (o: Out, dir: number) => {
+    o.dir = dir;
+    o.at = performance.now();
+    hook(o.fade ? "fade" : dir > 0 ? "out" : "home", o.n);
+    const page = host.parentElement;
+    const closed = page?.querySelector(":scope > [data-plan] > .face");
+    const own =
+      !o.fade && closed?.querySelector(".face-n")?.textContent === o.n;
+    const [gone, come] = o.fade ? [0.4, 0.6] : [0.171, 0.771];
+    o.under ??= on ? underAt(on.labels) : [];
+    if (!o.layers.length) {
+      o.layers = (
+        desk.matches
+          ? [
+              [closed?.querySelector(own ? ".face-strake" : ".face-full"), 1],
+              [page?.querySelector(":scope > .open-faces > .face-door"), 1],
+              [page?.querySelector(":scope > .band-key > .band-caption"), 1],
+              [own ? o.face.lastElementChild : o.face, 0],
+            ]
+          : [[o.face, 0]]
+      ).flatMap(([element, going]) => {
+        if (!(element instanceof Element) || typeof going !== "number") {
+          return [];
+        }
+        const layer = element.animate(
+          [
+            { opacity: going },
+            { opacity: 0, offset: going ? gone : come },
+            { opacity: 1 - going },
+          ].map((frame) => ({ ...frame, visibility: "visible" })),
+          { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
+        );
+        // Held where the clock stands, from the press's own task: a put-back starts at 1.
+        layer.pause();
+        layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
+        return [layer];
+      });
+    }
+    gliding ||= requestAnimationFrame(glide);
+  };
+  /**
+   * A frame of the clock's motion, drawn in its own task (a press's task only sets its hooks, for
+   * INP). The hull's numbers under the flyer hide, a cut, by the replay's rule (direction.md 1,
+   * must 3). The end pose ends its hook and its layers: landed, the clock still; home, its seat
+   * closed.
+   */
+  function glide(now: number) {
+    gliding = 0;
+    const o = out;
+    if (!alive || !resting() || !o?.dir) return;
+    o.u = clamp(
+      o.u +
+        (o.dir * Math.max(0, now - o.at)) /
+          (o.fade ? FADE_MS : o.dir > 0 ? OUT_MS : HOME_MS),
+    );
+    o.at = now;
+    for (const layer of o.layers) {
+      layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
+    }
+    const more = o.u > 0 && o.u < 1;
+    if (!more) {
+      o.dir = 0;
+      hook();
+      fading(o, false);
+      if (!o.u) out = null;
+    }
+    draw(1);
+    const shape = stage?.outline() ?? [];
+    for (const { span, seat, x, y } of more ? (o.under ?? []) : []) {
+      span.style.visibility =
+        seat !== o.seat && inside(shape, x, y) ? "hidden" : "";
+    }
+    if (more) gliding = requestAnimationFrame(glide);
+  }
+  /** A face opens, closes or is walked to: `popped`, at the address's every move. */
+  const faceMoved = (from: Element | null, to: Element | null) => {
+    if (!stage || blank) return;
+    const n = to?.getAttribute("data-open-face") ?? "";
+    const o = out;
+    if (to instanceof HTMLElement && seatOf(n)) {
+      if (o?.n === n && o.dir < 0 && !from) {
+        // Pressed again on its way home: the clock turns up where it stands.
+        o.face.inert = false;
+        o.face.removeAttribute("data-fading");
+        return run(o, 1);
+      }
+      fading(o, false);
+      out = newOut(n, to, from ? 1 : 0);
+      if (!from) return run(out, 1);
+      // A walk, a cut (direction.md 5): the new plank lies landed, the old one home at once.
+      hook();
+      return draw(1);
+    }
+    const was = from?.getAttribute("data-open-face") ?? "";
+    const back =
+      o?.n === was
+        ? o
+        : from instanceof HTMLElement && seatOf(was)
+          ? newOut(was, from, 1)
+          : null;
+    if (!back) return;
+    out = back;
+    fading(back, true);
+    run(back, -1);
+  };
+  /**
+   * The moment has ended, or the model has come to rest: a held press plays, and a landing on
+   * `/#N` lies landed, a cut (direction.md 6).
+   */
+  const release = () => {
+    if (crew || ghost || !resting() || momentState !== "done") return;
+    const press = waiting;
+    waiting = null;
+    press?.();
+    const face = opened();
+    const n = face?.getAttribute("data-open-face") ?? "";
+    if (!out && face instanceof HTMLElement && seatOf(n)) {
+      out = newOut(n, face, 1);
+      draw(1);
+    }
+  };
+  if (!crew && !ghost) {
+    unlofts = {
+      busy: () => !resting() || momentState !== "done",
+      hold: (press) => {
+        waiting = press;
+      },
+      moved: faceMoved,
+    };
+  }
   const sized = new ResizeObserver(refit);
   for (const element of [wide, narrow, host, crew, theseusDrawing]) {
     if (element) sized.observe(element);
@@ -3526,6 +3821,12 @@ function start(
     sheetListen(false);
     unpick();
     unmoment();
+    // Hc's motion and hooks go with the model; Off's open face is the drawing's own (a cut).
+    cancelAnimationFrame(gliding);
+    fading(out, false);
+    unlofts = null;
+    delete host.dataset.unloft;
+    delete host.dataset.unloftN;
     for (const span of outNumbers) span?.remove();
     // Off and a teardown leave no replay: the drawing is the ship as it stands.
     delete host.dataset.moment;

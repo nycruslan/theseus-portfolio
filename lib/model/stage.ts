@@ -22,6 +22,7 @@ import {
   Group,
   HemisphereLight,
   LinearFilter,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -29,6 +30,7 @@ import {
   OneMinusSrcAlphaFactor,
   OrthographicCamera,
   PlaneGeometry,
+  Quaternion,
   Raycaster,
   RGBAFormat,
   Scene,
@@ -40,6 +42,7 @@ import {
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LENGTH } from "@/lib/half-model";
 import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
@@ -100,6 +103,7 @@ export const FILL = 0.9;
 export const SUN = 1.4;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
+const X_AXIS = new Vector3(1, 0, 0);
 
 const NO_WASH: Washes = new Map();
 
@@ -124,7 +128,10 @@ const cardUniforms = () => ({
   uStates: {
     value: Array.from({ length: SLOTS }, () => new Vector4(1, 1, 1, 0)),
   },
-  /** Each slot's open flag and rim share. */
+  /**
+   * Each slot's open flag and rim share, and on `/` since Hc (.crew/sprint/121/) whether its seat
+   * stands open in Fc's look, while its plank is out of it as a face or stands proud.
+   */
   uLooks: {
     value: Array.from({ length: SLOTS }, () => new Vector4()),
   },
@@ -135,6 +142,10 @@ const cardUniforms = () => ({
    * and 1 while any plank is rimmed: the loft's frames skip its work.
    */
   uRim: { value: new Vector4(...RIM_WIDE, 0) },
+  /** An open face's seat (Hc): its edge's ink and width in buffer px. */
+  uOpen: { value: new Vector4() },
+  /** Its frames' ink, and the film over the rest of the card, 0 to 0.55 (Hc). */
+  uRib: { value: new Vector4() },
 });
 
 function cardMaterial(uniforms = cardUniforms()) {
@@ -152,16 +163,16 @@ function cardMaterial(uniforms = cardUniforms()) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        `attribute float slot;\nattribute vec4 edge;\nuniform vec4 uStates[${SLOTS}];\nuniform vec4 uLooks[${SLOTS}];\nvarying vec4 vState;\nvarying vec2 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {`,
+        `attribute float slot;\nattribute vec4 edge;\nuniform vec4 uStates[${SLOTS}];\nuniform vec4 uLooks[${SLOTS}];\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {`,
       )
       .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nvState = uStates[int(slot + 0.5)];\nvLook = uLooks[int(slot + 0.5)].xy;\nvHull = position.xy;\nvEdge = edge;",
+        "#include <begin_vertex>\nvState = uStates[int(slot + 0.5)];\nvLook = uLooks[int(slot + 0.5)];\nvHull = position.xy;\nvEdge = edge;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nvarying vec4 vState;\nvarying vec2 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
+        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nuniform vec4 uOpen;\nuniform vec4 uRib;\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
       )
       // The shaders' notes stand here, out of their text, which the chunk ships to every visitor,
       // and that text is set flush left (.crew/sprint/114/decisions.md). A plank's near side carries its distances to its edges;
@@ -180,25 +191,35 @@ float stroke = clamp((uHatch.z - off) / w + 0.5, 0.0, 1.0);
 diffuseColor.rgb = mix(vState.rgb, mix(uGround, uPencil, stroke), vState.a);
 vec3 flatColor = diffuseColor.rgb;`,
       )
-      // Through an open seat, the inside: the far side's back faces, unlit. The rim, uRim buffer px
-      // inside the plank's edges: each distance in hull units over its screen gradient is a
-      // distance in px. A uniform branch, so its derivatives are defined.
+      // Through an open seat, the inside: the far side's back faces, unlit. An open face's seat
+      // (Hc, .crew/sprint/121/direction.md 3) is Fc's: the inside, flat, the frames across it at
+      // the drawing's stations (every tenth of the length) and its edge in ink, uOpen.w buffer px,
+      // the 2D's 1.5 px; it shows the strip a proud plank uncovers too (its shadow line). The film
+      // (uRib.w) lies over all of it but an open seat. Each distance to a plank's edges in hull
+      // units over its screen gradient is a distance in px, read outside any branch, so its
+      // derivatives are defined. The marked still's rim, uRim buffer px inside the plank's edges,
+      // in a uniform branch.
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight = mix(flatColor, outgoingLight, uLit);
 if (!gl_FrontFacing) outgoingLight = uInside;
-if (uRim.w > 0.5) {
 vec4 px = vEdge / max(vec4(
 length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
 length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
 length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
 length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
 float inner = min(min(px.x, px.y), min(px.z, px.w));
+float f = vHull.x * ${10 / LENGTH};
+float rib = clamp(0.5 * uOpen.w - abs(fract(f + 0.5) - 0.5) / max(fwidth(f), 1e-4) + 0.5, 0.0, 1.0);
+float seat = vLook.z * near;
+if (seat > 0.5) outgoingLight = mix(mix(uInside, uRib.rgb, rib), uOpen.rgb, clamp(uOpen.w - inner + 0.5, 0.0, 1.0));
+if (uRim.w > 0.5) {
 float room = 0.5 * min(px.x + px.y, px.z + px.w);
 float fit = min(1.0, room / (uRim.y + uRim.z));
 float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
 outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
 }
+outgoingLight = mix(outgoingLight, uGround, uRib.w * (1.0 - seat));
 #include <opaque_fragment>`,
       );
   };
@@ -417,6 +438,118 @@ gl_FragDepth = 0.0;
 }
 
 /**
+ * Hc's flyer (.crew/sprint/121/direction.md 1): a seat's near-side plank out of its seat, in its
+ * own frame (`board`'s positions: along its chord, toward its top seam, out of the hull, about the
+ * chord's middle), unbent toward its developed shape (`board`, lib/develop.ts) by `uPlace.w`,
+ * turned and laid by the quaternion `uTurn`, then scaled by `uScale.x` and set at `uPlace.xyz` in
+ * the view's CSS px, under the hull's own projection: it turns about its chord, so no end nears,
+ * and lands at the canvas's depth, flat. `uScale.w` is its lift up the screen,
+ * in clip space; it is opaque, in the transparent pass, after the card. Both faces are the plank's own, lit as the card with the back's normal flipped, in
+ * `uColour` at its lit share, with its own edges in ink, and it takes the near depth. One pass for
+ * both faces, or three draws a transparent double-sided mesh twice.
+ */
+function flyerMaterial() {
+  const uniforms = {
+    uInk: { value: new Color() },
+    uEdge: { value: 1 },
+    uTurn: { value: new Vector4() },
+    uPlace: { value: new Vector4() },
+    uScale: { value: new Vector4() },
+    uColour: { value: new Vector4() },
+  };
+  const material = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    forceSinglePass: true,
+  });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        `attribute vec4 edge;
+attribute vec2 board;
+uniform vec4 uTurn;
+uniform vec4 uPlace;
+uniform vec4 uScale;
+varying vec4 vEdge;
+vec3 turn(vec3 v) {
+return v + 2.0 * cross(uTurn.xyz, cross(uTurn.xyz, v) + uTurn.w * v);
+}
+void main() {`,
+      )
+      .replace(
+        "#include <beginnormal_vertex>",
+        "#include <beginnormal_vertex>\nobjectNormal = turn(mix(objectNormal, vec3(0.0, 0.0, 1.0), uPlace.w));",
+      )
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvEdge = edge;\ntransformed = uPlace.xyz + uScale.x * turn(mix(transformed, vec3(board, 0.0), uPlace.w));",
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\ngl_Position.y += uScale.w * gl_Position.w;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform vec3 uInk;\nuniform float uEdge;\nuniform vec4 uColour;\nvarying vec4 vEdge;\nvoid main() {",
+      )
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\ndiffuseColor.rgb = uColour.rgb;",
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `outgoingLight = mix(uColour.rgb, outgoingLight, uColour.w);
+vec4 px = vEdge / max(vec4(
+length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
+length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
+length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
+length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
+outgoingLight = mix(outgoingLight, uInk, clamp(uEdge - min(min(px.x, px.y), min(px.z, px.w)) + 0.5, 0.0, 1.0));
+gl_FragDepth = 0.0;
+#include <opaque_fragment>`,
+      );
+  };
+  return { material, uniforms };
+}
+
+/**
+ * A seat's plank as Hc's flyer draws it: its positions and normals in its own frame, about its
+ * chord's middle, and `board`, the same vertices developed flat in that frame.
+ */
+export type Board = Piece & { board: Float32Array<ArrayBuffer> };
+
+/**
+ * Hc's flyer as the stage draws it: its seat and buffers, and its pose, from its seat (all 0) to
+ * laid flat in the face's column (all 1). `turn` is the share of its half turn about its chord;
+ * `rise`, in CSS px, its lift up the screen; `travel`, its share of the way from there to `to` (its
+ * middle in the canvas's CSS px, and the column's px a hull unit); `lay`, its share of its flatten:
+ * its developed shape, its chord level, the column's scale, its lit share gone and its wash gone to
+ * the card. Its seat stands open while it flies.
+ */
+export type Flyer = {
+  slot: number;
+  board: Board;
+  /**
+   * Its chord's middle and its own frame's axes, in the model's frame, and its chord's length on
+   * its seat and laid flat (lib/model/unloft.ts).
+   */
+  centre: Vec3;
+  basis: readonly [Vec3, Vec3, Vec3];
+  chord: readonly [number, number];
+  turn: number;
+  rise: number;
+  travel: number;
+  to: readonly [number, number, number];
+  lay: number;
+};
+
+/**
  * The replay's frame on the stage (lib/model/moment.ts): while the loft plays, each replayed
  * seat's share of the way from the drawing's plank to the one that held it at the base; in the
  * replay, every seat's beat, with the planks' lift and drift and the yard's L in the model's units.
@@ -557,6 +690,47 @@ export function createStage(
   flight.frustumCulled = false;
   flight.visible = false;
   model.add(flight);
+  // Hc (.crew/sprint/121/): the flyer, in the view's own frame, not the model's; the seats that
+  // stand open; the film over the rest of the ship.
+  const flyer = flyerMaterial();
+  const flyers = new Mesh(new BufferGeometry(), flyer.material);
+  flyers.frustumCulled = false;
+  flyers.visible = false;
+  scene.add(flyers);
+  let flown: Flyer | null = null;
+  /** Its outline on the canvas in CSS px as last drawn, its seams' points: what numbers it hides. */
+  let outlined: [number, number][] = [];
+  let opened: ReadonlySet<number> = new Set();
+  let film = 0;
+  const swing = new Quaternion();
+  const spare = new Vector3();
+  const turned = new Quaternion();
+  const centre = new Vector3();
+  const axes = new Matrix4();
+  /**
+   * The ink of every line, the tip and the ticks as the tokens give it (the edge in graphite and
+   * the tip in copper, as the 2D's: never lit), under the film's share, and the card's film.
+   */
+  const inked = () => {
+    if (!painted) return;
+    const { palette } = painted;
+    for (const [colour, token] of [
+      [edges.uGraphite.value, palette.muted],
+      [tip.run.material.color, palette.copper],
+      [tip.dot.material.color, palette.copper],
+      [seams.material.color, palette.ink],
+      [outline.material.color, palette.ink],
+      [marks.material.color, palette.muted],
+    ] as const) {
+      // In sRGB, as the page's veil composited over the canvas (Hb's open look).
+      colour
+        .set(token)
+        .convertLinearToSRGB()
+        .lerp(old.set(palette.ground).convertLinearToSRGB(), film)
+        .convertSRGBToLinear();
+    }
+    card.uniforms.uRib.value.w = film;
+  };
   /**
    * Each replayed seat's leaving plank, as its seat held it: its week's wash, or the original's.
    */
@@ -590,7 +764,7 @@ export function createStage(
       );
       let share = i === pencilled?.slot ? washing : 0;
       const look = looks[i];
-      look?.set(0, 0, 0, 0);
+      look?.set(0, 0, opened.has(i) ? 1 : 0, 0);
       const j = order.get(i);
       if (j !== undefined) {
         if (marked) look?.setY(1);
@@ -755,6 +929,9 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       tip.dot.material.linewidth = PENCIL.tip.dot * ratio;
       seams.material.linewidth = SEAM_PX * ratio;
       flying.uniforms.uEdge.value = SEAM_PX * ratio;
+      // Hc's flyer's edges at the face strake's 1 px, an open seat's at the 2D's 1.5.
+      flyer.uniforms.uEdge.value = ratio;
+      card.uniforms.uOpen.value.w = 1.5 * ratio;
       scale = ratio;
       rimAt();
       outline.material.linewidth = OUTLINE_PX * ratio;
@@ -820,13 +997,19 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       seatColours();
       fillStates();
       card.uniforms.uPencil.value.set(palette.pencil);
-      // The edge in graphite and the tip in copper, as the 2D's: tokens, never lit.
-      edges.uGraphite.value.set(palette.muted);
-      tip.run.material.color.set(palette.copper);
-      tip.dot.material.color.set(palette.copper);
-      seams.material.color.set(palette.ink);
-      outline.material.color.set(palette.ink);
-      marks.material.color.set(palette.muted);
+      inked();
+      flyer.uniforms.uInk.value.set(palette.ink);
+      // An open seat's edge in ink, its frames in graphite, or pencil in dark (Fc's).
+      for (const [into, token] of [
+        [card.uniforms.uOpen.value, palette.ink],
+        [
+          card.uniforms.uRib.value,
+          palette.dark ? palette.pencil : palette.muted,
+        ],
+      ] as const) {
+        old.set(token);
+        into.set(old.r, old.g, old.b, into.w);
+      }
       // `/`'s wash sets its lit share in both schemes (`numbered`); /crew keeps 1 and × DARK_GAIN.
       lit = numbered ? WASH_LIT : 1;
       const gain = palette.dark ? (numbered ? WASH_DARK_GAIN : DARK_GAIN) : 1;
@@ -958,7 +1141,9 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       project(loft, 1);
       shadow.visible = true;
       flight.visible = Boolean(replay);
+      flyers.visible = numbered;
       await renderer.compileAsync(scene, camera);
+      flyers.visible = false;
       fly();
     },
 
@@ -970,10 +1155,111 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       model.scale.setScalar(pose.s);
       card.uniforms.uLit.value = Math.min(1, e * 1.25) * lit;
       flying.uniforms.uLit.value = card.uniforms.uLit.value;
-      shadowMaterial.opacity = darkness * Math.min(1, e * 1.4);
+      shadowMaterial.opacity = darkness * Math.min(1, e * 1.4) * (1 - film);
       shadow.visible = e > 0;
+      flyers.visible = Boolean(flown);
+      if (painted && flown) {
+        const { palette, washes } = painted;
+        const { uTurn, uPlace, uScale, uColour } = flyer.uniforms;
+        const {
+          board,
+          chord,
+          centre: middle,
+          turn,
+          travel,
+          to,
+          lay,
+          rise,
+        } = flown;
+        const [x, y, z] = flown.basis;
+        model.updateMatrixWorld();
+        // Its own frame in the model's, turned by the model's pose, swung toward the view's own as
+        // it lays flat, then its half turn about its chord. Its chord's length on screen runs
+        // straight from its seat's to its column's, so no frame shows it larger than both: swinging
+        // square to the view lengthens it as the scale goes.
+        axes.set(...x, 0, ...y, 0, ...z, 0, 0, 0, 0, 1);
+        swing
+          .setFromRotationMatrix(axes.transpose())
+          .premultiply(model.quaternion);
+        const seen = (c: number) =>
+          Math.hypot(
+            ...centre.copy(X_AXIS).applyQuaternion(swing).toArray().slice(0, 2),
+          ) * c;
+        const from = pose.s * seen(chord[0]);
+        swing.slerp(turned.identity(), lay);
+        const scale =
+          (from + (to[2] * chord[1] - from) * lay) /
+          seen(chord[0] + (chord[1] - chord[0]) * lay);
+        swing.multiply(turned.setFromAxisAngle(X_AXIS, turn * Math.PI));
+        uTurn.value.set(swing.x, swing.y, swing.z, swing.w);
+        centre.set(...middle).applyMatrix4(model.matrixWorld);
+        uPlace.value.set(
+          centre.x + (to[0] - centre.x) * travel,
+          centre.y - (to[1] + centre.y) * travel,
+          centre.z * (1 - travel),
+          lay,
+        );
+        uScale.value.set(scale, 0, 0, (2 * rise * (1 - travel)) / height);
+        tint
+          .set(seatedColour(palette, washes.get(PLANKS[flown.slot]?.id ?? "")))
+          .lerp(old.set(palette.card), lay);
+        uColour.value.set(
+          tint.r,
+          tint.g,
+          tint.b,
+          card.uniforms.uLit.value * (1 - lay),
+        );
+        // Its seams' points as the shader places them, on the canvas.
+        const { position, edge } = board;
+        const seam = (k: number) =>
+          [...Array(position.length / 3).keys()].filter(
+            (v) => (edge[4 * v + k] ?? 1) < 1e-3,
+          );
+        outlined = [...seam(2), ...seam(3).reverse()].map((v) => {
+          const p = centre
+            .fromArray(position, 3 * v)
+            .lerp(
+              spare.set(
+                board.board[2 * v] ?? 0,
+                board.board[2 * v + 1] ?? 0,
+                0,
+              ),
+              lay,
+            )
+            .applyQuaternion(swing)
+            .multiplyScalar(scale)
+            .add(spare.set(uPlace.value.x, uPlace.value.y, uPlace.value.z))
+            .applyMatrix4(camera.projectionMatrix);
+          return [
+            ((p.x + 1) * width) / 2,
+            ((1 - p.y - uScale.value.w) * height) / 2,
+          ];
+        });
+      }
       renderer.render(scene, camera);
     },
+
+    /**
+     * Hc (.crew/sprint/121/): the flyer's planks, one or two, each one's seat open; and the film's
+     * share over the rest of the ship. The next draw shows them.
+     */
+    unloft(next: Flyer | null, share: number) {
+      if (next && next.board !== flown?.board) {
+        const { board } = next.board;
+        flyers.geometry.dispose();
+        // The card's buffers, its slots unread.
+        flyers.geometry = cardGeometry({ ...next.board, slot: board });
+        flyers.geometry.setAttribute("board", new BufferAttribute(board, 2));
+      }
+      flown = next;
+      opened = new Set(next ? [next.slot] : []);
+      film = share;
+      fillStates();
+      inked();
+    },
+
+    /** Hc's flyer's outline on the canvas as last drawn, in CSS px; none when none flies. */
+    outline: () => (flown ? outlined : []),
 
     /**
      * The colours the last frame drew at `points` (the canvas's CSS px), read back in the task that
