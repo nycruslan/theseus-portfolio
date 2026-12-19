@@ -1,0 +1,60 @@
+{
+  "sprint": 120,
+  "pr": 205,
+  "goal": "Open any plank with one tap on a phone, or walk them by keyboard",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 2,
+  "minutes": 0,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 256996, "minutes": 25 },
+    { "role": "design-director", "model": "opus", "tokens": 589830, "minutes": 75 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 650753, "minutes": 202 },
+    { "role": "engineer", "model": "opus", "tokens": 708644, "minutes": 250 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 405483, "minutes": 103 }
+  ],
+  "lens": { "runs": 3, "tokens": 0, "important": 2, "actedOn": 2, "nits": 6 },
+  "wentWrong": [
+    {
+      "what": "A face opened from a scrolled page landed above the window",
+      "evidence": "Iris on 1ec8411: at 768 x 1024 from scrollY 520 the face's number stood at -61 px; Pixel's fd35763 scrolls it to 72 px, Probe's X5 read was red before it"
+    },
+    {
+      "what": "The door showed \"Open 119\" but told screen readers \"Open sprint 119\"",
+      "evidence": "Lens on 1ec8411 (WCAG 2.5.3, label in name); the door is named \"Open 119\" since ec8eb68, and Z1 reads the cue inside the name"
+    },
+    {
+      "what": "On a tablet, a tap on a plank could close the face it had just opened",
+      "evidence": "Lens on dd0d55b; Pixel measured 2 of 12 taps at 768 x 1024 landing on the face's own links; fixed in 5741b95, and Z2's touch press was red before it"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Five e2e shards or a 40-minute cap in the owner's ci.yml and playwright.config.ts (Owner chores #204)",
+      "moves": "Shards cancelled by the cap with no failing test: 5 of 8 shards on this sprint's first two heads"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "Hc: the unloft and put-back; a plank press that opens a face above the window should scroll it into view, after the click"
+    },
+    {
+      "who": "Iris",
+      "what": "Move the strip and since line under the band in short and landscape phone windows too"
+    },
+    {
+      "who": "Forge",
+      "what": "A press without script from a scrolled page still jumps to the top (decision 1)"
+    },
+    {
+      "who": "Probe",
+      "what": "D1 fails about 1 run in 6 on main and on this head at one antialiased pixel; widen Gc's 0.47 px gap or the read"
+    },
+    {
+      "who": "Quill",
+      "what": "Hc's contract starts from the real budgets: about 334 B of the HTML's 6 KB and 2.3 KB of the chunk's 3 KB"
+    }
+  ]
+}
