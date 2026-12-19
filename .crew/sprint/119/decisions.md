@@ -155,3 +155,11 @@
     - So the sprint holds on the owner's CI setting (Owner chores #204), not on its code.
     - The PR is marked ready, and this notes-only push reruns CI. If it passes, `merge.mjs` merges.
       If not, the next run's pre-flight continues the PR and reruns it.
+24. **The run of 18 to 19 Dec ends with #203 ready and unmerged, held only by CI's 30-minute cap.**
+    - **On 2d5e72e** (notes over Lens's ship on ced95e5): shards 2 and 3 passed. 1 and 4 were
+      cancelled at 132 of 149 and 142 of 144 tests, with no test failed.
+    - **Across this sprint's last five heads,** every test that ran passed, apart from the reds
+      fixed in decisions 16, 18 and 21.
+    - **The next run's pre-flight continues #203:** it reruns the cancelled jobs, and merges with
+      `merge.mjs` once `check` passes.
+    - **Owner chores #204** (five shards or a 40-minute cap) ends the wait for good.
