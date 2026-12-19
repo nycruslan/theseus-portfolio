@@ -124,3 +124,11 @@
     - **The look:** 92 of 96 first screens are pixel-identical, and the other 4 differ by at most
       5 px of 11/255, then match on rerun.
     - **The remaining +10%** has no single rule behind it. It is a follow-up for Forge.
+20. **Lens ship on 21d1880, but CI is red on V1 and W10, both on plank 119** (run 50441048678).
+    - **V1:** no hull number is boxed for face 119 after the live answers.
+    - **W10:** 119's figures don't fit seat 3.0 with 2.5 px of air at 1366 × 625.
+    - **Suspected cause:** the close-out's retro makes 119 merged and undated, as in sprint 118's
+      decision 15. Forge traces them.
+    - **Probe:** Lens's E22 nit, the step clause skipping silently.
+    - **Hb2's follow-up:** Lens's nit on the door, which opens N-1 after the chunk swaps a live face
+      to rest.

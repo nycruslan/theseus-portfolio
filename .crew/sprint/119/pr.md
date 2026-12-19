@@ -13,7 +13,7 @@ wrong, with links to its record and its neighbours and "Put it back". Back close
 - Probe: the contract mutant and the X checks, written red before the build.
 - Forge: the build. Pixel: the chunk's skip of the replay on a `/#N` landing.
 
-Files: `.crew/sprint/119/contract.md`, `interface.md`, `decisions.md` (1 to 15) and `checks.md`
+Files: `.crew/sprint/119/contract.md`, `interface.md`, `decisions.md` (1 to 20) and `checks.md`
 (every new, rewritten, narrowed and re-recorded check, with its reason).
 
 ### The contract's checks
@@ -72,7 +72,12 @@ the next run.
     through an open face;
   - changes on 26325a1, with one Important: the door's number painted over the face in forced
     colours;
-  - ship on b93299f.
+  - ship on b93299f, 473e64f and 21d1880.
+- **After the ship on 473e64f the CSS changed:** Probe measured Hb1 making `/`'s style recalc
+  about 36% dearer, which pushed CI's T14 to 208 ms against 200. Forge anchored the seat rules'
+  `:has()` on `.sheet` and set the veil's tokens once on `.plan-view` (e1acbd5). The extra cost over
+  main dropped from +53% to +10%, and 92 of 96 first screens are pixel-identical (decisions 18
+  and 19).
 - **Iris:** changes on f1379b8, 9.1 at 1440, with two must-fixes, both fixed. Her verdict is on the
   PR as advice.
 - **CI:** on four-shard runners about 1.35× slower, shards passed the 30-minute cap with no test
