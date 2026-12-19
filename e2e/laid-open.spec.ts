@@ -27,6 +27,7 @@ import {
   stillBoxes,
   wordsLeft,
 } from "./open-face";
+import { decodePng } from "./pixels";
 import { beatsDone } from "./plan";
 import { MERGED } from "./retros";
 import { openModel } from "./webgl";
@@ -923,8 +924,9 @@ function groundOf(layers: readonly string[]): Rgb {
   return base;
 }
 
-test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type)`, async ({
+test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 625 and 1024 x 768, the Tab stop just before the foot's link to /log is the door, a link to #<the newest plank with a face> outside every face (B2.3 places it at 1280 x 720); Enter on it opens that face, and the next Tab lands on the face's first link; the open face's number, goal, signatures and first thing that went wrong are in the accessibility tree; no link of a hidden face takes focus; with a face open at the five windows every link in it is at least 24 px from 1024 and 44 px below, and shows a whole ring of 2 px or more when focused; axe (WCAG 2.2 AA and best practice) is clean with a face open at 1440 x 900 and 390 x 664 in light and dark; and every word in an open face is at least 13 px and 4.5:1 on its ground in both schemes (X6's type), and the text axe can't settle there, read by hand with its opacity, holds the same; in forced colours, in Off with WebGL refused at 1440 x 900 and 1024 x 768, at rest and on the live fixture (a run), the door paints nothing over the closed face (its box shot with it and without it is the same)`, async ({
   browser,
+  crew,
 }, testInfo) => {
   test.setTimeout(420_000);
   const aboard = aboardOf();
@@ -1157,6 +1159,73 @@ test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 
             `axe with face ${newest} open, ${where}`,
           )
           .toEqual([]);
+        // What axe leaves "incomplete" (it can't settle a ground, as over the band), read by hand
+        // with every ancestor's opacity: Lens's nit, the band key's "Keel: his rules" faded to 0.45
+        // under an open face (fix round 3). Outside aria-hidden only; the veiled lettering is above.
+        const unsettled = found.incomplete
+          .filter((v) => v.id === "color-contrast")
+          .flatMap((v) => v.nodes.map((node) => node.target.join(" ")));
+        const read = await run.page.evaluate((targets) => {
+          const out: {
+            target: string;
+            color: string;
+            alpha: number;
+            ground: string[];
+            size: number;
+            weight: number;
+          }[] = [];
+          for (const target of targets) {
+            const el = document.querySelector(target);
+            if (!el || el.closest('[aria-hidden="true"]')) continue;
+            let alpha = 1;
+            const ground: string[] = [];
+            for (let a: Element | null = el; a; a = a.parentElement) {
+              const s = getComputedStyle(a);
+              alpha *= Number(s.opacity);
+              ground.push(s.backgroundColor);
+            }
+            const s = getComputedStyle(el);
+            out.push({
+              target,
+              color: s.color,
+              alpha,
+              ground,
+              size: Number.parseFloat(s.fontSize),
+              weight: Number.parseFloat(s.fontWeight),
+            });
+          }
+          return out;
+        }, unsettled);
+        const faint = read.flatMap((r) => {
+          const fg = parseColor(r.color);
+          const ground = groundOf(r.ground);
+          const ratio = fg
+            ? contrast(
+                composite(
+                  [fg[0], fg[1], fg[2], (fg[3] ?? 1) * r.alpha],
+                  ground,
+                ),
+                ground,
+              )
+            : 0;
+          const large = r.size >= 24 || (r.size >= 18.66 && r.weight >= 700);
+          return ratio < (large ? 3 : 4.5)
+            ? [
+                `${r.target}: ${ratio.toFixed(2)}:1 at opacity ${r.alpha.toFixed(2)}`,
+              ]
+            : [];
+        });
+        note(
+          testInfo,
+          "X5 unsettled",
+          `${where}: axe left ${unsettled.length} colour-contrast nodes incomplete, read by hand: ${read.map((r) => r.target).join(", ")}`,
+        );
+        expect
+          .soft(
+            faint,
+            `text under 4.5:1 (3:1 large) axe couldn't settle, with a face open, ${where}`,
+          )
+          .toEqual([]);
         const runs = await typeRead(run.page, newest);
         expect
           .soft(runs.length, `words in face ${newest}, ${where}`)
@@ -1175,6 +1244,69 @@ test(`X5 the keyboard and screen readers, without script: at 1440 x 900, 1366 x 
           `${where}: ${runs.length} runs, ${weak.length} weak`,
         );
         expect.soft(weak, `words under 13 px or 4.5:1, ${where}`).toEqual([]);
+      } finally {
+        await run.close();
+      }
+    }
+  // The door paints nothing of its own in forced colours (Lens's Important, fix round 3): its
+  // number is unfilled over the closed face's, and forced colours must not fill it, at rest or
+  // while the crew works and the closed face is the pencil's. Its box, 2 px out, shot with the door
+  // and with it hidden, is the same.
+  const live = await shownOn(crew, "live", "laid-open");
+  for (const site of [{ base: "", where: "the default server" }, live])
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+    ] as const) {
+      const where = `forced colours, Off, WebGL refused, ${at(width, height)}, ${site.where}`;
+      const run = await openModel(browser, {
+        width,
+        height,
+        refuse: true,
+        stored: "off",
+        forcedColors: "active",
+      });
+      try {
+        await run.goto(`${site.base}/`);
+        const box = await run.page.evaluate(() => {
+          const r = document
+            .querySelector("a.face-door")
+            ?.getBoundingClientRect();
+          return r && r.width > 0
+            ? {
+                x: Math.max(0, r.x - 2),
+                y: Math.max(0, r.y - 2),
+                width: r.width + 4,
+                height: r.height + 4,
+              }
+            : null;
+        });
+        expect.soft(box, `the door's box, ${where}`).not.toBeNull();
+        if (!box) continue;
+        const shown = decodePng(await run.page.screenshot({ clip: box }));
+        await run.page.addStyleTag({
+          content: "a.face-door { visibility: hidden !important; }",
+        });
+        await pause(200);
+        const hidden = decodePng(await run.page.screenshot({ clip: box }));
+        let painted = 0;
+        for (let i = 0; i < shown.data.length; i += 4)
+          if (
+            [0, 1, 2].some(
+              (c) =>
+                Math.abs((shown.data[i + c] ?? 0) - (hidden.data[i + c] ?? 0)) >
+                16,
+            )
+          )
+            painted++;
+        note(
+          testInfo,
+          "X5 door",
+          `${where}: ${painted} px painted by the door`,
+        );
+        expect
+          .soft(painted, `px the door paints over the closed face, ${where}`)
+          .toBe(0);
       } finally {
         await run.close();
       }
