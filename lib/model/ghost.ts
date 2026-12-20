@@ -381,6 +381,15 @@ const CHIP = 2;
  */
 const SLOT_CLEAR = 2.5;
 
+/**
+ * How far a centred number's painted box stands under its point on `/`: the 1 px its figures' ink
+ * is centred by (app/globals.css, sprint 101), which KEEL allows for too. The lift keeps it, and
+ * the half device pixel `place` may snap the chip down, over SLOT_CLEAR: without them the chip's
+ * foot stood 1.1 px over slot 9's top at 1024 on seat 3.0, not 2.5, and the tick's MSAA'd row
+ * read within 1 px of it (D1, .crew/sprint/122/).
+ */
+const INK_DROP = 1;
+
 /** Segment pairs in the model's frame, flat, as the points `Loft.screen` takes. */
 const pointsOf = (flat: Float32Array = new Float32Array(0)) =>
   Array.from(
@@ -1014,7 +1023,8 @@ export function riders(
     let cy = Math.min((ty + by) / 2, keel);
     // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip slides along the screen by
     // the shortfall to PEN_CLEAR px off the dot's upright leader (where the live one stands, in
-    // open too), then its foot keeps SLOT_CLEAR px over the top of every slot its width spans.
+    // open too), then its painted foot keeps SLOT_CLEAR px over the top of every slot its width
+    // spans.
     const ends = loft.screen(pointsOf(label.slots && slotted), e);
     // With no pen, a dot at infinity, which no chip comes near.
     const [dx = Number.POSITIVE_INFINITY] =
@@ -1029,7 +1039,14 @@ export function riders(
         Math.abs(px + qx - 2 * cx) <
         width + Math.abs(px - qx) + 2 * SLOT_CLEAR + 2
       )
-        cy = Math.min(cy, Math.min(py, qy) - SLOT_CLEAR - height / 2);
+        cy = Math.min(
+          cy,
+          Math.min(py, qy) -
+            SLOT_CLEAR -
+            INK_DROP -
+            0.5 / devicePixelRatio -
+            height / 2,
+        );
     }
     return {
       at: [cx, cy] as const,
