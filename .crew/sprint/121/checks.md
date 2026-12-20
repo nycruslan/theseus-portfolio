@@ -362,10 +362,46 @@ rules it so, and Z3 is edited below.
     `data-unloft` (an open); or no face, focus on a door, no `data-unloft` (a close).
   - The wait stops at the contract's bound, counted from the key's own event: from 1024, 900 ms
     for an open and 700 for a close; below 1024, 200 either way. A walk and a key that changes
-    nothing keep the old 150 ms.
+    nothing keep the old fixed 150 ms pause. On 1ed0ef3 a walk returned at the first poll, about
+    0 ms (Lens's nit on 686cf26); now it waits out the 150 ms. X5 is green twice on 686cf26 with
+    this change.
   - The wait never passes or fails anything itself, and the reads after it are unchanged. Every
     assertion and `expect` stays (129 before and after), and the 100 ms "shown" reads still time
     from the key.
   - **Proof:** 3 runs in a row green on f28ed39 (3.5 minutes each). Red on a scratch mutant of
     f28ed39 whose door drops Enter (a capturing keydown that prevents it): "Enter on the door, Z3,
     Full, 1440 × 900" fails, with 17 more after it.
+
+## Lens on 686cf26: Calm pressed over a face opened in Full
+
+**One clause, inside Q3's test (`calmHome`), so the suite stays at 600.**
+- **What it does:** in Full at 1440 × 900, on a fresh played-tab page for each of Escape, Put it
+  back and Back:
+  - the door's Enter, and the face landed by 900 ms;
+  - Calm pressed with the mouse, and the page left still;
+  - then the close, with 700 ms of clocked frames shot (the canvas alone).
+- **What it expects:**
+  - `data-unloft` "fade", then gone;
+  - no frame with more than 20 pixels off the blend from the open frame to the last frame;
+  - no face by 700 ms.
+- **Red on 686cf26:** every close sets "home" and flies the plank home. Moving frames were 30, 31
+  and 30, with up to 6,730, 6,914 and 6,701 pixels off the blend (Escape, Put it back, Back).
+- **A page each:** pressing Full on the same page asks for the loft and its replay, which hold the
+  next press (the first draft's second and third opens never happened).
+- **Cost:** Q3's test went from 54.6 s to 1.9 minutes on two workers beside the old spec. Back is
+  the cheapest to drop, about 20 s.
+
+## Kept checks racing Hc's motion (evidence for Atlas; not edited)
+
+- **E22 (`ship-moment.spec.ts`), "Put it back on face 120 … no face shown":**
+  - `clickIn` clicks the link, then reads 300 ms later. The put-back keeps the face shown until
+    `data-unloft` clears.
+  - A scratch probe (`next start`, real time, Full at 1440 × 900 in a played tab, five tries a
+    build) timed the clicked Put it back to the face gone:
+    - 686cf26: 307, 202, 629, 141 and 621 ms. The 300 ms read saw the face in 2 of 5.
+    - 23d9e59: 129, 205, 178, 781 and 132 ms, 1 of 5.
+  - So E22 races the put-back on both heads, and its green on 23d9e59 was luck.
+  - The spread (129 to 781 ms) is the product's. One try passed the contract's 700 ms in real time,
+    which is Pixel's to read.
+- **D1 (`home-tally.spec.ts`):** reads at rest with the replay done, so it isn't a motion race on
+  its face. Not investigated further.

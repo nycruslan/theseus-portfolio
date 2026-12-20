@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { type Crew, crewTest as test, untilHome } from "./crew-feed";
+import { press } from "./ghost";
 import { layerFor } from "./live-layer";
 import { note, pause, REST } from "./model";
 import {
@@ -1285,7 +1286,79 @@ async function fadeRead(run: ModelRun, where: string, fade: boolean) {
   );
 }
 
-test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, with Calm stored at 1440 x 900, with reduced motion (nothing stored) at 1024 x 768 and in Full at 390 x 664 (decision 5: no column to land in below 1024), the door's Enter shows face N in the press's task and fades its words in over ${WORDS_IN_FROM} to ${WORDS_IN_BY} ms, and Put it back fades them out by ${WORDS_OUT_BY} ms with the face gone by ${WORDS_IN_BY} ms and focus on the door at / (Iris's must 5, decision 8: the words in sequence, by the clock's frames or a declared fade), data-unloft "fade" set and gone, and the canvas changes at most once each way, a single cut at about ${CANVAS_CUT_AT} ms, so no plank travels, and ends as before the open; with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set`, async ({
+/**
+ * Lens on 686cf26: a face opened in Full and landed, then Calm pressed, goes home as Calm does. In
+ * Full at 1440 x 900, for each of Escape, Put it back and Back on a page of its own: the door's
+ * Enter, the face landed by OPEN_BY, then Calm pressed and the page left still;
+ * the close sets data-unloft "fade" then nothing (never "home"), paints no frame with a plank off
+ * the blend from the open frame to the closed one (a fade, the film and the canvas's one cut are
+ * blends; a plank flying home is not), and leaves no face by HOME_BY. On 686cf26 the record's
+ * `fade` was frozen at its creation, in Full, so the plank flew home in Calm.
+ */
+async function calmHome(browser: Browser) {
+  const [width, height] = [1440, 900];
+  // A page each, in a tab whose replay played: pressing Full again would ask for the loft and its
+  // replay, which holds the next press, and costs more than a load.
+  for (const how of ["Escape", "Put it back", "Back"] as const) {
+    const where = `${how} after Calm on a face opened in Full, ${width} x ${height}`;
+    const run = await fullAtRest(browser, width, height);
+    try {
+      await toRest(run);
+      const clip = await canvasClip(run.page);
+      expect.soft(clip, `Q3 the canvas, ${where}`).not.toBeNull();
+      if (!clip) continue;
+      const door = await focusDoor(run.page);
+      const n = door?.slice(1) ?? "";
+      await run.step(2 * CLOCK_FRAME);
+      await run.page.keyboard.press("Enter");
+      await run.step(OPEN_BY + 100);
+      const landed = (await stateRead(run.page)).faces.map((f) => f.n);
+      await press(run.page, "Calm");
+      await run.step(400);
+      await canvasStill(run.page);
+      await run.step(2 * CLOCK_FRAME);
+      const open = await canvasShot(run.page, clip);
+      const t0 = await now(run.page);
+      if (how === "Escape") await run.page.keyboard.press("Escape");
+      else if (how === "Put it back") await putBack(run.page);
+      else await run.page.evaluate(() => history.back());
+      const frames = await framesAfter(run, HOME_BY, clip, open);
+      const end = frames.shots.at(-1) ?? open;
+      const offs = offPaths(frames, open, end);
+      const unloft = hookValuesAfter(
+        await unloftLog(run.page),
+        "data-unloft",
+        t0,
+      );
+      note(
+        test.info(),
+        "Q3 Calm home",
+        `${where}: face ${n}; data-unloft ${JSON.stringify(unloft)}; pixels off the blend per frame ${offs.join(" ")}`,
+      );
+      expect
+        .soft(
+          {
+            landed,
+            unloft,
+            travelling: moving(offs),
+            gone: frames.states.at(-1)?.faces.map((f) => f.n) ?? [],
+          },
+          `Q3 Calm pressed with face ${n} landed in Full, then ${how}: data-unloft "fade" then gone (not "home"), no frame with a plank on its way home (more than ${MOVED_PX} pixels off the blend from the open frame to the closed: most ${Math.max(0, ...offs)}), no face by ${HOME_BY} ms (Lens on 686cf26), ${where}`,
+        )
+        .toEqual({
+          landed: [n],
+          unloft: ["fade", null],
+          travelling: 0,
+          gone: [],
+        });
+      expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
+}
+
+test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, with Calm stored at 1440 x 900, with reduced motion (nothing stored) at 1024 x 768 and in Full at 390 x 664 (decision 5: no column to land in below 1024), the door's Enter shows face N in the press's task and fades its words in over ${WORDS_IN_FROM} to ${WORDS_IN_BY} ms, and Put it back fades them out by ${WORDS_OUT_BY} ms with the face gone by ${WORDS_IN_BY} ms and focus on the door at / (Iris's must 5, decision 8: the words in sequence, by the clock's frames or a declared fade), data-unloft "fade" set and gone, and the canvas changes at most once each way, a single cut at about ${CANVAS_CUT_AT} ms, so no plank travels, and ends as before the open; with Off stored and with WebGL refused at 1440 x 900 both stay cuts (wholly opaque at the first frame, gone at the first frame) and no motion hook is set; and (Lens on 686cf26) in Full at 1440 x 900 a face landed, then Calm pressed, goes home as Calm does by Escape, Put it back and Back: data-unloft "fade" and gone, never "home", no frame with a plank on its way, no face by ${HOME_BY} ms`, async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -1312,6 +1385,7 @@ test(`Q3 Calm, reduced motion, Full below 1024 and Off: on Playwright's clock, w
       await run.close();
     }
   }
+  await calmHome(browser);
 });
 
 // ---------------------------------------------------------------------------------------------

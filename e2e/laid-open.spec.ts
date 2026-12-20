@@ -2481,8 +2481,9 @@ function markAt(page: Page, type?: "keydown" | "click") {
 /**
  * Waits for what `kind` promises, polling in the page until it holds or `bound` ms have passed
  * since the marked event (sprint 121: an unloft and its put-back take that long, so a fixed pause
- * reads them mid-motion): face `n` alone shown with focus in it and no motion hook (open, walk), or
- * no face shown, focus on a door and no motion hook (close). It never fails itself: the caller's
+ * reads them mid-motion): face `n` alone shown with focus in it and no motion hook (open), or no
+ * face shown, focus on a door and no motion hook (close); a walk or a no-change key waits out its
+ * 150 ms. It never fails itself: the caller's
  * reads judge the page as it stands, so a key that does nothing is still red at the bound.
  */
 async function settled(
@@ -2491,7 +2492,9 @@ async function settled(
   n: number | null,
   bound: number,
 ) {
-  if (kind === "still") {
+  // A walk is a cut and a no-change key changes nothing: both are read at the fixed 150 ms, as
+  // before, never at the first poll (Lens on 686cf26).
+  if (kind === "still" || kind === "walk") {
     await pause(bound);
     return;
   }
