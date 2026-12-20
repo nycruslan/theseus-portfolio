@@ -684,11 +684,16 @@ function facePoints(seat: string): Vec3[] {
 }
 
 type Rgb = readonly [number, number, number];
-/** The middle colour of some, by brightness: a colour drawn, not a blend of them. */
+/**
+ * The middle colour of some, by brightness: a colour drawn, not a blend of them. Of two, the
+ * lighter, index ⌊n / 2⌋ ascending, as E11 and E12's gate takes its median (e2e/wash.ts), so the
+ * key's swatch for a two-plank week is the plank the gate measures it against
+ * (.crew/sprint/122/contract.md, 2).
+ */
 function middleColour(colours: readonly Rgb[]): Rgb | null {
   const bright = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const sorted = [...colours].sort((a, b) => bright(a) - bright(b));
-  return sorted[(sorted.length - 1) >> 1] ?? null;
+  return sorted[sorted.length >> 1] ?? null;
 }
 const hex = (rgb: Rgb) =>
   `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;

@@ -27,12 +27,13 @@
   --vellum: #d7e2e1;
   /* The wash on `/` (.crew/sprint/102/contract.md, "The rule"; Iris's call 4): a seated plank's fill
      by the weeks since its merge, the newest palest. 0 is --card, 1 --card-old, 2 and 3 --card-old
-     with 18 and 28 % --foreground mixed in linear light, precomputed so each is one opaque colour
-     the 3D's albedo reads (OKLab L 0.985, 0.900, 0.843, 0.808; ink on each 16.6 to 9.6:1). */
+     with 18 and 36 % --foreground mixed in linear light, precomputed so each is one opaque colour
+     the 3D's albedo reads (OKLab L 0.985, 0.900, 0.843, 0.777; ink on each 16.6 to 8.6:1). 3 was
+     28 % (L 0.808) until 2 and 3 rendered only 0.035 apart under the flat light (.crew/sprint/122/). */
   --wash-0: #fbfaf7;
   --wash-1: #d9e0dc;
   --wash-2: #c7cdca;
-  --wash-3: #bcc2bf;
+  --wash-3: #b2b8b5;
 
   /* Both schemes are supported, so native scrollbars and form controls follow the system. It sits
      here, not in the dark block, so that block stays the color tokens. */
@@ -8453,7 +8454,7 @@ a[data-replay]:not([data-ready]) {
     --wash-0: #fbfaf7;
     --wash-1: #d9e0dc;
     --wash-2: #c7cdca;
-    --wash-3: #bcc2bf;
+    --wash-3: #b2b8b5;
   }
 
   .entry,
