@@ -39,6 +39,11 @@ them on 74bd6ba on a scratch build.
 - **G7 and B4.23 (the chunk):** they're re-pinned to the measured 189,584 B, +3,862 B over main's
   185,722, and fail on one byte more. There are no fewer `expect(` calls. The reason is the next
   section.
+- **X5's Z3 (decision 16):** it read at fixed 150 and 300 ms pauses from rest, but on a first
+  visit the replay is still playing then and check 6 holds a press, so it passed or failed by
+  timing. It now starts from the played replay and waits for each action's promised state up to the
+  contract's own bounds (900 ms open, 700 close from 1024; 200 below). Its 129 `expect(` calls are
+  unchanged; it passes 3 runs in a row and fails against a mutant door that drops Enter.
 - **Q4 retired:** the proud cue was cut for budget (decision 8). Its "no frame drawn at rest"
   clause stays inside Q5's test. `checks.md`, "Retired, for Lens".
 
@@ -87,21 +92,36 @@ left the hull unfilmed. Two fix rounds were spent, so the contract changes (chec
 seat opens and closes as a cut, with the open state's film. Pixel made only that change (0687aa3).
 Probe's two clauses on the `pen-live-lag` site fail on eef0204's code and pass now.
 
-### Stopped here (Lens: changes on 8d7367b)
+### Stopped, then continued (Lens: changes on 8d7367b and 23d9e59)
 
-Decision 14's fallback film fires for every open face without a motion record. So a cold landing on
-`/#N` in Full from 1024 films the loft twice, and the hull darkens in one frame at the settle. The
-sprint has spent its two fix rounds and a scope cut, so this run stops (`decisions.md` 15). The
-next run continues this PR. It first tables the chunk's open states, then takes Lens's one-line fix
-(the fallback film only at rest, for a seatless face) with a check across the settle.
+Decision 14's fallback film fired for every open face without a motion record, so a cold landing
+on `/#N` in Full from 1024 filmed the loft twice and the hull darkened in one frame at the settle.
+That run stopped (decision 15). This run continued the PR (decisions 16 to 19):
+- **The open states as one table first** (`states.md`, 30 rows, committed before any patch). It
+  flagged Lens's rows and four more of the same class.
+- **Fixed (Pixel, `mount.ts`):** the fallback film only at rest; the key's swatches never read
+  from a filmed frame, and on a landing read once from the rest frame drawn alone; a stale `out`
+  after a walk while the context is lost; no `release()` after forced colours.
+- **Check 6's hold applies only from 1024 (decision 17):** below 1024 nothing in the canvas
+  answers a face, so a press during the replay opens at once as a cut, as on main. This was CI's
+  X5 failure at 390 × 664 on 23d9e59.
+- **Probe's new clauses, inside Q1's and Q5's tests (the suite stays 600):** the hull's tone
+  across a `/#N` landing's settle (max/min 2.178 on 23d9e59, 1.010 now, main 1.000), the loft's
+  film (0.207 on 23d9e59, 0.456 now, main 0.456), and the key's swatches on a landing and on a
+  seatless face equal the rest's (red on 23d9e59 and on the first fix, green now).
+- **The chunk:** 189,572 B, 12 B under the pin.
 
 ### Not done, and follow-ups
+
+- **The leaders' veil out of step with the canvas film (Pixel):** `states.md` rows C3, C6, F4, F9,
+  listed not fixed (about 25 B and CSS).
+- **`swatch()` trips biome's cognitive-complexity info (18 of 15):** `verify` passes.
 
 - **The proud cue (Pixel):** cut for budget. Iris read it as proud, not misregistration.
 - **The strake's number on the landed plank (Pixel):** over 100 B, and its digits would enter the
   face's text that X1 reads.
-- **A press held during the replay gets no acknowledgement for up to 5.2 s (Quill):** contract
-  check 6 holds it by design. Lens's nit asks for a pressed state, or for a press to end the replay.
+- **A press held during the replay gets no acknowledgement for up to 5.2 s from 1024 (Quill):**
+  contract check 6 holds it by design (below 1024 it now opens at once). Lens's nit asks for a pressed state, or for a press to end the replay.
 - **The pencil plank's seat and flight (Iris, Pixel):** cut by decision 14.
 - **Pointed planks (Pixel):** on 2.0, 3.0 and 4.0 the landed tip runs up to about 6 hull units
   taller than `strake.ts`'s trimmed strake.
