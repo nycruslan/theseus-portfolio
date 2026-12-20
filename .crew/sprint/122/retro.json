@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "S",
   "outcome": "merged",
-  "fixRounds": 1,
+  "fixRounds": 2,
   "minutes": 130,
   "agents": [
     {
@@ -44,8 +44,8 @@
       "evidence": "M5 red at every window on 21 Dec's records; fixed in 547eb7d"
     },
     {
-      "what": "The sprint's own record moved two checks' aim onto a plank's edge, where press and hover disagree",
-      "evidence": "Q1 and X5 red on 1466bd7 and on main plus the retro alone; fixed in the checks (decisions 7)"
+      "what": "A test failure called a flake for two sprints was the pencil number drawn 1 px lower than planned",
+      "evidence": "D1 red on main b708910 and on 1466bd7 and 751954c; fixed in the product (decisions 8)"
     }
   ],
   "proposals": [

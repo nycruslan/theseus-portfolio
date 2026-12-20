@@ -41,3 +41,17 @@
    - **D1** in shard 2 is sprint 120's antialiasing flake, also on main.
    Follow-up for Pixel and Iris: at a plank's edge the hover and the click can name different
    planks (sprint 33's coarse hover).
+8. **D1 fixed in the product, not called a flake again** (Pixel, b0babd1). D1 was red on main's
+   b708910 and on both of this PR's heads, at 407.5, 590.5 at 1024 each time.
+   - The pencil chip's lift (`pointOf`, `lib/model/ghost.ts`) treated the chip as centred on its
+     point. On `/` it paints 1 px under its anchor (sprint 101's `.plan-middle`), and `place` snaps
+     up to 0.5 px more.
+   - So its 2.5 px clearance over the tick slots was 1.1 px, and the tick's antialiased top row
+     read 8 to 9 levels against D1's threshold of 8. That is the 1 in 6 sprints 120 and 121
+     recorded.
+   - The lift now adds `INK_DROP` (1) and the snap. The chip rises 2 px at 1024 and 1440 and 1 px
+     at 1366, and still doesn't move with the tick count.
+   - D1 went from 1 of 3 red to 3 of 3 green, and `home-tally` passed 12 of 12. Pen-live,
+     home-plank-pencil, live-layer and home-plank passed 28 of 28. The chunk is 189,585 B (+8).
+   - Iris hasn't seen the 2 px. It meets her sprint 113 must (clear by 1 px as painted) better than
+     before, and it's offered to her as advice, not a hold.
