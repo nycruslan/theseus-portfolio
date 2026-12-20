@@ -1717,14 +1717,28 @@ function start(
       : (host.parentElement?.querySelector<HTMLElement>("[data-ship-key]") ??
         null);
   let swatched = "";
-  const swatch = () => {
-    if (!shipKey || !stage || !loft) return;
+  /**
+   * With a face `open` or moving (Hc) the frame drawn is filmed and its plank out of its seat, so
+   * the key keeps what it has read; with none read yet (a landing, a seatless face, a new scheme) it
+   * reads once from the rest frame drawn for it alone, then draws the open one over it, in this task
+   * (.crew/sprint/121/states.md). Never a read a frame (Lens on ac96fa8).
+   */
+  const swatch = (open: unknown) => {
+    if (!shipKey || !stage || !loft || (open && swatched)) return;
     if (shipKey.getClientRects().length === 0) return unswatch();
+    if (open) {
+      stage.unloft(null, 0);
+      stage.draw(1, loft);
+    }
     const weeks = new Map<number, Rgb[]>();
     for (const [seat, wash] of washes()) {
       const read = stage.sample(loft.screen(facePoints(seat), 1));
       const plank = middleColour(read.filter((each) => each !== null));
       if (plank) weeks.set(wash, [...(weeks.get(wash) ?? []), plank]);
+    }
+    if (open) {
+      lifted();
+      stage.draw(1, loft);
     }
     const colours = WEEKS.map((n) => {
       const week = middleColour(weeks.get(n) ?? []);
@@ -1733,9 +1747,9 @@ function start(
     const text = colours.join();
     if (text === swatched) return;
     swatched = text;
+    // An empty value removes the property (CSSOM's setProperty): a week not aboard takes its fill.
     colours.forEach((colour, n) => {
-      if (colour) shipKey.style.setProperty(`--wash-lit-${n}`, colour);
-      else shipKey.style.removeProperty(`--wash-lit-${n}`);
+      shipKey.style.setProperty(`--wash-lit-${n}`, colour);
     });
   };
   function unswatch() {
@@ -1898,12 +1912,9 @@ function start(
     if (!crew) lifted();
     stage.draw(e, loft);
     // At rest the key takes the weeks' colours from the frame just drawn, in this task: never from
-    // a frame the replay is drawing.
-    // Nor while a face is open or moving: the film would be read for the weeks' colours, and each
-    // read is a sync GPU round trip a frame (Lens on ac96fa8). A face can be open with no motion
-    // record: a seatless one, or a landing before its rest lands it (states.md).
-    if (e === 1 && !moving() && momentFrame === null && !out && !opened())
-      swatch();
+    // a frame the replay is drawing. A face can be open with no motion record: a seatless one, or a
+    // landing before its rest lands it (states.md).
+    if (e === 1 && !moving() && momentFrame === null) swatch(out || opened());
     // The ticks' one test hook beside data-state: the ticks this frame drew (/crew's contract, "At
     // rest"; on `/` since Gc).
     host.dataset.marks = String(marked);
@@ -3084,8 +3095,7 @@ function start(
     o.face.toggleAttribute("data-fading", on);
     if (on) return;
     for (const layer of o.layers) layer.cancel();
-    for (const { span } of o.under ?? [])
-      span.style.removeProperty("visibility");
+    for (const { span } of o.under ?? []) span.style.visibility = "";
     o.layers = [];
     o.under = undefined;
   };
@@ -3184,13 +3194,10 @@ function start(
     const n = to?.getAttribute("data-open-face") ?? "";
     const o = out;
     if (to instanceof HTMLElement && seatOf(n)) {
-      if (o?.n === n && o.dir < 0 && !from) {
-        // Pressed again on its way home: the clock turns up where it stands.
-        o.face.inert = false;
-        o.face.removeAttribute("data-fading");
-        return run(o, 1);
-      }
       fading(o, false);
+      // Pressed again on its way home: the clock turns up where it stands, its layers laid again at
+      // its `u` in this task.
+      if (o?.n === n && o.dir < 0 && !from) return run(o, 1);
       // A walk, and a Back or Forward that reopens a face, are cuts (direction.md 5 and 6): the
       // new plank lies landed, the old one home at once. Only the walk's own opens move.
       out = newOut(n, to, from || !press ? 1 : 0);
