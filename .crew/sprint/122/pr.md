@@ -43,8 +43,25 @@ isn't committed.
 - **The chunk** is 189,577 B, unchanged. **`/`'s HTML** differs only in hashed asset names.
 - **`pnpm verify`** passes on the integrated tree.
 
+### Two fix rounds after CI
+
+- **Q1 and X5's Z3 went red on the close-out's own record** (decision 7). Seating 122 moved the
+  first hover hit onto a plank's edge, where hover and press disagree. Probe's checks now aim
+  where hover holds 4 px out on all sides, `scanSeats`' rule, with no expectation changed: 3 of 3.
+  T37: the goal shortened to 52 characters, so it fits in two lines at 320 × 568.
+- **D1, red on main too, fixed in the product** (decision 8, Pixel). The pencil chip's lift
+  ignored the 1 px its number paints below its anchor and the pixel snap, so a tick's antialiased
+  row touched the chip's margin at 1024.
+  - The chip now rises 2 px at 1024 and 1440 and 1 px at 1366.
+  - D1 went from 1 of 3 red to 3 of 3 green, and home-tally passed 12 of 12 with its neighbours
+    28 of 28.
+  - The chunk is 189,585 B (+8 B).
+  - Iris hasn't seen the 2 px.
+
 ### Not done, and follow-ups
 
+- **At a plank's edge the hover names one plank and the click opens another or none** (Pixel, Iris;
+  sprint 33's coarse hover).
 - **A lasting week-turn check (Probe):** too costly for a shard today (decision 3). The repro is
   in `checks.md`.
 - **M2 under load (Probe):** it reads before every step has started.
