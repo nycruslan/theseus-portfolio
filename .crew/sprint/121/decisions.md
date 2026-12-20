@@ -172,3 +172,15 @@
     0.456 now (main 0.456).
 19. **The swatch gate left the key unwashed on a landing** (Probe, Q1's new clause, red on
     f28ed39). One fix round to Pixel: the key's swatches on a landing equal the rest's.
+20. **Lens on 686cf26: changes, one Important; this run's last fix round.** A face's motion record
+    froze `fade` when it was made, so Full→Calm with a face open flew the plank home in Calm
+    (contract check 3). Pixel's 3660443: `run()` takes the mode and width each motion starts in and
+    lays its layers afresh (states.md rows M1 to M5). Probe's Q3 clause reads "home" with 30 frames
+    of flight on 686cf26 and "fade" with 0 px off the blend now. Lens's two nits are taken: Z3's
+    walks read at 150 ms again, and STATE.md keeps the lesson rather than the stop.
+21. **E22 raced Hc's put-back, as Z3 did** (CI shard 8 on 686cf26; it fails the same way on
+    23d9e59's own build locally). Its close reads wait for no face shown and no `data-unloft`, up to
+    the contract's 700 ms (200 below 1024), counted from the close's own event; 115 `expect`s
+    before and after, 3 of 3 green, red against a mutant whose Put it back does nothing.
+    **D1's red on CI** is sprint 120's recorded antialiasing flake (same pixel, same chip box,
+    `.crew/sprint/120/checks.md`); this run's code doesn't reach a closed page at rest. Left alone.

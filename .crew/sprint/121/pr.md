@@ -37,13 +37,15 @@ them on 74bd6ba on a scratch build.
 ### Kept checks this sprint edits, for Lens
 
 - **G7 and B4.23 (the chunk):** they're re-pinned to the measured 189,584 B, +3,862 B over main's
-  185,722, and fail on one byte more. There are no fewer `expect(` calls. The reason is the next
+  185,722, and fail on one byte more (the head measures 189,576). There are no fewer `expect(` calls. The reason is the next
   section.
 - **X5's Z3 (decision 16):** it read at fixed 150 and 300 ms pauses from rest, but on a first
   visit the replay is still playing then and check 6 holds a press, so it passed or failed by
   timing. It now starts from the played replay and waits for each action's promised state up to the
   contract's own bounds (900 ms open, 700 close from 1024; 200 below). Its 129 `expect(` calls are
   unchanged; it passes 3 runs in a row and fails against a mutant door that drops Enter.
+- **E22's close reads (decision 21):** wait for the closed state up to the contract's bound instead
+  of fixed 300 and 400 ms pauses inside the put-back. 115 `expect(` before and after.
 - **Q4 retired:** the proud cue was cut for budget (decision 8). Its "no frame drawn at rest"
   clause stays inside Q5's test. `checks.md`, "Retired, for Lens".
 
@@ -109,7 +111,14 @@ That run stopped (decision 15). This run continued the PR (decisions 16 to 19):
   across a `/#N` landing's settle (max/min 2.178 on 23d9e59, 1.010 now, main 1.000), the loft's
   film (0.207 on 23d9e59, 0.456 now, main 0.456), and the key's swatches on a landing and on a
   seatless face equal the rest's (red on 23d9e59 and on the first fix, green now).
-- **The chunk:** 189,572 B, 12 B under the pin.
+- **Lens on 686cf26 (decision 20):** a motion now takes the mode and width it starts in, so
+  Calm pressed over a face opened in Full closes with the fade, never the flight (Probe's Q3
+  clause: 30 frames of flight on 686cf26, 0 px off the blend now).
+- **E22 waits for the put-back (decision 21):** like Z3, its close reads were fixed pauses inside
+  Hc's 500 ms put-back; they now wait for the closed state up to the contract's 700 ms. 115
+  `expect`s before and after; red against a mutant Put it back.
+- **D1's CI red** on 686cf26 is sprint 120's recorded antialiasing flake (same pixel and chip box).
+- **The chunk:** 189,576 B, 8 B under the pin.
 
 ### Not done, and follow-ups
 
