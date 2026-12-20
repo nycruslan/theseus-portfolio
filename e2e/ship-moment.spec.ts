@@ -1462,9 +1462,20 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
         // sheetUp): at 390 in Full the face lies over the hull, so a tap on its goal, at a point
         // where a plank of the seat map lies under it, must leave the address and the face.
         if (n.tap && mode === "full" && went === `/#${sprint}`) {
+          // Every plank pixel of the seat map, the seats' centres first: a goal's words fall over a
+          // centre only by the newest's wording (face 123's single line passes just above 0.2's,
+          // .crew/sprint/123/), and any mapped pixel is a plank under the words alike.
           const points = Object.values(map?.seats ?? {}).flatMap((seat) =>
             seat?.centre ? [seat.centre] : [],
           );
+          if (map)
+            map.index.forEach((own, i) => {
+              if (own >= 0)
+                points.push({
+                  x: map.clip.x + (i % map.clip.width) + 0.5,
+                  y: map.clip.y + Math.floor(i / map.clip.width) + 0.5,
+                });
+            });
           const goal = await run.page.evaluate(
             ({ face, goal, points }) => {
               const root = document.querySelector(face);
@@ -1477,7 +1488,16 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
                     )
                     .at(-1)
                 : undefined;
-              const over = points.find((pt) => {
+              const rects = words ? [...words.getClientRects()] : [];
+              const within = (pt: { x: number; y: number }) =>
+                rects.some(
+                  (r) =>
+                    pt.x >= r.left &&
+                    pt.x <= r.right &&
+                    pt.y >= r.top &&
+                    pt.y <= r.bottom,
+                );
+              const over = points.filter(within).find((pt) => {
                 const hit = document.elementFromPoint(pt.x, pt.y);
                 return Boolean(
                   hit && words?.contains(hit) && !hit.closest("a"),

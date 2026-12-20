@@ -1040,20 +1040,35 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
         .toBeLessThanOrEqual(reference);
       if (how === "print, WebGL refused") {
         // The page's ground is white on paper and film on screen: print is read inside the hull's
-        // planks, against Off's marked drawing.
+        // planks, against Off's marked drawing. The seats' regions reach REGION_PX past the planks,
+        // past the hull's outline onto that ground: the union's outermost pixel, where the outline
+        // blends into the ground, held 1,234 of the 1,372 px off (0.9% of the read, at the 1% bound)
+        // on 123's records (.crew/sprint/123/). So the union is eroded by that one pixel: the
+        // planks, their seams, rims and outline are read, the page ground is not.
         if (off) {
           const hull = seatRegions(
             settled.map,
             PLANK_IDS.filter((s) => settled.map.seats[s]),
             REGION_PX,
           );
-          const inHull = (i: number) =>
-            [...hull.values()].some((r) => r[i] === 1);
+          const { width, height } = settled.map.clip;
+          const union = new Uint8Array(width * height);
+          for (const r of hull.values())
+            r.forEach((v, i) => {
+              if (v === 1) union[i] = 1;
+            });
+          const planks = eroded(union, width, height, 1);
+          const inHull = (i: number) => planks[i] === 1;
           const { covered, off: n } = pixelsOff(
             read.image,
             off,
             LEVELS,
             inHull,
+          );
+          note(
+            testInfo,
+            "print",
+            `${where}: ${n} of ${covered} px inside the planks more than ${LEVELS} levels off Off's marked hull`,
           );
           expect
             .soft(
@@ -1106,6 +1121,28 @@ test("M4 Full with WebGL is untouched: at 1440 x 900 in Full (to data-moment don
     }
   }
 });
+/**
+ * A mask less every pixel within `r` px (a square) of one outside it, the picture's edge counting
+ * as outside: two passes of a running count, rows then columns.
+ */
+function eroded(mask: Uint8Array, width: number, height: number, r: number) {
+  const pass = (from: Uint8Array, along: "row" | "column") => {
+    const out = new Uint8Array(width * height);
+    const [lines, length] = along === "row" ? [height, width] : [width, height];
+    const at = (line: number, k: number) =>
+      along === "row" ? line * width + k : k * width + line;
+    for (let line = 0; line < lines; line++) {
+      let run = 0;
+      for (let k = 0; k < length; k++) {
+        run = from[at(line, k)] === 1 ? run + 1 : 0;
+        // A pixel keeps when the 2r + 1 ending r past it are all in: written at k - r.
+        if (run >= 2 * r + 1) out[at(line, k - r)] = 1;
+      }
+    }
+    return out;
+  };
+  return pass(pass(mask, "row"), "column");
+}
 /** The shown [data-since] and its swatch: the one aria-hidden element inside it. */
 function legendRead(page: Page, tally: string) {
   return page.evaluate((tally) => {
