@@ -149,3 +149,26 @@
       chunk's open-state bookkeeping (lost context, held presses, the leaders, the seatless face,
       now the landing). A fresh read of `mount.ts`'s open states as one table (state × mode ×
       seat), before another patch, is the better use of the next run's first hour.
+
+## The continuing run (pre-flight `continue`, 2026-12-20)
+
+16. **X5's Z3 failure on 23d9e59 is the test's race, and Probe fixes Z3** (Probe 77ce3ea, Pixel
+    agreeing). Z3 waited only for `data-state` to rest, but on a first visit the replay is still
+    playing then and contract check 6 holds a press until it's done, so Z3's reads at 150 and
+    300 ms passed or failed by whether its Tabs outlasted the replay. Z3 now starts from the played
+    replay and waits for each action's promised state up to the contract's own bound (900 ms open,
+    700 close from 1024; 200 below). Its 129 `expect(` calls are unchanged, and it fails against a
+    mutant door that drops Enter. Named for Lens in `checks.md`.
+17. **Check 6's hold applies only from 1024** (Pixel f28ed39, `states.md` row P3). Below 1024 the
+    canvas draws no motion for a face, so holding a press there bought nothing and cost up to the
+    whole replay. A press during the replay below 1024 opens at once as a cut, as on main. Q6 (1440
+    and 1024) is unchanged. This also answers half of Lens's earlier nit on the held press.
+18. **Pixel's table first, then the fix** (`states.md`, 81d1fb3 before f28ed39). Lens's line is
+    taken without its `!seatOf` clause (with it, a seated face open over the replay has no film at
+    all); `swatch()` is gated on `!opened()`; two further rows the table flagged are fixed (a stale
+    `out` after a walk while the context is lost, and no `release()` after forced colours). Four
+    rows where the leaders' veil runs out of step with the canvas film are listed, not fixed.
+    Probe's settle clause reads max/min tone 2.178 on 23d9e59 and 1.010 after; the loft 0.207 then,
+    0.456 now (main 0.456).
+19. **The swatch gate left the key unwashed on a landing** (Probe, Q1's new clause, red on
+    f28ed39). One fix round to Pixel: the key's swatches on a landing equal the rest's.
