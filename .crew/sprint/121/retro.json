@@ -1,0 +1,83 @@
+{
+  "sprint": 121,
+  "pr": 206,
+  "goal": "Press a plank and watch it come out of the ship and lie flat",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 4,
+  "minutes": 420,
+  "agents": [
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 0,
+      "minutes": 0
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 1107034,
+      "minutes": 90
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 1015824,
+      "minutes": 178
+    }
+  ],
+  "lens": {
+    "runs": 7,
+    "tokens": 11913058,
+    "important": 8,
+    "actedOn": 8,
+    "nits": 9
+  },
+  "wentWrong": [
+    {
+      "what": "Each review found one more fault in how an open plank is tracked, four rounds running",
+      "evidence": "decisions 12 to 15; the states table (states.md) then found six more at once"
+    },
+    {
+      "what": "Two kept checks read the page at fixed times inside the new motion and passed by luck",
+      "evidence": "X5's Z3 and E22 failed in CI on 23d9e59 and 686cf26; decisions 16 and 21"
+    },
+    {
+      "what": "The 3D code ran about 800 bytes over the milestone's plan",
+      "evidence": "chunk 189,576 B against a planned +3,072 B for Hb and Hc; decisions 8, 10, 11"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Brief a builder on a stateful chunk to write its state table before the first build",
+      "moves": "Important findings per sprint on mount.ts (8 in sprint 121)"
+    },
+    {
+      "change": "Probe's motion contracts list every kept check that reads at a fixed time after an open or close",
+      "moves": "CI reds from timing races in kept checks (3 in sprint 121)"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "The proud cue, cut for budget"
+    },
+    {
+      "who": "Pixel",
+      "what": "Verify and correct the memory line on a traversal's :target (Lens's nit)"
+    },
+    {
+      "who": "Pixel",
+      "what": "The leaders' veil in step with the canvas film (states.md C3, C6, F4, F9)"
+    },
+    {
+      "who": "Probe",
+      "what": "A 390 clause in Q6: Enter during the replay opens at once (decision 17)"
+    },
+    {
+      "who": "Quill",
+      "what": "A press held through the replay from 1024 gets no acknowledgement"
+    }
+  ]
+}

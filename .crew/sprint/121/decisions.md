@@ -184,3 +184,7 @@
     before and after, 3 of 3 green, red against a mutant whose Put it back does nothing.
     **D1's red on CI** is sprint 120's recorded antialiasing flake (same pixel, same chip box,
     `.crew/sprint/120/checks.md`); this run's code doesn't reach a closed page at rest. Left alone.
+22. **Lens: ship on 5af5cd2.** Two document nits: check 6 and check 4 now carry their decisions in
+    `contract.md`; the 390 press-during-replay clause and Pixel's `:target` memory line are
+    follow-ups (ROADMAP, retro). `retro.json`'s minutes and tokens count only what this session
+    measured plus Lens's last three footers; the first run's figures weren't carried over.

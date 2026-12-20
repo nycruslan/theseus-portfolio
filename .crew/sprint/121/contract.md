@@ -33,12 +33,14 @@ visitor's, and he grounds each in the running page.
    with no chunk) they stay a cut, exactly as today.
 4. **The proud cue.** In Full, the plank under the pointer or with focus is drawn proud of its seat
    with a shadow line; it is gone when the pointer or focus leaves. Nothing else on the hull
-   changes, and no frame is drawn at rest without a pointer or a press.
+   changes, and no frame is drawn at rest without a pointer or a press. **Cut by decision 8**
+   (budget); its "no frame at rest" clause stays inside Q5.
 5. **The open seat.** While a face is open with the chunk, the plank's seat in the canvas is drawn
    empty in Fc's look, and the hull's boxed number holds as Hb1 set it.
 6. **The moment and the replay come first.** A press during the week's 3D moment or a replay is
    held until it ends; the loft and the replay start and end on the same frames as main (G2, G5,
-   G6 unedited in their timing).
+   G6 unedited in their timing). **Changed by decision 17:** the hold applies only from 1024;
+   below it a press during the moment or the replay opens at once as a cut, as on main.
 7. **Walking.** ← and → while a face is open move between planks without replaying the whole
    unloft each step (a short slide or a cut, Iris's call), and never stack two animations.
 8. **A press that opens a face above the window** scrolls it into view after the open (sprint
