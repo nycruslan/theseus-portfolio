@@ -87,6 +87,14 @@ left the hull unfilmed. Two fix rounds were spent, so the contract changes (chec
 seat opens and closes as a cut, with the open state's film. Pixel made only that change (0687aa3).
 Probe's two clauses on the `pen-live-lag` site fail on eef0204's code and pass now.
 
+### Stopped here (Lens: changes on 8d7367b)
+
+Decision 14's fallback film fires for every open face without a motion record. So a cold landing on
+`/#N` in Full from 1024 films the loft twice, and the hull darkens in one frame at the settle. The
+sprint has spent its two fix rounds and a scope cut, so this run stops (`decisions.md` 15). The
+next run continues this PR. It first tables the chunk's open states, then takes Lens's one-line fix
+(the fallback film only at rest, for a seatless face) with a check across the settle.
+
 ### Not done, and follow-ups
 
 - **The proud cue (Pixel):** cut for budget. Iris read it as proud, not misregistration.

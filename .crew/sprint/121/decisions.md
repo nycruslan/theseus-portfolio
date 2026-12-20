@@ -135,3 +135,17 @@
       eef0204's code (37,668 of 120,373 pixels unfilmed, and 119's put-back played on the walk) and
       pass on 0687aa3. The chunk is 189,584 B (+3,862, +35 for the cut), and G7 and B4.23 are
       re-pinned to it.
+15. **Lens: changes on 8d7367b, so the run stops** (decision 14's rule; the sprint skill's two fix
+    rounds, then cut or stop). Decision 14's cut works for the seatless face, but its fallback film
+    in `lifted()` fires for every open face without a motion record. So a cold landing on `/#N` in
+    Full from 1024 films the loft twice (canvas 0.55 under the CSS veil, about 0.80), and the hull
+    darkens in one frame at the settle. On the same frame the key's swatches are read filmed (nit).
+    - **The PR stays open, unmerged, as a draft.** Nothing waits for the owner. The next run
+      continues it (pre-flight `continue`) as a fresh sprint run, not a third fix round of this one.
+      It takes Lens's one-line fix: the fallback film only at rest and only for a seatless face;
+      `swatch()` gated on `!opened()`. Probe adds a clause reading the canvas just before and just
+      after a `/#N` landing's settle.
+    - **Why stop rather than fix:** each round since the first build has found a fault in the
+      chunk's open-state bookkeeping (lost context, held presses, the leaders, the seatless face,
+      now the landing). A fresh read of `mount.ts`'s open states as one table (state × mode ×
+      seat), before another patch, is the better use of the next run's first hour.
