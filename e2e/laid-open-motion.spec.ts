@@ -18,7 +18,9 @@ import {
 } from "./moment";
 import {
   facedHere,
+  hoverPick,
   openWords,
+  pickHolds,
   scrollSeen,
   seatRead,
   watchScroll,
@@ -329,8 +331,9 @@ async function focusDoor(page: Page) {
 
 /**
  * A point in the band where the 3D picks a plank with a face (`data-pick`), hovering a 16 x 10 grid
- * over the band's part in the window (and `within`'s rows when given); the first such point, or
- * null. The seat's sprint is SEATED's.
+ * over the band's part in the window (and `within`'s rows when given); the first such point inside
+ * its plank (`pickHolds`: hover's coarse hull can name a plank at an edge that a press's drawn hull
+ * doesn't, sprint 122), or null. The seat's sprint is SEATED's.
  */
 async function aimAt(
   page: Page,
@@ -352,14 +355,15 @@ async function aimAt(
     for (let i = 0; i < 16; i++) {
       const x = band.left + (band.right - band.left) * ((i + 0.5) / 16);
       const y = top + (bottom - top) * ((j + 0.5) / 10);
-      await page.mouse.move(x, y);
-      const seat = await page.evaluate(
-        () =>
-          document.querySelector("[data-model]")?.getAttribute("data-pick") ??
-          null,
-      );
+      const seat = await hoverPick(page, x, y);
       const n = seat ? SEATED[seat] : undefined;
-      if (n !== undefined && faced.includes(n)) return { x, y, n, seat };
+      if (
+        seat &&
+        n !== undefined &&
+        faced.includes(n) &&
+        (await pickHolds(page, x, y, seat))
+      )
+        return { x, y, n, seat };
     }
   return null;
 }

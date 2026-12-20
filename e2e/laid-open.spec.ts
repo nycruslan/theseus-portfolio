@@ -48,6 +48,7 @@ import {
   openRead,
   openWords,
   overlaps,
+  pickHolds,
   SHORT_PHONES,
   STRIP,
   scrollMoves,
@@ -2835,11 +2836,14 @@ async function z3(
             if (x < 0 || y < 0 || x > width || y > height) continue;
             const seat = await pickAt(x, y);
             const n = seat === null ? undefined : SEATED[seat];
+            // Inside its plank, not on an edge where hover's coarse hull and a press's drawn one
+            // differ (pickHolds; sprint 122's 0.1 at 1440 opened nothing, its 4.0 at 1024 opened 119).
             if (
               seat !== null &&
               n !== undefined &&
               faced.includes(n) &&
-              (g.only === null || n === g.only)
+              (g.only === null || n === g.only) &&
+              (await pickHolds(page, x, y, seat))
             )
               point = { x, y, seat, n };
           }
