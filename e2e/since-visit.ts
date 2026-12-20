@@ -34,8 +34,13 @@ export const UNMERGED =
  * The plan's values (.crew/sprint/105/plan.md, Fd): 101 (Ea's newest merge, 7 seats since on the
  * records up to 108) and 79 (every seat). LONGEST is the held sprint whose count is the widest
  * phrase short of "all": two digits, 21 (87 today), the line Iris measured at 245 px at 320.
+ * SEEN_SOME keeps the plan's 7 since, not its 101: each merge walks one more seat past a fixed
+ * sprint, and with 123's retro all 22 holders were past 101 (.crew/sprint/123/). Seven merges after
+ * it seat seven consecutive seats of ORDER, so some but not all on any records.
  */
-export const SEEN_SOME = 101;
+const SINCE_SOME = 7;
+export const SEEN_SOME =
+  MERGED_NOW[MERGED_NOW.length - 1 - SINCE_SOME] ?? FIRST_MERGE;
 export const SEEN_ALL = 79;
 export const LONGEST = MERGED_NOW[MERGED_NOW.length - TOTAL] ?? FIRST_MERGE;
 

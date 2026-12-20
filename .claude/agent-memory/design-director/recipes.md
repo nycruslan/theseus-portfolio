@@ -108,3 +108,7 @@ entry when the toolchain changes.
 
 - `/` hydrates (58 scripts), so DOM moved at DOMContentLoaded is put back; move nodes after load. A DOM move after the 3D mounts leaves the model laid on the band's old place even after a resize, so shoot layout moves in Off (`localStorage['theseus:motion'] = 'off'` before load) and judge the 3D in the build (`iris120/proto.mjs`).
 - A live pencil site without the e2e harness: copy `.next` to a folder whose other entries are links to the worktree, serve it with `CREW_FEED_URL` at an http fixture server (`iris120/feed.mjs`, asOf now, run 120), and wait one 30 s revalidate before the page shows the pencil.
+
+## Sprint 123
+
+- Read `/`'s first frame cold as well as warm: on a cold load at 1440 × 900 the name painted in the fallback sans and kept it (`display: optional`), while the next cold load painted the display face; a juror's first frame depends on the link, so judge both (`.crew/sprint/123/proposal-iris.md`, sprint 122's demo).

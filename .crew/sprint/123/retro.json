@@ -1,0 +1,70 @@
+{
+  "sprint": 123,
+  "pr": 210,
+  "goal": "Plan the next change: the ship drawn at full size",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: the next milestone planned, Full size, with a canvas of nine artboards passing its stop rules and the direction built as recommended",
+  "fixRounds": 1,
+  "minutes": 166,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 361242,
+      "minutes": 18
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 792077,
+      "minutes": 63
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 131489,
+      "minutes": 45
+    }
+  ],
+  "lens": {
+    "runs": 2,
+    "tokens": 1261048,
+    "important": 0,
+    "actedOn": 3,
+    "nits": 3
+  },
+  "wentWrong": [
+    {
+      "what": "The proposal's crop didn't fit a desktop band, so the frame moves with each merge on phones only",
+      "evidence": "direction-iris.md: a desktop crop needs about 500 px of band at 1440, which has 439 (decisions.md 7)"
+    },
+    {
+      "what": "The canvas passed its size and score rules by thin margins",
+      "evidence": "direction-iris.md: 2.05× against 2× at 1366 and 1024; 8.5 against 8.5 at 390"
+    },
+    {
+      "what": "The sprint's own record seated a new plank and turned three kept checks red",
+      "evidence": "decisions.md 9: N1, E22 and M3 failed twice on f4b5cd3 and passed on c416b1f; Probe re-aimed them in 89ad9f6"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Quill",
+      "what": "La's contract re-measures the canvas's size, score and contact-link margins in CI"
+    },
+    {
+      "who": "Probe",
+      "what": "Lb's contract starts with a cold read of the phone crop as a ship within a second"
+    },
+    {
+      "who": "Forge",
+      "what": "La clips the 3D canvas to the band and chooses the lens so 2× holds at 1366 and 1024 (direction-iris.md)"
+    },
+    {
+      "who": "Atlas",
+      "what": "Read the name's display face on a cold load before La: it painted in the fallback sans on some loads"
+    }
+  ]
+}
