@@ -188,3 +188,13 @@
     `contract.md`; the 390 press-during-replay clause and Pixel's `:target` memory line are
     follow-ups (ROADMAP, retro). `retro.json`'s minutes and tokens count only what this session
     measured plus Lens's last three footers; the first run's figures weren't carried over.
+23. **CI red on b5ec94b: B1.8's wash gates, from this sprint's own record** (Pixel, 3 of 3 red on
+    b5ec94b, 3 of 3 red with 686cf26's `mount.ts` on b5ec94b's records, 3 of 3 green on 686cf26).
+    Washes count weeks back from the newest merge, so 121's record moves the shaded plank 4.0 into a
+    two-plank week, 0.031 under its swatch against a 0.03 rule a visitor reads. **Iris: ship, with
+    `WASH_LIT` 0.2 → 0.15** (no visible difference at 1440 or 390 in either scheme; week 1's spread
+    0.025 against a 0.042 gap). Pixel commits it; product change after Lens's ship, so Lens reviews
+    again. **Next week's first merge breaks it again** (Iris's stand-in): light washes 2 and 3 sit
+    only 0.035 L apart. Sprint 122 takes light `--wash-3` at 36% foreground (Iris's prototype, gap
+    0.051) with Probe's `lightWashes` rule, and one median for a two-plank week in both the key's
+    `middleColour` and E12.

@@ -19,6 +19,12 @@
       "model": "opus",
       "tokens": 1015824,
       "minutes": 178
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 162749,
+      "minutes": 16
     }
   ],
   "lens": {
@@ -38,8 +44,8 @@
       "evidence": "X5's Z3 and E22 failed in CI on 23d9e59 and 686cf26; decisions 16 and 21"
     },
     {
-      "what": "The 3D code ran about 800 bytes over the milestone's plan",
-      "evidence": "chunk 189,576 B against a planned +3,072 B for Hb and Hc; decisions 8, 10, 11"
+      "what": "The sprint's own record moved a plank into a week whose colour it didn't match",
+      "evidence": "B1.8 red on b5ec94b only from retro.json; WASH_LIT 0.2 to 0.15, decision 23"
     }
   ],
   "proposals": [
@@ -53,6 +59,10 @@
     }
   ],
   "followUps": [
+    {
+      "who": "Pixel",
+      "what": "Light wash 3 at 36% foreground and one two-plank median, before next week's first merge"
+    },
     {
       "who": "Pixel",
       "what": "The proud cue, cut for budget"

@@ -166,7 +166,9 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
   - a press held through the replay from 1024 gets no acknowledgement for up to 5.2 s (Quill);
   - no lasting check presses during the replay below 1024 (decision 17; Probe, Lens's nit);
   - the leaders' veil out of step with the canvas film, `states.md` C3, C6, F4, F9 (Pixel);
-  - Pixel's memory line on a traversal's `:target` contradicts `popped()` and Q2 (Lens's nit).
+  - Pixel's memory line on a traversal's `:target` contradicts `popped()` and Q2 (Lens's nit);
+  - **due before the first merge on or after 21 Dec:** light `--wash-3` at 36% foreground and one
+    two-plank median in the key and E12, or B1.8 goes red on that week's records (decision 23).
 
   Budgets after Hc:
   - **The chunk:** 189,576 B, +3,854 B over Hc's base and about +4.6 KB across the milestone,
