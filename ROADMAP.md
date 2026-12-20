@@ -10,8 +10,8 @@ fixes and follow-ups ride along with the sprint that touches the same code.
 A visitor who lands on `/` finds the ship drawn full size: bigger than the sheet, as a loft floor
 holds a hull, under the same title block.
 - **From 768, at rest:**
-  - The whole hull takes the band, turned at its rest pose: 1204 × 335 px at 1440 × 900 against
-    today's 838 × 211, about 2× the area at every desktop window (Iris's canvas, decision 7).
+  - The whole hull takes the band, turned at its rest pose: 1204 × 335 px painted at 1440 × 900
+    against today's 838 × 211 painted (the table below gives the drawing's box), about 2× the area at every desktop window (Iris's canvas, decision 7).
   - Each plank carries its number at 16 px and the agent who drew it, in the number's ink:
     `117 Forge`.
   - The full signature (drawn, checked, tested, how it merged, when laid) stays on the newest

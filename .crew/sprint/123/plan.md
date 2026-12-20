@@ -6,7 +6,14 @@ same code (decision 4).
 
 The outcome, what it serves and the stop rules are in `ROADMAP.md` ("Next: Full size"). This file
 gives each sprint's contents, the kept checks it likely touches by spec file, the budgets, and the
-questions the canvas (`direction-iris.md`, pending) or La's contract must settle.
+questions the canvas (`direction-iris.md`) or La's contract must settle.
+
+**Decision 7 overrides this plan where they differ** (Iris's canvas came after it; Lens's nit):
+- From 768 the whole hull fits, turned at its rest pose. The crop, the frame set by the record and
+  the pan are phones only, so Lb's outcome below applies its crop to phones.
+- The contact-link budget is "in the window" (662.3 at 390 × 664, 565.7 at 320 × 568), not "at or
+  above today's".
+- `ROADMAP.md` ("Next: Full size") has the current wording.
 
 **Names and tests:**
 - The sprints are La to Le (decision 6). Probe picks the checks' prefix in La's contract. Bare L
