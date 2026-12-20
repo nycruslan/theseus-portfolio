@@ -69,8 +69,16 @@ where a decision makes it one.
 | P1 | loft or replay | Full | <1024 | any | landing | None (F 0; the face covers the band) | null, then landed (fade) at `release()` | no | | as before |
 | P2 | rest | Full | <1024 | any | press, walk, back | None; the face's own opacity fades 200 ms (decision 5) | fade, or null | no | | as before |
 | P3 | before frame 1, loft or replay | Full | <1024 | any | press (door, Enter, tap, ←, Escape) | None: nothing in the canvas answers a face below 1024 | null | | ✗ **held up to the replay's end, about 3 s, for nothing to wait for: X5's Z3 at 390** | **fixed**: not held below 1024: the face opens at once, a cut while the canvas moves, and the rest lands it |
+| M1 | rest, a face open | Full, then Calm by `settle()` (no remount) | ≥1024 | seat | back (close) | **The put-back flies 500 ms in Calm**: `run(back, -1)` reads `fade` from the record, made in Full | home, u 1 → 0 | at the end | ✗ contract 3 (Lens on 686cf26) | **fixed**: `run()` takes `fade` from the mode and width at each motion's start: a 200 ms fade |
+| M2 | rest, a face open | Calm, then Full by a hint (reduced motion off; Full pressed remounts) | ≥1024 | seat | back | A fade in Full | fade | at the end | ✗ | **fixed**: the put-back |
+| M3 | rest, a face open | Full | ≥1024, then below | seat | back | "home", the face's layers timed as the put-back's though the canvas draws nothing below 1024 | home | no (the key is hidden) | ✗ | **fixed**: the 200 ms fade |
+| M4 | rest, a face open | Full | below, then ≥1024 | seat | back | A fade where the put-back belongs (the canvas cuts at 100 ms) | fade | at the end | ✗ | **fixed**: the put-back |
+| M5 | mid-motion | any | any | seat | the mode or width changes, then a reversal | The motion ends as it began; the reversal's layers were the old motion's | as the motion | | ⚠ | the reversal lays its layers afresh at `u` with the new `fade` |
 
 ## Rows flagged
+
+- **The mode or the width changed with a face open: M1 to M5** (Lens on 686cf26, added after the
+  table's first commit). `out.fade` was fixed when the record was made.
 
 - **Two films, and a jump in one frame: F1, F3, F12.** The fallback film fires whenever a face is
   `:target` with no `out`, including the loft, where the CSS veil already films it. Lens's
@@ -106,7 +114,7 @@ where a decision makes it one.
   1440 × 900 1,020 ms, each until data-moment turned done. On CI's shard 3 the replay at 390 played
   on (its small canvas doesn't stall), and Z3's Enter was held past its 150 ms read.
 
-## The fix (all in `lib/model/mount.ts`; the chunk 189,572 B gzip -9, 12 under the pin)
+## The fix (all in `lib/model/mount.ts`; the chunk 189,576 B gzip -9, 8 under the pin)
 
 - **F1, F3, F12:** `lifted()`'s fallback film only at rest:
   `desk.matches && resting() && opened() ? 0.55 : 0`. Lens's line without its seatless clause: with
@@ -138,3 +146,7 @@ where a decision makes it one.
   `--wash-lit-0` to `-2` (#ededea, #cfd7d2, #c3c9c6), equal to the closed page's. A put-back pressed
   again 120 ms in turns round (`data-unloft` home, then out) and lands focused, not inert or fading,
   0 px off the landed frame.
+- **M1 and M3, Lens on 686cf26** (`run()` takes `fade` at each motion's start and lays its layers
+  afresh): Full at 1440 × 900, the door's face landed, then Calm pressed and Escape: `data-unloft`
+  goes "fade" then away (on 23d9e59's build: "home"). The same face, the window narrowed to 900 and
+  Escape: "fade" (on 23d9e59's: "home"). The chunk is 189,576 B.

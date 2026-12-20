@@ -2994,8 +2994,11 @@ function start(
     u: number;
     dir: number;
     at: number;
-    /** Calm's or a narrow window's fade, on FADE_MS, rather than the unloft. */
-    fade: boolean;
+    /**
+     * Calm's or a narrow window's fade, on FADE_MS, rather than the unloft: as the mode and the
+     * width stand when each motion starts (`run`), never when the record was made.
+     */
+    fade?: boolean;
     /** Its middle laid in the column, in the canvas's CSS px, and the column's px a hull unit. */
     to?: readonly [number, number, number] | null;
     layers: Animation[];
@@ -3029,7 +3032,6 @@ function start(
     u,
     dir: 0,
     at: 0,
-    fade: !full() || !desk.matches,
     layers: [],
   });
   /** The flyer, its open seat and the film, as the next draw shows them. */
@@ -3108,6 +3110,9 @@ function start(
   const run = (o: Out, dir: number) => {
     o.dir = dir;
     o.at = performance.now();
+    // Full to Calm (`settle`, no remount) or a window across 1024 with a face open: the close goes
+    // as the mode and width now say (Lens on 686cf26; .crew/sprint/121/states.md, M1 to M4).
+    o.fade = !full() || !desk.matches;
     hook(o.fade ? "fade" : dir > 0 ? "out" : "home", o.n);
     const page = host.parentElement;
     const closed = page?.querySelector(":scope > [data-plan] > .face");
@@ -3115,34 +3120,34 @@ function start(
       !o.fade && closed?.querySelector(".face-n")?.textContent === o.n;
     const [gone, come] = o.fade ? [0.4, 0.6] : [0.171, 0.771];
     o.under ??= on ? underAt(on.labels) : [];
-    if (!o.layers.length) {
-      o.layers = (
-        desk.matches
-          ? [
-              [closed?.querySelector(own ? ".face-strake" : ".face-full"), 1],
-              [page?.querySelector(":scope > .open-faces > .face-door"), 1],
-              [page?.querySelector(":scope > .band-key > .band-caption"), 1],
-              [own ? o.face.lastElementChild : o.face, 0],
-            ]
-          : [[o.face, 0]]
-      ).flatMap(([element, going]) => {
-        if (!(element instanceof Element) || typeof going !== "number") {
-          return [];
-        }
-        const layer = element.animate(
-          [
-            { opacity: going },
-            { opacity: 0, offset: going ? gone : come },
-            { opacity: 1 - going },
-          ].map((frame) => ({ ...frame, visibility: "visible" })),
-          { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
-        );
-        // Held where the clock stands, from the press's own task: a put-back starts at 1.
-        layer.pause();
-        layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
-        return [layer];
-      });
-    }
+    // Laid afresh at the clock's `u` in this task, so a reversal's layers take the new `fade` too.
+    for (const layer of o.layers) layer.cancel();
+    o.layers = (
+      desk.matches
+        ? [
+            [closed?.querySelector(own ? ".face-strake" : ".face-full"), 1],
+            [page?.querySelector(":scope > .open-faces > .face-door"), 1],
+            [page?.querySelector(":scope > .band-key > .band-caption"), 1],
+            [own ? o.face.lastElementChild : o.face, 0],
+          ]
+        : [[o.face, 0]]
+    ).flatMap(([element, going]) => {
+      if (!(element instanceof Element) || typeof going !== "number") {
+        return [];
+      }
+      const layer = element.animate(
+        [
+          { opacity: going },
+          { opacity: 0, offset: going ? gone : come },
+          { opacity: 1 - going },
+        ].map((frame) => ({ ...frame, visibility: "visible" })),
+        { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
+      );
+      // Held where the clock stands, from the press's own task: a put-back starts at 1.
+      layer.pause();
+      layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
+      return [layer];
+    });
     gliding ||= requestAnimationFrame(glide);
   };
   /**
