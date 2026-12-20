@@ -1,0 +1,25 @@
+{
+ "title": "Full size: the hull drawn to fill the band (Iris's canvas, sprint 123)",
+ "frames": [
+  { "file": "full-p-1440-rest.webp", "title": "Production at 1440 × 900, at rest", "width": 1440, "height": 900 },
+  { "file": "full-n-1440-rest.webp", "title": "1440 × 900 at rest: the hull at full width, every plank signed (recommended)", "width": 1440, "height": 900 },
+  { "file": "full-p-1440-live.webp", "title": "Production at 1440 × 900, live", "width": 1440, "height": 900 },
+  { "file": "full-n-1440-live.webp", "title": "1440 × 900 live: the pencil plank at full size", "width": 1440, "height": 900 },
+  { "file": "full-p-1366-rest.webp", "title": "Production at 1366 × 625, at rest", "width": 1366, "height": 625 },
+  { "file": "full-n-1366-rest.webp", "title": "1366 × 625 at rest: the hull fills the band's height, notes beside the bow", "width": 1366, "height": 625 },
+  { "file": "full-p-1024-rest.webp", "title": "Production at 1024 × 768, at rest", "width": 1024, "height": 768 },
+  { "file": "full-n-1024-rest.webp", "title": "1024 × 768 at rest: the flat face over the stern, a narrow column", "width": 1024, "height": 768 },
+  { "file": "full-p-1440-dark.webp", "title": "Production at 1440 × 900, dark", "width": 1440, "height": 900 },
+  { "file": "full-n-1440-dark.webp", "title": "1440 × 900 dark", "width": 1440, "height": 900 },
+  { "file": "full-p-1440-off.webp", "title": "Production at 1440 × 900, Off", "width": 1440, "height": 900 },
+  { "file": "full-n-1440-off.webp", "title": "1440 × 900 Off: the lines plan at full width, every plank signed", "width": 1440, "height": 900 },
+  { "file": "full-p-768-rest.webp", "title": "Production at 768 × 1024, at rest", "width": 768, "height": 1024 },
+  { "file": "full-n-768-rest.webp", "title": "768 × 1024 at rest: the hull edge to edge", "width": 768, "height": 1024 },
+  { "file": "full-p-390-rest.webp", "title": "Production at 390 × 664, at rest", "width": 390, "height": 664 },
+  { "file": "full-n-390-rest.webp", "title": "390 × 664 at rest: the hull runs off the window's edge", "width": 390, "height": 664 },
+  { "file": "full-p-320-rest.webp", "title": "Production at 320 × 568, at rest", "width": 320, "height": 568 },
+  { "file": "full-n-320-rest.webp", "title": "320 × 568 at rest: the hull runs off the window's edge", "width": 320, "height": 568 },
+  { "file": "full-n-1440-move-a.webp", "title": "The move in, 0 s: the whole lines plan at today's scale", "width": 1440, "height": 900 },
+  { "file": "full-n-1440-move-b.webp", "title": "The move in, about 1.2 s: the hull lifting and growing", "width": 1440, "height": 900 }
+ ]
+}

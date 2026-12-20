@@ -56,3 +56,39 @@ after this milestone than before it.
 
 The milestone's sprints are La to Le: Room, Full size, the card in light, the move in, and the
 demo. K and J are taken by earlier milestones, and I would read as a numeral.
+
+## 7. The canvas passes, as Iris drew it: the whole hull on desktop, the crop on phones (Atlas)
+
+Iris's canvas (https://claude.ai/artifact/TozcqtCXF2Skogw2kszCEa, `direction-iris.md`) meets
+decision 3's four rules she can measure. The painted hull is 2.28× production at 1440 × 900, 2.05×
+at 1366 × 625 and 1024 × 768, and 1.61× at 390 × 664. The title block and the key plan's links are
+in the first window from 1024, and every contact link is in all six windows. The fresh scores are
+9.1 and 8.5 against at least 9.0 and 8.5, beating production at all six windows. So the milestone
+starts. The margins are thin (2.05× against 2×, 8.5 exactly, 8.75 against 8.7 at 1024), so La's
+contract re-measures each in CI, and a miss there reverts La.
+
+Where the canvas differs from the proposal, the canvas governs, and the roadmap now says so:
+- **From 768 the whole hull fits, turned at its rest pose. Only phones crop it.** A desktop crop
+  needed about 500 px of band at 1440, and the band has 439. "The record sets the frame" and the
+  pan therefore live on phones only. On desktop a returning visitor notices the change once, not
+  with every merge. That is a smaller promise, accepted because the size rule passes without it.
+- **Makers are lettered from 768 only.** On phones a plank is about 12 px tall, so phones keep
+  today's numbering.
+- **The light lives in the seams and the shadow.** Shading the faces stops the week washes
+  sorting (B1.8).
+- **The title block takes production's compact form from 1280 at every height.** Production
+  already shows that form at 1440 × 899. The words stay; at 1440 × 900 the key plan's figures
+  lose their large size. La's cold-read gate (role and employer within 2 s) is the check on it, and
+  fit 1 in `lib/trials-fits.ts` changes with the reason (W1, W13, P3).
+- **The contact links stay in the window, but phones spend the room.** At 390 × 664 their foot moves
+  from 649.9 to 662.3, and at 320 × 568 from 558.5 to 565.7. The plan's "at or above today's"
+  budget is replaced by "in the window", which is PRODUCT.md's rule. La measures the slack in CI,
+  as Ha did with 320's 2.5 px.
+
+The fifth rule, Probe's cold read of the crop as a ship within a second, now applies to phones
+only, and it is the first step of Lb's contract, before the crop is built.
+
+## 8. The direction is offered to the owner as a pick that can be undone (Atlas)
+
+As for any L work, the build starts on Iris's recommendation without waiting. The pick is in
+`pr.md`.

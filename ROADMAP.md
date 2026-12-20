@@ -9,33 +9,28 @@ fixes and follow-ups ride along with the sprint that touches the same code.
 
 A visitor who lands on `/` finds the ship drawn full size: bigger than the sheet, as a loft floor
 holds a hull, under the same title block.
-- **From 1024, at rest:**
-  - The hull runs off the sheet. The sheet's edge crops it at the end away from the seat the crew
-    last worked.
-  - The planks in view are about 40 to 120 px tall. Each carries its number, larger than 13 px,
-    and the agent who drew it, in graphite beside it: `117 Forge`.
-  - The full signature (drawn, checked, tested, how it merged) stays on the newest plank's face in
-    the sky.
-- **The record sets the frame.** The newest seat is in frame at rest, and the pencil seat during a
-  run. Every merge moves the frame, so a returning visitor sees a different stretch from the one
-  they left.
-- **The model is lit as the white card the owner approved:**
-  - a raking light from the upper left;
-  - the card's edge catching it at each seam;
-  - the bilge turning grey;
-  - the shadow on the film.
+- **From 768, at rest:**
+  - The whole hull takes the band, turned at its rest pose: 1204 × 335 px at 1440 × 900 against
+    today's 838 × 211, about 2× the area at every desktop window (Iris's canvas, decision 7).
+  - Each plank carries its number at 16 px and the agent who drew it, in the number's ink:
+    `117 Forge`.
+  - The full signature (drawn, checked, tested, how it merged, when laid) stays on the newest
+    plank's face.
+  - The title block keeps its words in production's compact form, the one 1440 × 899 already
+    shows.
+- **On phones, the record sets the frame.** The hull is drawn 1.5× and cropped: the newest seat is
+  in frame at rest, and the pencil seat during a run, so every merge moves it.
+- **The model is lit as the white card the owner approved:** a lit lap edge under each seam and
+  the hull's soft shadow on the film. The plank faces keep the week washes, which shading would
+  stop sorting (decision 7).
 
   It is daylight on paper, in both schemes.
 - **The move in, once a visit and skippable.** The first frame is still the whole lines plan. On
   the loft's own 2.4 s clock, the loft lifts it into the card hull and carries the camera in to
   full size at the seat the crew last worked.
-- **The rest of the ship is a pan away:**
-  - ←, → or a step pans along the hull before a plank opens;
-  - a swipe or a trackpad scroll moves the band;
-  - without script, the band scrolls sideways in CSS.
-- **On phones:** the hull fills its band's height, about 2× today's, with half of it in view and
-  planks tall enough to letter. The ship stays the door, and every contact link stays in the
-  window.
+- **On phones the rest of the ship is a pan away:** a swipe moves the band, a step pans before a
+  plank opens, and without script the band scrolls sideways in CSS. The ship stays the door, and
+  every contact link stays in the window.
 - **Calm** fades. **Reduced motion, Off and no WebGL** show a composed still of the same frame,
   lettered in the server's HTML.
 
@@ -66,7 +61,7 @@ holds a hull, under the same title block.
   thumbnail's size.
 - **Belief 2 at a glance:** makers' names on the planks in view say "built by named agents" with no
   press or caption.
-- **Principle 2:** the frame and every mark come from the record, and the frame moves with every
+- **Principle 2:** every mark comes from the record, and on phones the frame moves with every
   merge.
 - **Principle 4:** one new moment, the move in.
 - **Belief 1:** no word in the title block moves, and every contact link stays in every pinned
@@ -86,7 +81,9 @@ holds a hull, under the same title block.
   - faces for every plank aboard (or the promise names "the newest 12"), with Lb;
   - the live door that says 122 but opens 121, with Lb.
 
-**Iris's canvas:** `<canvas link pending>` (`direction-iris.md`). The plan is
+**Iris's canvas:** https://claude.ai/artifact/TozcqtCXF2Skogw2kszCEa (`direction-iris.md`, frames in
+`.crew/sprint/123/design/`). It passed decision 3's rules with thin margins and differs from the
+proposal in four places, which govern (decision 7). The plan is
 `.crew/sprint/123/plan.md`, with each sprint's kept checks by spec file and what the canvas and La's
 contract must settle. Probe picks the checks' prefix in La's contract.
 
@@ -99,8 +96,8 @@ contract must settle. Probe picks the checks' prefix in La's contract.
     first window. At all six windows, every contact link does.
   - **Scores:** the rest frame scores at least 9.0 at 1440 × 900 and 8.5 at 390 × 664, and beats
     production at all six windows.
-  - **The crop:** Probe's cold reader reads it as a ship within a second. If not, rest shows the
-    whole hull at full width, and that must still pass the size rule.
+  - **The crop (phones only, decision 7):** Probe's cold reader reads it as a ship within a
+    second, first in Lb's contract. If not, phones show the whole hull at 1.5× its height.
   - **Clearances:** every number in view clears the others and the hull's edges by Ha's rules.
 - **La reverts** unless Quill's cold read at 1440 and 390 names the role and employer within 2 s,
   and says within 5 s that the ship is built by AI agents.
@@ -118,8 +115,9 @@ contract must settle. Probe picks the checks' prefix in La's contract.
   reason.
 - CLS 0, the LCP element still text, INP at most 200 ms on the slow profile, a visible answer
   within 100 ms of a press, at most 8 draws a frame, and 30 fps on phones (Lc names its check).
-- Every contact link's foot at or above today's at every pinned window: 868.2 at 1440 × 900, 598.1
-  at 1366 × 625, 751 at 1024 × 768, 649.9 at 390 × 664 and 558.5 at 320 × 568.
+- Every contact link in the window at every pinned window. The canvas puts their foot at 868.2 at
+  1440 × 900, 598.1 at 1366 × 625, 751 at 1024 × 768, 662.3 at 390 × 664 and 565.7 at 320 × 568
+  (decision 7). La measures the slack in CI.
 
 No sprint touches an owner path or edits `content/`, or needs an owner answer to start. The
 direction itself is the Owner's pick, with the canvas link, as for any L work. The build starts on
@@ -127,11 +125,12 @@ Iris's recommendation, and the owner may pick another.
 
 - [x] Sprint 123 (L, #210, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
   plan.
-- [ ] La (M, Forge): Room. The band takes the height the canvas finds and the whole hull is drawn at
-  full sheet width at every window, with the title block unmoved. Rider: the newest face says
+- [ ] La (M, Forge): Room. The band takes the height the canvas finds, the title block its
+  compact form from 1280, and the whole hull is drawn at full size from 768 in the three band
+  forms (wide, column, split). Rider: the newest face says
   when it was laid.
-- [ ] Lb (M, Forge with Pixel): Full size. The crop framed by the record in the 2D and the 3D, the
-  makers' marks, the band's sideways scroll and the walk's pan. Riders: faces for every plank
+- [ ] Lb (M, Forge with Pixel): Full size. The makers' marks from 768; on phones the crop framed
+  by the record in the 2D and the 3D, the band's sideways scroll and the walk's pan. Riders: faces for every plank
   aboard or the promise names the newest 12, and the live door's number.
 - [ ] Lc (M, Pixel): the card in light. Raking light, card edges and shadow in both schemes, at
   30 fps on phones.

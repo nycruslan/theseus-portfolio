@@ -1,0 +1,36 @@
+{
+  "sprint": 123,
+  "pr": 210,
+  "goal": "Plan the next change: the ship drawn at full size",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: the next milestone planned, Full size, with a canvas of nine artboards passing its stop rules and the direction built as recommended",
+  "fixRounds": 0,
+  "minutes": 70,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 361242, "minutes": 18 },
+    { "role": "design-director", "model": "opus", "tokens": 792077, "minutes": 84 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The proposal's crop didn't fit a desktop band, so the frame moves with each merge on phones only",
+      "evidence": "direction-iris.md: a desktop crop needs about 500 px of band at 1440, which has 439 (decisions.md 7)"
+    },
+    {
+      "what": "The canvas passed its size and score rules by thin margins",
+      "evidence": "direction-iris.md: 2.05× against 2× at 1366 and 1024; 8.5 against 8.5 at 390"
+    },
+    {
+      "what": "The full-size drawing stalled the 3D on every load in software rendering until its clock was clamped",
+      "evidence": "direction-iris.md: the drawing's box is 2.6 million pixels against 1.0 today"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Quill", "what": "La's contract re-measures the canvas's size, score and contact-link margins in CI" },
+    { "who": "Probe", "what": "Lb's contract starts with a cold read of the phone crop as a ship within a second" },
+    { "who": "Forge", "what": "La clips the 3D canvas to the band and chooses the lens so 2× holds at 1366 and 1024 (direction-iris.md)" },
+    { "who": "Atlas", "what": "Read the name's display face on a cold load before La: it painted in the fallback sans on some loads" }
+  ]
+}
