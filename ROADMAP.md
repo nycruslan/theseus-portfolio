@@ -5,6 +5,142 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
+## Next: Full size
+
+A visitor who lands on `/` finds the ship drawn full size: bigger than the sheet, as a loft floor
+holds a hull, under the same title block.
+- **From 1024, at rest:**
+  - The hull runs off the sheet. The sheet's edge crops it at the end away from the seat the crew
+    last worked.
+  - The planks in view are about 40 to 120 px tall. Each carries its number, larger than 13 px,
+    and the agent who drew it, in graphite beside it: `117 Forge`.
+  - The full signature (drawn, checked, tested, how it merged) stays on the newest plank's face in
+    the sky.
+- **The record sets the frame.** The newest seat is in frame at rest, and the pencil seat during a
+  run. Every merge moves the frame, so a returning visitor sees a different stretch from the one
+  they left.
+- **The model is lit as the white card the owner approved:**
+  - a raking light from the upper left;
+  - the card's edge catching it at each seam;
+  - the bilge turning grey;
+  - the shadow on the film.
+
+  It is daylight on paper, in both schemes.
+- **The move in, once a visit and skippable.** The first frame is still the whole lines plan. On
+  the loft's own 2.4 s clock, the loft lifts it into the card hull and carries the camera in to
+  full size at the seat the crew last worked.
+- **The rest of the ship is a pan away:**
+  - ←, → or a step pans along the hull before a plank opens;
+  - a swipe or a trackpad scroll moves the band;
+  - without script, the band scrolls sideways in CSS.
+- **On phones:** the hull fills its band's height, about 2× today's, with half of it in view and
+  planks tall enough to letter. The ship stays the door, and every contact link stays in the
+  window.
+- **Calm** fades. **Reduced motion, Off and no WebGL** show a composed still of the same frame,
+  lettered in the server's HTML.
+
+**Today (20 Dec):**
+- **The hull is a thumbnail of itself:**
+
+  | Window | Hull's box | Share of window |
+  |---|---|---|
+  | 1440 × 900 | 1003 × 190 | 14.7% |
+  | 1366 × 625 | 758 × 143 | 12.7% |
+  | 1024 × 768 | 625 × 118 | 9.4% |
+  | 390 × 664 | 342 × 65 | 8.5% |
+
+  It is lit flat and lettered at 13 px, the page's smallest type.
+- **At 390 × 664, 2 of 22 planks carry a number,** and the hull is 65 px tall in a band 127 px
+  tall.
+- **At 2560 × 1440 the band takes 68% of the height,** and Iris scored it 8.9 against 8.75 at
+  1440: bigger, but emptier. So the move is closer and more detailed, not just larger
+  (`.crew/sprint/123/proposal-iris.md`).
+- **Since sprint 100, four milestones each added a mechanism to the hull at the same scale:**
+  numbers and washes, the replay, the pen, and the faces. None changed how big or solid it is.
+- **Who built the ship is read from 13 px captions.** No plank says who drew it until it is
+  pressed, apart from the newest face.
+
+**What it serves:**
+- **Belief 3, for a jury:** the owner's highest calibrations (Oryzo 9.0, Lusion 8.5) are one
+  object with weight and light in a calm frame. We have the frame, the type and the object, at a
+  thumbnail's size.
+- **Belief 2 at a glance:** makers' names on the planks in view say "built by named agents" with no
+  press or caption.
+- **Principle 2:** the frame and every mark come from the record, and the frame moves with every
+  merge.
+- **Principle 4:** one new moment, the move in.
+- **Belief 1:** no word in the title block moves, and every contact link stays in every pinned
+  window.
+- **Accessibility:** the frame and its lettering are in the server's 2D sheet, so they read without
+  WebGL, script or motion.
+
+**Where it came from:** Quill and Iris proposed without reading each other
+(`.crew/sprint/123/decisions.md`).
+- **Atlas chose Iris's "Full size"** (`proposal-iris.md`) because every visitor sees it at rest, in
+  the first window, with no press (decision 2).
+- **Quill's "His rules, opened"** (`proposal-quill.md`) opens only on a press. That was the
+  objection that held "Signed on the inside" back in sprint 110. It goes under Later as the next
+  milestone (decision 5). Full size gives the keel's lettering the room it lacks at 13 px.
+- **Quill's riders and Hd's ride along (decision 4):**
+  - the newest face's date, with La;
+  - faces for every plank aboard (or the promise names "the newest 12"), with Lb;
+  - the live door that says 122 but opens 121, with Lb.
+
+**Iris's canvas:** `<canvas link pending>` (`direction-iris.md`). The plan is
+`.crew/sprint/123/plan.md`, with each sprint's kept checks by spec file and what the canvas and La's
+contract must settle. Probe picks the checks' prefix in La's contract.
+
+**The stop rules:**
+- **On the canvas, before La (decision 3).** If any one fails, the milestone doesn't start and the
+  next run plans "His rules, opened":
+  - **Size:** the hull in view covers at least 2× production's area at 1440 × 900, 1366 × 625 and
+    1024 × 768, and 1.5× at 390 × 664. Below that it is polish.
+  - **Facts:** from 1024, the name, role, bio, five notes and the key plan's five links stay in the
+    first window. At all six windows, every contact link does.
+  - **Scores:** the rest frame scores at least 9.0 at 1440 × 900 and 8.5 at 390 × 664, and beats
+    production at all six windows.
+  - **The crop:** Probe's cold reader reads it as a ship within a second. If not, rest shows the
+    whole hull at full width, and that must still pass the size rule.
+  - **Clearances:** every number in view clears the others and the hull's edges by Ha's rules.
+- **La reverts** unless Quill's cold read at 1440 and 390 names the role and employer within 2 s,
+  and says within 5 s that the ship is built by AI agents.
+- **The makers' marks are cut** if a cold reader reads them as noise. The larger numbers stay.
+- **The light is cut** if phones fall below 30 fps on the slow profile.
+- **The move in is cut** if it delays the name's paint or the replay by a frame, or reads as a
+  fly-through. Rest then opens on the full-size frame.
+
+**Budgets:**
+- 0 B of script on `/` outside the 3D chunk (B2.10).
+- The chunk at most +6 KB gzip across the milestone, from 189,577 B (cap 250,000). Past that, the
+  late sprint's part is cut, with no override.
+- `/`'s HTML at most +2 KB brotli for the makers' names in both forms. The faces rider takes at most
+  +3.5 KB more by E23's gzip, or the promise names the newest 12. E23 is re-recorded with each
+  reason.
+- CLS 0, the LCP element still text, INP at most 200 ms on the slow profile, a visible answer
+  within 100 ms of a press, at most 8 draws a frame, and 30 fps on phones (Lc names its check).
+- Every contact link's foot at or above today's at every pinned window: 868.2 at 1440 × 900, 598.1
+  at 1366 × 625, 751 at 1024 × 768, 649.9 at 390 × 664 and 558.5 at 320 × 568.
+
+No sprint touches an owner path or edits `content/`, or needs an owner answer to start. The
+direction itself is the Owner's pick, with the canvas link, as for any L work. The build starts on
+Iris's recommendation, and the owner may pick another.
+
+- [x] Sprint 123 (L, #210, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
+  plan.
+- [ ] La (M, Forge): Room. The band takes the height the canvas finds and the whole hull is drawn at
+  full sheet width at every window, with the title block unmoved. Rider: the newest face says
+  when it was laid.
+- [ ] Lb (M, Forge with Pixel): Full size. The crop framed by the record in the 2D and the 3D, the
+  makers' marks, the band's sideways scroll and the walk's pan. Riders: faces for every plank
+  aboard or the promise names the newest 12, and the live door's number.
+- [ ] Lc (M, Pixel): the card in light. Raking light, card edges and shadow in both schemes, at
+  30 fps on phones.
+- [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap
+  3), and then the loft carries the camera in. Calm, reduced motion and Off get their states, and
+  the replay tracks.
+- [ ] Le (S, Quill, notes only): the demo. Cold reads at six windows, at rest and live, on a first
+  visit and a return.
+
 ## Finished: Signed on the inside
 
 A visitor who lands on `/` finds one plank already out of the ship, lying flat on the sheet, signed
@@ -187,9 +323,27 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
 
 ## Later
 
-Nothing is queued. "Signed on the inside" finished with sprint 122, so the next run plans the
-next milestone (the sprint skill). Quill's demo brings one input: open the keel the way a plank
-opens, with every plank aboard opening (`.crew/sprint/122/demo.md`).
+**Next after Full size: "His rules, opened"** (`.crew/sprint/123/proposal-quill.md`; decision 5).
+A press on "Merged on the checks alone", or on the keel, takes the keel out of the ship the way a
+plank comes out. It lies flat on the sheet, lettered with the rules the crew builds under. Each rule
+says what enforces it and what it did to the planks aboard. Pressing a rule marks its planks on the
+hull.
+- **The gap.** Nothing on `/` says what "the checks" are.
+  - "Keel: his rules" is a 13 px label, not a link, and it is hidden below 1024.
+  - The rules sit on `/crew` from y 1204 at 1440, with quotes and one count but not what any rule
+    did.
+- **The record, with no owner's pick.** The counts come from GitHub and the merge records, not the
+  retros (which undercount, and are team-written):
+  - GitHub's `lens` check runs say "changes" on 10 of the 22 planks aboard on 20 Dec, 34 times;
+  - the 14 "on his own call" are sprints 1 to 36, the last merged 31 Oct;
+  - `content/` has changed only in the owner's own PRs.
+- **Its sprints, roughly:**
+  1. the keel opens, still, at `/#keel` without script;
+  2. a rule marks its planks, in CSS `:has(:target)`;
+  3. the keel's unloft;
+  4. the demo.
+- **Under Full size,** the keel's lettering gets the room it lacks at 13 px. Lb's crop must keep the
+  keel's label in frame for this to build on.
 
 ## Finished: Rebuilt since you looked
 
