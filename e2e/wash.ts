@@ -163,7 +163,8 @@ const mixLinear = (a: Rgb, b: Rgb, share: number): Rgb =>
 
 /**
  * The light washes (Iris's call 4): 0 --card; 1 --card-old; 2 --card-old with 18 % --foreground,
- * mixed in linear light; 3 the same with 28 %.
+ * mixed in linear light; 3 the same with 36 % (28 % until sprint 122: washes 2 and 3 rendered
+ * 0.035 L apart, which next week's records broke, .crew/sprint/121/decisions.md 23).
  */
 export const lightWashes = (
   card: Rgb,
@@ -173,7 +174,7 @@ export const lightWashes = (
   0: card,
   1: cardOld,
   2: mixLinear(cardOld, ink, 0.18),
-  3: mixLinear(cardOld, ink, 0.28),
+  3: mixLinear(cardOld, ink, 0.36),
 });
 
 /** OKLab L of an sRGB colour, 0 to 1. */
@@ -527,6 +528,11 @@ export async function plankMap(
   return { clip, index, counts, states };
 }
 
+/**
+ * The median the gate and the key's swatches share (.crew/sprint/122/contract.md, item 2): index
+ * ⌊n / 2⌋ of the list sorted ascending, so the lighter of a two-plank week's L, and the middle of
+ * an odd count.
+ */
 const median = (list: number[]) => {
   const sorted = [...list].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? Number.NaN;
