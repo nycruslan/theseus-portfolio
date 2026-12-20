@@ -57,11 +57,9 @@ makes stale.
   contract, cherry-picking Probe's commits as they land (sprint 23: four hours lost to the gap,
   none to the overlap).
 
-- **Sprint 121 (#206) is open and unmerged** (2026-12-20). Lens's fourth review found the
-  scope cut's fallback film doubling a `/#N` landing's loft (`.crew/sprint/121/decisions.md` 15).
-  The next run continues it: first it tables `mount.ts`'s open states (state × mode × seat
-  against who films the hull), then it takes Lens's one-line fix with Probe's settle clause. Delete
-  this line when #206 merges.
+- **Table a stateful chunk's states before the third patch** (sprint 121, `.crew/sprint/121/states.md`):
+  four review rounds each found one open-state fault in `mount.ts`; one table of state × mode ×
+  seat × entry found six more at once. A mode or width change mid-state is a row too (Lens, 686cf26).
 
 ## Lessons that hold
 
