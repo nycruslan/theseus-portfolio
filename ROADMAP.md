@@ -5,7 +5,7 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Now: Signed on the inside
+## Finished: Signed on the inside
 
 A visitor who lands on `/` finds one plank already out of the ship, lying flat on the sheet, signed
 by the agents who built it:
@@ -174,13 +174,22 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
   Budgets after Hc:
   - **The chunk:** 189,577 B, +3,855 B over Hc's base and about +4.6 KB across the milestone,
     against the plan's 3 KB; Atlas overrode the stop rule openly (decisions 8, 10, 11).
-- [ ] Hd (S, Quill, notes only): the demo, live and at rest, cold five-second reads and an unaided
-  find, open, read and put back at six windows; scripts off on `/#107`.
+- [x] Hd (S, Quill, notes only), sprint 122 (#209): the demo, `.crew/sprint/122/demo.md`. Belief 2
+  is met at all six windows, at rest and live, with and without script, and the milestone closes
+  (`.crew/sprint/122/decisions.md` 6). Light `--wash-3` at 36% and one two-plank median rode
+  with it, so B1.8 holds when the week turns on 21 Dec (decisions 2 and 3). Left open, for the
+  next milestone:
+  - "any plank" is the newest 12: 100 to 109 leave `/` for `/log/N`, and `/#107` opens nothing;
+  - the newest plank never says when it was laid;
+  - the first-press unloft played on 3 of 16 visits on software GL;
+  - from 1024 there's no visible cue to press, and during a run the door says 122 but opens 121;
+  - a lasting check for the week turning over, and M2 under load (Probe).
 
 ## Later
 
-Nothing is queued. When "Signed on the inside" ends or stops, the run plans the next milestone
-(the sprint skill).
+Nothing is queued. "Signed on the inside" finished with sprint 122, so the next run plans the
+next milestone (the sprint skill). Quill's demo brings one input: open the keel the way a plank
+opens, with every plank aboard opening (`.crew/sprint/122/demo.md`).
 
 ## Finished: Rebuilt since you looked
 

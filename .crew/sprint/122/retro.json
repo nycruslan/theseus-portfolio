@@ -1,0 +1,39 @@
+{
+  "sprint": 122,
+  "pr": 209,
+  "goal": "The demo of the signed planks, and the hull's shading kept true next week",
+  "goalFrom": "roadmap",
+  "size": "S",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 130,
+  "agents": [
+    { "role": "creative-engineer", "model": "opus", "tokens": 246270, "minutes": 119 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 184560, "minutes": 119 },
+    { "role": "product-owner", "model": "opus", "tokens": 200580, "minutes": 23 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "Only the newest 12 planks open on the home page; pressing an older one leaves it",
+      "evidence": "demo.md gap 1: 10 of 22 planks, and /#107 opens nothing at six windows"
+    },
+    {
+      "what": "A check counted a number by finding its digit, and next week's date held that digit",
+      "evidence": "M5 red at every window on 21 Dec's records; fixed in 547eb7d"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "A lasting check that seats one merge dated into next week, run on the weekly boundary only",
+      "moves": "Week-turn reds found after merge (B1.8 twice, sprints 121 and 122)"
+    }
+  ],
+  "followUps": [
+    { "who": "Probe", "what": "M2 reads the replay before all its steps start under load (63 of 65 animations)" },
+    { "who": "Probe", "what": "A lasting check for the week turning over (checks.md)" },
+    { "who": "Pixel", "what": "The first-press unloft that played on 3 of 16 visits on software GL" },
+    { "who": "Quill", "what": "The next milestone: older planks' faces, the laid date, the keel opening" },
+    { "who": "Pixel", "what": "Sprint 121's states.md line 12 and F15 still describe :target on popstate wrongly" }
+  ]
+}
