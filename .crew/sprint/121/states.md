@@ -2,7 +2,8 @@
 
 Pixel, written on 23d9e59 before any patch, from `lib/model/mount.ts` and `app/globals.css`. Every
 review round since the first build found a fault in this bookkeeping one row at a time; this is
-every row at once. The "Now" column is the code after this run's fix (filled in once it landed).
+every row at once. The "Now" column is the code after this run's fix (pixel/121-states, on top of
+the table's commit).
 
 ## What decides a row
 
@@ -34,40 +35,40 @@ Legend: ✗✗ two films stack or the film jumps in one frame; ✗ a fault of th
 swatches, a stale `out`, a held press with nothing to wait for); ⚠ out of step but not stacked; "cut"
 where a decision makes it one.
 
-## The table (23d9e59)
+## The table (23d9e59, and now)
 
-| # | Phase | Mode | Width | Seat | Entry | The film (who draws it) | `out` | `swatch()` reads | Flag |
-|---|---|---|---|---|---|---|---|---|---|
-| O1 | any | Off | any | any | any | No chunk: the 2D drawing's own veil from 1024, none below | n/a | no (flat `--wash-n`) | |
-| C1 | rest | Calm | ≥1024 | seat | landing | `rest()` draws F 0.55 with the seat closed, then `release()` draws F 0.55 with the plank laid, in one task | null, then landed | **yes, the filmed frame** (rest's draw, `out` still null) | ✗ |
-| C2 | rest | Calm | ≥1024 | seatless | landing | F 0.55 (fallback) | null | **yes, filmed, at every later `draw(1)`** (refit, recolour, ticks) | ✗ |
-| C3 | rest | Calm | ≥1024 | seat | press | F cuts 0 → 0.55 and the plank lands at 100 ms (must 5); L cuts on at 0 ms | fade, u 0 → 1 | no | ⚠ L 100 ms before F |
-| C4 | rest | Calm | ≥1024 | seatless | press | F 0.55 the next rAF, the frame `:target` shows (a cut, decision 14) | null | **yes, filmed** | ✗ |
-| C5 | rest | Calm | ≥1024 | any | walk | F 0.55 throughout; the plank swaps (a cut, decision 5) | landed, or null onto a seatless face | onto a seatless face: **yes, filmed** | ✗ seatless |
-| C6 | rest | Calm | ≥1024 | seat | back (close) | F cuts 0.55 → 0 at 100 ms; L cuts off at 0 ms | fade, u 1 → 0, then null | at the end, unfilmed | ⚠ L 100 ms before F |
-| C7 | rest | Calm | ≥1024 | seatless | back | F 0 the next rAF (a cut) | null | yes, unfilmed | |
-| C8 | before frame 1 | Calm | ≥1024 | any | press | Held (state null is busy) until frame 1's rest, then C3 or C4 | null | | |
-| C9 | any | Calm | <1024 | any | any | None: F is 0 below 1024, V and L are from 1024; the face covers the band | fade, or null | no (the key isn't drawn) | |
-| F1 | loft, then rest | Full | ≥1024 | seat | landing, first visit (a loft, no replay) | Loft: **V 0.55 over F 0.55, about 0.80**. Settle: V goes, F 0.55, the plank laid | null in the loft, landed at `release()` | **yes, filmed** (rest's draw) | ✗✗ two films; **the hull jumps 0.80 → 0.55 in one frame at the settle** (Lens on 23d9e59) |
-| F2 | rest | Full | ≥1024 | seat | landing, played (no loft) | As C1 | null, then landed | **yes, filmed** | ✗ |
-| F3 | loft, then rest | Full | ≥1024 | seatless | landing | Loft: **V over F, about 0.80**; rest: F 0.55 (fallback) | null | **yes, filmed, at every `draw(1)`** | ✗✗ as F1 |
-| F4 | rest | Full | ≥1024 | seat | press | F by `u`, 0 → 0.55 over the first 240 ms; L cuts on at 0 ms | out, u 0 → 1, then landed | no | ⚠ L 240 ms before F |
-| F5 | rest | Full | ≥1024 | seatless | press | F 0.55 the next rAF (a cut, decision 14) | null | **yes, filmed** | ✗ |
-| F6 | rest | Full | ≥1024 | seat → seat | walk; Back or Forward onto a face | F 0.55 throughout, the plank swaps (a cut) | landed (the new face) | no | |
-| F7 | rest | Full | ≥1024 | seat → seatless | walk | F 0.55 (fallback) the next rAF; the flyer goes | null | **yes, filmed** | ✗ |
-| F8 | rest | Full | ≥1024 | seatless → seat | walk | F 0.55 and the plank laid, drawn in the popstate | landed | no | |
-| F9 | rest | Full | ≥1024 | seat | back (close) | F holds 0.55 to u 0.343, then falls (the last 171 ms of 500); L cuts off at 0 ms | home, u 1 → 0, then null | at the end, unfilmed | ⚠ leaders at full ink over a filmed hull for about 330 ms |
-| F10 | rest | Full | ≥1024 | seatless | back | F 0 the next rAF (a cut) | null | yes, unfilmed | |
-| F11 | loft or replay | Full | ≥1024 | any | press (door, Enter, click, plank, ←, Escape) | Held (contract 6), then F4 or F5 at the moment's end | null while held | | (contract 6, Q6) |
-| F12 | loft | Full | ≥1024 | any | Back or Forward onto a face | **V over F 0.55, about 0.80**, as F1 | null (`endOut`) | no (moving) | ✗✗ as F1 |
-| F13 | replay | Full | ≥1024 | seat | Back or Forward onto a face | F 0.55 (fallback) over the playing replay, the seat closed; laid at its end (a cut) | null until `release()` | at the replay's end: **filmed** | ✗ |
-| F14 | lost | Full, Calm | ≥1024 | seat | a face open, then the context lost | Nothing drawn; the page is the 2D drawing with its own veil | kept, landed (its face is `opened()`) | no (`unswatch`) | |
-| F15 | lost, or forced colours | Full, Calm | ≥1024 | seat | a move by the address's replace or assign while blank or forced: ←, →, a step, a landing's Escape (a pushed Escape goes back, and a traversal's popstate already sees the new `:target`) | Nothing while blank; **at the restore or unforce, the old face's plank laid in the column, its seat open and F 0.55, under the new face or over a closed page**, until the next move | **stale**: `faceMoved` → `endOut()` reads `opened()` in the popstate, the face being left | no | ✗ stale `out` |
-| F16 | forced colours off | Full, Calm | ≥1024 | seat | a face opened while forced, then forced off | F 0.55 (fallback) with the seat closed and no plank laid, until the next move | null: `unforced()` never calls `release()` | **yes, filmed** | ✗ |
-| F17 | before frame 1 | Full | ≥1024 | any | press | Held through the build, the loft and the replay (the key press comes before the loft listens, so it doesn't skip it) | null | | ⚠ listed, not fixed |
-| P1 | loft or replay | Full | <1024 | any | landing | None (F 0; the face covers the band) | null, then landed (fade) at `release()` | no | |
-| P2 | rest | Full | <1024 | any | press, walk, back | None; the face's own opacity fades 200 ms (decision 5) | fade, or null | no | |
-| P3 | before frame 1, loft or replay | Full | <1024 | any | press (door, Enter, tap, ←, Escape) | None: nothing in the canvas answers a face below 1024 | null | | ✗ **held up to the replay's end, about 3 s, for nothing to wait for: X5's Z3 at 390** |
+| # | Phase | Mode | Width | Seat | Entry | The film (who draws it) | `out` | `swatch()` reads | Flag | Now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| O1 | any | Off | any | any | any | No chunk: the 2D drawing's own veil from 1024, none below | n/a | no (flat `--wash-n`) | | as before |
+| C1 | rest | Calm | ≥1024 | seat | landing | `rest()` draws F 0.55 with the seat closed, then `release()` draws F 0.55 with the plank laid, in one task | null, then landed | **yes, the filmed frame** (rest's draw, `out` still null) | ✗ | swatches not read while a face is open (read at the close) |
+| C2 | rest | Calm | ≥1024 | seatless | landing | F 0.55 (fallback) | null | **yes, filmed, at every later `draw(1)`** (refit, recolour, ticks) | ✗ | F 0.55 at rest; swatches not read |
+| C3 | rest | Calm | ≥1024 | seat | press | F cuts 0 → 0.55 and the plank lands at 100 ms (must 5); L cuts on at 0 ms | fade, u 0 → 1 | no | ⚠ L 100 ms before F | as before (listed) |
+| C4 | rest | Calm | ≥1024 | seatless | press | F 0.55 the next rAF, the frame `:target` shows (a cut, decision 14) | null | **yes, filmed** | ✗ | swatches not read |
+| C5 | rest | Calm | ≥1024 | any | walk | F 0.55 throughout; the plank swaps (a cut, decision 5) | landed, or null onto a seatless face | onto a seatless face: **yes, filmed** | ✗ seatless | swatches not read |
+| C6 | rest | Calm | ≥1024 | seat | back (close) | F cuts 0.55 → 0 at 100 ms; L cuts off at 0 ms | fade, u 1 → 0, then null | at the end, unfilmed | ⚠ L 100 ms before F | as before (listed) |
+| C7 | rest | Calm | ≥1024 | seatless | back | F 0 the next rAF (a cut) | null | yes, unfilmed | | as before |
+| C8 | before frame 1 | Calm | ≥1024 | any | press | Held (state null is busy) until frame 1's rest, then C3 or C4 | null | | | as before (held from 1024 only) |
+| C9 | any | Calm | <1024 | any | any | None: F is 0 below 1024, V and L are from 1024; the face covers the band | fade, or null | no (the key isn't drawn) | | as before; never held below 1024 |
+| F1 | loft, then rest | Full | ≥1024 | seat | landing, first visit (a loft, no replay) | Loft: **V 0.55 over F 0.55, about 0.80**. Settle: V goes, F 0.55, the plank laid | null in the loft, landed at `release()` | **yes, filmed** (rest's draw) | ✗✗ two films; **the hull jumps 0.80 → 0.55 in one frame at the settle** (Lens on 23d9e59) | **fixed**: the loft under V alone (F 0 until rest); at the settle V gives way to F 0.55 in the same frame, the plank laid (a cut, direction 6); swatches not read |
+| F2 | rest | Full | ≥1024 | seat | landing, played (no loft) | As C1 | null, then landed | **yes, filmed** | ✗ | swatches not read |
+| F3 | loft, then rest | Full | ≥1024 | seatless | landing | Loft: **V over F, about 0.80**; rest: F 0.55 (fallback) | null | **yes, filmed, at every `draw(1)`** | ✗✗ as F1 | **fixed**: V alone over the loft, F 0.55 at rest; swatches not read |
+| F4 | rest | Full | ≥1024 | seat | press | F by `u`, 0 → 0.55 over the first 240 ms; L cuts on at 0 ms | out, u 0 → 1, then landed | no | ⚠ L 240 ms before F | as before (listed) |
+| F5 | rest | Full | ≥1024 | seatless | press | F 0.55 the next rAF (a cut, decision 14) | null | **yes, filmed** | ✗ | swatches not read |
+| F6 | rest | Full | ≥1024 | seat → seat | walk; Back or Forward onto a face | F 0.55 throughout, the plank swaps (a cut) | landed (the new face) | no | | as before |
+| F7 | rest | Full | ≥1024 | seat → seatless | walk | F 0.55 (fallback) the next rAF; the flyer goes | null | **yes, filmed** | ✗ | swatches not read |
+| F8 | rest | Full | ≥1024 | seatless → seat | walk | F 0.55 and the plank laid, drawn in the popstate | landed | no | | as before |
+| F9 | rest | Full | ≥1024 | seat | back (close) | F holds 0.55 to u 0.343, then falls (the last 171 ms of 500); L cuts off at 0 ms | home, u 1 → 0, then null | at the end, unfilmed | ⚠ leaders at full ink over a filmed hull for about 330 ms | as before (listed) |
+| F10 | rest | Full | ≥1024 | seatless | back | F 0 the next rAF (a cut) | null | yes, unfilmed | | as before |
+| F11 | loft or replay | Full | ≥1024 | any | press (door, Enter, click, plank, ←, Escape) | Held (contract 6), then F4 or F5 at the moment's end | null while held | | (contract 6, Q6) | as before (contract 6) |
+| F12 | loft | Full | ≥1024 | any | Back or Forward onto a face | **V over F 0.55, about 0.80**, as F1 | null (`endOut`) | no (moving) | ✗✗ as F1 | **fixed**: V alone over the loft; at rest as F13 |
+| F13 | replay | Full | ≥1024 | seat | Back or Forward onto a face | F 0.55 (fallback) over the playing replay, the seat closed; laid at its end (a cut) | null until `release()` | at the replay's end: **filmed** | ✗ | one film: F 0.55 over the replay, at rest only; swatches not read |
+| F14 | lost | Full, Calm | ≥1024 | seat | a face open, then the context lost | Nothing drawn; the page is the 2D drawing with its own veil | kept, landed (its face is `opened()`) | no (`unswatch`) | | as before |
+| F15 | lost, or forced colours | Full, Calm | ≥1024 | seat | a move by the address's replace or assign while blank or forced: ←, →, a step, a landing's Escape (a pushed Escape goes back, and a traversal's popstate already sees the new `:target`) | Nothing while blank; **at the restore or unforce, the old face's plank laid in the column, its seat open and F 0.55, under the new face or over a closed page**, until the next move | **stale**: `faceMoved` → `endOut()` reads `opened()` in the popstate, the face being left | no | ✗ stale `out` | **fixed**: `out` follows `to`; the restore lands the open face (`release()`) |
+| F16 | forced colours off | Full, Calm | ≥1024 | seat | a face opened while forced, then forced off | F 0.55 (fallback) with the seat closed and no plank laid, until the next move | null: `unforced()` never calls `release()` | **yes, filmed** | ✗ | **fixed**: `unforced()` lands it (`release()`); swatches not read |
+| F17 | before frame 1 | Full | ≥1024 | any | press | Held through the build, the loft and the replay (the key press comes before the loft listens, so it doesn't skip it) | null | | ⚠ listed, not fixed | as before (listed) |
+| P1 | loft or replay | Full | <1024 | any | landing | None (F 0; the face covers the band) | null, then landed (fade) at `release()` | no | | as before |
+| P2 | rest | Full | <1024 | any | press, walk, back | None; the face's own opacity fades 200 ms (decision 5) | fade, or null | no | | as before |
+| P3 | before frame 1, loft or replay | Full | <1024 | any | press (door, Enter, tap, ←, Escape) | None: nothing in the canvas answers a face below 1024 | null | | ✗ **held up to the replay's end, about 3 s, for nothing to wait for: X5's Z3 at 390** | **fixed**: not held below 1024: the face opens at once, a cut while the canvas moves, and the rest lands it |
 
 ## Rows flagged
 
@@ -104,3 +105,27 @@ where a decision makes it one.
   (cut short at 2,316 ms) and the address moved in 66 ms; at 1024 × 768 it was held 292 ms and at
   1440 × 900 1,020 ms, each until data-moment turned done. On CI's shard 3 the replay at 390 played
   on (its small canvas doesn't stall), and Z3's Enter was held past its 150 ms read.
+
+## The fix (all in `lib/model/mount.ts`; the chunk 189,578 B gzip -9, 6 under the pin)
+
+- **F1, F3, F12:** `lifted()`'s fallback film only at rest:
+  `desk.matches && resting() && opened() ? 0.55 : 0`. Lens's line without its seatless clause: with
+  it, a seated face open over the replay (F13) would have no film at all until the replay ends.
+- **Swatches:** read only with no face open and no motion (`!out && !opened()`), Lens's nit. A
+  landing's key shows the flat washes until its face closes.
+- **F15:** `endOut(face = opened())`, and `faceMoved` passes `to`.
+- **F16:** `unforced()` ends with `release()`.
+- **P3:** the hold `show` and `close` ask for is `desk.matches && busy()`. `faceMoved` and
+  `release()` still use the whole `busy()`, so a move below 1024 during the moment is a cut and the
+  rest lands it.
+- **Bytes:** the teardown ends the motion with `endOut()` rather than its four lines.
+
+## Checked on the fix's build (scratch specs, SwiftShader)
+
+- **F1:** the same clock read: 3,926 of 102,660 sampled px moved at the settle, all within one box
+  (x 264 to 914, y 530 to 824: plank 118's seat opening and its plank laid), p10 0.0 and median 0.0.
+- **F15:** 0 px off 119 walked to (10,223 before).
+- **F16:** 0 px off 120 opened with the canvas (11,137 before); the swatches are the closed ones.
+- **P3:** on Playwright's clock, the door's Enter 10 frames into the replay: at 390 × 664 the
+  address is `/#120` in the key's task (no `data-unloft`), focus on face 120, and ← moves to 119 at
+  once; at 1024 × 768 it is still held until data-moment is done, then unlofts (Q6's rule).

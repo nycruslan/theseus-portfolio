@@ -1900,8 +1900,10 @@ function start(
     // At rest the key takes the weeks' colours from the frame just drawn, in this task: never from
     // a frame the replay is drawing.
     // Nor while a face is open or moving: the film would be read for the weeks' colours, and each
-    // read is a sync GPU round trip a frame (Lens on ac96fa8).
-    if (e === 1 && !moving() && momentFrame === null && !out) swatch();
+    // read is a sync GPU round trip a frame (Lens on ac96fa8). A face can be open with no motion
+    // record: a seatless one, or a landing before its rest lands it (states.md).
+    if (e === 1 && !moving() && momentFrame === null && !out && !opened())
+      swatch();
     // The ticks' one test hook beside data-state: the ticks this frame drew (/crew's contract, "At
     // rest"; on `/` since Gc).
     host.dataset.marks = String(marked);
@@ -2557,6 +2559,8 @@ function start(
     }
     markNow();
     redraw();
+    // A face opened while the 2D drawing was the page lies landed now (states.md, F16).
+    release();
   };
 
   const shown = () => {
@@ -2995,13 +2999,17 @@ function start(
   const still = () => blank || forced.matches;
   /** The model is off its rest, or the week's moment plays: a press waits (check 6). */
   const busy = () => !still() && (!resting() || momentState !== "done");
-  /** Any motion ends where its address has gone, a cut: landed if its face is open, else home. */
-  const endOut = () => {
+  /**
+   * Any motion ends where its address has gone, a cut: landed if its face is `face`, else home. In
+   * a replace's popstate `:target` is still the face being left, so `faceMoved` passes the new one
+   * (.crew/sprint/121/states.md, F15).
+   */
+  const endOut = (face = opened()) => {
     cancelAnimationFrame(gliding);
     gliding = 0;
     hook();
     fading(out, false);
-    out = out && opened() === out.face ? { ...out, u: 1, dir: 0 } : null;
+    out = out && face === out.face ? { ...out, u: 1, dir: 0 } : null;
   };
   const newOut = (n: string, face: HTMLElement, u = 0): Out => ({
     n,
@@ -3017,9 +3025,13 @@ function start(
   const lifted = () => {
     const o = out;
     // A face with no seat to fly from (the pencil's own, merge-lag) lies open under the film all the
-    // same, Hb1's 0.55 (decision 14).
+    // same, Hb1's 0.55 (decision 14); so does a seated one the replay holds unlanded. Only at rest:
+    // over the loft the page's veil is the film (.crew/sprint/121/states.md, F1).
     if (!o || !desk.matches || blank) {
-      return stage?.unloft(null, desk.matches && opened() ? 0.55 : 0);
+      return stage?.unloft(
+        null,
+        desk.matches && resting() && opened() ? 0.55 : 0,
+      );
     }
     const board = boardAt(o.seat);
     // Where it lands (direction.md 1): the closed face's strake column, its left edge the column's
@@ -3166,7 +3178,7 @@ function start(
     // With no canvas to move, or the model off its rest, a move is a cut: the rest lands an open
     // face (`release`), and a held press waits for it (Lens on ac96fa8).
     if (!stage || still() || busy()) {
-      endOut();
+      endOut(to);
       return;
     }
     const n = to?.getAttribute("data-open-face") ?? "";
@@ -3226,7 +3238,9 @@ function start(
   };
   if (!crew && !ghost) {
     unlofts = {
-      busy,
+      // Only where the press would unloft: below 1024 nothing in the canvas answers a face, so it
+      // opens at once, a cut until the rest lands it (states.md, P3; X5's Z3 at 390).
+      busy: () => desk.matches && busy(),
       hold: (press) => {
         waiting = press;
       },
@@ -3870,12 +3884,9 @@ function start(
     unpick();
     unmoment();
     // Hc's motion and hooks go with the model; Off's open face is the drawing's own (a cut).
-    cancelAnimationFrame(gliding);
-    fading(out, false);
+    endOut();
     waiting = null;
     unlofts = null;
-    delete host.dataset.unloft;
-    delete host.dataset.unloftN;
     for (const span of outNumbers) span?.remove();
     // Off and a teardown leave no replay: the drawing is the ship as it stands.
     delete host.dataset.moment;
