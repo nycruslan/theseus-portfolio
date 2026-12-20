@@ -1,11 +1,11 @@
 {
   "sprint": 122,
   "pr": 209,
-  "goal": "The demo of the signed planks, and the hull's shading kept true next week",
+  "goal": "The demo, and the hull's shading kept true next week",
   "goalFrom": "roadmap",
   "size": "S",
   "outcome": "merged",
-  "fixRounds": 0,
+  "fixRounds": 1,
   "minutes": 130,
   "agents": [
     {
@@ -42,6 +42,10 @@
     {
       "what": "A check counted a number by finding its digit, and next week's date held that digit",
       "evidence": "M5 red at every window on 21 Dec's records; fixed in 547eb7d"
+    },
+    {
+      "what": "The sprint's own record moved two checks' aim onto a plank's edge, where press and hover disagree",
+      "evidence": "Q1 and X5 red on 1466bd7 and on main plus the retro alone; fixed in the checks (decisions 7)"
     }
   ],
   "proposals": [
@@ -78,6 +82,10 @@
     {
       "who": "Pixel",
       "what": "middleColour's comment should name its per-plank use too (Lens's nit)"
+    },
+    {
+      "who": "Pixel",
+      "what": "At a plank's edge the hover names one plank and the click opens another or none"
     }
   ]
 }

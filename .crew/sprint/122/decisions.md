@@ -30,3 +30,14 @@
    - the newest plank has no laid date;
    - the first-press unloft played on 3 of 16 visits on software GL.
    The next run plans the next milestone, with Quill's keel proposal as one input.
+7. **CI red on 1466bd7, from the close-out's own record** (Probe; same three failures on main plus
+   122's `retro.json` alone, so not the washes):
+   - **Q1 and X5's Z3:** seating 122 moved each check's first hover hit onto a plank's edge, where
+     the coarse hover pick and the drawn press pick disagree. Probe's 899c1d7 aims only where
+     hover holds 4 px out on all sides, `scanSeats`' rule, with no expectation changed: 3 of 3 on
+     the head.
+   - **T37:** the goal at 73 characters wrapped to three lines past 320 × 568's fold. It's now 52
+     ("The demo, and the hull's shading kept true next week"), which is two lines.
+   - **D1** in shard 2 is sprint 120's antialiasing flake, also on main.
+   Follow-up for Pixel and Iris: at a plank's edge the hover and the click can name different
+   planks (sprint 33's coarse hover).
