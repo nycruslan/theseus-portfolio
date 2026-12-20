@@ -128,33 +128,35 @@ faded the face over 200 ms by a Web Animation. The run used the unedited kept ch
 ### Re-recorded for Hc's share (G7 and B4.23; decision 10)
 
 The contract gave Hc "at most the 2.3 KB gzip -9 left of the milestone's 3 KB (G7's H clause)",
-that is 3,072 − (185,722 − 184,984) = 2,334 B. Decisions 10 to 13 let Hc ship the unloft whole at its
+that is 3,072 − (185,722 − 184,984) = 2,334 B. Decisions 10 to 14 let Hc ship the unloft whole at its
 measured size instead. So every clause is pinned to the measured figure on Pixel's final head, not
 to a round share.
 - **The base:** G7's own read on main is 185,722 B (CI run 50516190809 on f971967, job
   155871109487, the "G7 chunk" annotation).
-- **Hc's chunk:** 189,549 B gzip -9 on pixel/121 9a09acb, fix round 2's head, which is +3,827 B
-  (decision 13). The figure is G7's and B4.23's own read in this suite (see "Fix round 2" below),
-  and Pixel's figure agrees. Its history:
+- **Hc's chunk:** 189,584 B gzip -9 on pixel/121 0687aa3, decision 14's head, which is +3,862 B.
+  The figure is G7's and B4.23's own read in this suite (see "Decision 14" below), and Pixel's
+  figure agrees. Its history:
   - +3,650 on 4576cee (189,372);
   - +3,686 on 74bd6ba (189,408, decision 11), after 36 B for Pixel's two fixes;
   - +3,782 on 7f6fee1, after the 96 B that Lens's three Importants cost (decision 12);
   - +3,827 on 9a09acb, after fix round 2's 45 B: 39 B for the card's film in sRGB (Lens's nit) and
-    about 6 B for the held press's reveal (decision 13).
+    about 6 B for the held press's reveal (decision 13);
+  - +3,862 on 0687aa3, after the 35 B of decision 14's scope cut (a face with no seat opens as a
+    cut under the film).
 
   If Pixel's head moves again, re-read it with G7 and re-pin `HC_CHUNK` and `HC_SHARE`.
 - **G7 (`ship-moment.spec.ts`):**
-  - `HC_CHUNK = 189_549`, so `HC_CHUNK_SHARE` is 3,827.
-  - The per-sprint pin moves from Hb2's (+768 over Hb1's 185,043) to Hc's (+3,827 over Hb2's
+  - `HC_CHUNK = 189_584`, so `HC_CHUNK_SHARE` is 3,862.
+  - The per-sprint pin moves from Hb2's (+768 over Hb1's 185,043) to Hc's (+3,862 over Hb2's
     185,722), as Hb2's replaced Hb1's.
   - `CHUNK_BUDGET` (Fb's 6 KB) and `GA_BUDGET` (the G milestone's) each add Hc's share, as they
-    took Hb2's. On 9a09acb they leave 217 B and 286 B, the slack they had on main.
-  - The H milestone's clause over Ha's 184,984 B becomes what Hb1, Hb2 and Hc spent, +4,565 B. It
-    was Hb1's 256 + Hb2's 768, and the plan's budget was 3,072. Decisions 10 to 13 record the overrun
-    of 1,493 B. G7's title now says what this clause checks. It read "since Hb1 the chunk grows at
+    took Hb2's. On 0687aa3 they leave 217 B and 286 B, the slack they had on main.
+  - The H milestone's clause over Ha's 184,984 B becomes what Hb1, Hb2 and Hc spent, +4,600 B. It
+    was Hb1's 256 + Hb2's 768, and the plan's budget was 3,072. Decisions 10 to 14 record the overrun
+    of 1,528 B. G7's title now says what this clause checks. It read "since Hb1 the chunk grows at
     most 256 B over Ha's", Lens's stale-title nit.
 - **B4.23 (`live-layer.spec.ts`):** `MILESTONE_BUDGET` and `GD_BUDGET` each add `HC_SHARE`, the same
-  3,827 B. Each leaves the 96 B it had on main.
+  3,862 B. Each leaves the 96 B it had on main.
 - **Weakening note for Lens:** the `expect(` counts are unchanged, and every bound is the measured
   chunk plus the slack it had on main. A byte more on the chunk turns the per-sprint pin red. The
   250,000 B cap is unedited.
@@ -276,3 +278,25 @@ build, `PLAYWRIGHT_PREBUILT=1`, port 3379):
 - Q1/Q2/Q7, Q3, Q5, Q6/Q8 and B4.23 pass.
 - G7 failed only its two Hc clauses at the round-1 pin (189,504). Re-pinned to 189,549, G7 and
   B4.23 pass: G7 is +11,122 over main's 178,427 against a budget of +11,339.
+
+## Decision 14 (Lens on eef0204: the merge-lag state)
+
+**Re-pinned:** G7 and B4.23 read 189,584 B on pixel/121 0687aa3, which is +3,862 over 185,722 and
+35 B over fix round 2's pin.
+
+**Two clauses run on the `pen-live-lag` site,** which is sprint 120's Z5 state: the live fixture
+whose run is the newest merged sprint, so the door's plank is pencilled and has no seat in the
+chunk. Both sit inside Q5's test, in one page at 1440 × 900, Full at rest. No replay is added, and
+the suite stays at 600. The site is a kept feed site (`crew.site`, `untilHome`), started once per
+worker, so the test now takes `crew`.
+
+| Check | What it reads | Red on 9a09acb (eef0204's product code) |
+|---|---|---|
+| Q5 on the lag site | The door's Enter opens the pencilled face (120). 1,200 ms on, the canvas shot alone, outside the face's box grown 8 px, is the closed frame filmed (0.55 toward the ground, sRGB) on all but 1% of its opaque pixels. Nothing is set aside for the seat: decision 14 gives the face none in the chunk, and Pixel's build draws only the film | 37,668 of 120,373 pixels off: the hull is unfilmed |
+| Q7 on the lag site | ← from 120 to 119, then → back onto 120. The walk must be a cut: no `data-unloft`, only 120 shown and opaque from the first frame, focus on it, and no frame drawn from 100 ms after the key. Pixel's seatless film draws one rAF after the popstate, about 16 ms | the walk plays 119's put-back |
+
+**The run on 0687aa3** (probe/121's merge with pixel/121, a scratch build, `PLAYWRIGHT_PREBUILT=1`,
+port 3381, 2 workers): the four Q tests, G7 and B4.23, 6 passed. G7 read 189,584 B (+11,157 over
+main's 178,427, against a budget of +11,374), and B4.23 read the same figure. The red proof ran on a
+scratch build of 9a09acb (eef0204's product code), with Q5's test alone: the two lag clauses were
+its only failures.

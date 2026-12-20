@@ -185,14 +185,15 @@ const HB2_CHUNK_SHARE = 768;
  * (+3,686) on 74bd6ba (decision 11), then 189,504 B (+3,782) on 7f6fee1, the 96 B Lens's three
  * Importants cost in fix round 1 (decision 12), then 189,549 B (+3,827) on 9a09acb, fix round 2's
  * 45 B: 39 for the card's film in sRGB (Lens's nit) and about 6 for the held press's reveal
- * (decision 13). Decision 10 lets Hc pass the plan's 2,334 B (the H milestone's +3 KB less the
+ * (decision 13), then 189,584 B (+3,862) on 0687aa3, the 35 B decision 14's seatless open costs
+ * (a face with no seat in the chunk opens as a cut under the film). Decision 10 lets Hc pass the plan's 2,334 B (the H milestone's +3 KB less the
  * 738 B Hb1 and Hb2 spent) to ship the unloft whole, so the per-sprint pin is the measured figure,
  * not a round share. The unloft lives in the chunk by design, as Hb2's walk did, so the older
  * clauses take the same share: Fb's 6 KB over main's and the G milestone's over Ga's base, and the
  * H milestone's clause over Ha's becomes what Hb1, Hb2 and Hc spent (.crew/sprint/121/checks.md).
  */
 const HB2_CHUNK = 185_722;
-const HC_CHUNK = 189_549;
+const HC_CHUNK = 189_584;
 const HC_CHUNK_SHARE = HC_CHUNK - HB2_CHUNK;
 const H_MILESTONE_SHARE = HC_CHUNK - 184_984;
 /**
@@ -1691,7 +1692,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Ha the chunk grows at most ${H_MILESTONE_SHARE} B over Ha's ${HA_CHUNK} B (the H milestone as Hb1, Hb2 and Hc spent it; Hb1's ${HB1_CHUNK_SHARE} B, then Hb1's and Hb2's, before; decisions 10 to 13), and since Hc (sprint 121) at most ${HC_CHUNK_SHARE} B over Hb2's ${HB2_CHUNK} B (Hb2's ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B before it; and Hb2's and Hc's shares taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Ha the chunk grows at most ${H_MILESTONE_SHARE} B over Ha's ${HA_CHUNK} B (the H milestone as Hb1, Hb2 and Hc spent it; Hb1's ${HB1_CHUNK_SHARE} B, then Hb1's and Hb2's, before; decisions 10 to 14), and since Hc (sprint 121) at most ${HC_CHUNK_SHARE} B over Hb2's ${HB2_CHUNK} B (Hb2's ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B before it; and Hb2's and Hc's shares taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
   browser,
   crew,
 }, testInfo) => {
