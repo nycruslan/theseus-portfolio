@@ -119,8 +119,15 @@ That run stopped (decision 15). This run continued the PR (decisions 16 to 19):
   `expect`s before and after; red against a mutant Put it back.
 - **D1's CI red** on 686cf26 is sprint 120's recorded antialiasing flake (same pixel and chip box).
 - **The chunk:** 189,576 B, 8 B under the pin.
+- **The wash light, 0.2 → 0.15 (decision 23, Iris: ship):** this sprint's own record moved the
+  shaded plank 4.0 into a two-plank week and B1.8's wash gates went red (0.031 under its swatch
+  against 0.03; 3 of 3 red on b5ec94b, 3 of 3 green on 686cf26's records). Iris sees no difference
+  at 1440 or 390 in either scheme. Next week's first merge needs light wash 3 moved (follow-up).
 
 ### Not done, and follow-ups
+
+- **Before the first merge on or after 21 Dec (Pixel, Probe):** light `--wash-3` at 36% foreground
+  and one median for a two-plank week in the key and E12, or B1.8 goes red again (decision 23).
 
 - **The leaders' veil out of step with the canvas film (Pixel):** `states.md` rows C3, C6, F4, F9,
   listed not fixed (about 25 B and CSS).
