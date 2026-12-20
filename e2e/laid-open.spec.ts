@@ -8,7 +8,15 @@ import {
 import { crewTest as test } from "./crew-feed";
 import { PHONE_WINDOWS } from "./face";
 import { composite, contrast, parseColor, type Rgb } from "./helpers";
-import { FIRST, note, pause, REST, TOUCH_SLOP, touchDrag } from "./model";
+import {
+  FIRST,
+  note,
+  pause,
+  REST,
+  restPlayed,
+  TOUCH_SLOP,
+  touchDrag,
+} from "./model";
 import {
   catchNavigations,
   momentLog,
@@ -2436,6 +2444,94 @@ async function treeMissing(page: Page, n: number) {
 }
 
 /**
+ * What a key or press in Full promises (sprint 121's contract, checks 1 to 3 and 7), and by when
+ * after its event: from 1024 an open shows the face, focused, by 900 ms and a close leaves no face,
+ * focus on the door, by 700; below 1024 Calm's fade does either in 200; a walk is a cut, read at
+ * 150 ms as before; and a key that changes nothing is read at 150 ms.
+ */
+type Promised = "open" | "walk" | "close" | "still";
+const promisedBy = (kind: Promised, width: number) =>
+  kind === "walk" || kind === "still"
+    ? 150
+    : width < DOOR_FROM
+      ? 200
+      : kind === "open"
+        ? 900
+        : 700;
+
+/**
+ * Marks the page's time at the next `type` event (or now, with no type), for `settled` to count
+ * from.
+ */
+function markAt(page: Page, type?: "keydown" | "click") {
+  return page.evaluate((type) => {
+    const w = window as Window & { __zAt?: number };
+    w.__zAt = type ? Number.NaN : performance.now();
+    if (type)
+      addEventListener(
+        type,
+        () => {
+          if (Number.isNaN(w.__zAt)) w.__zAt = performance.now();
+        },
+        { capture: true, once: true },
+      );
+  }, type);
+}
+
+/**
+ * Waits for what `kind` promises, polling in the page until it holds or `bound` ms have passed
+ * since the marked event (sprint 121: an unloft and its put-back take that long, so a fixed pause
+ * reads them mid-motion): face `n` alone shown with focus in it and no motion hook (open, walk), or
+ * no face shown, focus on a door and no motion hook (close). It never fails itself: the caller's
+ * reads judge the page as it stands, so a key that does nothing is still red at the bound.
+ */
+async function settled(
+  page: Page,
+  kind: Promised,
+  n: number | null,
+  bound: number,
+) {
+  if (kind === "still") {
+    await pause(bound);
+    return;
+  }
+  await page.waitForFunction(
+    ({ kind, n, bound }) => {
+      const w = window as Window & { __zAt?: number; __zFrom?: number };
+      w.__zFrom ??= performance.now();
+      const from = Number.isNaN(w.__zAt ?? Number.NaN) ? w.__zFrom : w.__zAt;
+      const past = performance.now() - (from ?? 0) >= bound;
+      const shown = [...document.querySelectorAll("[data-open-face]")]
+        .filter(
+          (f) =>
+            f.getClientRects().length > 0 &&
+            f.checkVisibility({
+              visibilityProperty: true,
+              opacityProperty: true,
+            }),
+        )
+        .map((f) => f.getAttribute("data-open-face"));
+      const calm = !document
+        .querySelector("[data-model]")
+        ?.hasAttribute("data-unloft");
+      const at = document.activeElement;
+      const done =
+        kind === "close"
+          ? shown.length === 0 && calm && at?.matches("a.face-door") === true
+          : shown.length === 1 &&
+            shown[0] === String(n) &&
+            calm &&
+            at?.closest(`[data-open-face="${n}"]`) !== null &&
+            at !== null;
+      if (done || past) w.__zFrom = undefined;
+      return done || past;
+    },
+    { kind, n, bound },
+    { polling: 16, timeout: bound + 10_000 },
+  );
+}
+
+/**
  * Z3 at one window in Full at rest on the default server: open from the door with Enter, walk with
  * the arrows, the ends, ↑ and ↓, a step followed with Enter, one Back, Escape, Put it back, a
  * landing's Escape and a pointer's open; each key's address, entry index, focus and scrollY logged.
@@ -2459,12 +2555,20 @@ async function z3(
     );
     return { r, a, faces };
   };
-  /** One key with the face it should show (or none): its reads, timed and scroll-watched. */
-  const key = async (press: string, n: number | null) => {
+  /**
+   * One key with the face it should show (or none): its reads, timed and scroll-watched, once what
+   * it promises holds or by the contract's bound (`settled`).
+   */
+  const key = async (
+    press: string,
+    n: number | null,
+    kind: Promised = n === null ? "close" : "walk",
+  ) => {
     await watchScroll(page);
     if (n !== null) await watchFace(page, "keydown", n);
+    await markAt(page, "keydown");
     await page.keyboard.press(press);
-    await pause(150);
+    await settled(page, kind, n, promisedBy(kind, width));
     const got = await read(press);
     return {
       ...got,
@@ -2474,14 +2578,16 @@ async function z3(
   };
   try {
     await run.goto("/");
-    await run.waitFor(REST, FIRST);
+    // A first visit's replay plays from the settled frame, and from 1024 it holds every press
+    // until it is done (sprint 121, check 6): wait it out, or the first key is read held.
+    await restPlayed(run, REST, FIRST);
     const { faced, d } = await facedHere(page);
     const i = faced.indexOf(d);
     const start = await read("at rest");
     // Open: Tab to the door, then Enter.
     const door = await tabToDoor(page, width);
     expect.soft(door.door, `Tab reaches the door, ${where}`).toBe(`#${d}`);
-    const open = await key("Enter", d);
+    const open = await key("Enter", d, "open");
     expect
       .soft(
         {
@@ -2552,7 +2658,7 @@ async function z3(
         await pause(60);
       }
       const at0 = await read(`walked to ${end}`);
-      const got = await key(press, null);
+      const got = await key(press, null, "still");
       expect
         .soft(
           [`${got.r.path}${got.r.hash}`, got.r.index, got.faces, got.a.on],
@@ -2595,8 +2701,9 @@ async function z3(
       .toEqual([`/${stepTo}`, open.r.index, []]);
     // Back: one Back from any step gives / closed, the entry before the open, focus on the door.
     await watchScroll(page);
+    await markAt(page);
     await page.evaluate(() => history.back());
-    await pause(400);
+    await settled(page, "close", null, promisedBy("close", width));
     const back = await read("one Back");
     expect
       .soft(
@@ -2618,7 +2725,7 @@ async function z3(
       });
     // Escape: Enter, ←, Escape closes in one, focus on the door, its ring whole.
     await tabToDoor(page, width);
-    await key("Enter", d);
+    await key("Enter", d, "open");
     await key("ArrowLeft", faced[i - 1] ?? null);
     const escaped = await key("Escape", null);
     const ring = ringProblems(
@@ -2650,7 +2757,7 @@ async function z3(
       });
     // Put it back, followed with Enter, closes the same way.
     await tabToDoor(page, width);
-    await key("Enter", d);
+    await key("Enter", d, "open");
     const put = await page.evaluate((face) => {
       const a = [...document.querySelectorAll(`${face} a`)].find(
         (l) =>
@@ -2744,8 +2851,9 @@ async function z3(
         const { seat, n } = point;
         await page.mouse.move(point.x, point.y);
         await pause(200);
+        await markAt(page, "click");
         await page.mouse.click(point.x, point.y);
-        await pause(300);
+        await settled(page, "open", n, promisedBy("open", width));
         const pressed = await read(`a press on ${seat}`);
         expect
           .soft(
@@ -2761,11 +2869,12 @@ async function z3(
     } else {
       const b = shownDoors(await doorsRead(page))[0]?.box;
       if (b) {
+        await markAt(page, "click");
         await page.touchscreen.tap(
           (b.left + b.right) / 2,
           (b.top + b.bottom) / 2,
         );
-        await pause(300);
+        await settled(page, "open", d, promisedBy("open", width));
         const tapped = await read("a tap on the door");
         expect
           .soft([tapped.faces, tapped.a.on], `a tap on the door, ${where}`)
@@ -2838,7 +2947,7 @@ async function z3(
       await key("ArrowLeft", faced[faced.indexOf(m) - 1] ?? null);
       await key("Escape", null);
       await tabToDoor(page, width);
-      await key("Enter", d);
+      await key("Enter", d, "open");
       if (last === "Escape") await key("Escape", null);
       else await page.evaluate(() => history.back());
       // A reload comes a beat after the popstate that asks for it: wait it out before reading.

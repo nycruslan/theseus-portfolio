@@ -336,5 +336,36 @@ Z3 reads at fixed real-time pauses that the unloft's contract (shown by 900 ms, 
 doesn't promise. CI's log at 390 shows the door's Enter held: `/` with no face at 150 ms, then
 `/#120` at the next key, and every later read one key behind. Z3 waits only for `REST`, and on a
 first visit the replay is still `playing` at rest (here 1.2 s at 1440 and 2.8 s at 390), so a
-press then is held by design (contract check 6). That's a test fault, not the product's. Atlas's
-brief kept X5 unchanged in this run.
+press then is held by design (contract check 6). That's a test fault, not the product's. Decision 16
+rules it so, and Z3 is edited below.
+
+**On Pixel's f28ed39** (`pixel/121-states`, this branch rebased onto it, a build of the merge,
+`PLAYWRIGHT_PREBUILT=1`):
+- The film clause passes: across the settle 1.000, 1.000, 1.000, 0.990, 0.990, 0.990 (max/min
+  1.010) at both widths, and the loft reads 0.456 of the rest's tone.
+- Q5's test passes whole, the merge-lag swatches included.
+- **Q1's landed swatches stay red.** The fix stops the key reading the filmed frame (`swatch()` is
+  gated on `!opened()`), but a cold landing then never writes `--wash-lit-n`, so the key paints the
+  fills. Painted at 1440 in a played tab: at rest `rgb(237, 237, 234) rgb(207, 215, 210)
+  rgb(195, 201, 198)`; landed on `/#120` `rgb(251, 250, 247) rgb(217, 224, 220) rgb(199, 205,
+  202)`. The visitor sees the key's colours change with the face open, until it closes.
+
+## Kept checks this sprint edits, for Lens
+
+- **X5's Z3 (`e2e/laid-open.spec.ts`, decision 16).** Z3 read every key at fixed real-time pauses
+  (150 ms after a key, 300 after a press or tap, 400 after Back) from a rest that a first visit's
+  replay still held. Sprint 121's contract makes both wrong: check 6 holds presses until the replay
+  is done (from 1024, decision 17), and the unloft shows the face by 900 ms and takes it away by
+  700. Now:
+  - Z3 starts from `restPlayed` (rest, then `data-moment` past playing).
+  - Each read waits, in the page, for the state its key promises: the face alone, focused, with no
+    `data-unloft` (an open); or no face, focus on a door, no `data-unloft` (a close).
+  - The wait stops at the contract's bound, counted from the key's own event: from 1024, 900 ms
+    for an open and 700 for a close; below 1024, 200 either way. A walk and a key that changes
+    nothing keep the old 150 ms.
+  - The wait never passes or fails anything itself, and the reads after it are unchanged. Every
+    assertion and `expect` stays (129 before and after), and the 100 ms "shown" reads still time
+    from the key.
+  - **Proof:** 3 runs in a row green on f28ed39 (3.5 minutes each). Red on a scratch mutant of
+    f28ed39 whose door drops Enter (a capturing keydown that prevents it): "Enter on the door, Z3,
+    Full, 1440 × 900" fails, with 17 more after it.
