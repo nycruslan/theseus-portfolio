@@ -1119,13 +1119,22 @@ function legendRead(page: Page, tally: string) {
     if (!since) return { shown: shown.length, text: null } as const;
     const hidden = [...since.querySelectorAll('[aria-hidden="true"]')];
     const swatch = hidden[0] ?? null;
-    // The count: the first text node holding the tally's first word.
+    // The count: the first text node holding the tally's first word as a word. Sprint 122: a bare
+    // indexOf took the 4 of "4 of the 22" from the date "14 Dec" before it, on next week's records.
+    const first = (tally.split(" ")[0] ?? tally).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+    const word = new RegExp(
+      `(?<![\\p{L}\\p{N}])${first}(?![\\p{L}\\p{N}])`,
+      "u",
+    );
     const walker = document.createTreeWalker(since, NodeFilter.SHOW_TEXT);
     let count: Text | null = null;
     let offset = -1;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      const i = (n.textContent ?? "").indexOf(tally.split(" ")[0] ?? tally);
-      if (i >= 0 && (n.textContent ?? "").includes(tally.split(" ")[0] ?? "")) {
+      const i = (n.textContent ?? "").search(word);
+      if (i >= 0) {
         if (squashed(since.textContent ?? "").includes(tally)) {
           count = n as Text;
           offset = i;

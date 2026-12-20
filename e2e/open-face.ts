@@ -453,6 +453,43 @@ export const inside = (inner: Edges, outer: Edges, px = 0.5) =>
   inner.right <= outer.right + px &&
   inner.bottom <= outer.bottom + px;
 
+/** `[data-model]`'s data-pick with the mouse moved to a point: the seat the 3D's hover picks there. */
+export async function hoverPick(page: Page, x: number, y: number) {
+  await page.mouse.move(x, y);
+  return page.evaluate(
+    () =>
+      document.querySelector("[data-model]")?.getAttribute("data-pick") ?? null,
+  );
+}
+
+/**
+ * Whether the hover picks `seat` 4 px out from a point on all four sides, so the point lies inside
+ * that plank and not on its edge. Hover asks a coarse hull and a press the drawn one
+ * (lib/model/stage.ts, pick), so at a plank's edge they can differ. On sprint 122's records, the
+ * first grid point hover read as 0.1 at 1440 x 900, at (764, 656), opened nothing when pressed. The
+ * one read as 4.0 at 1024 x 768, at (427, 603), opened 119 (CI job 156245807560). Every inside
+ * point opened its own face. Ends with the mouse back on the point.
+ */
+export async function pickHolds(
+  page: Page,
+  x: number,
+  y: number,
+  seat: string,
+) {
+  for (const [dx, dy] of [
+    [-4, 0],
+    [4, 0],
+    [0, -4],
+    [0, 4],
+  ] as const)
+    if ((await hoverPick(page, x + dx, y + dy)) !== seat) {
+      await page.mouse.move(x, y);
+      return false;
+    }
+  await page.mouse.move(x, y);
+  return true;
+}
+
 /** The nine points Z1 taps: the box's corners 4 px in, its edges' middles and its centre. */
 export function ninePoints(box: Edges) {
   const xs = [box.left + 4, (box.left + box.right) / 2, box.right - 4];
