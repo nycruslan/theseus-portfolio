@@ -198,3 +198,9 @@
     only 0.035 L apart. Sprint 122 takes light `--wash-3` at 36% foreground (Iris's prototype, gap
     0.051) with Probe's `lightWashes` rule, and one median for a two-plank week in both the key's
     `middleColour` and E12.
+24. **0.17, not 0.15** (Pixel 18175b5). At 0.15, G3 (`e2e/hull-replay.spec.ts:719`) went red 3 of
+    3: the flatter light moves seat 0.0's refit crossing a frame later, two frames after 1.0, past
+    its one-frame slack. 0.17 passes B1.8 and G3 with no test edited (plan, hull-replay,
+    plan-replay and sheet whole: 34 passed); week 1 reads 0.037 against a 0.040 gap at 390. Iris
+    saw no difference between 0.2 and 0.15, so 0.17 is invisible too. The margins are thin, which
+    is why sprint 122's wash-3 token and two-plank median come before next week's first merge.

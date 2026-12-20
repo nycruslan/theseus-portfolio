@@ -45,7 +45,7 @@
     },
     {
       "what": "The sprint's own record moved a plank into a week whose colour it didn't match",
-      "evidence": "B1.8 red on b5ec94b only from retro.json; WASH_LIT 0.2 to 0.15, decision 23"
+      "evidence": "B1.8 red on b5ec94b only from retro.json; WASH_LIT 0.2 to 0.17, decisions 23 and 24"
     }
   ],
   "proposals": [
