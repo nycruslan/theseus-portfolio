@@ -4232,7 +4232,8 @@ main:has(> [data-model]) {
  * have it in the HTML, and the one the address names, `/#N`, is shown by `:target` alone, so a
  * press, a link or a shared address opens it with no script, and Back closes it. The others are `display: none`: no box, no Tab stop and no node in the
  * accessibility tree. They lie over the band, outside the drawing, so what the open one says is
- * read. Opening and closing are a cut in every mode (decisions.md 6).
+ * read. Without the chunk, opening and closing are a cut (decisions.md 6); with it they move or
+ * fade (.crew/sprint/121/), and a face going keeps its look by `data-fading` while its words go.
  *
  * A face is its number, its words (the goal, who signed it, how it merged) and its note (what went
  * wrong, then its links), placed by their order: from 1024 the number and the words take the closed
@@ -4340,7 +4341,7 @@ main:has(> [data-model]) {
 
   /* Edge to edge on the film, so no line of the drawing shows past it; its words on the text edge,
      in a measure of at most 480 px. */
-  .open-faces > [data-open-face]:target {
+  .open-faces > [data-open-face]:is(:target, [data-fading]) {
     position: absolute;
     inset: var(--narrow-air, 0) 0 auto;
     display: grid;
@@ -4467,7 +4468,7 @@ main:has(> [data-model]) {
       grid-row: band-start / since-end;
     }
 
-    .open-faces > [data-open-face]:target {
+    .open-faces > [data-open-face]:is(:target, [data-fading]) {
       inset: 0;
       align-content: start;
       padding-top: 12px;
@@ -4680,7 +4681,7 @@ main:has(> [data-model]) {
     container-type: size;
   }
 
-  .open-faces > [data-open-face]:target {
+  .open-faces > [data-open-face]:is(:target, [data-fading]) {
     position: absolute;
     inset: 0 8px auto calc(21px + var(--cap) + var(--face-x));
     display: flex;
@@ -4821,7 +4822,7 @@ main:has(> [data-model]) {
   @media screen and (forced-colors: none) {
     .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
       > .open-faces
-      > [data-open-face]:target {
+      > [data-open-face]:is(:target, [data-fading]) {
       padding-top: var(--face-top);
       line-height: var(--face-lh);
 
@@ -4959,12 +4960,30 @@ main:has(> [data-model]) {
     background-repeat: no-repeat;
   }
 
-  .sheet:has(> .open-faces > :target) > [data-model][data-state]::after {
+  /* Over the model's loft. Settled or still, the chunk lays the film itself, under the open plank
+     and its seat (lib/model/stage.ts; Iris, .crew/sprint/121/direction.md 1). */
+  .sheet:has(> .open-faces > :target)
+  > [data-model]:is([data-state="landed"], [data-state="lofting"])::after {
     content: "";
     position: absolute;
     inset: 1px 0;
     background: var(--background);
     opacity: 0.55;
+  }
+
+  /* Settled or still, its leaders lie over the chunk's film, so they take the drawing's own veil
+     (above): their graphite and their dots' ink mixed 55% with the film, in sRGB, as the 2D's are
+     (Lens on acdb572). The parent's tokens, carried on names of their own, since a property can't
+     mix itself. */
+  .sheet:has(> .open-faces > :target)
+  > [data-model]:is([data-state="settled"], [data-state="still"]) {
+    --ink-of: var(--foreground);
+    --muted-of: var(--muted);
+
+    & > .model-leaders {
+      --foreground: color-mix(in srgb, var(--ink-of), var(--background) 55%);
+      --muted: color-mix(in srgb, var(--muted-of), var(--background) 55%);
+    }
   }
 
   /*

@@ -179,11 +179,29 @@ const GC_SHARE = 600;
 const HB1_CHUNK = 185_043;
 const HB2_CHUNK_SHARE = 768;
 /**
+ * Sprint 121 (Hc, .crew/sprint/121/contract.md "Budgets"; decision 10): the chunk on Hb2's merged
+ * base by G7's own method, 185,722 B (CI's run 50516190809 on f971967, job 155871109487, the "G7
+ * chunk" annotation), and Hc's chunk as built, pinned to G7's read of Pixel's final head: 189,408 B
+ * (+3,686) on 74bd6ba (decision 11), then 189,504 B (+3,782) on 7f6fee1, the 96 B Lens's three
+ * Importants cost in fix round 1 (decision 12), then 189,549 B (+3,827) on 9a09acb, fix round 2's
+ * 45 B: 39 for the card's film in sRGB (Lens's nit) and about 6 for the held press's reveal
+ * (decision 13), then 189,584 B (+3,862) on 0687aa3, the 35 B decision 14's seatless open costs
+ * (a face with no seat in the chunk opens as a cut under the film). Decision 10 lets Hc pass the plan's 2,334 B (the H milestone's +3 KB less the
+ * 738 B Hb1 and Hb2 spent) to ship the unloft whole, so the per-sprint pin is the measured figure,
+ * not a round share. The unloft lives in the chunk by design, as Hb2's walk did, so the older
+ * clauses take the same share: Fb's 6 KB over main's and the G milestone's over Ga's base, and the
+ * H milestone's clause over Ha's becomes what Hb1, Hb2 and Hc spent (.crew/sprint/121/checks.md).
+ */
+const HB2_CHUNK = 185_722;
+const HC_CHUNK = 189_584;
+const HC_CHUNK_SHARE = HC_CHUNK - HB2_CHUNK;
+const H_MILESTONE_SHARE = HC_CHUNK - 184_984;
+/**
  * Sprint 114 (Gd): the milestone's last 239 B, its merge while you look (see GA_BUDGET). Fb's 6 KB
  * plus Gc's 600 B already holds it (185,050 B against 185,171 B), so CHUNK_BUDGET is unchanged.
  */
 const GD_SHARE = 239;
-const CHUNK_BUDGET = 6 * 1024 + GC_SHARE + HB2_CHUNK_SHARE;
+const CHUNK_BUDGET = 6 * 1024 + GC_SHARE + HB2_CHUNK_SHARE + HC_CHUNK_SHARE;
 /**
  * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
  * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
@@ -202,7 +220,8 @@ const GA_BASE_CHUNK = 180_954;
  * .crew/sprint/114/contract.md check 5) adds Gd's 239 B, the milestone's last, as sprint 113 added
  * Gc's; B4.23 holds Gd's own +239 B over main's 184,811 B.
  */
-const GA_BUDGET = 1024 + 2423 + GC_SHARE + GD_SHARE + HB2_CHUNK_SHARE;
+const GA_BUDGET =
+  1024 + 2423 + GC_SHARE + GD_SHARE + HB2_CHUNK_SHARE + HC_CHUNK_SHARE;
 /**
  * Sprint 119 (Hb1, .crew/sprint/119/contract.md, X6 and "Budgets"): the chunk on Ha's merged base by
  * G7's method, and Hb1's share of the milestone's +3 KB over it. The contract says 184,781 B, but G7's
@@ -1022,14 +1041,20 @@ function openedRead(page: Page) {
   }, "[data-open-face]");
 }
 
-/** One Back, then the page once the address has left `from`: what shows, where it stands. */
-async function backFrom(page: Page, from: string) {
+/**
+ * One Back, then the page once the address has left `from`: what shows, where it stands. With
+ * `closes`, the Back closes the face, and the read waits for the close (`untilClosed`), at most that
+ * bound from the Back; else 300 ms after the address leaves.
+ */
+async function backFrom(page: Page, from: string, closes?: number) {
+  if (closes !== undefined) await markClose(page);
   await page.evaluate(() => history.back());
   await expect
     .poll(() => urlNow(page), { timeout: 3000 })
     .not.toBe(from)
     .catch(() => undefined);
-  await pause(300);
+  if (closes !== undefined) await untilClosed(page, closes);
+  else await pause(300);
   return {
     url: urlNow(page),
     ...(await openedRead(page)),
@@ -1070,17 +1095,78 @@ async function pressNewTab(
   return { path, here: urlNow(run.page), ...(await openedRead(run.page)) };
 }
 
-/** Clicks the link named `name` in face `n`: "pressed", "absent", or why the click didn't land. */
-async function clickIn(page: Page, n: number, name: string | RegExp) {
+/**
+ * A close's bound (sprint 121, decision 20): in Full from 1024 the put-back leaves no face by
+ * 700 ms; below 1024, and Calm's fade, by 200. Off's cut ends at once.
+ */
+const closeBy = (width: number) => (width >= 1024 ? 700 : 200);
+
+/** Marks the page's time at the next `type` event (or now, with no type), for `untilClosed`. */
+function markClose(page: Page, type?: "click" | "keydown") {
+  return page.evaluate((type) => {
+    const w = window as Window & { __closeAt?: number };
+    w.__closeAt = type ? Number.NaN : performance.now();
+    if (type)
+      addEventListener(
+        type,
+        () => {
+          if (Number.isNaN(w.__closeAt)) w.__closeAt = performance.now();
+        },
+        { capture: true, once: true },
+      );
+  }, type);
+}
+
+/**
+ * Waits for a close to end, at most `bound` ms from its marked event: no face shown and
+ * `[data-model]` without data-unloft, which the chunk removes in the task of the frame that draws
+ * the motion's end (interface.md). A fixed pause read Hc's put-back mid-motion (decision 20). It
+ * never fails itself: the reads after it judge the page as it stands.
+ */
+async function untilClosed(page: Page, bound: number) {
+  await page.waitForFunction(
+    (bound) => {
+      const w = window as Window & { __closeAt?: number; __closeFrom?: number };
+      w.__closeFrom ??= performance.now();
+      const from = Number.isNaN(w.__closeAt ?? Number.NaN)
+        ? w.__closeFrom
+        : w.__closeAt;
+      const past = performance.now() - (from ?? 0) >= bound;
+      const done =
+        ![...document.querySelectorAll("[data-open-face]")].some((f) =>
+          f.checkVisibility(),
+        ) &&
+        !document.querySelector("[data-model]")?.hasAttribute("data-unloft");
+      if (done || past) w.__closeFrom = undefined;
+      return done || past;
+    },
+    bound,
+    { polling: 16, timeout: bound + 10_000 },
+  );
+}
+
+/**
+ * Clicks the link named `name` in face `n`: "pressed", "absent", or why the click didn't land.
+ * With `closes`, the link closes the face: the read waits for the close (`untilClosed`), at most
+ * that bound, where a step's cut is read at 300 ms.
+ */
+async function clickIn(
+  page: Page,
+  n: number,
+  name: string | RegExp,
+  closes?: number,
+) {
   const link = page.locator(`${openOf(n)} a`, { hasText: name }).first();
   if ((await link.count()) === 0) return "absent";
+  if (closes !== undefined) await markClose(page, "click");
   const why = await link
     .click({ timeout: 3000 })
     .then(() => "pressed")
     .catch((error: Error) =>
       error.message.split("\n").slice(0, 8).join(" | ").slice(0, 400),
     );
-  await pause(300);
+  if (closes !== undefined) await untilClosed(page, closes);
+  else await pause(300);
   return why;
 }
 
@@ -1181,8 +1267,11 @@ async function z4(
       .toEqual([]);
     for (const key of ["ArrowLeft", "Escape"]) {
       await watchScroll(page);
+      if (key === "Escape") await markClose(page, "keydown");
       await page.keyboard.press(key);
-      await pause(300);
+      // ← is a cut; Escape's put-back is waited out (decision 20).
+      if (key === "Escape") await untilClosed(page, closeBy(size.width));
+      else await pause(300);
       expect
         .soft(await kept(key), `scrollY through ${key}, ${where}`)
         .toEqual([]);
@@ -1205,9 +1294,10 @@ async function z4(
       return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
     });
     if (put) {
+      await markClose(page, "click");
       if (phone) await page.touchscreen.tap(put.x, put.y);
       else await page.mouse.click(put.x, put.y);
-      await pause(300);
+      await untilClosed(page, closeBy(size.width));
     }
     expect.soft(put, `Put it back to press, ${where}`).not.toBeNull();
     expect
@@ -1217,8 +1307,9 @@ async function z4(
     await from();
     await press();
     await watchScroll(page);
+    await markClose(page);
     await page.evaluate(() => history.back());
-    await pause(400);
+    await untilClosed(page, closeBy(size.width));
     expect
       .soft(await kept("Back"), `scrollY through one Back, ${where}`)
       .toEqual([]);
@@ -1435,7 +1526,7 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           }
         }
         if (went === `/#${sprint}`) {
-          const back = await backFrom(run.page, went);
+          const back = await backFrom(run.page, went, closeBy(size.width));
           expect
             .soft([back.url, back.shown], `one Back after ${what}: / closed`)
             .toEqual(["/", []]);
@@ -1460,7 +1551,12 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
       const before = await stillBoxes(run.page);
       const was = await openedRead(run.page);
       if ((await pressAt(run.page, nav, centre)) === `/#${n0}`) {
-        const put = await clickIn(run.page, n0, "Put it back");
+        const put = await clickIn(
+          run.page,
+          n0,
+          "Put it back",
+          closeBy(size.width),
+        );
         const closed = await openedRead(run.page);
         expect
           .soft(
@@ -1503,7 +1599,11 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
             `the step's address is the shown face's, ${mode}, ${where}`,
           )
           .toBe(`/#${on.shown[0] ?? ""}`);
-        const back = await backFrom(run.page, urlNow(run.page));
+        const back = await backFrom(
+          run.page,
+          urlNow(run.page),
+          mode === "full" ? closeBy(size.width) : undefined,
+        );
         // With the chunk a step replaces its entry, so one Back from any step closes to / (sprint
         // 120, rule 5); in Off each step is its own entry, and Back returns to the face before it.
         expect
@@ -1673,7 +1773,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Hb1 (X6) the chunk grows at most ${HB1_CHUNK_SHARE} B over Ha's ${HA_CHUNK} B, and since Hb2 (Z6) at most ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B (Hb1's and Hb2's shares together over Ha's, and Hb2's taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Ha the chunk grows at most ${H_MILESTONE_SHARE} B over Ha's ${HA_CHUNK} B (the H milestone as Hb1, Hb2 and Hc spent it; Hb1's ${HB1_CHUNK_SHARE} B, then Hb1's and Hb2's, before; decisions 10 to 14), and since Hc (sprint 121) at most ${HC_CHUNK_SHARE} B over Hb2's ${HB2_CHUNK} B (Hb2's ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B before it; and Hb2's and Hc's shares taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1881,15 +1981,15 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
   expect
     .soft(
       gzip9 - HA_CHUNK,
-      `the 3D chunk's growth over Ha's ${HA_CHUNK} B, gzip -9 bytes (Hb1's share and Hb2's)`,
+      `the 3D chunk's growth over Ha's ${HA_CHUNK} B, gzip -9 bytes (the H milestone as Hb1, Hb2 and Hc spent it, decision 10)`,
     )
-    .toBeLessThanOrEqual(HB1_CHUNK_SHARE + HB2_CHUNK_SHARE);
+    .toBeLessThanOrEqual(H_MILESTONE_SHARE);
   expect
     .soft(
-      gzip9 - HB1_CHUNK,
-      `the 3D chunk's growth over Hb1's ${HB1_CHUNK} B, gzip -9 bytes (Hb2's share, Z6)`,
+      gzip9 - HB2_CHUNK,
+      `the 3D chunk's growth over Hb2's ${HB2_CHUNK} B, gzip -9 bytes (Hc's share, sprint 121)`,
     )
-    .toBeLessThanOrEqual(HB2_CHUNK_SHARE);
+    .toBeLessThanOrEqual(HC_CHUNK_SHARE);
   expect
     .soft(gzip9, "the 3D chunk, gzip -9 bytes")
     .toBeLessThanOrEqual(250_000);

@@ -131,10 +131,14 @@ export const THESEUS_DARK_GAIN = 1.4;
  * its week's `--wash-n`, and the lit share is cut so a week reads as one tone, in both schemes. At
  * the whole share the shaded lower strakes read a week older (Iris, .crew/sprint/100/
  * direction-iris.md, "The wash, measured"), and at Iris's 0.25 seat 6.0 strayed 0.032 from its
- * week at 390 x 664; 0.2 holds every plank within 0.027 (the gate, .crew/sprint/102/decisions.md,
- * 4). The dark rig at x 1: the washes' own tokens set the dark hull's face (E14), not the lamp.
+ * week at 390 x 664. 0.2 held (.crew/sprint/102/decisions.md, 4) until sprint 121's records put the
+ * shaded lower plank 4.0 in a two-plank week: 0.031 under its swatch at 390, and week 1's spread
+ * 0.040 against a 0.038 gap. 0.15 gives 0.025 against 0.042 but reads 0.0's refit a frame later in
+ * G3, two after 1.0's; 0.17 gives 0.037 against 0.040 and keeps G3's frames (.crew/sprint/121/,
+ * decision 23). The dark rig at x 1: the washes' own tokens set the dark hull's face (E14), not
+ * the lamp.
  */
-export const WASH_LIT = 0.2;
+export const WASH_LIT = 0.17;
 export const WASH_DARK_GAIN = 1;
 
 /**

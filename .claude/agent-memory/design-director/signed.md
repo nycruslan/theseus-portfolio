@@ -1,4 +1,4 @@
-# Signed on the inside (sprints 116 to 119): the plank laid out, its face and its doors
+# Signed on the inside (sprints 116 to 121): the plank laid out, its face and its doors
 
 Iris's detail file, linked from `MEMORY.md`. Each line is a lesson with its numbers; the directions are
 `.crew/sprint/116/direction-iris.md` (Ha's canvas) and `.crew/sprint/119/direction.md` (Hb's open face).
@@ -22,6 +22,10 @@ Iris's detail file, linked from `MEMORY.md`. Each line is a lesson with its numb
 - From 768 to 1023 the strip belongs under the band, not in the title block 118 px above the ship with the links between; moved, it ends in the first window at every tablet window I read but 800 x 600 (8 px under).
 - A door laid over another plank's number misreads when it shows: during a run Hb1's door flips the pencil's 119 to a boxed 118 on hover, beside 119's goal and "Drawing now"; keep such a door to the keyboard, where its label says what Enter opens (sprint 119 review).
 
+- Put an open state's extras where the drawing never reaches, not under the face: under the words they covered planks' own seats at 1024 to 1365, in the band caption's column none at any desk window (`.crew/sprint/119/direction.md`, answer 1).
+- A layer added over a drawn frame must keep the frame's rules: Hb1's open flat form stood 1 px higher than the closed one, in its own layer over the band, and its film cut the band's top rule from x 255 to 862 at 1024 to 1365 (Off, no script); compare an added state's edges with the closed state's, at every form's inset (sprint 119 review).
+- A number whose ink follows its plank's wash takes the ink once its plank's fill goes: in dark the newest wash letters its numbers in the film's dark, so 118's open 2D seat (a near-black inside) showed its box with no digits (sprint 119 review).
+
 ## Sprint 120 (Hb2: the phone's door, the strip under the band, the keyboard's ring)
 
 - Put a big door's cue where the eye reads what it opens: "Open" on the strip's first line at the text edge (line 2 spans under it), not on the drawing, where the phone's number tier takes x by the newest seat and its free corner is 20 px at 320. At 320 line 1 then has 190 px, exactly the longest of 12 records (`.crew/sprint/120/direction.md` A).
@@ -31,3 +35,9 @@ Iris's detail file, linked from `MEMORY.md`. Each line is a lesson with its numb
 - Focus on an opened face rings its number, never the face: from 1024 it stands where the door's ring was, so Enter and the arrows change the number inside a ring that stays put.
 - The scroll keep's floor: from 768 the strip door stands 230 px under the band's top, so at 768 x 1024 scrolled 403 to 659 px (390: 363 to 534; 1023 x 768: 319 to 631) a tap or Enter on it opened the face above the window and the strip seemed to vanish; the fix scrolls up only until the number's ring is 16 px under the 52 px bar (my sprint 120 review).
 - Read "no ring after a tap" twice, from a fresh page and after a keyboard pass: Chrome keeps :focus-visible through a tap on a link that already has keyboard focus, so after Escape rings the door a tap on it rings the opened face's number (fresh taps showed none at 320 to 1440; my sprint 120 review).
+
+## Sprint 121 (Hc: the unloft)
+
+- A 3D part drawn out as a detail must change shape and lose its shading on the way, or it reads as a flip card: the plank unbends to its spiled strake (`develop`, in its own frame, so it can overlap the turn), turns about its own chord (never the hull's long axis, where 107's counter planks fanned into shards) and lands as flat card with a 1 px ink edge, at the column's scale, with no perspective, shadow or overshoot; centre the turn on the travel's fastest moment, since under an ease-in-out travel a turn centred early plays edge-on at the seat and reads as a flip (04ab41f at 250 ms, 6% along) (`.crew/sprint/121/direction.md` 1 and the stop rule).
+- A two-way motion runs on one reversible clock (up in 700 ms, down in 500) that drives the canvas and the page's layers alike: a close mid-flight turns it round where it stands, so nothing stacks or queues, and the reversed ease-out lift is the replay's knock home for free (`.crew/sprint/121/direction.md` 1 and 2).
+- A proud plank's shadow line is its own seat opened under it: a whole-px lift uncovers a strip of the hull's inside closed by the seat's ink rim, with fill and edges moving as one piece; at 3 to 4 px its number may stay put (Pixel's 04ab41f read as proud on 109, 110 and 117 at 1440 and 1024, my early read) (`.crew/sprint/121/direction.md` 4).

@@ -1,0 +1,29 @@
+{
+ "title": "The unloft (Hc): Iris's direction (sprint 121)",
+ "frames": [
+  {
+   "file": "unloft-timing.webp",
+   "title": "The unloft's clock: 700 ms out, the same clock run down in 500 ms to put it back, each phase with its window and curve",
+   "width": 1440,
+   "height": 897
+  },
+  {
+   "file": "today-1440-open-113.webp",
+   "title": "Production at 1440 × 900 today, 113 open with the chunk (Hb, a cut): the seat stays seated under the film and the strake column right of the words is empty; that column is where the plank lands",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "today-1440-off-open-113.webp",
+   "title": "Production at 1440 × 900 today, 113 open in Off: Fc's open seat on the 2D sheet (the inside, its edge in ink, the number boxed), the look the 3D seat takes",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "file": "early-04ab41f-1440-119.webp",
+   "title": "Pixel's first build (04ab41f) at 1440 × 900, 119 unlofted from under the counter, every 100 ms: it lifts, turns, unbends from its curl and lands as its spiled strake in the column; the turn still finishes near the seat (Iris's early read, must 1)",
+   "width": 1400,
+   "height": 880
+  }
+ ]
+}

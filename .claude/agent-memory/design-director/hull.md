@@ -46,3 +46,11 @@ the sprint that set each.
 - A plank rolled about the hull's long axis fans at the counter, where its strake runs off that axis, and dropped back faces leave bites that read as torn paper: roll only seats lying along x; seats 1.0 to 5.0 lift and drift unrolled (`.crew/sprint/107/iris.md` 1, held in `iris-2.md`).
 - In dark an unlit inside must sit below the ground, not between the ground and the oldest wash: `#1b2529` against the oldest plank `#222b2f` (1.09:1) read as dark planks, the film 55% toward black (`#080e10`, 1.35:1) as holes (`.crew/sprint/107/iris.md` 2).
 - A ripple capped at a fixed time reads as a ripple with about 7 to 10 items in flight: 21 planks at 440 ms each, 23 ms apart, put 19 in the air, a flurry; 300 ms and 30 ms apart put about 7 (`.crew/sprint/107/iris.md` 3, `iris-2.md`).
+
+## Sprint 121: the wash's lit share
+
+- Sprint 100's numbers: at full light the newest week ran L 0.67 to 0.93 and overlapped the older (0.57 to 0.77); at 0.25 of it the gap (0.089) beat each week's spread (`.crew/sprint/100/direction-iris.md`). Measure plank medians from ID passes (e2e/wash.ts's plankMap), never by eye.
+- WASH_LIT 0.2 to 0.17 (sprint 121, decisions 23 and 24): 121's record put the shaded strake 4.0 in a two-plank week (0.802 against its swatch 0.833 at 390 light, B1.8 red at 0.2). I chose 0.15 and saw no difference from 0.2, but 0.15 turned G3's refit order red, so 0.17 is the floor between B1.8 and G3; light washes 2 and 3 (0.035 L apart) are the real fault, so move wash 3, not the light.
+- Next week breaks 0.15 in light: with a merge dated Mon 21 Dec, 0.2 and 4.0 go to wash 3 and fifteen planks to wash 2, which render 0.021 to 0.022 apart (tokens 0.843 and 0.808) against wash 2's spread 0.022 to 0.025. Wash 3 at `--card-old` with 36% `--foreground` (#b2b8b5, L 0.777, ink 8.59:1) renders 0.051 to 0.052 apart, margin 0.026 or more, and reads as the oldest week without weight.
+- Median of two: the key's middleColour (lib/model/mount.ts) takes the darker of a two-plank week, E12's median (e2e/wash.ts) the lighter, so they differ by the week's whole spread (0.030 at 0.2, 0.022 at 0.15); agree on the mean.
+- My worktree's product edits are refused by the role guard, even when Atlas asks me to commit a value: measure on the working tree and hand over the diff.

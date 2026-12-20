@@ -57,6 +57,10 @@ makes stale.
   contract, cherry-picking Probe's commits as they land (sprint 23: four hours lost to the gap,
   none to the overlap).
 
+- **Table a stateful chunk's states before the third patch** (sprint 121, `.crew/sprint/121/states.md`):
+  four review rounds each found one open-state fault in `mount.ts`; one table of state × mode ×
+  seat × entry found six more at once. A mode or width change mid-state is a row too (Lens, 686cf26).
+
 ## Lessons that hold
 
 - **A retro's goal is a page heading.** Keep it near 60 characters, not P11's 78: sprint 114's
