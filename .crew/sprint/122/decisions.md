@@ -55,3 +55,7 @@
      home-plank-pencil, live-layer and home-plank passed 28 of 28. The chunk is 189,585 B (+8).
    - Iris hasn't seen the 2 px. It meets her sprint 113 must (clear by 1 px as painted) better than
      before, and it's offered to her as advice, not a hold.
+9. **G7's chunk caps take sprint 122's 64 B share** (Probe, a5ae527). D1's fix is +8 B. Hc's
+   caps had 7 B of room, and G7 went red by 1 B on f076bb4. The contract allows 64 B, so G7 now
+   pins it as each earlier share was pinned. It adds one expect and removes none. The chunk is
+   189,585 B.
