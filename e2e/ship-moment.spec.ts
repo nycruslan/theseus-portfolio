@@ -1041,14 +1041,20 @@ function openedRead(page: Page) {
   }, "[data-open-face]");
 }
 
-/** One Back, then the page once the address has left `from`: what shows, where it stands. */
-async function backFrom(page: Page, from: string) {
+/**
+ * One Back, then the page once the address has left `from`: what shows, where it stands. With
+ * `closes`, the Back closes the face, and the read waits for the close (`untilClosed`), at most that
+ * bound from the Back; else 300 ms after the address leaves.
+ */
+async function backFrom(page: Page, from: string, closes?: number) {
+  if (closes !== undefined) await markClose(page);
   await page.evaluate(() => history.back());
   await expect
     .poll(() => urlNow(page), { timeout: 3000 })
     .not.toBe(from)
     .catch(() => undefined);
-  await pause(300);
+  if (closes !== undefined) await untilClosed(page, closes);
+  else await pause(300);
   return {
     url: urlNow(page),
     ...(await openedRead(page)),
@@ -1089,17 +1095,78 @@ async function pressNewTab(
   return { path, here: urlNow(run.page), ...(await openedRead(run.page)) };
 }
 
-/** Clicks the link named `name` in face `n`: "pressed", "absent", or why the click didn't land. */
-async function clickIn(page: Page, n: number, name: string | RegExp) {
+/**
+ * A close's bound (sprint 121, decision 20): in Full from 1024 the put-back leaves no face by
+ * 700 ms; below 1024, and Calm's fade, by 200. Off's cut ends at once.
+ */
+const closeBy = (width: number) => (width >= 1024 ? 700 : 200);
+
+/** Marks the page's time at the next `type` event (or now, with no type), for `untilClosed`. */
+function markClose(page: Page, type?: "click" | "keydown") {
+  return page.evaluate((type) => {
+    const w = window as Window & { __closeAt?: number };
+    w.__closeAt = type ? Number.NaN : performance.now();
+    if (type)
+      addEventListener(
+        type,
+        () => {
+          if (Number.isNaN(w.__closeAt)) w.__closeAt = performance.now();
+        },
+        { capture: true, once: true },
+      );
+  }, type);
+}
+
+/**
+ * Waits for a close to end, at most `bound` ms from its marked event: no face shown and
+ * `[data-model]` without data-unloft, which the chunk removes in the task of the frame that draws
+ * the motion's end (interface.md). A fixed pause read Hc's put-back mid-motion (decision 20). It
+ * never fails itself: the reads after it judge the page as it stands.
+ */
+async function untilClosed(page: Page, bound: number) {
+  await page.waitForFunction(
+    (bound) => {
+      const w = window as Window & { __closeAt?: number; __closeFrom?: number };
+      w.__closeFrom ??= performance.now();
+      const from = Number.isNaN(w.__closeAt ?? Number.NaN)
+        ? w.__closeFrom
+        : w.__closeAt;
+      const past = performance.now() - (from ?? 0) >= bound;
+      const done =
+        ![...document.querySelectorAll("[data-open-face]")].some((f) =>
+          f.checkVisibility(),
+        ) &&
+        !document.querySelector("[data-model]")?.hasAttribute("data-unloft");
+      if (done || past) w.__closeFrom = undefined;
+      return done || past;
+    },
+    bound,
+    { polling: 16, timeout: bound + 10_000 },
+  );
+}
+
+/**
+ * Clicks the link named `name` in face `n`: "pressed", "absent", or why the click didn't land.
+ * With `closes`, the link closes the face: the read waits for the close (`untilClosed`), at most
+ * that bound, where a step's cut is read at 300 ms.
+ */
+async function clickIn(
+  page: Page,
+  n: number,
+  name: string | RegExp,
+  closes?: number,
+) {
   const link = page.locator(`${openOf(n)} a`, { hasText: name }).first();
   if ((await link.count()) === 0) return "absent";
+  if (closes !== undefined) await markClose(page, "click");
   const why = await link
     .click({ timeout: 3000 })
     .then(() => "pressed")
     .catch((error: Error) =>
       error.message.split("\n").slice(0, 8).join(" | ").slice(0, 400),
     );
-  await pause(300);
+  if (closes !== undefined) await untilClosed(page, closes);
+  else await pause(300);
   return why;
 }
 
@@ -1200,8 +1267,11 @@ async function z4(
       .toEqual([]);
     for (const key of ["ArrowLeft", "Escape"]) {
       await watchScroll(page);
+      if (key === "Escape") await markClose(page, "keydown");
       await page.keyboard.press(key);
-      await pause(300);
+      // ← is a cut; Escape's put-back is waited out (decision 20).
+      if (key === "Escape") await untilClosed(page, closeBy(size.width));
+      else await pause(300);
       expect
         .soft(await kept(key), `scrollY through ${key}, ${where}`)
         .toEqual([]);
@@ -1224,9 +1294,10 @@ async function z4(
       return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
     });
     if (put) {
+      await markClose(page, "click");
       if (phone) await page.touchscreen.tap(put.x, put.y);
       else await page.mouse.click(put.x, put.y);
-      await pause(300);
+      await untilClosed(page, closeBy(size.width));
     }
     expect.soft(put, `Put it back to press, ${where}`).not.toBeNull();
     expect
@@ -1236,8 +1307,9 @@ async function z4(
     await from();
     await press();
     await watchScroll(page);
+    await markClose(page);
     await page.evaluate(() => history.back());
-    await pause(400);
+    await untilClosed(page, closeBy(size.width));
     expect
       .soft(await kept("Back"), `scrollY through one Back, ${where}`)
       .toEqual([]);
@@ -1454,7 +1526,7 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           }
         }
         if (went === `/#${sprint}`) {
-          const back = await backFrom(run.page, went);
+          const back = await backFrom(run.page, went, closeBy(size.width));
           expect
             .soft([back.url, back.shown], `one Back after ${what}: / closed`)
             .toEqual(["/", []]);
@@ -1479,7 +1551,12 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
       const before = await stillBoxes(run.page);
       const was = await openedRead(run.page);
       if ((await pressAt(run.page, nav, centre)) === `/#${n0}`) {
-        const put = await clickIn(run.page, n0, "Put it back");
+        const put = await clickIn(
+          run.page,
+          n0,
+          "Put it back",
+          closeBy(size.width),
+        );
         const closed = await openedRead(run.page);
         expect
           .soft(
@@ -1522,7 +1599,11 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
             `the step's address is the shown face's, ${mode}, ${where}`,
           )
           .toBe(`/#${on.shown[0] ?? ""}`);
-        const back = await backFrom(run.page, urlNow(run.page));
+        const back = await backFrom(
+          run.page,
+          urlNow(run.page),
+          mode === "full" ? closeBy(size.width) : undefined,
+        );
         // With the chunk a step replaces its entry, so one Back from any step closes to / (sprint
         // 120, rule 5); in Off each step is its own entry, and Back returns to the face before it.
         expect

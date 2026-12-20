@@ -391,17 +391,32 @@ rules it so, and Z3 is edited below.
 - **Cost:** Q3's test went from 54.6 s to 1.9 minutes on two workers beside the old spec. Back is
   the cheapest to drop, about 20 s.
 
-## Kept checks racing Hc's motion (evidence for Atlas; not edited)
+## Kept checks racing Hc's motion (decision 20)
 
-- **E22 (`ship-moment.spec.ts`), "Put it back on face 120 … no face shown":**
-  - `clickIn` clicks the link, then reads 300 ms later. The put-back keeps the face shown until
-    `data-unloft` clears.
-  - A scratch probe (`next start`, real time, Full at 1440 × 900 in a played tab, five tries a
-    build) timed the clicked Put it back to the face gone:
-    - 686cf26: 307, 202, 629, 141 and 621 ms. The 300 ms read saw the face in 2 of 5.
-    - 23d9e59: 129, 205, 178, 781 and 132 ms, 1 of 5.
-  - So E22 races the put-back on both heads, and its green on 23d9e59 was luck.
-  - The spread (129 to 781 ms) is the product's. One try passed the contract's 700 ms in real time,
-    which is Pixel's to read.
-- **D1 (`home-tally.spec.ts`):** reads at rest with the replay done, so it isn't a motion race on
-  its face. Not investigated further.
+- **E22 (`ship-moment.spec.ts`), edited.** Its closes in Full were read at fixed times, while the
+  put-back keeps the face shown until `data-unloft` clears:
+  - `clickIn`'s Put it back, 300 ms after the click;
+  - `backFrom`, 300 ms after the address left ("one Back after a click on …", and after a step);
+  - Z4's Escape (300 ms), Put it back (300 ms, followed by the next press) and Back (400 ms,
+    "faces after one Back").
+- **The evidence.** A scratch probe (`next start`, real time, Full at 1440 × 900 in a played tab,
+  five tries per build) timed a clicked Put it back to the face gone:
+  - 686cf26: 307, 202, 629, 141 and 621 ms. The 300 ms read saw the face in 2 of 5.
+  - 23d9e59: 129, 205, 178, 781 and 132 ms, 1 of 5. Pixel saw the same on 23d9e59's own build.
+  - So E22's green on 23d9e59 was luck. The spread is the product's; one try passed 700 ms in real
+    time.
+- **The change.** Each of those reads now waits for no face shown and `[data-model]` without
+  `data-unloft`, which interface.md removes in the task of the frame that draws the motion's end
+  (`untilClosed`). The wait counts from the close's own event, at most the contract's bound: 700 ms
+  in Full from 1024, 200 below. It never fails itself, so the reads after it judge as before.
+  Steps (cuts), opens (`pressAt`'s 800 ms, inside the 900 ms bound) and Off's Back to a face keep
+  their fixed reads. Every `expect` stays (115 before and after).
+- **Proof**, on 3660443 (Pixel's Calm fix) with this branch's commits, `PLAYWRIGHT_PREBUILT=1`:
+  - E22 passes 3 runs in a row (2.3 minutes each).
+  - On a scratch mutant of the same tree whose Put it back does nothing (a capturing click that
+    prevents it), E22 is red: "Put it back on face 120: pressed, on /, no face shown" at
+    1440 × 900 and 390 × 664 (face 120 still shown), and the second click after it.
+- **The Calm clause** (Lens on 686cf26) passes on 3660443: "fade" then gone, and 0 pixels off the
+  blend on every frame, for Escape, Put it back and Back. Q3's test ran in 1.5 minutes alone.
+- **D1 (`home-tally.spec.ts`)** is sprint 120's recorded antialiasing flake
+  (`.crew/sprint/120/checks.md`). Left as it is.
