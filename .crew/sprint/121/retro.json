@@ -9,12 +9,6 @@
   "minutes": 420,
   "agents": [
     {
-      "role": "design-director",
-      "model": "opus",
-      "tokens": 0,
-      "minutes": 0
-    },
-    {
       "role": "creative-engineer",
       "model": "opus",
       "tokens": 1107034,
