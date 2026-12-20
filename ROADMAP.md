@@ -159,7 +159,7 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
   - **`/`'s HTML:** about 334 B of the milestone's 6 KB left for Hc, measured against sprint 119's
     pin (Lens's nit: E23 moved to main's 35,529).
 - [x] Hc (M, Pixel): the unloft and put-back, Calm's fade and Off's cut. (Sprint 121, PR #206,
-  two fix rounds, a scope cut, a stop and a continuing run with two more; decisions 1 to 21.)
+  two fix rounds, a scope cut, a stop and a continuing run with two more; decisions 1 to 24.)
   Left open:
   - the proud cue, cut for budget (decision 8);
   - the pencil plank's seat and flight, cut by decision 14 (a seatless face opens as a cut);
@@ -167,11 +167,12 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
   - no lasting check presses during the replay below 1024 (decision 17; Probe, Lens's nit);
   - the leaders' veil out of step with the canvas film, `states.md` C3, C6, F4, F9 (Pixel);
   - Pixel's memory line on a traversal's `:target` contradicts `popped()` and Q2 (Lens's nit);
+  - the `WASH_LIT` comment in `lib/model/calls.ts` credits 0.17 to decision 23; it's 24 (Lens's nit);
   - **due before the first merge on or after 21 Dec:** light `--wash-3` at 36% foreground and one
     two-plank median in the key and E12, or B1.8 goes red on that week's records (decision 23).
 
   Budgets after Hc:
-  - **The chunk:** 189,576 B, +3,854 B over Hc's base and about +4.6 KB across the milestone,
+  - **The chunk:** 189,577 B, +3,855 B over Hc's base and about +4.6 KB across the milestone,
     against the plan's 3 KB; Atlas overrode the stop rule openly (decisions 8, 10, 11).
 - [ ] Hd (S, Quill, notes only): the demo, live and at rest, cold five-second reads and an unaided
   find, open, read and put back at six windows; scripts off on `/#107`.

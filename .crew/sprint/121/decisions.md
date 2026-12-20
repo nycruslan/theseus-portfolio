@@ -204,3 +204,8 @@
     plan-replay and sheet whole: 34 passed); week 1 reads 0.037 against a 0.040 gap at 390. Iris
     saw no difference between 0.2 and 0.15, so 0.17 is invisible too. The margins are thin, which
     is why sprint 122's wash-3 token and two-plank median come before next week's first merge.
+25. **Lens: ship on 352d242; CI's only red is D1** (1 tick px within 1 px of the pencil chip at
+    1024, (407.5, 590.5)): the same pixel and chip as sprint 120's recorded antialiasing flake, which
+    is on main too. Lens's nits taken in notes: Iris's memory now records 0.17 and why, and the
+    ROADMAP's range and chunk (189,577 B). The calls.ts comment's decision number rides with sprint
+    122, which touches that code. This PR merges on Sunday 20 Dec, before the week change Lens names.
