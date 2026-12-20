@@ -37,6 +37,9 @@ are in `.crew/sprint/123/design/` for the Studio.
      desktop, the crop on phones only. Makers' marks from 768. Light in the seams. The title
      block's compact form from 1280. Contact links in the window, with phones spending their room.
   8. **The direction is offered as the pick above,** built as recommended without waiting.
+  9. **CI red from this sprint's own retro** (Probe, 89ad9f6): 123 seated as the newest plank
+     broke three kept checks' assumptions: N1's fixed "seen" sprint, E22's aim and M3's area, which
+     ran 1 px onto the page ground that differs in print. No threshold or expected value changed.
 - `direction-iris.md` (Iris): the canvas, its scores, each stop rule measured, and 11 points for the
   plan.
 - `plan.md` (Quill): La to Le, the kept checks each touches by spec file, budgets, and the
@@ -44,7 +47,8 @@ are in `.crew/sprint/123/design/` for the Studio.
 - `ROADMAP.md`: "Next: Full size", with sprint 123 ticked; "Signed on the inside" stays finished;
   "Later" carries His rules, opened.
 - `.crew/sprint/121/merge.json`, `.crew/sprint/122/merge.json`: the pre-flight's merge records.
-- Memory: Quill's and Iris's lines.
+- `e2e/since-visit.ts`, `e2e/ship-moment.spec.ts`, `e2e/plan-replay.spec.ts` (Probe): decision 9.
+- Memory: Quill's, Iris's and Probe's lines.
 
 ## The canvas against the stop rules (Iris, measured in the suite's headless shell)
 
@@ -70,7 +74,7 @@ The margins are thin, so La's contract re-measures them in CI, and a miss revert
 - The PR preview: the cloud allowlist refused it in sprint 122, and the crew read production.
 - The weight in bytes of the makers' names and the older faces: estimates.
 
-No owner path or `content/` is touched.
+No owner path or `content/` is touched. No check is retired.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

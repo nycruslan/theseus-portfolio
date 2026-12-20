@@ -92,3 +92,23 @@ only, and it is the first step of Lb's contract, before the crop is built.
 
 As for any L work, the build starts on Iris's recommendation without waiting. The pick is in
 `pr.md`.
+
+## 9. CI red on f4b5cd3, from this sprint's own retro (Probe, 89ad9f6)
+
+Three kept checks failed the same way twice: M3, N1 and E22. The cause isn't the merge records:
+c416b1f, which already had them, was green. It is `retro.json`, which makes 123 the newest merged
+plank (seat 0.2), the same class as sprint 122's decision 7. Each check's own assumption was
+wrong, and no threshold or expected value changed:
+- **N1:** `SEEN_SOME = 101` was "some but not all" seats since a visit. 123 is the 22nd merge after
+  101, so every seat is past it. It is now the merge 7 back from the newest, so the plan's 7 seats
+  since hold on any records (`e2e/since-visit.ts`).
+- **E22:** the tap on the open face's goal tried only the 22 seat centres. 123's one-line goal sits
+  above seat 0.2's centre at 390, so it now tries every plank pixel under the goal's words, seat
+  centres first.
+- **M3:** its comment reads print inside the planks, since the page ground differs on paper, but
+  its area ran 3 px past them, onto that ground. 1,234 of the 1,372 differing pixels sat in that
+  outer ring. The area drops only that outermost pixel, so the outline, seams and rims are still
+  compared, at the same 8 levels and the same 1%: 138 of 134,850 pixels on the head, 108 of
+  134,738 on main's records.
+
+Probe ran each 3 of 3 on the head and on main's records. Lens judges M3's area on the push.
