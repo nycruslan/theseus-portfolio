@@ -294,6 +294,7 @@ async function fullAtRest(
   extra: Parameters<typeof openModel>[1] = {},
   played = true,
   base = "",
+  path = "/",
 ) {
   const run = await openModel(browser, {
     width,
@@ -304,7 +305,7 @@ async function fullAtRest(
   if (played) await run.context.addInitScript(playedThisVisit);
   await run.context.addInitScript(recordUnloft, HOOKS);
   await run.context.addInitScript(recordMoment);
-  await run.goto(`${base}/`);
+  await run.goto(`${base}${path}`);
   return run;
 }
 
@@ -761,7 +762,204 @@ async function forwardRead(run: ModelRun, where: string, n: number) {
   await run.step(HOME_BY + 100);
 }
 
-test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, at least ${MOVING_FRAMES} frames paint the plank on its way (pixels off the blend from the closed frame to the open one, which a fade or Iris's film can't paint), and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) with at least ${MOVING_FRAMES / 2} frames off the blend on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1024 with the context lost the door's click opens its face at once (a cut, no hook) and Escape closes it, and at 1440 Forward after the put-back reopens the face as a cut (fix round 1, Lens's Important 1 and nit 1); at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, are cuts (decision 5): the face walked to alone, opaque and focused, no data-unloft set, no frame drawn from ${WALK_BY} ms after the last key, at most 8 draws a frame`, async ({
+/** The page as painted in `clip` (canvas, veil and all), with focus kept. */
+const pageShot = async (
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+) => decodePng(await page.screenshot({ clip }));
+
+/** A pixel's largest channel's distance from the ground. */
+function farOf(image: Image, ground: readonly number[], i: number) {
+  let far = 0;
+  for (let c = 0; c < 3; c++)
+    far = Math.max(
+      far,
+      Math.abs((image.data[i * 4 + c] ?? 0) - (ground[c] ?? 0)),
+    );
+  return far;
+}
+
+/** A hull pixel counts for its tone when it is at least this far from the ground unfilmed. */
+const TONE_FROM = 48;
+
+/**
+ * How `a` stands to `b` in tone: over `mask`'s pixels at least TONE_FROM levels from the ground in
+ * `by` (the hull unfilmed), the median of each one's distance from the ground in `a` over its
+ * distance in `b`, with how many were read. The film mixes every pixel toward the ground, so one
+ * film of 0.55 scales every distance by 0.45 and two by about 0.20. The median leaves out the few
+ * pixels an open seat, a leader or a replayed plank changes outright.
+ */
+function toneOf(
+  a: Image,
+  b: Image,
+  by: Image,
+  ground: readonly number[],
+  mask: (i: number) => boolean,
+) {
+  const ratios: number[] = [];
+  for (let i = 0; i < a.width * a.height; i++) {
+    if (!mask(i) || farOf(by, ground, i) < TONE_FROM) continue;
+    const below = farOf(b, ground, i);
+    if (below > 0) ratios.push(farOf(a, ground, i) / below);
+  }
+  ratios.sort((x, y) => x - y);
+  return { tone: ratios[Math.floor(ratios.length / 2)] ?? 0, n: ratios.length };
+}
+
+/** One film's share of the hull's tone (Iris's 0.55 toward the ground). */
+const ONE_FILM = 0.45;
+/**
+ * The hull's tone across a landing's settle, and the loft's film against the unfilmed hull: within
+ * this share. On main the film was the CSS veil alone, a constant 0.55: the tone held across the
+ * settle (1.000 at 1440 and 1024) and the loft read 0.456 of the hull at rest. Two films read 0.207.
+ */
+const LANDING_TONE = 0.15;
+
+/** The rest page's reads a landing is held to: the key's swatches, the hull as painted and alone. */
+type AtRest = {
+  lit: string[];
+  clip: { x: number; y: number; width: number; height: number };
+  page: Image;
+  alone: Image;
+};
+
+/**
+ * Lens on 23d9e59 (decision 15): a cold load of /#N (a face with a seat) in Full at `width`.
+ *
+ * On a first visit it lofts with the face open, and the hull is filmed once throughout. Read on
+ * the page as painted (the canvas under the veil), over the hull's pixels (the canvas alone opaque)
+ * outside the face's box grown 8 px, by `toneOf`:
+ * - the tone doesn't jump at the settle: the last 3 loft frames and the first 3 settled ones
+ *   within LANDING_TONE of the last loft frame's (on 23d9e59 the canvas laid its own 0.55 under the
+ *   loft's CSS veil, about 0.80, and dropped to 0.55 in one frame);
+ * - the loft's last frame reads one film: ONE_FILM of the hull's tone at rest with no face open
+ *   (`rest`, the same clip; the median leaves out the planks the replay rewinds), within
+ *   LANDING_TONE.
+ *
+ * In a tab whose replay played the same load opens settled, and the key's swatches are `rest`'s
+ * (Lens's nit: on 23d9e59 they were read from the filmed frame).
+ */
+async function landingRead(
+  browser: Browser,
+  width: number,
+  height: number,
+  n: number,
+  rest: AtRest,
+) {
+  const where = `${width} x ${height}, a cold load of /#${n}`;
+  const run = await fullAtRest(browser, width, height, {}, false, "", `/#${n}`);
+  try {
+    const lofting = await run.until(["lofting", ...REST], CLOCK_FRAME);
+    expect.soft(lofting, `the landing lofts, ${where}`).toBe("lofting");
+    const clip = await canvasClip(run.page);
+    expect
+      .soft(clip, `the canvas where it lies at rest, ${where}`)
+      .toEqual(rest.clip);
+    if (
+      lofting !== "lofting" ||
+      JSON.stringify(clip) !== JSON.stringify(rest.clip)
+    )
+      return;
+    const ground = await groundRgb(run.page);
+    const landed =
+      (await run.states()).find((s) => s.state === "landed")?.t ?? 0;
+    // Up to 200 ms before the loft's end (2.4 s), then every frame: its last frames and the first
+    // settled ones, as painted and the canvas alone. A loft that ends sooner reads no edge, loudly.
+    await run.step(Math.max(0, landed + 2200 - (await now(run.page))));
+    const frames: { state: string | null; page: Image; alone: Image }[] = [];
+    for (let t = 0; t < 1500; t += CLOCK_FRAME) {
+      await run.step(CLOCK_FRAME);
+      const state = await run.state();
+      frames.push({
+        state,
+        page: await pageShot(run.page, rest.clip),
+        alone: await canvasShot(run.page, rest.clip),
+      });
+      if (frames.filter((f) => f.state === "settled").length >= 3) break;
+    }
+    const at = frames.findIndex((f) => f.state === "settled");
+    const edge = at > 0 ? frames.slice(Math.max(0, at - 3), at + 3) : [];
+    const lastLoft = at > 0 ? frames[at - 1] : undefined;
+    const face = await run.page.evaluate((n) => {
+      const r = document
+        .querySelector(`[data-open-face="${n}"]`)
+        ?.getBoundingClientRect();
+      return r
+        ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+        : null;
+    }, n);
+    const alone = [rest.alone, ...edge.map((f) => f.alone)];
+    const hull = (i: number) => {
+      if (alone.some((a) => (a.data[i * 4 + 3] ?? 0) < 250)) return false;
+      if (!face) return true;
+      const x = rest.clip.x + (i % rest.clip.width);
+      const y = rest.clip.y + Math.floor(i / rest.clip.width);
+      return !(
+        x >= face.left - 8 &&
+        x <= face.right + 8 &&
+        y >= face.top - 8 &&
+        y <= face.bottom + 8
+      );
+    };
+    const across = lastLoft
+      ? edge.map((f) => toneOf(f.page, lastLoft.page, rest.page, ground, hull))
+      : [];
+    const tones = across.map((t) => t.tone);
+    const jump =
+      tones.length && Math.min(...tones) > 0
+        ? Math.max(...tones) / Math.min(...tones)
+        : Number.POSITIVE_INFINITY;
+    const loft = lastLoft
+      ? toneOf(lastLoft.page, rest.page, rest.page, ground, hull)
+      : { tone: 0, n: 0 };
+    const told = (v: number) => v.toFixed(3);
+    note(
+      test.info(),
+      "Q1 landing",
+      `${where}: settled at frame ${at} of ${frames.length} shot; the tone across the settle against the last loft frame ${tones.map(told).join(", ")} (max/min ${told(jump)}, ${across[0]?.n ?? 0} pixels); the loft's last frame against the hull at rest ${told(loft.tone)} (${loft.n} pixels)`,
+    );
+    expect
+      .soft(
+        {
+          edge: edge.length,
+          jump: jump <= 1 + LANDING_TONE,
+          loft: Math.abs(loft.tone / ONE_FILM - 1) <= LANDING_TONE,
+        },
+        `Q1 a cold landing on /#${n} is filmed once (Lens on 23d9e59, decision 15), ${where}: the hull as painted holds its tone across the settle (the last 3 loft frames and the first 3 settled against the last loft frame: ${tones.map(told).join(", ")}, max/min ${told(jump)}, at most ${1 + LANDING_TONE}), and the loft's last frame reads one film, ${ONE_FILM} of the hull's tone at rest within ${LANDING_TONE * 100}% (${told(loft.tone)}; two films read about 0.21)`,
+      )
+      .toEqual({ edge: 6, jump: true, loft: true });
+    expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+  } finally {
+    await run.close();
+  }
+
+  // The same load in a tab whose replay played: settled at once, the face open, the key's swatches.
+  const played = await fullAtRest(
+    browser,
+    width,
+    height,
+    {},
+    true,
+    "",
+    `/#${n}`,
+  );
+  try {
+    await toRest(played);
+    const shown = (await stateRead(played.page)).faces.map((f) => f.n);
+    const lit = await litWashes(played.page);
+    expect
+      .soft(
+        { shown, read: rest.lit.length === 4, same: lit },
+        `Q1 the ship key's lit washes once a landing on /#${n} settles, with its face open, are the rest's with no face open (Lens's nit on 23d9e59), ${where}: at rest ${rest.lit.join(" ")}, landed ${lit.join(" ")}`,
+      )
+      .toEqual({ shown: [String(n)], read: true, same: rest.lit });
+    expect.soft(played.errors, `console errors, ${where}, played`).toEqual([]);
+  } finally {
+    await played.close();
+  }
+}
+
+test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's clock at 1440 x 900 and 1024 x 768, a press on a plank with a face (where the 3D picks it) is answered within ${ANSWER_BY} ms, at least ${MOVING_FRAMES} frames paint the plank on its way (pixels off the blend from the closed frame to the open one, which a fade or Iris's film can't paint), and by ${OPEN_BY} ms that face alone is shown, fully opaque and focused at /#N with the record's words, data-unloft "out" set and gone, at most 8 draws a frame; Escape (1024), Back (1440) and Put it back (1440, after a walk) each leave no face, the canvas the frame from before the open (1%, ${LEVELS} levels) with at least ${MOVING_FRAMES / 2} frames off the blend on the way, by ${HOME_BY} ms, focus on the door and the entry before the open, data-unloft "home" set and gone; at 1024 with the context lost the door's click opens its face at once (a cut, no hook) and Escape closes it, and at 1440 Forward after the put-back reopens the face as a cut (fix round 1, Lens's Important 1 and nit 1); at 1440 ← from the door's face, and then ←, ← and → 3 frames apart, are cuts (decision 5): the face walked to alone, opaque and focused, no data-unloft set, no frame drawn from ${WALK_BY} ms after the last key, at most 8 draws a frame; and (decision 15, Lens on 23d9e59) a cold load of the door's /#N on a first visit is filmed once, the hull as painted holding its tone across the settle (${1 + LANDING_TONE}) and the loft's last frame reading ${ONE_FILM} of the hull's tone at rest (${LANDING_TONE * 100}%), and in a played tab its landing leaves the ship key's --wash-lit-n the rest's`, async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -773,10 +971,21 @@ test(`Q1 the unloft, Q2 the put-back and Q7 the walk: in Full on Playwright's cl
     const run = await fullAtRest(browser, width, height);
     try {
       await toRest(run);
-      const { faced } = await facedHere(run.page);
+      const { faced, d } = await facedHere(run.page);
       const clip = await canvasClip(run.page);
       expect.soft(clip, `the canvas, ${where}`).not.toBeNull();
       if (!clip) continue;
+      // Decision 15: a cold landing on the door's face (it has a seat), held to this rest.
+      expect
+        .soft(Object.values(SEATED), `the door's face ${d} has a seat`)
+        .toContain(d);
+      await canvasStill(run.page);
+      await landingRead(browser, width, height, d, {
+        lit: await litWashes(run.page),
+        clip,
+        page: await pageShot(run.page, clip),
+        alone: await canvasShot(run.page, clip),
+      });
       const aim = await aimAt(run.page, faced);
       expect
         .soft(
@@ -1333,12 +1542,14 @@ async function lagRead(browser: Browser, crew: Crew) {
     await canvasStill(run.page);
     const before = await canvasShot(run.page, clip);
     const ground = await groundRgb(run.page);
+    const litAtRest = await litWashes(run.page);
 
     // Q5 on the lag site: the door's face opens as a cut with the film.
     await focusDoor(run.page);
     await run.page.keyboard.press("Enter");
     await run.step(1200);
     const open = await canvasShot(run.page, clip);
+    const litOpen = await litWashes(run.page);
     const faceBox = await run.page.evaluate((d) => {
       const r = document
         .querySelector(`[data-open-face="${d}"]`)
@@ -1370,6 +1581,12 @@ async function lagRead(browser: Browser, crew: Crew) {
         `Q5 on the merge-lag site (decision 14): the pencilled door's face ${d} opens, and the canvas outside its box is the closed frame filmed (${film.off} of ${film.compared} off by more than ${PATH_LEVELS} levels)`,
       )
       .toEqual({ shown: [String(d)], pencil: true, filmed: true });
+    expect
+      .soft(
+        { read: litAtRest.length === 4, same: litOpen },
+        `Q5 on the merge-lag site, the ship key's lit washes hold while the seatless face ${d} is open (Lens's nit on 23d9e59, decision 15): at rest ${litAtRest.join(" ")}, open ${litOpen.join(" ")}`,
+      )
+      .toEqual({ read: true, same: litAtRest });
 
     // Q7 on the lag site: → onto the pencilled door's face is a cut.
     const before7 = faced.at(faced.indexOf(d) - 1);
@@ -1408,7 +1625,7 @@ async function lagRead(browser: Browser, crew: Crew) {
   }
 }
 
-test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2); and on the merge-lag site (pen-live-lag, decision 14) the pencilled door's face opens with the canvas the closed frame filmed outside its box (Q5), and → onto it from the face before is a cut, no data-unloft, only it shown and opaque from the first frame, no frame drawn from ${WALK_BY} ms (Q7)`, async ({
+test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2); and on the merge-lag site (pen-live-lag, decision 14) the pencilled door's face opens with the canvas the closed frame filmed outside its box (Q5), and → onto it from the face before is a cut, no data-unloft, only it shown and opaque from the first frame, no frame drawn from ${WALK_BY} ms (Q7), and the ship key's --wash-lit-n hold while that seatless face is open (decision 15)`, async ({
   browser,
   crew,
 }) => {

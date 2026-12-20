@@ -300,3 +300,41 @@ port 3381, 2 workers): the four Q tests, G7 and B4.23, 6 passed. G7 read 189,584
 main's 178,427, against a budget of +11,374), and B4.23 read the same figure. The red proof ran on a
 scratch build of 9a09acb (eef0204's product code), with Q5's test alone: the two lag clauses were
 its only failures.
+
+## Decision 15 (Lens on 23d9e59: a cold landing films the loft twice)
+
+Two clauses, each inside an existing test, so the suite stays at 600. Both are red on 23d9e59's code
+and green on main's (a scratch build of `origin/main` ebd1012, whose product is f971967's, served
+with `next start` and read through `PLAYWRIGHT_BASE_URL`).
+
+| Finding | Where | Red on 23d9e59 | On main |
+|---|---|---|---|
+| Important: the loft filmed twice, and the tone jumping at the settle | Q1's test, at 1440 × 900 and 1024 × 768 (`landingRead`). A first visit's cold load of the door's `/#120` (a face with a seat) lofts with the face open. The page is shot as painted (canvas and veil), and the canvas alone, on every frame from 200 ms before the loft's end to the third settled frame. Over the hull's pixels (the canvas alone opaque) outside the face's box grown 8 px, at least 48 levels from the ground at rest, the tone is the median of each pixel's distance from the ground over its distance in a reference. The last 3 loft frames and the first 3 settled ones against the last loft frame: max/min at most 1.15. The last loft frame against the same page's rest frame with no face open (the same clip): 0.45 within 15% | 1.000, 1.000, 1.000, 2.178, 2.178, 2.178 (max/min 2.178 at 1440; 2.171 at 1024). The loft reads 0.207 of the rest's tone at both widths: two films | max/min 1.000 at both widths; the loft reads 0.456 at both (12,883 pixels at 1440, 8,312 at 1024) |
+| Nit: the key's swatches read from a filmed frame | Q1's test: the same cold load of `/#120` in a tab whose replay played (it opens settled). Its `--wash-lit-0` to `-3` equal the rest page's with no face open. Q5's test, on the merge-lag site: the same, while the seatless door's face is open | Q1: `#ededea #cfd7d2 #c3c9c6` at rest, `#ebefec #dee5e2 #d8dfdc` landed (1440; 1024 the same but `#cfd7d3` at rest). Q5 lag: `#eaeae7 #cfd7d2 #c3c9c6` at rest, `#eaeeeb #dee5e2 #d8dfdc` open | Q1: equal at both widths. Q5's lag site runs on the checkout's build only, so it has no main read |
+
+**Why a median tone, not a pixel count or an ink sum.** One film of 0.55 scales every pixel's
+distance from the ground by 0.45, and two by 0.2025. Most hull pixels lie within 40 levels of the
+ground, so a double film moves them by under 16 levels, which the suite's per-pixel tolerance
+(Q5's) can't see. An ink sum sees it, but an open seat (Fc's dark inside, about 4,000 pixels at
+1440) raised the sum to 0.56 to 0.58 of the unfilmed hull on a correctly filmed open face. The
+median leaves out the seat, the leaders and the planks the replay rewinds.
+
+**The tolerance:** main reads 1.000 across the settle and 0.456 for the loft, so 15% leaves the
+fix room for an emptied seat or a leader at the settle, and two films (0.207, a jump of 2.2) fail by
+far.
+
+**Cost:** Q1's test went from 1.9 to 2.9 minutes on this machine (two workers, the old and new specs
+side by side on 23d9e59's build): about 30 s a width, mostly the loft's 2.2 s of frames on
+SwiftShader. If shard 2 passes the cap, the first cut is the 1024 landing.
+
+**X5 on 23d9e59 (CI shard 3, "Z3, Full, 390 × 664"):** run alone four times here, and it failed
+all four, but never at 390. The failures were at 1440 and 1024, and they varied from run to run:
+- a press on a plank, read 300 ms later, showed no face;
+- Put it back, read 150 ms later, still showed the face.
+
+Z3 reads at fixed real-time pauses that the unloft's contract (shown by 900 ms, gone by 700 ms)
+doesn't promise. CI's log at 390 shows the door's Enter held: `/` with no face at 150 ms, then
+`/#120` at the next key, and every later read one key behind. Z3 waits only for `REST`, and on a
+first visit the replay is still `playing` at rest (here 1.2 s at 1440 and 2.8 s at 390), so a
+press then is held by design (contract check 6). That's a test fault, not the product's. Atlas's
+brief kept X5 unchanged in this run.
