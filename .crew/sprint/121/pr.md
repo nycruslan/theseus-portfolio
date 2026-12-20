@@ -36,7 +36,7 @@ them on 74bd6ba on a scratch build.
 
 ### Kept checks this sprint edits, for Lens
 
-- **G7 and B4.23 (the chunk):** they're re-pinned to the measured 189,549 B, +3,827 B over main's
+- **G7 and B4.23 (the chunk):** they're re-pinned to the measured 189,584 B, +3,862 B over main's
   185,722, and fail on one byte more. There are no fewer `expect(` calls. The reason is the next
   section.
 - **Q4 retired:** the proud cue was cut for budget (decision 8). Its "no frame drawn at rest"
@@ -46,7 +46,7 @@ them on 74bd6ba on a scratch build.
 
 The plan gave Hb and Hc 3 KB of the 3D chunk together, and Hc's share was 2,334 B. The first
 build came in at +4,417. Every cut that left the motion whole was taken: golfing the code, cutting
-the proud cue, and Calm's fade moving out of the canvas. The build landed at +3,686, fix round 1 added 96 B and fix round 2 45 B, for +3,827. The plan's
+the proud cue, and Calm's fade moving out of the canvas. The build landed at +3,686, fix round 1 added 96 B, fix round 2 45 B and decision 14 35 B, for +3,862. The plan's
 stop rule names the chunk budget. Atlas overrode it rather than ship a fade:
 - **What the 3 KB protected still holds.** The chunk is 60.6 KB under its 250,000 B cap and loads
   after LCP. Draws (5 a frame in the unloft), CLS and the HTML are unchanged.
@@ -56,7 +56,7 @@ stop rule names the chunk budget. Atlas overrode it rather than ship a fade:
 - **The remaining trades cost the visitor more.** Hiding hull numbers under the flyer (about
   270 B) stops 107 printing across 120's plank. The seat's frames (75 B) keep it reading as a hole.
 
-The milestone's chunk ends +4,565 B over Ha's, against the plan's 3,072.
+The milestone's chunk ends +4,600 B over Ha's, against the plan's 3,072.
 
 ### Fix round 1 (Lens: changes on ac96fa8)
 
@@ -79,6 +79,14 @@ acdb572's code:
 
 Lens's nit is fixed too: the card's film mixes in sRGB, as the lines and the 2D veil do.
 
+### Decision 14: a scope cut, not a third fix round (Lens: changes on eef0204)
+
+In the merge-lag state (minutes after every merge, and on every preview), the door's pencilled plank
+has no seat in the 3D. Walking onto its face played the previous face's put-back, and opening it
+left the hull unfilmed. Two fix rounds were spent, so the contract changes (check 9): a face with no
+seat opens and closes as a cut, with the open state's film. Pixel made only that change (0687aa3).
+Probe's two clauses on the `pen-live-lag` site fail on eef0204's code and pass now.
+
 ### Not done, and follow-ups
 
 - **The proud cue (Pixel):** cut for budget. Iris read it as proud, not misregistration.
@@ -86,6 +94,7 @@ Lens's nit is fixed too: the card's film mixes in sRGB, as the lines and the 2D 
   face's text that X1 reads.
 - **A press held during the replay gets no acknowledgement for up to 5.2 s (Quill):** contract
   check 6 holds it by design. Lens's nit asks for a pressed state, or for a press to end the replay.
+- **The pencil plank's seat and flight (Iris, Pixel):** cut by decision 14.
 - **Pointed planks (Pixel):** on 2.0, 3.0 and 4.0 the landed tip runs up to about 6 hull units
   taller than `strake.ts`'s trimmed strake.
 - **Not verified:** a real GPU, Safari, Firefox, a phone, INP on the slow profile, and the live

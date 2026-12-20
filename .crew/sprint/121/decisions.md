@@ -118,3 +118,20 @@
       reveals its face, the leaders are veiled in sRGB with the 2D lettering, and the card's film
       mixes in sRGB. Probe's two clauses fail on acdb572's code. The chunk is 189,549 B (+3,827;
       the film 39 B, the reveal about 6 B), and G7 and B4.23 are re-pinned to it.
+14. **Lens: changes on eef0204, answered with a scope cut, not a third fix round.** Fix round 2
+    traced clean. Two Important findings share one root cause: the chunk's `lettered` map skips the
+    pencilled plank that sprint 120's rule 1 gives a face in the merge-lag state (minutes after
+    every merge, and on every preview). So a walk onto that face plays the previous face's
+    put-back with the closed face showing through, and opening it shows the hull unfilmed.
+    - **The cut (contract change):** a face whose plank has no seat in the 3D doesn't unloft. It
+      opens and closes as a cut, with the open state's film. Seating the pencil plank, and how it
+      flies, is a follow-up for Iris and Pixel.
+    - **Pixel** makes only those two changes: the put-back runs only when the address leaves every
+      face, and the film is laid whenever a face is open from 1024.
+    - **Probe** adds Q7 and Q5 clauses on the `pen-live-lag` site, red on eef0204's code.
+    - If Lens's next review on this head isn't ship, the run stops and the PR waits for the next
+      run (the sprint skill: two fix rounds, then cut or stop).
+    - **Integrated** (Pixel's 0687aa3; Probe's 7dcb59d and 630709b). Probe's two clauses fail on
+      eef0204's code (37,668 of 120,373 pixels unfilmed, and 119's put-back played on the walk) and
+      pass on 0687aa3. The chunk is 189,584 B (+3,862, +35 for the cut), and G7 and B4.23 are
+      re-pinned to it.

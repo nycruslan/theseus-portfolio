@@ -44,11 +44,15 @@ visitor's, and he grounds each in the running page.
 8. **A press that opens a face above the window** scrolls it into view after the open (sprint
    120's follow-up), without moving a box (CLS 0).
 
+9. **Changed by decision 14 (a scope cut):** a face whose plank has no seat in the 3D (the
+   pencilled door's plank while the feed lags a merge) opens and closes as a cut with the open
+   state's film. It never plays another face's put-back.
+
 ## Budgets
 
 - **The chunk:** at most the 2.3 KB gzip -9 left of the milestone's 3 KB (G7's H clause), under the
-  250,000 B cap. Pixel reports the figure. **Changed by decisions 10 to 13:** Hc ships at +3,827 B
-  (189,549 B after fix round 2), and the milestone at +4,565 B over Ha's, an override of the stop
+  250,000 B cap. Pixel reports the figure. **Changed by decisions 10 to 14:** Hc ships at +3,862 B
+  (189,584 B after decision 14), and the milestone at +4,600 B over Ha's, an override of the stop
   rule made openly. The exact figure is G7's pin.
 - **`/`'s HTML:** about 334 B left of the 6 KB (E23); Hc should need none.
 - **Script outside the chunk:** 0 B (B2.10 unedited).
