@@ -8,11 +8,32 @@
   "fixRounds": 0,
   "minutes": 130,
   "agents": [
-    { "role": "creative-engineer", "model": "opus", "tokens": 246270, "minutes": 119 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 184560, "minutes": 119 },
-    { "role": "product-owner", "model": "opus", "tokens": 200580, "minutes": 23 }
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 246270,
+      "minutes": 119
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 184560,
+      "minutes": 119
+    },
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 200580,
+      "minutes": 23
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 372334,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 3
+  },
   "wentWrong": [
     {
       "what": "Only the newest 12 planks open on the home page; pressing an older one leaves it",
@@ -30,10 +51,33 @@
     }
   ],
   "followUps": [
-    { "who": "Probe", "what": "M2 reads the replay before all its steps start under load (63 of 65 animations)" },
-    { "who": "Probe", "what": "A lasting check for the week turning over (checks.md)" },
-    { "who": "Pixel", "what": "The first-press unloft that played on 3 of 16 visits on software GL" },
-    { "who": "Quill", "what": "The next milestone: older planks' faces, the laid date, the keel opening" },
-    { "who": "Pixel", "what": "Sprint 121's states.md line 12 and F15 still describe :target on popstate wrongly" }
+    {
+      "who": "Probe",
+      "what": "M2 reads the replay before all its steps start under load (63 of 65 animations)"
+    },
+    {
+      "who": "Probe",
+      "what": "A lasting check for the week turning over (checks.md)"
+    },
+    {
+      "who": "Pixel",
+      "what": "The first-press unloft that played on 3 of 16 visits on software GL"
+    },
+    {
+      "who": "Quill",
+      "what": "The next milestone: older planks' faces, the laid date, the keel opening"
+    },
+    {
+      "who": "Pixel",
+      "what": "Sprint 121's states.md line 12 and F15 still describe :target on popstate wrongly"
+    },
+    {
+      "who": "Probe",
+      "what": "M5 can still find the count in the date when the day equals the count (Lens's nit)"
+    },
+    {
+      "who": "Pixel",
+      "what": "middleColour's comment should name its per-plank use too (Lens's nit)"
+    }
   ]
 }

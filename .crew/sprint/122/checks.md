@@ -16,7 +16,7 @@ Contract item 3 and the proof. The checks are kept ones: no test was added, reti
   stand-in, the darker would read wash 2's gap as 0.042 instead of 0.019 and pass. That would blind
   the gate to the overlap the 36% token fixes: the lighter plank of the oldest week is the one that
   sits inside the week above.
-- **M5 found the count inside the date** (`e2e/plan-replay.spec.ts`, 2c90e43). On next week's
+- **M5 found the count inside the date** (`e2e/plan-replay.spec.ts`, 547eb7d). On next week's
   records the sentence reads "Since 14 Dec it has replaced 4 of the 22". `legendRead` took the
   count's first glyph by a bare `indexOf("4")`, which hit the 4 in "14 Dec". So "the swatch before
   the count" failed at every window, on main's CSS and on Pixel's. The check's own bug: the count is
@@ -72,8 +72,8 @@ workers. "Main's CSS" is `probe/122` (the sprint branch, product untouched, plus
 
 | Stand-in | CSS | Result |
 |---|---|---|
-| A | main's | B1.8 red, M5 red. B1.4 red as expected. B2.3, G3, M1-M4 and M6 green. Then M5 green 3 of 3 with 2c90e43 |
-| A | Pixel's | B1.8, B1.4, B2.3, M1 to M4 and M6 green 3 of 3. M5 red 3 of 3 on the spec before 2c90e43, then green 3 of 3 with it. G3 green 1 of 3 at load 12 to 17 (both reds the 1,200 s timeout), then green 3 of 3 with one worker on the quiet machine |
+| A | main's | B1.8 red, M5 red. B1.4 red as expected. B2.3, G3, M1-M4 and M6 green. Then M5 green 3 of 3 with 547eb7d |
+| A | Pixel's | B1.8, B1.4, B2.3, M1 to M4 and M6 green 3 of 3. M5 red 3 of 3 on the spec before 547eb7d, then green 3 of 3 with it. G3 green 1 of 3 at load 12 to 17 (both reds the 1,200 s timeout), then green 3 of 3 with one worker on the quiet machine |
 | B | main's | B1.8, B1.4, B2.3 and M1 to M6 green, one pass. Stopped before G3 to free the machine |
 
 On stand-in A with Pixel's CSS, E11's gap is 0.050 where main's read 0.019:
