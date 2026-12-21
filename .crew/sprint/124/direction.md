@@ -197,6 +197,14 @@ go in two rows, the sentence clamps at 5 lines, and the foot stays on the key's 
   47 px.
 - **Off was never the problem:** the 2D's bow passes 61 px off the note at 1280.
 
+**Second look, at 86cbcb9** (Iris's words, committed by Atlas):
+- **The column's week key stands on the band's foot.** Its foot is the note's foot, y 552 at
+  1366 × 625, since the live pencil face ended 0.7 px over the key's head at 471.
+- **The strake's number** is led out 6 px past its end in every form, split included, and fades
+  in with the words.
+- **The column's strake is capped at 195 px.** The face starts 52 px under the band's top, about
+  0.48 of the hull's scale. Accepted this sprint.
+
 ## What I couldn't verify
 
 - **The build's own geometry.** These boxes come from the canvas frames, which drew the hull as an
