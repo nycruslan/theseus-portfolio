@@ -243,3 +243,8 @@ and its second line may run into the band's gutter where the column is narrower.
 - only the caption overhangs: the face, note, key and strake keep the column's right edge;
 - the caption keeps two lines in every since form, its foot at most the face's top − 8;
 - a known compromise for Lb, which re-lays the column for the makers.
+
+**Third look, at 4a0bbf7:** caption-to-face is measured on the glyphs, at least 12 px (the box gap
+is the face's top padding). At 1920 × 950 the 2D drawing takes the settled hull's length, from
+each window's lens, so no ghost bow stands past the real one (forge-2). The strake number's fade
+goes to Lb (`decisions.md` 8).
