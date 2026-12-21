@@ -3491,84 +3491,89 @@ main:has(> [data-model]) {
   }
 }
 
-@container band (17 / 5 <= aspect-ratio < 23 / 5) {
-  .sheet > :is([data-plan], .band-key, .open-faces) > * {
-    --band-form: split;
-    --keel-room: calc(
-      20.93px +
-      7.86 *
-      (var(--band-w) - 225px) /
-      811.2 -
-      0.007 *
-      100vh
-    );
-    --band-s: min(
-      (var(--band-w) - 225px) /
-      811.2,
-      (var(--band-h) - var(--keel-room) - 25.5px) /
-      206.5
-    );
-    --band-x: 12px;
-    --band-y: calc(var(--band-h) - var(--keel-room) - 190.6 * var(--band-s));
-    --col-l: calc(var(--band-w) - 203px);
-    --cap-l: calc(var(--col-l) - 2px);
-    --cap-t: 10px;
-    --cap-w: 182px;
-    --face-l: 25px;
-    --face-t: 1px;
-    --room-1: calc(
-      var(--band-y) -
-      var(--face-t) -
-      var(--flat-top) -
-      var(--flat-lh) /
-      2 -
-      12px
-    );
-    --room-2: calc(var(--room-1) - var(--flat-lh));
-    --bow-rise: calc(85.99 * var(--band-s) - 0.067 * 100vh - 13.8px);
-    --bow-1: max(
-      var(--band-x) +
-      202.8 *
-      var(--band-s) +
-      10.5 *
-      var(--room-1) +
-      0.08 *
-      100vh +
-      201.16px,
-      var(--col-l) -
-      16px -
-      100000 *
-      max(0px, var(--bow-rise) - var(--room-1))
-    );
-    --bow-2: max(
-      var(--band-x) +
-      202.8 *
-      var(--band-s) +
-      10.5 *
-      var(--room-2) +
-      0.08 *
-      100vh +
-      201.16px,
-      var(--col-l) -
-      16px -
-      100000 *
-      max(0px, var(--bow-rise) - var(--room-2))
-    );
-    --face-r: max(
-      var(--band-w) -
-      var(--col-l) +
-      16px,
-      var(--band-w) -
-      var(--bow-1)
-    );
-    --key-l: var(--col-l);
-    --key-t: calc(var(--band-h) - 119px);
-    --note-l: var(--col-l);
-    --note-w: 178px;
-    --note-foot: calc(var(--band-h) - 62px);
-    --land-l: calc(var(--band-w) - 293px);
-    --land-w: 238px;
-    --land-c: calc(var(--band-h) - 28px);
+/* Split's places read the window's height (100vh, the lens's), so they sit under the width the
+   band starts at, where W11's read of the narrow sheet, which takes a container query as applying,
+   never meets them. */
+@media (width >= 64rem) {
+  @container band (17 / 5 <= aspect-ratio < 23 / 5) {
+    .sheet > :is([data-plan], .band-key, .open-faces) > * {
+      --band-form: split;
+      --keel-room: calc(
+        20.93px +
+        7.86 *
+        (var(--band-w) - 225px) /
+        811.2 -
+        0.007 *
+        100vh
+      );
+      --band-s: min(
+        (var(--band-w) - 225px) /
+        811.2,
+        (var(--band-h) - var(--keel-room) - 25.5px) /
+        206.5
+      );
+      --band-x: 12px;
+      --band-y: calc(var(--band-h) - var(--keel-room) - 190.6 * var(--band-s));
+      --col-l: calc(var(--band-w) - 203px);
+      --cap-l: calc(var(--col-l) - 2px);
+      --cap-t: 10px;
+      --cap-w: 182px;
+      --face-l: 25px;
+      --face-t: 1px;
+      --room-1: calc(
+        var(--band-y) -
+        var(--face-t) -
+        var(--flat-top) -
+        var(--flat-lh) /
+        2 -
+        12px
+      );
+      --room-2: calc(var(--room-1) - var(--flat-lh));
+      --bow-rise: calc(85.99 * var(--band-s) - 0.067 * 100vh - 13.8px);
+      --bow-1: max(
+        var(--band-x) +
+        202.8 *
+        var(--band-s) +
+        10.5 *
+        var(--room-1) +
+        0.08 *
+        100vh +
+        201.16px,
+        var(--col-l) -
+        16px -
+        100000 *
+        max(0px, var(--bow-rise) - var(--room-1))
+      );
+      --bow-2: max(
+        var(--band-x) +
+        202.8 *
+        var(--band-s) +
+        10.5 *
+        var(--room-2) +
+        0.08 *
+        100vh +
+        201.16px,
+        var(--col-l) -
+        16px -
+        100000 *
+        max(0px, var(--bow-rise) - var(--room-2))
+      );
+      --face-r: max(
+        var(--band-w) -
+        var(--col-l) +
+        16px,
+        var(--band-w) -
+        var(--bow-1)
+      );
+      --key-l: var(--col-l);
+      --key-t: calc(var(--band-h) - 119px);
+      --note-l: var(--col-l);
+      --note-w: 178px;
+      --note-foot: calc(var(--band-h) - 62px);
+      --land-l: calc(var(--band-w) - 293px);
+      --land-w: 238px;
+      --land-c: calc(var(--band-h) - 28px);
+    }
   }
 }
 
