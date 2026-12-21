@@ -932,6 +932,8 @@ function start(
    */
   let leaderD = "";
   let dotD = "";
+  /** How far the canvas's left edge stands past the leaders' layer's, CSS px (`apply`). */
+  let leaderShift = 0;
   const writeLeaders = ({ lines, dots }: { lines: string; dots: string }) => {
     if (!leaderLayer || !leaderPath || !dotPath) return;
     if (lines === leaderD && dots === dotD) return;
@@ -1315,10 +1317,14 @@ function start(
    * 2 at 1.5), just inside the band, and both round alike: placed by device px alone, frame 1 read
    * 0.5 px low at 1440 x 900 at DPR 2, emulated (B3.1's 1.12; .crew/sprint/124/).
    */
-  const banded = (g: DOMRect, h: DOMRect) => {
-    if (ghost || crew || sheet !== sheets.wide) return g;
+  const pageStep = () => {
     let n = 1;
     while (n < 4 && (n * devicePixelRatio) % 1) n++;
+    return n;
+  };
+  const banded = (g: DOMRect, h: DOMRect) => {
+    if (ghost || crew || sheet !== sheets.wide) return g;
+    const n = pageStep();
     const lattice = (from: number, to: number, whole: (v: number) => number) =>
       from + n * whole((to - from) / n);
     const left = lattice(g.left, Math.max(g.left, h.left), Math.ceil);
@@ -1425,12 +1431,19 @@ function start(
       width: `${next.width}px`,
       height: `${next.height}px`,
     });
-    // The leaders lie on the canvas, in its CSS px.
+    // The leaders lie over the canvas, their layer's left edge a whole step on the page
+    // (`pageStep`) up to a step left of the canvas's, so the svg's root, which Chromium rounds to a
+    // whole layout px as it does the drawing's, paints where it is laid and a leader snapped to a
+    // pixel in it is snapped on the page. Laid on the canvas's own corner, 0.41 px off a pixel at
+    // 1366 x 625, it painted every leader that far from where it was snapped (.crew/sprint/124/).
     if (leaderLayer) {
+      const n = pageStep();
+      const left = box().left + scrollX + next.left;
+      leaderShift = left - n * Math.floor(left / n);
       Object.assign(leaderLayer.style, {
-        left: `${next.left}px`,
+        left: `${next.left - leaderShift}px`,
         top: `${next.top}px`,
-        width: `${next.width}px`,
+        width: `${next.width + leaderShift}px`,
         height: `${next.height}px`,
       });
     }
@@ -2009,6 +2022,7 @@ function start(
         () => (crew ? new Float32Array(0) : sheetLines(hull)),
         [fit.box?.left ?? 0, fit.box?.top ?? 0],
         crew ? Number.POSITIVE_INFINITY : foot,
+        leaderShift,
       );
     }
     numberReplay(e);
@@ -2331,20 +2345,22 @@ function start(
     if (!rider || !loft) return { lines: "", dots: "" };
     const at = loft;
     const dpr = devicePixelRatio;
+    const sx = leaderShift;
+    // At rest on the pixel holding the point, in the layer, whose left edge is a whole pixel.
     const crisp = (x: number) =>
-      e < 1 ? x : (Math.floor(x * dpr) + 0.5) / dpr;
+      e < 1 ? x + sx : (Math.floor((x + sx) * dpr) + 0.5) / dpr;
     // A replayed seat's leader goes with its number while the replay hides it.
     const hidden = unlettered();
     const leaders = rider
       .leaders(e, true)
       .filter((leader) => !hidden.has(leader.seat));
     const lines = leaders
-      .map(({ points }) =>
+      .map(({ points, x: across }) =>
         at
           .screen(points, e)
           .map(
             ([x, y], j) =>
-              `${j ? "L" : "M"}${crisp(x).toFixed(2)} ${y.toFixed(2)}`,
+              `${j ? "L" : "M"}${crisp(e < 1 ? x : (across ?? x)).toFixed(2)} ${y.toFixed(2)}`,
           )
           .join(""),
       )
