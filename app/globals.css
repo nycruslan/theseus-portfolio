@@ -4266,7 +4266,9 @@ main:has(> [data-model]) {
    that line ends over the stern, under the settled bow's rise (Iris, .crew/sprint/124/
    direction.md). */
 @container band (17 / 5 <= aspect-ratio < 23 / 5) {
+  /* As wide as the face, so the second line's limit is the face's, never the first line's length. */
   .face-flat > .face-words {
+    flex-grow: 1;
     overflow: hidden;
     background: none;
     text-overflow: ellipsis;
@@ -5483,6 +5485,7 @@ main:has(> [data-model]) {
    how it merged on its second. */
 @container band (17 / 5 <= aspect-ratio < 23 / 5) {
   [data-open-face] > div:first-of-type {
+    flex-grow: 1;
     overflow: hidden;
     background: none;
     text-overflow: ellipsis;
