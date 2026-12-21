@@ -311,11 +311,18 @@ export function makeLoft(
         };
       }
     : null;
-  /** /crew's scale at e: the one that holds frame 1's framed height, the sheet's HOLD with no growth. */
+  /**
+   * /crew's scale at e: the one that holds frame 1's framed height, with no growth. Its own height,
+   * not `target`: /crew's details are neither GHOST nor NARROW, so `settleOn` gives them `/`'s
+   * wide hold, the length since sprint 124, and frame 1 held its height to its length, the hull
+   * drawn that much larger, 12 px off its 2D at 1440 x 900 and 390 x 844 (B4.36).
+   */
   const crewScale = (e: number) => {
     let s = scale;
     for (let i = 0; i < 4 && crewAt; i++) {
-      s *= target / framed(points, crewAt(e, s), cx, cy, e / lens).height;
+      s *=
+        registered.height /
+        framed(points, crewAt(e, s), cx, cy, e / lens).height;
     }
     return s;
   };
