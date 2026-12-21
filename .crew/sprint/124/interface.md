@@ -44,8 +44,14 @@ with `getBoundingClientRect()` or a Range over its text:
 
 ## The closed face drops its strake
 
-- `[data-face-strake]` is no longer in the closed face (`main [data-plan] > [data-plank-face]`), in
-  either form or state (Iris's call 6). S3's strake clause retires, as the contract says.
+- The closed face (`main [data-plan] > [data-plank-face]`) shows no strake, in either form or state
+  (Iris's call 6). S3's strake clause retires, as the contract says.
+- **Changed in the build (Forge):** `[data-face-strake]` stays in the closed face's DOM, inside
+  `[data-face-form="full"]`, with `visibility: hidden` at every state, and is placed at the band's
+  landing box: the chunk reads the landing from it, as it read the shown strake
+  (`lib/model/mount.ts`, Hc's unloft). A check that the strake is gone reads it hidden
+  (`checkVisibility({ visibilityProperty: true })` false, or computed `visibility: hidden`), not
+  absent.
 - The open faces (`[data-open-face]`) keep what Hb and Hc gave them.
 
 ## The 2D drawing from 768
@@ -70,5 +76,29 @@ with `getBoundingClientRect()` or a Range over its text:
 
 ## The open face in each form
 
-Pending Iris's notes: where the open face lies in wide, column and split. Forge adds its place here
-when he builds it; the hooks themselves are Hb's and Hc's, unchanged.
+Iris's places (`.crew/sprint/124/direction.md`), the hooks Hb's and Hc's, unchanged:
+- **The face** opens where the closed face stands (its box: `--face-l`, `--face-t`, `--face-r` on
+  the band's children). Wide and column take the full form over a settled model; split keeps the
+  flat form over both drawings.
+- **The caption and the week key** hide where they stand (`.band-caption`, which holds them both,
+  `visibility: hidden`).
+- **The note** (`[data-open-face] > div:last-child`) stands on a fixed foot: wide in the key's
+  corner (240 px wide, right edge on the band's content edge, foot 14 px over the band's foot),
+  column in the column (foot 9 px over the foot), split in the caption's column (foot 62 px over
+  the band's foot). Its links are one row in wide and column, two in split.
+- **The strake lands** at the closed face's hidden strake (above): wide from the words' left plus
+  the measure plus 32 px, 0.35 of the hull's length less 30 px long, its centre 0.122 of the
+  settled hull's height under the band's top; column from the column's words' left, centred
+  halfway down to the face; split in the foot's right corner, 238 px, centred 28 px over the
+  band's foot.
+
+## The loft from 768 (Forge's change to B3.2's law)
+
+- **The settled model holds the drawing's length:** from 768 px the loft holds the framed width,
+  frame 1's, at every frame (`lib/model/calls.ts`, `WIDE_HOLD`), and centres the framed box across
+  over the drawing's (`SETTLE.dx` 0). Its height grows as the turn shows the deck. B3.2's wide law,
+  `(1 + 0.1 e) × frame 1's height`, no longer holds; the wide drawing's framed width equals frame
+  1's (to the 2% B3.2 allows, in practice to 0.01 px). Below 768 nothing changes.
+- **The settled offset down** is `SETTLE.dy` 24 (was 40), in the drawing's units.
+- **The canvas** from 768 is the part of the drawing's box the band shows (`[data-model]`'s box
+  meets `.plan-wide`'s), never the drawing's box.

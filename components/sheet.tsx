@@ -23,7 +23,7 @@ import type { Layer } from "@/lib/live-layer";
 import { facedOf } from "@/lib/open-faces";
 import type { AtWork } from "@/lib/pen-words";
 import { OWNER_EMAIL } from "@/lib/portfolio";
-import { shipKey, washOf } from "@/lib/ship-key";
+import { mergedAtOf, shipKey, washOf } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
 import type { SprintEntry } from "@/lib/sprint-log";
 
@@ -71,9 +71,9 @@ export function Sheet({
   // The planks laid since the base: the 3D's replay plays them (.crew/sprint/107/contract.md).
   const key = shipKey(entries, pencil, feed);
   // The plank laid out: the pencil's while the crew works or waits, else the newest merged one.
-  const rest = restFaceOf(entries, seat);
+  const rest = restFaceOf(entries, seat, feed);
   // Every merged plank aboard that keeps a face, opened by its address (.crew/sprint/119/).
-  const faces = openFacesOf(entries, seats, pencil);
+  const faces = openFacesOf(entries, seats, pencil, feed);
   const face: Face | null =
     pencil && atWork
       ? {
@@ -198,34 +198,39 @@ export function Sheet({
 }
 
 /**
- * A merged plank's words as its face signs them, from its record alone (`signatures()`), so the face,
- * the revision row and /log/N can't disagree: the first three cells, the Approved cell in words, and
- * its merge record's instant, none without one (.crew/sprint/118/contract.md, settled question 2).
+ * A merged plank's words as its face signs them, from its record (`signatures()`), so the face, the
+ * revision row and /log/N can't disagree: the first three cells, the Approved cell in words, and
+ * when it was laid, none without an instant (.crew/sprint/118/contract.md, settled question 2). The
+ * instant is its merge record's, or for the newest plank, whose record the next sprint writes, the
+ * feed's while the feed names it, as the wash dates it (`mergedAtOf`; .crew/sprint/124/contract.md,
+ * check 6). Down, the feed is null, so the page is the records' alone (B4.20).
  */
-function signedFaceOf(entry: SprintEntry) {
+function signedFaceOf(entry: SprintEntry, feed: Feed | null) {
   const cells = signatures(entry).map(([head, who]) => [head, who] as const);
-  const mergedAt = entry.merge ? Date.parse(entry.merge.mergedAt) : Number.NaN;
+  const mergedAt = mergedAtOf(entry, feed);
   return {
     n: entry.sprint,
     goal: entry.goal,
     cells: cells.slice(0, 3),
     merged: `Merged on ${entry.ownersCall ? "his own call" : "the checks alone"}`,
-    laid: Number.isNaN(mergedAt) ? null : new Date(mergedAt),
+    laid: mergedAt === null ? null : new Date(mergedAt),
   };
 }
 
 /**
  * The newest merged plank's face (.crew/sprint/118/contract.md, "The outcome"), which the sheet
  * lays out unless the crew works or waits (the pencil's, with the pen's words, above): from its
- * record alone, so the down page takes nothing from the feed (B4.20). None before any merge.
+ * record, and its laid date from the feed while the record has none (`signedFaceOf`). None before
+ * any merge.
  */
 function restFaceOf(
   entries: readonly SprintEntry[],
   seat: string | undefined,
+  feed: Feed | null,
 ): Face | null {
   const newest = entries[0];
   if (!newest || seat === undefined) return null;
-  return { state: "rest", seat, ...signedFaceOf(newest) };
+  return { state: "rest", seat, ...signedFaceOf(newest, feed) };
 }
 
 /**
@@ -237,6 +242,7 @@ function openFacesOf(
   entries: readonly SprintEntry[],
   seats: ReadonlyMap<string, number>,
   pencil: { seat: string; sprint: number } | null,
+  feed: Feed | null,
 ): OpenFace[] {
   const records = new Map(entries.map((entry) => [entry.sprint, entry]));
   const kept = facedOf(seats, pencil);
@@ -245,7 +251,7 @@ function openFacesOf(
     if (!entry) return [];
     return [
       {
-        ...signedFaceOf(entry),
+        ...signedFaceOf(entry, feed),
         wrong: entry.wentWrong[0] ?? null,
         previous: kept[i - 1],
         next: kept[i + 1],

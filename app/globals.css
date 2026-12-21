@@ -652,6 +652,14 @@ nav > [data-motion] {
   font-weight: 500;
 }
 
+/* From 768 the band is the hull's: the station figures and the DWL's lettering leave it, and the
+   grid stays (.crew/sprint/124/contract.md, check 4). */
+@media (width >= 48rem) {
+  .sheet > [data-plan] > .plan-wide > .plan-figure {
+    display: none;
+  }
+}
+
 /* The pencil's number: graphite at the numbers' weight, on a film chip that keeps the hatch off
    its digits. A led-out number sits outside the hull and needs none. */
 .plan-view > .plan-pencil {
@@ -3361,49 +3369,162 @@ main:has(> [data-model]) {
 }
 
 /*
- * The band, from 1024 (.crew/sprint/100/first-contract.md, E6; Iris's call 6 in its
- * direction-iris.md): the ship at hero scale, the profile alone, right-aligned on the frame's text
- * edge, with the ship's key at its left ("The ship's key"). Absolute in the band's area, so its
- * drawing never sizes the row it fills, and a size container, so the drawing reads the band's size.
+ * The band, from 1024 (.crew/sprint/124/contract.md; Iris, .crew/sprint/123/direction-iris.md and
+ * .crew/sprint/124/direction.md): the whole hull at full size, its words placed by the band's own
+ * aspect in one of three forms. Three boxes lie on the band's box, the drawing ([data-plan]), the
+ * ship's key and the open faces, each a size container named band with no padding or border of its
+ * own, so its content box is the band and a query's aspect ratio is the r the contract reads off
+ * [data-plan]'s box. Their children take the form, `--band-form`, and the places below from it.
+ * The band's two rules are the key's (`.band-key::before`), drawn over the canvas.
  *
- * The drawing keeps the three views' box and geometry (WIDE, lib/hull-layouts.ts), which the 3D
- * chunk registers on, and draws only the profile in it: its negative margins cut the box to what
- * the strip shows, from 30 px over the stations' tops (82 of 476 units down) to the band's foot,
- * and from the key's column to the DWL lettering's end (931.4 units, then 28 px of "DWL"). The
- * stations run on down to the box's half-breadth line, and the band clips them, and the model's
- * canvas on the box, at its foot. s is px a unit.
+ * The drawing keeps the three views' box (WIDE, lib/hull-layouts.ts), which the 3D registers on,
+ * placed by its hull: 811.2 by 153.4 units from x 76 and y 96. The model the chunk lofts from it
+ * settles as long as the drawing and centred over it across (lib/model/loft.ts), and where the lens
+ * bends it most it runs from 34.4 units over the drawing's top to 190.6 under it, its lowest point,
+ * which is where every form keeps room for "Keel: his rules" under it (22.25 px). --band-s is px a
+ * unit, --band-x the hull's stern end and --band-y the drawing's top, the bow tip's height, in the
+ * band's px. The band's sizes are registered lengths, set on each child, so they resolve against the
+ * band there and inherit as px, inside the drawing's own container too.
  *
- * Iris's scale, min((H - 66.5) / 196, (right - 53 - 269) / 891), in the band's container units:
- * the height's fit, the stations' tops to the figures' foot (196 units) with 30 px over them and
- * 36.5 under (the band's 2 px of rule among them), or the width's, the 891 units from the key's
- * column, 200 px at x 41 and 28 px of air (269), to the DWL's end and its 53 px. 1.237 at 1440 x 900
- * and 0.935 at 1366 x 625, by the height, so [data-plan]'s box is main's there; 0.770 at 1024 x 768,
- * by the width. Where the width binds, the strip hangs from the band's top and the room is under it.
- * --strip-s is a token resolved where it is used: the ship's key reads the same container sizes from
- * a box laid out as this one is, so the keel's lettering stands on the strip's keel.
+ * - Wide (r < 17/5, 1440 x 900): the hull from the text edge, as long as the note's corner at the
+ *   foot's right leaves it (its bow under 0.92 of its length clear of it), and its lowest point
+ *   22.25 px over the foot rule; the caption on one line in the sky, the face under it over the
+ *   stern, the week key in the foot's right-hand corner.
+ * - Column (r >= 23/5, 1366 x 625): the hull as tall as the band less 4 px either way, centred
+ *   down, and a column of at least 390 px beside its bow: the caption, the face, then the week key
+ *   at its foot.
+ * - Split (between, 1024 x 768): the hull from 12 px in to a 178 px column at the right, the
+ *   caption and the week key in it, the face's flat form over the stern. The lowest point keeps the
+ *   keel's room under it, and the drawing's top 16 units under the face's first line's 23 px, where
+ *   a split window's lens puts the settled bow (13.8 units over the drawing's top at 1024 x 768,
+ *   29 at 1440 x 790, where the face's first line never reaches the bow).
  */
-.sheet {
-  --strip-s: min((100cqh - 64.5px) / 196, (100cqw - 256px) / 891);
+@property --band-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --band-h {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 
 @media (width >= 64rem) {
-  .sheet > [data-plan] {
+  .sheet > :is([data-plan], .band-key, .open-faces) {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-end;
-    padding-inline: 25px;
-    border-block: 1px solid var(--foreground);
+    grid-area: band;
+    container: band / size;
+  }
+
+  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+    --band-w: 100cqw;
+    --band-h: 100cqh;
+  }
+
+  .sheet > [data-plan] {
     overflow: clip;
-    container-type: size;
   }
 
   .sheet > [data-plan] > .plan-wide {
-    --s: var(--strip-s);
-    flex: none;
-    width: calc(1408 * var(--s));
-    margin: calc(29px - 82 * var(--s)) calc(28px - 476.6 * var(--s)) 0 0;
+    position: absolute;
+    top: calc(var(--band-y) - 96 * var(--band-s));
+    left: calc(var(--band-x) - 76 * var(--band-s));
+    width: calc(1408 * var(--band-s));
+  }
+}
+
+@container band (aspect-ratio < 17 / 5) {
+  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+    --band-form: wide;
+    --band-s: min(
+      (var(--band-w) - 290px) /
+      746.3,
+      (var(--band-h) - 122.25px) /
+      190.6
+    );
+    --band-x: 25px;
+    --band-y: calc(var(--band-h) - 22.25px - 190.6 * var(--band-s));
+    --cap-l: 23px;
+    --cap-t: 10px;
+    --cap-w: calc(var(--band-w) - 46px);
+    --face-l: 25px;
+    --face-t: 32px;
+    --face-r: 25px;
+    --key-l: calc(var(--band-w) - 203px);
+    --key-t: calc(var(--band-h) - 127px);
+    --note-l: calc(var(--band-w) - 265px);
+    --note-w: 240px;
+    --note-foot: calc(var(--band-h) - 14px);
+    --land-l: calc(120px + var(--measure));
+    --land-w: calc(283.9 * var(--band-s) - 30px);
+    --land-c: calc(27.4 * var(--band-s));
+  }
+}
+
+@container band (17 / 5 <= aspect-ratio < 23 / 5) {
+  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+    --band-form: split;
+    --band-s: min(
+      (var(--band-w) - 225px) /
+      811.2,
+      (var(--band-h) - 45.25px) /
+      206.5
+    );
+    --band-x: 12px;
+    --band-y: calc(var(--band-h) - 22.25px - 190.6 * var(--band-s));
+    --col-l: calc(var(--band-w) - 203px);
+    --cap-l: calc(var(--col-l) - 2px);
+    --cap-t: 10px;
+    --cap-w: 182px;
+    --face-l: 25px;
+    --face-t: 1px;
+    --face-r: calc(var(--band-w) - var(--col-l) + 16px);
+    --key-l: var(--col-l);
+    --key-t: calc(var(--band-h) - 119px);
+    --note-l: var(--col-l);
+    --note-w: 178px;
+    --note-foot: calc(var(--band-h) - 62px);
+    --land-l: calc(var(--band-w) - 293px);
+    --land-w: 238px;
+    --land-c: calc(var(--band-h) - 28px);
+  }
+}
+
+@container band (aspect-ratio >= 23 / 5) {
+  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+    --band-form: column;
+    --band-s: min(
+      (var(--band-h) - 8px) /
+      225.1,
+      (var(--band-w) - 456px) /
+      811.2
+    );
+    --band-x: 25px;
+    --band-y: calc(
+      (var(--band-h) - 225.1 * var(--band-s)) /
+      2 +
+      34.4 *
+      var(--band-s)
+    );
+    --col-l: calc(41px + 811.2 * var(--band-s));
+    --col-w: calc(var(--band-w) - 25px - var(--col-l));
+    --cap-l: calc(var(--col-l) - 2px);
+    --cap-t: 8px;
+    --cap-w: calc(var(--col-w) + 4px);
+    --face-l: var(--col-l);
+    --face-t: clamp(48px, 0.3 * var(--band-h) - 6px, 75px);
+    --face-r: 25px;
+    --key-l: var(--col-l);
+    --key-t: calc(var(--band-h) - 90px);
+    --note-l: var(--col-l);
+    --note-w: var(--col-w);
+    --note-foot: calc(var(--band-h) - 9px);
+    --land-l: calc(var(--col-l) + 58px);
+    --land-w: min(var(--col-w) - 88px, 7.5 * (var(--face-t) - 26px));
+    --land-c: calc(var(--face-t) / 2);
   }
 }
 
@@ -3416,20 +3537,25 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 768 to 1023 the sheet is one column and the strip runs its width: the same profile alone,
-   cut the same way, from 16 px in (the text edge) to the DWL's end 28 px from the right, and as
-   deep as the band is where its height sets the scale, so the stations run to its foot and are
-   clipped there. Margins' percentages read the width, so --s holds 100% and resolves where used. */
+/* From 768 to 1023 the sheet is one column and the band holds the drawing alone, as tall as it was
+   (196 units of the old strip's scale and 64.5 px, so every row under it stays put), and the hull
+   at full size in it (.crew/sprint/124/contract.md): from 16 px in to 16 px from the right, centred
+   across, or as long as the band's height lets the settled model stand in it, its lowest point
+   22.25 px over the band's foot for the keel's words, its bow tip under the band's top where the
+   lens bends it most here (29 units over the drawing's top at 792 x 575). Margins' percentages read
+   the width, so --s and --hb hold 100% and resolve where used. */
 @media (48rem <= width < 64rem) {
   .sheet > [data-plan] {
     overflow: clip;
   }
 
   .sheet > [data-plan] > .plan-wide {
-    --s: calc((100% - 44px) / 891);
+    --hb: calc(0.219978 * (100% - 44px) + 64.5px);
+    --s: min((100% - 32px) / 811.2, (var(--hb) - 24.25px) / 219.6);
     width: calc(1408 * var(--s));
-    margin: calc(29px - 82 * var(--s)) calc(28px - 476.6 * var(--s))
-      calc(35.5px - 198 * var(--s)) calc(16px - 40.4 * var(--s));
+    margin: calc(var(--hb) - 22.25px - 286.6 * var(--s)) 0
+      calc(22.25px - 189.4 * var(--s))
+      calc((100% - 811.2 * var(--s)) / 2 - 76 * var(--s));
   }
 }
 
@@ -3557,13 +3683,19 @@ main:has(> [data-model]) {
 
 /*
  * The ship's key (components/ship-key.tsx; .crew/sprint/100/first-contract.md, E2 and E3; Iris's
- * call 1 and her frames, .crew/sprint/100/design/): from 1024, at the band's top left, a column 200
- * px wide at x 41 (fit 2 widens it), the caption in 13 px on Iris's 19 px lines, its first 12 px
- * under the band's rule: the title in ink at 600, the sentence in graphite, the key's head, then a
- * row a week on 21 px lines in three columns, as the canvas set them: its swatch, 22 by 12 px with
- * 10 px of air, then its dates, then its counts 120 px in, in ink, "none merged" in graphite and the
- * pencil's in copper. Each row's words read as one line, "Since 30 Nov · 15 of 15": the dot between
- * the columns is read, not drawn.
+ * call 1 and her frames, .crew/sprint/100/design/; placed by the band's form since sprint 124,
+ * "The band"): the caption in 13 px on Iris's 19 px lines, its title in ink at 600 and its sentence
+ * in graphite on one run, then the key's head and a row a week on 21 px lines in three columns, as
+ * the canvas set them: its swatch, 22 by 12 px with 10 px of air, then its dates, then its counts
+ * 120 px in, in ink, "none merged" in graphite and the pencil's in copper. Each row's words read as
+ * one line, "Since 30 Nov · 15 of 15": the dot between the columns is read, not drawn.
+ *
+ * Where each part stands, by form: the caption at --cap-l and --cap-t, --cap-w wide (one line in
+ * the sky in wide, the top of the column in column and split); the key's head at --key-l and
+ * --key-t and its rows under it, or beside it in column, where the band is short and the column
+ * wide. The key keeps room for the pencil's row under its three weeks, which a poll adds and takes
+ * away, so a row coming or going moves nothing. Each part is in the DOM's order, so it is read as
+ * before; the head and rows are placed from the caption's box, which positions them.
  *
  * The swatches (.crew/sprint/102/contract.md, E12): each the wash its week's planks hold, in Off
  * and on paper the 2D's fill, in Full the planks' rendered colour at rest, which the chunk sets on
@@ -3572,20 +3704,21 @@ main:has(> [data-model]) {
  * the pencil's its hatch. Each sits 4 px down its 21 px line, so no row grows. In forced colours
  * the wash drops, as the planks' does: every swatch the system's ground in its frame.
  *
- * The keel's lettering stands on its L leader from the strip's keel at 0.53 of its length
- * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 425.46 units left of the box's
- * cut right-hand end and 167.26 under the stations' tops), down past the base line, 13.14 units
- * under it, to words 5 px clear of it in the station figures' row, 34 px or more right of station
- * 5's figure (Iris's review: never on the rule). In Full the chunk moves it onto the 3D keel
- * (--keel-x, --keel-y, "The model").
+ * The keel's lettering stands on its L leader from the drawing's keel at 0.53 of its length
+ * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 429.94 units from the hull's
+ * stern end and 153.26 under the drawing's top), 13.14 units down, to words 5 px clear of it. In
+ * Full the chunk moves it onto the 3D keel (--keel-x, --keel-y, "The model"). In column, where the
+ * band leaves no room under the keel, the words hang forward at 0.84 of the length, 6 px over the
+ * band's foot, where the underside has risen 22.9 units in the 2D and more in the 3D, and their L
+ * drops from the underside of the drawing that shows (Iris, .crew/sprint/124/direction.md): the
+ * chunk cuts the L's top to the settled model's, and the words stay put.
  *
- * Its box is the band's, laid out as [data-plan] is (padding and border), so its container sizes are
- * the strip's and --strip-s reads the same here. It paints over the model's layer, as the numbers
- * do, so the 3D's shadow never greys a word (Iris: the keel read 3.02:1 under it in dark at 1024),
- * and each of its words lies in an opaque film fill reaching 2 px past its glyphs, so Chromium keeps
- * their LCD anti-aliasing when the canvas arrives under them (STATE.md, "Specs"; B3.1). The film
- * covers nothing drawn: the strip's lines start 24 px right of the column. Below 1024 the title
- * block's crew line says it instead.
+ * Its box is the band's, a size container as [data-plan] is, so it reads the band's form and
+ * sizes. It paints over the model's layer, as the numbers do, so the 3D's shadow never greys a
+ * word (Iris: the keel read 3.02:1 under it in dark at 1024), and it draws the band's two rules
+ * over the canvas. Each of its words lies in an opaque film fill reaching 2 px past its glyphs, so
+ * Chromium keeps their LCD anti-aliasing when the canvas arrives under them (STATE.md, "Specs";
+ * B3.1). Below 1024 the title block's crew line says it instead.
  */
 .band-key {
   display: none;
@@ -3593,17 +3726,18 @@ main:has(> [data-model]) {
 
 @media (width >= 64rem) {
   .sheet > .band-key {
-    position: absolute;
-    inset: 0;
     display: block;
-    grid-area: band;
-    padding-inline: 25px;
-    border-block: 1px solid transparent;
-    container-type: size;
     color: var(--muted);
     font-size: var(--step-sm);
     line-height: 19px;
     pointer-events: none;
+  }
+
+  .sheet > .band-key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-block: 1px solid var(--foreground);
   }
 
   .band-caption,
@@ -3613,15 +3747,20 @@ main:has(> [data-model]) {
 
   .band-caption {
     position: absolute;
-    top: 10px;
-    left: 23px;
-    width: 204px;
+    top: var(--cap-t);
+    left: var(--cap-l);
+    width: var(--cap-w);
     padding: 2px;
     background: var(--background);
   }
 
-  .band-caption > p + p {
-    margin-top: 6px;
+  /* The title and its sentence on one run, a word space between. */
+  .band-caption > :is(.band-title, .band-title + p) {
+    display: inline;
+  }
+
+  .band-title::after {
+    content: " ";
   }
 
   .band-title,
@@ -3636,18 +3775,24 @@ main:has(> [data-model]) {
     font-weight: 600;
   }
 
-  .band-caption > .band-head {
-    margin-top: 9px;
+  /* The head and the rows, from the caption's box, each on its own film. */
+  .band-caption > :is(.band-head, .band-weeks) {
+    position: absolute;
+    top: calc(var(--key-t) - var(--cap-t));
+    left: calc(var(--key-l) - var(--cap-l));
+    margin: 0 -2px;
+    padding: 0 2px;
+    background: var(--background);
+    white-space: nowrap;
   }
 
   /* One table, so each column is every row's: a date wider than the 88 px the swatches leave ("30
      Nov to 6 Dec" sets 88.5) widens the dates for every row, the counts moving together and kept
      8 px clear, where a grid a row would run that row's count into its date. */
-  .band-weeks {
+  .band-caption > .band-weeks {
+    top: calc(var(--key-t) - var(--cap-t) + 29px);
     display: table;
-    margin-top: 1px;
     line-height: 21px;
-    white-space: nowrap;
   }
 
   .band-weeks > li {
@@ -3704,9 +3849,9 @@ main:has(> [data-model]) {
 
   .band-keel {
     position: absolute;
-    top: calc(29px + 167.26 * var(--strip-s));
-    left: calc(100cqw - 3px - 425.46 * var(--strip-s));
-    padding: calc(13.14 * var(--strip-s) + 5px) 0 0 22px;
+    top: calc(var(--band-y) + 153.26 * var(--band-s));
+    left: calc(var(--band-x) + 429.94 * var(--band-s));
+    padding: calc(13.14 * var(--band-s) + 5px) 0 0 22px;
     line-height: 16.25px;
     white-space: nowrap;
   }
@@ -3723,9 +3868,35 @@ main:has(> [data-model]) {
     top: 0;
     left: -0.5px;
     width: 15px;
-    height: calc(13.14 * var(--strip-s) + 13px);
+    height: calc(13.14 * var(--band-s) + 13px);
     border-bottom: 1px solid var(--muted);
     border-left: 1px solid var(--muted);
+  }
+}
+
+/* In column the band is short and its column wide: the key's head beside its rows, and the keel's
+   words forward of the keel, 6 px over the band's foot. */
+@container band (aspect-ratio >= 23 / 5) {
+  .band-caption > .band-weeks {
+    top: calc(var(--key-t) - var(--cap-t));
+    left: calc(var(--key-l) - var(--cap-l) + 168px);
+  }
+
+  .sheet > .band-key > .band-keel {
+    --drop: calc(
+      var(--band-h) -
+      22.25px -
+      var(--band-y) -
+      130.52 *
+      var(--band-s)
+    );
+    top: calc(var(--band-y) + 130.52 * var(--band-s));
+    left: calc(var(--band-x) + 681.4 * var(--band-s));
+    padding-top: var(--drop);
+  }
+
+  .sheet > .band-key > .band-keel::before {
+    height: calc(var(--drop) + 8px);
   }
 }
 
@@ -3775,11 +3946,14 @@ main:has(> [data-model]) {
 /*
  * The plank laid out (components/plank-face.tsx; .crew/sprint/118/contract.md and interface.md;
  * Iris's notes for Ha, .crew/sprint/116/direction-iris.md): from 1024 the newest merged plank, or
- * the pencil plank while the crew works, lettered in the band's sky above the stern, inside
- * `[data-plan]`, from the ship's key's caption: its number in the display face, its goal, who
- * signed it and how it merged (live: who is drawing now and the agent's own line), then its strake
- * developed from its seams (lib/strake.ts) at one scale for all 22, lettered with its number. No
- * leader, card or glow.
+ * the pencil plank while the crew works, lettered in the band inside `[data-plan]`, where its form
+ * puts it (--face-l, --face-t, --face-r; "The band"): over the stern under the caption in wide and
+ * split, in the column under the caption in column. Its number in the display face, its goal, who
+ * signed it and how it merged (live: who is drawing now and the agent's own line). No leader, card
+ * or glow. Since sprint 124 it shows no strake (Iris's call 6: at full size the plank on the hull
+ * shows its own shape); its strake stays in the full form, hidden, where an opened plank lands
+ * (--land-l, --land-c, --land-w; .crew/sprint/124/direction.md), which the chunk reads as it read
+ * the shown strake (lib/model/mount.ts).
  *
  * Two forms in one held box, both in the HTML, one shown: the full form over the settled model,
  * keyed on the state the chunk already sets on `[data-model]` ("settled", or "still" where the loft
@@ -3788,15 +3962,16 @@ main:has(> [data-model]) {
  * the loft settles. The switch is visibility only, in a grid cell both forms fill, so it moves
  * nothing (CLS 0) and costs no script.
  *
+ * In split the band's sky is two lines, so the face keeps its flat form over the settled model
+ * too, its first line the goal and who signed it, its second how it merged and when it was laid.
+ *
  * The sizes are Iris's, per window, each on its nearest type step (B2.9: every text in a token, no
  * new step): the number --step-entry, the goal --step-base from 1366 and --step-sm below, the lines
  * --step-sm, the flat form's number --step-xl. The wide form from 1366 (85.375rem), a size
- * smaller where the band is short and the caption widens (fit 2, below), and the narrow form from
- * 1024 to 1365, whose signed clause drops (the caption beside it already says "His AI crew") and
- * whose strake column is 225 px, or the room the band leaves its number at the narrowest windows.
- * --cap is the caption's box, as "The ship's key" sets it; the face starts --face-x past its
- * text. Its words are graphite where they label and ink where they name, the copper "Drawing now"
- * only while live (B4.17).
+ * smaller where the band is short (fit 2, below), and the narrow form from 1024 to 1365, whose
+ * signed clause drops (the caption beside it already says "His AI crew"), as it does in column's
+ * narrower measure. Its words are graphite where they label and ink where they name, the copper
+ * "Drawing now" only while live (B4.17).
  */
 .face {
   display: none;
@@ -3815,8 +3990,6 @@ main:has(> [data-model]) {
 @media (width >= 64rem) {
   /* The face's sizes, which the open faces and their door take too ("The open faces"). */
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
-    --cap: 204px;
-    --face-x: 16px;
     --face-top: 6px;
     --face-n: var(--step-entry);
     --face-goal: var(--step-sm);
@@ -3825,8 +3998,6 @@ main:has(> [data-model]) {
     --face-lh: 17px;
     --face-gap: 10px;
     --measure: 450px;
-    --strake-gap: 22px;
-    --col: min(225px, 100cqw - var(--cap) - var(--face-x) - 522px);
     --flat-n: var(--step-xl);
     --flat-top: 3px;
     --flat-lh: 16px;
@@ -3834,9 +4005,9 @@ main:has(> [data-model]) {
 
   .sheet > [data-plan] > .face {
     position: absolute;
-    top: 0;
-    right: 8px;
-    left: calc(21px + var(--cap) + var(--face-x));
+    top: var(--face-t);
+    right: var(--face-r);
+    left: var(--face-l);
     z-index: 1;
     display: grid;
     /* One track as wide as the face, not its words, so the flat form's goal meets its ellipsis
@@ -3887,7 +4058,7 @@ main:has(> [data-model]) {
     display: flex;
     flex: none;
     flex-direction: column;
-    width: var(--measure);
+    width: var(--col-measure, var(--measure));
   }
 
   /* Each line knocks the drawing out under its own words, as the hull's numbers stand on their
@@ -3905,21 +4076,23 @@ main:has(> [data-model]) {
     line-height: var(--face-goal-lh);
   }
 
+  /* The strake, hidden, where an opened plank lands: its left edge on the landing's, its middle on
+     its centre line, the longest strake as long as the landing, each at its share of it. */
   .face-strake {
+    position: absolute;
+    top: calc(var(--land-c) - var(--face-t));
+    left: calc(var(--land-l) - var(--face-l));
     display: flex;
-    flex: none;
     align-items: center;
     gap: 6px;
-    width: var(--col);
-    margin-left: var(--strake-gap);
     color: var(--muted);
+    visibility: hidden;
+    translate: 0 -50%;
   }
 
-  /* The longest strake takes the column less its number's room (the 6 px gap and "117"), so the
-     number stays inside the column, and the sheet's frame, at every seat (Iris, must-fix 2). */
   .sheet > [data-plan] .face-strake > svg {
     flex: none;
-    width: calc((var(--col) - 30px) * var(--w));
+    width: calc(var(--land-w) * var(--w));
   }
 
   .face-strake > svg > path {
@@ -4004,19 +4177,73 @@ main:has(> [data-model]) {
      forced colours switched on after a settled Full load, B3.14): there the 2D sheet is the drawing
      and the flat form lies over it (Lens on b377e7b). */
   @media screen and (forced-colors: none) {
-    .sheet
-      > [data-plan]:has(
-        + [data-model]:is([data-state="settled"], [data-state="still"])
-      )
-      > .face {
-      & > .face-full {
-        visibility: visible;
-      }
+    @container band ((aspect-ratio < 17 / 5) or (aspect-ratio >= 23 / 5)) {
+      .sheet
+        > [data-plan]:has(
+          + [data-model]:is([data-state="settled"], [data-state="still"])
+        )
+        > .face {
+        & > .face-full {
+          visibility: visible;
+        }
 
-      & > .face-flat {
-        visibility: hidden;
+        & > .face-flat {
+          visibility: hidden;
+        }
       }
     }
+  }
+}
+
+/* Split's flat form, over the 2D and the settled model alike: the goal and who signed it on the
+   first line, cut where the face's box ends, how it merged and when it was laid on the second, so
+   that line ends over the stern, under the settled bow's rise (Iris, .crew/sprint/124/
+   direction.md). */
+@container band (17 / 5 <= aspect-ratio < 23 / 5) {
+  .face-flat > .face-words {
+    overflow: hidden;
+    background: none;
+    text-overflow: ellipsis;
+  }
+
+  /* The film under each line's own words, so the second line's, which ends over the stern, never
+     lays its box over the bow's sheer. */
+  .face-flat > .face-words > * {
+    margin: 0 -2px;
+    padding: 4px 2px;
+    background: var(--background);
+  }
+
+  .face-flat > .face-words > .face-goal {
+    display: inline;
+  }
+
+  .face-flat [data-face-goal] + .face-g {
+    display: inline;
+  }
+
+  .face-flat [data-face-signed] + .face-g {
+    display: none;
+  }
+
+  .face-flat [data-face-merged] {
+    display: block;
+    width: fit-content;
+    max-width: calc(100% + 4px);
+    margin: -4px -2px;
+  }
+}
+
+/* Column's measure is its column's, less the number's room; its signed clause drops, as from 1024
+   to 1365. */
+@container band (aspect-ratio >= 23 / 5) {
+  .sheet > [data-plan] > .face,
+  .sheet > .open-faces > * {
+    --col-measure: calc(var(--col-w) - 60px);
+  }
+
+  .face .face-by {
+    display: none;
   }
 }
 
@@ -4029,19 +4256,16 @@ main:has(> [data-model]) {
 }
 
 /* From 1366 the wide form: at 1440 x 900 the number 36 px, the goal 17 px, the lines 13/20 in a
-   540 px measure and a 380 px column; the flat form's two lines on the same 20 px pitch, beside a
-   30 px number (--step-xl, as at 1024). */
+   540 px measure; the flat form's two lines on the same 20 px pitch, beside a 30 px number
+   (--step-xl, as at 1024). */
 @media (width >= 85.375rem) {
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
-    --face-x: 48px;
     --face-top: 12px;
     --face-goal: var(--step-base);
     --face-goal-lh: 22px;
     --face-lh: 20px;
     --face-gap: 12px;
     --measure: 540px;
-    --strake-gap: 32px;
-    --col: 380px;
     --flat-top: 8px;
     --flat-lh: 20px;
   }
@@ -4665,26 +4889,24 @@ main:has(> [data-model]) {
 }
 
 /*
- * From 1024 (Iris, direction.md 1): the open face keeps the closed face's box, size and form, the
- * full form over the settled model and the flat form on the 2D sheet, and the closed face hides. Its
- * note stands in the band caption's box, which hides: "Went wrong" in the caption's title, its
- * sentence under it in ink, then its links in two rows, the actions and the steps. The face lies on
- * the band's box as the ship's key does, so it reads the same sizes.
+ * From 1024 (Iris, .crew/sprint/119/direction.md 1; .crew/sprint/124/direction.md): the open face
+ * keeps the closed face's box, size and form, the full form over the settled model and the flat form
+ * on the 2D sheet (in split the flat form over both), and the closed face hides. Opening swaps what
+ * each slot says, never where it is: the caption and the week key hide where they stand, the strake
+ * lands where the drawing never reaches (the closed face's hidden strake marks it), and the note
+ * stands on a fixed foot in the key's corner in wide and column and in the caption's column in
+ * split, so its steps never move as the walk goes: "Went wrong" running into its sentence, then
+ * its links, the actions and the steps, one row in wide and column and two in split. The face lies
+ * on the band's box as the ship's key does, so it reads the same form and sizes.
  */
 @media (width >= 64rem) {
   .sheet > .open-faces {
-    position: absolute;
-    inset: 0;
     z-index: 1;
-    grid-area: band;
-    padding-inline: 25px;
-    border-block: 1px solid transparent;
-    container-type: size;
   }
 
   .open-faces > [data-open-face]:is(:target, [data-fading]) {
     position: absolute;
-    inset: 0 8px auto calc(21px + var(--cap) + var(--face-x));
+    inset: var(--face-t) var(--face-r) auto var(--face-l);
     display: flex;
     align-items: flex-start;
     padding-top: var(--flat-top);
@@ -4735,62 +4957,65 @@ main:has(> [data-model]) {
     content: " · ";
   }
 
-  /* The note, in the caption's box: 23 px in, 10 px down, its width. */
+  /* The note, on its form's fixed foot, rising with its sentence. */
   [data-open-face] > div:last-child {
     position: absolute;
-    top: 10px;
-    left: calc(2px - var(--cap) - var(--face-x));
-    width: var(--cap);
+    top: calc(var(--note-foot) - var(--face-t));
+    left: calc(var(--note-l) - var(--face-l));
+    width: var(--note-w);
     padding: 2px;
     background: var(--background);
     color: var(--foreground);
     line-height: 19px;
     white-space: normal;
     pointer-events: auto;
+    translate: 0 -100%;
   }
 
+  /* "Went wrong" in 600 runs into its sentence in 400, four lines at most in wide, two in column and
+     five in split, cut with an ellipsis, so the note never runs past its room however long the
+     crew's words; the whole sentence stays in the text (Lens on 26325a1). */
   [data-open-face] > div:last-child > p:first-child:not(:last-child) {
-    font-weight: 600;
-  }
-
-  /* Three lines at most, as below 1024, cut with an ellipsis, so the note never runs past the band's
-     foot however long the crew's words; the whole sentence stays in the text (Lens on 26325a1). */
-  [data-open-face] > div:last-child > p > span {
     display: -webkit-box;
-    margin-top: 4px;
     overflow: hidden;
-    font-weight: 400;
+    font-weight: 600;
     text-wrap: pretty;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: var(--note-lines, 4);
   }
 
-  /* The links, two rows of 24 px: the actions 20 px apart, then the steps 16 px apart. The break is
-     generated content and `order`, so the links keep the DOM's order, and Tab with it. A face at
-     either end of merge order shows one step, in its own slot. */
+  [data-open-face] > div:last-child > p > span {
+    font-weight: 400;
+  }
+
+  /* The links, one row of 24 px in wide and column: the actions 20 px apart, then 24 px, then the
+     steps 16 px apart; in split two rows, the steps under the actions. The break is generated
+     content and `order`, so the links keep the DOM's order, and Tab with it. A face at either end
+     of merge order shows one step, in its own slot. */
   [data-open-face] > div:last-child > p:last-child {
     display: flex;
-    flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   [data-open-face] > div:last-child > p:only-child {
     margin-top: 0;
   }
 
-  [data-open-face] > div:last-child > p:last-child::after {
-    content: "";
-    order: 1;
-    flex-basis: 100%;
-  }
-
   [data-open-face] p > a {
     margin-right: 20px;
+  }
+
+  [data-open-face] p > a:nth-child(2) {
+    margin-right: 24px;
   }
 
   [data-open-face] p > a:nth-child(n + 3) {
     order: 2;
     margin-right: 16px;
+  }
+
+  [data-open-face] p > a:last-child {
+    margin-right: 0;
   }
 
   [data-open-face]:first-of-type p > a:nth-child(3) {
@@ -4821,49 +5046,53 @@ main:has(> [data-model]) {
   }
 
   @media screen and (forced-colors: none) {
-    .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
-      > .open-faces
-      > [data-open-face]:is(:target, [data-fading]) {
-      padding-top: var(--face-top);
-      line-height: var(--face-lh);
+    @container band ((aspect-ratio < 17 / 5) or (aspect-ratio >= 23 / 5)) {
+      .sheet:has(
+          > [data-model]:is([data-state="settled"], [data-state="still"])
+        )
+        > .open-faces
+        > [data-open-face]:is(:target, [data-fading]) {
+        padding-top: var(--face-top);
+        line-height: var(--face-lh);
 
-      & > span {
-        margin: calc(var(--face-goal-lh) / 2 - 0.36 * var(--face-n))
-          var(--face-gap) 0 0;
-        padding: 0;
-        background: none;
-        clip-path: none;
-        font-size: var(--face-n);
-        line-height: 1;
-      }
+        & > span {
+          margin: calc(var(--face-goal-lh) / 2 - 0.36 * var(--face-n))
+            var(--face-gap) 0 0;
+          padding: 0;
+          background: none;
+          clip-path: none;
+          font-size: var(--face-n);
+          line-height: 1;
+        }
 
-      & > div:first-of-type {
-        display: flex;
-        flex: none;
-        flex-direction: column;
-        width: var(--measure);
-        margin: 0;
-        padding: 0;
-        background: none;
-        clip-path: none;
-      }
+        & > div:first-of-type {
+          display: flex;
+          flex: none;
+          flex-direction: column;
+          width: var(--col-measure, var(--measure));
+          margin: 0;
+          padding: 0;
+          background: none;
+          clip-path: none;
+        }
 
-      & > div:first-of-type > p {
-        display: block;
-        align-self: flex-start;
-        max-width: 100%;
-        overflow: hidden;
-        background: var(--background);
-        text-overflow: ellipsis;
-      }
+        & > div:first-of-type > p {
+          display: block;
+          align-self: flex-start;
+          max-width: 100%;
+          overflow: hidden;
+          background: var(--background);
+          text-overflow: ellipsis;
+        }
 
-      & > div:first-of-type > p:first-child {
-        font-size: var(--face-goal);
-        line-height: var(--face-goal-lh);
-      }
+        & > div:first-of-type > p:first-child {
+          font-size: var(--face-goal);
+          line-height: var(--face-goal-lh);
+        }
 
-      & > div:first-of-type > p:last-child::before {
-        content: none;
+        & > div:first-of-type > p:last-child::before {
+          content: none;
+        }
       }
     }
   }
@@ -4998,8 +5227,8 @@ main:has(> [data-model]) {
    */
   .sheet > .open-faces > .face-door {
     position: absolute;
-    top: var(--flat-top);
-    left: calc(21px + var(--cap) + var(--face-x));
+    top: calc(var(--face-t) + var(--flat-top));
+    left: var(--face-l);
     display: block;
     min-width: 24px;
     color: var(--foreground);
@@ -5020,11 +5249,11 @@ main:has(> [data-model]) {
     }
   }
 
-  /* Its ring clear of the band's top rule: from 1024 to 1365 the door stands 3 px under it, where
-     the site's 2 px offset laid the ring's top on the rule, and only one of its 2 px showed (Probe's
+  /* Its ring clear of the band's top rule: in split the door stands 4 px under it, where the
+     site's 2 px offset laid the ring's top on the rule, and only one of its 2 px showed (Probe's
      X5, Z3). */
   .sheet > .open-faces > .face-door:focus-visible {
-    outline-offset: min(2px, var(--flat-top) - 3px);
+    outline-offset: min(2px, var(--face-t) + var(--flat-top) - 4px);
   }
 
   /* While the crew works the closed face is the pencil's, so the door to the newest merged plank
@@ -5068,6 +5297,73 @@ main:has(> [data-model]) {
   from,
   to {
     visibility: visible;
+  }
+}
+
+/* Column: the note's sentence takes two lines at most, and the merge line drops its signed clause,
+   as the closed face's does there. */
+@container band (aspect-ratio >= 23 / 5) {
+  .open-faces > [data-open-face] {
+    --note-lines: 2;
+  }
+
+  .open-faces > [data-open-face] > div:first-of-type > p:last-child::after {
+    content: none;
+  }
+}
+
+/* Split: the face's flat form as the closed one's, the goal and who signed it on its first line and
+   how it merged on its second; the note's sentence five lines at most, its links in two rows, 12 px
+   under it. */
+@container band (17 / 5 <= aspect-ratio < 23 / 5) {
+  .open-faces > [data-open-face] {
+    --note-lines: 5;
+  }
+
+  [data-open-face] > div:first-of-type {
+    overflow: hidden;
+    background: none;
+    text-overflow: ellipsis;
+  }
+
+  [data-open-face] > div:first-of-type > p {
+    margin: 0 -2px;
+    padding: 4px 2px;
+    background: var(--background);
+  }
+
+  [data-open-face] > div:first-of-type > p:first-child {
+    display: inline;
+  }
+
+  [data-open-face] > div:first-of-type > p:nth-child(2)::before {
+    content: " · ";
+  }
+
+  [data-open-face] > div:first-of-type > p:last-child {
+    display: block;
+    width: fit-content;
+    max-width: calc(100% + 4px);
+    margin: -4px -2px;
+  }
+
+  [data-open-face] > div:first-of-type > p:last-child::before {
+    content: none;
+  }
+
+  [data-open-face] > div:last-child > p:last-child {
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  [data-open-face] > div:last-child > p:last-child::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  [data-open-face] p > a:nth-child(2) {
+    margin-right: 20px;
   }
 }
 
@@ -5157,11 +5453,12 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1280, under 900 tall or wider than 13:8: his systems take two columns beside his name, in
-   the compact hand (its sizes in "The key plan"), so the sky stays short and the drawing keeps its
-   room. A query the trials quote (lib/trials-fits.ts, fit 1): it opens once in this file. */
-@media (width >= 80rem) and (height < 56.25rem),
-  (width >= 80rem) and (aspect-ratio >= 13 / 8) {
+/* From 1280, at every height on a screen since sprint 124 (from sprint 43 under 900 tall or wider
+   than 13:8): his systems take two columns beside his name, in the compact hand (its sizes in "The
+   key plan"), so the sky stays short and the drawing below takes the room
+   (.crew/sprint/124/contract.md, check 7). Paper keeps the key plan whole. A query the trials quote
+   (lib/trials-fits.ts, fit 1): it opens once in this file. */
+@media screen and (width >= 80rem) {
   .key-plan {
     --key-w: 45.25rem;
     --key-title: var(--step-sm);
@@ -5198,33 +5495,19 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1280 under 712 tall the band is short: the ship's key widens to Iris's 232 px where the
-   drawing leaves it the room (1366 x 625), so its sentence takes three lines, not four ("The ship's
-   key"). A query the trials quote (fit 2), whose 11 px plank numbers left with E1's 13 px rule. */
+/* From 1280 under 712 tall the band is short: the face a size smaller from 1366
+   (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"), so it keeps its lines in the
+   column beside the bow (sprint 124: those windows are all the band's column form, whose caption
+   takes the column's width). A query the trials quote (fit 2), whose 11 px plank numbers left with
+   E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
-  .band-caption {
-    width: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
-  }
-
-  /* The face starts from the caption, as wide, 26 px past it, a size smaller from 1366
-     (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"). */
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
-    --cap: clamp(204px, 100cqw - 52px - 891 * var(--strip-s), 236px);
-
-    /* The flat form stands 2 px higher here than at 1440 (--flat-top 6, not 8): on the short band
-       its second line runs over the bow, where the 2D sheer lies 3.2 to 4.2 px under its glyphs'
-       box from x 1100 to 1140 at 1366 x 625, and the run's longest line (the lead's at the wide cap,
-       its clock's digits as wide as "08:08") reached past x 1113, inside S4's 4 px (sprint 119:
-       the same on Ha's main, by the time of day). */
     @media (width >= 85.375rem) {
-      --face-x: 26px;
       --face-top: 8px;
       --face-goal-lh: 21px;
       --face-lh: 19px;
       --face-gap: 10px;
       --measure: 500px;
-      --strake-gap: 28px;
-      --col: 350px;
       --flat-top: 6px;
     }
   }

@@ -9,7 +9,10 @@ import type { Win } from "./trials";
 // window-fit sprints (Wa 43, Wb 44, Wc 45) wrote into app/globals.css to lay out /'s first screen
 // for a range of windows. The page stamps a fit when the frame's window enters its whole query.
 // Since the name came first (sprint 92) fits 1, 5 and 7 lay out the sky beside the name, so their
-// words say what each does to / now; their queries and ranges are the sprints' own.
+// words say what each does to / now; their queries and ranges are the sprints' own, but fit 1's,
+// which sprint 124 opened to every height (.crew/sprint/124/contract.md, check 7). It is written
+// `screen and (width >= 80rem)`: the bare `(width >= 80rem)` opens seven rules in app/globals.css,
+// and a fit's query must open once.
 //
 // The three retros and the stylesheet's lines are fixed in the server's bundle when the site is
 // built, never read at render: a window page renders on demand, on a server without the
@@ -39,10 +42,9 @@ const ROWS: readonly FitRow[] = [
   {
     n: 1,
     words:
-      "His systems take two columns beside his name, so the drawing keeps its room.",
-    where: "From 1280 px wide, under 900 tall or wider than 13:8.",
-    query:
-      "(width >= 80rem) and (height < 56.25rem), (width >= 80rem) and (aspect-ratio >= 13 / 8)",
+      "His systems take two columns beside his name, so the drawing below takes the room.",
+    where: "From 1280 px wide, at every height since sprint 124.",
+    query: "screen and (width >= 80rem)",
     sprint: 43,
     pr: 102,
   },

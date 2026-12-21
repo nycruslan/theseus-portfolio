@@ -63,6 +63,7 @@ import {
   readGhost,
   riderLabel,
   riders,
+  soleOf,
 } from "./ghost";
 import {
   bandAt,
@@ -1304,9 +1305,23 @@ function start(
     return r.width > 0 && r.bottom > -innerHeight && r.top < 2 * innerHeight;
   };
 
+  /**
+   * From 768 px on `/` the drawing runs past the band, which clips it, so the canvas is only the part
+   * the band shows (.crew/sprint/124/contract.md, "Budgets": never the drawing's box, 2.6 Mpx at
+   * full size), and the loft still looks from the drawing's middle (`box`).
+   */
+  const banded = (g: DOMRect, h: DOMRect) => {
+    if (ghost || crew || sheet !== sheets.wide) return g;
+    const [left, top] = [Math.max(g.left, h.left), Math.max(g.top, h.top)];
+    const right = Math.min(g.right, h.right);
+    const bottom = Math.min(g.bottom, h.bottom);
+    return new DOMRect(left, top, right - left, bottom - top);
+  };
+
   const measure = (): Fit => {
-    const p = ghost ? shipsBox() : sheet.drawing.getBoundingClientRect();
+    const g = sheet.drawing.getBoundingClientRect();
     const h = box();
+    const p = ghost ? shipsBox() : banded(g, h);
     // Whole buffer pixels, and the CSS size they make: round(css × dpr) / dpr (S4, rule 1).
     const buffer: [number, number] = [
       Math.round(p.width * ratio),
@@ -1321,7 +1336,6 @@ function start(
     // composites a canvas on whole device pixels, and a ship lies where it would have put a canvas
     // of its own on that drawing, so frame 1 registers as the ghost's own canvas did: drawn at its
     // drawing's fractional place, the ghost on /log/13 read 1.12 px off its 2D at 1440 (Y12).
-    const g = sheet.drawing.getBoundingClientRect();
     const t = theseusDrawing?.getBoundingClientRect();
     const device = (n: number) => Math.round(n * devicePixelRatio);
     // A ship turns inside the part of its drawing the canvas holds: whole buffer rows can stop the
@@ -1335,10 +1349,13 @@ function start(
         height: Math.min(r.height, css(buffer[1]) - top),
       };
     };
+    // The band's canvas holds the drawing's middle part: the drawing lies where a canvas of its own
+    // would have composited it, as the Log's ships do, so frame 1 registers as it did.
+    const clipped = !ghost && p !== g;
     return {
       left: p.left - h.left,
       top: p.top - h.top,
-      drawing: ghost ? g.width : p.width,
+      drawing: g.width,
       width: css(buffer[0]),
       height: css(buffer[1]),
       viewport: innerHeight,
@@ -1347,6 +1364,7 @@ function start(
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
         : {}),
+      ...(clipped ? { box: { ...within(g), height: g.height } } : {}),
     };
   };
 
@@ -1431,6 +1449,7 @@ function start(
     led = "";
     lowest = null;
     keelRoom = null;
+    forward = undefined;
     frameOne = null;
     unfirstLeads();
     foot = footOf(next);
@@ -1669,9 +1688,41 @@ function start(
       most: Math.max(0, (Number.isFinite(drop) ? drop : 0) - KEEL_DROP),
     };
   };
+  /**
+   * In the band's column form the words hang forward of the keel and stay put, and only their L's
+   * top follows the drawing that shows (Iris, .crew/sprint/124/direction.md): its cut, read once a
+   * fit, is how far under the 2D's underside the settled hull's lies at the L's column, which the
+   * loft runs to by e. None in the other forms.
+   */
+  let forward: number | null | undefined;
+  const forwardOf = () => {
+    if (!keel || !loft) return null;
+    const style = getComputedStyle(keel);
+    if (style.getPropertyValue("--band-form").trim() !== "column") return null;
+    const ride =
+      style.transform === "none"
+        ? null
+        : new DOMMatrixReadOnly(style.transform);
+    const box = keel.getBoundingClientRect();
+    const at = canvas.getBoundingClientRect();
+    const column = Math.round(box.left - (ride?.e ?? 0) - at.left);
+    const sole = soleOf(loft, 1).get(column);
+    if (sole === undefined) return null;
+    return Math.max(0, sole + at.top - (box.top - (ride?.f ?? 0)));
+  };
   const keelAt = (e: number) => {
     if (!keel || !loft) return;
     if (on !== sheets.wide) return unkeel();
+    if (forward === undefined) forward = forwardOf();
+    if (forward !== null) {
+      const step = 1 / devicePixelRatio;
+      const reach = Math.floor((forward * e) / step) * step;
+      keel.style.setProperty("--keel-x", "0px");
+      keel.style.setProperty("--keel-y", `${reach}px`);
+      keel.style.setProperty("--keel-cut", `${reach}px`);
+      keel.toggleAttribute("data-cut", reach > 0);
+      return;
+    }
     lowest ??= lowestPoint(loft);
     const x = KEEL_AT * LENGTH;
     const from = nearSide(x, profile(x));
@@ -1931,7 +1982,7 @@ function start(
         e,
         true,
         () => (crew ? new Float32Array(0) : sheetLines(hull)),
-        [0, 0],
+        [fit.box?.left ?? 0, fit.box?.top ?? 0],
         crew ? Number.POSITIVE_INFINITY : foot,
       );
     }
@@ -3052,8 +3103,9 @@ function start(
       );
     }
     const board = boardAt(o.seat);
-    // Where it lands (direction.md 1): the closed face's strake column, its left edge the column's
-    // and its middle where the closed face centres its strake, at that strake's scale.
+    // Where it lands (direction.md 1): the closed face's strake, hidden since sprint 124 where the
+    // band's form lands a plank (.crew/sprint/124/direction.md), its left edge the landing's and its
+    // middle on the landing's centre line, at that strake's scale.
     const svg = host.parentElement?.querySelector<SVGSVGElement>(
       ":scope > [data-plan] > .face svg",
     );
@@ -3109,8 +3161,8 @@ function start(
   /**
    * Runs `o`'s clock up or down from now, with its hook and the page's layers held at it: the
    * closed face's form, its door (and the door's ring) and the caption go as the open face, or its
-   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold and only its strake
-   * goes. Below 1024, the face alone.
+   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold, and since sprint 124
+   * its face shows no strake to go. Below 1024, the face alone.
    */
   const run = (o: Out, dir: number) => {
     o.dir = dir;
@@ -3130,7 +3182,7 @@ function start(
     o.layers = (
       desk.matches
         ? [
-            [closed?.querySelector(own ? ".face-strake" : ".face-full"), 1],
+            [own ? null : closed?.querySelector(".face-full"), 1],
             [page?.querySelector(":scope > .open-faces > .face-door"), 1],
             [page?.querySelector(":scope > .band-key > .band-caption"), 1],
             [own ? o.face.lastElementChild : o.face, 0],

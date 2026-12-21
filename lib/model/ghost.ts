@@ -612,7 +612,7 @@ function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
  * The hull's lowest edge on the canvas at eased progress e, by whole CSS px column: its near side's
  * sections every 2 units, as `lowestUnder` reads the settled hull's.
  */
-function soleOf(loft: Loft, e: number) {
+export function soleOf(loft: Loft, e: number) {
   const sole = new Map<number, number>();
   for (const [px, py] of loft.screen(sections(0, LENGTH), e)) {
     const column = Math.round(px);

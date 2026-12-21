@@ -3,8 +3,9 @@
 // the sheet in CSS px: x right, y up (a CSS y is −y here), the sheet at z = 0. The camera looks
 // straight down from the canvas's centre and only dolly-zooms: its frustum at z = 0 is the canvas
 // at every frame, so the sheet, the shadow on it and the page stay registered. The model lifts
-// toward the camera and turns to its three-quarter pose, its scale solved so its framed height
-// follows (1 + GROW × e) × frame 1's, or (1 + G_NARROW × e²) on the narrow drawing.
+// toward the camera and turns to its three-quarter pose, its scale solved so its framed length
+// holds frame 1's from 768 px (calls.ts, WIDE_HOLD), and its framed height follows
+// (1 + G_NARROW × e²) × frame 1's on the narrow drawing.
 //
 // The camera's strength is carried as 1/D, the inverse of its distance: 0 is orthographic (frame
 // 1), and it runs linearly with the eased progress to the lens's 1/D (contract, "The loft").
@@ -16,13 +17,13 @@ import {
   DURATION,
   G_NARROW,
   GHOST_DURATION,
-  GROW,
   HOLD,
   LIFT,
   SETTLE,
   SETTLE_CREW,
   SETTLE_GHOST,
   SETTLE_NARROW,
+  WIDE_HOLD,
 } from "./calls";
 import type { Vec3 } from "./hull";
 
@@ -168,7 +169,7 @@ const settleOn = (layout: Layout): Settle =>
       }
     : layout === NARROW
       ? { ...SETTLE_NARROW, ...sheet, grow: G_NARROW, curve: (e) => e * e }
-      : { ...SETTLE, ...sheet, grow: GROW, curve: (e) => e };
+      : { ...SETTLE, ...sheet, hold: WIDE_HOLD, grow: 0, curve: (e) => e };
 
 /**
  * The registered and settled poses for a drawing shown `drawing` CSS px wide: the registered pose
@@ -247,6 +248,9 @@ export function makeLoft(
   const registered = framed(points, worldPose(from, scale, 0), cx, cy, 0);
   const target = registered[settle.hold];
 
+  // From 768 px the framed box keeps the drawing's place across as it lifts and turns, so the hull
+  // settles over its own drawing, end to end (calls.ts, SETTLE and WIDE_HOLD).
+  const across = !settle.centre && settle.hold === "width";
   const solve = (e: number) => {
     const screen: Screen = {
       cx: lerp(from.cx, to.cx, e),
@@ -258,7 +262,9 @@ export function makeLoft(
     const invD = e / lens;
     const want = target * (1 + settle.grow * settle.curve(e));
     let s = scale;
-    for (let i = 0; i < 4; i++) {
+    // Moving the hull across moves it in the lens, so the sheet's centred length takes more rounds
+    // to hold to a hundredth of a px.
+    for (let i = 0; i < (across ? 12 : 4); i++) {
       const box = framed(points, worldPose(screen, s, invD), cx, cy, invD);
       s *= want / box[settle.hold];
       // The ghost turns in place inside the box its canvas lies on: never taller than the canvas
@@ -271,6 +277,8 @@ export function makeLoft(
         if (tall > inside) s *= inside / tall;
         screen.cx += registered.cx - box.cx;
         screen.cy += lerp(registered.cy, middle, e) - box.cy;
+      } else if (across) {
+        screen.cx += registered.cx - box.cx;
       }
     }
     return worldPose(screen, s, invD);

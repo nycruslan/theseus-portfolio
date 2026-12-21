@@ -28,22 +28,32 @@ const isInstant = (value: string | null | undefined): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 /**
- * Each dated sprint's merge instant: its record's, or else the feed's `last.mergedAt` when `last`
- * names it. A sprint with neither is undated.
+ * A sprint's merge instant, in ms: its record's, or else the feed's `last.mergedAt` when `last`
+ * names it (E10's rule); null with neither. The wash and the newest face's laid date read it alike
+ * (.crew/sprint/124/contract.md, check 6).
  */
+export function mergedAtOf(
+  { sprint, merge }: SprintEntry,
+  feed: Feed | null,
+): number | null {
+  const last = feed?.last;
+  const at =
+    merge?.mergedAt ??
+    (last?.sprint === sprint && isInstant(last.mergedAt)
+      ? last.mergedAt
+      : null);
+  return isInstant(at) ? Date.parse(at) : null;
+}
+
+/** Each dated sprint's merge instant (`mergedAtOf`); a sprint with neither is undated. */
 function mergeTimes(
   entries: readonly SprintEntry[],
   feed: Feed | null,
 ): Map<number, number> {
-  const last = feed?.last;
   const times = new Map<number, number>();
-  for (const { sprint, merge } of entries) {
-    const at =
-      merge?.mergedAt ??
-      (last?.sprint === sprint && isInstant(last.mergedAt)
-        ? last.mergedAt
-        : null);
-    if (isInstant(at)) times.set(sprint, Date.parse(at));
+  for (const entry of entries) {
+    const at = mergedAtOf(entry, feed);
+    if (at !== null) times.set(entry.sprint, at);
   }
   return times;
 }

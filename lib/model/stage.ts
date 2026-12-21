@@ -1321,15 +1321,18 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
     // z maps to clip depth as −z / zHi: the tip's lift is a dot's width of it (CSS px).
     lift.value = PENCIL.tip.dot / zHi;
     // x_c = 2x/W − 1, y_c = 2y/H + 1, w_c = 1 − z/D: the canvas at z = 0 for every D, and an
-    // orthographic frame at 1/D = 0. z maps zHi to −1 and −zHi to 1.
+    // orthographic frame at 1/D = 0. z maps zHi to −1 and −zHi to 1. The lens looks from the
+    // loft's centre, the drawing's middle, which on `/` from 768 px stands off the canvas's middle
+    // once the canvas is clipped to the band: the z terms move the vanishing point there.
+    const [cx, cy] = loft.centre;
     camera.projectionMatrix.set(
       2 / width,
       0,
-      0,
+      (1 - (2 * cx) / width) * invD,
       -1,
       0,
       2 / height,
-      0,
+      ((2 * cy) / height - 1) * invD,
       1,
       0,
       0,
