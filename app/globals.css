@@ -3416,9 +3416,12 @@ main:has(> [data-model]) {
  *     reads every character's box).
  *   - --bow-1 and --bow-2, where the sheer comes within Ha's 4 px of the flat form's first and
  *     second lines: the face's box ends at the first, the second line at the second, so neither
- *     paints a word over the bow (Iris's call). 4 px inside the closest window, from the hull's
- *     stern end: 0.11 of its length, 11.25 px a px of room between the line's foot and the
- *     drawing's top, 0.18 of the window's height, and 259.7 px.
+ *     paints a word over the bow (Iris's call). --room-n is the px between a line's foot, 4 px
+ *     under it, and the drawing's top. Where the bow's whole rise (--bow-rise, an upper bound:
+ *     0.106 of the hull's length less 0.067 of the window's height, and 1 px) stays under that,
+ *     the line keeps the column's edge, as at 1024 x 768, where S2's signatures need it.
+ *     Elsewhere it ends 4 px inside the sheer at the closest window: from the hull's stern end,
+ *     0.25 of its length, 10.5 px a px of room, 0.08 of the window's height, and 201.16 px.
  */
 @property --band-w {
   syntax: "<length>";
@@ -3510,24 +3513,44 @@ main:has(> [data-model]) {
     --cap-w: 182px;
     --face-l: 25px;
     --face-t: 1px;
-    --bow-1: calc(
-      var(--band-x) +
-      89.23 *
-      var(--band-s) +
-      11.25 *
-      (
-        var(--band-y) -
-        var(--face-t) -
-        var(--flat-top) -
-        var(--flat-lh) /
-        2 -
-        12px
-      ) +
-      0.18 *
-      100vh +
-      259.7px
+    --room-1: calc(
+      var(--band-y) -
+      var(--face-t) -
+      var(--flat-top) -
+      var(--flat-lh) /
+      2 -
+      12px
     );
-    --bow-2: calc(var(--bow-1) - 11.25 * var(--flat-lh));
+    --room-2: calc(var(--room-1) - var(--flat-lh));
+    --bow-rise: calc(85.99 * var(--band-s) - 0.067 * 100vh - 13.8px);
+    --bow-1: max(
+      var(--band-x) +
+      202.8 *
+      var(--band-s) +
+      10.5 *
+      var(--room-1) +
+      0.08 *
+      100vh +
+      201.16px,
+      var(--col-l) -
+      16px -
+      100000 *
+      max(0px, var(--bow-rise) - var(--room-1))
+    );
+    --bow-2: max(
+      var(--band-x) +
+      202.8 *
+      var(--band-s) +
+      10.5 *
+      var(--room-2) +
+      0.08 *
+      100vh +
+      201.16px,
+      var(--col-l) -
+      16px -
+      100000 *
+      max(0px, var(--bow-rise) - var(--room-2))
+    );
     --face-r: max(
       var(--band-w) -
       var(--col-l) +
