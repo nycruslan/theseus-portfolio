@@ -1308,13 +1308,23 @@ function start(
   /**
    * From 768 px on `/` the drawing runs past the band, which clips it, so the canvas is only the part
    * the band shows (.crew/sprint/124/contract.md, "Budgets": never the drawing's box, 2.6 Mpx at
-   * full size), and the loft still looks from the drawing's middle (`box`).
+   * full size), and the loft still looks from the drawing's middle (`box`). Chromium paints an svg
+   * root and composites a canvas each at its layout place rounded to whole layout px: CSS px under
+   * an emulated DPR, as the checks run, device px on a real screen. So the canvas's corners stand a
+   * whole count of steps from the drawing's, a step being whole in both (1 CSS px at DPR 1 and 2,
+   * 2 at 1.5), just inside the band, and both round alike: placed by device px alone, frame 1 read
+   * 0.5 px low at 1440 x 900 at DPR 2, emulated (B3.1's 1.12; .crew/sprint/124/).
    */
   const banded = (g: DOMRect, h: DOMRect) => {
     if (ghost || crew || sheet !== sheets.wide) return g;
-    const [left, top] = [Math.max(g.left, h.left), Math.max(g.top, h.top)];
-    const right = Math.min(g.right, h.right);
-    const bottom = Math.min(g.bottom, h.bottom);
+    let n = 1;
+    while (n < 4 && (n * devicePixelRatio) % 1) n++;
+    const lattice = (from: number, to: number, whole: (v: number) => number) =>
+      from + n * whole((to - from) / n);
+    const left = lattice(g.left, Math.max(g.left, h.left), Math.ceil);
+    const top = lattice(g.top, Math.max(g.top, h.top), Math.ceil);
+    const right = lattice(g.left, Math.min(g.right, h.right), Math.floor);
+    const bottom = lattice(g.top, Math.min(g.bottom, h.bottom), Math.floor);
     return new DOMRect(left, top, right - left, bottom - top);
   };
 
@@ -1349,8 +1359,8 @@ function start(
         height: Math.min(r.height, css(buffer[1]) - top),
       };
     };
-    // The band's canvas holds the drawing's middle part: the drawing lies where a canvas of its own
-    // would have composited it, as the Log's ships do, so frame 1 registers as it did.
+    // The band's canvas holds the drawing's middle part, which lies the canvas's whole steps from its
+    // corner (`banded`), so frame 1 registers wherever the two round to.
     const clipped = !ghost && p !== g;
     return {
       left: p.left - h.left,
@@ -1364,7 +1374,15 @@ function start(
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
         : {}),
-      ...(clipped ? { box: { ...within(g), height: g.height } } : {}),
+      ...(clipped
+        ? {
+            box: {
+              left: g.left - p.left,
+              top: g.top - p.top,
+              height: g.height,
+            },
+          }
+        : {}),
     };
   };
 
