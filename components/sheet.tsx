@@ -26,6 +26,7 @@ import { OWNER_EMAIL } from "@/lib/portfolio";
 import { mergedAtOf, shipKey, washOf } from "@/lib/ship-key";
 import { SITE_URL } from "@/lib/site";
 import type { SprintEntry } from "@/lib/sprint-log";
+import { LONGEST, strakeOf } from "@/lib/strake";
 
 // Who this page is about, for search engines: the owner's facts from content/profile.ts as they
 // appear on the page, and nothing more.
@@ -245,6 +246,9 @@ function openFacesOf(
   feed: Feed | null,
 ): OpenFace[] {
   const records = new Map(entries.map((entry) => [entry.sprint, entry]));
+  const seatOfSprint = new Map(
+    [...seats].map(([seat, sprint]) => [sprint, seat]),
+  );
   const kept = facedOf(seats, pencil);
   return kept.flatMap((sprint, i) => {
     const entry = records.get(sprint);
@@ -255,7 +259,14 @@ function openFacesOf(
         wrong: entry.wentWrong[0] ?? null,
         previous: kept[i - 1],
         next: kept[i + 1],
+        ...shareOf(seatOfSprint.get(sprint)),
       },
     ];
   });
+}
+
+/** A seat's strake as a share of the longest's length, to the thousandth; none without one. */
+function shareOf(seat: string | undefined) {
+  const strake = seat === undefined ? null : strakeOf(seat);
+  return strake ? { w: Math.round((strake.w / LONGEST) * 1000) / 1000 } : {};
 }

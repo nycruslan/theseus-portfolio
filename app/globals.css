@@ -3455,8 +3455,8 @@ main:has(> [data-model]) {
     --face-r: 25px;
     --key-l: calc(var(--band-w) - 203px);
     --key-t: calc(var(--band-h) - 127px);
-    --note-l: calc(var(--band-w) - 265px);
-    --note-w: 240px;
+    --note-l: var(--key-l);
+    --note-w: calc(var(--band-w) - 25px - var(--key-l));
     --note-foot: calc(var(--band-h) - 14px);
     --land-l: calc(120px + var(--measure));
     --land-w: calc(283.9 * var(--band-s) - 30px);
@@ -3515,7 +3515,7 @@ main:has(> [data-model]) {
     --cap-t: 8px;
     --cap-w: calc(var(--col-w) + 4px);
     --face-l: var(--col-l);
-    --face-t: clamp(48px, 0.3 * var(--band-h) - 6px, 75px);
+    --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
     --key-t: calc(var(--band-h) - 90px);
@@ -4226,7 +4226,7 @@ main:has(> [data-model]) {
     display: none;
   }
 
-  .face-flat [data-face-merged] {
+  .face-flat :is([data-face-merged], [data-face-line]) {
     display: block;
     width: fit-content;
     max-width: calc(100% + 4px);
@@ -4234,8 +4234,11 @@ main:has(> [data-model]) {
   }
 }
 
-/* Column's measure is its column's, less the number's room; its signed clause drops, as from 1024
-   to 1365. */
+/* Column: the face stands beside the drawing, not over a sheer, so it is never cut (Iris on
+   2edfdb1): its measure is its column's less the number's room, its goal takes two balanced lines
+   at most and its other lines wrap, and its flat form, over the 2D, takes the full form's lines
+   (the goal, who signed it, how it merged and when it was laid, or the agent's line). Its signed
+   clause drops, as from 1024 to 1365. */
 @container band (aspect-ratio >= 23 / 5) {
   .sheet > [data-plan] > .face,
   .sheet > .open-faces > * {
@@ -4243,6 +4246,32 @@ main:has(> [data-model]) {
   }
 
   .face .face-by {
+    display: none;
+  }
+
+  .face .face-words > * {
+    white-space: normal;
+  }
+
+  .face .face-words > .face-goal {
+    display: -webkit-box;
+    overflow: hidden;
+    text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .face-flat > .face-words {
+    width: var(--col-measure);
+  }
+
+  .face-flat
+    > .face-words
+    > :is([data-face-signed], [data-face-merged], [data-face-line]) {
+    display: block;
+  }
+
+  .face-flat > .face-words > .face-g {
     display: none;
   }
 }
@@ -5093,6 +5122,31 @@ main:has(> [data-model]) {
         & > div:first-of-type > p:last-child::before {
           content: none;
         }
+
+        /* The landed strake's number (Iris on 2edfdb1; Hc's, .crew/sprint/121/direction.md): 13 px
+           in ink on the film, led out 6 px past the strake's end (its share of the longest,
+           --w, set on the face), centred on the landing's line; not read, as the face's own
+           number says it. */
+        &::after {
+          content: attr(data-open-face) / "";
+          position: absolute;
+          top: calc(var(--land-c) - var(--face-t));
+          left: calc(
+            var(--land-l) -
+            var(--face-l) +
+            var(--land-w) *
+            var(--w, 1) +
+            6px
+          );
+          padding: 0 2px;
+          background: var(--background);
+          color: var(--foreground);
+          font-size: var(--step-sm);
+          font-weight: 600;
+          line-height: 16.25px;
+          font-variant-numeric: tabular-nums;
+          translate: 0 -50%;
+        }
       }
     }
   }
@@ -5300,26 +5354,55 @@ main:has(> [data-model]) {
   }
 }
 
-/* Column: the note's sentence takes two lines at most, and the merge line drops its signed clause,
-   as the closed face's does there. */
+/* Column: the note's sentence takes two lines at most. */
 @container band (aspect-ratio >= 23 / 5) {
   .open-faces > [data-open-face] {
     --note-lines: 2;
   }
 
-  .open-faces > [data-open-face] > div:first-of-type > p:last-child::after {
+  /* Its words beside the drawing, never cut: each line its own and wrapping, as the closed
+     face's. */
+  .open-faces > [data-open-face] > div:first-of-type {
+    width: var(--col-measure);
+  }
+
+  .open-faces > [data-open-face] > div:first-of-type > p {
+    display: block;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .open-faces > [data-open-face] > div:first-of-type > p:last-child::before {
     content: none;
   }
 }
 
-/* Split: the face's flat form as the closed one's, the goal and who signed it on its first line and
-   how it merged on its second; the note's sentence five lines at most, its links in two rows, 12 px
-   under it. */
-@container band (17 / 5 <= aspect-ratio < 23 / 5) {
+/* Wide and split: the note in a narrow column, the key's box in wide (Iris on 2edfdb1) and the
+   caption's in split, its sentence five lines at most, its links in two rows, 12 px under it. */
+@container band (aspect-ratio < 23 / 5) {
   .open-faces > [data-open-face] {
     --note-lines: 5;
   }
 
+  [data-open-face] > div:last-child > p:last-child {
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  [data-open-face] > div:last-child > p:last-child::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  [data-open-face] p > a:nth-child(2) {
+    margin-right: 20px;
+  }
+}
+
+/* Split: the face's flat form as the closed one's, the goal and who signed it on its first line and
+   how it merged on its second. */
+@container band (17 / 5 <= aspect-ratio < 23 / 5) {
   [data-open-face] > div:first-of-type {
     overflow: hidden;
     background: none;
@@ -5350,27 +5433,15 @@ main:has(> [data-model]) {
   [data-open-face] > div:first-of-type > p:last-child::before {
     content: none;
   }
-
-  [data-open-face] > div:last-child > p:last-child {
-    flex-wrap: wrap;
-    margin-top: 12px;
-  }
-
-  [data-open-face] > div:last-child > p:last-child::after {
-    content: "";
-    order: 1;
-    flex-basis: 100%;
-  }
-
-  [data-open-face] p > a:nth-child(2) {
-    margin-right: 20px;
-  }
 }
 
-/* The "signed by his AI crew" clause of the closed face's wide form, on its merge line from 1366. */
+/* The "signed by his AI crew" clause of the closed face's wide form, on its merge line from 1366,
+   but in column, whose measure drops it as the closed face's does. */
 @media (width >= 85.375rem) {
-  .open-faces > [data-open-face] > div:first-of-type > p:last-child::after {
-    content: " · signed by his AI crew";
+  @container band (aspect-ratio < 23 / 5) {
+    .open-faces > [data-open-face] > div:first-of-type > p:last-child::after {
+      content: " · signed by his AI crew";
+    }
   }
 }
 

@@ -1705,9 +1705,16 @@ function start(
         : new DOMMatrixReadOnly(style.transform);
     const box = keel.getBoundingClientRect();
     const at = canvas.getBoundingClientRect();
+    // The sole's columns are whole px, and a section's near side slants on the turned hull, so a
+    // column can hold only a point above the underside: the lowest within 2 px of the L's (Iris on
+    // 2edfdb1: one column read 33 px short at 1536 x 730).
     const column = Math.round(box.left - (ride?.e ?? 0) - at.left);
-    const sole = soleOf(loft, 1).get(column);
-    if (sole === undefined) return null;
+    const soles = soleOf(loft, 1);
+    let sole = Number.NEGATIVE_INFINITY;
+    for (let dx = -2; dx <= 2; dx++) {
+      sole = Math.max(sole, soles.get(column + dx) ?? sole);
+    }
+    if (!Number.isFinite(sole)) return null;
     return Math.max(0, sole + at.top - (box.top - (ride?.f ?? 0)));
   };
   const keelAt = (e: number) => {
