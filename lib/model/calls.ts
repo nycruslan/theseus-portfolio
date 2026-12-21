@@ -48,6 +48,17 @@ export const WIDE_HOLD: "height" | "width" = "width";
 export const SETTLE = { dx: 0, dy: 24, yaw: -30, pitch: 15 };
 
 /**
+ * From 768 px, the settled bow tip's air under the band's top rule, CSS px (Iris's call 4,
+ * .crew/sprint/124/direction.md). How far the bow rises over the drawing is the lens's: the turn
+ * lifts it toward the camera, so it rises further the stronger the lens is for the hull's size,
+ * and the band's room over the drawing is laid out for a rise it can't know (36.9 units at
+ * 1920 x 950, where the bow ran off the band's top). So the loft reads the rise at each window's
+ * own lens and, where the bow would come nearer the rule than this, pays it from the hull's size,
+ * its lowest point and stern end held (lib/model/loft.ts).
+ */
+export const BOW_CLEAR = 8;
+
+/**
  * Below 768 px, on the narrow drawing (.crew/sprint/26/contract.md, "The phone's loft"): the framed
  * height follows (1 + G_NARROW × e²) × frame 1's (Iris's call, .crew/sprint/26/notes-iris.md, 1;
  * the square by decision 9, so the growth arrives with the turn's foreshortening). The turn to

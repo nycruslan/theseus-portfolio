@@ -1380,6 +1380,9 @@ function start(
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
         : {}),
+      // The band's top rule is its first px (`.band-key::before`; from 768 to 1023, with no rule,
+      // the px of air check 1 keeps), and the bow keeps clear of it by its outline's ink, the
+      // sheet's 1.6 px (lib/model/loft.ts, `Frame.rule`).
       ...(clipped
         ? {
             box: {
@@ -1387,6 +1390,8 @@ function start(
               top: g.top - p.top,
               height: g.height,
             },
+            rule: h.top - p.top + 1,
+            edge: EDGE + (OUTLINE_PX - GHOST_OUTLINE_PX) / 2,
           }
         : {}),
     };
