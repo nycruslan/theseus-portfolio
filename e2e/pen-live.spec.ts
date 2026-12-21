@@ -308,7 +308,9 @@ async function wordsTrue(
       expect.soft(seen("signed"), `the signature ${where}`).toBe(face.signed);
       expect
         .soft(seen("merged"), `how it merged ${where}`)
-        .toBe(face.mergedAt(width));
+        // Sprint 124 (La): the column band form hides "signed by his AI crew" (Iris's call,
+        // .crew/sprint/124/interface.md), so the oracle reads the band's form (e2e/face.ts).
+        .toBe(face.mergedAt(width, read.bandForm));
     } else {
       if (t !== null)
         expect

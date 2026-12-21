@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { horizontalOverflow } from "./helpers";
 import {
+  bandedBreaks,
+  bandedRead,
   CANVAS,
   canvasFit,
   capAt,
@@ -44,7 +46,8 @@ function hitsInModel(run: ModelRun) {
 
 /**
  * The whole-pixel rule and the fit to the drawing shown at `width`, as a list of what breaks it:
- * the buffer is the CSS size times the cap, the CSS size the drawing's box.
+ * the buffer is the CSS size times the cap, the CSS size the drawing's box (from 768 since sprint 124,
+ * [data-plan]'s box by Pixel's band rule).
  */
 async function misfit(run: ModelRun, width: number) {
   const fit = await canvasFit(run.page);
@@ -60,6 +63,13 @@ async function misfit(run: ModelRun, width: number) {
   const [pw = 0, ph = 0] = fit.plan;
   if (Math.abs(cw * ratio - bw) > 1e-3 || Math.abs(ch * ratio - bh) > 1e-3)
     out.push(`buffer ${bw} x ${bh} isn't CSS ${cw} x ${ch} x ${ratio}`);
+  // Sprint 124 (La, .crew/sprint/124/contract.md, "Budgets"): from 768 the canvas is the part of
+  // the drawing's box the band shows, never the drawing's box, so it is held to [data-plan]'s box
+  // by Pixel's band rule (model.ts bandedBreaks), as B3.1, W4 and W5 hold it; below 768 as before.
+  if (width >= 768) {
+    out.push(...bandedBreaks(await bandedRead(run.page)));
+    return out;
+  }
   if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
     out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
   return out;
@@ -167,7 +177,7 @@ async function resizeTo(run: ModelRun, width: number) {
   };
 }
 
-test("B3.8 it cleans up, and the page around it holds: at 1440 and at 390 nothing in [data-model] is hit, and Read as page then Back draws nothing on /read and reopens / settled with one live context; resizing refits the wide drawing from 1440 to 1000, re-registers the model settled on .plan-narrow at the phone level from 1000 to 700 and back on .plan-wide from 700 to 1000, with no loft and no layout shift, and nothing overflows from 320 to 1920", async ({
+test("B3.8 it cleans up, and the page around it holds: at 1440 and at 390 nothing in [data-model] is hit, and Read as page then Back draws nothing on /read and reopens / settled with one live context; resizing refits the wide drawing from 1440 to 1000 (the canvas on [data-plan]'s box by Pixel's band rule since sprint 124), re-registers the model settled on .plan-narrow at the phone level from 1000 to 700 and back on .plan-wide from 700 to 1000, with no loft and no layout shift, and nothing overflows from 320 to 1920", async ({
   browser,
 }) => {
   test.setTimeout(360_000);

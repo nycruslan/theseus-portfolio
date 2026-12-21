@@ -439,7 +439,7 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is its band form's rule on [data-plan]'s width W and height H within 0.005 (since sprint 124, La: wide min((W - 290) / 746.3, (H - 122.25) / 190.6), split min((W - 225) / 811.2, (H - 45.25) / 206.5), column min((H - 8) / 225.1, (W - 456) / 811.2); until then Iris's strip, min((H - 66.5) / 196, (right - 53 - 269) / 891)), 1.498 at 1440 x 900, 1.074 at 1366 x 625 and 0.946 at 1024 x 768 (until then 1.237, 0.935 and 0.770), and below 768 the narrow drawing is --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 under the rule on a leader inclined 45 to 75 degrees from a dot on the painted hull (decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is its band form's rule on [data-plan]'s width W and height H within 0.005 (since sprint 124, La: wide min((W - 290) / 746.3, (H - 127.25) / 190.6), split min((W - 225) / 811.2, (H - R - 25.5) / 206.5) with R = 20.93 + 7.86 (W - 225) / 811.2 - 0.007 innerHeight, the keel's room, column min((H - 8) / 225.1, (W - 456) / 811.2); until then Iris's strip, min((H - 66.5) / 196, (right - 53 - 269) / 891)), 1.498 at 1440 x 900, 1.074 at 1366 x 625 and 0.934 at 1024 x 768 (until then 1.237, 0.935 and 0.770), and below 768 the narrow drawing is --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 under the rule on a leader inclined 45 to 75 degrees from a dot on the painted hull (decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(480_000);
@@ -746,6 +746,11 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
         // least of a width's and a height's fit on [data-plan]'s box), and from 768 to 1023 the
         // hull runs 16 px in from each side unless the old band's height binds; until then Iris's
         // strip rule, min((H - 66.5) / 196, (right - 53 - 269) / 891), at every width from 768.
+        // Forge-2's round (decisions.md 7, his report): wide keeps 27.25 px under the lowest point
+        // for the keel's words, and split keeps the room the strongest lens needs there, R, which
+        // reads the band's width and the window's height (app/globals.css, --keel-room).
+        const keelRoom = (w: number, vh: number) =>
+          20.93 + (7.86 * (w - 225)) / 811.2 - 0.007 * vh;
         const [W, H] = [read.planWidth, read.h];
         const expected =
           width < 768
@@ -756,9 +761,12 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
                   (0.219978 * (W - 44) + 64.5 - 24.25) / 219.6,
                 )
               : read.form === "wide"
-                ? Math.min((W - 290) / 746.3, (H - 122.25) / 190.6)
+                ? Math.min((W - 290) / 746.3, (H - 127.25) / 190.6)
                 : read.form === "split"
-                  ? Math.min((W - 225) / 811.2, (H - 45.25) / 206.5)
+                  ? Math.min(
+                      (W - 225) / 811.2,
+                      (H - keelRoom(W, read.vh) - 25.5) / 206.5,
+                    )
                   : read.form === "column"
                     ? Math.min((H - 8) / 225.1, (W - 456) / 811.2)
                     : Number.NaN;
@@ -937,11 +945,12 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
 
 /** E6's windows, with the contract's scale where it names one. */
 // Sprint 124 (La): the hull at full size in each form, read on the sprint branch at d60d093 (until
-// then 1.237, 0.935 and 0.77, Iris's strip).
+// then 1.237, 0.935 and 0.77, Iris's strip); split's at 1024 x 768 re-read on 558c121, where its
+// height term keeps the keel's room (forge-2's round: 0.934, from the width's 0.946).
 const SCALES = [
   [1440, 900, 1.498],
   [1366, 625, 1.074],
-  [1024, 768, 0.946],
+  [1024, 768, 0.934],
   [390, 664, null],
   [320, 568, null],
 ] as const;
@@ -977,6 +986,7 @@ function scaleRead(page: Page) {
       h: r.height,
       right: r.right,
       planWidth: r.width,
+      vh: innerHeight,
       form: wide
         ? getComputedStyle(wide).getPropertyValue("--band-form").trim()
         : "",

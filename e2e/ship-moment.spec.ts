@@ -220,10 +220,12 @@ const HD_CHUNK_SHARE = 64;
  * KB; Pixel's three fixes on the sprint head 6dcc3d9 (the canvas's whole steps, the pencil's keel
  * guard, a leader rounding with its number) take it to 190,197 B, +612, which Atlas named as G7's
  * pin, so the share is the measured figure, as Hc's was (decision 10 of sprint 121). The chunk
- * grows in it by design, as Hc's and Hd's did, so every older clause takes La's share too.
+ * grows in it by design, as Hc's and Hd's did, so every older clause takes La's share too. The fix
+ * round (forge-2's keel room and split lines, Pixel-2's /crew scale and 8 px bow rule, from
+ * 2540083) takes it to 190,302 B on the sprint head 558c121, +717, re-read by this G7 there.
  */
 const HD_CHUNK = 189_585;
-const LA_CHUNK = 190_197;
+const LA_CHUNK = 190_302;
 const LA_CHUNK_SHARE = LA_CHUNK - HD_CHUNK;
 const H_MILESTONE_SHARE = HC_CHUNK - 184_984 + HD_CHUNK_SHARE + LA_CHUNK_SHARE;
 /**
@@ -2056,7 +2058,7 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
   expect
     .soft(
       gzip9 - HD_CHUNK,
-      `the 3D chunk's growth over La's base's ${HD_CHUNK} B, gzip -9 bytes (sprint 124's share, La's as built on 6dcc3d9)`,
+      `the 3D chunk's growth over La's base's ${HD_CHUNK} B, gzip -9 bytes (sprint 124's share, La's as built on 558c121)`,
     )
     .toBeLessThanOrEqual(LA_CHUNK_SHARE);
   expect
