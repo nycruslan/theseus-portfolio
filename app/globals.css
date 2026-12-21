@@ -3382,16 +3382,17 @@ main:has(> [data-model]) {
  * settles as long as the drawing and centred over it across (lib/model/loft.ts), and where the lens
  * bends it most it runs from 34.4 units over the drawing's top to 190.6 under it, its lowest point,
  * where wide and split keep room for "Keel: his rules" under it. The words' 16.25 px line stands
- * 6 px over the foot rule (KEEL_FOOT) and their glyphs 2.5 px inside it, so Ha's 4 px from the
- * hull's ink takes 26.25 px under the lowest point: 22.25 px left them 2.5 px from it (FS3,
- * .crew/sprint/124/). --band-s is px a unit, --band-x the hull's stern end and --band-y the
+ * 6 px over the foot rule (KEEL_FOOT), or up to 1.5 px higher where the chunk's whole-pixel cut
+ * rounds, and their glyphs 2.5 px inside it, so Ha's 4 px from the hull's ink takes 27.25 px
+ * under the lowest point in wide: 22.25 px left them 2.5 px from it (FS3, .crew/sprint/124/).
+ * --band-s is px a unit, --band-x the hull's stern end and --band-y the
  * drawing's top, the bow tip's height, in the band's px. The band's sizes are registered lengths,
  * set on each child, so they resolve against the band there and inherit as px, inside the
  * drawing's own container too.
  *
  * - Wide (r < 17/5, 1440 x 900): the hull from the text edge, as long as the note's corner at the
  *   foot's right leaves it (its bow under 0.92 of its length clear of it), and its lowest point
- *   26.25 px over the foot rule; the caption on one line in the sky, the face under it over the
+ *   27.25 px over the foot rule; the caption on one line in the sky, the face under it over the
  *   stern, the week key in the foot's right-hand corner.
  * - Column (r >= 23/5, 1366 x 625): the hull as tall as the band less 4 px either way, centred
  *   down, and a column of at least 404 px beside its bow: the caption, the face, then the week key
@@ -3407,9 +3408,9 @@ main:has(> [data-model]) {
  *   it to 37 at 1440 x 790. CSS can't divide by the window's height, so each place below is a plane
  *   in the band's sizes and 100vh, fitted to the settled hull as measured at 39 split windows from
  *   1024 x 600 to 1924 x 960 (.crew/sprint/124/), never short of it:
- *   - --keel-room, the room under the lowest point the keel's words need (from 22 px at 1024 x 768
- *     to 28.9 at 1920 x 950), with 0.5 px to spare at the closest. A constant 26.25 px would cost
- *     1024 x 768 the 2x floor (FS1).
+ *   - --keel-room, the room under the lowest point the keel's words need: 23 px at 1024 x 768,
+ *     30.4 at 1920 x 950, at least 1 px over the need measured at every window and 2.9 at the
+ *     strongest lens. A constant 27.25 px would cost 1024 x 768 the 2x floor (FS1).
  *   - The drawing's top 16 units under 25.5 px, so the bow at 1024 x 768's lens stands 4 px under
  *     the flat form's first line wherever its words are laid out, those its ellipsis hides too (S4
  *     reads every character's box).
@@ -3462,11 +3463,11 @@ main:has(> [data-model]) {
     --band-s: min(
       (var(--band-w) - 290px) /
       746.3,
-      (var(--band-h) - 126.25px) /
+      (var(--band-h) - 127.25px) /
       190.6
     );
     --band-x: 25px;
-    --band-y: calc(var(--band-h) - 26.25px - 190.6 * var(--band-s));
+    --band-y: calc(var(--band-h) - 27.25px - 190.6 * var(--band-s));
     --cap-l: 23px;
     --cap-t: 10px;
     --cap-w: calc(var(--band-w) - 46px);
@@ -3488,8 +3489,8 @@ main:has(> [data-model]) {
   .sheet > :is([data-plan], .band-key, .open-faces) > * {
     --band-form: split;
     --keel-room: calc(
-      22.22px +
-      6.5 *
+      20.93px +
+      7.86 *
       (var(--band-w) - 225px) /
       811.2 -
       0.007 *
