@@ -217,3 +217,19 @@ go in two rows, the sentence clamps at 5 lines, and the foot stays on the key's 
 - `mock-{wide,column,split}-{117,115}.png`. The 115 versions lay 115's "went wrong" on the deepest
   strake, as a stress.
 - `mock-splitb-117.png`, the rejected landing at the column's top.
+
+## Calls for forge-2's fix round (Iris, committed by Atlas)
+
+1. **The split face's flat lines stop where the settled sheer comes within 4 px** (Ha's rule).
+   Line 2 carries the laid date and is never cut with an ellipsis: at every split window, at the
+   widest clock, its limit must exceed that clause's width, or it is a red, not a cut. On line 1,
+   "Tested …" may take the ellipsis first on the longest goals.
+2. **The column face drops 19 px (top at 71) where a 390 px column wraps the caption to three
+   lines.** The threshold comes from the caption's longest form at the widest date. The caption's
+   foot is at most the face's top − 8 at every column window.
+3. **The column week key keeps the pencil row's slot,** as wide and split do, so nothing moves
+   21 px at a merge. The key's slot, pencil row included, stands on the note's foot. This
+   supersedes the second look's wording.
+4. **At 1920 × 950 the settled bow must stay inside the band:** the rise budget comes from each
+   window's own lens, the bow tip at least 8 px under the band's top rule and clear of the
+   caption's column.
