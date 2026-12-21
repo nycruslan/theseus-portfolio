@@ -185,6 +185,18 @@ them.
     words' last line.
   - Watch that frame: the words' film would cut the plank for about 100 ms.
 
+## Amended after my early look at 2edfdb1
+
+**The wide note takes the key's own box.** Its left edge is `.band-head`'s left (x 1219 at
+1440 × 900, 1059 at 1280 × 800) and its right edge the band's content edge, about 180 px. The links
+go in two rows, the sentence clamps at 5 lines, and the foot stays on the key's foot.
+- **Why:** the build settles its bow further right and lower than the canvas drew it. At 240 px
+  the note stood 12 px from the settled bow at 1280 × 800 (the bow's ink at x 987, y 623), and a
+  4-line sentence would leave 15 px at 1440.
+- **What it gains:** the key's column is already cleared of the bow, which leaves about 19 to
+  47 px.
+- **Off was never the problem:** the 2D's bow passes 61 px off the note at 1280.
+
 ## What I couldn't verify
 
 - **The build's own geometry.** These boxes come from the canvas frames, which drew the hull as an
