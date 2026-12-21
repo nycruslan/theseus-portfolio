@@ -42,15 +42,17 @@ export const FITS: readonly Fit[] = [
   {
     n: 1,
     words: "The drawing gives way, and the contact links follow the bio",
+    // Sprint 124 (La, .crew/sprint/124/contract.md, check 7): the fit opens to every height from
+    // 1280, written `screen and (width >= 80rem)` since the bare query opens seven rules and a fit's
+    // must open once; its stamp, where and said are the contract's, its covers recounted on the
+    // sweep c440053 (every grid window from 1280; the sinking ones all under 712 tall).
     stamp:
-      "His systems take two columns beside his name, so the drawing keeps its room.",
-    where: "From 1280 px wide, under 900 tall or wider than 13:8.",
-    said: "Found a fit from sprint 43: his systems take two columns beside his name, so the drawing keeps its room.",
-    query:
-      "(width >= 80rem) and (height < 56.25rem), (width >= 80rem) and (aspect-ratio >= 13 / 8)",
+      "His systems take two columns beside his name, so the drawing below takes the room.",
+    where: "From 1280 px wide, at every height since sprint 124.",
+    said: "Found a fit from sprint 43: his systems take two columns beside his name, so the drawing below takes the room.",
+    query: "screen and (width >= 80rem)",
     lineAtContract: 1512,
-    covers:
-      "1280 wide and up, under 900 tall or wider than 13:8 (4,383; 1,141)",
+    covers: "1280 wide and up, at every height (5,289; 542)",
     sprint: 43,
     pr: 102,
     crew: "Forge, Pixel / Lens / Probe",
@@ -61,13 +63,16 @@ export const FITS: readonly Fit[] = [
     words: "The facts stand beside the drawing",
     // Sprint 101 (Ea): every plank number is 13 px (E1), so the 11 px step retires, and the fit
     // widens the caption column to 232 px so its sentence keeps to three lines (Iris's 1366 x 625).
+    // Sprint 124 (La): the caption no longer stands beside the drawing (the band's forms place it), so
+    // what the fit does under 712 tall is the newest plank's words on tighter lines (Forge's words,
+    // lib/trials-fits.ts); its query and range hold, its covers recounted on the sweep c440053.
     stamp:
-      "The caption beside the drawing widens, so the short band holds it in fewer lines.",
+      "His newest plank's words sit on tighter lines, so the short band holds them beside the ship.",
     where: "From 1280 px wide, under 712 tall.",
-    said: "Found a fit from sprint 43: the caption beside the drawing widens, so the short band holds it in fewer lines.",
+    said: "Found a fit from sprint 43: his newest plank's words sit on tighter lines, so the short band holds them beside the ship.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     lineAtContract: 1528,
-    covers: "1280 and up, under 712 tall (2,091; 1,141)",
+    covers: "1280 and up, under 712 tall (2,091; 542)",
     sprint: 43,
     pr: 102,
     crew: "Forge, Pixel / Lens / Probe",

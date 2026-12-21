@@ -61,6 +61,7 @@ import {
   TRIANGLES_AT,
   untilRestPlayed,
 } from "./model";
+import { noteHref, placementAt } from "./notes";
 import { deltaE, type Image } from "./pixels";
 import { beatsDone, PLAN, readPlan } from "./plan";
 import { MERGED } from "./retros";
@@ -1745,9 +1746,16 @@ const HB2_SHARE = 768;
  */
 const HC_SHARE = 189_584 - 185_722;
 const MILESTONE_BASE_CHUNK = 180_954;
-const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE;
+/**
+ * Sprint 124 (La, .crew/sprint/124/contract.md "Budgets"): the loft's growth and the canvas clipped
+ * to the band live in the chunk by design, +0.5 KB gzip at most, and on d60d093 (189,928 B, G7's
+ * read) both clauses below were 248 B over: each takes La's share, as each took Hc's (G7's
+ * LA_CHUNK_SHARE).
+ */
+const LA_SHARE = 512;
+const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE + LA_SHARE;
 const GD_BASE_CHUNK = 184_811;
-const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE;
+const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(
@@ -1990,7 +1998,16 @@ test("B4.24 the sweeps, on the layer: on the live and resting fixtures in both s
       const lastContact = Math.max(...contact.map((h) => hrefs.indexOf(h)));
       // Sprint 88 (Gb, .crew/sprint/88/contract.md, G12): the key plan's five system links follow
       // the Contact links, so the layer's stops come right after its last one.
-      const systems = caseStudies.map((study) => `/work/${study.slug}`);
+      // Sprint 124 (La, .crew/sprint/124/contract.md, check 7): fit 1 opens to every height from
+      // 1280, so at 1440 x 900 the notes stand in the key plan's rows (e2e/notes.ts placementAt),
+      // each system's link followed by its note's, as production's 1440 x 899 has them.
+      const size = page.viewportSize() ?? { width: 0, height: 0 };
+      const inRows = placementAt(size.width, size.height) === "rows";
+      const systems = caseStudies.flatMap((study) =>
+        inRows
+          ? [`/work/${study.slug}`, noteHref(study.slug)]
+          : [`/work/${study.slug}`],
+      );
       expect
         .soft(
           hrefs.slice(lastContact + 1, lastContact + 1 + systems.length),

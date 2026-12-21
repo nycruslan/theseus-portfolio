@@ -131,7 +131,7 @@ type Loft = {
   drawing: string;
 };
 
-test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed height is within 2% of (1 + 0.10 e(u)) x frame 1's at 1440 and 1024 and of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas (since Fa, sprint 106, nothing over alpha 0.05 on the model layer's edge, the canvas running past the full-bleed window)", async ({
+test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed width is within 2% of frame 1's at 1440 and 1024 (the wide hold since sprint 124, La: the settled model as long as its drawing; until then the framed height within 2% of (1 + 0.10 e(u)) x frame 1's) and the framed height within 2% of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas (since Fa, sprint 106, nothing over alpha 0.05 on the model layer's edge, the canvas running past the full-bleed window)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(360_000);
@@ -173,11 +173,8 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
         .toBe(true);
     const measure = async () => {
       const { alpha, image } = await modelCoverage(run.page, clip);
-      return {
-        height: extent(alpha, image.width, image.height).height,
-        image,
-        alpha,
-      };
+      const e = extent(alpha, image.width, image.height);
+      return { height: e.height, width: e.width, image, alpha };
     };
     const frame1 = await measure();
     const before = await view(run.page);
@@ -220,16 +217,29 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
           clip.height * dpr,
         ),
       );
-      const target = growth(drawing, ease(u)) * frame1.height;
-      const drift = shot.height / target - 1;
+      // Sprint 124 (La, .crew/sprint/124/interface.md, "The loft from 768"): on the wide drawing the
+      // loft holds frame 1's framed width at every frame (lib/model/calls.ts WIDE_HOLD), so the
+      // settled model is as long as the drawing it lofted from and its height grows as the turn
+      // shows the deck; the law read there is the width's, to the same 2%. The phone's height law
+      // (decision 9) holds unchanged.
+      const [got, of, law] = phone
+        ? [
+            shot.height,
+            frame1.height,
+            `framed height at u = ${u} against ${growthLaw(drawing)}`,
+          ]
+        : [
+            shot.width,
+            frame1.width,
+            `framed width at u = ${u} against frame 1's (the wide hold)`,
+          ];
+      const target = phone ? growth(drawing, ease(u)) * of : of;
+      const drift = got / target - 1;
       rows.push(
-        `u ${u}: ${(shot.height / dpr).toFixed(1)} CSS px against ${(target / dpr).toFixed(1)} (${(drift * 100).toFixed(2)}%)`,
+        `u ${u}: ${(got / dpr).toFixed(1)} CSS px against ${(target / dpr).toFixed(1)} (${(drift * 100).toFixed(2)}%), ${(shot.height / dpr).toFixed(1)} tall`,
       );
       expect
-        .soft(
-          Math.abs(drift),
-          `framed height at u = ${u} against ${growthLaw(drawing)} x frame 1's, ${where}`,
-        )
+        .soft(Math.abs(drift), `${law} x frame 1's, ${where}`)
         .toBeLessThanOrEqual(0.02);
       for (const [label, region] of Object.entries(regions)) {
         expect

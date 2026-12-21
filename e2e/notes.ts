@@ -139,15 +139,14 @@ const NO_NOTES: readonly (readonly [number, number])[] = [
 
 /**
  * Where the notes stand at a window: in the key plan's rows where it takes two columns beside the
- * name, from 1280 under 900 tall or wider than 13:8 (fit 1, lib/trials-fits.ts); nowhere at the
- * NO_NOTES windows; under the lead everywhere else, 1024 x 768 included (Iris's pick, sprint 96).
+ * name, from 1280 at every height since sprint 124 (fit 1, lib/trials-fits.ts, opened from "under
+ * 900 tall or wider than 13:8": .crew/sprint/124/contract.md, check 7); nowhere at the NO_NOTES
+ * windows; under the lead everywhere else, 1024 x 768 included (Iris's pick, sprint 96).
  */
 export function placementAt(
   width: number,
   height: number,
 ): "rows" | "lead" | "none" {
   if (NO_NOTES.some(([w, h]) => w === width && h === height)) return "none";
-  return width >= 1280 && (height < 900 || width / height >= 13 / 8)
-    ? "rows"
-    : "lead";
+  return width >= 1280 ? "rows" : "lead";
 }

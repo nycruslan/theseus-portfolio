@@ -5,6 +5,8 @@ import {
   attach,
   BAR,
   type Box,
+  bandedBreaks,
+  bandedRead,
   box,
   CANVAS,
   canvasFit,
@@ -257,7 +259,7 @@ async function register(browser: Browser, shot: Shot) {
   };
 }
 
-test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS px at DPR 2 and 1.5 at DPR 1 at 1440 on .plan-wide and at 390 x 844 on .plan-narrow (the canvas at 1.5), in both schemes; a whole-pixel canvas on the shown drawing's box at 320, 390, 768, 820 and 1024 to 1920; and a hand-off at 1440 and at 390 that changes nothing outside the profile (each region read with an area; below 768 the title block's region less the model's layer, since Fa's header spans the band's row)", async ({
+test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS px at DPR 2 and 1.5 at DPR 1 at 1440 on .plan-wide and at 390 x 844 on .plan-narrow (the canvas at 1.5), in both schemes; a whole-pixel canvas on the shown drawing's box at 320 and 390, and from 768 (since sprint 124, La) on [data-plan]'s box by Pixel's band rule, its corner whole px from the drawing's, at 768, 820 and 1024 to 1920; and a hand-off at 1440 and at 390 that changes nothing outside the profile (each region read with an area; below 768 the title block's region less the model's layer, since Fa's header spans the band's row)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(900_000);
@@ -506,6 +508,7 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
         `one canvas, ${where}`,
       ).toBe(1);
       const fit = await canvasFit(run.page);
+      const banded = await bandedRead(run.page);
       await run.close();
       const [bw = 0, bh = 0] = fit.buffer ?? [];
       const [cw = 0, ch = 0] = fit.css ?? [];
@@ -532,21 +535,34 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
           `the canvas's CSS size x the ratio equals its buffer (${cw} x ${ch} x ${ratio} against ${bw} x ${bh}), ${where}`,
         )
         .toBe(true);
-      expect
-        .soft(
-          Math.max(Math.abs(cw - pw), Math.abs(ch - ph)),
-          `the canvas's CSS size against ${fit.drawing}'s box (px), ${where}`,
-        )
-        .toBeLessThanOrEqual(1 / ratio + 1e-3);
-      expect
-        .soft(
-          Math.max(
-            Math.abs((fit.at?.[0] ?? 0) - (fit.planAt?.[0] ?? -99)),
-            Math.abs((fit.at?.[1] ?? 0) - (fit.planAt?.[1] ?? -99)),
-          ),
-          `the canvas's corner on ${fit.drawing}'s (px), ${where}`,
-        )
-        .toBeLessThanOrEqual(1 / ratio + 1e-3);
+      // Sprint 124 (La, .crew/sprint/124/contract.md, "Budgets"): from 768 the canvas is the part
+      // of the drawing's box the band shows, never the drawing's box (2.6 Mpx unclipped at 1440), so
+      // its box is held to the band by Pixel's rule (model.ts bandedBreaks) where it was held to the
+      // drawing's; below 768 it is the narrow drawing's box, as before.
+      if (width >= 768)
+        expect
+          .soft(
+            bandedBreaks(banded),
+            `the canvas on [data-plan]'s box, whole px from ${fit.drawing}'s corner (${JSON.stringify(banded)}), ${where}`,
+          )
+          .toEqual([]);
+      else {
+        expect
+          .soft(
+            Math.max(Math.abs(cw - pw), Math.abs(ch - ph)),
+            `the canvas's CSS size against ${fit.drawing}'s box (px), ${where}`,
+          )
+          .toBeLessThanOrEqual(1 / ratio + 1e-3);
+        expect
+          .soft(
+            Math.max(
+              Math.abs((fit.at?.[0] ?? 0) - (fit.planAt?.[0] ?? -99)),
+              Math.abs((fit.at?.[1] ?? 0) - (fit.planAt?.[1] ?? -99)),
+            ),
+            `the canvas's corner on ${fit.drawing}'s (px), ${where}`,
+          )
+          .toBeLessThanOrEqual(1 / ratio + 1e-3);
+      }
     }
   }
 });

@@ -100,12 +100,16 @@ const CAPTION_WINDOWS = [
 /**
  * F5's "the caption keeping its line count": the caption's second paragraph's lines on the sprint's
  * base (520656c, the default server, WebGL refused, Playwright's headless shell 156), read by a
- * scratch run of this check's own read.
+ * scratch run of this check's own read. Sprint 124 (La, .crew/sprint/124/contract.md, check 3): the
+ * band's form places the caption, so its measure changes: one line across the sky in the wide form
+ * (1440 x 900), the column beside the bow in the column form (1366 x 625), the 178 px column at the
+ * right in the split form (1024 x 768); re-read by this check on the sprint branch at d60d093 (4, 3
+ * and 4 until then).
  */
 const CAPTION_LINES: Record<string, number> = {
-  "1440 x 900": 4,
-  "1366 x 625": 3,
-  "1024 x 768": 4,
+  "1440 x 900": 1,
+  "1366 x 625": 2,
+  "1024 x 768": 5,
 };
 /**
  * F7's pins, read on the sprint's base (520656c) as above: main's children in order (tag and data
@@ -718,7 +722,7 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
   }
 });
 
-test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the first sentence in --muted and the second in ink, the paragraph keeping its line count (4, 3 and 4 on the base), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
+test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the first sentence in --muted and the second in ink, the paragraph keeping its line count (1, 2 and 5 in the wide, column and split forms since sprint 124; 4, 3 and 4 on the base until then), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
   page,
   browser,
 }) => {

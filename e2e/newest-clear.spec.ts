@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { crewTest as test } from "./crew-feed";
+import { fullFormShows } from "./face";
 import {
   CLEAR,
   jobsFor,
@@ -37,9 +38,13 @@ function clearHolds(swept: Swept[]) {
       .toBe(job.expected);
     for (const { read, hull, near, where, mode, holder } of job.clears) {
       expect.soft(read.count, `one face ${where}`).toBe(1);
+      // Sprint 124 (La): in the split band form (1024 x 768) the closed face keeps its flat form
+      // over the settled model too (Iris's call, .crew/sprint/124/direction.md).
       expect
-        .soft(read.shownForm, `the shown form ${where}`)
-        .toBe(mode === "full" ? "full" : "flat");
+        .soft(read.shownForm, `the shown form ${where} (${read.bandForm})`)
+        .toBe(
+          mode === "full" && fullFormShows(read.bandForm) ? "full" : "flat",
+        );
       expect
         .soft(read.rects.length, `the face's laid-out ink ${where}`)
         .toBeGreaterThan(0);
@@ -70,7 +75,7 @@ function clearHolds(swept: Swept[]) {
   return lines.sort().join("; ");
 }
 
-const HOW = `at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused, the flat form) and settled in Calm (the full form over the model at rest), the face's shown ink (every character's box and the strake) is ${CLEAR} px or more from the hull's painted pixels (the sheer and every plank: the 2D's in Off with the numbers' leaders, the canvas in Full) and from every plank number's painted glyphs, and every glyph the shown form paints lies inside [data-plan]'s box (decision 13)`;
+const HOW = `at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused, the flat form) and settled in Calm (the full form over the model at rest; since sprint 124 the flat form in the split band form, 1024 x 768), the face's shown ink (every character's box and the strake) is ${CLEAR} px or more from the hull's painted pixels (the sheer and every plank: the 2D's in Off with the numbers' leaders, the canvas in Full) and from every plank number's painted glyphs, and every glyph the shown form paints lies inside [data-plan]'s box (decision 13)`;
 
 for (const [i, seats] of THIRDS.entries()) {
   test(`S4 clear of the drawing at rest, seats ${seats.join(", ")} (${i + 1} of 3): with each seat's holder the newest merged plank (the records up to it, resting), ${HOW}`, async ({
