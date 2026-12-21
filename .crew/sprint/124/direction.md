@@ -233,3 +233,13 @@ go in two rows, the sentence clamps at 5 lines, and the foot stays on the key's 
 4. **At 1920 × 950 the settled bow must stay inside the band:** the rise budget comes from each
    window's own lens, the bow tip at least 8 px under the band's top rule and clear of the
    caption's column.
+
+**Call 2 replaced (Iris accepted forge-2's default):** the face doesn't drop. At 1366 × 625 the
+column (397 px) is under the longest caption's 402.1 px, a dropped face would meet the week key's
+head, and a 404 px column turns D1 red. So only the caption's own measure becomes at least 404 px,
+and its second line may run into the band's gutter where the column is narrower. Limits:
+- the caption's second line ends at least 10 px clear of the band's right ink rule, on the glyphs,
+  in every since form at every column window (under 10 is a red, not a trim);
+- only the caption overhangs: the face, note, key and strake keep the column's right edge;
+- the caption keeps two lines in every since form, its foot at most the face's top − 8;
+- a known compromise for Lb, which re-lays the column for the makers.
