@@ -256,10 +256,13 @@ check 1's 2× floors in CI also reverts La.
 
 ## Reds from the contract mutant
 
-Probe's bare mutant (`mutant.md`) turned 35 kept tests red. Forge's build on `d60d093` turned 23 red,
-since the contract had settled four of the mutant's questions. Each kept clause the build changes is
-below with its reason. They are rewritten at the same strength in `probe/124-checks`, and the new
-checks are FS1 to FS7 in `e2e/full-size.spec.ts`.
+Probe's bare mutant (`mutant.md`) turned 35 kept tests red. On the build, they were swept twice:
+- At `d60d093`, after the contract had settled four of the mutant's questions.
+- At the sprint head `6dcc3d9`, with Pixel's three fixes: 44 spec files, 282 tests, 270 green in
+  1.0 h on 3 workers.
+
+Each kept clause the build changes is below with its reason. They are rewritten at the same
+strength on `probe/124-checks`, and the new checks are FS1 to FS7 in `e2e/full-size.spec.ts`.
 
 **Rewritten, by cause:**
 
@@ -267,6 +270,8 @@ The band's box, the title block and the heights:
 - **`HEIGHTS`'s 1440 × 900 row** (`e2e/first-screen.ts`, read by W11) goes from 445.1, 309 to
   315.2, 438.9. Fit 1 opens at 1440 × 900, so the band takes the sky (check 2). It was re-read by
   W11 on `d60d093`, the foot holding at 57.9, and every other row holds.
+- **F7** (`phone-ship.spec.ts`): its sha256 of `e2e/first-screen.ts` is re-pinned to the file as La
+  leaves it. Fa's contract kept the file unedited, and La's edits its `HEIGHTS` row by design.
 - **W2 and E5** (`window.spec.ts`): the key plan's and `[data-plan]`'s boxes at 1440 × 900 are
   re-read, as are E5's notes, now in the rows, and the band. FS2 holds them to 1440 × 899's own
   boxes. The contact links and every row below the band hold.
@@ -293,19 +298,24 @@ The scale, the canvas and the loft:
   and 0.77). It is held within the same 0.005.
 - **B3.1, W4 and W5's canvas box** (`model-landing.spec.ts`, `window.spec.ts`):
   - From 768 the canvas is held to `[data-plan]`'s box by Pixel's band rule (`e2e/model.ts`
-    `bandedBreaks`): inside the band, its corner a whole n px from the drawing's, within n px of the
-    band's, its size 0 to 2n px under it.
+    `bandedBreaks`): inside the band, a whole number of CSS px from the drawing's corner, its
+    corner up to n px inside the band's (n = 1 at DPR 1 and 2), and its CSS size whole and up to
+    2n px under it.
   - It used to equal the drawing's box. This budget forbids that: "never the drawing's box".
   - The whole buffer and buffer = CSS × ratio still hold, and phones are unchanged.
 - **B3.2** (`model-loft.spec.ts`): from 768 the framed width is within 2% of frame 1's
   (`WIDE_HOLD`, so the settled model is as long as its drawing). Before La it was the height's
   (1 + 0.1 e) law. The phone's law is unchanged.
+- **Wa** (`window.spec.ts`): the pencil number's chip is read once the week's replay ends
+  (`restPlayed`). At settled + 300 ms it caught the replay's cleared chip, and main failed the same
+  way (Pixel's read).
 
 Fit 1, the trials and the Tab order:
 - **J1, J5 and J6, through `placementAt`** (`e2e/notes.ts`): the notes stand in the rows from 1280
   at every height.
-  - J1 reads the short names at 1024 × 768, the one window from 1024 still under the lead. It used
-    to read them at 1440 × 900.
+  - J5's Tab order at 1440 × 900 is read as at 1366 × 625, each note right after its system.
+  - J1 and J6 read the short names at 1024 × 768, the one window from 1024 still under the lead.
+    They used to read them at 1440 × 900.
 - **T19, T20 and T21** (`e2e/trials-fits.ts`, `trials-chart.spec.ts`):
   - Row 1 takes check 7's query, stamp, where and said, and row 2 Forge's new fit 2 words. Both
     `covers` are recounted on the sweep `c440053`.
@@ -314,15 +324,13 @@ Fit 1, the trials and the Tab order:
 - **B4.24 and B4.49** (`live-layer.spec.ts`, `crew-replay-home.spec.ts`): at 1440 × 900 each key
   plan link is followed by its note's `#decisions` link (fit 1's rows, as production's 1440 × 899).
 
-Pins and harness:
+Pins:
 - **G7, E23 and B4.23** (`ship-moment.spec.ts`, `live-layer.spec.ts`):
   - E23's early-site base is re-recorded to 35,837 B. That is +210 B over main's 35,627, within
     the 0.3 KB.
-  - The chunk's base is 189,585 B (main), with La's 512 B share taken into every older clause; it
-    reads 189,928 (+343) on `d60d093`.
-- **M3's shot** (`plan-replay.spec.ts`): the drawing's top is placed by a floored scroll. The wide
-  drawing now runs past the window, so a rounded scroll made print's shot 1 px taller than the
-  screen's with nothing different on the page.
+  - The chunk's base is main's 189,585 B, and La's share is the chunk as built on `6dcc3d9`,
+    190,197 B (+612, Atlas's pin), taken into every older clause.
+  - The +612 is 100 B over this contract's +0.5 KB.
 
 **Retired with a reason:**
 - **B1.4's "DWL and stations 0, 5 and 10" from 768:** the figures leave the band (check 4). FS4
@@ -330,18 +338,30 @@ Pins and harness:
 - **S3's strake clause:** it needed no edit. The strake is `visibility: hidden` in the DOM, and
   S3 passes on the build. FS5 reads it hidden.
 
-**Red on `d60d093`, and whose:**
-- **B3.1's and W16's registration at DPR 2** (1.118 px, and 1.5 at 1024 × 640): Pixel's, fixed on
-  `pixel/124`. Wa's coverage and chip are also Pixel's. Wa is left as it was.
-- **B3.16's riders:** 119 on 3.0 is off the hull with no leader at 1366 × 625, in Full at rest.
-  This is the build's placement.
-- **S4 in pencil and the longest rest record:** 9 hull pixels lie within 4 px of the face at
-  1024 × 768 in Calm, at (780.5, 480.5), on every seat. This is the build's placement.
+**Not rewritten, a decision:**
+- **M3's print shot** (1440 × 601 against the screen's 1440 × 600, on `ee52bf6` and `6dcc3d9`)
+  isn't noise. It is the band's print box:
+  - Fit 1 is written `screen and`, so print at 1440 × 900 keeps the full key plan. Its band stays
+    1408 × 309 at y 445 in the split form, with the drawing 1798 px wide, where the screen's is
+    1408 × 439 in the wide form, 2109 px wide.
+  - So M3 compares two drawings at two scales. The 1 px only shows because both shots clip at the
+    window's foot.
+  - Either print takes fit 1's compact form too, or M3's print case reads its own reference.
+
+**Red on `6dcc3d9`, the build's (main passes each):**
+- **B4.36 and B4.37 on `/crew`** (`crew-model.spec.ts`), the guards that La is `/`'s only:
+  - B4.36: frame 1 lands 12 px off the 2D at 1440 × 900 and 390 × 844, plank 4.1's fill is 117
+    levels off, and the tally's focus number moves.
+  - B4.37: the sixth tick's change isn't confined to the pencil plank, and a "4" shows on the hull
+    at 390 × 844.
+- **I4** (`home-merge.spec.ts`): CLS 0.00029 through the ink at 1366 × 625, where 0 is wanted.
+- **S4 in pencil, every seat, and the longest rest record:** 9 hull pixels lie within 4 px of the
+  face at 1024 × 768 in Calm, at (780.5, 480.5).
 - **FS3:**
-  - "Keel: his rules" has the settled hull's ink within 4 px of its glyphs at 1440 × 900, 1280 × 800
-    and 1440 × 790 in Calm.
-  - On the live fixture at 1536 × 730 (column) the caption meets the face.
-  - Both are the build's placement.
+  - "Keel: his rules" has the settled hull's ink within 4 px of its glyphs at 1440 × 900 (15 px),
+    1280 × 800 (42) and 1440 × 790 (50) in Calm.
+  - On the live fixture at 1536 × 730 (column) the caption's text touches the face's (0.0 px
+    between their range rects).
 
 ## Out of scope
 
