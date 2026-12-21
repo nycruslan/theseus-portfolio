@@ -256,7 +256,92 @@ check 1's 2× floors in CI also reverts La.
 
 ## Reds from the contract mutant
 
-pending
+Probe's bare mutant (`mutant.md`) turned 35 kept tests red. Forge's build on `d60d093` turned 23 red,
+since the contract had settled four of the mutant's questions. Each kept clause the build changes is
+below with its reason. They are rewritten at the same strength in `probe/124-checks`, and the new
+checks are FS1 to FS7 in `e2e/full-size.spec.ts`.
+
+**Rewritten, by cause:**
+
+The band's box, the title block and the heights:
+- **`HEIGHTS`'s 1440 × 900 row** (`e2e/first-screen.ts`, read by W11) goes from 445.1, 309 to
+  315.2, 438.9. Fit 1 opens at 1440 × 900, so the band takes the sky (check 2). It was re-read by
+  W11 on `d60d093`, the foot holding at 57.9, and every other row holds.
+- **W2 and E5** (`window.spec.ts`): the key plan's and `[data-plan]`'s boxes at 1440 × 900 are
+  re-read, as are E5's notes, now in the rows, and the band. FS2 holds them to 1440 × 899's own
+  boxes. The contact links and every row below the band hold.
+- **W5**: its 1440 × 900 boxes are W2's, so they follow W2.
+- **J4** (`home-notes.spec.ts`): `[data-plan]`'s top at 1440 × 900 is re-pinned to 387.19 from
+  511.52. The band rises 124.3 px by design. The 8 px bound holds.
+
+The band forms and their words:
+- **S1 and S2** (`home-plank.spec.ts`, through `e2e/face.ts`): "· signed by his AI crew" is hidden in
+  the column form, and the split form keeps the flat form over the settled model. Both are Iris's
+  calls (`direction.md`, `interface.md`).
+- **S4** (`newest-clear.spec.ts`, `home-plank-pencil.spec.ts`): the same split rule, for its "shown
+  form" clause only. Its clearances run unedited.
+- **E2, in W9's host test** (`phone-window.spec.ts`): the caption's title and sentence start at
+  x 41 in the wide form, as before, and on the week key's column in the column and split forms.
+  "Keel: his rules" hangs under the keel in every form, so it leaves the column read. FS3 holds its
+  place.
+- **F5** (`phone-ship.spec.ts`): the caption's line count is 1, 2 and 5 at 1440 × 900, 1366 × 625
+  and 1024 × 768, re-read, where it was 4, 3 and 4. The form sets the caption's measure.
+
+The scale, the canvas and the loft:
+- **B3.16's E6 scale** (`motion.spec.ts`): the drawing's scale follows its form's rule on
+  `[data-plan]`'s box (wide, split, column), with pins of 1.498, 1.074 and 0.946 (was 1.237, 0.935
+  and 0.77). It is held within the same 0.005.
+- **B3.1, W4 and W5's canvas box** (`model-landing.spec.ts`, `window.spec.ts`):
+  - From 768 the canvas is held to `[data-plan]`'s box by Pixel's band rule (`e2e/model.ts`
+    `bandedBreaks`): inside the band, its corner a whole n px from the drawing's, within n px of the
+    band's, its size 0 to 2n px under it.
+  - It used to equal the drawing's box. This budget forbids that: "never the drawing's box".
+  - The whole buffer and buffer = CSS × ratio still hold, and phones are unchanged.
+- **B3.2** (`model-loft.spec.ts`): from 768 the framed width is within 2% of frame 1's
+  (`WIDE_HOLD`, so the settled model is as long as its drawing). Before La it was the height's
+  (1 + 0.1 e) law. The phone's law is unchanged.
+
+Fit 1, the trials and the Tab order:
+- **J1, J5 and J6, through `placementAt`** (`e2e/notes.ts`): the notes stand in the rows from 1280
+  at every height.
+  - J1 reads the short names at 1024 × 768, the one window from 1024 still under the lead. It used
+    to read them at 1440 × 900.
+- **T19, T20 and T21** (`e2e/trials-fits.ts`, `trials-chart.spec.ts`):
+  - Row 1 takes check 7's query, stamp, where and said, and row 2 Forge's new fit 2 words. Both
+    `covers` are recounted on the sweep `c440053`.
+  - /trials's own window, 1440 × 900, is now in fit 1, so its stamps, count line and arrival read the
+    oracle's `fitsAt`. The drag's settle names fit 2 alone.
+- **B4.24 and B4.49** (`live-layer.spec.ts`, `crew-replay-home.spec.ts`): at 1440 × 900 each key
+  plan link is followed by its note's `#decisions` link (fit 1's rows, as production's 1440 × 899).
+
+Pins and harness:
+- **G7, E23 and B4.23** (`ship-moment.spec.ts`, `live-layer.spec.ts`):
+  - E23's early-site base is re-recorded to 35,837 B. That is +210 B over main's 35,627, within
+    the 0.3 KB.
+  - The chunk's base is 189,585 B (main), with La's 512 B share taken into every older clause; it
+    reads 189,928 (+343) on `d60d093`.
+- **M3's shot** (`plan-replay.spec.ts`): the drawing's top is placed by a floored scroll. The wide
+  drawing now runs past the window, so a rounded scroll made print's shot 1 px taller than the
+  screen's with nothing different on the page.
+
+**Retired with a reason:**
+- **B1.4's "DWL and stations 0, 5 and 10" from 768:** the figures leave the band (check 4). FS4
+  holds that none shows there, and below 768 the clause stands.
+- **S3's strake clause:** it needed no edit. The strake is `visibility: hidden` in the DOM, and
+  S3 passes on the build. FS5 reads it hidden.
+
+**Red on `d60d093`, and whose:**
+- **B3.1's and W16's registration at DPR 2** (1.118 px, and 1.5 at 1024 × 640): Pixel's, fixed on
+  `pixel/124`. Wa's coverage and chip are also Pixel's. Wa is left as it was.
+- **B3.16's riders:** 119 on 3.0 is off the hull with no leader at 1366 × 625, in Full at rest.
+  This is the build's placement.
+- **S4 in pencil and the longest rest record:** 9 hull pixels lie within 4 px of the face at
+  1024 × 768 in Calm, at (780.5, 480.5), on every seat. This is the build's placement.
+- **FS3:**
+  - "Keel: his rules" has the settled hull's ink within 4 px of its glyphs at 1440 × 900, 1280 × 800
+    and 1440 × 790 in Calm.
+  - On the live fixture at 1536 × 730 (column) the caption meets the face.
+  - Both are the build's placement.
 
 ## Out of scope
 
