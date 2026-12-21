@@ -916,6 +916,247 @@ async function wordsBreak(page: Page, full: boolean) {
   return out;
 }
 
+/** The pinned windows whose band takes the column form (the contract's table). */
+const COLUMN_AT = FORMS.filter(([, , form]) => form === "column").map(
+  ([w, h]) => [w, h] as const,
+);
+
+/** Iris's caption guards (sprint 124, fix round): the second line's clearance from the band's rule. */
+const RULE_CLEAR = 10;
+/**
+ * The caption's painted foot over the face's painted top (Iris's read of the head, by Atlas): on the
+ * glyphs, since the face's box carries its top padding (a box gap of 4.3 to 8 px is 15 to 22 px of
+ * ink); Iris's 8 px aim for the column's other gaps waits for Lb's re-laid column.
+ */
+const FACE_CLEAR = 12;
+
+/**
+ * Sets the caption's since sentence to its widest form: the widest "d Mon" of the year and the
+ * widest count ("N of the 22" for N under 22, or "all 22"), each measured in the sentence's own font.
+ * Returns the sentence as set, or null where the page has no since sentence.
+ */
+function widestSince(page: Page) {
+  return page.evaluate(() => {
+    const since = document.querySelector("main [data-ship-key] .band-since");
+    const parts = [
+      ...(since?.querySelectorAll(":scope > .whitespace-nowrap") ?? []),
+    ];
+    const [date, count] = parts;
+    if (!since || !date || !count) return null;
+    const canvas = document.createElement("canvas").getContext("2d");
+    if (!canvas) return null;
+    canvas.font = getComputedStyle(date).font;
+    const widest = (texts: string[]) =>
+      texts.reduce((a, b) =>
+        canvas.measureText(b).width > canvas.measureText(a).width ? b : a,
+      );
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    const total = Number(since.getAttribute("data-total") ?? "22");
+    const day = widest(
+      months.flatMap((m) =>
+        Array.from({ length: 31 }, (_, i) => `${i + 1} ${m}`),
+      ),
+    );
+    const n = widest([
+      `all ${total}`,
+      ...Array.from(
+        { length: total - 1 },
+        (_, i) => `${i + 1} of the ${total}`,
+      ),
+    ]);
+    date.textContent = day;
+    // The count's text follows its swatch, which stays.
+    const text = [...count.childNodes].find(
+      (node) => node.nodeType === Node.TEXT_NODE,
+    );
+    if (text) text.textContent = n;
+    return (since.textContent ?? "").replace(/\s+/g, " ").trim();
+  });
+}
+
+/**
+ * The caption's sentence paragraph's lines, its painted glyphs' right end on its last line, the
+ * caption's painted foot, the shown face form's painted top and the band's right rule, in page px:
+ * each part shot alone over nothing, its own hidden children left hidden, so the reads are of ink,
+ * not boxes.
+ */
+async function captionRead(page: Page) {
+  const boxes = await page.evaluate(() => {
+    const shown = (el: Element) =>
+      el.getClientRects().length > 0 &&
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    const key = document.querySelector("main [data-ship-key]");
+    const sentence = key?.querySelector(".band-title + p");
+    const range = document.createRange();
+    if (sentence) range.selectNodeContents(sentence);
+    const rects = sentence
+      ? [...range.getClientRects()].filter((r) => r.width > 0)
+      : [];
+    const tops = [...new Set(rects.map((r) => Math.round(r.top)))].sort(
+      (a, b) => a - b,
+    );
+    const last = tops.at(-1) ?? Number.NaN;
+    const lastLine = rects.filter((r) => Math.round(r.top) === last);
+    const face = document.querySelector(
+      "main > [data-plan] > [data-plank-face]",
+    );
+    const form = face
+      ? [...face.querySelectorAll("[data-face-form]")].find(shown)
+      : undefined;
+    const plan = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    return {
+      lines: tops.length,
+      lastLine: lastLine.length
+        ? {
+            top: Math.min(...lastLine.map((r) => r.top)),
+            bottom: Math.max(...lastLine.map((r) => r.bottom)),
+          }
+        : null,
+      form: form?.getAttribute("data-face-form") ?? null,
+      plan: plan
+        ? {
+            left: plan.left,
+            top: plan.top,
+            right: plan.right,
+            bottom: plan.bottom,
+          }
+        : null,
+    };
+  });
+  const plan = boxes.plan;
+  if (!plan)
+    return {
+      ...boxes,
+      right: Number.NaN,
+      foot: Number.NaN,
+      faceTop: Number.NaN,
+    };
+  const clip = whole({
+    x: plan.left,
+    y: plan.top,
+    width: plan.right - plan.left,
+    height: plan.bottom - plan.top,
+  });
+  const ink = async (keep: string) => {
+    const style = await page.addStyleTag({
+      // Everything else hidden, the part itself shown, and its own children left to their own
+      // rules: a part hidden inside it (the closed face's strake, the swatch) stays hidden.
+      content: `html, body, body *:not(${keep}):not(${keep} *) { visibility: hidden !important; }
+html, body, body * { background: transparent !important; box-shadow: none !important; }
+${keep} { visibility: visible !important; }
+main [data-ship-key] .since-swatch { visibility: hidden !important; }`,
+    });
+    const shot = decodePng(
+      await page.screenshot({ clip, omitBackground: true }),
+    );
+    await style.evaluate((node) => (node as Element).remove());
+    return shot;
+  };
+  const caption = await ink(
+    "main [data-ship-key] .band-caption > p:not(.band-head)",
+  );
+  const faceForm = boxes.form
+    ? await ink(
+        `main > [data-plan] > [data-plank-face] [data-face-form="${boxes.form}"]`,
+      )
+    : null;
+  const [sx, sy] = [clip.width / caption.width, clip.height / caption.height];
+  let [right, foot, faceTop] = [
+    Number.NEGATIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    Number.POSITIVE_INFINITY,
+  ];
+  const line = boxes.lastLine;
+  for (let y = 0; y < caption.height; y++)
+    for (let x = 0; x < caption.width; x++) {
+      if ((caption.data[(y * caption.width + x) * 4 + 3] ?? 0) <= 127) continue;
+      const [px, py] = [clip.x + (x + 1) * sx, clip.y + (y + 1) * sy];
+      foot = Math.max(foot, py);
+      if (line && py > line.top && py - sy < line.bottom)
+        right = Math.max(right, px);
+    }
+  if (faceForm)
+    for (
+      let y = 0;
+      y < faceForm.height && faceTop === Number.POSITIVE_INFINITY;
+      y++
+    )
+      for (let x = 0; x < faceForm.width; x++)
+        if ((faceForm.data[(y * faceForm.width + x) * 4 + 3] ?? 0) > 127) {
+          faceTop = clip.y + y * sy;
+          break;
+        }
+  return { ...boxes, right, foot, faceTop };
+}
+
+test(`FS3 the caption in the column form (check 3, Iris's guards): at every pinned window the band takes the column form (${COLUMN_AT.map(([w, h]) => at(w, h)).join(", ")}), with WebGL refused (the flat face) and settled in Calm (the full face), as served and with the since sentence set to its widest form (the widest date of the year and the widest count, measured in its own font), the caption's sentence keeps two lines, its second line's painted glyphs end ${RULE_CLEAR} px or more clear of the band's right ink rule, and the caption's painted foot stands ${FACE_CLEAR} px or more over the face's painted top (Iris's read, on the glyphs, the face's box carrying its top padding)`, async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(600_000);
+  const lines: string[] = [];
+  for (const mode of ["off", "calm"] as const)
+    for (const [width, height] of COLUMN_AT) {
+      const run = await openModel(browser, {
+        width,
+        height,
+        ...(mode === "off" ? { refuse: true } : { stored: "calm" }),
+      });
+      try {
+        await run.goto("/");
+        if (mode === "calm") await restPlayed(run, REST);
+        for (const widest of [false, true]) {
+          const sentence = widest ? await widestSince(run.page) : "as served";
+          if (widest)
+            await run.page.evaluate(
+              () =>
+                new Promise((done) =>
+                  requestAnimationFrame(() => requestAnimationFrame(done)),
+                ),
+            );
+          const where = `${at(width, height)}, ${mode}, the since sentence ${widest ? `at its widest ("${sentence}")` : "as served"}`;
+          const read = await captionRead(run.page);
+          const rule = (read.plan?.right ?? Number.NaN) - 1;
+          lines.push(
+            `${where}: ${read.lines} lines, second line's ink ends ${(rule - read.right).toFixed(1)} px from the rule, caption's foot ${(read.faceTop - read.foot).toFixed(1)} px over the ${read.form} face`,
+          );
+          expect
+            .soft(read.lines, `the caption's sentence's lines at ${where}`)
+            .toBe(2);
+          expect
+            .soft(
+              rule - read.right,
+              `px from the second line's painted end (${read.right.toFixed(1)}) to the band's right rule (${rule.toFixed(1)}) at ${where}`,
+            )
+            .toBeGreaterThanOrEqual(RULE_CLEAR);
+          expect
+            .soft(
+              read.faceTop - read.foot,
+              `px from the caption's painted foot (${read.foot.toFixed(1)}) to the ${read.form} face's painted top (${read.faceTop.toFixed(1)}) at ${where}`,
+            )
+            .toBeGreaterThanOrEqual(FACE_CLEAR);
+        }
+      } finally {
+        await run.close();
+      }
+    }
+  note(testInfo, "FS3 caption", lines.join("; "));
+});
+
 /** The forms' windows check 3's words are read at: each form at the two windows Iris read it. */
 const WORDS_AT: readonly (readonly [number, number])[] = [
   [1440, 900],

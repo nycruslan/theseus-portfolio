@@ -416,7 +416,16 @@ export function faceRead(page: Page) {
             color,
             copper,
           }));
-          rects = c.map((x) => x.rect);
+          // The painted glyphs only (sprint 124, Atlas's call on S4): characters a line's own
+          // ellipsis hides aren't painted, and a visitor sees only what is, so each hidden run keeps
+          // just its first character's box, where the ellipsis is painted in their place.
+          rects = c
+            .filter(
+              (x, i) =>
+                x.cut !== "inner" ||
+                (x.ellipsis && (i === 0 || c[i - 1]?.cut !== "inner")),
+            )
+            .map((x) => x.rect);
           // Every glyph the shown form paints (none its own line's ellipsis hides) lies inside
           // [data-plan]'s box (decision 13, Important 2 on a558633).
           outside = planBox
