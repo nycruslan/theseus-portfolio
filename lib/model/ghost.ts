@@ -1015,12 +1015,8 @@ export function riders(
     );
     const [tx, ty] = top ?? [0, 0];
     const [bx, by] = bottom ?? [0, 0];
-    // An "in" number's seat is a stern wedge whose lower edge is the keel's outline, and where its
-    // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
-    // edge, so it stays on the hull and not on its shadow.
-    const keel = label.lead === "in" ? by - KEEL : Number.POSITIVE_INFINITY;
     let cx = (tx + bx) / 2;
-    let cy = Math.min((ty + by) / 2, keel);
+    let cy = (ty + by) / 2;
     // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip slides along the screen by
     // the shortfall to PEN_CLEAR px off the dot's upright leader (where the live one stands, in
     // open too), then its painted foot keeps SLOT_CLEAR px over the top of every slot its width
@@ -1032,6 +1028,19 @@ export function riders(
     const gap = Math.abs(cx - dx) - width / 2;
     if (ends.length && gap < PEN_CLEAR)
       cx += Math.sign(cx - dx || -1) * (PEN_CLEAR - gap);
+    // An "in" number's seat is a stern wedge whose lower edge is the keel's outline, and where its
+    // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
+    // edge, so it stays on the hull and not on its shadow. The edge is read at the chip's own
+    // column, its slope a unit aft carrying it from x: the turned hull slants a section, so the
+    // band's middle stands off its foot's column (and the tally's slide moves it on), and the
+    // counter rises half a px a px there. Read at x, 5.0's centre hung 1.2 px under the full-size
+    // hull at 1440 x 900 (Wa, .crew/sprint/124/).
+    if (label.lead === "in") {
+      const aft = bandAt(plank, x - 1);
+      const [ax, ay] = (aft &&
+        loft.screen([nearSide(x - 1, aft[1])], e)[0]) || [bx - 1, by];
+      cy = Math.min(cy, by + ((cx - bx) * (ay - by)) / (ax - bx || 1) - KEEL);
+    }
     for (let k = 0; k + 1 < ends.length; k += 2) {
       const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
       // A slot within SLOT_CLEAR and its ink's half width of the chip's sides counts as under it.
