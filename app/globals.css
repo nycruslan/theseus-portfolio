@@ -3381,23 +3381,43 @@ main:has(> [data-model]) {
  * placed by its hull: 811.2 by 153.4 units from x 76 and y 96. The model the chunk lofts from it
  * settles as long as the drawing and centred over it across (lib/model/loft.ts), and where the lens
  * bends it most it runs from 34.4 units over the drawing's top to 190.6 under it, its lowest point,
- * which is where every form keeps room for "Keel: his rules" under it (22.25 px). --band-s is px a
- * unit, --band-x the hull's stern end and --band-y the drawing's top, the bow tip's height, in the
- * band's px. The band's sizes are registered lengths, set on each child, so they resolve against the
- * band there and inherit as px, inside the drawing's own container too.
+ * where wide and split keep room for "Keel: his rules" under it. The words' 16.25 px line stands
+ * 6 px over the foot rule (KEEL_FOOT) and their glyphs 2.5 px inside it, so Ha's 4 px from the
+ * hull's ink takes 26.25 px under the lowest point: 22.25 px left them 2.5 px from it (FS3,
+ * .crew/sprint/124/). --band-s is px a unit, --band-x the hull's stern end and --band-y the
+ * drawing's top, the bow tip's height, in the band's px. The band's sizes are registered lengths,
+ * set on each child, so they resolve against the band there and inherit as px, inside the
+ * drawing's own container too.
  *
  * - Wide (r < 17/5, 1440 x 900): the hull from the text edge, as long as the note's corner at the
  *   foot's right leaves it (its bow under 0.92 of its length clear of it), and its lowest point
- *   22.25 px over the foot rule; the caption on one line in the sky, the face under it over the
+ *   26.25 px over the foot rule; the caption on one line in the sky, the face under it over the
  *   stern, the week key in the foot's right-hand corner.
  * - Column (r >= 23/5, 1366 x 625): the hull as tall as the band less 4 px either way, centred
- *   down, and a column of at least 390 px beside its bow: the caption, the face, then the week key
- *   at its foot.
+ *   down, and a column of at least 404 px beside its bow: the caption, the face, then the week key
+ *   at its foot. The caption keeps to two lines above the face in that column whatever its
+ *   since-sentence says ("Since 30 Nov it has replaced 19 of the 22." needs 402.1 px); at 390 px a
+ *   third line touched the face (FS3 on the live fixture at 1536 x 730, .crew/sprint/124/).
  * - Split (between, 1024 x 768): the hull from 12 px in to a 178 px column at the right, the
- *   caption and the week key in it, the face's flat form over the stern. The lowest point keeps the
- *   keel's room under it, and the drawing's top 16 units under the face's first line's 23 px, where
- *   a split window's lens puts the settled bow (13.8 units over the drawing's top at 1024 x 768,
- *   29 at 1440 x 790, where the face's first line never reaches the bow).
+ *   caption and the week key in it, the face's flat form over the stern.
+ *
+ *   Here the band's height binds, and the lens (30° over the window's height) bends the settled
+ *   hull more as the drawing grows against the window: its lowest point from 187.6 units under the
+ *   drawing's top at 1024 x 768 to 192.4 at 1920 x 950, its sheer at the bow from 16.5 units over
+ *   it to 37 at 1440 x 790. CSS can't divide by the window's height, so each place below is a plane
+ *   in the band's sizes and 100vh, fitted to the settled hull as measured at 39 split windows from
+ *   1024 x 600 to 1924 x 960 (.crew/sprint/124/), never short of it:
+ *   - --keel-room, the room under the lowest point the keel's words need (from 22 px at 1024 x 768
+ *     to 28.9 at 1920 x 950), with 0.5 px to spare at the closest. A constant 26.25 px would cost
+ *     1024 x 768 the 2x floor (FS1).
+ *   - The drawing's top 16 units under 25.5 px, so the bow at 1024 x 768's lens stands 4 px under
+ *     the flat form's first line wherever its words are laid out, those its ellipsis hides too (S4
+ *     reads every character's box).
+ *   - --bow-1 and --bow-2, where the sheer comes within Ha's 4 px of the flat form's first and
+ *     second lines: the face's box ends at the first, the second line at the second, so neither
+ *     paints a word over the bow (Iris's call). 4 px inside the closest window, from the hull's
+ *     stern end: 0.11 of its length, 11.25 px a px of room between the line's foot and the
+ *     drawing's top, 0.18 of the window's height, and 259.7 px.
  */
 @property --band-w {
   syntax: "<length>";
@@ -3442,11 +3462,11 @@ main:has(> [data-model]) {
     --band-s: min(
       (var(--band-w) - 290px) /
       746.3,
-      (var(--band-h) - 122.25px) /
+      (var(--band-h) - 126.25px) /
       190.6
     );
     --band-x: 25px;
-    --band-y: calc(var(--band-h) - 22.25px - 190.6 * var(--band-s));
+    --band-y: calc(var(--band-h) - 26.25px - 190.6 * var(--band-s));
     --cap-l: 23px;
     --cap-t: 10px;
     --cap-w: calc(var(--band-w) - 46px);
@@ -3467,21 +3487,53 @@ main:has(> [data-model]) {
 @container band (17 / 5 <= aspect-ratio < 23 / 5) {
   .sheet > :is([data-plan], .band-key, .open-faces) > * {
     --band-form: split;
+    --keel-room: calc(
+      22.22px +
+      6.5 *
+      (var(--band-w) - 225px) /
+      811.2 -
+      0.007 *
+      100vh
+    );
     --band-s: min(
       (var(--band-w) - 225px) /
       811.2,
-      (var(--band-h) - 45.25px) /
+      (var(--band-h) - var(--keel-room) - 25.5px) /
       206.5
     );
     --band-x: 12px;
-    --band-y: calc(var(--band-h) - 22.25px - 190.6 * var(--band-s));
+    --band-y: calc(var(--band-h) - var(--keel-room) - 190.6 * var(--band-s));
     --col-l: calc(var(--band-w) - 203px);
     --cap-l: calc(var(--col-l) - 2px);
     --cap-t: 10px;
     --cap-w: 182px;
     --face-l: 25px;
     --face-t: 1px;
-    --face-r: calc(var(--band-w) - var(--col-l) + 16px);
+    --bow-1: calc(
+      var(--band-x) +
+      89.23 *
+      var(--band-s) +
+      11.25 *
+      (
+        var(--band-y) -
+        var(--face-t) -
+        var(--flat-top) -
+        var(--flat-lh) /
+        2 -
+        12px
+      ) +
+      0.18 *
+      100vh +
+      259.7px
+    );
+    --bow-2: calc(var(--bow-1) - 11.25 * var(--flat-lh));
+    --face-r: max(
+      var(--band-w) -
+      var(--col-l) +
+      16px,
+      var(--band-w) -
+      var(--bow-1)
+    );
     --key-l: var(--col-l);
     --key-t: calc(var(--band-h) - 119px);
     --note-l: var(--col-l);
@@ -3499,7 +3551,7 @@ main:has(> [data-model]) {
     --band-s: min(
       (var(--band-h) - 8px) /
       225.1,
-      (var(--band-w) - 456px) /
+      (var(--band-w) - 470px) /
       811.2
     );
     --band-x: 25px;
@@ -3518,7 +3570,7 @@ main:has(> [data-model]) {
     --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
-    --key-t: calc(var(--note-foot) - 21px * var(--rows, 3));
+    --key-t: calc(var(--note-foot) - 21px * var(--rows, 4));
     --note-l: var(--col-l);
     --note-w: var(--col-w);
     --note-foot: calc(var(--band-h) - 9px);
@@ -3874,20 +3926,18 @@ main:has(> [data-model]) {
   }
 }
 
-/* In column the band is short and its column wide: the key's head beside its rows, its last row on
-   the note's foot (Iris on 86cbcb9: under the face, a live face's last line ran into its head), and
-   the keel's words forward of the keel, 6 px over the band's foot. The rows are counted, since the
-   key's place hangs on them; a visit never adds or takes one (the poll rewrites only a row's
-   counts). */
-.band-caption:has(> .band-weeks > li:nth-child(4)) {
-  --rows: 4;
+/* In column the band is short and its column wide: the key's head beside its rows, and the keel's
+   words forward of the keel, 6 px over the band's foot. The key's slots, its weeks and the pencil's
+   row under them, stand on the note's foot (Iris on 86cbcb9: under the face, a live face's last line
+   ran into its head). The pencil's slot is kept at rest too, as in wide and split, since the poll
+   takes the pencil's row away when the run merges: counted with it, the head and the weeks dropped
+   21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/). The
+   weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes one. */
+.band-caption:not(:has(> .band-weeks > li[data-week]:nth-child(3))) {
+  --rows: 3;
 }
 
-.band-caption:has(> .band-weeks > li:only-child) {
-  --rows: 1;
-}
-
-.band-caption:has(> .band-weeks > li:nth-child(2):last-child) {
+.band-caption:not(:has(> .band-weeks > li[data-week]:nth-child(2))) {
   --rows: 2;
 }
 
@@ -4243,11 +4293,18 @@ main:has(> [data-model]) {
     display: none;
   }
 
+  /* The second line ends at its own bow-clear edge (--bow-2), short of the first's. */
   .face-flat :is([data-face-merged], [data-face-line]) {
     display: block;
     width: fit-content;
-    max-width: calc(100% + 4px);
+    max-width: calc(
+      100% +
+      4px -
+      max(0px, var(--band-w) - var(--face-r) - var(--bow-2))
+    );
     margin: -4px -2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -5445,11 +5502,18 @@ main:has(> [data-model]) {
     content: " · ";
   }
 
+  /* Its second line ends at the closed face's, short of the bow (--bow-2, "The band"). */
   [data-open-face] > div:first-of-type > p:last-child {
     display: block;
     width: fit-content;
-    max-width: calc(100% + 4px);
+    max-width: calc(
+      100% +
+      4px -
+      max(0px, var(--band-w) - var(--face-r) - var(--bow-2))
+    );
     margin: -4px -2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   [data-open-face] > div:first-of-type > p:last-child::before {
