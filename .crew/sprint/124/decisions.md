@@ -32,3 +32,21 @@ B3.16 missed 119's leader at 1366 × 625 (1.1 px off its number), which predates
 The leader fix costs 153 B and can't drop its page-grid part without bringing the 0.9 px miss
 back. The milestone's 6 KB holds it, so it comes from Ld's suggested share (now about 1.4 KB).
 That is within the milestone's rule, which cuts only past 6 KB.
+
+## 7. The column's caption may run into the band's gutter: a known compromise for Lb (Forge, Iris's call)
+
+At 1536 × 730, 1440 × 700 and 1280 × 680 the column is 390 px wide, and 397 at 1366 × 625. The
+caption's longest since form, "Since 30 Nov it has replaced 19 of the 22.", needs 402.1 px to set
+two lines. A third line touched the face (FS3 on the live fixture at 1536 × 730).
+
+- **Built:** the caption's measure alone is at least 404 px, so its ragged second line may run up to
+  14 px past the column's edge. At the widest form it ends about 13 px inside the band's right edge.
+  The face, the note, the key and the strake keep the column's edge.
+- **Measured and turned down:**
+  - Dropping the face 19 px under a three-line caption (Iris's first call). At 1366 × 625 the rest
+    face would end about 159 px down the band, over the key's head at 156.7 once the key keeps the
+    pencil's slot.
+  - A 404 px column. The hull is 0.8% smaller at 1366 × 625 and 1.3% at 1536 × 730, and the chunk's
+    tally then puts a tick a pixel past its copper dot at 1366 × 625. D1 goes red, where the sprint
+    head passes.
+- **Lb** re-lays the column for the makers and can give the caption its own room then.
