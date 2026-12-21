@@ -92,6 +92,17 @@ Iris's places (`.crew/sprint/124/direction.md`), the hooks Hb's and Hc's, unchan
   halfway down to the face; split in the foot's right corner, 238 px, centred 28 px over the
   band's foot.
 
+- **The landed strake's number** (Iris on 2edfdb1): the open face's `::after`, its content the
+  face's own number with empty alt text (`attr(data-open-face) / ""`), 13 px in ink at 600 on the
+  film, led out 6 px past the landed strake's end and centred on the landing's line; shown only
+  over a settled or still model. Each `[data-open-face]` carries its strake's share of the longest
+  as `style="--w:…"`.
+- **Column (Iris on 2edfdb1):** the face's goal takes two balanced lines at most, its other lines
+  wrap and are never cut, and the flat form takes the full form's lines; neither form shows
+  "signed by his AI crew" there (`.face-by` hidden, the open face's `::after` clause off).
+- **Wide's note** is the key's box: from `.band-head`'s left to the band's content edge, its links
+  in two rows.
+
 ## The loft from 768 (Forge's change to B3.2's law)
 
 - **The settled model holds the drawing's length:** from 768 px the loft holds the framed width,
