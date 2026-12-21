@@ -22,7 +22,7 @@ const SIGNED_FROM = 1366;
  * Whether "· signed by his AI crew" shows: from SIGNED_FROM, but never in the column form (sprint
  * 124, La: Iris's call on 2edfdb1, .crew/sprint/124/interface.md, "Column": `.face-by` hidden there).
  */
-export const signedShows = (width: number, form = "") =>
+const signedShows = (width: number, form = "") =>
   width >= SIGNED_FROM && form !== "column";
 /**
  * The closed face's form over a model at rest: the full form, but in the split band form the flat

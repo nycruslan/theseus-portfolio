@@ -249,7 +249,19 @@ check 1's 2× floors in CI also reverts La.
   - `e2e/trials-fits.ts` row 1, `placementAt` in `e2e/notes.ts`, and wherever W1, W13 and P3 quote
     fit 1's range.
   - G7's and E23's pins, if they grow.
-- **Retired with a reason:**
+- - **M3's print case** (`plan-replay.spec.ts`), Atlas's call: print keeps the full key plan, because
+  fit 1 is `screen and` (`lineOf` needs a query that opens once), so on paper the band stays 1408 ×
+  309 at y 445 in the split form, the drawing 1798 px wide, where the screen's is 1408 × 439 in the
+  wide form, 2109 px. The screen's settled drawing is another scale, and the shot read 601 against
+  600 only because both clip at the window's foot.
+  - Print is now read against its own unmarked drawing: the same printed page with the marking
+    toggle unset (`--marked: initial`).
+  - It is held to the same rule as Off and reduced motion: no more than 1% of covered pixels 8
+    levels off outside the replayed seats, a mark inside each, and no copper added.
+  - Until La, print's hull was read against Off's marked hull, inside the planks.
+  - It passes on `6dcc3d9`, with 0 of 718,751 px off outside and all 22 seats marked.
+
+**Retired with a reason:**
   - S3's `[data-face-strake]` clause: the closed face drops its strake (Iris's call 6).
   - Any clause that pins the station figures or the DWL label from 768: the canvas drops them for
     the hull's room.
@@ -332,21 +344,23 @@ Pins:
     190,197 B (+612, Atlas's pin), taken into every older clause.
   - The +612 is 100 B over this contract's +0.5 KB.
 
+- **M3's print case** (`plan-replay.spec.ts`), Atlas's call: print keeps the full key plan, because
+  fit 1 is `screen and` (`lineOf` needs a query that opens once), so on paper the band stays 1408 ×
+  309 at y 445 in the split form, the drawing 1798 px wide, where the screen's is 1408 × 439 in the
+  wide form, 2109 px. The screen's settled drawing is another scale, and the shot read 601 against
+  600 only because both clip at the window's foot.
+  - Print is now read against its own unmarked drawing: the same printed page with the marking
+    toggle unset (`--marked: initial`).
+  - It is held to the same rule as Off and reduced motion: no more than 1% of covered pixels 8
+    levels off outside the replayed seats, a mark inside each, and no copper added.
+  - Until La, print's hull was read against Off's marked hull, inside the planks.
+  - It passes on `6dcc3d9`, with 0 of 718,751 px off outside and all 22 seats marked.
+
 **Retired with a reason:**
 - **B1.4's "DWL and stations 0, 5 and 10" from 768:** the figures leave the band (check 4). FS4
   holds that none shows there, and below 768 the clause stands.
 - **S3's strake clause:** it needed no edit. The strake is `visibility: hidden` in the DOM, and
   S3 passes on the build. FS5 reads it hidden.
-
-**Not rewritten, a decision:**
-- **M3's print shot** (1440 × 601 against the screen's 1440 × 600, on `ee52bf6` and `6dcc3d9`)
-  isn't noise. It is the band's print box:
-  - Fit 1 is written `screen and`, so print at 1440 × 900 keeps the full key plan. Its band stays
-    1408 × 309 at y 445 in the split form, with the drawing 1798 px wide, where the screen's is
-    1408 × 439 in the wide form, 2109 px wide.
-  - So M3 compares two drawings at two scales. The 1 px only shows because both shots clip at the
-    window's foot.
-  - Either print takes fit 1's compact form too, or M3's print case reads its own reference.
 
 **Red on `6dcc3d9`, the build's (main passes each):**
 - **B4.36 and B4.37 on `/crew`** (`crew-model.spec.ts`), the guards that La is `/`'s only:
