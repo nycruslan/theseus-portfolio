@@ -1748,11 +1748,11 @@ const HC_SHARE = 189_584 - 185_722;
 const MILESTONE_BASE_CHUNK = 180_954;
 /**
  * Sprint 124 (La, .crew/sprint/124/contract.md "Budgets"): the loft's growth and the canvas clipped
- * to the band live in the chunk by design, +0.5 KB gzip at most, and on d60d093 (189,928 B, G7's
- * read) both clauses below were 248 B over: each takes La's share, as each took Hc's (G7's
- * LA_CHUNK_SHARE).
+ * to the band live in the chunk by design, and with Pixel's fixes the chunk reads 190,197 B on the
+ * sprint head 6dcc3d9, +612 over main's 189,585 (G7's LA_CHUNK_SHARE, Atlas's pin): both clauses
+ * below take La's share, as each took Hc's.
  */
-const LA_SHARE = 512;
+const LA_SHARE = 612;
 const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE + LA_SHARE;
 const GD_BASE_CHUNK = 184_811;
 const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE;

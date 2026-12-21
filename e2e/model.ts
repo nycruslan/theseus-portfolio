@@ -364,7 +364,8 @@ export function bandedRead(page: Page) {
  * corner is the first point at or inside the band's corner whose offset from the drawing's corner is
  * a whole multiple of n CSS px on each axis, and its far corner the last such point at or inside
  * the band's far corner, so it lies inside the band, its corner 0 to n px in from the band's and its
- * size 0 to 2n px under the band's. Lengths hold to layout's 1/64 px. What breaks it, in words.
+ * CSS size a whole multiple of n, 0 to 2n px under the band's (Atlas's restatement on 6dcc3d9).
+ * Lengths hold to layout's 1/64 px. What breaks it, in words.
  */
 export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
   const { canvas: c, drawing: d, band: b, dpr } = read;
@@ -396,14 +397,19 @@ export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
     out.push(
       `the canvas's corner is ${inLeft.toFixed(3)}, ${inTop.toFixed(3)} px in from the band's, over ${n}`,
     );
-  for (const [what, short] of [
-    ["width", b.width - c.width],
-    ["height", b.height - c.height],
-  ] as const)
+  for (const [what, size, short] of [
+    ["width", c.width, b.width - c.width],
+    ["height", c.height, b.height - c.height],
+  ] as const) {
     if (short < -eps || short > 2 * n + eps)
       out.push(
         `the canvas's ${what} is ${short.toFixed(3)} px under the band's, not 0 to ${2 * n}`,
       );
+    if (Math.abs(size / n - Math.round(size / n)) * n > eps)
+      out.push(
+        `the canvas's CSS ${what} ${size.toFixed(3)} isn't a whole ${n}`,
+      );
+  }
   return out;
 }
 

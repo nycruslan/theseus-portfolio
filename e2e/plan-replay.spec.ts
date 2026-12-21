@@ -209,12 +209,8 @@ async function drawingClip(page: Page, top?: number): Promise<Box | null> {
         (el) => el.getClientRects().length > 0,
       );
     const first = svg()?.getBoundingClientRect();
-    // Floored, so the drawing's top lands in [top, top + 1) on every page: since sprint 124 (La) the
-    // wide drawing runs past the window's foot at 1440 x 900, so the shot's height is the window's
-    // less its top's whole px, and a rounded scroll put print's top at 299.x and the screen's at
-    // 300.x, a shot 1 px taller on paper (M3 on d60d093) with nothing on the page different.
     if (first && top !== null)
-      scrollTo(0, Math.floor(first.top + scrollY - top));
+      scrollTo(0, Math.round(first.top + scrollY - top));
     const r = svg()?.getBoundingClientRect();
     const motion = [...document.querySelectorAll("[data-motion]")]
       .map((el) => el.getBoundingClientRect())

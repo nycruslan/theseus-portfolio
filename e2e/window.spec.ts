@@ -625,7 +625,7 @@ test.describe("the rider on seat 5.0", () => {
     "PLAYWRIGHT_BASE_URL is set: the pencil on 5.0 needs this checkout's build served from a copy pointed at the fixture server (B4.22's harness)",
   );
 
-  test("Wa rider: with the live pencil on seat 5.0, on Full at rest at 1440 x 900, 1536 x 715 and 1366 x 625, the 3D pencil number sits on the film chip, meets no [data-plan] .plan-view > span lettering box, doesn't contain the copper dot's centre, and its centre lies on the hull the canvas draws", async ({
+  test("Wa rider: with the live pencil on seat 5.0, on Full at rest (past the week's replay, since sprint 124) at 1440 x 900, 1536 x 715 and 1366 x 625, the 3D pencil number sits on the film chip, meets no [data-plan] .plan-view > span lettering box, doesn't contain the copper dot's centre, and its centre lies on the hull the canvas draws", async ({
     browser,
     crew,
   }) => {
@@ -659,7 +659,11 @@ test.describe("the rider on seat 5.0", () => {
       try {
         await run.context.addInitScript(installRgba);
         await run.goto(`${site.baseURL}/`);
-        await run.waitFor([...REST], FIRST);
+        // At rest past the week's replay (model.ts restPlayed): while data-moment is waiting or
+        // playing, sprint 109's rule clears a boxed number's chip, and the pencil's is boxed, so a
+        // read at settled + 300 ms caught it mid-replay on main too (Pixel's read on 60242f3 and on
+        // main's 7e0d0f4, sprint 124), as the other "at rest on /" reads already wait.
+        await restPlayed(run, [...REST], FIRST);
         await pause(300);
         const read = await riderRead(run.page);
         expect(
