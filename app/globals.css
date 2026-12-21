@@ -3395,10 +3395,13 @@ main:has(> [data-model]) {
  *   27.25 px over the foot rule; the caption on one line in the sky, the face under it over the
  *   stern, the week key in the foot's right-hand corner.
  * - Column (r >= 23/5, 1366 x 625): the hull as tall as the band less 4 px either way, centred
- *   down, and a column of at least 404 px beside its bow: the caption, the face, then the week key
- *   at its foot. The caption keeps to two lines above the face in that column whatever its
- *   since-sentence says ("Since 30 Nov it has replaced 19 of the 22." needs 402.1 px); at 390 px a
- *   third line touched the face (FS3 on the live fixture at 1536 x 730, .crew/sprint/124/).
+ *   down, and a column of at least 390 px beside its bow: the caption, the face, then the week key
+ *   at its foot. The caption's measure is at least 404 px, so it keeps to two lines above the face
+ *   whatever its since-sentence says ("Since 30 Nov it has replaced 19 of the 22." needs 402.1
+ *   px): where the column is narrower its ragged second line may run up to 14 px into the band's
+ *   right gutter, since a third line touched the face (FS3 on the live fixture at 1536 x 730), the
+ *   face can't drop a line over the key's slot at 1366 x 625, and a wider column's smaller hull
+ *   put the chunk's tally a pixel past its dot there (D1; .crew/sprint/124/).
  * - Split (between, 1024 x 768): the hull from 12 px in to a 178 px column at the right, the
  *   caption and the week key in it, the face's flat form over the stern.
  *
@@ -3575,7 +3578,7 @@ main:has(> [data-model]) {
     --band-s: min(
       (var(--band-h) - 8px) /
       225.1,
-      (var(--band-w) - 470px) /
+      (var(--band-w) - 456px) /
       811.2
     );
     --band-x: 25px;
@@ -3589,7 +3592,7 @@ main:has(> [data-model]) {
     --col-w: calc(var(--band-w) - 25px - var(--col-l));
     --cap-l: calc(var(--col-l) - 2px);
     --cap-t: 8px;
-    --cap-w: calc(var(--col-w) + 4px);
+    --cap-w: calc(max(var(--col-w), 404px) + 4px);
     --face-l: var(--col-l);
     --face-t: 52px;
     --face-r: 25px;
