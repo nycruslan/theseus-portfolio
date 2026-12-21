@@ -3518,7 +3518,7 @@ main:has(> [data-model]) {
     --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
-    --key-t: calc(var(--band-h) - 90px);
+    --key-t: calc(var(--note-foot) - 21px * var(--rows, 3));
     --note-l: var(--col-l);
     --note-w: var(--col-w);
     --note-foot: calc(var(--band-h) - 9px);
@@ -3874,8 +3874,23 @@ main:has(> [data-model]) {
   }
 }
 
-/* In column the band is short and its column wide: the key's head beside its rows, and the keel's
-   words forward of the keel, 6 px over the band's foot. */
+/* In column the band is short and its column wide: the key's head beside its rows, its last row on
+   the note's foot (Iris on 86cbcb9: under the face, a live face's last line ran into its head), and
+   the keel's words forward of the keel, 6 px over the band's foot. The rows are counted, since the
+   key's place hangs on them; a visit never adds or takes one (the poll rewrites only a row's
+   counts). */
+.band-caption:has(> .band-weeks > li:nth-child(4)) {
+  --rows: 4;
+}
+
+.band-caption:has(> .band-weeks > li:only-child) {
+  --rows: 1;
+}
+
+.band-caption:has(> .band-weeks > li:nth-child(2):last-child) {
+  --rows: 2;
+}
+
 @container band (aspect-ratio >= 23 / 5) {
   .band-caption > .band-weeks {
     top: calc(var(--key-t) - var(--cap-t));
@@ -4214,8 +4229,10 @@ main:has(> [data-model]) {
     background: var(--background);
   }
 
+  /* Inline, the goal clips nothing: the line's own box cuts it, with the line's ellipsis. */
   .face-flat > .face-words > .face-goal {
     display: inline;
+    overflow: visible;
   }
 
   .face-flat [data-face-goal] + .face-g {
@@ -5122,31 +5139,6 @@ main:has(> [data-model]) {
         & > div:first-of-type > p:last-child::before {
           content: none;
         }
-
-        /* The landed strake's number (Iris on 2edfdb1; Hc's, .crew/sprint/121/direction.md): 13 px
-           in ink on the film, led out 6 px past the strake's end (its share of the longest,
-           --w, set on the face), centred on the landing's line; not read, as the face's own
-           number says it. */
-        &::after {
-          content: attr(data-open-face) / "";
-          position: absolute;
-          top: calc(var(--land-c) - var(--face-t));
-          left: calc(
-            var(--land-l) -
-            var(--face-l) +
-            var(--land-w) *
-            var(--w, 1) +
-            6px
-          );
-          padding: 0 2px;
-          background: var(--background);
-          color: var(--foreground);
-          font-size: var(--step-sm);
-          font-weight: 600;
-          line-height: 16.25px;
-          font-variant-numeric: tabular-nums;
-          translate: 0 -50%;
-        }
       }
     }
   }
@@ -5346,6 +5338,35 @@ main:has(> [data-model]) {
   }
 }
 
+/* The landed strake's number (Iris on 2edfdb1 and 86cbcb9; Hc's, .crew/sprint/121/direction.md):
+   13 px in ink on the film, led out 6 px past the strake's end (its share of the longest, --w, set on
+   the face) in every form, centred on the landing's line, over a settled model only; not read, as
+   the face's own number says it. With the chunk it comes with the words (lib/model/mount.ts). */
+@media screen and (width >= 64rem) and (forced-colors: none) {
+  .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
+    > .open-faces
+    > [data-open-face]:is(:target, [data-fading])::after {
+    content: attr(data-open-face) / "";
+    position: absolute;
+    top: calc(var(--land-c) - var(--face-t));
+    left: calc(
+      var(--land-l) -
+      var(--face-l) +
+      var(--land-w) *
+      var(--w, 1) +
+      6px
+    );
+    padding: 0 2px;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--step-sm);
+    font-weight: 600;
+    line-height: 16.25px;
+    font-variant-numeric: tabular-nums;
+    translate: 0 -50%;
+  }
+}
+
 /* The open face's words, shown 10 s after it opens where the form never became known. */
 @keyframes open-face-late {
   from,
@@ -5417,6 +5438,7 @@ main:has(> [data-model]) {
 
   [data-open-face] > div:first-of-type > p:first-child {
     display: inline;
+    overflow: visible;
   }
 
   [data-open-face] > div:first-of-type > p:nth-child(2)::before {

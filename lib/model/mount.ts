@@ -3193,9 +3193,12 @@ function start(
             [page?.querySelector(":scope > .open-faces > .face-door"), 1],
             [page?.querySelector(":scope > .band-key > .band-caption"), 1],
             [own ? o.face.lastElementChild : o.face, 0],
+            // The landed strake's number, the face's ::after, comes with the words for the shown
+            // plank too, whose face otherwise holds (Iris on 86cbcb9).
+            [own ? o.face : null, 0, "::after"],
           ]
         : [[o.face, 0]]
-    ).flatMap(([element, going]) => {
+    ).flatMap(([element, going, pseudoElement]) => {
       if (!(element instanceof Element) || typeof going !== "number") {
         return [];
       }
@@ -3205,7 +3208,11 @@ function start(
           { opacity: 0, offset: going ? gone : come },
           { opacity: 1 - going },
         ].map((frame) => ({ ...frame, visibility: "visible" })),
-        { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
+        {
+          duration: o.fade ? FADE_MS : OUT_MS,
+          fill: "both",
+          ...(typeof pseudoElement === "string" ? { pseudoElement } : {}),
+        },
       );
       // Held where the clock stands, from the press's own task: a put-back starts at 1.
       layer.pause();
