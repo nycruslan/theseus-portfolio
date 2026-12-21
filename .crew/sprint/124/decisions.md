@@ -1,0 +1,34 @@
+# Sprint 124: decisions (Atlas)
+
+## 1. Phones are unchanged in La (Quill, contract)
+
+The room under the links buys about 1.2× at most on phones, under the milestone's 1.5×. The crop
+and its height come once, in Lb, rather than rewriting E1, W9 and S5 twice.
+
+## 2. Iris's open-face direction and two looks govern the forms (`direction.md`)
+
+All five close calls in the contract's form table stand, at 17/5 and 23/5. Her second-look
+amendment was committed by Atlas (2b9d15e) because her run couldn't reach the shared checkout.
+
+## 3. The registration miss was a rounding mismatch, fixed in the product (Pixel)
+
+Forge's build put frame 1 1.118 px off the 2D at 1440 × 900, DPR 2 (B3.1's bound is 1.0). Chromium
+rounds an svg root's paint offset and a canvas's composited place to whole layout px. Once the
+canvas was clipped to the band, the two rounded from different origins. Pixel placed the canvas
+whole steps from the drawing's corner (5dcfa15): 0.71 px at every pinned window from 768. The
+bound and check stay.
+
+## 4. The pencil number's keel guard reads at its own column (Pixel, 60242f3)
+
+Wa's coverage under 5.0's number went from 0.15 to 1.00 at 1440 × 900. The chip clause's red is
+a timing race main fails too (it reads mid-replay), so Probe rewrites it to read after the replay.
+
+## 5. A leader and its number round alike (Pixel, 8e4b6b9)
+
+B3.16 missed 119's leader at 1366 × 625 (1.1 px off its number), which predates the canvas fix.
+
+## 6. The chunk takes +612 B, about 100 B over La's +512 B share (Atlas)
+
+The leader fix costs 153 B and can't drop its page-grid part without bringing the 0.9 px miss
+back. The milestone's 6 KB holds it, so it comes from Ld's suggested share (now about 1.4 KB).
+That is within the milestone's rule, which cuts only past 6 KB.

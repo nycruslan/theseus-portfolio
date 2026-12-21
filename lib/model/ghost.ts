@@ -49,6 +49,11 @@ type Label = {
   lead: "2d" | "3d" | "below" | "in" | undefined;
   /** A number led out below: its leader's ends and its anchor at rest, the place it settled. */
   via?: Via;
+  /**
+   * Where its straight leader stands across at rest, in the canvas's CSS px: on the page pixel its
+   * plank's point falls in, which the number then rounds to (`place`, `leaders`).
+   */
+  across?: number;
   /** The places along its plank's underside it may settle at, nearest its own first. */
   vias?: Via[];
   /** Where a led-out number's right edge stands at rest, in hull units. */
@@ -862,12 +867,15 @@ export function riders(
    */
   let slotted: Float32Array | undefined;
 
+  /** How far the canvas's left edge stands past the page's pixel grid (`place`'s `grid`). */
+  let phase = 0;
   /**
-   * Where a leader or dot at canvas x is painted at rest: on a device pixel's middle (mount.ts,
-   * leadersAt), up to half a pixel off x.
+   * Where a leader or dot at canvas x is painted at rest: on the middle of the page's device pixel
+   * it falls in (mount.ts, leadersAt), up to half a pixel off x.
    */
   const paintedX = (x: number) =>
-    (Math.floor(x * devicePixelRatio) + 0.5) / devicePixelRatio;
+    (Math.floor((x + phase) * devicePixelRatio) + 0.5) / devicePixelRatio -
+    phase;
   /**
    * Whether a vertical leader at canvas x, as painted, keeps STATION_CLEAR px off every station
    * line: Iris's ruling binds Off and Full (decisions.md, 14).
@@ -1015,12 +1023,8 @@ export function riders(
     );
     const [tx, ty] = top ?? [0, 0];
     const [bx, by] = bottom ?? [0, 0];
-    // An "in" number's seat is a stern wedge whose lower edge is the keel's outline, and where its
-    // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
-    // edge, so it stays on the hull and not on its shadow.
-    const keel = label.lead === "in" ? by - KEEL : Number.POSITIVE_INFINITY;
     let cx = (tx + bx) / 2;
-    let cy = Math.min((ty + by) / 2, keel);
+    let cy = (ty + by) / 2;
     // Over the tally (Gc, Iris's calls, .crew/sprint/113/): the chip slides along the screen by
     // the shortfall to PEN_CLEAR px off the dot's upright leader (where the live one stands, in
     // open too), then its painted foot keeps SLOT_CLEAR px over the top of every slot its width
@@ -1032,6 +1036,19 @@ export function riders(
     const gap = Math.abs(cx - dx) - width / 2;
     if (ends.length && gap < PEN_CLEAR)
       cx += Math.sign(cx - dx || -1) * (PEN_CLEAR - gap);
+    // An "in" number's seat is a stern wedge whose lower edge is the keel's outline, and where its
+    // chip clears the dot the wedge is a pixel or two deep: its centre keeps KEEL px above that
+    // edge, so it stays on the hull and not on its shadow. The edge is read at the chip's own
+    // column, its slope a unit aft carrying it from x: the turned hull slants a section, so the
+    // band's middle stands off its foot's column (and the tally's slide moves it on), and the
+    // counter rises half a px a px there. Read at x, 5.0's centre hung 1.2 px under the full-size
+    // hull at 1440 x 900 (Wa, .crew/sprint/124/).
+    if (label.lead === "in") {
+      const aft = bandAt(plank, x - 1);
+      const [ax, ay] = (aft &&
+        loft.screen([nearSide(x - 1, aft[1])], e)[0]) || [bx - 1, by];
+      cy = Math.min(cy, by + ((cx - bx) * (ay - by)) / (ax - bx || 1) - KEEL);
+    }
     for (let k = 0; k + 1 < ends.length; k += 2) {
       const [[px, py] = [0, 0], [qx, qy] = [0, 0]] = [ends[k], ends[k + 1]];
       // A slot within SLOT_CLEAR and its ink's half width of the chip's sides counts as under it.
@@ -1974,10 +1991,13 @@ export function riders(
       origin: readonly [number, number] = [0, 0],
       /** How low on the canvas a number may reach, in CSS px: past it, the page clips it. */
       bottom = Number.POSITIVE_INFINITY,
+      /** How far the canvas's left edge stands past the page's pixel grid, in CSS px. */
+      grid = 0,
     ) {
       if (!shown) return this.clear();
       floor = bottom;
       corner = origin;
+      phase = grid;
       scale = k;
       targets ??= fixed
         ? labels.map((_, i) => pinAt(i, loft))
@@ -2020,7 +2040,18 @@ export function riders(
           const [x, y] = pointAt(i, loft, ax + ((now[i] ?? ax) - ax) * t, t).at;
           return [x, y - hang];
         };
-        const [px, py] = at(e);
+        let [px, py] = at(e);
+        // At rest a number straight under its leader stands on the leader's pixel: the leader is
+        // drawn on the page pixel its plank's point falls in (mount.ts, leadersAt), and the number
+        // rounds to it, so the two meet within half a pixel. Rounded each from its own point, a
+        // leader stood 1.1 px off 119's middle at 1366 x 625, and B3.16 found none
+        // (.crew/sprint/124/). The leader keeps its own place, clear of the station lines.
+        label.across = undefined;
+        const via = label.lead === "below" && label.via;
+        if (e >= 1 && via && !via.dotted) {
+          label.across = paintedX(loft.screen([via.top], e)[0]?.[0] ?? px);
+          px = label.across + (label.end ? (widths[i] ?? 0) / 2 : 0);
+        }
         // The span's own place on the canvas, which lies on the drawing's box: frame 1's point.
         const [x0, y0] = [
           origin[0] + label.share[0] * BW * k,
@@ -2079,7 +2110,8 @@ export function riders(
     },
     /**
      * The led-out numbers' leaders at eased progress e, each with its seat, as polylines in the
-     * model's frame: none at frame 1, since the 2D draws its own, and none below 768 px.
+     * model's frame: none at frame 1, since the 2D draws its own, and none below 768 px. One
+     * straight down to its number carries, at rest, the place across its number rounded to (`x`).
      */
     leaders(e: number, shown: boolean) {
       if (!shown || e <= 0) return [];
@@ -2088,6 +2120,7 @@ export function riders(
         .map((label) => ({
           seat: label.seat ?? "",
           points: leaderAt(label, e),
+          x: label.across,
           // A dotted number's dot, its leader's top, at its size in CSS px.
           dot:
             label.disc && label.via?.dotted
