@@ -27,11 +27,13 @@ a timing race main fails too (it reads mid-replay), so Probe rewrites it to read
 
 B3.16 missed 119's leader at 1366 × 625 (1.1 px off its number), which predates the canvas fix.
 
-## 6. The chunk takes +612 B, about 100 B over La's +512 B share (Atlas)
+## 6. The chunk takes +717 B, 205 B over La's +512 B share (Atlas)
 
 The leader fix costs 153 B and can't drop its page-grid part without bringing the 0.9 px miss
 back. The milestone's 6 KB holds it, so it comes from Ld's suggested share (now about 1.4 KB).
-That is within the milestone's rule, which cuts only past 6 KB.
+That is within the milestone's rule, which cuts only past 6 KB. Pixel-2's bow rule (2540083)
+added 105 B more: the chunk is 190,302 B as built, +717 over main's 189,585, so Ld's share is
+about 1.3 KB.
 
 ## 7. The column's caption may run into the band's gutter: a known compromise for Lb (Forge, Iris's call)
 
