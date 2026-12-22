@@ -1168,9 +1168,7 @@ async function clearBreaks(
     out.push(
       `E1's read finds ${lettering.numbers.filter((n) => n.seat).length} numbers, the runs ${read.runs.length}`,
     );
-  out.push(
-    ...letteringBreaks(lettering).filter((b) => !/ px, not 13$/.test(b)),
-  );
+  out.push(...letteringBreaks(lettering));
   return out;
 }
 

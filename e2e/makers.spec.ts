@@ -30,6 +30,7 @@ import {
   WORDS_CLEAR,
 } from "./makers";
 import { note } from "./model";
+import { CLOCK_FRAME } from "./moment";
 import { CONTACT_LINKS } from "./open-face";
 import { openModel } from "./webgl";
 import { at } from "./window";
@@ -189,9 +190,12 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
     }
   }
   // Iris's give-way 4: while a replay letters older planks, no mark shows (the 3D's data-moment
-  // waiting or playing on a first visit; the 2D's beats with WebGL refused). The moment can end
-  // between the poll and the read (Forge's trace: playing at 0.04 s, done at 0.81 s), so a read
-  // counts only when the replay still plays after it; otherwise the load is tried again.
+  // waiting or playing on a first visit; the 2D's beats with WebGL refused). The moment lasts under a
+  // second (Forge's trace: playing at 0.04 s, done at 0.81 s), longer than a read on a loaded
+  // runner, so Full runs on Playwright's clock, stepped a frame at a time until the replay plays and
+  // then held while it is read; the beats run on the document's timeline, which the clock doesn't
+  // hold, so they're read in real time. Either way a read counts only when the replay still plays
+  // after it, and the load is tried again otherwise.
   for (const how of ["Full, the week's replay", "WebGL refused, the beats"]) {
     const full = how.startsWith("Full");
     let inside: RunsRead | null = null;
@@ -199,15 +203,17 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
     for (; tries < REPLAY_TRIES && inside === null; tries++) {
       const run = await openModel(
         browser,
-        full ? {} : { refuse: true, beats: true },
+        full ? { clock: true } : { refuse: true, beats: true },
       );
       try {
         await run.goto("/");
-        const end = Date.now() + 45_000;
+        const end = Date.now() + 60_000;
         let playing = false;
         while (!playing && Date.now() < end) {
           playing = await replayingNow(run.page, full);
-          if (!playing) await new Promise((done) => setTimeout(done, 20));
+          if (playing) break;
+          if (full) await run.step(CLOCK_FRAME);
+          else await new Promise((done) => setTimeout(done, 20));
         }
         if (!playing) continue;
         const read = await runsRead(run.page, seats);

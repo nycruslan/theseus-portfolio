@@ -1337,7 +1337,7 @@ test.describe("on the feed's live fixture", () => {
 
 // --- Check 4: without the 3D ----------------------------------------------------------------------
 
-test("FS4 without the 3D the sheet is the same ship (check 4): at 1440 x 900, 1366 x 625, 1024 x 768 and 768 x 1024, with WebGL refused, with scripts off and in forced colours (WebGL refused), the 2D drawing's hull (.plan-wide's closed outline with its stroke) lies wholly inside [data-plan] and the window; every plank number shown is 13 px and keeps Iris's lettering rule (ship.ts letteringBreaks: on its plank with its air, or led out clear of the rule, no two meeting); no .plan-figure in .plan-wide shows (the station figures and the DWL label leave the band from 768); and the grid (the base, waterline and construction lines) still shows. Full's frame 1 on it is B3.1's, its clock B3.2's, its stillness B3.16's", async ({
+test("FS4 without the 3D the sheet is the same ship (check 4): at 1440 x 900, 1366 x 625, 1024 x 768 and 768 x 1024, with WebGL refused, with scripts off and in forced colours (WebGL refused), the 2D drawing's hull (.plan-wide's closed outline with its stroke) lies wholly inside [data-plan] and the window; every plank number shown is 16 px (13 px until sprint 125, whose check 1 sets it) and keeps Iris's lettering rule (ship.ts letteringBreaks: on its plank with its air, or led out clear of the rule, no two meeting); no .plan-figure in .plan-wide shows (the station figures and the DWL label leave the band from 768); and the grid (the base, waterline and construction lines) still shows. Full's frame 1 on it is B3.1's, its clock B3.2's, its stillness B3.16's", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(400_000);
