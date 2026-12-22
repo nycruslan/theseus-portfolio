@@ -272,6 +272,9 @@ Probe's bare mutant (`mutant.md`) turned 35 kept tests red. On the build, they w
 - At `d60d093`, after the contract had settled four of the mutant's questions.
 - At the sprint head `6dcc3d9`, with Pixel's three fixes: 44 spec files, 282 tests, 270 green in
   1.0 h on 3 workers.
+- At `558c121`, with forge-2's and Pixel-2's fix round: 46 files, 292 tests, 290 green in 1.3 h.
+- At `0becd0d` (decision 9) with this branch merged in: the same 292 tests, all green in 1.1 h on
+  3 workers.
 
 Each kept clause the build changes is below with its reason. They are rewritten at the same
 strength on `probe/124-checks`, and the new checks are FS1 to FS7 in `e2e/full-size.spec.ts`.
@@ -340,9 +343,50 @@ Pins:
 - **G7, E23 and B4.23** (`ship-moment.spec.ts`, `live-layer.spec.ts`):
   - E23's early-site base is re-recorded to 35,837 B. That is +210 B over main's 35,627, within
     the 0.3 KB.
-  - The chunk's base is main's 189,585 B, and La's share is the chunk as built on `6dcc3d9`,
-    190,197 B (+612, Atlas's pin), taken into every older clause.
-  - The +612 is 100 B over this contract's +0.5 KB.
+  - The chunk's base is main's 189,585 B, and La's share is the chunk as built, taken into every
+    older clause.
+    - On `6dcc3d9` it was 190,197 B (+612, Atlas's pin).
+    - After the fix round, from `2540083`, it is 190,302 B (+717), re-read by G7 on `558c121` and
+      read the same on `0becd0d`.
+  - The +717 is 205 B over this contract's +0.5 KB.
+
+The fix round's rewrites (`558c121` and `0becd0d`):
+- **E6, in B3.16** (`motion.spec.ts`): split's scale follows its new rule. That is the least of:
+  - the width's term;
+  - the height less the keel's room R and 25.5 px;
+  - since decision 9, the five chords of the lens's rise.
+
+  Wide's height term keeps 27.25 px. The pins are 0.9339 at 1024 × 768, and now 1.9004 at
+  1920 × 950, 1.4285 at 1440 × 790 and 1.2018 at 1280 × 720.
+- **V5** (`pen-live.spec.ts`): the oracle reads the band's form, since the column hides "signed by
+  his AI crew".
+- **B3.8** (`model-teardown.spec.ts`): from 768 the canvas is held to the band by Pixel's rule, as
+  in B3.1, W4 and W5.
+  - The rule now reads the part of the band the drawing covers. At every pinned window that is the
+    band itself.
+  - B3.8 resizes / to bands taller than the drawing (1440 to 1100, 1024, 1280, 1366), where the
+    canvas rightly stops at the drawing's own edge.
+- **S4, through `e2e/face.ts`**: the face's ink counts painted glyphs only (Atlas's call). The
+  characters a line's own ellipsis hides aren't painted, so each hidden run keeps just the
+  ellipsis's place.
+- **FS3's caption guards** (Iris's, through Atlas), new, at every column window:
+  - The windows are 1536 × 730, 1536 × 715, 1440 × 700, 1366 × 625, 1366 × 595 and 1280 × 680,
+    in Off and in Calm.
+  - It reads the caption as served and with its since sentence at its widest: the widest date and
+    count, measured in its own font, "Since 10 May it has replaced 10 of the 22.".
+  - The caption keeps two lines.
+  - Its second line's glyphs end 10 px or more clear of the band's right rule. They read 11 at the
+    widest.
+  - Its painted foot stands 12 px or more over the face's painted top, on the glyphs, since the
+    face's box carries its top padding. It reads 12 to 21.
+  - It went red on `6dcc3d9`, with three lines and the foot 1 to −4 px off the face.
+  - Iris's 8 px aim for the column's other gaps waits for Lb's re-laid column.
+- **The trials sweep**, re-run on `558c121`: the freeboards don't move at any of the 13,106
+  windows (748 sink, none sideways). Only the file's commit stamp would change, so
+  `lib/trials-sweep.json` and T19 to T21's covers stand. T4 holds it current on `0becd0d`.
+- **FS1's floors on `0becd0d`:** the painted area is 202,960 px² at 1366 × 625 (2.3% over
+  198,432) and 145,160 at 1024 × 768 (1.5% over 143,052).
+  - Each settled hull is as long as its sheet's, to the pixel.
 
 - **M3's print case** (`plan-replay.spec.ts`), Atlas's call: print keeps the full key plan, because
   fit 1 is `screen and` (`lineOf` needs a query that opens once), so on paper the band stays 1408 ×
@@ -362,20 +406,11 @@ Pins:
 - **S3's strake clause:** it needed no edit. The strake is `visibility: hidden` in the DOM, and
   S3 passes on the build. FS5 reads it hidden.
 
-**Red on `6dcc3d9`, the build's (main passes each):**
-- **B4.36 and B4.37 on `/crew`** (`crew-model.spec.ts`), the guards that La is `/`'s only:
-  - B4.36: frame 1 lands 12 px off the 2D at 1440 × 900 and 390 × 844, plank 4.1's fill is 117
-    levels off, and the tally's focus number moves.
-  - B4.37: the sixth tick's change isn't confined to the pencil plank, and a "4" shows on the hull
-    at 390 × 844.
-- **I4** (`home-merge.spec.ts`): CLS 0.00029 through the ink at 1366 × 625, where 0 is wanted.
-- **S4 in pencil, every seat, and the longest rest record:** 9 hull pixels lie within 4 px of the
-  face at 1024 × 768 in Calm, at (780.5, 480.5).
-- **FS3:**
-  - "Keel: his rules" has the settled hull's ink within 4 px of its glyphs at 1440 × 900 (15 px),
-    1280 × 800 (42) and 1440 × 790 (50) in Calm.
-  - On the live fixture at 1536 × 730 (column) the caption's text touches the face's (0.0 px
-    between their range rects).
+**Red on `6dcc3d9`, since fixed:**
+- B4.36 and B4.37 on `/crew`: Pixel-2's `/crew` scale fix.
+- I4, S4, and FS3's keel words and caption: forge-2's round.
+
+All are green on `558c121` and `0becd0d`.
 
 ## Out of scope
 
