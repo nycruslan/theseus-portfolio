@@ -32,7 +32,8 @@ drew it (`117 Forge`). During a run, the number on the door and the plank it ope
    led out), has a Drawn list and is not the plank the face shows (`decisions.md` 2) shows its mark by the rule, in the number's ink, as one line with
    the number. Where a mark can't fit its plank with Ha's air, Iris's rule in `direction.md` says
    what gives way (the number never does), and at 1440 × 900 at least half the marked planks show
-   their mark. The marks are in the server's HTML, so they read without WebGL, script or motion.
+   their mark, and every agent named on a markable plank in view is named on at least one shown
+   mark, in Full at rest and in Off (`decisions.md` 4). The marks are in the server's HTML, so they read without WebGL, script or motion.
 3. **Clear.** Every number and mark in view clears the others, the hull's edges and the band's words
    by Ha's rules, with each of the 22 seats as the newest, live with the pencil, and in both
    schemes.
