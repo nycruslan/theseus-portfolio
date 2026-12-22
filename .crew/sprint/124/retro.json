@@ -1,0 +1,45 @@
+{
+  "sprint": 124,
+  "pr": 211,
+  "goal": "The whole ship drawn about twice as large on the home page",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the hull at full size from 768 in three band forms, every size floor met in CI, Quill's cold read passed",
+  "fixRounds": 2,
+  "minutes": 962,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 277235, "minutes": 20 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 699422, "minutes": 380 },
+    { "role": "engineer", "model": "opus", "tokens": 1647160, "minutes": 594 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 715691, "minutes": 177 },
+    { "role": "design-director", "model": "opus", "tokens": 460519, "minutes": 175 }
+  ],
+  "lens": { "runs": 3, "tokens": 34748806, "important": 2, "actedOn": 4, "nits": 10 },
+  "wentWrong": [
+    {
+      "what": "The bigger 3D ship landed half a pixel off its drawing on 2x screens",
+      "evidence": "decisions.md 3: B3.1 read 1.118 px against 1.0 at 1440 x 900, DPR 2; Chromium rounded the clipped canvas and the svg from different origins; fixed in 5dcfa15 (0.71 px)"
+    },
+    {
+      "what": "A change meant for the home page's ship also enlarged the crew page's",
+      "evidence": "B4.36 and B4.37 red on a682286: settleOn's wide branch also caught /crew's details; fixed in loft.ts (6f244b9)"
+    },
+    {
+      "what": "Three new checks passed here and failed in CI on how text is smoothed",
+      "evidence": "decisions.md 10: GitHub's runner paints LCD text, this container grayscale; the open face changed raster with the canvas hidden; fixed in 7a25376"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Run Probe's contract mutant and new checks under the rgba=rgb fontconfig, as CI paints, before the first push",
+      "moves": "CI-only reds found after Lens's first review: 3 this sprint, one extra fix round and Lens run"
+    }
+  ],
+  "followUps": [
+    { "who": "Forge", "what": "Lb: the strake number's fade, the column's 2D/3D length gaps and Iris's 8 px caption aim (decisions.md 8, 9)" },
+    { "who": "Forge", "what": "Lens's nits on 470c0bf: the note-lines comment, the Face doc, and the wide face under a large default font" },
+    { "who": "Probe", "what": "Retire e2e/model.ts's dead wide growth law, read FS1 at DPR 1.25, name FS6 under the base-URL guard" },
+    { "who": "Pixel", "what": "Plank numbers flip raster with the canvas hidden on CI's LCD text (decisions.md 10)" },
+    { "who": "Quill", "what": "Add the two cold-read memory lines from the stop-rule read, and keep the phone's AI-crew line in Lb's crop" }
+  ]
+}

@@ -125,10 +125,13 @@ Iris's recommendation, and the owner may pick another.
 
 - [x] Sprint 123 (L, #210, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
   plan.
-- [ ] La (M, Forge): Room. The band takes the height the canvas finds, the title block its
-  compact form from 1280, and the whole hull is drawn at full size from 768 in the three band
-  forms (wide, column, split). Rider: the newest face says
-  when it was laid.
+- [x] La (M, Forge): Room. (Sprint 124, PR #211: `e2e/full-size.spec.ts` FS1 to FS7.) The whole
+  hull at full size from 768 in the wide, column and split forms, the compact title block from
+  1280, and the newest face says when it was laid. Painted 2.28× at 1440 × 900, 2.05× at
+  1366 × 625 and 2.03× at 1024 × 768; Quill's cold read passed.
+  - Open for Lb: the strake number's fade, the column's 2D/3D length gaps (up to 29 px at
+    792 × 575), Iris's 8 px caption aim, and Lens's nits (`.crew/sprint/124/decisions.md` 8, 9;
+    `retro.json`).
 - [ ] Lb (M, Forge with Pixel): Full size. The makers' marks from 768; on phones the crop framed
   by the record in the 2D and the 3D, the band's sideways scroll and the walk's pan. Riders: faces for every plank
   aboard or the promise names the newest 12, and the live door's number.
