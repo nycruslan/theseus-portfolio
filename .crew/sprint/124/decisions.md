@@ -91,3 +91,12 @@ La moved fit 2's declarations under 1366 px, so `/trials` stamped an effect from
 happen there. Its words now say "From 1366 px wide": the column face starts 2 to 4 px higher, its
 words 2 px nearer the number, and over the turned model its lines tighten (19 and 21 px). Query,
 `where` and covers are unchanged; T19–T21's row 2 follows the words.
+
+## 12. Below 1024 the open face's steps keep one place (forge-3, 31b77d6)
+
+The close-out's retro seated 124 as the newest plank, and FS5 went red at 768 × 1024: the steps
+stood under "what went wrong", which takes one to three lines, so "‹ 123" stood 17 px above
+"‹ 122". It passed on 470c0bf by chance (123 and 122 both two lines). Iris's fixed-foot rule now
+holds below 1024 too: the sentence has a slot as tall as its clamp, and the links stand under it.
+A face with a shorter sentence shows more air above its links (up to 34 px). From 360 to 767 every
+open face is 171 px tall, as 115's already was, and at 390 it still ends above the contact links.
