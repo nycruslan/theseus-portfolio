@@ -1,0 +1,38 @@
+{
+  "sprint": 125,
+  "pr": 212,
+  "goal": "Each plank on the home page says who drew it",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: numbers at 16 px from 768 and the makers on the planks with room, every maker named at 1440; Quill's cold read kept the marks",
+  "fixRounds": 0,
+  "minutes": 351,
+  "agents": [
+    { "role": "design-director", "model": "opus", "tokens": 374749, "minutes": 37 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 534532, "minutes": 100 },
+    { "role": "engineer", "model": "opus", "tokens": 71411, "minutes": 257 },
+    { "role": "product-owner", "model": "opus", "tokens": 93078, "minutes": 7 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The first build named one agent on most planks and the busiest builder on none",
+      "evidence": "decisions.md 4: Iris's early read at 1440 x 900 found 8 of 16 marks, six Pixel's and none of Forge's nine planks; every name with a descender dropped. Fixed by her split air rule and a new every-maker check"
+    },
+    {
+      "what": "A new check read the opening replay too late on a busy machine and failed a correct page",
+      "evidence": "Probe's dfea591 and c7ff01f: the week's replay ends about 0.8 s after load; MK2's read now holds Playwright's clock"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "When a check counts names or marks, add a clause that every source is represented, not just a share",
+      "moves": "Checks that pass while one maker is never shown: decision 4 found one this sprint"
+    }
+  ],
+  "followUps": [
+    { "who": "Forge", "what": "Lb2: the phones' crop, the band's scroller and the walk's pan, and the faces-for-every-plank rider" },
+    { "who": "Iris", "what": "Lb2: whether placement should favour naming every agent over the count (Quill's cold-read gap; 1280 x 800 names no Forge)" },
+    { "who": "Forge", "what": "From La: the column's 2D/3D length gaps and Iris's 8 px caption aim (sprint 124 decisions 9)" }
+  ]
+}
