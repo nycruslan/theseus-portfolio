@@ -280,18 +280,32 @@ type Settled = {
   letters: ClipBox[];
 };
 
+/**
+ * Print's own unmarked drawing (sprint 124, La; Atlas's call on M3): fit 1 is `screen and`, so on
+ * paper the band keeps the full key plan and its split form (1408 x 309 at 1440 x 900, the drawing
+ * 1798 px wide, where the screen's is 1408 x 439 and 2109 px), and the screen's settled drawing is
+ * another scale. Print is always marked (app/globals.css, "The marked still": `--marked` on in print),
+ * so its reference is the same printed page with that space toggle unset, the rims and the hull's
+ * clip off: the drawing at print's scale, unmarked.
+ */
+const PRINT_UNMARKED =
+  ".sheet > [data-plan][data-out] { --marked: initial !important; }";
+
 async function settledRead(
   browser: Browser,
   base: string,
   size: { width: number; height: number },
   top?: number,
+  print = false,
 ): Promise<Settled | null> {
   // The refusal is held, so there are no beats to wait out (`beats`).
   const run = await openModel(browser, { ...size, refuse: true, beats: true });
   try {
     await run.context.addInitScript(holdRefusal);
     await run.context.addInitScript(watchPlan);
+    if (print) await run.page.emulateMedia({ media: "print" });
     await run.goto(`${base}/`);
+    if (print) await run.page.addStyleTag({ content: PRINT_UNMARKED });
     await run.page.waitForSelector('[data-motion][data-mode="full"]', {
       state: "attached",
       timeout: 15_000,
@@ -969,7 +983,7 @@ function marksOf(
   };
 }
 
-test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion and WebGL refused, and in print (emulateMedia print, WebGL refused) on the default server, and with Off stored on the one-replayed-seat records: no animation in main > [data-plan] runs or starts over load and ${WATCH_MS} ms past the mode; the drawing differs from the unmarked settled one (the refusal held) only inside the replayed seats (at most ${OFF_SHARE * 100}% of covered pixels outside their regions, ${REGION_PX} px round them, more than ${LEVELS} levels off) and inside each of them (at least ${MARK_SHARE * 100}% of its mapped pixels and ${MARK_PX} px); no copper pixel is added on the hull's planks (the rim's place; their numbers' glyphs left out, since CI fringes text in colour); print's hull is Off's marked hull (all but ${OFF_SHARE * 100}% of its pixels within ${LEVELS} levels; print's page ground differs from the screen's, so print is read inside the planks)`, async ({
+test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion and WebGL refused, and in print (emulateMedia print, WebGL refused) on the default server, and with Off stored on the one-replayed-seat records: no animation in main > [data-plan] runs or starts over load and ${WATCH_MS} ms past the mode; the drawing differs from the unmarked settled one (the refusal held) only inside the replayed seats (at most ${OFF_SHARE * 100}% of covered pixels outside their regions, ${REGION_PX} px round them, more than ${LEVELS} levels off) and inside each of them (at least ${MARK_SHARE * 100}% of its mapped pixels and ${MARK_PX} px); no copper pixel is added on the hull's planks (the rim's place; their numbers' glyphs left out, since CI fringes text in colour); and print against its own unmarked drawing at print's scale, the same printed page with the marking toggle unset (since sprint 124, La: fit 1 is screen-only, so print keeps the full key plan and the split band, another scale than the screen's; until then print's hull was read against Off's marked hull, inside the planks)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -993,21 +1007,31 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
   }
   for (const { told, hows } of plan) {
     const replayed = told.replay?.seats ?? [];
-    const settled = await settledRead(browser, told.base, DESK, PLACED_TOP);
+    const screen = await settledRead(browser, told.base, DESK, PLACED_TOP);
     expect(
-      settled,
+      screen,
       `the unmarked settled drawing, ${told.where}`,
     ).not.toBeNull();
-    if (!settled) continue;
-    const reference = copper(
-      settled.image,
-      settled.tokens["--accent"] ?? null,
-      settled.letters,
-      hullOf(settled),
-    );
-    let off: Image | null = null;
+    if (!screen) continue;
+    // Sprint 124 (La, Atlas's call): print keeps the full key plan, so its drawing is another scale
+    // and is read against its own unmarked reference (PRINT_UNMARKED), the screen's modes against the
+    // screen's, with the same levels and shares.
+    const paper = hows.includes("print, WebGL refused")
+      ? await settledRead(browser, told.base, DESK, PLACED_TOP, true)
+      : null;
     for (const how of hows) {
       const where = `${how}, ${told.where} at ${at(DESK.width, DESK.height)}`;
+      const printed = how === "print, WebGL refused";
+      if (printed)
+        expect(paper, `print's unmarked drawing, ${told.where}`).not.toBeNull();
+      const settled = printed ? paper : screen;
+      if (!settled) continue;
+      const reference = copper(
+        settled.image,
+        settled.tokens["--accent"] ?? null,
+        settled.letters,
+        hullOf(settled),
+      );
       const read = await markedRead(browser, told.base, how);
       expect
         .soft(
@@ -1038,53 +1062,12 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
           `copper pixels in the drawing (the unmarked has ${reference}), ${where}`,
         )
         .toBeLessThanOrEqual(reference);
-      if (how === "print, WebGL refused") {
-        // The page's ground is white on paper and film on screen: print is read inside the hull's
-        // planks, against Off's marked drawing. The seats' regions reach REGION_PX past the planks,
-        // past the hull's outline onto that ground: the union's outermost pixel, where the outline
-        // blends into the ground, held 1,234 of the 1,372 px off (0.9% of the read, at the 1% bound)
-        // on 123's records (.crew/sprint/123/). So the union is eroded by that one pixel: the
-        // planks, their seams, rims and outline are read, the page ground is not.
-        if (off) {
-          const hull = seatRegions(
-            settled.map,
-            PLANK_IDS.filter((s) => settled.map.seats[s]),
-            REGION_PX,
-          );
-          const { width, height } = settled.map.clip;
-          const union = new Uint8Array(width * height);
-          for (const r of hull.values())
-            r.forEach((v, i) => {
-              if (v === 1) union[i] = 1;
-            });
-          const planks = eroded(union, width, height, 1);
-          const inHull = (i: number) => planks[i] === 1;
-          const { covered, off: n } = pixelsOff(
-            read.image,
-            off,
-            LEVELS,
-            inHull,
-          );
-          note(
-            testInfo,
-            "print",
-            `${where}: ${n} of ${covered} px inside the planks more than ${LEVELS} levels off Off's marked hull`,
-          );
-          expect
-            .soft(
-              covered ? n / covered : 1,
-              `print's hull against Off's marked hull, share of its pixels more than ${LEVELS} levels off, ${where}`,
-            )
-            .toBeLessThanOrEqual(OFF_SHARE);
-        }
-      } else
-        expect
-          .soft(
-            marks.outsideShare,
-            `share of covered pixels outside the replayed seats more than ${LEVELS} levels off the unmarked drawing, ${where}`,
-          )
-          .toBeLessThanOrEqual(OFF_SHARE);
-      if (how === "Off stored") off = read.image;
+      expect
+        .soft(
+          marks.outsideShare,
+          `share of covered pixels outside the replayed seats more than ${LEVELS} levels off the unmarked drawing${printed ? " (print's own, at print's scale)" : ""}, ${where}`,
+        )
+        .toBeLessThanOrEqual(OFF_SHARE);
     }
   }
 });
@@ -1121,28 +1104,6 @@ test("M4 Full with WebGL is untouched: at 1440 x 900 in Full (to data-moment don
     }
   }
 });
-/**
- * A mask less every pixel within `r` px (a square) of one outside it, the picture's edge counting
- * as outside: two passes of a running count, rows then columns.
- */
-function eroded(mask: Uint8Array, width: number, height: number, r: number) {
-  const pass = (from: Uint8Array, along: "row" | "column") => {
-    const out = new Uint8Array(width * height);
-    const [lines, length] = along === "row" ? [height, width] : [width, height];
-    const at = (line: number, k: number) =>
-      along === "row" ? line * width + k : k * width + line;
-    for (let line = 0; line < lines; line++) {
-      let run = 0;
-      for (let k = 0; k < length; k++) {
-        run = from[at(line, k)] === 1 ? run + 1 : 0;
-        // A pixel keeps when the 2r + 1 ending r past it are all in: written at k - r.
-        if (run >= 2 * r + 1) out[at(line, k - r)] = 1;
-      }
-    }
-    return out;
-  };
-  return pass(pass(mask, "row"), "column");
-}
 /** The shown [data-since] and its swatch: the one aria-hidden element inside it. */
 function legendRead(page: Page, tally: string) {
   return page.evaluate((tally) => {

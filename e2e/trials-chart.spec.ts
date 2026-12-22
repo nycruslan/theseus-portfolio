@@ -1765,8 +1765,10 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
         "T19: windows whose server-stamped fits differ from the frame's matches",
       )
       .toEqual([]);
+    // Sprint 124 (La, .crew/sprint/124/contract.md, check 7): fit 1 opens to every height from 1280,
+    // so the page's own window, 1440 x 900, is in it (the oracle's fitsAt), where it was in none.
     for (const [win, want] of [
-      [HOME, []],
+      [HOME, fitsAt(...HOME)],
       [PIN_320, [3, 4]],
       [
         [1544, 522],
@@ -1920,7 +1922,7 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
         ),
         "T21: without script, /trials's count line",
       )
-      .toBe(windowCount(0));
+      .toBe(windowCount(fitsAt(...HOME).length));
   }
   await off.close();
 
@@ -1955,17 +1957,20 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
       (f) => saidFor[f.n] && (text ?? "").includes(saidFor[f.n] ?? ""),
     ).map((f) => f.n);
   {
+    // Sprint 124 (La): 1440 x 900 is in fit 1 since it opened to every height, so the arrival finds
+    // it (the oracle's fitsAt), where it found none; the drag then finds fit 2 alone.
+    const home = fitsAt(1440, 900);
     const r = await until(
       () => readNow(live),
-      (now) => now.found === visitCount(0),
+      (now) => now.found === visitCount(home.length),
       2000,
     );
     expect
       .soft(
-        { stamped: r.stamped, count: r.found === visitCount(0) },
-        `T21: arriving at /trials, no fit found: "${r.found}"`,
+        { stamped: r.stamped, count: r.found === visitCount(home.length) },
+        `T21: arriving at /trials, the fits 1440 x 900 is in found (${JSON.stringify(home)}): "${r.found}"`,
       )
-      .toEqual({ stamped: [], count: true });
+      .toEqual({ stamped: home, count: true });
   }
 
   // A drag from 1440 x 900 to 1440 x 640: fit 1 at once, fit 2 under 712.
@@ -2021,9 +2026,12 @@ test("T19 T20 T21 the seven fits are the stylesheet's; each stamp is its retro; 
     expect
       .soft(
         said.length === 1 &&
-          JSON.stringify(names(said[0]?.text)) === "[1,2]" &&
+          JSON.stringify(names(said[0]?.text)) ===
+            JSON.stringify(
+              [1, 2].filter((n) => !fitsAt(1440, 900).includes(n)),
+            ) &&
           (said[0]?.text.endsWith(countSentence(2)) ?? false),
-        `T21: the settle's one message names fits 1 and 2, then "${countSentence(2)}": ${JSON.stringify(said.map((s) => s.text))}`,
+        `T21: the settle's one message names the fits of 1 and 2 not found on arrival (${JSON.stringify([1, 2].filter((n) => !fitsAt(1440, 900).includes(n)))}), then "${countSentence(2)}": ${JSON.stringify(said.map((s) => s.text))}`,
       )
       .toBe(true);
     // At rest + 1 s nothing animates.

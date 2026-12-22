@@ -23,19 +23,40 @@ export function ease(u: number) {
   return ((1 - 2 ** (-EASE_K * u)) / (1 - 2 ** -EASE_K)) * t * t * (3 - 2 * t);
 }
 
-/** What the loft holds as the model lifts: its framed height, never its width (call 3). */
+/** What the loft holds as the model lifts below 768 px: its framed height (call 3). */
 export const HOLD: "height" | "width" = "height";
-/** From 768 px the framed height follows (1 + GROW × e) × frame 1's, as main.webp (call 3). */
-export const GROW = 0.1;
+/**
+ * From 768 px it holds the framed length instead (.crew/sprint/124/contract.md, check 1): the scale
+ * pays back the turn's foreshortening at every frame and never zooms past it, so the hull settles
+ * exactly as long as the drawing it lofted from, and never runs longer on the way. Its height grows
+ * as the turn shows the deck, by 1.34 to 1.39 at the band's scales (the lens foreshortens a bigger
+ * hull more). Sprints 17 to 123 held the height and grew it 0.1 on e (call 3), which settled the hull
+ * at 0.84 of its drawing's length; a held growth like the phone's G_NARROW pays back only at one
+ * scale, and ran the hull 2 to 3% past its drawing mid-turn.
+ */
+export const WIDE_HOLD: "height" | "width" = "width";
 
 /**
  * The settled pose (sprint 17's approved three-quarter view): turn in degrees, and the offset
  * from the registered pose in the drawing's own units, so at 1024 it is the 1440 pose scaled by
- * the drawing's width (call 7). The lens is 30° over the viewport's height at every width. dx
- * sets the bow at station 9.1 at 1440, 70 px clear of the drawing's own, as main.webp does
- * (Iris's early look; sprint 17's −6 put it at 9.5).
+ * the drawing's width (call 7). The lens is 30° over the viewport's height at every width. dx 0
+ * since sprint 124: the framed box keeps the drawing's place across (lib/model/loft.ts), so the
+ * band can lay out one box for both, the hull's length end to end over the drawing's; a fixed dx
+ * left it 17 units left of the drawing at 768 x 1024 and 26 right at 1440 x 900, as the lens bent
+ * it (sprint 17's −30 set the bow at station 9.1 at 1440, 70 px clear of the drawing's own).
  */
-export const SETTLE = { dx: -30, dy: 40, yaw: -30, pitch: 15 };
+export const SETTLE = { dx: 0, dy: 24, yaw: -30, pitch: 15 };
+
+/**
+ * From 768 px, the settled bow tip's air under the band's top rule, CSS px (Iris's call 4,
+ * .crew/sprint/124/direction.md). How far the bow rises over the drawing is the lens's: the turn
+ * lifts it toward the camera, so it rises further the stronger the lens is for the hull's size,
+ * and the band's room over the drawing is laid out for a rise it can't know (36.9 units at
+ * 1920 x 950, where the bow ran off the band's top). So the loft reads the rise at each window's
+ * own lens and, where the bow would come nearer the rule than this, pays it from the hull's size,
+ * its lowest point and stern end held (lib/model/loft.ts).
+ */
+export const BOW_CLEAR = 8;
 
 /**
  * Below 768 px, on the narrow drawing (.crew/sprint/26/contract.md, "The phone's loft"): the framed

@@ -26,6 +26,7 @@ import {
 import { installRgba, SCHEMES } from "./helpers";
 import { layerFor } from "./live-layer";
 import { tokenRgba } from "./log";
+import { noteHref, placementAt } from "./notes";
 import { MERGED } from "./retros";
 import { refuseWebGl } from "./webgl";
 
@@ -135,7 +136,7 @@ async function scriptsOf(browser: Browser, base: string) {
   return list;
 }
 
-test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the oracle's line in one element then exactly one a[href=\"/crew#replay\"] reading exactly Replay sprint 29, its right edge the block's at 1440 and on a line of its own at the left at 390 and 320; never copper hovered or focused, at least 24 x 24, one 2 px ink ring 2 px out; Tab reaches it right after the Contact links, the key plan's five systems, the door to the shown plank's face (#<n>, since sprint 119) and the foot's link to /log, then the key's /crew#keel, then the Log link; B4.22's first screen holds (the foot's record and its lead line, the rest line, at 1440 x 900); from 1024 the rest line no taller than without the link (1024 x 768, 1280 x 800, 1440 x 900), Contact in view at 1280 x 800; /'s scripts the default server's; following it lands on /crew with the Activity head under the bar, Pause replay shown and unpressed, k = 1, no hash, and a reload plays nothing; no link on the resting fixture", async ({
+test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the oracle's line in one element then exactly one a[href=\"/crew#replay\"] reading exactly Replay sprint 29, its right edge the block's at 1440 and on a line of its own at the left at 390 and 320; never copper hovered or focused, at least 24 x 24, one 2 px ink ring 2 px out; Tab reaches it right after the Contact links, the key plan's five systems (each with its note's link where the notes stand in its rows, at 1440 x 900 since sprint 124), the door to the shown plank's face (#<n>, since sprint 119) and the foot's link to /log, then the key's /crew#keel, then the Log link; B4.22's first screen holds (the foot's record and its lead line, the rest line, at 1440 x 900); from 1024 the rest line no taller than without the link (1024 x 768, 1280 x 800, 1440 x 900), Contact in view at 1280 x 800; /'s scripts the default server's; following it lands on /crew with the Activity head under the bar, Pause replay shown and unpressed, k = 1, no hash, and a reload plays nothing; no link on the resting fixture", async ({
   page,
   browser,
   crew,
@@ -248,7 +249,16 @@ test("B4.49 the way in from /: on the replay fixture p[data-rest] holds the orac
     const lastContact = Math.max(...contact.map((h) => stops.indexOf(h)));
     // Sprint 88 (Gb, .crew/sprint/88/contract.md, G12): the key plan's five system links follow
     // the Contact links, so the replay link comes right after the last of them.
-    const systems = caseStudies.map((study) => `/work/${study.slug}`);
+    // Sprint 124 (La, .crew/sprint/124/contract.md, check 7): fit 1 opens to every height from
+    // 1280, so at 1440 x 900 the notes stand in the key plan's rows (e2e/notes.ts placementAt),
+    // each system's link followed by its note's, as production's 1440 x 899 has them.
+    const size = page.viewportSize() ?? { width: 0, height: 0 };
+    const inRows = placementAt(size.width, size.height) === "rows";
+    const systems = caseStudies.flatMap((study) =>
+      inRows
+        ? [`/work/${study.slug}`, noteHref(study.slug)]
+        : [`/work/${study.slug}`],
+    );
     const lastSystem = lastContact + systems.length;
     // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the foot's record's one link, to the Log, comes
     // right after the systems, before the revision block, so the block's Log link is found past it.

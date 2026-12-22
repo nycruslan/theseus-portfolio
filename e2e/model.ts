@@ -340,6 +340,92 @@ export function canvasFit(page: Page) {
   });
 }
 
+/** The canvas's, the wide drawing's and [data-plan]'s boxes, and the DPR: the band rule's inputs. */
+export function bandedRead(page: Page) {
+  return page.evaluate(() => {
+    const quad = (el: Element | null | undefined) => {
+      if (!el || el.getClientRects().length === 0) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+    return {
+      dpr: devicePixelRatio,
+      canvas: quad(document.querySelector("[data-model] canvas")),
+      drawing: quad(document.querySelector("main [data-plan] > .plan-wide")),
+      band: quad(document.querySelector("main > [data-plan]")),
+    };
+  });
+}
+
+/**
+ * Where the canvas stands from 768 on `/` since sprint 124 (La, .crew/sprint/124/contract.md,
+ * "Budgets": the canvas no larger than [data-plan]'s box, never the drawing's), by Pixel's rule on
+ * pixel/124 (lib/model/mount.ts, banded): n is the least of 1 to 4 with n x DPR whole; the canvas's
+ * corner is the first point at or inside the band's corner whose offset from the drawing's corner is
+ * a whole multiple of n CSS px on each axis, and its far corner the last such point at or inside
+ * the band's far corner, so it lies inside the band, its corner 0 to n px in from the band's and its
+ * CSS size a whole multiple of n, 0 to 2n px under the band's (Atlas's restatement on 6dcc3d9). "The
+ * band" is the part of it the drawing covers, the band itself at every pinned window (B3.8 on 558c121
+ * resizes to bands taller than the drawing).
+ * Lengths hold to layout's 1/64 px. What breaks it, in words.
+ */
+export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
+  const { canvas: c, drawing: d, band, dpr } = read;
+  if (!c || !d || !band) return ["no canvas, wide drawing or [data-plan]"];
+  // The part of the drawing the band shows: the band itself wherever the drawing covers it (every
+  // pinned window), and the drawing's own edge where a resized band is taller than it (B3.8's
+  // 1440 to 1100), since the canvas is never the drawing's box past the band nor past the drawing.
+  const left = Math.max(band.left, d.left);
+  const top = Math.max(band.top, d.top);
+  const b = {
+    left,
+    top,
+    width: Math.min(band.left + band.width, d.left + d.width) - left,
+    height: Math.min(band.top + band.height, d.top + d.height) - top,
+  };
+  const n =
+    [1, 2, 3, 4].find((k) => Math.abs(k * dpr - Math.round(k * dpr)) < 1e-6) ??
+    4;
+  const eps = 1 / 64 + 1e-3;
+  const out: string[] = [];
+  for (const [axis, off] of [
+    ["left", c.left - d.left],
+    ["top", c.top - d.top],
+  ] as const) {
+    const k = off / n;
+    if (Math.abs(k - Math.round(k)) * n > eps)
+      out.push(
+        `the canvas's ${axis} is ${off.toFixed(3)} px from the drawing's, not a whole ${n}`,
+      );
+  }
+  const inLeft = c.left - b.left;
+  const inTop = c.top - b.top;
+  const underW = b.left + b.width - (c.left + c.width);
+  const underH = b.top + b.height - (c.top + c.height);
+  if (inLeft < -eps || inTop < -eps || underW < -eps || underH < -eps)
+    out.push(
+      `the canvas ${JSON.stringify(c)} isn't inside [data-plan] ${JSON.stringify(b)}`,
+    );
+  if (inLeft > n + eps || inTop > n + eps)
+    out.push(
+      `the canvas's corner is ${inLeft.toFixed(3)}, ${inTop.toFixed(3)} px in from the band's, over ${n}`,
+    );
+  for (const [what, size, short] of [
+    ["width", c.width, b.width - c.width],
+    ["height", c.height, b.height - c.height],
+  ] as const) {
+    if (short < -eps || short > 2 * n + eps)
+      out.push(
+        `the canvas's ${what} is ${short.toFixed(3)} px under the band's, not 0 to ${2 * n}`,
+      );
+    if (Math.abs(size / n - Math.round(size / n)) * n > eps)
+      out.push(
+        `the canvas's CSS ${what} ${size.toFixed(3)} isn't a whole ${n}`,
+      );
+  }
+  return out;
+}
+
 /**
  * How far a ratio read as buffer / CSS may sit from the cap: the buffer is whole pixels and the CSS
  * size the buffer over the ratio, so the two agree to rounding.

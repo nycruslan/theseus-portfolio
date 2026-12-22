@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { utcDay, utcTime } from "@/lib/utc";
 
 /**
@@ -15,6 +16,11 @@ export type OpenFace = {
   wrong: string | null;
   previous?: number;
   next?: number;
+  /**
+   * Its strake's share of the longest one's length (lib/strake.ts), where the landed strake's number
+   * is led out (app/globals.css, the open face's `::after`); none where its seat has no strake.
+   */
+  w?: number;
 };
 
 /**
@@ -41,9 +47,14 @@ const PUT_BACK = "#ship";
  * are named by `aria-label`, so a screen reader hears "Sprint 106", not the arrow.
  */
 function Face({ face }: { face: OpenFace }) {
-  const { n, goal, cells, merged, laid, wrong, previous, next } = face;
+  const { n, goal, cells, merged, laid, wrong, previous, next, w } = face;
   return (
-    <article id={`${n}`} data-open-face={n} aria-label={`Sprint ${n}`}>
+    <article
+      id={`${n}`}
+      data-open-face={n}
+      aria-label={`Sprint ${n}`}
+      {...(w === undefined ? {} : { style: { "--w": w } as CSSProperties })}
+    >
       <span>{n}</span>
       <div>
         <p>{goal}</p>

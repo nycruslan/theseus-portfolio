@@ -18,6 +18,18 @@ export const STRIP = "main p[data-plank-strip]";
 export const FACE_FROM = 1024;
 /** "· signed by his AI crew" shows from this width. */
 const SIGNED_FROM = 1366;
+/**
+ * Whether "· signed by his AI crew" shows: from SIGNED_FROM, but never in the column form (sprint
+ * 124, La: Iris's call on 2edfdb1, .crew/sprint/124/interface.md, "Column": `.face-by` hidden there).
+ */
+const signedShows = (width: number, form = "") =>
+  width >= SIGNED_FROM && form !== "column";
+/**
+ * The closed face's form over a model at rest: the full form, but in the split band form the flat
+ * form over both drawings (sprint 124, La: Iris's call, .crew/sprint/124/direction.md, "The rule";
+ * interface.md, "The open face in each form").
+ */
+export const fullFormShows = (form = "") => form !== "split";
 /** The windows the face is read at from 1024. */
 export const DESK_WINDOWS = [
   [1440, 900],
@@ -61,7 +73,8 @@ export type FaceWords = {
   copper: string | null;
   /** [data-face-merged] in the DOM (rest), and as shown at a width. */
   merged: string | null;
-  mergedAt: (width: number) => string | null;
+  /** How it merged as laid out at a window, in its band form (sprint 124: column hides the signing). */
+  mergedAt: (width: number, form?: string) => string | null;
   /** [data-face-line] as shown at a width (live), null where it is absent or hidden. */
   lineAt: (width: number) => string | null;
   /** The longest line in the DOM: the role form within the wide cap. */
@@ -90,8 +103,8 @@ export function restFace(retro: Retro): FaceWords {
     signed: `Drawn ${cells.drawn} · Checked ${cells.checked} · Tested ${cells.tested}`,
     copper: null,
     merged: [...clauses, signed].join(" · "),
-    mergedAt: (width) =>
-      (width >= SIGNED_FROM ? [...clauses, signed] : clauses).join(" · "),
+    mergedAt: (width, form = "") =>
+      (signedShows(width, form) ? [...clauses, signed] : clauses).join(" · "),
     lineAt: () => null,
     line: null,
     strip: [
@@ -403,7 +416,16 @@ export function faceRead(page: Page) {
             color,
             copper,
           }));
-          rects = c.map((x) => x.rect);
+          // The painted glyphs only (sprint 124, Atlas's call on S4): characters a line's own
+          // ellipsis hides aren't painted, and a visitor sees only what is, so each hidden run keeps
+          // just its first character's box, where the ellipsis is painted in their place.
+          rects = c
+            .filter(
+              (x, i) =>
+                x.cut !== "inner" ||
+                (x.ellipsis && (i === 0 || c[i - 1]?.cut !== "inner")),
+            )
+            .map((x) => x.rect);
           // Every glyph the shown form paints (none its own line's ellipsis hides) lies inside
           // [data-plan]'s box (decision 13, Important 2 on a558633).
           outside = planBox
@@ -433,6 +455,13 @@ export function faceRead(page: Page) {
         inPlan: Boolean(el?.parentElement?.closest("main > [data-plan]")),
         forms,
         shownForm,
+        // The band's form from 1024 (sprint 124, La), "" below it.
+        bandForm: (() => {
+          const wide = planEl?.querySelector(":scope > .plan-wide");
+          return wide
+            ? getComputedStyle(wide).getPropertyValue("--band-form").trim()
+            : "";
+        })(),
         box: el ? box(el.getBoundingClientRect()) : null,
         shownBox,
         rects,

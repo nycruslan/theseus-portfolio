@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { crewTest as test } from "./crew-feed";
+import { fullFormShows } from "./face";
 import { CLEAR, jobsFor, type Swept, sweep, THIRDS } from "./lines-clear";
 import { note } from "./model";
 
@@ -35,9 +36,13 @@ function clearHolds(swept: Swept[]) {
       .toBe(job.expected);
     for (const { read, hull, near, where, mode, holder } of job.clears) {
       expect.soft(read.count, `one face ${where}`).toBe(1);
+      // Sprint 124 (La): in the split band form (1024 x 768) the closed face keeps its flat form
+      // over the settled model too (Iris's call, .crew/sprint/124/direction.md).
       expect
-        .soft(read.shownForm, `the shown form ${where}`)
-        .toBe(mode === "full" ? "full" : "flat");
+        .soft(read.shownForm, `the shown form ${where} (${read.bandForm})`)
+        .toBe(
+          mode === "full" && fullFormShows(read.bandForm) ? "full" : "flat",
+        );
       expect
         .soft(read.rects.length, `the face's laid-out ink ${where}`)
         .toBeGreaterThan(0);

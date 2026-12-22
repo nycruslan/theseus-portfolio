@@ -17,6 +17,7 @@ import {
   type FaceWords,
   faceFor,
   faceRead,
+  fullFormShows,
   goalSeen,
   NEWEST,
   PHONE_WINDOWS,
@@ -342,7 +343,7 @@ function wordsHold(
       .toBe(face.signed);
     expect
       .soft(visibleText(read, "merged"), `how it merged ${w}`)
-      .toBe(face.mergedAt(width));
+      .toBe(face.mergedAt(width, read.bandForm));
   } else {
     expect
       .soft(
@@ -490,7 +491,7 @@ async function boxPaints(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused), in Full at rest and with scripts off, one [data-plank-face=rest] inside main > [data-plan] lays out the newest merged plank (data-plank-n its sprint): in both forms' HTML and as the shown form lays them out its number, its goal, Drawn <who> · Checked <who> · Tested <who or —> and Merged on the checks alone (or on his own call, the Approved cell in words), then · Laid <day>, <HH:MM> UTC only when the record has a merge.json, then · signed by his AI crew, shown from 1366 and hidden at 1024 (still in the HTML), each the records' own (e2e/retros.ts, the revision cells' rule); the shown form wholly inside [data-plan]; no link or Tab stop in it; [data-pen] and its leader gone; and the hull's number for that plank is the only one carrying data-boxed, shown in every mode and painting a box on the 2D sheet", async ({
+test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused), in Full at rest (the full form; the flat form in the split band form since sprint 124) and with scripts off, one [data-plank-face=rest] inside main > [data-plan] lays out the newest merged plank (data-plank-n its sprint): in both forms' HTML and as the shown form lays them out its number, its goal, Drawn <who> · Checked <who> · Tested <who or —> and Merged on the checks alone (or on his own call, the Approved cell in words), then · Laid <day>, <HH:MM> UTC only when the record has a merge.json, then · signed by his AI crew, shown from 1366 and hidden at 1024 and, since sprint 124 (La), in the column band form at 1366 x 625 (still in the HTML), each the records' own (e2e/retros.ts, the revision cells' rule); the shown form wholly inside [data-plan]; no link or Tab stop in it; [data-pen] and its leader gone; and the hull's number for that plank is the only one carrying data-boxed, shown in every mode and painting a box on the 2D sheet", async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -509,9 +510,13 @@ test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 
       try {
         const read = await faceRead(run.page);
         wordsHold(read, face, width, where, Date.now(), 0);
+        // Sprint 124 (La): in the split band form the closed face keeps its flat form over the
+        // settled model too (Iris's call, .crew/sprint/124/direction.md).
         expect
-          .soft(read.shownForm, `the shown form ${where}`)
-          .toBe(mode === "full" ? "full" : "flat");
+          .soft(read.shownForm, `the shown form ${where} (${read.bandForm})`)
+          .toBe(
+            mode === "full" && fullFormShows(read.bandForm) ? "full" : "flat",
+          );
         boxedHolds(read, face, where);
         if (mode === "off")
           expect

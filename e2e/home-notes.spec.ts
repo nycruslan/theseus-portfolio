@@ -220,7 +220,7 @@ function readNotes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625, 390 x 664, 360 x 640 and 320 x 568 the shown notes are the table's in its order (five, five, five, the flagship's alone, then none since Fa, sprint 106, with no label either), each its lead read from content/work.ts, each href /work/<slug>#decisions, which answers 200 with the lead in its #decisions; the label reads Notes under the lead and on phones and Note in a row, and the short names carry no digit", async ({
+test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625, 1024 x 768 (since sprint 124, La, the window where the notes still stand under the lead from 1024, read for their short names), 390 x 664, 360 x 640 and 320 x 568 the shown notes are the table's in its order (five, five, five, five, the flagship's alone, then none since Fa, sprint 106, with no label either), each its lead read from content/work.ts, each href /work/<slug>#decisions, which answers 200 with the lead in its #decisions; the label reads Notes under the lead and on phones and Note in a row, and the short names carry no digit", async ({
   page,
   browser,
 }) => {
@@ -239,9 +239,14 @@ test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625,
 
   // Sprint 106 (Fa, F3): the flagship's note gives way at 320 x 568, where the ship stands above
   // the contact links, so the phone with the flagship's alone is 360 x 640 (Ja's fit).
+  // Sprint 124 (La, .crew/sprint/124/contract.md, check 7): fit 1 opens to every height from 1280,
+  // so at 1440 x 900 the notes stand in the key plan's rows, as at 1366 x 625; the short names stand
+  // beside the notes only under the lead, so they are read at 1024 x 768, the one window from 1024
+  // where the notes still stand there (e2e/notes.ts placementAt), added for them.
   for (const size of [
     [1440, 900],
     [1366, 625],
+    [1024, 768],
     [390, 664],
     [360, 640],
     [320, 568],
@@ -303,10 +308,10 @@ test("J1 his calls, verbatim: with scripts on and off at 1440 x 900, 1366 x 625,
         )
         .toEqual([]);
     }
-    if (size[0] === 1440) {
+    if (size[0] === 1024 && size[1] === 768) {
       // Under the lead from 1024, each note's short name, the crew's label for its system.
       expect
-        .soft(on.shorts, "the short names beside the notes at 1440 x 900")
+        .soft(on.shorts, "the short names beside the notes at 1024 x 768")
         .toEqual(NOTES.map((n) => ({ slug: n.slug, short: n.short })));
     }
   }
@@ -511,7 +516,10 @@ const MAIN: {
     "1280 x 680": 652.08,
     "1280 x 720": 691.34,
   },
-  planTop1440: 511.52,
+  // Sprint 124 (La, .crew/sprint/124/contract.md, check 2): fit 1 opens to every height from 1280,
+  // so at 1440 x 900 the title block takes production's compact form at 1440 x 899 and the band
+  // rises 124.3 px by design; re-read on the sprint branch at d60d093 (main's 511.52 until then).
+  planTop1440: 387.19,
   planHeight: { "1366 x 625": 249.7, "1366 x 595": 224.02 },
 };
 
@@ -649,7 +657,7 @@ async function tabStops(page: Page, presses: number) {
   return stops;
 }
 
-test("J5 read in order: at every pinned window and 1280 x 720 exactly one placement is rendered, every other note display: none; under the lead and on phones each note is below the lead and above the first contact link, in the rows each is inside its system's li under its figures; by Tab at 1440 x 900, 1024 x 768, 390 x 664, 360 x 640 and 320 x 568 the notes (none at 320 x 568 since Fa) come before Case studies, and at 1366 x 625 and 1280 x 720 each note comes right after its system's link", async ({
+test("J5 read in order: at every pinned window and 1280 x 720 exactly one placement is rendered, every other note display: none; under the lead and on phones each note is below the lead and above the first contact link, in the rows each is inside its system's li under its figures; by Tab at 1024 x 768, 390 x 664, 360 x 640 and 320 x 568 the notes (none at 320 x 568 since Fa) come before Case studies, and at 1440 x 900 (in the rows since sprint 124, La), 1366 x 625 and 1280 x 720 each note comes right after its system's link", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -729,9 +737,11 @@ test("J5 read in order: at every pinned window and 1280 x 720 exactly one placem
     }
   }
 
-  // By Tab, from main's own focus (the skip link's landing).
+  // By Tab, from main's own focus (the skip link's landing). Sprint 124 (La, .crew/sprint/124/
+  // contract.md, check 7): at 1440 x 900 the notes stand in the key plan's rows since fit 1 opened
+  // to every height from 1280, so it is read as 1366 x 625 and 1280 x 720 are, each note's stop
+  // right after its system's, below.
   for (const size of [
-    [1440, 900],
     [1024, 768],
     [390, 664],
     [360, 640],
@@ -751,6 +761,7 @@ test("J5 read in order: at every pinned window and 1280 x 720 exactly one placem
       ]);
   }
   for (const size of [
+    [1440, 900],
     [1366, 625],
     [1280, 720],
   ] as const) {
@@ -935,16 +946,19 @@ const same = (a: number[] | null, b: number[] | null | undefined) =>
   a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? -99)) <= 1) &&
   Math.abs((a[3] ?? 1) - (b[3] ?? 1)) <= 0.01;
 
-test("J6 set as drawing notes: at 1440 x 900, 1366 x 625, 390 x 664 and 360 x 640 (320 x 568 until Fa, sprint 106, which shows no note there) in both schemes the label is 13 px, 600, in --muted; each note at least 13 px in --foreground, underlined 1 px at a 3 px offset; the short names in --muted; each note meets WCAG 2.5.8; on phones text-wrap: balance; no border or fill on the notes, no copper, and no font family / doesn't already use", async ({
+test("J6 set as drawing notes: at 1440 x 900, 1366 x 625, 1024 x 768 (since sprint 124, La, for the short names under the lead), 390 x 664 and 360 x 640 (320 x 568 until Fa, sprint 106, which shows no note there) in both schemes the label is 13 px, 600, in --muted; each note at least 13 px in --foreground, underlined 1 px at a 3 px offset; the short names in --muted; each note meets WCAG 2.5.8; on phones text-wrap: balance; no border or fill on the notes, no copper, and no font family / doesn't already use", async ({
   page,
 }) => {
   test.setTimeout(150_000);
   await page.addInitScript(installRgba);
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
+    // Sprint 124 (La): the short names stand beside the notes only under the lead, which from 1024
+    // is 1024 x 768 alone since fit 1 opened (e2e/notes.ts placementAt), so it is added for them.
     for (const size of [
       [1440, 900],
       [1366, 625],
+      [1024, 768],
       [390, 664],
       [360, 640],
     ] as const) {
@@ -1000,7 +1014,7 @@ test("J6 set as drawing notes: at 1440 x 900, 1366 x 625, 390 x 664 and 360 x 64
           )
           .toBe(true);
       }
-      if (size[0] === 1440) {
+      if (size[0] === 1024 && size[1] === 768) {
         expect
           .soft(read.shorts.length, `short names shown at ${where}`)
           .toBe(NOTES.length);
@@ -1104,9 +1118,12 @@ test("J8 for every reader: axe with the strict tags is clean at 1440 x 900, 1366
   await page.addInitScript(installRgba);
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
+    // Sprint 124 (La): the short names stand beside the notes only under the lead, which from 1024
+    // is 1024 x 768 alone since fit 1 opened (e2e/notes.ts placementAt), so it is added for them.
     for (const size of [
       [1440, 900],
       [1366, 625],
+      [1024, 768],
       [390, 664],
       [360, 640],
     ] as const) {

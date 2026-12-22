@@ -63,6 +63,7 @@ import {
   readGhost,
   riderLabel,
   riders,
+  soleOf,
 } from "./ghost";
 import {
   bandAt,
@@ -931,6 +932,8 @@ function start(
    */
   let leaderD = "";
   let dotD = "";
+  /** How far the canvas's left edge stands past the leaders' layer's, CSS px (`apply`). */
+  let leaderShift = 0;
   const writeLeaders = ({ lines, dots }: { lines: string; dots: string }) => {
     if (!leaderLayer || !leaderPath || !dotPath) return;
     if (lines === leaderD && dots === dotD) return;
@@ -1304,9 +1307,37 @@ function start(
     return r.width > 0 && r.bottom > -innerHeight && r.top < 2 * innerHeight;
   };
 
+  /**
+   * From 768 px on `/` the drawing runs past the band, which clips it, so the canvas is only the part
+   * the band shows (.crew/sprint/124/contract.md, "Budgets": never the drawing's box, 2.6 Mpx at
+   * full size), and the loft still looks from the drawing's middle (`box`). Chromium paints an svg
+   * root and composites a canvas each at its layout place rounded to whole layout px: CSS px under
+   * an emulated DPR, as the checks run, device px on a real screen. So the canvas's corners stand a
+   * whole count of steps from the drawing's, a step being whole in both (1 CSS px at DPR 1 and 2,
+   * 2 at 1.5), just inside the band, and both round alike: placed by device px alone, frame 1 read
+   * 0.5 px low at 1440 x 900 at DPR 2, emulated (B3.1's 1.12; .crew/sprint/124/).
+   */
+  const pageStep = () => {
+    let n = 1;
+    while (n < 4 && (n * devicePixelRatio) % 1) n++;
+    return n;
+  };
+  const banded = (g: DOMRect, h: DOMRect) => {
+    if (ghost || crew || sheet !== sheets.wide) return g;
+    const n = pageStep();
+    const lattice = (from: number, to: number, whole: (v: number) => number) =>
+      from + n * whole((to - from) / n);
+    const left = lattice(g.left, Math.max(g.left, h.left), Math.ceil);
+    const top = lattice(g.top, Math.max(g.top, h.top), Math.ceil);
+    const right = lattice(g.left, Math.min(g.right, h.right), Math.floor);
+    const bottom = lattice(g.top, Math.min(g.bottom, h.bottom), Math.floor);
+    return new DOMRect(left, top, right - left, bottom - top);
+  };
+
   const measure = (): Fit => {
-    const p = ghost ? shipsBox() : sheet.drawing.getBoundingClientRect();
+    const g = sheet.drawing.getBoundingClientRect();
     const h = box();
+    const p = ghost ? shipsBox() : banded(g, h);
     // Whole buffer pixels, and the CSS size they make: round(css × dpr) / dpr (S4, rule 1).
     const buffer: [number, number] = [
       Math.round(p.width * ratio),
@@ -1321,7 +1352,6 @@ function start(
     // composites a canvas on whole device pixels, and a ship lies where it would have put a canvas
     // of its own on that drawing, so frame 1 registers as the ghost's own canvas did: drawn at its
     // drawing's fractional place, the ghost on /log/13 read 1.12 px off its 2D at 1440 (Y12).
-    const g = sheet.drawing.getBoundingClientRect();
     const t = theseusDrawing?.getBoundingClientRect();
     const device = (n: number) => Math.round(n * devicePixelRatio);
     // A ship turns inside the part of its drawing the canvas holds: whole buffer rows can stop the
@@ -1335,10 +1365,13 @@ function start(
         height: Math.min(r.height, css(buffer[1]) - top),
       };
     };
+    // The band's canvas holds the drawing's middle part, which lies the canvas's whole steps from its
+    // corner (`banded`), so frame 1 registers wherever the two round to.
+    const clipped = !ghost && p !== g;
     return {
       left: p.left - h.left,
       top: p.top - h.top,
-      drawing: ghost ? g.width : p.width,
+      drawing: g.width,
       width: css(buffer[0]),
       height: css(buffer[1]),
       viewport: innerHeight,
@@ -1346,6 +1379,20 @@ function start(
       ratio,
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
+        : {}),
+      // The band's top rule is its first px (`.band-key::before`; from 768 to 1023, with no rule,
+      // the px of air check 1 keeps), and the bow keeps clear of it by its outline's ink, the
+      // sheet's 1.6 px (lib/model/loft.ts, `Frame.rule`).
+      ...(clipped
+        ? {
+            box: {
+              left: g.left - p.left,
+              top: g.top - p.top,
+              height: g.height,
+            },
+            rule: h.top - p.top + 1,
+            edge: EDGE + (OUTLINE_PX - GHOST_OUTLINE_PX) / 2,
+          }
         : {}),
     };
   };
@@ -1389,12 +1436,19 @@ function start(
       width: `${next.width}px`,
       height: `${next.height}px`,
     });
-    // The leaders lie on the canvas, in its CSS px.
+    // The leaders lie over the canvas, their layer's left edge a whole step on the page
+    // (`pageStep`) up to a step left of the canvas's, so the svg's root, which Chromium rounds to a
+    // whole layout px as it does the drawing's, paints where it is laid and a leader snapped to a
+    // pixel in it is snapped on the page. Laid on the canvas's own corner, 0.41 px off a pixel at
+    // 1366 x 625, it painted every leader that far from where it was snapped (.crew/sprint/124/).
     if (leaderLayer) {
+      const n = pageStep();
+      const left = box().left + scrollX + next.left;
+      leaderShift = left - n * Math.floor(left / n);
       Object.assign(leaderLayer.style, {
-        left: `${next.left}px`,
+        left: `${next.left - leaderShift}px`,
         top: `${next.top}px`,
-        width: `${next.width}px`,
+        width: `${next.width + leaderShift}px`,
         height: `${next.height}px`,
       });
     }
@@ -1431,6 +1485,7 @@ function start(
     led = "";
     lowest = null;
     keelRoom = null;
+    forward = undefined;
     frameOne = null;
     unfirstLeads();
     foot = footOf(next);
@@ -1669,9 +1724,48 @@ function start(
       most: Math.max(0, (Number.isFinite(drop) ? drop : 0) - KEEL_DROP),
     };
   };
+  /**
+   * In the band's column form the words hang forward of the keel and stay put, and only their L's
+   * top follows the drawing that shows (Iris, .crew/sprint/124/direction.md): its cut, read once a
+   * fit, is how far under the 2D's underside the settled hull's lies at the L's column, which the
+   * loft runs to by e. None in the other forms.
+   */
+  let forward: number | null | undefined;
+  const forwardOf = () => {
+    if (!keel || !loft) return null;
+    const style = getComputedStyle(keel);
+    if (style.getPropertyValue("--band-form").trim() !== "column") return null;
+    const ride =
+      style.transform === "none"
+        ? null
+        : new DOMMatrixReadOnly(style.transform);
+    const box = keel.getBoundingClientRect();
+    const at = canvas.getBoundingClientRect();
+    // The sole's columns are whole px, and a section's near side slants on the turned hull, so a
+    // column can hold only a point above the underside: the lowest within 2 px of the L's (Iris on
+    // 2edfdb1: one column read 33 px short at 1536 x 730).
+    const column = Math.round(box.left - (ride?.e ?? 0) - at.left);
+    const soles = soleOf(loft, 1);
+    let sole = Number.NEGATIVE_INFINITY;
+    for (let dx = -2; dx <= 2; dx++) {
+      sole = Math.max(sole, soles.get(column + dx) ?? sole);
+    }
+    if (!Number.isFinite(sole)) return null;
+    return Math.max(0, sole + at.top - (box.top - (ride?.f ?? 0)));
+  };
   const keelAt = (e: number) => {
     if (!keel || !loft) return;
     if (on !== sheets.wide) return unkeel();
+    if (forward === undefined) forward = forwardOf();
+    if (forward !== null) {
+      const step = 1 / devicePixelRatio;
+      const reach = Math.floor((forward * e) / step) * step;
+      keel.style.setProperty("--keel-x", "0px");
+      keel.style.setProperty("--keel-y", `${reach}px`);
+      keel.style.setProperty("--keel-cut", `${reach}px`);
+      keel.toggleAttribute("data-cut", reach > 0);
+      return;
+    }
     lowest ??= lowestPoint(loft);
     const x = KEEL_AT * LENGTH;
     const from = nearSide(x, profile(x));
@@ -1931,8 +2025,9 @@ function start(
         e,
         true,
         () => (crew ? new Float32Array(0) : sheetLines(hull)),
-        [0, 0],
+        [fit.box?.left ?? 0, fit.box?.top ?? 0],
         crew ? Number.POSITIVE_INFINITY : foot,
+        leaderShift,
       );
     }
     numberReplay(e);
@@ -2255,20 +2350,22 @@ function start(
     if (!rider || !loft) return { lines: "", dots: "" };
     const at = loft;
     const dpr = devicePixelRatio;
+    const sx = leaderShift;
+    // At rest on the pixel holding the point, in the layer, whose left edge is a whole pixel.
     const crisp = (x: number) =>
-      e < 1 ? x : (Math.floor(x * dpr) + 0.5) / dpr;
+      e < 1 ? x + sx : (Math.floor((x + sx) * dpr) + 0.5) / dpr;
     // A replayed seat's leader goes with its number while the replay hides it.
     const hidden = unlettered();
     const leaders = rider
       .leaders(e, true)
       .filter((leader) => !hidden.has(leader.seat));
     const lines = leaders
-      .map(({ points }) =>
+      .map(({ points, x: across }) =>
         at
           .screen(points, e)
           .map(
             ([x, y], j) =>
-              `${j ? "L" : "M"}${crisp(x).toFixed(2)} ${y.toFixed(2)}`,
+              `${j ? "L" : "M"}${crisp(e < 1 ? x : (across ?? x)).toFixed(2)} ${y.toFixed(2)}`,
           )
           .join(""),
       )
@@ -3052,8 +3149,9 @@ function start(
       );
     }
     const board = boardAt(o.seat);
-    // Where it lands (direction.md 1): the closed face's strake column, its left edge the column's
-    // and its middle where the closed face centres its strake, at that strake's scale.
+    // Where it lands (direction.md 1): the closed face's strake, hidden since sprint 124 where the
+    // band's form lands a plank (.crew/sprint/124/direction.md), its left edge the landing's and its
+    // middle on the landing's centre line, at that strake's scale.
     const svg = host.parentElement?.querySelector<SVGSVGElement>(
       ":scope > [data-plan] > .face svg",
     );
@@ -3109,8 +3207,8 @@ function start(
   /**
    * Runs `o`'s clock up or down from now, with its hook and the page's layers held at it: the
    * closed face's form, its door (and the door's ring) and the caption go as the open face, or its
-   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold and only its strake
-   * goes. Below 1024, the face alone.
+   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold, and since sprint 124
+   * its face shows no strake to go. Below 1024, the face alone.
    */
   const run = (o: Out, dir: number) => {
     o.dir = dir;
@@ -3130,13 +3228,16 @@ function start(
     o.layers = (
       desk.matches
         ? [
-            [closed?.querySelector(own ? ".face-strake" : ".face-full"), 1],
+            [own ? null : closed?.querySelector(".face-full"), 1],
             [page?.querySelector(":scope > .open-faces > .face-door"), 1],
             [page?.querySelector(":scope > .band-key > .band-caption"), 1],
             [own ? o.face.lastElementChild : o.face, 0],
+            // The landed strake's number, the face's ::after, comes with the words for the shown
+            // plank too, whose face otherwise holds (Iris on 86cbcb9).
+            [own ? o.face : null, 0, "::after"],
           ]
         : [[o.face, 0]]
-    ).flatMap(([element, going]) => {
+    ).flatMap(([element, going, pseudoElement]) => {
       if (!(element instanceof Element) || typeof going !== "number") {
         return [];
       }
@@ -3146,7 +3247,11 @@ function start(
           { opacity: 0, offset: going ? gone : come },
           { opacity: 1 - going },
         ].map((frame) => ({ ...frame, visibility: "visible" })),
-        { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
+        {
+          duration: o.fade ? FADE_MS : OUT_MS,
+          fill: "both",
+          ...(typeof pseudoElement === "string" ? { pseudoElement } : {}),
+        },
       );
       // Held where the clock stands, from the press's own task: a put-back starts at 1.
       layer.pause();

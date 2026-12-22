@@ -253,6 +253,11 @@ export const PINNED = [
  * 390 to 430, 6.3 at 375 and 5.9 at 360, and at 320 x 568 11.0 shorter than where 660d163 sank it
  * alone. The band's foot stays in the window at 390 x 664 (659.9). Sky and foot hold at every
  * window.
+ * Sprint 124 (La, .crew/sprint/124/contract.md, settlement 3): fit 1 opens to every height from
+ * 1280, so at 1440 x 900 the title block takes the compact form production already shows at
+ * 1440 x 899 and the band takes the sky's 129.9 px: that row is re-read by W11 on the sprint
+ * branch at d60d093 (Forge's last product commit, ee52bf6's tree), sky 315.2 and band 438.9, the
+ * foot holding at 57.9; every other row holds to 0.5 px.
  */
 export const HEIGHTS = [
   [1920, 1080, 315.4, 618.6, 58],
@@ -260,7 +265,7 @@ export const HEIGHTS = [
   [1536, 715, 264.9, 310.9, 51.2],
   [1512, 865, 306, 414.3, 56.7],
   [1470, 840, 299.2, 397.1, 55.8],
-  [1440, 900, 445.1, 309, 57.9],
+  [1440, 900, 315.2, 438.9, 57.9],
   [1440, 790, 285.5, 362.6, 53.9],
   [1440, 700, 260.8, 300.6, 50.7],
   [1366, 625, 239.3, 249.7, 48],

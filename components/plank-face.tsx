@@ -15,7 +15,9 @@ import { utcDay, utcTime } from "@/lib/utc";
  * Ha, .crew/sprint/116/direction-iris.md): at rest and in down the newest merged plank, signed from
  * its record; while the crew works or waits, the pencil plank, with the pen's words. `cells` are
  * the record's signatures (components/revisions.tsx), so the face, the revision row and /log/N can't
- * disagree; `merged` the Approved cell in words; `laid` its merge record's instant, none without one.
+ * disagree; `merged` the Approved cell in words; `laid` when it merged (lib/ship-key.ts, `mergedAtOf`):
+ * its record's `mergedAt`, or else the feed's `last.mergedAt` when `last` names that sprint, none
+ * with neither.
  */
 export type Face =
   | {

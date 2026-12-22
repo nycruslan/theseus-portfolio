@@ -28,6 +28,8 @@ import {
 } from "./helpers";
 import { layerFor, pencilSeat } from "./live-layer";
 import {
+  bandedBreaks,
+  bandedRead,
   box,
   canvasFit,
   capAt,
@@ -261,10 +263,15 @@ function w2Boxes(page: Page) {
 // Sprint 96 (Ja, .crew/sprint/96/decisions.md, Probe's bare run): the notes under the lead take
 // 5.6 px of the band at 1440 x 900 (J4 allows 8), so [data-plan]'s box is re-read by this W2 on
 // forge/96 at 0d7c4e1, the same on both passes; main's was [16, 511.516, 1408, 314.547].
+// Sprint 124 (La, .crew/sprint/124/contract.md, check 2): fit 1 opens to every height from 1280, so
+// at 1440 x 900 the key plan takes the two compact columns production shows at 1440 x 899 and the
+// band takes the sky (FS2 holds both to 1440 x 899's own boxes): the key plan's and [data-plan]'s
+// boxes re-read by this W2 on the sprint branch at d60d093, the same on both passes; every other
+// box holds. Main's were [879, 98, 520, 385.516] and [16, 517.109, 1408, 308.953].
 const MAIN_1440_900: Record<"default" | "live", Boxes> = {
   default: {
     h1: [41, 98, 614.016, 128.797],
-    "key plan": [879, 98, 520, 385.516],
+    "key plan": [679.016, 98, 719.984, 209.578],
     "link mailto:nycruslan@gmail.com": [1202, 841.859, 39, 26.344],
     "link https://www.linkedin.com/in/nycruslan/": [1263, 841.859, 60, 26.344],
     "link https://github.com/nycruslan": [1345, 841.859, 54, 26.344],
@@ -274,11 +281,11 @@ const MAIN_1440_900: Record<"default" | "live", Boxes> = {
     "row 4": [41, 1079.563, 1358, 31.891],
     "row 5": [41, 1111.453, 1358, 31.891],
     key: [41, 1149.844, 1358, 19.5],
-    plan: [16, 517.109, 1408, 308.953],
+    plan: [16, 387.188, 1408, 438.875],
   },
   live: {
     h1: [41, 98, 614.016, 128.797],
-    "key plan": [879, 98, 520, 385.516],
+    "key plan": [679.016, 98, 719.984, 209.578],
     "link mailto:nycruslan@gmail.com": [1202, 841.859, 39, 26.344],
     "link https://www.linkedin.com/in/nycruslan/": [1263, 841.859, 60, 26.344],
     "link https://github.com/nycruslan": [1345, 841.859, 54, 26.344],
@@ -288,7 +295,7 @@ const MAIN_1440_900: Record<"default" | "live", Boxes> = {
     "row 4": [41, 1079.578, 1358, 31.891],
     "row 5": [41, 1111.469, 1358, 31.891],
     key: [41, 1149.859, 1358, 19.5],
-    plan: [16, 517.109, 1408, 308.953],
+    plan: [16, 387.188, 1408, 438.875],
   },
 };
 
@@ -455,21 +462,18 @@ test.describe("on the feed's fixtures", () => {
  * by a scratch run of the same read. At 1366 x 625 no note shows. [left, top, width, height], CSS px.
  */
 const MAIN_ABOVE: Record<string, Record<string, Quad>> = {
+  // Sprint 124 (La): at 1440 x 900 the notes go into the key plan's rows and the band rises, as
+  // fit 1 lays out 1440 x 899 (FS2); re-read on the sprint branch at d60d093 by this W2's E5 read.
   "1440 x 900": {
     h1: [41, 98, 614.016, 128.797],
     role: [41, 240.781, 614.016, 34.5],
     lead: [41, 285.266, 614.016, 73.922],
-    "note multi-agent-platform": [87, 369.188, 568.016, 23.984],
-    "note hybrid-rag": [87, 393.172, 568.016, 23.984],
-    "note mcp-servers": [87, 417.156, 568.016, 23.984],
-    "note ai-gateway": [87, 441.141, 568.016, 23.984],
-    "note document-ai": [87, 465.125, 568.016, 23.984],
-    "row multi-agent-platform": [879, 151.547, 520, 85.031],
-    "row hybrid-rag": [879, 236.578, 520, 61.484],
-    "row mcp-servers": [879, 298.063, 520, 61.484],
-    "row ai-gateway": [879, 359.547, 520, 61.484],
-    "row document-ai": [879, 421.031, 520, 61.484],
-    plan: [16, 517.109, 1408, 308.953],
+    "row multi-agent-platform": [679.016, 122.547, 347.984, 97.141],
+    "row hybrid-rag": [679.016, 219.688, 347.984, 61.344],
+    "row mcp-servers": [1051.016, 122.547, 347.984, 61.344],
+    "row ai-gateway": [1051.016, 183.891, 347.984, 61.344],
+    "row document-ai": [1051.016, 245.234, 347.984, 61.344],
+    plan: [16, 387.188, 1408, 438.875],
   },
   "1366 x 625": {
     h1: [41, 84, 600, 89.75],
@@ -621,7 +625,7 @@ test.describe("the rider on seat 5.0", () => {
     "PLAYWRIGHT_BASE_URL is set: the pencil on 5.0 needs this checkout's build served from a copy pointed at the fixture server (B4.22's harness)",
   );
 
-  test("Wa rider: with the live pencil on seat 5.0, on Full at rest at 1440 x 900, 1536 x 715 and 1366 x 625, the 3D pencil number sits on the film chip, meets no [data-plan] .plan-view > span lettering box, doesn't contain the copper dot's centre, and its centre lies on the hull the canvas draws", async ({
+  test("Wa rider: with the live pencil on seat 5.0, on Full at rest (past the week's replay, since sprint 124) at 1440 x 900, 1536 x 715 and 1366 x 625, the 3D pencil number sits on the film chip, meets no [data-plan] .plan-view > span lettering box, doesn't contain the copper dot's centre, and its centre lies on the hull the canvas draws", async ({
     browser,
     crew,
   }) => {
@@ -655,7 +659,11 @@ test.describe("the rider on seat 5.0", () => {
       try {
         await run.context.addInitScript(installRgba);
         await run.goto(`${site.baseURL}/`);
-        await run.waitFor([...REST], FIRST);
+        // At rest past the week's replay (model.ts restPlayed): while data-moment is waiting or
+        // playing, sprint 109's rule clears a boxed number's chip, and the pencil's is boxed, so a
+        // read at settled + 300 ms caught it mid-replay on main too (Pixel's read on 60242f3 and on
+        // main's 7e0d0f4, sprint 124), as the other "at rest on /" reads already wait.
+        await restPlayed(run, [...REST], FIRST);
         await pause(300);
         const read = await riderRead(run.page);
         expect(
@@ -778,6 +786,13 @@ async function misfit(page: Page, width: number) {
     out.push(`buffer ${bw} x ${bh} isn't whole`);
   if (Math.abs(cw * ratio - bw) > layout || Math.abs(ch * ratio - bh) > layout)
     out.push(`buffer ${bw} x ${bh} isn't CSS ${cw} x ${ch} x ${ratio}`);
+  // Sprint 124 (La, .crew/sprint/124/contract.md, "Budgets"): from 768 the canvas is the part of
+  // the drawing's box the band shows, never the drawing's box, held to [data-plan]'s box by Pixel's
+  // rule (model.ts bandedBreaks) where it was held to the drawing's; below 768 as before.
+  if (width >= 768) {
+    out.push(...bandedBreaks(await bandedRead(page)));
+    return out;
+  }
   if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
     out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
   const corner = Math.max(
@@ -791,7 +806,7 @@ async function misfit(page: Page, width: number) {
   return out;
 }
 
-test("W4 the model lands on it: on Full at 1366 x 625 and 1536 x 715, at DPR 1 and 2, frame 1 registers on the shown drawing within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 at DPR 2), and at rest the canvas is whole-pixel on the shown drawing's box", async ({
+test("W4 the model lands on it: on Full at 1366 x 625 and 1536 x 715, at DPR 1 and 2, frame 1 registers on the shown drawing within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 at DPR 2), and at rest the canvas is whole-pixel on the shown drawing's box (since sprint 124, La, on [data-plan]'s box by Pixel's band rule, its corner whole px from the drawing's)", async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -888,7 +903,7 @@ async function replay(run: ModelRun, width: number) {
   return { first, r, rest: await restSilhouette(run.page, width) };
 }
 
-test("W5 a resize refits it: on Full, loaded at 1440 x 900, resized to 1440 x 700 and back, with no reload; at 700 the first window holds items 1 to 4; at 900 W2's boxes are main's again within 0.5 px; after each step the canvas fits the shown drawing, the rest frame matches the one a replay settles on, and a replay's frame 1 registers within B3.1's bound; no layout shift without input", async ({
+test("W5 a resize refits it: on Full, loaded at 1440 x 900, resized to 1440 x 700 and back, with no reload; at 700 the first window holds items 1 to 4; at 900 W2's boxes (re-read in sprint 124) are back within 0.5 px; after each step the canvas fits the shown drawing (since sprint 124, La, [data-plan]'s box by Pixel's band rule), the rest frame matches the one a replay settles on, and a replay's frame 1 registers within B3.1's bound; no layout shift without input", async ({
   browser,
 }) => {
   test.setTimeout(300_000);

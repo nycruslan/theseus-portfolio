@@ -100,19 +100,25 @@ const CAPTION_WINDOWS = [
 /**
  * F5's "the caption keeping its line count": the caption's second paragraph's lines on the sprint's
  * base (520656c, the default server, WebGL refused, Playwright's headless shell 156), read by a
- * scratch run of this check's own read.
+ * scratch run of this check's own read. Sprint 124 (La, .crew/sprint/124/contract.md, check 3): the
+ * band's form places the caption, so its measure changes: one line across the sky in the wide form
+ * (1440 x 900), the column beside the bow in the column form (1366 x 625), the 178 px column at the
+ * right in the split form (1024 x 768); re-read by this check on the sprint branch at d60d093 (4, 3
+ * and 4 until then).
  */
 const CAPTION_LINES: Record<string, number> = {
-  "1440 x 900": 4,
-  "1366 x 625": 3,
-  "1024 x 768": 4,
+  "1440 x 900": 1,
+  "1366 x 625": 2,
+  "1024 x 768": 5,
 };
 /**
  * F7's pins, read on the sprint's base (520656c) as above: main's children in order (tag and data
  * attributes), which Fa's visual move leaves as they are, and `/`'s Tab stops less the notes (whose
  * number Ja's fit sets per window, and which F3 moves at 320 x 568) at two phones and 1440 x 900,
  * with the motion buttons in.
- * And first-screen.ts's sha256 at 05f0c98, its last edit: the contract keeps it unedited.
+ * And first-screen.ts's sha256 at 05f0c98, its last edit: the contract keeps it unedited. Sprint 124
+ * (La, .crew/sprint/124/contract.md, settlement 3) edits it by design, its HEIGHTS row for
+ * 1440 x 900 re-read with the reason in its comment, so the pin is the file as La leaves it.
  */
 const MAIN_CHILDREN = [
   "script",
@@ -143,7 +149,7 @@ const STOPS_LESS_NOTES: Record<string, number> = {
   "1440 x 900": 35,
 };
 const FIRST_SCREEN_SHA256 =
-  "ecd96061385cd73898ce2a371f49ecb3a8709950d3f6aa65cb5bb0e15a2919cd";
+  "d0e8576c79462b50b9d2485ae6d55aba682a6dbbdc20cb06a06b22e4c8ae50c9";
 const AXE_TAGS = [
   "wcag2a",
   "wcag2aa",
@@ -718,7 +724,7 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
   }
 });
 
-test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the first sentence in --muted and the second in ink, the paragraph keeping its line count (4, 3 and 4 on the base), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
+test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the first sentence in --muted and the second in ink, the paragraph keeping its line count (1, 2 and 5 in the wide, column and split forms since sprint 124; 4, 3 and 4 on the base until then), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
   page,
   browser,
 }) => {
@@ -992,7 +998,7 @@ test.describe("on records shaped for the base", () => {
   });
 });
 
-test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for the Tab stops), main's children are main's, in its order; the h1, headline, lead and three contact links are descendants of main > header (e2e/first-screen.ts's read, the file unedited); in the accessibility tree the name, the headline, the plank's strip (the crew line's place since sprint 118) and the since line, the phone's door (since sprint 120), the contact links, then Read as page and the Motion group, in that order, with nothing from the band (every text in [data-plan] and [data-model] under aria-hidden); and `/` has as many Tab stops besides the notes as on the base", async ({
+test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for the Tab stops), main's children are main's, in its order; the h1, headline, lead and three contact links are descendants of main > header (e2e/first-screen.ts's read, the file as sprint 124 leaves it, its HEIGHTS row for 1440 x 900 re-read); in the accessibility tree the name, the headline, the plank's strip (the crew line's place since sprint 118) and the since line, the phone's door (since sprint 120), the contact links, then Read as page and the Motion group, in that order, with nothing from the band (every text in [data-plan] and [data-model] under aria-hidden); and `/` has as many Tab stops besides the notes as on the base", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -1001,7 +1007,7 @@ test("F7 same order, same tree: at 390 x 664 and 320 x 568 (and 1440 x 900 for t
       createHash("sha256")
         .update(readFileSync(join(process.cwd(), "e2e", "first-screen.ts")))
         .digest("hex"),
-      "e2e/first-screen.ts's sha256, as at 05f0c98",
+      "e2e/first-screen.ts's sha256, as sprint 124 leaves it",
     )
     .toBe(FIRST_SCREEN_SHA256);
   const sentence = shipOf().since?.phone ?? "(no sentence by the oracle)";
