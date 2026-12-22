@@ -51,7 +51,7 @@ const ROWS: readonly FitRow[] = [
   {
     n: 2,
     words:
-      "His newest plank's words sit on tighter lines, so the short band holds them beside the ship.",
+      "From 1366 px wide, his newest plank's words stand a few pixels higher and nearer its number, and on tighter lines once the ship has turned beside them.",
     where: "From 1280 px wide, under 712 tall.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     sprint: 43,

@@ -5726,11 +5726,16 @@ main:has(> [data-model]) {
   }
 }
 
-/* From 1280 under 712 tall the band is short: the face a size smaller from 1366
-   (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"), so it keeps its lines in the
-   column beside the bow (sprint 124: those windows are all the band's column form, whose caption
-   takes the column's width). A query the trials quote (fit 2), whose 11 px plank numbers left with
-   E1's 13 px rule. */
+/* Under 712 tall the band is short: from 1366 the face a size smaller
+   (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"). From 1280 to 1365 nothing here
+   acts: the narrow form's sizes hold there, and sprint 124 moved the caption's width out to the
+   band's forms. From 1366 the band is the column form but in its tallest rows, split at 1366 x 685
+   to 711, 1400 x 697 to 711 and 1440 x 710 to 711. Over the turned model in the column, the full
+   form stands 4 px higher on 19 and 21 px lines, 8 px shorter. The flat form, in Off and in split,
+   stands 2 px higher on its own line pitch, and in split the room it gains under the bow lets its
+   second line run further (23 px at 1366 x 700). Both set their words 2 px nearer the number. A
+   query the trials quote (fit 2, whose words in lib/trials-fits.ts say this), whose 11 px plank
+   numbers left with E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     @media (width >= 85.375rem) {
