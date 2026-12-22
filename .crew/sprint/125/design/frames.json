@@ -1,0 +1,11 @@
+{
+ "title": "Makers: each plank signed by the agent who drew it (Iris's direction, sprint 125)",
+ "frames": [
+  { "file": "makers-p-1440-full.webp", "title": "Production at 1440 × 900, Full at rest: 13 px numbers, no makers", "width": 1440, "height": 900 },
+  { "file": "makers-n-1440-full.webp", "title": "1440 × 900, Full at rest: 16 px numbers, 13 of 16 planks signed; the face's plank signed by its face", "width": 1440, "height": 900 },
+  { "file": "makers-n-1440-dark.webp", "title": "1440 × 900 dark: each mark in its number's ink", "width": 1440, "height": 900 },
+  { "file": "makers-n-1440-off.webp", "title": "1440 × 900 Off: the rimmed sheet, 14 of 20 signed", "width": 1440, "height": 900 },
+  { "file": "makers-n-1920-full.webp", "title": "1920 × 1080, Full at rest: 16 of 17 signed", "width": 1920, "height": 1080 },
+  { "file": "makers-n-1024-full.webp", "title": "1024 × 768, Full at rest: the planks too shallow for names, one signed", "width": 1024, "height": 768 }
+ ]
+}
