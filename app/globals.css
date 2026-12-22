@@ -3417,6 +3417,16 @@ main:has(> [data-model]) {
  *   - The drawing's top 16 units under 25.5 px, so the bow at 1024 x 768's lens stands 4 px under
  *     the flat form's first line wherever its words are laid out, those its ellipsis hides too (S4
  *     reads every character's box).
+ *   - The bow's whole rise under the chunk's roof (lib/model/loft.ts, BOW_CLEAR: the bow 8 px under
+ *     the top rule, its outline's ink and half a buffer row besides, 10.55 px down the band at DPR 1),
+ *     so the roof never has to shrink the settled hull and the 2D is as long as it: at 1920 x 950
+ *     the roof cut the 3D 7.7% and left the 2D's bow 165 px past it (Iris). The rise is the
+ *     loft's own, read off makeLoft with no roof: over the drawing's top it runs from 14.4 units at
+ *     1024 x 768 to 51.9 at 1920 x 950, and it hangs on s / 100vh alone, so with --roof-room (C, the
+ *     band less the keel's room and 11.5 px) the largest s is the window's height times a concave
+ *     function of C / 100vh. Five chords of it, each a line in C and 100vh, lie under it, never
+ *     more than 0.7% short (.crew/sprint/124/, forge/124-r3). It binds at the strongest lenses:
+ *     1920 x 950 (2.05 to 1.90), 1440 x 790 (2%) and 1280 x 720 (1.3%).
  *   - --bow-1 and --bow-2, where the sheer comes within Ha's 4 px of the flat form's first and
  *     second lines: the face's box ends at the first, the second line at the second, so neither
  *     paints a word over the bow (Iris's call). --room-n is the px between a line's foot, 4 px
@@ -3506,11 +3516,32 @@ main:has(> [data-model]) {
         0.007 *
         100vh
       );
+      --roof-room: calc(var(--band-h) - var(--keel-room) - 11.5px);
       --band-s: min(
         (var(--band-w) - 225px) /
         811.2,
         (var(--band-h) - var(--keel-room) - 25.5px) /
-        206.5
+        206.5,
+        0.004269 *
+        var(--roof-room) +
+        0.00014561 *
+        100vh,
+        0.003699 *
+        var(--roof-room) +
+        0.0003051 *
+        100vh,
+        0.003214 *
+        var(--roof-room) +
+        0.00048919 *
+        100vh,
+        0.002796 *
+        var(--roof-room) +
+        0.00068999 *
+        100vh,
+        0.002275 *
+        var(--roof-room) +
+        0.00099201 *
+        100vh
       );
       --band-x: 12px;
       --band-y: calc(var(--band-h) - var(--keel-room) - 190.6 * var(--band-s));
