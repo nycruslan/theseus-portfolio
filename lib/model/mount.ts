@@ -2000,6 +2000,9 @@ function start(
     firstLeads = tracing;
   };
 
+  /** The loft's clock while it plays, ms since its start and its length: the marks fade by it. */
+  let loftClock: readonly [number, number] | null = null;
+
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
@@ -2028,6 +2031,8 @@ function start(
         [fit.box?.left ?? 0, fit.box?.top ?? 0],
         crew ? Number.POSITIVE_INFINITY : foot,
         leaderShift,
+        loftClock,
+        momentState === "done",
       );
     }
     numberReplay(e);
@@ -2407,6 +2412,7 @@ function start(
    * ship as it stood at the base; any other rest ends it, on the marked still.
    */
   const rest = (kind: Rest) => {
+    loftClock = null;
     listen(false);
     cancelAnimationFrame(raf);
     raf = 0;
@@ -2498,6 +2504,7 @@ function start(
     const interval = now - last;
     last = now;
     const u = (now - begin) / (loft?.duration ?? DURATION);
+    loftClock = [now - begin, loft?.duration ?? DURATION];
     if (skip || u >= 1) return rest("settled");
     // Three frames in a row above 22 ms step the DPR down a rung; at DPR 1, six above 33.4 ms
     // give up the move for the settled frame. Nothing steps up mid-move; rest does.
@@ -3073,6 +3080,8 @@ function start(
   // a cut. A walk is a cut. While a face is open its plank lies landed in the column, its seat open
   // and the ship under the film. (The proud cue was cut for the chunk's budget, decision 8.)
   const desk = matchMedia("(width >= 64rem)");
+  /** Where on the unloft's clock the landed strake's number starts to come in (`run`). */
+  const STRAKE_IN = 0.85;
   const full = () =>
     document.querySelector("[data-motion]")?.getAttribute("data-mode") ===
     "full";
@@ -3225,33 +3234,35 @@ function start(
     o.under ??= on ? underAt(on.labels) : [];
     // Laid afresh at the clock's `u` in this task, so a reversal's layers take the new `fade` too.
     for (const layer of o.layers) layer.cancel();
-    o.layers = (
-      desk.matches
-        ? [
-            [own ? null : closed?.querySelector(".face-full"), 1],
-            [page?.querySelector(":scope > .open-faces > .face-door"), 1],
-            [page?.querySelector(":scope > .band-key > .band-caption"), 1],
-            [own ? o.face.lastElementChild : o.face, 0],
-            // The landed strake's number, the face's ::after, comes with the words for the shown
-            // plank too, whose face otherwise holds (Iris on 86cbcb9).
-            [own ? o.face : null, 0, "::after"],
-          ]
-        : [[o.face, 0]]
-    ).flatMap(([element, going, pseudoElement]) => {
-      if (!(element instanceof Element) || typeof going !== "number") {
-        return [];
-      }
+    type Layer = [Element | null | undefined, number, string?];
+    const layers: Layer[] = desk.matches
+      ? [
+          [own ? null : closed?.querySelector(".face-full"), 1],
+          [page?.querySelector(":scope > .open-faces > .face-door"), 1],
+          [page?.querySelector(":scope > .band-key > .band-caption"), 1],
+          [own ? o.face.lastElementChild : o.face, 0],
+          // The landed strake's number, the face's ::after, by its --strake-n on the face, which
+          // is there from the press, where the ::after isn't yet: it comes in with the words, on
+          // the clock's last STRAKE_IN, so a put-back takes it first, gone by 75 ms where the words
+          // take 114 (sprint 125; La's decision 8, Iris's amendments in direction.md 5).
+          [o.face, 0, "--strake-n"],
+        ]
+      : [[o.face, 0]];
+    o.layers = layers.flatMap(([element, going, property = "opacity"]) => {
+      if (!(element instanceof Element)) return [];
+      const strake = property !== "opacity";
       const layer = element.animate(
         [
-          { opacity: going },
-          { opacity: 0, offset: going ? gone : come },
-          { opacity: 1 - going },
-        ].map((frame) => ({ ...frame, visibility: "visible" })),
-        {
-          duration: o.fade ? FADE_MS : OUT_MS,
-          fill: "both",
-          ...(typeof pseudoElement === "string" ? { pseudoElement } : {}),
-        },
+          { [property]: going },
+          {
+            [property]: 0,
+            offset: strake && !o.fade ? STRAKE_IN : going ? gone : come,
+          },
+          { [property]: 1 - going },
+        ].map((frame) =>
+          strake ? frame : { ...frame, visibility: "visible" },
+        ),
+        { duration: o.fade ? FADE_MS : OUT_MS, fill: "both" },
       );
       // Held where the clock stands, from the press's own task: a put-back starts at 1.
       layer.pause();

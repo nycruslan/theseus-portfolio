@@ -406,6 +406,20 @@ export function livePen(
     );
   };
 
+  /**
+   * Boxes the face's hull numbers, `on`, and not `off`. A box that moved takes its plank's mark away
+   * or gives the newest its own back, so the model signs the planks again (sprint 125, decisions.md
+   * 2).
+   */
+  const boxNow = (off: readonly Element[], on: readonly Element[]) => {
+    const all = [...off, ...on];
+    const was = all.map((span) => span.hasAttribute("data-boxed"));
+    for (const span of off) span.removeAttribute("data-boxed");
+    for (const span of on) span.setAttribute("data-boxed", "");
+    if (all.some((span, i) => span.hasAttribute("data-boxed") !== was[i]))
+      model().marks();
+  };
+
   /** The resting site's face and strip, its plank's hull number boxed, each written once (V2). */
   const toRest = (
     strip: Element | null,
@@ -417,8 +431,7 @@ export function livePen(
     face.dataset.plankN = n;
     delete face.dataset.penAs;
     delete face.dataset.faceRest;
-    for (const span of boxed) span.removeAttribute("data-boxed");
-    for (const span of spans) span.setAttribute("data-boxed", "");
+    boxNow(boxed, spans);
     if (strip && line && strip.outerHTML !== line) strip.outerHTML = line;
   };
 
@@ -463,8 +476,7 @@ export function livePen(
     if (at.asOf !== null) face.dataset.penAs ??= `${at.asOf}`;
     // One hull number boxed, the face's: the resting site's, which an answer that told no run
     // number boxed (`toRest`), goes before the served plank's is boxed again (Lens on bd59216).
-    for (const span of rest?.boxed ?? []) span.removeAttribute("data-boxed");
-    for (const span of boxed) span.toggleAttribute("data-boxed", same);
+    boxNow([...(rest?.boxed ?? []), ...(same ? [] : boxed)], same ? boxed : []);
     const next = `<p data-plank-strip="live"${`${n}` === door ? "" : ' data-strip-other=""'} class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;
   };

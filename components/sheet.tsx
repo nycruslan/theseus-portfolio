@@ -144,6 +144,7 @@ export function Sheet({
           washes={washOf(entries, feed)}
           face={face}
           rest={rest}
+          marks={marksOf(entries)}
         />
         <Model seated={[...seats.keys()]} />
         <TitleBlock
@@ -195,6 +196,20 @@ export function Sheet({
         <Facts className="lg:mt-10" />
       </main>
     </>
+  );
+}
+
+/**
+ * Each merged sprint's makers, as the drawing letters them beside its number (La's settlement 5,
+ * .crew/sprint/124/contract.md): the Drawn cell of its signatures, every name in Drawn's order
+ * joined by ", " ("109 Forge, Pixel"); a sprint with no Drawn list carries none.
+ */
+function marksOf(entries: readonly SprintEntry[]) {
+  return new Map(
+    entries.flatMap((entry) => {
+      const [[, drawn] = ["", ""]] = signatures(entry);
+      return entry.drawn.length > 0 ? [[entry.sprint, drawn] as const] : [];
+    }),
   );
 }
 

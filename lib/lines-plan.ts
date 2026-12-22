@@ -761,30 +761,38 @@ const LETTER = 8;
 /** The gap from the number's box to the names' (the stylesheet's margin), px. */
 const MARK_GAP = 5;
 /**
- * The names' ink rows about the number's anchor, px: names with no descender stand on the figures'
- * baseline; a g, Q or comma hangs 2 px under it, and the line rises 1 px so that its ink, from the
- * figures' top to the descender, is centred on the anchor (app/globals.css, "The makers").
+ * The names' ink rows about the number's anchor, px, as painted in the suite's Chromium: names with
+ * no descender stand on the figures' baseline, 10 rows; a g, Q or comma hangs 2 px under it, and
+ * the line rises 1 px so that its ink, from the figures' top to the descender, is centred on the
+ * anchor (app/globals.css, "The makers").
  */
-const NAME_INK = { plain: [-5, 6], hung: [-6, 7] } as const;
+const NAME_INK = { plain: [-5, 5], hung: [-6, 7] } as const;
 /** A mark with a descender, as the stylesheet's selector reads it. */
 const HUNG = /[gQ,]/;
 /**
- * Off's rim on a laid plank (Rim, components/lines-plan.tsx), px in from each edge at scale s: its
- * 3.75 units, with half a pixel for where the filter lands (read at 1024 to 1920 wide: 2.2 to 8.5
- * px in).
+ * Off's rim on a laid plank (Rim, components/lines-plan.tsx): how far in from each of the plank's
+ * edges its pixels reach at scale s, px. The filter's 3.75 units land 2.2 to 8.2 px in at 1024 to
+ * 1920 wide, by where the svg falls on the pixels.
  */
-const rimOf = (s: number) => 3.75 * s + 0.5;
-/** Ha's air round the names' ink, px (direction.md 1, rule 1). */
-const MARK_AIR = 2.5;
+const rimOf = (s: number) => 3.65 * s + 0.35;
+/**
+ * Ha's air round the names' ink (direction.md 1, rule 1), read by pixels: 2.5 px is three rows of
+ * face, and half a pixel more for where the glyphs' rows fall.
+ */
+const MARK_AIR = 3.5;
 /** The outline's half weight and its anti-aliasing, and half a pixel for the drawn spline, px. */
 const OUTLINE = 0.8 + 0.5 + 0.5;
 /**
- * The marks' tiers, px a viewBox unit: a line's least scale rounded up to the next MARK_STEP,
- * whatever its number's tier; past MARK_LAST the 2D never shows it. app/globals.css carries one
- * container query a step.
+ * The marks' tiers, px a viewBox unit, one container query each (app/globals.css, "The makers"):
+ * every least scale the 22 seats give the six marks the records can write ("Forge" to "Iris,
+ * Quill"), with a pencil on any seat or none, rounded up to a hundredth. A line's least scale is
+ * rounded up to the next, and never under its number's own tier; past the last the 2D never shows
+ * it.
  */
-const MARK_STEP = 0.05;
-const MARK_LAST = 2.5;
+const MARK_TIERS = [
+  0.89, 1.09, 1.2, 1.44, 1.46, 1.47, 1.48, 1.76, 1.78, 1.96, 1.98, 2.02, 2.13,
+  2.2, 2.24, 2.34, 2.37, 2.42, 2.5,
+] as const;
 
 /** A mark's width at 13 px, px. */
 const markWidth = (mark: string) =>
@@ -858,7 +866,7 @@ function lineFits(
 }
 
 /**
- * A mark's tier (`MARK_STEP`s, px a viewBox unit): the least scale from which its line fits, and
+ * A mark's tier (`MARK_TIERS`, px a viewBox unit): the least scale from which its line fits, and
  * never under its number's own (`from`); null where the 2D never shows it.
  */
 function markTier(
@@ -872,8 +880,9 @@ function markTier(
 ) {
   const fits = (s: number) =>
     lineFits(plank, spot, digits, mark, s, slots, dot);
-  if (!fits(MARK_LAST)) return null;
-  let [lo, hi] = [WHOLE, MARK_LAST];
+  const last = MARK_TIERS.at(-1) ?? 0;
+  if (!fits(last)) return null;
+  let [lo, hi] = [WHOLE, last];
   if (!fits(lo)) {
     for (let i = 0; i < 24; i++) {
       const mid = (lo + hi) / 2;
@@ -881,8 +890,8 @@ function markTier(
       else lo = mid;
     }
   } else hi = lo;
-  const tier = Math.ceil(Math.max(hi, from) / MARK_STEP - 1e-6) * MARK_STEP;
-  return tier > MARK_LAST + 1e-6 ? null : Math.round(tier * 100) / 100;
+  const least = Math.max(hi, from);
+  return MARK_TIERS.find((tier) => tier >= least - 1e-6) ?? null;
 }
 
 /** Where a plank's number is led out, in hull units: its anchor, its leader's end in the plank. */
@@ -1229,10 +1238,12 @@ function draw(
         })
       : [];
   // The copper dot's centre, where a plank is in pencil (`tipOf`'s, in hull units): a mark clears it.
-  const body = tallyPlank && plankBody(depths(tallyPlank));
-  const dotX = body && body[0] + (body[1] - body[0]) * PENCIL.tip.to;
+  const penBody = tallyPlank ? plankBody(depths(tallyPlank)) : null;
+  const dotX = penBody
+    ? penBody[0] + (penBody[1] - penBody[0]) * PENCIL.tip.to
+    : null;
   const dotAt: Point | null =
-    tallyPlank && dotX !== undefined
+    tallyPlank && dotX !== null
       ? [dotX, bandAt(tallyPlank, dotX)?.[1] ?? tallyPlank.yBot]
       : null;
   const numberOnSheet = (plank: Plank, sprint: number) => {
