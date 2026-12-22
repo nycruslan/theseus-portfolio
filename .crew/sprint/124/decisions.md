@@ -74,3 +74,13 @@ settled 3D are one length (1544 px) and the roof no longer acts there. The roof 
 in column and below 1024: 14 px at 1366 × 625, 7 px at 1536 × 715 and 29 px at 792 × 575. The same
 chord method applies there, but it moves the column's placement, so Lb takes it with its re-laid
 column.
+
+## 10. CI's red was LCD text over the canvas, fixed with a layer (forge-3, 7a25376)
+
+Three FS reds in CI that passed locally had one cause. GitHub's runner paints text with LCD
+smoothing; this container forces grayscale. The face's full form got a layer only while the canvas
+showed, so its text painted grayscale with the canvas and LCD without it, and Iris's metric counted
+the fringes as hull ink. `.face-full` now has `will-change: opacity`, as the flat form has, so its
+raster is the same either way. Reproduced here with an LCD fontconfig: FS1 and FS3 pass on both
+renderings. The plank numbers flip raster the same way on CI (8 to 20 px on the metric's box); no
+check fails on it, and a later sprint takes it.
