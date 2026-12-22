@@ -1994,12 +1994,37 @@ async function z2Touch(browser: Browser, testInfo: TestInfo) {
     // seats the 3D picks inside those boxes with the page closed; then, per seat with a face,
     // whether its own face lays a link at that point.
     const row = await linkBoxes(faced.at(-1) ?? 0);
+    // Sprint 125 (Lb): at 16 px the 3D leads out seven numbers at this window, and their boxes and
+    // leaders fill the space under the link row, so a 6 x 3 grid found no steady point on a plank's
+    // own face (Forge's trace). The grid is 12 x 5, and a point within 4 px of a shown number's box
+    // is passed over, since the pick there can read the number's plank, not the plank under it.
+    const lettered = await page.evaluate(() =>
+      [...document.querySelectorAll("main > [data-plan] .plan-view > span")]
+        .filter(
+          (el) =>
+            el.getClientRects().length > 0 &&
+            el.checkVisibility({ visibilityProperty: true }),
+        )
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        }),
+    );
+    const nearNumber = (x: number, y: number) =>
+      lettered.some(
+        (r) =>
+          x > r.left - 4 &&
+          x < r.right + 4 &&
+          y > r.top - 4 &&
+          y < r.bottom + 4,
+      );
     const candidates: { seat: string; n: number; x: number; y: number }[] = [];
     for (const b of row)
-      for (let j = 0; j < 3; j++)
-        for (let i = 0; i < 6; i++) {
-          const x = b.left + 3 + ((b.right - b.left - 6) * (i + 0.5)) / 6;
-          const y = b.top + 3 + ((b.bottom - b.top - 6) * (j + 0.5)) / 3;
+      for (let j = 0; j < 5; j++)
+        for (let i = 0; i < 12; i++) {
+          const x = b.left + 3 + ((b.right - b.left - 6) * (i + 0.5)) / 12;
+          const y = b.top + 3 + ((b.bottom - b.top - 6) * (j + 0.5)) / 5;
+          if (nearNumber(x, y)) continue;
           const seat = await pickAt(x, y);
           const n = seat === null ? undefined : SEATED[seat];
           if (seat && n !== undefined && faced.includes(n))
