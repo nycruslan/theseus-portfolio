@@ -76,6 +76,9 @@ export const STEP_TOKENS = [
   // Sprint 92 (Ua, .crew/sprint/92/decisions.md): the name's own size, 60 px on phones and
   // min(150px, 10.4vw, 16.7svh) from 1024, the one size the type scale gains (U1).
   "--step-name",
+  // Sprint 125 (Lb, .crew/sprint/125/contract.md, check 1): the plank numbers' 16 px from 768, a
+  // fixed 1rem the fluid steps don't hit (--step-base is 16.4 px at 768 and 17 at 1440; Forge's).
+  "--step-plank",
 ] as const;
 export const SCHEMES = ["light", "dark"] as const;
 
