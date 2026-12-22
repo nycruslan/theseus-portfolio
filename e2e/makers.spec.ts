@@ -1,0 +1,265 @@
+import { expect } from "@playwright/test";
+import { crewTest as test } from "./crew-feed";
+import { HEIGHTS } from "./first-screen";
+import {
+  AIR,
+  BELOW_768,
+  CENTRED,
+  CLEAR,
+  FROM_768,
+  homeAt,
+  inPlankOf,
+  JOINT,
+  MARK_PX,
+  MARK_WEIGHT,
+  MARKS_FROM,
+  MODES,
+  markBreaks,
+  markInkBreaks,
+  NUMBER_PX,
+  openMode,
+  PHONE_NUMBER_PX,
+  ROW_CLEAR,
+  type RunsRead,
+  runsRead,
+  SHOWN_SHARE,
+  seatedNow,
+  sizeBreaks,
+  strayNames,
+  threeD,
+  WORDS_CLEAR,
+} from "./makers";
+import { note } from "./model";
+import { CONTACT_LINKS } from "./open-face";
+import { openModel } from "./webgl";
+import { at } from "./window";
+
+// Sprint 125, Lb's first half, "Makers" (.crew/sprint/125/contract.md; direction.md; decisions.md):
+// from 768 px the planks carry their number at 16 px and, beside it in the number's ink, the agent
+// who drew it ("117 Forge"). MK1, MK2 and MK4 (one sweep: the numbers' size, the marks by the rule
+// and as painted, the 3D agreeing) and MK5 (nothing else moves). MK3 is e2e/home-makers.spec.ts,
+// MK6 e2e/live-door.spec.ts, MK7 e2e/strake-fade.spec.ts, split so CI's shards share their minutes
+// (each file sorts into its own CI shard). The oracle and Iris's terms are e2e/makers.ts's.
+
+// ---------------------------------------------------------------------------------------------
+// MK1, MK2 and MK4: the numbers' size, the marks by the rule, and the 3D agreeing (one sweep)
+
+test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on the planks (check 2) and MK4 the 3D agrees (check 4): on the default server at every pinned window from ${MARKS_FROM} (${FROM_768.map(([w, h]) => at(w, h)).join(", ")}) in Off, with WebGL refused, with scripts off and in Full at rest, every plank number shown on / is ${NUMBER_PX} px, and below ${MARKS_FROM} (${BELOW_768.map(([w, h]) => at(w, h)).join(", ")}) ${PHONE_NUMBER_PX} px with no maker's name shown. From ${MARKS_FROM}, in the drawing that shows, a number in its plank (the 2D: its digits' middle inside the hull; the 3D: no leader of its own) whose sprint has a Drawn list reads on one line "N" then the list joined by ", " (the record's, e2e/retros.ts; "109 Forge, Pixel"), the names ${MARK_PX} px at weight ${MARK_WEIGHT} in the number's colour and opacity, or, where they can't fit, the number alone (Iris's give-way); a led-out number, the boxed one (Iris's term 5) and one with no Drawn list read their number alone; no maker's name stands apart from a number; at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark in each mode; with WebGL refused and scripts off the runs are Off's (the marks are in the server's HTML). In Off and in Full each shown mark paints whole, ${JOINT.join(" to ")} px of ink after its number on its rows, with ${AIR} px of its own plank's face round its ink (by pixels), ${CLEAR} px from every other label (${ROW_CLEAR} where their rows meet) and ${WORDS_CLEAR} from the band's words, inside [data-plan] and the window; in Off the line (the figures' top to the names' lowest ink) is centred between its own plank's edges (${CENTRED} px) and its number never leaves that plank; while a replay letters older planks (Full's data-moment on a first visit, the 2D's beats) no mark shows. MK4: in Full a mark shown in both drawings stands against its digits as in Off (1 px); B3.1's registration is B3.1's, unedited`, async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(900_000);
+  const seats = seatedNow();
+  const off = new Map<string, RunsRead>();
+  const lines: string[] = [];
+  for (const { name: mode } of MODES) {
+    const check = mode === "Full at rest" ? "MK4" : "MK2";
+    const run = await openMode(browser, mode);
+    try {
+      for (const [width, height] of [...FROM_768, ...BELOW_768]) {
+        const where = `${at(width, height)}, ${mode}`;
+        await run.page.setViewportSize({ width, height });
+        await homeAt(run, mode);
+        const read = await runsRead(run.page, seats);
+        expect.soft(read, `the drawing read ${where}`).not.toBeNull();
+        if (!read) continue;
+        expect
+          .soft(read.runs.length, `plank numbers shown ${where}`)
+          .toBeGreaterThan(0);
+        expect
+          .soft(sizeBreaks(read, width), `MK1 the numbers' size ${where}`)
+          .toEqual([]);
+        if (width < MARKS_FROM) {
+          expect
+            .soft(
+              {
+                runs: read.runs
+                  .filter((r) => r.text !== r.n)
+                  .map((r) => r.text),
+                strays: strayNames(read),
+              },
+              `MK1 below ${MARKS_FROM} no maker's name shows ${where}`,
+            )
+            .toEqual({ runs: [], strays: [] });
+          continue;
+        }
+        const key = at(width, height);
+        if (mode === "Off") off.set(key, read);
+        const base = off.get(key);
+        const inPlank = await inPlankOf(run.page, read, mode);
+        const { out, marked, shows } = markBreaks(read, inPlank, null);
+        expect.soft(out, `${check} the makers' rule ${where}`).toEqual([]);
+        expect
+          .soft(marked, `${check} marked planks in their planks ${where}`)
+          .toBeGreaterThan(0);
+        if (width === 1440 && height === 900)
+          expect
+            .soft(
+              shows / Math.max(1, marked),
+              `${check} at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark (${shows} of ${marked}), ${mode}`,
+            )
+            .toBeGreaterThanOrEqual(SHOWN_SHARE);
+        if (base && !threeD(mode) && mode !== "Off")
+          expect
+            .soft(
+              Object.fromEntries(read.runs.map((r) => [r.n, r.text])),
+              `MK2 the same runs as Off ${where} (the server's HTML)`,
+            )
+            .toEqual(Object.fromEntries(base.runs.map((r) => [r.n, r.text])));
+        lines.push(`${where}: ${shows} of ${marked} marked`);
+        if (mode === "Off" || threeD(mode))
+          expect
+            .soft(
+              (await markInkBreaks(run.page, read, mode)).out,
+              `${check} the marks as painted ${where}`,
+            )
+            .toEqual([]);
+        if (!threeD(mode)) continue;
+        // MK4: a mark shown in both drawings rides with its number.
+        const drift: string[] = [];
+        for (const r of read.runs) {
+          const o = base?.runs.find((b) => b.n === r.n);
+          if (!r.mark || !o?.mark) continue;
+          const dx =
+            r.mark.left - r.digits.right - (o.mark.left - o.digits.right);
+          const dy = r.mark.top - r.digits.top - (o.mark.top - o.digits.top);
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1)
+            drift.push(
+              `${r.n}'s names ${dx.toFixed(1)}, ${dy.toFixed(1)} px off`,
+            );
+        }
+        expect
+          .soft(
+            drift,
+            `MK4 each mark stands against its digits as in Off ${where}`,
+          )
+          .toEqual([]);
+      }
+    } finally {
+      await run.close();
+    }
+  }
+  // Iris's give-way 4: while a replay letters older planks, no mark shows (the 3D's data-moment
+  // waiting or playing on a first visit; the 2D's beats with WebGL refused).
+  for (const how of ["Full, the week's replay", "WebGL refused, the beats"]) {
+    const full = how.startsWith("Full");
+    const run = await openModel(
+      browser,
+      full ? {} : { refuse: true, beats: true },
+    );
+    try {
+      await run.goto("/");
+      const end = Date.now() + 45_000;
+      let playing = false;
+      while (!playing && Date.now() < end) {
+        playing = await run.page.evaluate((full) => {
+          if (full)
+            return ["waiting", "playing"].includes(
+              document
+                .querySelector("[data-model]")
+                ?.getAttribute("data-moment") ?? "",
+            );
+          return document
+            .getAnimations()
+            .some(
+              (a) =>
+                a.playState === "running" &&
+                Boolean(
+                  (a.effect as KeyframeEffect | null)?.target?.closest(
+                    "main > [data-plan]",
+                  ),
+                ),
+            );
+        }, full);
+        if (!playing) await new Promise((done) => setTimeout(done, 20));
+      }
+      expect.soft(playing, `a replay to read, ${how}, 1440 x 900`).toBe(true);
+      const read = await runsRead(run.page, seats);
+      expect
+        .soft(
+          [
+            ...(read?.runs.filter((r) => r.text !== r.n).map((r) => r.text) ??
+              []),
+            ...(read ? strayNames(read) : []),
+          ],
+          `MK2 no mark shows while a replay letters older planks (Iris's give-way 4), ${how}, 1440 x 900`,
+        )
+        .toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
+  note(testInfo, "MK2 shown", lines.join("; "));
+});
+
+// ---------------------------------------------------------------------------------------------
+// MK5: nothing else moves
+
+test(`MK5 nothing else moves (check 5): with WebGL refused at every pinned window (HEIGHTS), every plank number and mark shown is inside an aria-hidden subtree with no focusable element round it (where the numbers are in the accessibility tree today), nothing in [data-plan] or [data-model] is a Tab stop, and every contact link lies wholly in the window; below ${MARKS_FROM} no maker's name shows in the band. B2.3's Tab order, E22's last clause, E1, S5 and W9 hold unedited`, async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const seats = seatedNow();
+  const run = await openModel(browser, { refuse: true });
+  const out: string[] = [];
+  try {
+    for (const [width, height] of HEIGHTS) {
+      const where = at(width, height);
+      await run.page.setViewportSize({ width, height });
+      await run.goto("/");
+      const read = await runsRead(run.page, seats);
+      if (!read) {
+        out.push(`${where}: no drawing read`);
+        continue;
+      }
+      for (const r of read.runs) {
+        if (!r.hidden)
+          out.push(`${where}: "${r.text}" is outside an aria-hidden subtree`);
+        if (r.focusable)
+          out.push(`${where}: "${r.text}" sits in a focusable element`);
+      }
+      if (width < MARKS_FROM)
+        for (const s of [
+          ...read.runs.filter((r) => r.text !== r.n).map((r) => r.text),
+          ...strayNames(read),
+        ])
+          out.push(`${where}: "${s}" shows below ${MARKS_FROM}`);
+      const page = await run.page.evaluate((contact) => {
+        const stops = [
+          ...document.querySelectorAll(
+            "main > [data-plan] *, main > [data-model] *",
+          ),
+        ].filter(
+          (el) =>
+            (el as HTMLElement).tabIndex >= 0 &&
+            el.getClientRects().length > 0 &&
+            !el.closest("[inert]"),
+        );
+        const links = [...document.querySelectorAll(contact)].map((a) => {
+          const r = a.getBoundingClientRect();
+          return {
+            href: a.getAttribute("href") ?? "",
+            inside:
+              r.left >= 0 &&
+              r.top >= 0 &&
+              r.right <= innerWidth &&
+              r.bottom <= innerHeight,
+          };
+        });
+        return {
+          stops: stops.map(
+            (el) =>
+              `<${el.tagName.toLowerCase()} ${el.getAttribute("class") ?? ""}>`,
+          ),
+          links,
+        };
+      }, CONTACT_LINKS);
+      for (const s of page.stops) out.push(`${where}: a Tab stop ${s}`);
+      if (page.links.length === 0) out.push(`${where}: no contact links`);
+      for (const l of page.links)
+        if (!l.inside) out.push(`${where}: ${l.href} leaves the window`);
+    }
+  } finally {
+    await run.close();
+  }
+  expect(out, "MK5 nothing else moves").toEqual([]);
+});
