@@ -68,12 +68,14 @@ mutant: `mutant.md`). In short:
 
 ## Decisions
 
-`decisions.md` 1 to 9. The main ones:
+`decisions.md` 1 to 10. The main ones:
 - phones wait for Lb (1);
 - the DPR 2 registration miss was a rounding mismatch, fixed in the product (3);
 - `/crew`'s scale leak was fixed in `loft.ts` (`6f244b9`);
 - the bow keeps 8 px under the band at every window;
-- split's 2D takes the lens's rise, so no ghost bow (9).
+- split's 2D takes the lens's rise, so no ghost bow (9);
+- CI's LCD text flipped the open face's raster over the canvas, so `.face-full` keeps a layer
+  (`will-change: opacity`, 10).
 
 Deferred to Lb:
 - the strake number's fade (8);
