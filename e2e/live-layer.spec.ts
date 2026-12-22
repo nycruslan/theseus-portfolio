@@ -1754,8 +1754,8 @@ const MILESTONE_BASE_CHUNK = 180_954;
  * each took Hc's.
  */
 const LA_SHARE = 717;
-/** Sprint 125 (Lb's makers): the contract's +2 KB over La's 190,302 B (G7's LB_CHUNK_SHARE). */
-const LB_SHARE = 2048;
+/** Sprint 125 (Lb's makers): G7's LB_CHUNK_SHARE, as built on c3455b4 (191,007 B over La's 190,302 B). */
+const LB_SHARE = 705;
 const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE;
 const GD_BASE_CHUNK = 184_811;
 const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE;
