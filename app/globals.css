@@ -4741,12 +4741,19 @@ main:has(> [data-model]) {
   }
 
   /* Edge to edge on the film, so no line of the drawing shows past it; its words on the text edge,
-     in a measure of at most 480 px. */
+     in a measure of at most 480 px. What went wrong has a slot as tall as its clamp (--went lines
+     and the 4 px over them), whatever its sentence's length and with none, and the links take the
+     row under that slot, so the steps keep one place as the walk goes (Iris, .crew/sprint/124/
+     direction.md: they never move under the pointer). Set by each sentence's lines, they stood
+     17 px apart between 124's one line and 123's two at 768 x 1024 (FS5), and 115's three moved
+     them at 360 and 390. */
   .open-faces > [data-open-face]:is(:target, [data-fading]) {
+    --went: 3;
     position: absolute;
     inset: var(--narrow-air, 0) 0 auto;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto calc(4px + var(--went) * 17px);
     column-gap: 10px;
     padding: 0 max(16px, 100% - 496px) 0 16px;
     background: var(--background);
@@ -4804,17 +4811,20 @@ main:has(> [data-model]) {
   }
 
   /* What went wrong, 4 px under how it merged: three lines from 360, two below, cut with an
-     ellipsis. */
+     ellipsis. Its box is its own lines, at its slot's top. */
   [data-open-face] > div:last-child > p:first-child:not(:last-child) {
     display: -webkit-box;
+    align-self: start;
     margin-top: 4px;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: var(--went);
   }
 
+  /* The links' row, under the sentence's slot whether or not the face has a sentence. */
   [data-open-face] > div > p:last-child:has(> a) {
     display: flex;
+    grid-row: 5;
     align-items: center;
     height: 44px;
   }
@@ -4853,8 +4863,8 @@ main:has(> [data-model]) {
 }
 
 @media (width < 22.5rem) {
-  [data-open-face] > div:last-child > p:first-child:not(:last-child) {
-    -webkit-line-clamp: 2;
+  .open-faces > [data-open-face]:is(:target, [data-fading]) {
+    --went: 2;
   }
 }
 
