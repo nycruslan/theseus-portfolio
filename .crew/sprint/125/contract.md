@@ -13,7 +13,7 @@ faces-for-every-plank rider) is the next sprint, "Lb2".
 ## The outcome
 
 From 768 px wide, a visitor who lands on `/` reads who built the ship without pressing anything:
-the planks in view carry their number at 16 px, and beside it, in the number's ink, the agent who
+the planks in view carry their number at 16 px, and the planks with room carry beside it, in the number's ink, the agent who
 drew it (`117 Forge`). During a run, the number on the door and the plank it opens are the same.
 
 ## The makers' rule (La's settlement 5, unchanged)
@@ -29,7 +29,7 @@ drew it (`117 Forge`). During a run, the number on the door and the plank it ope
 1. **Numbers at 16 px from 768.** At every pinned window from 768 (`HEIGHTS`), in Full at rest, Off,
    no WebGL and scripts off, every plank number shown on `/` is 16 px. Below 768 it stays 13 px.
 2. **Makers on the planks.** At those windows, every plank that shows its number in its plank (not
-   led out) and has a Drawn list shows its mark by the rule, in the number's ink, as one line with
+   led out), has a Drawn list and is not the plank the face shows (`decisions.md` 2) shows its mark by the rule, in the number's ink, as one line with
    the number. Where a mark can't fit its plank with Ha's air, Iris's rule in `direction.md` says
    what gives way (the number never does), and at 1440 × 900 at least half the marked planks show
    their mark. The marks are in the server's HTML, so they read without WebGL, script or motion.
@@ -58,7 +58,7 @@ drew it (`117 Forge`). During a run, the number on the door and the plank it ope
 
 ## Stop rule
 
-The marks are cut if Quill's cold read on the preview, at 1440 × 900 and 1024 × 768, reads them as
+The marks are cut if Quill's cold read on the preview, at 1440 × 900 and 1280 × 800 (`decisions.md` 3), reads them as
 noise; the 16 px numbers stay. La's stop rule still holds: role and employer within 2 s, "built by AI
 agents" within 5 s.
 
