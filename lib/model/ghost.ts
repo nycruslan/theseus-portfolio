@@ -1201,10 +1201,12 @@ export function riders(
    * 1, where the places are solved (`place`'s first call), and a mark's own width is `markOf`'s.
    */
   const settle = (loft: Loft, drawn: Float32Array) => {
+    // The Log's numbers carry no mark: its riffle settles a step at a time, untouched.
+    if (!own) return settleOn(loft, drawn);
     for (const { span } of labels)
       span.style.setProperty("--mark-show", "none");
     try {
-      for (const label of labels) label.mark = own ? markOf(label.span) : null;
+      for (const label of labels) label.mark = markOf(label.span);
       return settleOn(loft, drawn);
     } finally {
       for (const { span } of labels) span.style.removeProperty("--mark-show");
@@ -2231,7 +2233,8 @@ export function riders(
             (Number(signing) - (Number(two) * (1 - e) + Number(three) * e));
           label.span.style.setProperty("--mark", `${Math.min(1, fade)}`);
         }
-        label.span.toggleAttribute("data-signed", signing);
+        if (mark || label.span.hasAttribute("data-signed"))
+          label.span.toggleAttribute("data-signed", signing);
         // The span's own place on the canvas, which lies on the drawing's box: frame 1's point.
         const [x0, y0] = [
           origin[0] + label.share[0] * BW * k,
