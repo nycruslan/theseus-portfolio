@@ -246,3 +246,23 @@ The floor holds at exactly half. The selection is biased by letterforms, which b
 - Full and the rimmed Off sheet each sign at least two thirds of their markable planks (11 of 16,
   14 of 20). Half leaves no room for the next merge, when 124 loses its box and 125 takes a seat.
 - Every maker of a markable plank in view is named on at least one plank, in Full and in Off.
+
+**Second look, at Forge's build of 64da488 plus its tier lists: accepted.**
+
+At 1440 × 900, light:
+- **Full:** 11 of 16 (Pixel 7, Quill 3, Iris 2, Forge 2).
+- **Rimmed Off:** 16 of 20.
+- **WebGL refused:** 18 of 20.
+- Every maker of a markable plank is named in each, by Forge's counts. I read Full and rimmed Off
+  myself: 109 and 106 sign Forge in Full; 118, 109, 106 and 120 in Off.
+
+Two known compromises, kept:
+- **At 1280 × 800 in Full, 6 of 16 sign, and Forge is on none.** That's geometry, not letterforms.
+  - Only the upper lifts hold a line at that scale, and Pixel's 103 and 113, with no descender,
+    are bare too.
+  - The face still names the newest's makers. Air isn't loosened for it (decision 3).
+- **In the rimmed state, the rim lands within about a pixel by where the svg falls.**
+  - A whole lift's hung line has exactly its rows at the pinned windows.
+  - Between them (s 1.467 to about 1.5), it can be a row short.
+  - Two rows to spare would take rimmed Off at 1440 from 16 to 2 of 20 and bring the bias back. The
+    pinned windows stay exact, which is where the checks read.

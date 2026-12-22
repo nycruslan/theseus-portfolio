@@ -1185,9 +1185,13 @@ export type Lettering = Awaited<ReturnType<typeof letteringRead>>;
 export function letteringBreaks(read: Lettering) {
   const out: string[] = [];
   const phone = read.view?.includes("plan-narrow") ?? false;
+  // Sprint 125 (Lb, .crew/sprint/125/contract.md, check 1): the wide drawing's numbers are 16 px
+  // from 768, the phone's stay 13 (MK1 in e2e/makers.spec.ts reads the same).
+  const size = phone ? 13 : 16;
   for (const n of read.numbers) {
     if (!n.seat) continue;
-    if (n.fontSize !== 13) out.push(`${n.text} is ${n.fontSize} px, not 13`);
+    if (n.fontSize !== size)
+      out.push(`${n.text} is ${n.fontSize} px, not ${size}`);
     if (n.fits) continue;
     if (phone && n.astern)
       out.push(`${n.text} (${n.seat}) is left of its stern end on the phone`);
