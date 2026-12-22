@@ -84,3 +84,10 @@ the fringes as hull ink. `.face-full` now has `will-change: opacity`, as the fla
 raster is the same either way. Reproduced here with an LCD fontconfig: FS1 and FS3 pass on both
 renderings. The plank numbers flip raster the same way on CI (8 to 20 px on the metric's box); no
 check fails on it, and a later sprint takes it.
+
+## 11. Fit 2's words say where it acts (forge-3, 51805db; Lens)
+
+La moved fit 2's declarations under 1366 px, so `/trials` stamped an effect from 1280 that didn't
+happen there. Its words now say "From 1366 px wide": the column face starts 2 to 4 px higher, its
+words 2 px nearer the number, and over the turned model its lines tighten (19 and 21 px). Query,
+`where` and covers are unchanged; T19–T21's row 2 follows the words.
