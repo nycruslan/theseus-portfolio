@@ -4171,10 +4171,18 @@ main:has(> [data-model]) {
     color: var(--muted);
   }
 
-  /* The full form: the number, three lines in the measure, then the strake's column. */
+  /* The full form: the number, three lines in the measure, then the strake's column. It shows only
+     over the settled model, where the canvas's layer under it gave its text a layer of its own, and
+     on CI's LCD text (.claude/agent-memory/engineer/lcd-text.md) Chromium painted that layer's
+     glyphs grayscale while the canvas showed and LCD where it didn't, so every glyph's fringe read
+     as the hull's ink by Iris's metric (FS1 and FS3: 1,162 to 1,736 px within 4 px of the face, and
+     in column the face's words ran the hull's painted length 374 to 428 px past its drawing's). A
+     layer from the first paint (the flat form's way, below) paints its text one way whatever lies
+     under it: 0 px of it change with the canvas shown or hidden. */
   .face-full {
     padding-top: var(--face-top);
     visibility: hidden;
+    will-change: opacity;
   }
 
   .face-full > .face-n {
