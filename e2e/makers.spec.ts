@@ -44,7 +44,7 @@ import { at } from "./window";
 // ---------------------------------------------------------------------------------------------
 // MK1, MK2 and MK4: the numbers' size, the marks by the rule, and the 3D agreeing (one sweep)
 
-test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on the planks (check 2) and MK4 the 3D agrees (check 4): on the default server at every pinned window from ${MARKS_FROM} (${FROM_768.map(([w, h]) => at(w, h)).join(", ")}) in Off, with WebGL refused, with scripts off and in Full at rest, every plank number shown on / is ${NUMBER_PX} px, and below ${MARKS_FROM} (${BELOW_768.map(([w, h]) => at(w, h)).join(", ")}) ${PHONE_NUMBER_PX} px with no maker's name shown. From ${MARKS_FROM}, in the drawing that shows, a number in its plank (the 2D: its digits' middle inside the hull; the 3D: no leader of its own) whose sprint has a Drawn list reads on one line "N" then the list joined by ", " (the record's, e2e/retros.ts; "109 Forge, Pixel"), the names ${MARK_PX} px at weight ${MARK_WEIGHT} in the number's colour and opacity, or, where they can't fit, the number alone (Iris's give-way); a led-out number, the boxed one (Iris's term 5) and one with no Drawn list read their number alone; no maker's name stands apart from a number; at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark in each mode; with WebGL refused and scripts off the runs are Off's (the marks are in the server's HTML). In Off and in Full each shown mark paints whole, ${JOINT.join(" to ")} px of ink after its number on its rows, with ${AIR} px of its own plank's face round its ink (by pixels), ${CLEAR} px from every other label (${ROW_CLEAR} where their rows meet) and ${WORDS_CLEAR} from the band's words, inside [data-plan] and the window; in Off the line (the figures' top to the names' lowest ink) is centred between its own plank's edges (${CENTRED} px) and its number never leaves that plank; while a replay letters older planks (Full's data-moment on a first visit, the 2D's beats) no mark shows. MK4: in Full a mark shown in both drawings stands against its digits as in Off (1 px); B3.1's registration is B3.1's, unedited`, async ({
+test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on the planks (check 2) and MK4 the 3D agrees (check 4): on the default server at every pinned window from ${MARKS_FROM} (${FROM_768.map(([w, h]) => at(w, h)).join(", ")}) in Off, with WebGL refused, with scripts off and in Full at rest, every plank number shown on / is ${NUMBER_PX} px, and below ${MARKS_FROM} (${BELOW_768.map(([w, h]) => at(w, h)).join(", ")}) ${PHONE_NUMBER_PX} px with no maker's name shown. From ${MARKS_FROM}, in the drawing that shows, a number in its plank (the 2D: its digits' middle inside the hull; the 3D: no leader of its own) whose sprint has a Drawn list reads on one line "N" then the list joined by ", " (the record's, e2e/retros.ts; "109 Forge, Pixel"), the names ${MARK_PX} px at weight ${MARK_WEIGHT} in the number's colour and opacity, or, where they can't fit, the number alone (Iris's give-way); a led-out number, the boxed one (Iris's term 5) and one with no Drawn list read their number alone; no maker's name stands apart from a number; at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark in each mode; with WebGL refused and scripts off the runs are Off's (the marks are in the server's HTML). In Off and in Full each shown mark paints whole, ${JOINT.join(" to ")} px of ink after its number on its rows, with ${AIR} px of its own plank's face round its ink (by pixels), ${CLEAR} px from every other label (${ROW_CLEAR} where their rows meet) and ${WORDS_CLEAR} from the band's words, inside [data-plan] and the window; in Off the line (the figures' top to the names' lowest ink) is centred between its own plank's edges (${CENTRED} px) and its number never leaves that plank; while a replay letters older planks (Full's data-moment waiting or playing once the model lofts, on a first visit; the 2D's beats) no mark shows. MK4: in Full a mark shown in both drawings stands against its digits as in Off (1 px); B3.1's registration is B3.1's, unedited`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(900_000);
@@ -152,12 +152,20 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
       let playing = false;
       while (!playing && Date.now() < end) {
         playing = await run.page.evaluate((full) => {
-          if (full)
-            return ["waiting", "playing"].includes(
-              document
-                .querySelector("[data-model]")
-                ?.getAttribute("data-moment") ?? "",
+          // The moment from the loft's first frame: before it the 2D is the drawing, with its own
+          // marks, and data-moment already reads waiting at mount (Forge; Iris's give-way 4 hides
+          // the marks "as the box does", once the lofted model is the drawing).
+          if (full) {
+            const model = document.querySelector("[data-model]");
+            return (
+              ["waiting", "playing"].includes(
+                model?.getAttribute("data-moment") ?? "",
+              ) &&
+              ["lofting", "settled", "still"].includes(
+                model?.getAttribute("data-state") ?? "",
+              )
             );
+          }
           return document
             .getAnimations()
             .some(
