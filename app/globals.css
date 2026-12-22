@@ -889,6 +889,12 @@ nav > [data-motion] {
   }
 }
 
+@container plan (width >= 1506.56px) {
+  .plan-m-107 {
+    --mark-show: inline;
+  }
+}
+
 @container plan (width >= 1520.64px) {
   .plan-m-108 {
     --mark-show: inline;
