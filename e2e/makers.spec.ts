@@ -44,12 +44,12 @@ import { at } from "./window";
 // ---------------------------------------------------------------------------------------------
 // MK1, MK2 and MK4: the numbers' size, the marks by the rule, and the 3D agreeing (one sweep)
 
-test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on the planks (check 2) and MK4 the 3D agrees (check 4): on the default server at every pinned window from ${MARKS_FROM} (${FROM_768.map(([w, h]) => at(w, h)).join(", ")}) in Off, with WebGL refused, with scripts off and in Full at rest, every plank number shown on / is ${NUMBER_PX} px, and below ${MARKS_FROM} (${BELOW_768.map(([w, h]) => at(w, h)).join(", ")}) ${PHONE_NUMBER_PX} px with no maker's name shown. From ${MARKS_FROM}, in the drawing that shows, a number in its plank (the 2D: its digits' middle inside the hull; the 3D: no leader of its own) whose sprint has a Drawn list reads on one line "N" then the list joined by ", " (the record's, e2e/retros.ts; "109 Forge, Pixel"), the names ${MARK_PX} px at weight ${MARK_WEIGHT} in the number's colour and opacity, or, where they can't fit, the number alone (Iris's give-way); a led-out number, the boxed one (Iris's term 5) and one with no Drawn list read their number alone; no maker's name stands apart from a number; at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark in each mode; with WebGL refused and scripts off the runs are Off's (the marks are in the server's HTML). In Off and in Full each shown mark paints whole, ${JOINT.join(" to ")} px of ink after its number on its rows, with ${AIR} px of its own plank's face round its ink (by pixels), ${CLEAR} px from every other label (${ROW_CLEAR} where their rows meet) and ${WORDS_CLEAR} from the band's words, inside [data-plan] and the window; in Off the line (the figures' top to the names' lowest ink) is centred between its own plank's edges (${CENTRED} px) and its number never leaves that plank; while a replay letters older planks (Full's data-moment waiting or playing once the model lofts, on a first visit; the 2D's beats) no mark shows. MK4: in Full a mark shown in both drawings stands against its digits as in Off (1 px); B3.1's registration is B3.1's, unedited`, async ({
+test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on the planks (check 2) and MK4 the 3D agrees (check 4): on the default server at every pinned window from ${MARKS_FROM} (${FROM_768.map(([w, h]) => at(w, h)).join(", ")}) in Off, with WebGL refused, with scripts off and in Full at rest, every plank number shown on / is ${NUMBER_PX} px, and below ${MARKS_FROM} (${BELOW_768.map(([w, h]) => at(w, h)).join(", ")}) ${PHONE_NUMBER_PX} px with no maker's name shown. From ${MARKS_FROM}, in the drawing that shows, a number in its plank (the 2D: its digits' middle inside the hull; the 3D: no leader of its own) whose sprint has a Drawn list reads on one line "N" then the list joined by ", " (the record's, e2e/retros.ts; "109 Forge, Pixel"), the names ${MARK_PX} px at weight ${MARK_WEIGHT} in the number's colour and opacity, or, where they can't fit, the number alone (Iris's give-way); a led-out number, the boxed one (Iris's term 5) and one with no Drawn list read their number alone; no maker's name stands apart from a number; at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark in each mode, and in Off and Full every maker of a markable plank in view is named on a shown mark (decision 4); with scripts off the runs are those with WebGL refused (the marks are in the server's HTML; the rimmed Off sheet may sign fewer, Iris's two tiers). In Off and in Full each shown mark paints whole, ${JOINT.join(" to ")} px of ink after its number on its rows, with its own plank's face round its ink (by pixels: ${AIR} px from ink at or above the number's baseline, one row from ink under it), ${CLEAR} px from every other label (${ROW_CLEAR} where their rows meet) and ${WORDS_CLEAR} from the band's words, inside [data-plan] and the window; in Off the line is centred on its figures between its own plank's edges (${CENTRED} px) and its number never leaves that plank; while a replay letters older planks (Full's data-moment waiting or playing once the model lofts, on a first visit; the 2D's beats) no mark shows. MK4: in Full a mark shown in both drawings stands against its digits as with WebGL refused (1 px); B3.1's registration is B3.1's, unedited`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(900_000);
   const seats = seatedNow();
-  const off = new Map<string, RunsRead>();
+  const server = new Map<string, RunsRead>();
   const lines: string[] = [];
   for (const { name: mode } of MODES) {
     const check = mode === "Full at rest" ? "MK4" : "MK2";
@@ -83,10 +83,13 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
           continue;
         }
         const key = at(width, height);
-        if (mode === "Off") off.set(key, read);
-        const base = off.get(key);
+        // Iris's two tiers (direction.md, amended at 35b5c8d): the rimmed Off sheet may sign fewer
+        // planks than the first frame, so the server's own drawing (no WebGL) is the base that
+        // scripts off and Full's first frame share.
+        if (mode === "no WebGL") server.set(key, read);
+        const base = server.get(key);
         const inPlank = await inPlankOf(run.page, read, mode);
-        const { out, marked, shows } = markBreaks(read, inPlank, null);
+        const { out, marked, shows, unnamed } = markBreaks(read, inPlank, null);
         expect.soft(out, `${check} the makers' rule ${where}`).toEqual([]);
         expect
           .soft(marked, `${check} marked planks in their planks ${where}`)
@@ -98,11 +101,22 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
               `${check} at 1440 x 900 at least ${SHOWN_SHARE * 100}% of the marked planks show their mark (${shows} of ${marked}), ${mode}`,
             )
             .toBeGreaterThanOrEqual(SHOWN_SHARE);
-        if (base && !threeD(mode) && mode !== "Off")
+        if (
+          width === 1440 &&
+          height === 900 &&
+          (mode === "Off" || mode === "Full at rest")
+        )
+          expect
+            .soft(
+              unnamed,
+              `${check} at 1440 x 900 every maker of a markable plank in view is named on a shown mark (decision 4), ${mode}`,
+            )
+            .toEqual([]);
+        if (base && mode === "scripts off")
           expect
             .soft(
               Object.fromEntries(read.runs.map((r) => [r.n, r.text])),
-              `MK2 the same runs as Off ${where} (the server's HTML)`,
+              `MK2 the same runs as with WebGL refused ${where} (the server's HTML)`,
             )
             .toEqual(Object.fromEntries(base.runs.map((r) => [r.n, r.text])));
         lines.push(`${where}: ${shows} of ${marked} marked`);
@@ -130,7 +144,7 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
         expect
           .soft(
             drift,
-            `MK4 each mark stands against its digits as in Off ${where}`,
+            `MK4 each mark stands against its digits as in the 2D ${where}`,
           )
           .toEqual([]);
       }

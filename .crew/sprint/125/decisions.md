@@ -27,3 +27,12 @@ The outcome is restated as "the planks with room carry their makers"; the floor 
 1440 × 900 (half the markable planks), and the PR and `ROADMAP.md` say where planks are signed.
 More hull at the smaller windows is Lb2's and Ld's question. Quill's cold read moves from
 1024 × 768 to 1440 × 900 and 1280 × 800, where marks show.
+
+## 4. Every maker is named somewhere, as a check (Atlas, on Iris's early read)
+
+On Forge's first build at 1440 × 900 the hull signed 8 of 16 planks, six of them Pixel's, and none
+of Forge's nine: every name with a descender dropped. A floor of half let a dishonest ship pass. The
+contract's check 2 gains a clause: at 1440 × 900, in Full at rest and in Off, every agent named in
+the Drawn list of a markable plank in view is named on at least one shown mark. Iris's two thirds
+(11 of 16 Full, 14 of 20 Off) is her review bar, not a check, so the next merge's reshuffle can't
+turn CI red on a count. Her air rule for ink below the baseline (one clear row) is in `direction.md`.

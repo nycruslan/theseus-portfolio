@@ -211,3 +211,38 @@ is at 0.
 - **Calm's cross-fade and the loft's fades.** No frames were read.
 - **Dark Off, forced colours and print.**
 - **CI's renderer.** The reads are this container's headless shell, grayscale text, DPR 1.
+
+## Amended after my early look at c721a3b (Forge's build, 1440 × 900)
+
+**What I read:**
+- Full signs 8 of 16 planks: six Pixel, plus 117 Quill and 123 Iris, Quill.
+- Off signs 10 of 20: eight Pixel, plus 110 and 123 Iris, Quill.
+- Every name with a descender drops: Forge (g), "Forge, Pixel" (the comma) and Quill (Q's tail).
+- Forge drew 9 of the 22 planks and is named on none, so the hull reads as Pixel's ship.
+- On the unrimmed sheet, 117 stands bare in a 29 px lift beside "114 Pixel".
+
+The floor holds at exactly half. The selection is biased by letterforms, which breaks principle 3
+(show the crew honestly), so two rules change. The bulk's air does not.
+
+1. **Descenders get 1 row.**
+   - The figures and the names' bulk (all ink at or above the baseline) keep 3 face rows from the
+     plank's edge line: the 2D's seam or rim, the 3D's card edge.
+   - Ink below the baseline (g, Q's tail, the comma) keeps 1 full face row from that line's ink and
+     never touches it.
+   - The line is centred on its figures and bulk, as a number is today. The 1 px rise for hung
+     names goes.
+   - For Probe: rows below the number's baseline (a zero-size inline-block probe in the span) need
+     1 px, and rows at or above it need 2.5 px read by pixel centres. That is 3 rows, as E1 reads.
+2. **The 2D has two tiers per plank.** This supersedes "measured against the rimmed plank" in
+   section 1.
+   - One tier is measured against the unrimmed plank. It governs the first frame, no WebGL and
+     scripts off.
+   - The other is measured against the rim, and hides a mark only while the sheet is rimmed
+     (`--marked` on).
+   - Pressing Off may sign fewer planks than the first frame. Pressing Off already swaps the 3D's
+     set for the 2D's.
+
+**My review's bar at 1440 × 900:**
+- Full and the rimmed Off sheet each sign at least two thirds of their markable planks (11 of 16,
+  14 of 20). Half leaves no room for the next merge, when 124 loses its box and 125 takes a seat.
+- Every maker of a markable plank in view is named on at least one plank, in Full and in Off.
