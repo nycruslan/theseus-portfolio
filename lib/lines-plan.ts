@@ -711,6 +711,27 @@ function bestSpot(
   return best;
 }
 
+/**
+ * A marked plank's spot with its y on the middle of its plank's edges straight across its x, where
+ * the number still fits there from a whole lift's scale: the line is centred on that x, and where an
+ * edge slopes (the deck lift's sheer, a cut plank) the middle across the number's box stands a
+ * pixel or two off it (Iris's centring, direction.md 1).
+ */
+function centred(plank: Plank, spot: Spot, figures: number, chip: number) {
+  const band = bandAt(plank, spot.x);
+  if (!band) return spot;
+  const y = (band[0] + band[1]) / 2;
+  // Read at the least scale a number is set at, a whole lift's, where it isn't its own least.
+  const k = Math.max(spot.k, WHOLE * WIDE.s);
+  const half = ((figures * INK_WIDE.digit) / 2 + chip + AIR) / k;
+  const rise = (INK_WIDE.height / 2 + AIR) / k;
+  for (let i = 0; i <= 24; i++) {
+    const at = bandAt(plank, spot.x - half + (2 * half * i) / 24);
+    if (!at || y - rise < at[0] || y + rise > at[1]) return spot;
+  }
+  return { ...spot, y };
+}
+
 /** A tally slot in hull units: its x, and the y its tick hangs from (its plank's lower edge). */
 type Slot = readonly [number, number];
 
@@ -1059,10 +1080,13 @@ function numberSheet(
   // A whole lift's number fits from WHOLE, to the search's precision. One the tally alone leads
   // out gives way only where the tally shows (`give`).
   const give = spot && spot === whole ? ({ give: true } as const) : {};
-  if (spot && spot === whole && !clears) {
-    letter(text, P(spot.x, spot.y), "middle", "plank", {
+  // A marked plank's number stands where its line is centred.
+  const centre =
+    spot && mark !== undefined ? centred(plank, spot, text.length, chip) : spot;
+  if (spot && centre && spot === whole && !clears) {
+    letter(text, P(centre.x, centre.y), "middle", "plank", {
       ...seat,
-      ...marked(spot, 0),
+      ...marked(centre, 0),
     });
     return;
   }
@@ -1150,10 +1174,11 @@ function numberSheet(
     ...(tier === undefined ? {} : give),
   });
   if (tier !== undefined && spot) {
-    letter(text, P(spot.x, spot.y), "middle", "plank", {
+    const own = centre ?? spot;
+    letter(text, P(own.x, own.y), "middle", "plank", {
       ...seat,
       out: { tier, at, ...give },
-      ...marked(spot, tier),
+      ...marked(own, tier),
     });
     return;
   }
