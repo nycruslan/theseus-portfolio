@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { crewTest as test } from "./crew-feed";
 import { HEIGHTS } from "./first-screen";
 import {
@@ -40,6 +40,42 @@ import { at } from "./window";
 // and as painted, the 3D agreeing) and MK5 (nothing else moves). MK3 is e2e/home-makers.spec.ts,
 // MK6 e2e/live-door.spec.ts, MK7 e2e/strake-fade.spec.ts, split so CI's shards share their minutes
 // (each file sorts into its own CI shard). The oracle and Iris's terms are e2e/makers.ts's.
+
+/** Loads tried for a read that lands inside the replay. */
+const REPLAY_TRIES = 5;
+
+/**
+ * Whether a replay letters older planks now: in Full, data-moment waiting or playing once the
+ * lofted model is the drawing (before its first lofting frame the 2D is the drawing, with its own
+ * marks, though data-moment reads waiting from mount: Forge; Iris's give-way 4 hides the marks "as
+ * the box does"); with WebGL refused, a 2D beat running in main > [data-plan].
+ */
+function replayingNow(page: Page, full: boolean) {
+  return page.evaluate((full) => {
+    if (full) {
+      const model = document.querySelector("[data-model]");
+      return (
+        ["waiting", "playing"].includes(
+          model?.getAttribute("data-moment") ?? "",
+        ) &&
+        ["lofting", "settled", "still"].includes(
+          model?.getAttribute("data-state") ?? "",
+        )
+      );
+    }
+    return document
+      .getAnimations()
+      .some(
+        (a) =>
+          a.playState === "running" &&
+          Boolean(
+            (a.effect as KeyframeEffect | null)?.target?.closest(
+              "main > [data-plan]",
+            ),
+          ),
+      );
+  }, full);
+}
 
 // ---------------------------------------------------------------------------------------------
 // MK1, MK2 and MK4: the numbers' size, the marks by the rule, and the 3D agreeing (one sweep)
@@ -153,62 +189,49 @@ test(`MK1 numbers at ${NUMBER_PX} px from ${MARKS_FROM} (check 1), MK2 makers on
     }
   }
   // Iris's give-way 4: while a replay letters older planks, no mark shows (the 3D's data-moment
-  // waiting or playing on a first visit; the 2D's beats with WebGL refused).
+  // waiting or playing on a first visit; the 2D's beats with WebGL refused). The moment can end
+  // between the poll and the read (Forge's trace: playing at 0.04 s, done at 0.81 s), so a read
+  // counts only when the replay still plays after it; otherwise the load is tried again.
   for (const how of ["Full, the week's replay", "WebGL refused, the beats"]) {
     const full = how.startsWith("Full");
-    const run = await openModel(
-      browser,
-      full ? {} : { refuse: true, beats: true },
-    );
-    try {
-      await run.goto("/");
-      const end = Date.now() + 45_000;
-      let playing = false;
-      while (!playing && Date.now() < end) {
-        playing = await run.page.evaluate((full) => {
-          // The moment from the loft's first frame: before it the 2D is the drawing, with its own
-          // marks, and data-moment already reads waiting at mount (Forge; Iris's give-way 4 hides
-          // the marks "as the box does", once the lofted model is the drawing).
-          if (full) {
-            const model = document.querySelector("[data-model]");
-            return (
-              ["waiting", "playing"].includes(
-                model?.getAttribute("data-moment") ?? "",
-              ) &&
-              ["lofting", "settled", "still"].includes(
-                model?.getAttribute("data-state") ?? "",
-              )
-            );
-          }
-          return document
-            .getAnimations()
-            .some(
-              (a) =>
-                a.playState === "running" &&
-                Boolean(
-                  (a.effect as KeyframeEffect | null)?.target?.closest(
-                    "main > [data-plan]",
-                  ),
-                ),
-            );
-        }, full);
-        if (!playing) await new Promise((done) => setTimeout(done, 20));
+    let inside: RunsRead | null = null;
+    let tries = 0;
+    for (; tries < REPLAY_TRIES && inside === null; tries++) {
+      const run = await openModel(
+        browser,
+        full ? {} : { refuse: true, beats: true },
+      );
+      try {
+        await run.goto("/");
+        const end = Date.now() + 45_000;
+        let playing = false;
+        while (!playing && Date.now() < end) {
+          playing = await replayingNow(run.page, full);
+          if (!playing) await new Promise((done) => setTimeout(done, 20));
+        }
+        if (!playing) continue;
+        const read = await runsRead(run.page, seats);
+        if (read && (await replayingNow(run.page, full))) inside = read;
+      } finally {
+        await run.close();
       }
-      expect.soft(playing, `a replay to read, ${how}, 1440 x 900`).toBe(true);
-      const read = await runsRead(run.page, seats);
+    }
+    expect
+      .soft(
+        inside !== null,
+        `a read inside the replay, ${how}, 1440 x 900 (${tries} loads)`,
+      )
+      .toBe(true);
+    if (inside)
       expect
         .soft(
           [
-            ...(read?.runs.filter((r) => r.text !== r.n).map((r) => r.text) ??
-              []),
-            ...(read ? strayNames(read) : []),
+            ...inside.runs.filter((r) => r.text !== r.n).map((r) => r.text),
+            ...strayNames(inside),
           ],
           `MK2 no mark shows while a replay letters older planks (Iris's give-way 4), ${how}, 1440 x 900`,
         )
         .toEqual([]);
-    } finally {
-      await run.close();
-    }
   }
   note(testInfo, "MK2 shown", lines.join("; "));
 });
