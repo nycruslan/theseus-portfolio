@@ -64,3 +64,11 @@ The proof is a frame on Playwright's clock at the press with no number while the
 computed style reads 1 even while paused, so only pixels count.
 Also for Lb: at 1280 × 680 the live face hides the agent's line, though the column has 109 px
 under it.
+
+## 9. The 2D takes the lens's rise in split; the smaller ghosts wait (Atlas)
+
+forge-2 (5dd6710) sizes split's 2D from each window's lens, so at 1920 × 950 the 2D and the
+settled 3D are one length (1544 px) and the roof no longer acts there. The roof still trims the 3D
+in column and below 1024: 14 px at 1366 × 625, 7 px at 1536 × 715 and 29 px at 792 × 575. The same
+chord method applies there, but it moves the column's placement, so Lb takes it with its re-laid
+column.
