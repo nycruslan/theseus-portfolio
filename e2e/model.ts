@@ -364,12 +364,25 @@ export function bandedRead(page: Page) {
  * corner is the first point at or inside the band's corner whose offset from the drawing's corner is
  * a whole multiple of n CSS px on each axis, and its far corner the last such point at or inside
  * the band's far corner, so it lies inside the band, its corner 0 to n px in from the band's and its
- * CSS size a whole multiple of n, 0 to 2n px under the band's (Atlas's restatement on 6dcc3d9).
+ * CSS size a whole multiple of n, 0 to 2n px under the band's (Atlas's restatement on 6dcc3d9). "The
+ * band" is the part of it the drawing covers, the band itself at every pinned window (B3.8 on 558c121
+ * resizes to bands taller than the drawing).
  * Lengths hold to layout's 1/64 px. What breaks it, in words.
  */
 export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
-  const { canvas: c, drawing: d, band: b, dpr } = read;
-  if (!c || !d || !b) return ["no canvas, wide drawing or [data-plan]"];
+  const { canvas: c, drawing: d, band, dpr } = read;
+  if (!c || !d || !band) return ["no canvas, wide drawing or [data-plan]"];
+  // The part of the drawing the band shows: the band itself wherever the drawing covers it (every
+  // pinned window), and the drawing's own edge where a resized band is taller than it (B3.8's
+  // 1440 to 1100), since the canvas is never the drawing's box past the band nor past the drawing.
+  const left = Math.max(band.left, d.left);
+  const top = Math.max(band.top, d.top);
+  const b = {
+    left,
+    top,
+    width: Math.min(band.left + band.width, d.left + d.width) - left,
+    height: Math.min(band.top + band.height, d.top + d.height) - top,
+  };
   const n =
     [1, 2, 3, 4].find((k) => Math.abs(k * dpr - Math.round(k * dpr)) < 1e-6) ??
     4;
