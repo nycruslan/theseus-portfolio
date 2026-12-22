@@ -440,6 +440,8 @@ const INK = 1 + 0.7;
  * and half a pixel for where the glyphs' rows land.
  */
 const LINE = 3.75 + 0.5 + 3 + 0.5;
+/** The same for the line's rows under its baseline, a descender's: one row of face (the amendment). */
+const UNDER = 3.75 + 0.5 + 1 + 0.5;
 
 /** A mark's fade, its first or last 300 ms of the loft (direction.md 3), in ms. */
 const MARK_FADE = 300;
@@ -451,10 +453,11 @@ const MARK_FADE = 300;
 type Mark = { w: number; gap: number; hang: boolean };
 
 /**
- * A number's box and its ink's insets in it, px; for a line with its makers, also its names' ink,
- * which keeps LINE where the figures keep INK.
+ * A number's box and its ink's insets in it, px; for a line with its makers, also its bulk's ink
+ * (the figures and names at or above the baseline), which keeps LINE where a number keeps INK, and
+ * its rows under the baseline, which keep UNDER.
  */
-type Size = { w: number; h: number; inset: Box; names?: Box };
+type Size = { w: number; h: number; inset: Box; bulk?: Box; under?: Box };
 
 /**
  * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
@@ -1414,21 +1417,22 @@ export function riders(
         : null,
     );
     for (let pass = 0; pass < 3 && lines.some(Boolean); pass++) {
-      // The names' ink in the line's box: 13 px on the figures' baseline, rows 2 to 12 of the 16
-      // px box, or to 15 with a descender, the box laid 1 px under its point but where the line
-      // rises (app/globals.css, "The makers").
+      // The line's ink in its box (16 px, laid 1 px under its point, as a number's): the figures
+      // and names at or above the baseline, rows 1 to 11, and under it row 12, or to 14 under a
+      // descender, in the names alone (app/globals.css, "The makers").
       const lined = sizes.map((size, i): Size => {
         const mark = lines[i];
         return mark
           ? {
               w: size.w + mark.w,
               h: size.h,
-              inset: { ...size.inset, r: 1, b: mark.hang ? 1 : size.inset.b },
-              names: {
-                l: size.w + mark.gap,
+              inset: { ...size.inset, r: 1, b: mark.hang ? 0 : size.inset.b },
+              bulk: { l: size.inset.l, r: 1, t: 2, b: 3 },
+              under: {
+                l: mark.hang ? size.w + mark.gap : size.inset.l,
                 r: 1,
-                t: mark.hang ? 2 : 3,
-                b: mark.hang ? 1 : 3,
+                t: 13,
+                b: mark.hang ? 0 : 2,
               },
             }
           : size;
@@ -1445,7 +1449,12 @@ export function riders(
           const [a, b] = [tally[k], tally[k + 1]];
           if (a && b && reach(box, a, b) < LINE - 3.75) return true;
         }
-        return false;
+        // And, as a number's, out of the way of the pen's leader beside the pencil's chip.
+        return (
+          tally.length > 0 &&
+          Math.abs(cx - x) < (cw + w) / 2 + 10 &&
+          Math.abs(cy - y) < (ch + h) / 2 + 4
+        );
       });
       failed.forEach((fail, i) => {
         if (fail) lines[i] = null;
@@ -1825,7 +1834,8 @@ export function riders(
         w = 0,
         h = 0,
         inset = { l: 0, r: 0, t: 0, b: 0 },
-        names,
+        bulk,
+        under,
       } = sizes[i] ?? {};
       // An "in" number ends centred on its place, chip and all; one the 2D hangs below the hull
       // hangs from its point.
@@ -1937,10 +1947,16 @@ export function riders(
         found.push({
           x,
           box,
-          // A line's names keep LINE: its score is what the tighter of the two leaves over INK.
-          score: names
-            ? Math.min(clearance(box), clearance(box, names) - LINE + ink)
-            : clearance(box),
+          // A line's bulk keeps LINE and its rows under the baseline UNDER: its score is what the
+          // tightest leaves over INK.
+          score:
+            bulk && under
+              ? Math.min(
+                  clearance(box),
+                  clearance(box, bulk) - LINE + ink,
+                  clearance(box, under) - UNDER + ink,
+                )
+              : clearance(box),
           d: Math.abs(x - label.anchor[0]),
         });
       }

@@ -818,7 +818,7 @@ const letterClass = (
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier, out.give)}` : ""}${mark?.tier ? ` plan-m-${Math.round(mark.tier * 100)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier, out.give)}` : ""}${mark?.tier ? ` plan-m-${Math.round(mark.tier * 100)}${mark.rim === mark.tier ? "" : ` plan-r-${Math.round((mark.rim ?? 0) * 100)}`}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
 
 /**
  * A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`; with `plan-give`

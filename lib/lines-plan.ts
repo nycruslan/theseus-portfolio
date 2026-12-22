@@ -239,10 +239,11 @@ export type Lettering = {
   /** The phone's number whose plank doesn't meet the underside: its leader runs from a dot (PHONE). */
   dot?: boolean;
   /**
-   * The wide drawing's makers (sprint 125): its plank's Drawn list, and the scale (px a viewBox
-   * unit) from which the 2D shows it beside the number, null where it never does.
+   * The wide drawing's makers (sprint 125): its plank's Drawn list, and the scales (px a viewBox
+   * unit) from which the 2D shows it beside the number, inside the seams and while the sheet is
+   * rimmed, null where it never does.
    */
-  mark?: { text: string; tier: number | null };
+  mark?: { text: string; tier: number | null; rim: number | null };
 };
 
 /** Sets one piece of lettering at a point of the drawing, in its viewBox's units. */
@@ -424,6 +425,8 @@ const INK = { digit: 8, height: 9 } as const;
 const INK_WIDE = { digit: 10, height: 11 } as const;
 /** Iris's air round a number in its plank, px. */
 const AIR = 3;
+/** The pencil's chip, each side of its figures (app/globals.css, `.plan-pencil.plan-middle`), px. */
+const PENCIL_CHIP = 2;
 /**
  * The scales (px a viewBox unit of WIDE, the band's --s) from which a number that needs more than
  * a whole lift stands in its plank, one container query each (app/globals.css, "The lettering's
@@ -652,11 +655,16 @@ const spots = new Map<string, Spot | null>();
  * clears both by `air` px. The least wins, and of equals the nearest the body's middle
  * (`numberX`), where a whole-lift plank's number has always stood. Null where it never fits.
  */
-function bestSpot(plank: Plank, figures: number, air: number): Spot | null {
-  const key = `${plank.id}|${figures}|${air}`;
+function bestSpot(
+  plank: Plank,
+  figures: number,
+  air: number,
+  chip = 0,
+): Spot | null {
+  const key = `${plank.id}|${figures}|${air}|${chip}`;
   const known = spots.get(key);
   if (known !== undefined) return known;
-  const half = (figures * INK_WIDE.digit) / 2 + air;
+  const half = (figures * INK_WIDE.digit) / 2 + chip + air;
   const rise = INK_WIDE.height / 2 + air;
   /** The box's y at x and k, the middle of the plank's edges across it, where it fits. */
   const at = (x: number, k: number) => {
@@ -738,14 +746,15 @@ function clearOfSlots(spot: Spot, figures: number, slots: readonly Slot[]) {
   return hi;
 }
 
-// --- The makers (.crew/sprint/125/direction.md, sections 1 and 2) ---
+// --- The makers (.crew/sprint/125/direction.md, sections 1 and 2, and its amendment) ---
 //
 // From 768 a plank that holds its number and has a Drawn list carries the names beside it, "117
 // Forge": the number, 5 px, then the names at 13 px 400, one line centred on the number's own spot
-// (the span's translate centres whatever it holds). In the 2D the line stands only from the scale
-// at which the names keep Ha's 2.5 px of air inside the rimmed plank (Off's marked still, so
-// pressing Off changes no mark), one container query a tier (app/globals.css, "The makers"); under
-// it, and wherever the number is led out, the number stands alone as before. The 3D decides its own
+// (the span's translate centres whatever it holds), its figures where a number's stand. In the 2D
+// the line stands only from the scale at which it keeps Ha's air inside its plank, one container
+// query a tier (app/globals.css, "The makers"), and two tiers a plank: inside its seams, for the
+// first frame, no WebGL and no script; and inside Off's rim, while the sheet is rimmed. Under them,
+// and wherever the number is led out, the number stands alone as before. The 3D decides its own
 // (lib/model/ghost.ts).
 
 /** The names' advance at 13 px, Sofia Sans 400, in px: the suite's whole-pixel advances. */
@@ -761,37 +770,50 @@ const LETTER = 8;
 /** The gap from the number's box to the names' (the stylesheet's margin), px. */
 const MARK_GAP = 5;
 /**
- * The names' ink rows about the number's anchor, px, as painted in the suite's Chromium: names with
- * no descender stand on the figures' baseline, 10 rows; a g, Q or comma hangs 2 px under it, and
- * the line rises 1 px so that its ink, from the figures' top to the descender, is centred on the
- * anchor (app/globals.css, "The makers").
+ * The line's ink rows about its number's anchor, px, as painted in the suite's Chromium: its bulk,
+ * the figures and every name at or above the baseline; under the baseline the last row of the
+ * figures and names, or a descender's three (a g, a Q's tail or a comma, `HUNG`).
  */
-const NAME_INK = { plain: [-5, 5], hung: [-6, 7] } as const;
-/** A mark with a descender, as the stylesheet's selector reads it. */
+const LINE_INK = { top: -6, base: 5, under: 6, hung: 8 } as const;
+/** A mark with a descender. */
 const HUNG = /[gQ,]/;
 /**
- * Off's rim on a laid plank (Rim, components/lines-plan.tsx): how far in from each of the plank's
- * edges its pixels reach at scale s, px. The filter's 3.75 units land 2.2 to 8.2 px in at 1024 to
- * 1920 wide, by where the svg falls on the pixels.
+ * How far each edge line's pixels reach in from a plank's edge at scale s, px: its seam, the
+ * plank's 0.9 px stroke with its anti-aliasing; and Off's rim on a laid plank (Rim, components/
+ * lines-plan.tsx), 3.75 units in from the painted plank's edge, which the seam's half stroke puts
+ * 0.45 px outside the plank's.
  */
-const rimOf = (s: number) => 3.65 * s + 0.35;
+const EDGES = {
+  seam: () => SEAM_REACH,
+  rim: (s: number) => RIM_REACH * s - 0.45,
+};
+const SEAM_REACH = 1.2;
+const RIM_REACH = 3.75;
 /**
- * Ha's air round the names' ink (direction.md 1, rule 1), read by pixels: 2.5 px is three rows of
- * face, and half a pixel more for where the glyphs' rows fall.
+ * Ha's air round the line's ink (direction.md, rule 1 and its amendment), px: three rows of face
+ * round its bulk and one under its baseline, read by pixels, each with a quarter pixel for where
+ * the rows fall. Read on every pinned window from 768, rimmed and not, no line the tiers show here
+ * has less (e2e/makers.ts reads it).
  */
-const MARK_AIR = 3.5;
+const AIR_BULK = 3.25;
+const AIR_UNDER = 1.25;
 /** The outline's half weight and its anti-aliasing, and half a pixel for the drawn spline, px. */
 const OUTLINE = 0.8 + 0.5 + 0.5;
 /**
- * The marks' tiers, px a viewBox unit, one container query each (app/globals.css, "The makers"):
- * every least scale the 22 seats give the six marks the records can write ("Forge" to "Iris,
- * Quill"), with a pencil on any seat or none, rounded up to a hundredth. A line's least scale is
- * rounded up to the next, and never under its number's own tier; past the last the 2D never shows
- * it.
+ * The marks' tiers, px a viewBox unit, one container query each (app/globals.css, "The makers"),
+ * inside the seams and inside the rim: the least scales the 22 seats give the six marks the records
+ * can write ("Forge" to "Iris, Quill") at two and three figures with no pencil, to a hundredth, a
+ * few merged where no pinned window falls between, and a coarser run past them for a pencil's
+ * neighbours. A line's least scale is rounded up to the next, and never under its number's own
+ * tier; past the last the 2D never shows it.
  */
-const MARK_TIERS = [
-  0.89, 1.09, 1.2, 1.44, 1.46, 1.47, 1.48, 1.76, 1.78, 1.96, 1.98, 2.02, 2.13,
-  2.2, 2.24, 2.34, 2.37, 2.42, 2.5,
+const SEAM_TIERS = [
+  0.88, 0.9, 0.91, 1.02, 1.04, 1.06, 1.08, 1.1, 1.12, 1.14, 1.16, 1.2, 1.25,
+  1.3, 1.4, 1.49, 1.6, 1.7, 1.8, 1.9, 2, 2.13, 2.2, 2.4, 2.5,
+] as const;
+const RIM_TIERS = [
+  0.99, 1.02, 1.05, 1.09, 1.2, 1.32, 1.35, 1.38, 1.4, 1.47, 1.49, 1.5, 1.58,
+  1.6, 1.65, 1.68, 1.76, 1.9, 2.04, 2.08, 2.13, 2.3, 2.36, 2.5,
 ] as const;
 
 /** A mark's width at 13 px, px. */
@@ -805,10 +827,10 @@ const markWidth = (mark: string) =>
     );
 
 /**
- * Whether `mark`'s line, centred on the number's spot, fits `plank` at scale s (px a viewBox unit):
- * the names' ink MARK_AIR px clear of the rimmed plank's edges, of the outline where it cuts the
- * plank, of the tally's ticks and of the copper dot (`dot`, hull units); and the figures, moved
- * aft by half the names, AIR clear of the plank's own edges, as a number cut by the outline keeps.
+ * Whether `mark`'s line, centred on the number's spot, fits `plank` at scale s (px a viewBox unit)
+ * inside `edge`'s lines: its bulk AIR_BULK px clear of them, of the outline where it cuts the
+ * plank, of the tally's ticks and of the copper dot (`dot`, hull units), and its rows under the
+ * baseline AIR_UNDER px.
  */
 function lineFits(
   plank: Plank,
@@ -816,6 +838,7 @@ function lineFits(
   digits: number,
   mark: string,
   s: number,
+  edge: keyof typeof EDGES,
   slots: readonly Slot[],
   dot: Point | null,
 ) {
@@ -824,52 +847,65 @@ function lineFits(
   const n = digits * INK_WIDE.digit;
   const w = n + MARK_GAP + markWidth(mark);
   const hung = HUNG.test(mark);
-  const [top, bottom] = hung ? NAME_INK.hung : NAME_INK.plain;
-  const rim = u(rimOf(s));
-  const names = {
-    l: spot.x + u(n + MARK_GAP - w / 2 - MARK_AIR),
-    r: spot.x + u(w / 2 + MARK_AIR),
-    t: spot.y + u(top - MARK_AIR),
-    b: spot.y + u(bottom + MARK_AIR),
-  };
-  if (names.l < plank.x0 + rim || names.r > plank.x1 - rim) return false;
-  const rise = hung ? -1 : 0;
-  const air = AIR + 0.5;
-  const figures = {
-    l: spot.x + u(-w / 2 - air),
-    r: spot.x + u(n - w / 2 + air),
-    t: spot.y + u(rise - INK_WIDE.height / 2 - air),
-    b: spot.y + u(rise + INK_WIDE.height / 2 + air),
-  };
-  for (let i = 0; i <= 24; i++) {
-    const x = names.l + ((names.r - names.l) * i) / 24;
-    if (
-      names.t < Math.max(plank.yTop + rim, sheer(x) + u(OUTLINE)) ||
-      names.b > Math.min(plank.yBot - rim, profile(x) - u(OUTLINE))
-    )
-      return false;
-    const band = bandAt(plank, figures.l + ((figures.r - figures.l) * i) / 24);
-    if (!band || figures.t < band[0] || figures.b > band[1]) return false;
+  const reach = u(EDGES[edge](s));
+  const grown = (l: number, r: number, t: number, b: number, air: number) => ({
+    l: spot.x + u(l - air),
+    r: spot.x + u(r + air),
+    t: spot.y + u(t - air),
+    b: spot.y + u(b + air),
+  });
+  const bulk = grown(-w / 2, w / 2, LINE_INK.top, LINE_INK.base, AIR_BULK);
+  const under = grown(
+    hung ? n + MARK_GAP - w / 2 : -w / 2,
+    w / 2,
+    LINE_INK.base,
+    hung ? LINE_INK.hung : LINE_INK.under,
+    AIR_UNDER,
+  );
+  // The outline is kept off in every direction, its steep stem and transom too: the box's band
+  // is read that far past each side of it. Each plank is clipped to the hull before it is rimmed,
+  // so on the rimmed sheet the rim runs 3.75 units inside the outline too, where no seam's stroke
+  // stands outside it.
+  const off = u(
+    edge === "rim" ? Math.max(OUTLINE, RIM_REACH * s + 0.3) : OUTLINE,
+  );
+  for (const box of [bulk, under]) {
+    if (box.l < plank.x0 + reach || box.r > plank.x1 - reach) return false;
+    for (let i = 0; i <= 32; i++) {
+      const x = box.l - off + ((box.r - box.l + 2 * off) * i) / 32;
+      const inside = x >= box.l && x <= box.r;
+      if (
+        box.t < sheer(x) + off ||
+        box.b > profile(x) - off ||
+        (inside && (box.t < plank.yTop + reach || box.b > plank.yBot - reach))
+      )
+        return false;
+    }
   }
   // The ticks hang MARKS.length from their slots; the line's ink keeps the air off them.
   const tick = u(MARKS.width / 2);
-  const meets = ({ l, r, t, b }: typeof names) =>
+  return !(
     slots.some(
-      ([x, y]) => x > l - tick && x < r + tick && y < b && y + MARKS.length > t,
+      ([x, y]) =>
+        x > bulk.l - tick &&
+        x < bulk.r + tick &&
+        y < bulk.b &&
+        y + MARKS.length > bulk.t,
     ) ||
     (dot !== null &&
       Math.hypot(
-        Math.max(l - dot[0], 0, dot[0] - r),
-        Math.max(t - dot[1], 0, dot[1] - b),
-      ) < u(PENCIL.tip.dot / 2 + 0.5));
-  return !meets(names) && !meets(figures);
+        Math.max(bulk.l - dot[0], 0, dot[0] - bulk.r),
+        Math.max(bulk.t - dot[1], 0, dot[1] - bulk.b),
+      ) < u(PENCIL.tip.dot / 2 + 0.5))
+  );
 }
 
 /**
- * A mark's tier (`MARK_TIERS`, px a viewBox unit): the least scale from which its line fits, and
- * never under its number's own (`from`); null where the 2D never shows it.
+ * A mark's tiers (px a viewBox unit): the least scales from which its line fits inside its plank's
+ * seams and inside its rim, each rounded up to its list's next and never under its number's own
+ * (`from`); null where the 2D never shows it there.
  */
-function markTier(
+function markTiers(
   plank: Plank,
   spot: Spot,
   digits: number,
@@ -878,20 +914,23 @@ function markTier(
   slots: readonly Slot[],
   dot: Point | null,
 ) {
-  const fits = (s: number) =>
-    lineFits(plank, spot, digits, mark, s, slots, dot);
-  const last = MARK_TIERS.at(-1) ?? 0;
-  if (!fits(last)) return null;
-  let [lo, hi] = [WHOLE, last];
-  if (!fits(lo)) {
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2;
-      if (fits(mid)) hi = mid;
-      else lo = mid;
-    }
-  } else hi = lo;
-  const least = Math.max(hi, from);
-  return MARK_TIERS.find((tier) => tier >= least - 1e-6) ?? null;
+  const least = (edge: keyof typeof EDGES, tiers: readonly number[]) => {
+    const fits = (s: number) =>
+      lineFits(plank, spot, digits, mark, s, edge, slots, dot);
+    const last = tiers.at(-1) ?? 0;
+    if (!fits(last)) return null;
+    let [lo, hi] = [WHOLE, last];
+    if (!fits(lo)) {
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) hi = mid;
+        else lo = mid;
+      }
+    } else hi = lo;
+    const at = Math.max(hi, from);
+    return tiers.find((tier) => tier >= at - 1e-6) ?? null;
+  };
+  return { tier: least("seam", SEAM_TIERS), rim: least("rim", RIM_TIERS) };
 }
 
 /** Where a plank's number is led out, in hull units: its anchor, its leader's end in the plank. */
@@ -975,6 +1014,8 @@ function numberSheet(
     mark?: string;
     /** The copper dot's centre in hull units, while a plank is in pencil: a mark clears it. */
     dot?: Point | null;
+    /** The number is the pencil's, on its chip. */
+    chip?: boolean;
   },
 ) {
   const { s, P, letter, leads, taken, slots = [], mark, dot = null } = draw;
@@ -987,9 +1028,9 @@ function numberSheet(
       : {
           mark: {
             text: mark,
-            tier: spot
-              ? markTier(plank, spot, text.length, mark, from, slots, dot)
-              : null,
+            ...(spot
+              ? markTiers(plank, spot, text.length, mark, from, slots, dot)
+              : { tier: null, rim: null }),
           },
         };
   const seat = { plank: plank.id };
@@ -998,7 +1039,10 @@ function numberSheet(
     letter(text, [0, 0], "middle", "plank", { ...seat, quiet });
     return;
   }
-  const whole = phone ? null : bestSpot(plank, text.length, AIR);
+  // The pencil's number stands on a film chip 2 px wider each side (app/globals.css), which its air
+  // is read from at 16 px (E1, sprint 125).
+  const chip = draw.chip ? PENCIL_CHIP : 0;
+  const whole = phone ? null : bestSpot(plank, text.length, AIR, chip);
   // A whole lift holds its number from WHOLE exactly, as the lift's edges are straight. A plank the
   // outline cuts is set by the drawn outline, a spline through the hull's profile, and its number
   // by a box rounded to a hundredth of a percent: it takes its tier with half a pixel to spare.
@@ -1007,7 +1051,7 @@ function numberSheet(
       ? whole
       : phone
         ? null
-        : bestSpot(plank, text.length, AIR + 0.5);
+        : bestSpot(plank, text.length, AIR + 0.5, chip);
   // A number that would meet the tally's slots stands in its plank only from the scale that
   // clears them, led out under it, as the 3D's solver leads it (Iris's third must, Gc).
   const clears = spot ? clearOfSlots(spot, text.length, slots) / s : 0;
@@ -1262,7 +1306,7 @@ function draw(
         letter,
         leads,
         taken,
-        ...(plank.id === pencil ? {} : { slots }),
+        ...(plank.id === pencil ? { chip: true } : { slots }),
         ...(mark === undefined ? {} : { mark, dot: dotAt }),
       },
     );

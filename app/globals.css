@@ -724,7 +724,7 @@ nav > [data-motion] {
    its middle. At 1024 x 768 a lift then holds them with 3.0 px of air either side, as painted
    (.crew/sprint/101/decisions.md, 5; half a pixel less put 2.48 over them). */
 :where(.sheet > [data-plan]) > .plan-view > .plan-middle {
-  translate: -50% calc(-50% + 1px - var(--mark-rise, 0px));
+  translate: -50% calc(-50% + 1px);
 }
 
 .sheet > [data-plan] {
@@ -795,7 +795,7 @@ nav > [data-motion] {
    boxed, read 2.17 px of air where its digits keep 4.17). Centred, the digits don't move. */
 .sheet > [data-plan] > .plan-wide > [class*="plan-out-"] {
   translate: calc(var(--led, 0) * var(--dx) - 50%)
-    calc(var(--led, 0) * (50% + var(--dy)) - 50% + 1px - var(--mark-rise, 0px));
+    calc(var(--led, 0) * (50% + var(--dy)) - 50% + 1px);
 
   &:not(.plan-pencil) {
     padding-inline: calc(var(--led, 0) * 2px);
@@ -830,19 +830,21 @@ nav > [data-motion] {
  * painted after the number, so the span's own text stays the bare number for the chunk and every
  * check (direction.md 3), and the drawing being aria-hidden, nothing reads it twice. The names are
  * 13 px at 400 in the number's ink, their box 5 px after the number's, on its baseline, one line;
- * the span's translate centres the line on the number's spot, and a line whose names hang a
- * descender (a g, a Q or a comma) rises 1 px, so its ink, from the figures' top to the descender,
- * is centred there too. A mark shows only where --mark-show is set:
- * - in the 2D, from its tier on (plan-m-NN, NN hundredths of a px a viewBox unit, a query each, the
- *   tiers lib/lines-plan.ts's MARK_TIERS), where the names keep Ha's air inside the rimmed plank,
- *   never under its number's own tier;
+ * the span's translate centres the line on the number's spot, its figures where a number's stand.
+ * A mark shows only where --mark-show is set:
+ * - in the 2D, from its tier on (plan-m-NN, NN hundredths of a px a viewBox unit, a query each,
+ *   lib/lines-plan.ts's SEAM_TIERS), where the line keeps Ha's air inside its plank's seams; and
+ *   while the sheet is rimmed (--marked, Off's still), only from its rim tier on too (plan-r-NN,
+ *   RIM_TIERS; plan-r-0 never), where it keeps it inside the rim (Iris's amendment, direction.md);
  * - never on the plank the face shows, whose face is its signature (decisions.md 2);
  * - under the lofted model, where the chunk says (data-mark), faded by --mark (lib/model/ghost.ts).
  * While the 2D's beats replay older planks no mark shows: its ink waits for the beats' end.
+ * --mark-rim is a space toggle's child: " none" while the sheet is rimmed and the window under the
+ * rim tier, else the guaranteed-invalid value, whose fallback is --mark-show.
  */
 :where(.sheet > [data-plan] > .plan-wide) > [data-drawn]::after {
   content: attr(data-drawn);
-  display: var(--mark-show, none);
+  display: var(--mark-rim, var(--mark-show, none));
   margin-left: 5px;
   font-size: var(--step-sm);
   font-weight: 400;
@@ -851,149 +853,306 @@ nav > [data-motion] {
   animation: var(--beats) laid-hidden 0s var(--end) backwards;
 }
 
-.sheet
-  > [data-plan]
-  > .plan-wide
-  > :is([data-drawn*=","], [data-drawn*="g"], [data-drawn*="Q"]) {
-  --mark-hang: 1px;
-}
-
-@container plan (width >= 1253.12px) {
-  .plan-m-89 {
+@container plan (width >= 1239.04px) {
+  .plan-m-88 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 1534.72px) {
-  .plan-m-109 {
+@container plan (width >= 1267.2px) {
+  .plan-m-90 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
+  }
+}
+
+@container plan (width >= 1281.28px) {
+  .plan-m-91 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1436.16px) {
+  .plan-m-102 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1464.32px) {
+  .plan-m-104 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1492.48px) {
+  .plan-m-106 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1520.64px) {
+  .plan-m-108 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1548.8px) {
+  .plan-m-110 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1576.96px) {
+  .plan-m-112 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1605.12px) {
+  .plan-m-114 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1633.28px) {
+  .plan-m-116 {
+    --mark-show: inline;
   }
 }
 
 @container plan (width >= 1689.6px) {
   .plan-m-120 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2027.52px) {
-  .plan-m-144 {
+@container plan (width >= 1760px) {
+  .plan-m-125 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2055.68px) {
-  .plan-m-146 {
+@container plan (width >= 1830.4px) {
+  .plan-m-130 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2069.76px) {
-  .plan-m-147 {
+@container plan (width >= 1971.2px) {
+  .plan-m-140 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2083.84px) {
-  .plan-m-148 {
+@container plan (width >= 2097.92px) {
+  .plan-m-149 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2478.08px) {
-  .plan-m-176 {
+@container plan (width >= 2252.8px) {
+  .plan-m-160 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2506.24px) {
-  .plan-m-178 {
+@container plan (width >= 2393.6px) {
+  .plan-m-170 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2759.68px) {
-  .plan-m-196 {
+@container plan (width >= 2534.4px) {
+  .plan-m-180 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2787.84px) {
-  .plan-m-198 {
+@container plan (width >= 2675.2px) {
+  .plan-m-190 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 2844.16px) {
-  .plan-m-202 {
+@container plan (width >= 2816px) {
+  .plan-m-200 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
 @container plan (width >= 2999.04px) {
   .plan-m-213 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
 @container plan (width >= 3097.6px) {
   .plan-m-220 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
-@container plan (width >= 3153.92px) {
-  .plan-m-224 {
+@container plan (width >= 3379.2px) {
+  .plan-m-240 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
-  }
-}
-
-@container plan (width >= 3294.72px) {
-  .plan-m-234 {
-    --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
-  }
-}
-
-@container plan (width >= 3336.96px) {
-  .plan-m-237 {
-    --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
-  }
-}
-
-@container plan (width >= 3407.36px) {
-  .plan-m-242 {
-    --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
   }
 }
 
 @container plan (width >= 3520px) {
   .plan-m-250 {
     --mark-show: inline;
-    --mark-rise: var(--mark-hang, 0px);
+  }
+}
+
+.plan-r-0 {
+  --mark-rim: var(--marked) none;
+}
+
+@container plan (width < 1393.92px) {
+  .plan-r-99 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1436.16px) {
+  .plan-r-102 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1478.4px) {
+  .plan-r-105 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1534.72px) {
+  .plan-r-109 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1689.6px) {
+  .plan-r-120 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1858.56px) {
+  .plan-r-132 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1900.8px) {
+  .plan-r-135 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1943.04px) {
+  .plan-r-138 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1971.2px) {
+  .plan-r-140 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2069.76px) {
+  .plan-r-147 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2097.92px) {
+  .plan-r-149 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2112px) {
+  .plan-r-150 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2224.64px) {
+  .plan-r-158 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2252.8px) {
+  .plan-r-160 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2323.2px) {
+  .plan-r-165 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2365.44px) {
+  .plan-r-168 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2478.08px) {
+  .plan-r-176 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2675.2px) {
+  .plan-r-190 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2872.32px) {
+  .plan-r-204 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2928.64px) {
+  .plan-r-208 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2999.04px) {
+  .plan-r-213 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 3238.4px) {
+  .plan-r-230 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 3322.88px) {
+  .plan-r-236 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 3520px) {
+  .plan-r-250 {
+    --mark-rim: var(--marked) none;
   }
 }
 
 .sheet > [data-plan] > .plan-wide > [data-boxed] {
   --mark-show: none;
-  --mark-rise: 0px;
 }
 
 /* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
@@ -2154,11 +2313,10 @@ main:has(> [data-model]) {
     > .plan-wide
     > [data-drawn] {
     --mark-show: none;
-    --mark-rise: 0px;
+    --mark-rim: initial;
 
     &[data-mark] {
       --mark-show: inline;
-      --mark-rise: var(--mark-hang, 0px);
     }
   }
 
