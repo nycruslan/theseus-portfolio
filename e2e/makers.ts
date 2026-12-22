@@ -88,6 +88,8 @@ export type Run = {
   markWeight: string[];
   /** The number is the boxed one (the face's own plank: the newest at rest, the pencil live). */
   boxed: boolean;
+  /** The number's baseline, viewport px: a zero-size inline-block's top in its span (E1's probe). */
+  baseline: number;
 };
 
 /**
@@ -357,6 +359,17 @@ export function runsRead(page: Page, seats: Record<string, number>) {
             ),
           ),
         ],
+        baseline: (() => {
+          const el = token[0]?.el;
+          if (!el) return Number.NaN;
+          const probe = document.createElement("i");
+          probe.style.cssText =
+            "display:inline-block;width:0;height:0;vertical-align:baseline";
+          el.append(probe);
+          const top = probe.getBoundingClientRect().top;
+          probe.remove();
+          return top;
+        })(),
         onHull: inHull(
           (digits.left + digits.right) / 2,
           (digits.top + digits.bottom) / 2,
@@ -407,33 +420,25 @@ export const strayNames = (read: RunsRead) =>
  * Each run's ink as painted: the band shot with only the drawing's lettering shown (the svg, the
  * closed face and everything else hidden; the lettering at opacity 0.99, which Chromium draws with
  * grayscale smoothing under LCD text too, e2e/pen.ts glyphInk), and the pixels off the ground inside
- * the digits' and the mark's character boxes, each a box of its own. Scripts must be on: a style tag
+ * the digits' and the mark's character boxes, each a box of its own, over a magenta ground no ink
+ * takes and with the chips clear. Scripts must be on: a style tag
  * hangs with them off (memory).
  */
 export async function inkRead(page: Page, runs: readonly Run[]) {
-  const found = await page.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = "var(--background)";
-    document.body.append(probe);
-    const ground = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    const canvas = document.createElement("canvas");
-    canvas.width = 1;
-    canvas.height = 1;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return { ground: [0, 0, 0] };
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, 0, 1, 1);
-    return { ground: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) };
-  });
+  // A ground no ink is: a number standing in a wash-0 plank in dark takes the film's colour (E13),
+  // and its names inherit it, so over the page's own ground it would read as no ink (Forge's read on
+  // c721a3b). The lettering's chips go clear, so only glyphs (and a boxed number's box) paint.
+  const found = { ground: [255, 0, 255] };
   const vw = page.viewportSize() ?? { width: 0, height: 0 };
   const style = await page.addStyleTag({
     content: `body * { visibility: hidden !important; transition: none !important; }
       main > [data-plan] .plan-view, main > [data-plan] .plan-view * { visibility: visible !important; }
       main > [data-plan] .plan-view svg, main > [data-plan] .plan-view svg *,
       main > [data-plan] [data-plank-face], main > [data-plan] [data-plank-face] * { visibility: hidden !important; }
-      main > [data-plan] .plan-view > :not(svg) { opacity: 0.99 !important; }
-      main > [data-plan] .plan-view ::before { visibility: hidden !important; }`,
+      main > [data-plan] .plan-view > :not(svg) { opacity: 0.99 !important; background: transparent !important; }
+      main > [data-plan] .plan-view ::before { visibility: hidden !important; }
+      main > [data-plan] .plan-view { background: transparent !important; box-shadow: none !important; }
+      html, body { background: rgb(255, 0, 255) !important; }`,
   });
   const shot = decodePng(
     await page.screenshot({
@@ -476,31 +481,58 @@ export async function inkRead(page: Page, runs: readonly Run[]) {
     }
     return Number.isFinite(l) ? { left: l, top: t, right: r, bottom: b } : null;
   };
+  /** The ink pixels' centres inside `rects`, viewport px. */
+  const pixelsOf = (rects: readonly Rect[]) => {
+    const out: [number, number][] = [];
+    const seen = new Set<number>();
+    for (const q of rects) {
+      const x0 = Math.max(0, Math.floor((q.left - 0.5) * sx));
+      const x1 = Math.min(shot.width, Math.ceil((q.right + 0.5) * sx));
+      const y0 = Math.max(0, Math.floor(q.top * sy));
+      const y1 = Math.min(shot.height, Math.ceil(q.bottom * sy));
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const k = y * shot.width + x;
+          if (seen.has(k) || !ink(x, y)) continue;
+          seen.add(k);
+          out.push([(x + 0.5) / sx, (y + 0.5) / sy]);
+        }
+    }
+    return out;
+  };
   return runs.map((run) => ({
     n: run.n,
     seat: run.seat,
     digits: boxOf([run.digits]),
     mark: run.markRects.length > 0 ? boxOf(run.markRects) : null,
+    markPixels: run.markRects.length > 0 ? pixelsOf(run.markRects) : [],
+    baseline: run.baseline,
   }));
 }
 
 export type Ink = Awaited<ReturnType<typeof inkRead>>[number];
 
 /**
- * Iris's air for a mark (direction.md, term 3): every pixel within `air` px of its glyph ink is its
- * own plank's face, read by pixels in whichever drawing shows. The page is shot with the drawing's
- * lettering hidden (everything in the shown view but its svg; the 3D's leaders, ticks and hatch
- * stay, and count), and each box grown by `air` must hold no pixel more than `levels` (any channel)
- * from the face under it (the median of the pixels inside the box itself). Returns, per box, how
- * many pixels break it and the first, page px.
+ * Iris's air for a mark (direction.md 1, as amended at 35b5c8d): every pixel whose centre lies
+ * within `above` px of the names' ink at or above the number's baseline, or within `below` px of
+ * their ink under it (g, Q's tail, the comma), is the plank's own face, read by pixels in whichever
+ * drawing shows. The page is shot with the drawing's lettering hidden (everything in the shown view
+ * but its svg; the 3D's leaders, ticks and hatch stay, and count); a face pixel is within `levels`
+ * (any channel) of the face under the names (the median of the pixels in their ink's box above the
+ * baseline). Returns, per mark, how many pixels break it and the first, page px.
  */
 async function airRead(
   page: Page,
-  boxes: readonly Rect[],
-  air: number,
+  marks: readonly {
+    box: Rect;
+    pixels: [number, number][];
+    baseline: number;
+  }[],
+  above: number,
+  below: number,
   levels: number,
 ) {
-  if (boxes.length === 0) return [];
+  if (marks.length === 0) return [];
   const vw = page.viewportSize() ?? { width: 0, height: 0 };
   const style = await page.addStyleTag({
     content: `main > [data-plan] .plan-view :not(svg, svg *) { visibility: hidden !important; transition: none !important; }`,
@@ -521,28 +553,41 @@ async function airRead(
     const s = [...vs].sort((a, b) => a - b);
     return s[Math.floor(s.length / 2)] ?? 0;
   };
-  return boxes.map((box) => {
+  return marks.map(({ box, pixels: inks, baseline }) => {
     const x0 = Math.max(0, Math.floor(box.left * sx));
     const x1 = Math.min(shot.width, Math.ceil(box.right * sx));
     const y0 = Math.max(0, Math.floor(box.top * sy));
-    const y1 = Math.min(shot.height, Math.ceil(box.bottom * sy));
+    const y1 = Math.min(
+      shot.height,
+      Math.ceil(Math.min(box.bottom, baseline) * sy),
+    );
     const under: number[][] = [];
     for (let y = y0; y < y1; y++)
       for (let x = x0; x < x1; x++) under.push(at(x, y));
     const face = [0, 1, 2].map((c) => median(under.map((p) => p[c] ?? 0)));
-    const g0 = Math.max(0, Math.floor((box.left - air) * sx));
-    const g1 = Math.min(shot.width, Math.ceil((box.right + air) * sx));
-    const h0 = Math.max(0, Math.floor((box.top - air) * sy));
-    const h1 = Math.min(shot.height, Math.ceil((box.bottom + air) * sy));
+    const checked = new Set<number>();
     let pixels = 0;
     let first: [number, number] | null = null;
-    for (let y = h0; y < h1; y++)
-      for (let x = g0; x < g1; x++) {
-        const p = at(x, y);
-        if (p.every((v, c) => Math.abs(v - (face[c] ?? 0)) <= levels)) continue;
-        pixels++;
-        first ??= [x / sx, y / sy];
-      }
+    for (const [ix, iy] of inks) {
+      const r = iy < baseline ? above : below;
+      const ya = Math.max(0, Math.floor((iy - r) * sy));
+      const yb = Math.min(shot.height, Math.ceil((iy + r) * sy));
+      const xa = Math.max(0, Math.floor((ix - r) * sx));
+      const xb = Math.min(shot.width, Math.ceil((ix + r) * sx));
+      for (let y = ya; y < yb; y++)
+        for (let x = xa; x < xb; x++) {
+          const k = y * shot.width + x;
+          if (checked.has(k)) continue;
+          const [cx, cy] = [(x + 0.5) / sx, (y + 0.5) / sy];
+          if (Math.hypot(cx - ix, cy - iy) > r + 1e-6) continue;
+          checked.add(k);
+          const p = at(x, y);
+          if (p.every((v, c) => Math.abs(v - (face[c] ?? 0)) <= levels))
+            continue;
+          pixels++;
+          first ??= [cx, cy];
+        }
+    }
     return { face, pixels, first };
   });
 }
@@ -722,6 +767,8 @@ export const JOINT: readonly [number, number] = [4, 7];
  * read as no pixel more than FACE_LEVELS from the face under the mark, with the lettering hidden.
  */
 export const AIR = 2.5;
+/** Ink under the number's baseline (g, Q's tail, the comma): one face row (Iris, 35b5c8d). */
+const DESCENDER_AIR = 1;
 const FACE_LEVELS = 20;
 /** A mark's ink from any other number's or mark's: 4 px, 8 where their ink rows overlap (term 3). */
 export const CLEAR = 4;
@@ -845,6 +892,8 @@ export function markBreaks(
   const out: string[] = [];
   let marked = 0;
   let shows = 0;
+  const makers = new Set<string>();
+  const named = new Set<string>();
   for (const run of read.runs) {
     const mark = wanted(run, pencil);
     const where = `${run.n} (${run.seat}${run.boxed ? ", boxed" : ""})`;
@@ -859,6 +908,7 @@ export function markBreaks(
       continue;
     }
     marked++;
+    for (const name of mark.split(", ")) makers.add(name);
     const allowed = GIVE_WAY(run.n, mark);
     if (!allowed.includes(run.text)) {
       out.push(
@@ -868,6 +918,7 @@ export function markBreaks(
     }
     if (run.text === run.n) continue;
     shows++;
+    for (const name of mark.split(", ")) named.add(name);
     if (run.markInk.length !== 1 || run.markInk[0] !== run.numberInk)
       out.push(
         `${where}'s names paint ${run.markInk.join(" and ")}, not the number's ${run.numberInk}`,
@@ -887,7 +938,13 @@ export function markBreaks(
   }
   for (const s of strayNames(read))
     out.push(`"${s}" stands apart from any number`);
-  return { out, marked, shows };
+  return {
+    out,
+    marked,
+    shows,
+    /** Decision 4: the makers of the markable planks no shown mark names. */
+    unnamed: [...makers].filter((name) => !named.has(name)),
+  };
 }
 
 /** Rows overlap: two inks share a pixel row. */
@@ -931,10 +988,13 @@ export async function markInkBreaks(page: Page, read: RunsRead, mode: Mode) {
   const air = await airRead(
     page,
     shown.flatMap((r) => {
-      const m = byN.get(r.n)?.mark;
-      return m ? [m] : [];
+      const i = byN.get(r.n);
+      return i?.mark
+        ? [{ box: i.mark, pixels: i.markPixels, baseline: i.baseline }]
+        : [];
     }),
     AIR,
+    DESCENDER_AIR,
     FACE_LEVELS,
   );
   let k = 0;
@@ -991,11 +1051,13 @@ export async function markInkBreaks(page: Page, read: RunsRead, mode: Mode) {
     const items = shown.flatMap((r) => {
       const i = byN.get(r.n);
       if (!r.seat || !i?.digits || !i.mark) return [];
+      // Centred on its figures and bulk as a number is today (Iris, 35b5c8d): the figures' ink,
+      // which the names' bulk shares; descenders hang free.
       const line = {
         left: i.digits.left,
-        top: Math.min(i.digits.top, i.mark.top),
+        top: i.digits.top,
         right: i.mark.right,
-        bottom: Math.max(i.digits.bottom, i.mark.bottom),
+        bottom: i.digits.bottom,
       };
       return [{ n: r.n, seat: r.seat, digits: i.digits, line }];
     });
@@ -1022,8 +1084,8 @@ export const CLEAR_AT = [...DESK_WINDOWS, [768, 1024]] as const;
 
 /**
  * Where each 2D line stands in its plank (Iris's direction.md 1, "The line is what gets placed"):
- * for each item, whether its digits' middle is inside its own plank's fill (a number never changes
- * plank), and that plank's fill edges straight up and down from the line's middle, in viewport px.
+ * for each item, whether its digits' middle is inside its own plank's face (its fill within the
+ * hull's; a number never changes plank), and that face's edges straight up and down from the line's middle, in viewport px.
  */
 function linesRead(
   page: Page,
@@ -1037,13 +1099,25 @@ function linesRead(
     const ctm = svg?.getScreenCTM();
     if (!svg || !ctm) return items.map(() => null);
     const inv = ctm.inverse();
+    // A plank's path runs past the hull, which clips it: its face is the two fills' overlap.
+    const clipId = svg
+      .querySelector("g[clip-path]")
+      ?.getAttribute("clip-path")
+      ?.match(/#([^)"']+)/)?.[1];
+    const hull = clipId
+      ? (svg.querySelector(
+          `[id="${clipId}"] path`,
+        ) as SVGGeometryElement | null)
+      : null;
     return items.map(({ seat, digits, line }) => {
       const plank = svg.querySelector(
         `path[data-plank="${seat}"]`,
       ) as SVGGeometryElement | null;
-      if (!plank) return null;
-      const inside = (x: number, y: number) =>
-        plank.isPointInFill(new DOMPoint(x, y).matrixTransform(inv));
+      if (!plank || !hull) return null;
+      const inside = (x: number, y: number) => {
+        const p = new DOMPoint(x, y).matrixTransform(inv);
+        return plank.isPointInFill(p) && hull.isPointInFill(p);
+      };
       const own = inside(
         (digits.left + digits.right) / 2,
         (digits.top + digits.bottom) / 2,
