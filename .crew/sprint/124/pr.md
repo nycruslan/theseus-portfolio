@@ -59,6 +59,10 @@ mutant: `mutant.md`). In short:
   - M3 reads print against its own drawing, since print keeps the full key plan (fit 1 is
     `screen and`).
 - **Re-pinned bytes:** G7, E23 and B4.23 at the measured bytes.
+- **An added `test.skip(`:** `e2e/full-size.spec.ts:1171` is the suite's `PLAYWRIGHT_BASE_URL`
+  guard on FS3's live-fixture describe. That state needs this checkout's build served against the
+  fixture server, so it can't run against a remote URL. CI never sets the variable
+  (`.github/workflows/ci.yml`), so FS3 runs on every CI pass. It is the same guard as in 30+ specs.
 - **Retired:** B1.4's "DWL label and station figures 0, 5 and 10" from 768. The contract takes them
   out of the band, as every frame of the canvas shows, and FS4 holds that none show.
 
