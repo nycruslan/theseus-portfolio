@@ -2231,7 +2231,7 @@ export function riders(
             (Number(signing) - (Number(two) * (1 - e) + Number(three) * e));
           label.span.style.setProperty("--mark", `${Math.min(1, fade)}`);
         }
-        label.span.toggleAttribute("data-mark", signing);
+        label.span.toggleAttribute("data-signed", signing);
         // The span's own place on the canvas, which lies on the drawing's box: frame 1's point.
         const [x0, y0] = [
           origin[0] + label.share[0] * BW * k,
@@ -2321,7 +2321,7 @@ export function riders(
           span.style.removeProperty(name);
         }
         span.removeAttribute("data-led");
-        span.removeAttribute("data-mark");
+        span.removeAttribute("data-signed");
       }
     },
   };

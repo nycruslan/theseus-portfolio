@@ -837,7 +837,7 @@ nav > [data-motion] {
  *   while the sheet is rimmed (--marked, Off's still), only from its rim tier on too (plan-r-NN,
  *   RIM_TIERS; plan-r-0 never), where it keeps it inside the rim (Iris's amendment, direction.md);
  * - never on the plank the face shows, whose face is its signature (decisions.md 2);
- * - under the lofted model, where the chunk says (data-mark), faded by --mark (lib/model/ghost.ts).
+ * - under the lofted model, where the chunk says (data-signed), faded by --mark (lib/model/ghost.ts).
  * While the 2D's beats replay older planks no mark shows: its ink waits for the beats' end.
  * --mark-rim is a space toggle's child: " none" while the sheet is rimmed and the window under the
  * rim tier, else the guaranteed-invalid value, whose fallback is --mark-show.
@@ -2307,7 +2307,7 @@ main:has(> [data-model]) {
   }
 
   /* The makers under the lofted model: the chunk decides each mark once the places are solved, and
-     fades a mark only one drawing shows (data-mark, --mark; lib/model/ghost.ts). */
+     fades a mark only one drawing shows (data-signed, --mark; lib/model/ghost.ts). */
   .sheet
     > [data-plan]:has(
       + [data-model]:is(
@@ -2321,7 +2321,7 @@ main:has(> [data-model]) {
     --mark-show: none;
     --mark-rim: initial;
 
-    &[data-mark] {
+    &[data-signed]:not([data-boxed]) {
       --mark-show: inline;
     }
   }

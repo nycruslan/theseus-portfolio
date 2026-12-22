@@ -407,17 +407,19 @@ export function livePen(
   };
 
   /**
-   * Boxes the face's hull numbers, `on`, and not `off`. A box that moved takes its plank's mark away
-   * or gives the newest its own back, so the model signs the planks again (sprint 125, decisions.md
-   * 2).
+   * Boxes the face's hull numbers, `on`, and not `off`. A box come onto a number the model signs
+   * takes its mark away (sprint 125, decisions.md 2), so the model places the planks again; any
+   * other move draws nothing, as a swap of the words alone doesn't (V5).
    */
   const boxNow = (off: readonly Element[], on: readonly Element[]) => {
-    const all = [...off, ...on];
-    const was = all.map((span) => span.hasAttribute("data-boxed"));
     for (const span of off) span.removeAttribute("data-boxed");
-    for (const span of on) span.setAttribute("data-boxed", "");
-    if (all.some((span, i) => span.hasAttribute("data-boxed") !== was[i]))
-      model().marks();
+    let signed = false;
+    for (const span of on) {
+      signed ||=
+        !span.hasAttribute("data-boxed") && span.hasAttribute("data-signed");
+      span.setAttribute("data-boxed", "");
+    }
+    if (signed) model().marks();
   };
 
   /** The resting site's face and strip, its plank's hull number boxed, each written once (V2). */
