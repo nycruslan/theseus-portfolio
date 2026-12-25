@@ -146,6 +146,11 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
     - If the crossing then reaches 15°, the rule holds. If not, 6.1 keeps its best crossing of 11°
       or more, recorded. Its dot is on a face 5 px deep, so the target reads, unlike 6.0's first
       dot on the keel's tip.
+    - **Settled on Forge's 483e4a7:** 6.1 crosses at 16°, so the exception isn't used. Its leader
+      runs 63.7 / 84.4 / 96.3 px at 320 / 390 / 430. 6.0's dot sits at 0.348, and its leader
+      crosses at 22° and runs 44.3 / 60.2 / 69.2 px.
+    - I read Forge's Off stills at 390 and 320: each dot shows on its keel strake's face and each
+      leader reads as pointing at that strake.
   - **The base-line clearance of a flat leader is read along its run, not within 6 px of its box.**
     A converging line meeting its box can't read as a second base line, and a parallel run can.
     - 6.0's leader passes 5.3 px off the base line at 320 (6.1 at 430) only where it enters its box,
