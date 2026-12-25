@@ -122,6 +122,14 @@ The next run resumes here as fix round 3 or cuts round 2's product change back t
   whose product matches 3beff6b's; it doesn't fit 30 min at that speed (Owner chores #204). Rerun
   once per STATE.md.
 
+**Still held, on shard 2 alone (2026-12-25, 20:07 UTC).** On 4767b51 Lens says ship, and seven of
+eight shards pass, shard 6 (B3.7) among them. Shard 2 was cancelled at its 30-minute cap, and again
+on its one rerun. Its 79 tests are the suite's heavy Log specs, the same on every head. On the
+rerun J11 (`e2e/home-notes.spec.ts:1731`, "nothing over the lead (hit <html>)") failed once; it
+failed on 4855c18 too and passed on 3beff6b, 53efe08, 7b794e9 and d8778fc, so it reads as timing on
+a slow runner, not the makers. The cap is the owner's (Owner chores #204, a new line). The next run
+reruns shard 2 once on this head and merges if it passes.
+
 ## Decisions
 
 `decisions.md`: 5, the fix rounds; 1, the split; 2, the face's plank carries no names; 3, the marks reach where the
