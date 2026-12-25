@@ -77,18 +77,22 @@ runs for it, the door keeps its place, box and name, and main's DOM keeps every 
 
 ## What follows the scroller
 
-- **The 2D:** `main > [data-plan] > .plan-narrow` takes `translate` from `--pan`: 0 to −R in a
-  stern frame, −R to 0 in a bow frame. So the drawing's painted left is its layout left less the
-  offset from the left. `[data-plan]` keeps its box and its `overflow: clip`; the page's
-  `scrollWidth` never grows.
+- **One length, `--pan-x`** (a registered `<length>`, inherited), on `.sheet > [data-plan] >
+  .plan-narrow` and on `.sheet > [data-model]`, runs on the scroller's timeline from the served
+  frame's 0 (stern) or −R (bow) to the other end's. `.sheet` is an inline-size container below
+  768, so R is `50cqw − 32px` (Pixel on 62ec17e: a translate on `.plan-narrow` itself made it a
+  stacking context and sank the numbers under the canvas).
+- **The 2D:** `.plan-narrow`'s `svg` children take `translate: var(--pan-x) 0`, and its shown
+  spans fold it into their own centring translate. `.plan-narrow`'s own box never moves, so read
+  the frame by the drawing's outline (`.ln-outline`), not by `.plan-narrow`. `[data-plan]` keeps
+  its box and its `overflow: clip`; the page's `scrollWidth` never grows.
 - **The canvas:** `[data-model]` stays where it is, main's child after `[data-plan]`, its box the
   band's grid area (the band and the 12 px of air over it, 138.7 px tall at 390 × 664) with
-  `overflow: clip`. Each of its children (`canvas`, `.model-leaders`, any span the chunk lays in it)
-  takes the same `translate` from `--pan` as the 2D, by the stylesheet. **For the chunk:** lay the
-  canvas on the drawing's layout box, not its painted one: `.plan-narrow`'s
-  `getBoundingClientRect()` includes the translate, so add the offset from the left back (or read
-  the box once with the band at its stern end). The canvas may be the content's width, C × the
-  band's height, and is cut by `[data-model]`'s clip. Nothing redraws on a scroll.
+  `overflow: clip`. Its `canvas` and `svg` children take `translate: var(--pan-x) 0`, and
+  `.model-number` folds it into its centring. **For the chunk:** lay the canvas on the drawing's
+  layout box, not its painted one (the svg's `getBoundingClientRect()` includes the pan). The
+  canvas may be the content's width, C × the band's height, and is cut by `[data-model]`'s clip.
+  Nothing redraws on a scroll.
 - **Without scroll timelines** (a browser without `timeline-scope`): the translate is the served
   frame's (0, or −R for `bow`) and the band doesn't pan. Chromium 156, the suite's, has them;
   Safari ships them from 26 and Firefox from 159.
