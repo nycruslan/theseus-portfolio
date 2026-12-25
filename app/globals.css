@@ -1179,9 +1179,13 @@ nav > [data-motion] {
    and its tier hasn't led it out (--led-ink, set beside --led above); under the lofted model,
    while the 3D doesn't lead it out (data-led, which the chunk sets on each number it leads out).
    An open face's plank (--open-ink, its seat rule's) stands on the film of its box or its open
-   seat's dark inside, never on its wash, so it keeps the ink. */
+   seat's dark inside, never on its wash, so it keeps the ink, as a phone's number in a pocket
+   under the hull (.plan-dot) does. */
 @media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
-  .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
+  .sheet
+    > [data-plan]
+    > .plan-view
+    > .plan-middle[data-wash="0"]:not(.plan-dot) {
     color: var(--open-ink, var(--led-ink, var(--background)));
 
     /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it ("The
@@ -1200,7 +1204,7 @@ nav > [data-motion] {
         )
     )
     > .plan-view
-    > .plan-plank[data-wash="0"] {
+    > .plan-plank[data-wash="0"]:not(.plan-dot) {
     color: var(--open-ink, var(--background));
 
     &.plan-middle[data-boxed] {
@@ -6540,6 +6544,15 @@ main:has(> [data-model]) {
         display: none;
       }
 
+      /* Where the drawing can't follow it, the scroller holds still, so a swipe never moves an
+         unseen layer under a drawing that stays: the band keeps the served frame, and the door
+         its taps and its focus (Iris's review of a444a89). */
+      @supports not ((timeline-scope: --pan) and (animation-timeline: --pan)) {
+        main > .title-block > .title-sky > [data-pan] {
+          overflow: hidden;
+        }
+      }
+
       main > .title-block > .title-sky > [data-pan]::after {
         content: "";
         grid-area: 1 / 1;
@@ -6633,7 +6646,37 @@ main:has(> [data-model]) {
      it. */
   main > [data-plan] > .plan-narrow > .plan-plank:not(.plan-quiet) {
     padding: 0 2px;
-    background: var(--chip);
+    background: var(--box-ground, var(--chip));
+  }
+
+  /* A number on its plank fills with its plank's colour in every mode and state, its chip and its
+     box's 2 px alike, so its ink, picked for its plank (in dark the newest wash's takes the
+     film's, "The wash's ink"), always reads on it, as over the settled model (Iris's review of
+     a444a89). The pencil's keeps its film chip on the hatch, and a pocket's stands on the film in
+     the film's ink. */
+  @media (forced-colors: none) {
+    main
+      > [data-plan]
+      > .plan-narrow
+      > .plan-middle:not(.plan-dot, .plan-pencil) {
+      --box-ground: var(--card);
+
+      &[data-wash="0"] {
+        --box-ground: var(--wash-0);
+      }
+
+      &[data-wash="1"] {
+        --box-ground: var(--wash-1);
+      }
+
+      &[data-wash="2"] {
+        --box-ground: var(--wash-2);
+      }
+
+      &[data-wash="3"] {
+        --box-ground: var(--wash-3);
+      }
+    }
   }
 
   main > [data-plan] > .plan-narrow > .plan-plank[data-boxed] {
