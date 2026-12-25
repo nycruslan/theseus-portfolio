@@ -1016,7 +1016,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link (since sprint 120, the strip's door between the contact links and the key plan's at 768 x 1024). E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px, inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link (since sprint 120, the strip's door between the contact links and the key plan's at 768 x 1024). E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px on the phone's drawing and 16 px from 768 (sprint 125, check 1), inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
   page,
   browser,
   crew,
@@ -1321,10 +1321,20 @@ test("E1 the phone's place, every seat as the newest: at 390 x 664 and 320 x 568
         out: r.out.map((o) => (o === "original" ? null : o)),
       };
     const records = MERGED.slice(0, i + 1);
+    // Since Lb (sprint 125) / passes the makers' marks: each merged sprint with a Drawn list to
+    // that list joined by ", " (components/sheet.tsx marksOf), here from the record (e2e/retros.ts),
+    // so today's records still draw what / serves. In `props`, not a literal, so it type-checks
+    // before and after the prop lands.
+    const marks: ReadonlyMap<number, string> = new Map(
+      records.flatMap((r) =>
+        r.drawn.length > 0 ? [[r.sprint, r.drawn.join(", ")] as const] : [],
+      ),
+    );
     const props = {
       seats,
       newest,
       washes,
+      marks,
       replay: asProp(replayOf(records)),
     };
     // Since Ha (sprint 118) / letters its newest plank's face inside [data-plan] and boxes that

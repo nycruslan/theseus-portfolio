@@ -1,0 +1,89 @@
+{
+  "sprint": 125,
+  "pr": 212,
+  "goal": "Each plank on the home page says who drew it",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: numbers at 16 px from 768 and the makers on the planks with room, every maker named at 1440; Quill's cold read kept the marks",
+  "fixRounds": 2,
+  "minutes": 611,
+  "agents": [
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 374749,
+      "minutes": 37
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 832934,
+      "minutes": 146
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 660844,
+      "minutes": 365
+    },
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 93078,
+      "minutes": 7
+    }
+  ],
+  "lens": {
+    "runs": 3,
+    "tokens": 32010422,
+    "important": 1,
+    "actedOn": 4,
+    "nits": 10
+  },
+  "wentWrong": [
+    {
+      "what": "The first build named one agent on most planks and the busiest builder on none",
+      "evidence": "decisions.md 4: Iris's early read at 1440 x 900 found 8 of 16 marks, six Pixel's and none of Forge's nine planks; every name with a descender dropped. Fixed by her split air rule and a new every-maker check"
+    },
+    {
+      "what": "A new check read the opening replay too late on a busy machine and failed a correct page",
+      "evidence": "Probe's dfea591 and c7ff01f: the week's replay ends about 0.8 s after load; MK2's read now holds Playwright's clock"
+    },
+    {
+      "what": "An opened plank's outline boxed its makers' names, and the close-out's new record reseated four checks red",
+      "evidence": "Lens on 1c6f9c1 (Important); D1, G3, MK7 went red when 125 became the newest plank, and B4.17 hovered the live door until it timed out. Fixed in 3beff6b and 105f56c; MK8 pins the open face"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "When a check counts names or marks, add a clause that every source is represented, not just a share",
+      "moves": "Checks that pass while one maker is never shown: decision 4 found one this sprint"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Forge",
+      "what": "Lb2: the phones' crop, the band's scroller and the walk's pan, and the faces-for-every-plank rider"
+    },
+    {
+      "who": "Iris",
+      "what": "Lb2: whether placement should favour naming every agent over the count (Quill's cold-read gap; 1280 x 800 names no Forge)"
+    },
+    {
+      "who": "Forge",
+      "what": "From La: the column's 2D/3D length gaps and Iris's 8 px caption aim (sprint 124 decisions 9)"
+    },
+    {
+      "who": "Forge",
+      "what": "Lens's nits: the tally clearance read at its spot but set at its centre, a mark a resize reveals during the beats, and centred()'s cut-plank air"
+    },
+    {
+      "who": "Forge",
+      "what": "The .plan-middle comment still explains its 1 px with the 13 px line"
+    },
+    {
+      "who": "Iris",
+      "what": "Whether the 2D should hold an opened plank's digits still as Full does, and the column key's 4 px under the note's foot"
+    }
+  ]
+}

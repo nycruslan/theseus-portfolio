@@ -62,6 +62,7 @@ export function LinesPlan({
   washes,
   face = null,
   rest = null,
+  marks,
   className = "",
 }: {
   seats: ReadonlyMap<string, number>;
@@ -91,6 +92,11 @@ export function LinesPlan({
   face?: Face | null;
   /** The newest merged plank's face, kept for the poll while `face` is the pencil's. */
   rest?: Face | null;
+  /**
+   * Each merged sprint's Drawn list, the mark the sheet's wide drawing letters beside its number
+   * (.crew/sprint/125/direction.md 1).
+   */
+  marks?: ReadonlyMap<number, string>;
   className?: string;
 }) {
   if (view === "ghost") {
@@ -150,6 +156,7 @@ export function LinesPlan({
               ? laidOf(replay, seats, pencil, washes)
               : undefined
           }
+          marks={marks}
         />
       )}
       {view === "sheet" && face ? <PlankFace face={face} rest={rest} /> : null}
@@ -261,6 +268,7 @@ function SheetDrawings({
   washes,
   boxed,
   laid,
+  marks,
 }: {
   seats: ReadonlyMap<string, number>;
   pencil?: Pencil;
@@ -268,6 +276,7 @@ function SheetDrawings({
   washes?: ReadonlyMap<number, Wash>;
   boxed?: string;
   laid?: Laid;
+  marks?: ReadonlyMap<number, string>;
 }) {
   // The planks with an open face, which a press opens in place (lib/open-faces.ts), by the rule
   // the sheet renders them by.
@@ -278,8 +287,9 @@ function SheetDrawings({
         new Map(seats).set(pencil.seat, pencil.sprint),
         pencil.seat,
         newest,
+        marks,
       )
-    : linesPlans(seats, undefined, newest);
+    : linesPlans(seats, undefined, newest, marks);
   // Each seated plank's wash by its seat, for its path and its number; the pencil's plank has none.
   const washed = new Map<string, Wash>();
   for (const [seat, sprint] of seats) {
@@ -695,6 +705,10 @@ function Drawing({
             faced?.has(Number(letter.text))
               ? { "data-n": letter.text }
               : {})}
+            // Its plank's makers (.crew/sprint/125/direction.md 3): an attribute the stylesheet
+            // paints after the number, so the span's own text, which the chunk and the checks read,
+            // stays the bare number ("The makers").
+            {...(letter.mark ? { "data-drawn": letter.mark.text } : {})}
             style={
               {
                 left: `${letter.left}%`,
@@ -798,12 +812,13 @@ const letterClass = (
     quiet,
     deep,
     dot,
+    mark,
   }: Lettering,
   current?: string,
   pencil?: string,
   focus?: string,
 ) =>
-  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier, out.give)}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
+  `plan-${kind} plan-${align}${minor ? " plan-minor" : ""}${body ? " plan-body" : ""}${profile ? " plan-profile" : ""}${out ? ` ${tierClass(out.tier, out.give)}` : ""}${mark?.tier ? ` plan-m-${Math.round(mark.tier * 100)}${mark.rim === mark.tier ? "" : ` plan-r-${Math.round((mark.rim ?? 0) * 100)}`}` : ""}${quiet ? " plan-quiet" : ""}${deep ? " plan-deep" : ""}${dot ? " plan-dot" : ""}${plank !== undefined && plank === current ? " plan-current" : ""}${plank !== undefined && plank === pencil ? " plan-pencil" : ""}${plank !== undefined && plank === focus ? " plan-focus" : ""}`;
 
 /**
  * A lettering tier's class, by its scale in hundredths: 0.78 is `plan-out-78`; with `plan-give`

@@ -132,9 +132,16 @@ Iris's recommendation, and the owner may pick another.
   - Open for Lb: the strake number's fade, the column's 2D/3D length gaps (up to 29 px at
     792 × 575), Iris's 8 px caption aim, and Lens's nits (`.crew/sprint/124/decisions.md` 8, 9;
     `retro.json`).
-- [ ] Lb (M, Forge with Pixel): Full size. The makers' marks from 768; on phones the crop framed
-  by the record in the 2D and the 3D, the band's sideways scroll and the walk's pan. Riders: faces for every plank
-  aboard or the promise names the newest 12, and the live door's number.
+- [x] Lb (M, Forge): Makers. (Sprint 125, PR #212: MK1 to MK8.) Lb was split in two
+  (`.crew/sprint/125/decisions.md` 1). Numbers at 16 px from 768, and the planks with room carry
+  their makers in the number's ink: 11 of 16 in Full and 16 of 20 in Off at 1440 × 900, every maker
+  named there; at 1280 × 800, 6 of 16 in Full (no Forge) and 1 of 20 in Off; a few at 1366 × 625 and 1024 × 768, where a
+  plank is about 15 px deep (decision 3). Riders: the live door takes no pointer from 1024, and the
+  strake number fades with the note.
+- [ ] Lb2 (M, Forge with Pixel): Full size on phones. The crop framed by the record in the 2D and the
+  3D, the band's sideways scroll and the walk's pan. Rider: faces for every plank aboard or the
+  promise names the newest 12. Iris decides whether the marks' placement favours naming every agent
+  (1280 × 800 names no Forge; `.crew/sprint/125/cold-read.md`).
 - [ ] Lc (M, Pixel): the card in light. Raking light, card edges and shadow in both schemes, at
   30 fps on phones.
 - [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap

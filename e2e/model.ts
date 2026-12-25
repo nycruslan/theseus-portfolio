@@ -79,6 +79,15 @@ export const FIRST = 45_000;
  * Full a check that means "at rest" waits past these as well (Atlas's call, sprint 107).
  */
 const UNPLAYED = ["waiting", "playing"];
+/**
+ * How much of Playwright's clock the replay gets after data-state turns settled, in steps of
+ * REPLAY_STEP: 4 s, past Fb's 3.2 s (playing within 200 ms of settled, G2, and done by its last
+ * ink, at most 900 + 300 + 1600 ms in lib/model/moment.ts). Clock time, not wall time: each clock
+ * frame costs a SwiftShader draw, so a wall-clock limit failed B3.7 on slower runners while the
+ * replay played its length on the clock (.crew/sprint/125/).
+ */
+const REPLAY_STEP = 500;
+const REPLAY_STEPS = 8;
 
 const momentNow = (page: Page) =>
   page.evaluate(
@@ -113,8 +122,9 @@ export async function restPlayed(
  * At rest, on Playwright's clock: the clock run to two frames before the loft's duration after the
  * landed frame (one runFor fires every frame without a composite between, where a tick per real-time
  * read costs SwiftShader's readback each: 48 ticks of 50 ms passed B4.21's 90 s on a loaded run),
- * then `run.until(wanted, step, timeout)`, then the clock moved 500 ms at a time until data-moment
- * is neither waiting nor playing. Returns the state.
+ * then `run.until(wanted, step, timeout)`, then the clock moved REPLAY_STEP ms at a time, at most
+ * REPLAY_STEPS times, until data-moment is neither waiting nor playing. Returns the state. The
+ * replay's wall-clock bound is the test's own timeout.
  */
 export async function untilRestPlayed(
   run: ModelRun,
@@ -126,17 +136,14 @@ export async function untilRestPlayed(
   const landed = (await run.states()).find((s) => s.state === "landed")?.t;
   if (landed !== undefined) await runTo(run, landed + DURATION - 2 * 16);
   const state = await run.until(wanted, step, Math.max(1, end - Date.now()));
-  // The replay gets its own `timeout`: each clock frame still costs a SwiftShader draw, about
-  // 20 s for its 2.8 s on an idle run and past B3.7's 60 s with the loft's on two loaded workers.
-  const replayEnd = Date.now() + timeout;
-  for (;;) {
+  for (let stepped = 0; ; stepped++) {
     const moment = await momentNow(run.page);
     if (moment === null || !UNPLAYED.includes(moment)) return state;
-    if (Date.now() > replayEnd)
+    if (stepped >= REPLAY_STEPS)
       throw new Error(
-        `[data-model] reached ${state} on the clock but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
+        `[data-model] reached ${state} on the clock but its replay never ended in ${REPLAY_STEPS * REPLAY_STEP} ms of the clock: data-moment is ${moment}`,
       );
-    await run.step(500);
+    await run.step(REPLAY_STEP);
   }
 }
 

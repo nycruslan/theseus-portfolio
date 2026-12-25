@@ -81,6 +81,11 @@ type Label = {
   /** The copper dot's place in the model's frame, live or open: the upright leader's foot. */
   pen?: Vec3 | null;
   /**
+   * `/`'s makers (sprint 125): the plank's Drawn list the wide drawing paints after the number
+   * (`data-drawn`), measured at each settle (`markOf`); none on the boxed plank, whose face signs it.
+   */
+  mark?: Mark | null;
+  /**
    * On a phone, where the 2D can't hang the number under its plank's underside: the radius of the
    * dot it sets on the plank, in the drawing's units, from which an inclined leader runs to the
    * number's top (`.plan-dot`, `circle.ln-dot`; Iris's ruling on Lens's round, decisions.md).
@@ -429,6 +434,32 @@ const KEEL = 4;
 const INK = 1 + 0.7;
 
 /**
+ * How clear of every line a number's line with its makers keeps (sprint 125, direction.md 1 and 3),
+ * in CSS px from the lines' middles: the settled card's rim, 3.75 px in from each plank edge with
+ * its anti-aliasing, then Ha's 2.5 px of face round the names' ink as the pixels fall, three rows,
+ * and half a pixel for where the glyphs' rows land.
+ */
+const LINE = 3.75 + 0.5 + 3 + 0.5;
+/** The same for the line's rows under its baseline, a descender's: one row of face (the amendment). */
+const UNDER = 3.75 + 0.5 + 1 + 0.5;
+
+/** A mark's fade, its first or last 300 ms of the loft (direction.md 3), in ms. */
+const MARK_FADE = 300;
+
+/**
+ * A number's mark: its names' width with the gap before them, the gap alone, px, and whether a
+ * descender hangs.
+ */
+type Mark = { w: number; gap: number; hang: boolean };
+
+/**
+ * A number's box and its ink's insets in it, px; for a line with its makers, also its bulk's ink
+ * (the figures and names at or above the baseline), which keeps LINE where a number keeps INK, and
+ * its rows under the baseline, which keep UNDER.
+ */
+type Size = { w: number; h: number; inset: Box; bulk?: Box; under?: Box };
+
+/**
  * How far a leader led out below runs past the hull's lowest edge under its number, in CSS px,
  * before the number hangs from it: Iris's 8 px of leader at least (.crew/sprint/101/
  * decisions.md, 6), with the outline's half-stroke and its anti-aliasing (1 px) and the
@@ -766,6 +797,26 @@ function inkInsets(span: HTMLElement) {
   };
 }
 
+/**
+ * A number's mark as the stylesheet sets it (app/globals.css, "The makers"): its names' advance at
+ * the ::after's own type, by the canvas, and the margin before them; none without a Drawn list or on
+ * the boxed plank.
+ */
+function markOf(span: HTMLElement): Mark | null {
+  const text = span.dataset.drawn;
+  if (!text || span.hasAttribute("data-boxed")) return null;
+  measure ??= document.createElement("canvas").getContext("2d");
+  if (!measure) return null;
+  const style = getComputedStyle(span, "::after");
+  measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const gap = Number.parseFloat(style.marginLeft) || 0;
+  return {
+    w: measure.measureText(text).width + gap,
+    gap,
+    hang: /[gQ,]/.test(text),
+  };
+}
+
 /** The distance from a segment to a box, 0 where they meet. */
 function reach(box: Box, [ax, ay]: Point, [bx, by]: Point) {
   const inside = (x: number, y: number) =>
@@ -850,6 +901,12 @@ export function riders(
   );
   /** Each label's settled x in hull units; a led-out one rides out instead. */
   let targets: number[] | null = null;
+  /**
+   * `/`'s makers (sprint 125): whether the settled frame shows each number's line (`settleOwn`),
+   * and whether frame 1, the 2D, showed it (read at frame 1).
+   */
+  let signs: boolean[] = [];
+  let twos: boolean[] = [];
 
   /** Each span's width, read with the places: a 3D-led number's right edge goes on its point. */
   let widths: number[] = [];
@@ -962,6 +1019,7 @@ export function riders(
       if (known) return known;
       const probe = span.cloneNode(false) as HTMLElement;
       probe.classList.remove("plan-end");
+      probe.removeAttribute("data-drawn");
       probe.classList.add("plan-current");
       probe.textContent = "8".repeat(digits);
       probe.style.visibility = "hidden";
@@ -1138,7 +1196,24 @@ export function riders(
   const pinAt = (i: number, loft: Loft) =>
     labels[i]?.lead === "in" ? seatIn(i, loft) : (labels[i]?.anchor[0] ?? 0);
 
+  /**
+   * Settles with every mark down, so each number is measured alone: the 2D shows its marks at frame
+   * 1, where the places are solved (`place`'s first call), and a mark's own width is `markOf`'s.
+   */
   const settle = (loft: Loft, drawn: Float32Array) => {
+    // The Log's numbers carry no mark: its riffle settles a step at a time, untouched.
+    if (!own) return settleOn(loft, drawn);
+    for (const { span } of labels)
+      span.style.setProperty("--mark-show", "none");
+    try {
+      for (const label of labels) label.mark = markOf(label.span);
+      return settleOn(loft, drawn);
+    } finally {
+      for (const { span } of labels) span.style.removeProperty("--mark-show");
+    }
+  };
+
+  const settleOn = (loft: Loft, drawn: Float32Array) => {
     // Every seat's number, as the 2D numbers it: the drawing's own, and the step's others where the
     // 2D would set them once their seats are filled (Iris, press-iris.md 7, "Second look"). Each is
     // placed as if all were drawn, at its seat's box (`bySize`), so a number's place depends only
@@ -1258,7 +1333,7 @@ export function riders(
     loft: Loft,
     drawn: Float32Array,
     spots: readonly Spot[],
-    sizes: readonly { w: number; h: number; inset: Box }[],
+    sizes: readonly Size[],
   ) => {
     labels.forEach((label, i) => {
       // The 2D's lead-outs too, from the 3D's own underside: one led aft may go below. One that
@@ -1333,6 +1408,71 @@ export function riders(
       chosen(xs);
     }
     chosen(xs);
+    // The makers (sprint 125, direction.md 1 to 3): each number standing in its plank with a mark
+    // tries its line, the number and then its names, where the line keeps LINE px off every line
+    // drawn, the others' room and the tally's ticks; a line no place holds gives its mark up and the
+    // rest settle again round it, three times at most, then once more with the last marks given up,
+    // so each of those numbers stands where it would alone (direction.md 1; Lens on 7b794e9). Each
+    // number led out keeps the via it has, its only place in these solves (the next settle's `lead`
+    // lays them all again), so every line clears the leaders as they are drawn.
+    const lines = labels.map((label, i) => {
+      if (label.via) label.vias = [label.via];
+      return label.mark &&
+        label.lead === undefined &&
+        !label.pinned &&
+        planks[i]
+        ? label.mark
+        : null;
+    });
+    let dropping = lines.some(Boolean);
+    for (let pass = 0; dropping; pass++) {
+      // The line's ink in its box (16 px, laid 1 px under its point, as a number's): the figures
+      // and names at or above the baseline, rows 1 to 11, and under it row 12, or to 14 under a
+      // descender, in the names alone (app/globals.css, "The makers").
+      const lined = sizes.map((size, i): Size => {
+        const mark = lines[i];
+        return mark
+          ? {
+              w: size.w + mark.w,
+              h: size.h,
+              inset: { ...size.inset, r: 1, b: mark.hang ? 0 : size.inset.b },
+              bulk: { l: size.inset.l, r: 1, t: 2, b: 3 },
+              under: {
+                l: mark.hang ? size.w + mark.gap : size.inset.l,
+                r: 1,
+                t: 13,
+                b: mark.hang ? 0 : 2,
+              },
+            }
+          : size;
+      });
+      const solved = solve(loft, drawn, spots, lined);
+      xs = solved.xs;
+      const fails = (i: number, { w, h }: Size) => {
+        if ((solved.scores[i] ?? 0) < INK) return true;
+        const [x, y] = pointAt(i, loft, xs[i] ?? 0, 1).at;
+        const box = { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+        for (let k = 0; k + 1 < tally.length; k += 2) {
+          const [a, b] = [tally[k], tally[k + 1]];
+          if (a && b && reach(box, a, b) < LINE - 3.75) return true;
+        }
+        // And, as a number's, out of the way of the pen's leader beside the pencil's chip.
+        return (
+          tally.length > 0 &&
+          Math.abs(cx - x) < (cw + w) / 2 + 10 &&
+          Math.abs(cy - y) < (ch + h) / 2 + 4
+        );
+      };
+      dropping = false;
+      lined.forEach((size, i) => {
+        if (lines[i] && pass < 3 && fails(i, size)) {
+          lines[i] = null;
+          dropping = true;
+        }
+      });
+    }
+    chosen(xs);
+    signs = lines.map(Boolean);
     return labels.map((label, i) => xs[i] ?? label.anchor[0]);
   };
 
@@ -1623,7 +1763,7 @@ export function riders(
     loft: Loft,
     drawn: Float32Array,
     spots: readonly Spot[],
-    sizes: readonly { w: number; h: number; inset: Box }[],
+    sizes: readonly Size[],
   ) => {
     // The clearances hold after each box is rounded to the device's pixels; a line's ink is
     // measured from its centre, so 1 px past the widest line's half (the outline's, 1.4 px).
@@ -1705,6 +1845,8 @@ export function riders(
         w = 0,
         h = 0,
         inset = { l: 0, r: 0, t: 0, b: 0 },
+        bulk,
+        under,
       } = sizes[i] ?? {};
       // An "in" number ends centred on its place, chip and all; one the 2D hangs below the hull
       // hangs from its point.
@@ -1766,13 +1908,13 @@ export function riders(
        * top and bottom edges over their width (negative where a seam crosses them), and their
        * distance from its butts and every other line drawn. At least `ink` is clear.
        */
-      const clearance = (outer: Box) => {
+      const clearance = (outer: Box, within = inset) => {
         // The digits' ink, not the span's box: a line through its margin doesn't show.
         const box: Box = {
-          l: outer.l + inset.l,
-          r: outer.r - inset.r,
-          t: outer.t + inset.t,
-          b: outer.b - inset.b,
+          l: outer.l + within.l,
+          r: outer.r - within.r,
+          t: outer.t + within.t,
+          b: outer.b - within.b,
         };
         const ys = (line: readonly Point[] | undefined) => {
           const found: number[] = [];
@@ -1816,7 +1958,16 @@ export function riders(
         found.push({
           x,
           box,
-          score: clearance(box),
+          // A line's bulk keeps LINE and its rows under the baseline UNDER: its score is what the
+          // tightest leaves over INK.
+          score:
+            bulk && under
+              ? Math.min(
+                  clearance(box),
+                  clearance(box, bulk) - LINE + ink,
+                  clearance(box, under) - UNDER + ink,
+                )
+              : clearance(box),
           d: Math.abs(x - label.anchor[0]),
         });
       }
@@ -1993,6 +2144,15 @@ export function riders(
       bottom = Number.POSITIVE_INFINITY,
       /** How far the canvas's left edge stands past the page's pixel grid, in CSS px. */
       grid = 0,
+      /** The loft's clock, ms since its start and its length, while it plays: the marks' fades. */
+      clock: readonly [number, number] | null = null,
+      /** Whether the marks may show: no mark while a replay letters older planks (`/`'s moment). */
+      signed = true,
+      /**
+       * The plank whose face is open, by its number: its number stands alone, as the stylesheet
+       * hides its mark (app/globals.css, "The makers"), so the open seat's box rings the figures.
+       */
+      open: string | null = null,
     ) {
       if (!shown) return this.clear();
       floor = bottom;
@@ -2014,6 +2174,13 @@ export function riders(
           moved(label) ? boxMiddle(label) : null,
         );
         starts = [];
+        // The marks frame 1 shows, the 2D's, before any is the chunk's.
+        twos = labels.map(
+          ({ span }) =>
+            own &&
+            Boolean(span.dataset.drawn) &&
+            getComputedStyle(span, "::after").display !== "none",
+        );
       } else if (firsts.length) {
         starts = labels.map((label, i) => {
           const [from, own] = [firsts[i], firsts[i] && boxMiddle(label)];
@@ -2052,6 +2219,39 @@ export function riders(
           label.across = paintedX(loft.screen([via.top], e)[0]?.[0] ?? px);
           px = label.across + (label.end ? (widths[i] ?? 0) / 2 : 0);
         }
+        // A mark rides with its number (sprint 125, direction.md 3): the number's own middle rides
+        // from where the 2D set it to where the 3D does, and the span's box, whose middle `px` is,
+        // takes half the names more while they are laid out, so their coming and going moves no
+        // figure. A mark only the 2D shows fades over the loft's first MARK_FADE ms, one only the
+        // 3D shows over its last; none shows on the boxed plank, the open one, or while a replay
+        // letters older planks.
+        const { mark } = label;
+        let signing = false;
+        if (mark && e > 0) {
+          const [two, three] = [twos[i] ?? false, signs[i] ?? false];
+          const [t, length] = clock ?? [0, 0];
+          const fade =
+            e >= 1 || !clock
+              ? Number(three)
+              : two && three
+                ? 1
+                : two
+                  ? 1 - t / MARK_FADE
+                  : three
+                    ? (t - length + MARK_FADE) / MARK_FADE
+                    : 0;
+          signing =
+            signed &&
+            fade > 0 &&
+            !label.span.hasAttribute("data-boxed") &&
+            label.span.dataset.n !== open;
+          px +=
+            (mark.w / 2) *
+            (Number(signing) - (Number(two) * (1 - e) + Number(three) * e));
+          label.span.style.setProperty("--mark", `${Math.min(1, fade)}`);
+        }
+        if (mark || label.span.hasAttribute("data-signed"))
+          label.span.toggleAttribute("data-signed", signing);
         // The span's own place on the canvas, which lies on the drawing's box: frame 1's point.
         const [x0, y0] = [
           origin[0] + label.share[0] * BW * k,
@@ -2131,10 +2331,17 @@ export function riders(
     /** Every number back at its place in the drawing. */
     clear() {
       for (const { span } of labels) {
-        for (const name of ["--ghost-x", "--ghost-y", "--dot-x", "--dot-y"]) {
+        for (const name of [
+          "--ghost-x",
+          "--ghost-y",
+          "--dot-x",
+          "--dot-y",
+          "--mark",
+        ]) {
           span.style.removeProperty(name);
         }
         span.removeAttribute("data-led");
+        span.removeAttribute("data-signed");
       }
     },
   };

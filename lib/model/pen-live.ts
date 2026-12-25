@@ -292,7 +292,9 @@ export function livePen(
     // pencil drawn, live or open, as the server draws them, each slot's path the server's
     // (data-slots). A change writes them anew, on the same paths. Another sprint, or a run at rest,
     // takes the tally away, and with it the room the numbers kept for it (decision 13): the model
-    // letters them as the record does. Either draws one frame of it where the tally shows.
+    // letters them as the record does. Either draws one frame of it where the tally shows: one
+    // with any box the words move (`boxNow`), never two in a task (D1's 8 draws a frame).
+    let placed = false;
     const ticks = plan.querySelector(".plank-marks");
     const told = crew.state === "live" || crew.state === "open";
     const held = told && `${sprint}` === drawn;
@@ -308,7 +310,7 @@ export function livePen(
           .map((d) => `<path data-mark d="${d}"/>`)
           .join("");
       else ticks.remove();
-      if (seen && !inks) model().marks();
+      placed = seen && !inks;
     }
     // Copper means live now: leaving it, "drawing now" goes from the foot and the revision block,
     // with the space before it, and the key's pencil row (Iris's read, decisions.md 11). The
@@ -398,28 +400,57 @@ export function livePen(
       );
       model().ink();
     }
-    words(
-      at && sprint !== null && crew.state !== "down"
-        ? { n: sprint, goal: crew.run.goal, at }
-        : null,
-      inks,
-    );
+    // The words first, whatever the tally did: their box may move too.
+    if (
+      words(
+        at && sprint !== null && crew.state !== "down"
+          ? { n: sprint, goal: crew.run.goal, at }
+          : null,
+        inks,
+      ) ||
+      placed
+    )
+      model().marks();
   };
 
-  /** The resting site's face and strip, its plank's hull number boxed, each written once (V2). */
+  /**
+   * Boxes the face's hull numbers, `on`, and not `off`, and says whether the model must place the
+   * planks again (sprint 125, decisions.md 2): a box come onto a number the model signs takes its
+   * mark away, and one gone from a number with a mark lets it sign. Any other move draws nothing,
+   * as a swap of the words alone doesn't (V5: a box onto a mark the model doesn't sign, as below
+   * 768, where the marked drawing isn't shown, draws no frame).
+   */
+  const boxNow = (off: readonly Element[], on: readonly Element[]) => {
+    // A span ends boxed where it is in `on`, which is written last.
+    const moved = [...off, ...on].some(
+      (span) =>
+        span.hasAttribute("data-boxed") !== on.includes(span) &&
+        span.hasAttribute(on.includes(span) ? "data-signed" : "data-drawn"),
+    );
+    for (const span of off) span.removeAttribute("data-boxed");
+    for (const span of on) span.setAttribute("data-boxed", "");
+    return moved;
+  };
+
+  /**
+   * The resting site's face and strip, its plank's hull number boxed, each written once (V2);
+   * whether the model must place the planks again (`boxNow`).
+   */
   const toRest = (
     strip: Element | null,
     { n, face: forms, strip: line, boxed: spans }: NonNullable<typeof rest>,
   ) => {
-    if (face.dataset.plankFace === "rest" && face.dataset.plankN === n) return;
+    if (face.dataset.plankFace === "rest" && face.dataset.plankN === n) {
+      return false;
+    }
     face.innerHTML = forms;
     face.dataset.plankFace = "rest";
     face.dataset.plankN = n;
     delete face.dataset.penAs;
     delete face.dataset.faceRest;
-    for (const span of boxed) span.removeAttribute("data-boxed");
-    for (const span of spans) span.setAttribute("data-boxed", "");
+    const moved = boxNow(boxed, spans);
     if (strip && line && strip.outerHTML !== line) strip.outerHTML = line;
+    return moved;
   };
 
   /**
@@ -427,16 +458,17 @@ export function livePen(
    * written whole and only where it changed. Told nothing (resting, down, a run with no number,
    * or words gone stale), the page takes the resting site's (`toRest`). Where the pencil just
    * inked, it is the newest plank and its record isn't served yet: the face and the strip keep its
-   * number and goal, and its words of the run go, until the next render.
+   * number and goal, and its words of the run go, until the next render. Whether the model must
+   * place the planks again, a box having moved (`boxNow`).
    */
   const words = (
     told: { n: number; goal: string | null; at: AtWork } | null,
     inked = false,
-  ) => {
+  ): boolean => {
     const strip = sheet.querySelector("[data-plank-strip]");
     if (!told && rest && !inked) return toRest(strip, rest);
     if (!told) {
-      if (face.dataset.plankFace !== "live") return;
+      if (face.dataset.plankFace !== "live") return false;
       // The strip's line of who is at work, with the stop before it and the words it reads only
       // after it; the goal's stays, the number's read words too ("Sprint 118. "), and the number's
       // box holds the strip's height. On the flat form the dots before them go too.
@@ -449,7 +481,7 @@ export function livePen(
         ) ?? []),
       ])
         node.remove();
-      return;
+      return false;
     }
     const { n, goal, at } = told;
     const same = `${n}` === servedN;
@@ -463,10 +495,13 @@ export function livePen(
     if (at.asOf !== null) face.dataset.penAs ??= `${at.asOf}`;
     // One hull number boxed, the face's: the resting site's, which an answer that told no run
     // number boxed (`toRest`), goes before the served plank's is boxed again (Lens on bd59216).
-    for (const span of rest?.boxed ?? []) span.removeAttribute("data-boxed");
-    for (const span of boxed) span.toggleAttribute("data-boxed", same);
+    const moved = boxNow(
+      [...(rest?.boxed ?? []), ...(same ? [] : boxed)],
+      same ? boxed : [],
+    );
     const next = `<p data-plank-strip="live"${`${n}` === door ? "" : ' data-strip-other=""'} class="plank-strip">${stripN(n)}${stripLinesOf(goal, at)}</p>`;
     if (strip && strip.outerHTML !== next) strip.outerHTML = next;
+    return moved;
   };
 
   const wait = (ms: number) => {

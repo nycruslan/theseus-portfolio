@@ -320,18 +320,86 @@ type Cover = {
     key: number;
     share: number;
     opaque: boolean;
+    /** The alpha the plank over its middle is drawn at (`coverAlpha`), or null where unread. */
+    alpha: number | null;
     hidden: boolean;
     ink: string;
   }[];
 };
 
 /**
+ * Iris's sprint 103 ruling 3.1 (.crew/sprint/103/decisions.md): a number under a moving plank is
+ * hidden while that plank is drawn at alpha 0.5 or more; under a fainter one the build may show it.
+ */
+const COVER_ALPHA = 0.5;
+/** The half-width of the round a number's cover alpha is read over: 5 x 5 px, as shareAt's. */
+const ROUND = 2;
+
+/** The RGB of the 5 x 5 px round a viewport point in an image of `clip`, row by row. */
+function roundAt(image: Image, clip: Box, x: number, y: number) {
+  const out = new Uint8Array(3 * (2 * ROUND + 1) ** 2);
+  let i = 0;
+  for (let dy = -ROUND; dy <= ROUND; dy++)
+    for (let dx = -ROUND; dx <= ROUND; dx++) {
+      const px = Math.floor(x - clip.x) + dx;
+      const py = Math.floor(y - clip.y) + dy;
+      const at = (py * clip.width + px) * 4;
+      for (let c = 0; c < 3; c++) out[i++] = image.data[at + c] ?? 0;
+    }
+  return out;
+}
+
+/** A number's round in each map pass at one frame, and the same pixels in each pass's rest frame. */
+type Round = {
+  x: number;
+  y: number;
+  at: (Uint8Array | null)[];
+  rest: (Uint8Array | null)[];
+};
+
+/**
+ * The alpha of whatever is drawn over a number's round, read from the map passes, which paint its
+ * own plank in a different pure colour in at least two passes (all but code 21, digits 1 1 1) and
+ * leave a moving plank's look as it is: at a pixel, frame = a x over + (1 - a) x under in every
+ * pass, so two passes' frames differ by (1 - a) times their unders (each pass's rest frame there,
+ * its plank untouched). Least squares over the round, the channels and the pairs of passes; null
+ * where the unders don't differ enough to read it.
+ */
+function coverAlpha(round: Round | undefined) {
+  if (!round) return null;
+  let [num, den] = [0, 0];
+  for (let p = 0; p < round.at.length; p++)
+    for (let q = p + 1; q < round.at.length; q++) {
+      const [fp, fq, cp, cq] = [
+        round.at[p],
+        round.at[q],
+        round.rest[p],
+        round.rest[q],
+      ];
+      if (!fp || !fq || !cp || !cq) continue;
+      for (let i = 0; i < fp.length; i++) {
+        const dc = (cp[i] ?? 0) - (cq[i] ?? 0);
+        num += ((fp[i] ?? 0) - (fq[i] ?? 0)) * dc;
+        den += dc * dc;
+      }
+    }
+  // An under differing by less than 60 levels a pixel on average reads nothing.
+  if (den < 60 * 60 * (2 * ROUND + 1) ** 2) return null;
+  return Math.min(1, Math.max(0, 1 - num / den));
+}
+
+/**
  * Iris's 3.1, both ways, kept for Fb ("no number stands on a moving plank that isn't its own"),
  * over the numbers of the seats the replay doesn't touch that stand on their own plank at rest: a
  * number whose plank shows none of its own pixels round its middle (opaque, so a plank is over it)
- * on two sampled frames running is covered, and must be hidden at the second and at every sample
- * it stays covered; a number whose plank shows round its middle at every sample keeps its settled
- * ink. A number between the two (a fading plank partly over it) is left to the build either way.
+ * under a plank drawn at COVER_ALPHA or more (`coverAlpha`; a round whose alpha can't be read counts
+ * as covered) on two sampled frames running is covered, and must be hidden at the second and at
+ * every sample it stays covered; a number whose plank shows round its middle at every sample keeps
+ * its settled ink. A number between the two (a plank fading in or out over it under COVER_ALPHA,
+ * or partly over it) is left to the build either way. On sprint 125's branch (the 1-since records
+ * replaying 2.1 and 6.1) 6.1's incoming plank lay over 120 at 0.16 and 0.43 on two samples running
+ * (3648 and 3712 ms) while the build showed it, then 0.55 with 120 hidden; 6.1's leaving plank over
+ * it at 1.00 to 0.65 (2816 to 3008 ms) had it hidden, as the rule asks.
  */
 function coverRead(
   covers: Cover[],
@@ -358,6 +426,8 @@ function coverRead(
   const shouldHide: string[] = [];
   const shouldKeep: string[] = [];
   const seen: string[] = [];
+  /** Every sample with a plank over a number, its alpha and whether the number was hidden. */
+  const faint: string[] = [];
   const before = new Set<number>();
   const clouded = new Set<number>();
   for (const cover of covers) {
@@ -365,9 +435,14 @@ function coverRead(
     for (const read of cover.reads) {
       if (!keys.has(read.key)) continue;
       const rest = onPlank.find((n) => n.key === read.key);
-      const over = read.share === 0 && read.opaque;
+      const over =
+        read.share === 0 && read.opaque && (read.alpha ?? 1) >= COVER_ALPHA;
       if (over) now.add(read.key);
       if (read.share < 0.6) clouded.add(read.key);
+      if (read.share === 0 && read.opaque)
+        faint.push(
+          `${read.text} ${cover.offset} ms α${read.alpha?.toFixed(2) ?? " unread"}${read.hidden ? " hidden" : ""}`,
+        );
       if (over && before.has(read.key)) {
         seen.push(`${read.text} covered at ${cover.offset} ms`);
         if (!read.hidden)
@@ -385,7 +460,13 @@ function coverRead(
     before.clear();
     for (const key of now) before.add(key);
   }
-  return { onPlank: onPlank.map((n) => n.text), seen, shouldHide, shouldKeep };
+  return {
+    onPlank: onPlank.map((n) => n.text),
+    seen,
+    faint,
+    shouldHide,
+    shouldKeep,
+  };
 }
 
 /**
@@ -483,6 +564,8 @@ async function onlyTheReplayed(
   const seats = seatsFor(told.retros);
   const untouched = ORDER.filter((s) => !replay.seats.includes(s));
   let map: SeatMap | null = null;
+  /** Per sampled frame k, each drawing number's round in each pass, by its key (`coverAlpha`). */
+  const rounds = new Map<number, Map<number, Round>>();
   if (untouched.length === 0) {
     // Every seat replays (the default server since 107's retro), so no plank is left to keep its
     // fill and no untouched number to cover: the three clocked map passes, which read only those,
@@ -494,15 +577,37 @@ async function onlyTheReplayed(
     const rests: Image[] = [];
     const clips: (Box | null)[] = [];
     for (let pass = 0; pass < 3; pass++) {
+      // At 1440 the first pass also reads where the numbers stand, so each pass keeps their rounds.
       const load = await replayLoad(browser, told.base, size, {
         pass,
         every: MAP_EVERY,
-        ink: false,
-        shot: (step, image) =>
-          codes.set(step.k, addPass(codes.get(step.k), image, pass)),
+        ink: wide && pass === 0,
+        shot: (step, image, ink, clip) => {
+          codes.set(step.k, addPass(codes.get(step.k), image, pass));
+          if (!wide) return;
+          if (pass === 0)
+            rounds.set(
+              step.k,
+              new Map(
+                (ink ?? [])
+                  .filter((n) => n.from === "drawing")
+                  .map((n) => [
+                    n.key,
+                    { x: n.x, y: n.y, at: [], rest: [] } as Round,
+                  ]),
+              ),
+            );
+          for (const round of rounds.get(step.k)?.values() ?? [])
+            round.at[pass] = roundAt(image, clip, round.x, round.y);
+        },
       });
       clips.push(load.clip);
       if (load.rest) rests.push(load.rest);
+      const [rest, clip] = [load.rest, load.clip];
+      if (rest && clip)
+        for (const frame of rounds.values())
+          for (const round of frame.values())
+            round.rest[pass] = roundAt(rest, clip, round.x, round.y);
     }
     const first = clips[0] ?? null;
     expect(first, `the canvas's clip, ${where}`).not.toBeNull();
@@ -536,6 +641,7 @@ async function onlyTheReplayed(
             key: n.key,
             share: shareAt(frameMap, seatOfText.get(n.text) ?? "", n.x, n.y),
             opaque: alphaAt(image, clip, n.x, n.y) >= 250,
+            alpha: coverAlpha(rounds.get(step.k)?.get(n.key)),
             hidden: !n.shown || n.opacity < 0.01,
             ink: `${n.color} ${n.opacity} ${n.shown}`,
           })),
@@ -654,12 +760,12 @@ async function onlyTheReplayed(
     note(
       testInfo,
       "G3 cover",
-      `${where}: untouched numbers on their own planks ${cover.onPlank.join(" ") || "none"}; ${cover.seen.join(", ") || "none covered"}`,
+      `${where}: untouched numbers on their own planks ${cover.onPlank.join(" ") || "none"}; ${cover.seen.join(", ") || "none covered"}; under a plank (the alpha it is drawn at): ${cover.faint.join(", ") || "none"}`,
     );
     expect
       .soft(
         cover.shouldHide,
-        `numbers shown though a moving plank covered them, ${where}`,
+        `numbers shown though a moving plank drawn at alpha ${COVER_ALPHA} or more covered them, ${where}`,
       )
       .toEqual([]);
     expect
@@ -716,7 +822,7 @@ async function onlyTheReplayed(
   expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
 }
 
-test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at both on the one-replayed-seat records (the only ones with untouched planks since 107), from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank covers on two samples running is hidden while covered, and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
+test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at both on the 1-since records (the only ones with untouched planks since 107: one replayed seat, and one more for each merged sprint not yet dated by its merge record), from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank drawn at alpha ${COVER_ALPHA} or more covers on two samples running is hidden while covered (Iris's sprint 103 ruling; the alpha read from the map passes), and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -739,7 +845,7 @@ test(`G3 only the replayed seats move, in the order: in Full on the clock at 144
 // ---------------------------------------------------------------------------------------------
 // G4
 
-test(`G4 the refit is capped: in Full on the clock at 1440 x 900, on the one-replayed-seat records, the default server and the 22-replayed-seat records, from the first new plank's start (the open's last still frame) to the last replayed seat's settled pixels (every one read at its done fill to the end) is at most ${REFIT_MS} ms (a frame's slack for the clock's 16 ms grid), and the out is over within ${OUT_MS} ms of playing`, async ({
+test(`G4 the refit is capped: in Full on the clock at 1440 x 900, on the 1-since records, the default server and the 22-since records, from the first new plank's start (the open's last still frame) to the last replayed seat's settled pixels (every one read at its done fill to the end) is at most ${REFIT_MS} ms (a frame's slack for the clock's 16 ms grid), and the out is over within ${OUT_MS} ms of playing`, async ({
   browser,
   crew,
 }, testInfo) => {

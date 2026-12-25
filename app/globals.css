@@ -58,6 +58,9 @@
      heads (2xl) pass 60 px from 811 px wide, 60 px on a phone, and from 1024 the sky's own size,
      min(150 px, 10.4vw, 16.7svh), below. */
   --step-name: var(--step-3xl);
+  /* The plank numbers on /'s drawing from 768 (.crew/sprint/125/direction.md 1): 16 px, which no
+     fluid step holds at every width (base is 16.4 at 768 and 17 at 1440). */
+  --step-plank: 1rem;
 }
 
 @media (width < 48rem) {
@@ -690,14 +693,14 @@ nav > [data-motion] {
 
 /*
  * The lettering's tiers (lib/lines-plan.ts, "The sheet's lettering"; .crew/sprint/100/
- * first-contract.md, E1): on `/` every plank's number is 13 px at every width, in its plank where
- * its ink fits with 3 px of air, and otherwise led out under the hull on a leader, on a film chip
- * that breaks any line it crosses. Most stand in from a whole lift's scale, 0.769 px a unit, which
- * every pinned window reaches. A plank cut by the outline needs more: it carries its tier's class
- * (plan-out-83 for 0.83) and, below that scale, --led is 1, so its number moves by the offsets the
- * server set beside its place (--dx, --dy, in the strip's cqw) to its led-out place, hangs there,
- * and its leader shows. The strip is a container its own width, 1408 units at the band's scale, so
- * each tier's query reads the scale: 0.83 is 1168.64 px. The move holds only until the model lofts:
+ * first-contract.md, E1): on `/` every plank's number is 16 px from 768 (13 on the phone's drawing,
+ * sprint 125), in its plank where its ink fits with 3 px of air, and otherwise led out under the
+ * hull on a leader, on a film chip that breaks any line it crosses. Most stand in from a whole
+ * lift's scale, 0.872 px a unit, which every pinned window reaches. A plank cut by the outline needs
+ * more: it carries its tier's class (plan-out-94 for 0.94) and, below that scale, --led is 1, so its
+ * number moves by the offsets the server set beside its place (--dx, --dy, in the strip's cqw) to
+ * its led-out place, hangs there, and its leader shows. The strip is a container its own width, 1408
+ * units at the band's scale, so each tier's query reads the scale: 0.94 is 1323.52 px. The move holds only until the model lofts:
  * from its first lofting frame the number rides the hull from its own place, where the chunk's
  * offsets start (.crew/sprint/101/interface.md). The move is a translate, never left, top or a
  * margin, so that frame shifts no layout (CLS 0, .crew/sprint/100/first-contract.md, E7). Below 768
@@ -707,6 +710,12 @@ nav > [data-motion] {
  */
 :where(.sheet > [data-plan]) > .plan-view > .plan-plank {
   font-size: var(--step-sm);
+}
+
+/* From 768, where the wide drawing shows, its numbers are 16 px (.crew/sprint/125/direction.md 1);
+   the phone's drawing keeps 13. */
+:where(.sheet > [data-plan]) > .plan-wide > .plan-plank {
+  font-size: var(--step-plank);
 }
 
 /* A number in its plank centres its figures' ink, not its line box, on the anchor: Chromium lays
@@ -739,43 +748,36 @@ nav > [data-motion] {
   display: none;
 }
 
-@container plan (width < 1168.64px) {
-  .plan-out-83 {
+@container plan (width < 1323.52px) {
+  .plan-out-94 {
     --led: 1;
     --led-ink: var(--foreground);
   }
 }
 
-@container plan (width < 1281.28px) {
-  .plan-out-91 {
+@container plan (width < 1478.4px) {
+  .plan-out-105 {
     --led: 1;
     --led-ink: var(--foreground);
   }
 }
 
-@container plan (width < 1379.84px) {
-  .plan-out-98 {
+@container plan (width < 1633.28px) {
+  .plan-out-116 {
     --led: 1;
     --led-ink: var(--foreground);
   }
 }
 
-@container plan (width < 1436.16px) {
-  .plan-out-102 {
+@container plan (width < 2534.4px) {
+  .plan-out-180 {
     --led: 1;
     --led-ink: var(--foreground);
   }
 }
 
-@container plan (width < 2675.2px) {
-  .plan-out-190 {
-    --led: 1;
-    --led-ink: var(--foreground);
-  }
-}
-
-@container plan (width < 2984.96px) {
-  .plan-out-212 {
+@container plan (width < 3449.6px) {
+  .plan-out-245 {
     --led: 1;
     --led-ink: var(--foreground);
   }
@@ -820,6 +822,353 @@ nav > [data-motion] {
 .plan-wide:not(:has(.plank-marks)) .plan-give {
   --led: 0;
   --led-ink: initial;
+}
+
+/*
+ * The makers (.crew/sprint/125/direction.md; lib/lines-plan.ts, "The makers"): from 768 a plank
+ * that holds its number carries its Drawn list beside it, "117 Quill". The server's data-drawn is
+ * painted after the number, so the span's own text stays the bare number for the chunk and every
+ * check (direction.md 3), and the drawing being aria-hidden, nothing reads it twice. The names are
+ * 13 px at 400 in the number's ink, their box 5 px after the number's, on its baseline, one line;
+ * the span's translate centres the line on the number's spot, its figures where a number's stand.
+ * A mark shows only where --mark-show is set:
+ * - in the 2D, from its tier on (plan-m-NN, NN hundredths of a px a viewBox unit, a query each,
+ *   lib/lines-plan.ts's SEAM_TIERS), where the line keeps Ha's air inside its plank's seams; and
+ *   while the sheet is rimmed (--marked, Off's still), only from its rim tier on too (plan-r-NN,
+ *   RIM_TIERS; plan-r-0 never), where it keeps it inside the rim (Iris's amendment, direction.md);
+ * - never on the plank the face shows, whose face is its signature (decisions.md 2), nor on the one
+ *   whose face is open;
+ * - under the lofted model, where the chunk says (data-signed), faded by --mark (lib/model/ghost.ts).
+ * While the 2D's beats replay older planks no mark shows: its ink waits for the beats' end.
+ * --mark-rim is a space toggle's child: " none" while the sheet is rimmed and the window under the
+ * rim tier, else the guaranteed-invalid value, whose fallback is --mark-show.
+ */
+:where(.sheet > [data-plan] > .plan-wide) > [data-drawn]::after {
+  content: attr(data-drawn);
+  display: var(--mark-rim, var(--mark-show, none));
+  margin-left: 5px;
+  font-size: var(--step-sm);
+  font-weight: 400;
+  font-variant-numeric: normal;
+  animation: var(--beats) laid-hidden 0s var(--end) backwards;
+}
+
+@container plan (width >= 1239.04px) {
+  .plan-m-88 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1267.2px) {
+  .plan-m-90 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1281.28px) {
+  .plan-m-91 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1436.16px) {
+  .plan-m-102 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1464.32px) {
+  .plan-m-104 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1492.48px) {
+  .plan-m-106 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1506.56px) {
+  .plan-m-107 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1520.64px) {
+  .plan-m-108 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1548.8px) {
+  .plan-m-110 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1576.96px) {
+  .plan-m-112 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1605.12px) {
+  .plan-m-114 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1633.28px) {
+  .plan-m-116 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1689.6px) {
+  .plan-m-120 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1760px) {
+  .plan-m-125 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1830.4px) {
+  .plan-m-130 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 1971.2px) {
+  .plan-m-140 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2097.92px) {
+  .plan-m-149 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2252.8px) {
+  .plan-m-160 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2393.6px) {
+  .plan-m-170 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2534.4px) {
+  .plan-m-180 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2675.2px) {
+  .plan-m-190 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2816px) {
+  .plan-m-200 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 2999.04px) {
+  .plan-m-213 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 3097.6px) {
+  .plan-m-220 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 3379.2px) {
+  .plan-m-240 {
+    --mark-show: inline;
+  }
+}
+
+@container plan (width >= 3520px) {
+  .plan-m-250 {
+    --mark-show: inline;
+  }
+}
+
+.plan-r-0 {
+  --mark-rim: var(--marked) none;
+}
+
+@container plan (width < 1393.92px) {
+  .plan-r-99 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1436.16px) {
+  .plan-r-102 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1478.4px) {
+  .plan-r-105 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1534.72px) {
+  .plan-r-109 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1689.6px) {
+  .plan-r-120 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1858.56px) {
+  .plan-r-132 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1900.8px) {
+  .plan-r-135 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1943.04px) {
+  .plan-r-138 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 1971.2px) {
+  .plan-r-140 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2069.76px) {
+  .plan-r-147 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2097.92px) {
+  .plan-r-149 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2112px) {
+  .plan-r-150 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2224.64px) {
+  .plan-r-158 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2252.8px) {
+  .plan-r-160 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2323.2px) {
+  .plan-r-165 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2365.44px) {
+  .plan-r-168 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2478.08px) {
+  .plan-r-176 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2675.2px) {
+  .plan-r-190 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2872.32px) {
+  .plan-r-204 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2928.64px) {
+  .plan-r-208 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 2999.04px) {
+  .plan-r-213 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 3238.4px) {
+  .plan-r-230 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 3322.88px) {
+  .plan-r-236 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+@container plan (width < 3520px) {
+  .plan-r-250 {
+    --mark-rim: var(--marked) none;
+  }
+}
+
+.sheet > [data-plan] > .plan-wide > [data-boxed] {
+  --mark-show: none;
+}
+
+/* Nor on the plank whose face is open (Lens on 1c6f9c1; direction.md, Decisions for Atlas 1): its
+   seat rule sets --veiled: 0 on its number (components/open-faces.tsx), which the number's ::after
+   queries, so from 1024 the open seat's box rings the number alone, "117", never "117 Quill". Under
+   the model the chunk places it as a number alone (lib/model/ghost.ts, `place`'s `open`). */
+@container style(--veiled: 0) {
+  .sheet > [data-plan] > .plan-wide > [data-drawn]::after {
+    display: none;
+  }
 }
 
 /* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
@@ -1965,6 +2314,32 @@ main:has(> [data-model]) {
 
   .sheet > [data-plan]:has(+ [data-model][data-state]) .plan-plank {
     transform: translate(var(--ghost-x, 0px), var(--ghost-y, 0px));
+  }
+
+  /* The makers under the lofted model: the chunk decides each mark once the places are solved, and
+     fades a mark only one drawing shows (data-signed, --mark; lib/model/ghost.ts). */
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    > .plan-wide
+    > [data-drawn] {
+    --mark-show: none;
+    --mark-rim: initial;
+
+    &[data-signed]:not([data-boxed]) {
+      --mark-show: inline;
+    }
+
+    /* On screen only, so print and forced colours show the drawing's marks whole (Lens on
+       1c6f9c1). */
+    &::after {
+      opacity: var(--mark, 1);
+    }
   }
 
   /* At hero scale the 2D outline above the lofted hull reads as a second one (Iris's craft note,
@@ -3633,7 +4008,7 @@ main:has(> [data-model]) {
     --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
-    --key-t: calc(var(--note-foot) - 21px * var(--rows, 4));
+    --key-t: calc(var(--band-h) - 5px - 21px * var(--rows, 4));
     --note-l: var(--col-l);
     --note-w: var(--col-w);
     --note-foot: calc(var(--band-h) - 9px);
@@ -3991,11 +4366,14 @@ main:has(> [data-model]) {
 
 /* In column the band is short and its column wide: the key's head beside its rows, and the keel's
    words forward of the keel, 6 px over the band's foot. The key's slots, its weeks and the pencil's
-   row under them, stand on the note's foot (Iris on 86cbcb9: under the face, a live face's last line
-   ran into its head). The pencil's slot is kept at rest too, as in wide and split, since the poll
-   takes the pencil's row away when the run merges: counted with it, the head and the weeks dropped
-   21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/). The
-   weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes one. */
+   row under them, stand on the band's foot less 5 px, 4 px under the note's foot (Iris on 86cbcb9:
+   under the face, a live face's last line ran into its head; and with all three weeks, once sprint
+   124's merge record opened a third, a five-line live face came 0.7 px from it at 1366 x 625, FS3
+   in sprint 125's fix round 2). The pencil's slot is kept at rest too, as in wide and split, since
+   the poll takes the pencil's row away when the run merges: counted with it, the head and the weeks
+   dropped 21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/).
+   The weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes
+   one. */
 .band-caption:not(:has(> .band-weeks > li[data-week]:nth-child(3))) {
   --rows: 3;
 }
@@ -5442,14 +5820,20 @@ main:has(> [data-model]) {
     outline-offset: min(2px, var(--face-t) + var(--flat-top) - 4px);
   }
 
-  /* While the crew works the closed face is the pencil's, so the door to the newest merged plank
-     says its own number on the film over the pencil's while it is hovered or focused, and its box
-     or ring never stands on a number it doesn't open. */
+  /* While the crew works the closed face is the pencil's, and the number it lies over is the
+     pencil's, which a press opens nothing for: the door takes no pointer, so a click there opens
+     nothing and no box or hand says otherwise (.crew/sprint/125/direction.md 4; .crew/sprint/122/
+     demo.md, gap 4). It stays the keyboard's: focused, it says its own number on the film over the
+     pencil's, so its ring never stands on a number it doesn't open, and Enter opens that. */
   .sheet:has(> [data-plan] > [data-plank-face="live"])
     > .open-faces
-    > .face-door:is(:hover, :focus-visible) {
-    background: var(--background);
-    -webkit-text-fill-color: currentColor;
+    > .face-door {
+    pointer-events: none;
+
+    &:focus-visible {
+      background: var(--background);
+      -webkit-text-fill-color: currentColor;
+    }
   }
 
   .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
@@ -5472,7 +5856,7 @@ main:has(> [data-model]) {
 
     .sheet:has(> [data-plan] > [data-plank-face="live"])
       > .open-faces
-      > .face-door:is(:hover, :focus-visible) {
+      > .face-door:focus-visible {
       background: Canvas;
     }
   }
@@ -5481,7 +5865,16 @@ main:has(> [data-model]) {
 /* The landed strake's number (Iris on 2edfdb1 and 86cbcb9; Hc's, .crew/sprint/121/direction.md):
    13 px in ink on the film, led out 6 px past the strake's end (its share of the longest, --w, set on
    the face) in every form, centred on the landing's line, over a settled model only; not read, as
-   the face's own number says it. With the chunk it comes with the words (lib/model/mount.ts). */
+   the face's own number says it. It stays 13 px though the hull's numbers are 16 (Iris,
+   .crew/sprint/125/direction.md 5). With the chunk it comes with the words and goes first on the
+   put-back, by --strake-n on the face (lib/model/mount.ts), a registered number so the clock's
+   layer can hold it anywhere between. */
+@property --strake-n {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 @media screen and (width >= 64rem) and (forced-colors: none) {
   .sheet:has(> [data-model]:is([data-state="settled"], [data-state="still"]))
     > .open-faces
@@ -5504,6 +5897,11 @@ main:has(> [data-model]) {
     line-height: 16.25px;
     font-variant-numeric: tabular-nums;
     translate: 0 -50%;
+    opacity: var(--strake-n);
+    /* Its own layer from the fade to rest, so its chip paints alike in both: dropped at the fade's
+       end, the layer gave the chip's fractional lower edge a row of darker pixels at 1024 x 768,
+       15 px the number painted once open and not at 720 ms (MK7, sprint 125's fix round). */
+    will-change: opacity;
   }
 }
 
