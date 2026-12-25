@@ -263,10 +263,10 @@ makes stale.
     to a session read-only (`add_repo`; the crew never edits it), the cloud's proxy reaches only
     its `/api/ingest`, so checks run on fixtures of the contract's shape, and only the owner sees
     the feed on a preview.
-- **Sprint 125 (#212) is held after two fix rounds** (2026-12-25): Lens ships 53efe08, but B3.7's
-  replay never ends after fix round 2's chunk changes, and shard 2 was cancelled at its cap three
-  times running. The next run reads `.crew/sprint/125/pr.md` ("Held after two fix rounds"), then
-  fixes B3.7 or reverts round 2's product change and Lens's via finding with it.
+- **A clock-stepped check that times out in wall time on CI is the runner until two builds say
+  otherwise.** Sprint 125's B3.7 failed on CI after fix round 2; the same build before the round
+  failed identically under a CPU throttle, and SwiftShader's readback was 97% of the replay's time.
+  Bound a clock-driven wait in clock steps, not wall time (`.crew/sprint/125/pr.md`, "Resumed").
 - **CI's `check` passes when `verify` and four e2e shards pass (`ci.yml`, since 2026-11-07), and
   a shard has a 30-minute cap (`ci.yml`'s e2e job, read 2026-11-19).** The split is by test count, so every heavy Log spec lands in
   shard 2: it ran 3 s over on sprint 56 with all 96 tests green, and 18 min 56 s once log-riffle's

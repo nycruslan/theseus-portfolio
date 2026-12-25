@@ -105,6 +105,23 @@ Lens says ship on 53efe08 (fix round 2's code), but CI is red, so this run stops
 
 The next run resumes here as fix round 3 or cuts round 2's product change back to 7b794e9.
 
+## Resumed: B3.7 was the runner's speed, not the product (2026-12-25, later run)
+
+- **Forge measured three builds side by side** (3beff6b, 7b794e9, the head): the 1440 replay takes
+  26.8 s real on each, within 1 to 5%, and JS is 0.6 s of it; the rest is SwiftShader's readback
+  per drawn frame. Under a ~1.5-CPU throttle B3.7 fails with CI's exact message on 7b794e9 and on
+  the head alike, so fix round 2 isn't the cause and reverting it wouldn't turn B3.7 green. No
+  product change.
+- **Kept check rewritten, for Lens:** `untilRestPlayed` (`e2e/model.ts`, 6ce5594, Probe) bounds the
+  replay by 8 clock steps of 500 ms (4 s of Playwright's clock, past the replay's 2.8 s schedule)
+  instead of 60 s of wall time. Stricter, not looser: a fast machine used to allow ~6.5 s of clock.
+  It passes at normal speed (2.7 min) and under the throttle (7.4 min), and fails in ~1 min against
+  a mutant whose replay never ends. B4.21, the other caller, passes. Wall time is now bounded by
+  B3.7's own 600 s timeout (446 s used under the throttle).
+- **Shard 2** runs the same 79 tests on every head, 1.4 to 1.5× slower on runners since 4855c18
+  whose product matches 3beff6b's; it doesn't fit 30 min at that speed (Owner chores #204). Rerun
+  once per STATE.md.
+
 ## Decisions
 
 `decisions.md`: 5, the fix rounds; 1, the split; 2, the face's plank carries no names; 3, the marks reach where the
