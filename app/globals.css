@@ -705,8 +705,8 @@ nav > [data-motion] {
  * offsets start (.crew/sprint/101/interface.md). The move is a translate, never left, top or a
  * margin, so that frame shifts no layout (CLS 0, .crew/sprint/100/first-contract.md, E7). Below 768
  * only the newest merged plank's number and the pencil's show, in Full too; the rest stay hidden
- * (plan-quiet, .crew/sprint/101/decisions.md, 2). A led-out number under the station figures' line
- * (plan-deep) gets the room it needs at the phone strip's foot ("The sheet on a phone window").
+ * (plan-quiet, .crew/sprint/101/decisions.md, 2), each on its plank or in a pocket under the hull
+ * ("The phone's numbers").
  */
 :where(.sheet > [data-plan]) > .plan-view > .plan-plank {
   font-size: var(--step-sm);
@@ -6565,6 +6565,16 @@ main:has(> [data-model]) {
         direction: ltr;
       }
 
+      /* While a face is open the door goes, as every door does ("The doors below 1024"), and the
+         scroller keeps its range under the face. */
+      .sheet:has(> .open-faces > :target)
+        > .title-block
+        > .title-sky
+        > [data-pan]
+        > .face-door {
+        display: none;
+      }
+
       /* Its ring is the band's, drawn by the sheet round the band as the door drew it, 2 px out
          over and under it and 2 px in from the window's sides: the scroller would clip the
          door's own and carry it (Iris, direction.md 2). */
@@ -6631,13 +6641,13 @@ main:has(> [data-model]) {
     box-shadow: 0 0 0 2px var(--box-ground, var(--background));
   }
 
-  main > [data-plan] > .plan-narrow > .plan-dot {
-    translate: -50% calc(-50% + 4.5px);
+  .sheet > [data-plan] > .plan-narrow > .plan-dot {
+    translate: calc(-50% + var(--pan-x)) calc(-50% + 4.5px);
   }
 
-  /* 6.0's pocket stands on the band's foot, its box's outer edge 4 px over it. */
-  main > [data-plan] > .plan-narrow > .plan-dot.plan-deep {
-    translate: -50% calc(-50% - 4.5px);
+  /* 6.0's and 6.1's pockets stand on the band's foot, the box's outer edge 4 px over it. */
+  .sheet > [data-plan] > .plan-narrow > .plan-dot.plan-deep {
+    translate: calc(-50% + var(--pan-x)) calc(-50% - 4.5px);
   }
 
   main > [data-plan] > .plan-narrow .ln-leader {
@@ -6664,51 +6674,47 @@ main:has(> [data-model]) {
    * The phone's crop (.crew/sprint/126/interface.md; Iris, direction.md 1 and 2): the band's
    * scroller, `[data-pan]` round the phone's door, is the band's scroll, and the drawing and the
    * model's layer, which lead main, follow it on its scroll timeline (`--pan`, the scroller's own
-   * name, seen across main by timeline-scope), each by a translate, so a swipe moves no layout and
-   * redraws nothing. The base is the served frame: none in a stern frame, and in a bow frame the
-   * scroller's range, R = W / 2 - 32 px for a band W wide, so the bow stands on its station 20 px
-   * in from the window's right edge. The scroller's progress runs from that end (its inline start,
-   * the right in a bow frame), so the translate runs to the other end's. Where there is no
-   * timeline (no scroller in a short window, or a browser without timeline-scope) the served frame
-   * holds. R in the drawing's own width D = 1.875 (W - 48): 0.266667 D - 8 px; in the model's
-   * layer, a container the band's width, 50cqw - 32 px. A 1 ms duration, which a scroll timeline
-   * ignores, since Firefox applies none without one.
+   * name, seen across the sheet by timeline-scope), so a swipe moves no layout and redraws
+   * nothing. The timeline drives one length, --pan-x, on the drawing and on the layer, and each of
+   * their children takes it into its own translate: a translate on the drawing itself would make
+   * it a stacking context, and the numbers' z-index, which sets them over the model's layer, would
+   * rank them only inside it (Pixel on 62ec17e). The length's base is the served frame's: 0 in a
+   * stern frame, and in a bow frame less the scroller's range, R = W / 2 - 32 px for a band W wide
+   * (the sheet a container, so 50cqw - 32 px), so the bow stands on its station 20 px in from the
+   * window's right edge. The scroller's progress runs from that end (its inline start, the right
+   * in a bow frame), so the length runs to the other end's. Where there is no timeline (no
+   * scroller in a short window, or a browser without timeline-scope) the served frame holds. A
+   * 1 ms duration, which a scroll timeline ignores, since Firefox applies none without one.
    */
-  main {
+  .sheet {
     --pan-from: 0;
     --pan-end: 1;
+    container-type: inline-size;
     timeline-scope: --pan;
   }
 
-  main:has(> [data-plan][data-frame="bow"]) {
+  .sheet:has(> [data-plan][data-frame="bow"]) {
     --pan-from: 1;
     --pan-end: 0;
   }
 
-  main > [data-model] {
-    container-type: inline-size;
-  }
-
-  main > [data-plan] > .plan-narrow,
-  main > [data-model] > :is(canvas, svg) {
-    translate: calc(var(--pan-from) * var(--pan-r)) 0;
+  .sheet > [data-plan] > .plan-narrow,
+  .sheet > [data-model] {
+    --pan-x: calc(var(--pan-from) * (32px - 50cqw));
     animation: pan 1ms linear both;
     animation-timeline: --pan;
   }
 
-  main > [data-plan] > .plan-narrow {
-    --pan-r: calc(8px - 26.666667%);
+  .sheet > [data-plan] > .plan-narrow > svg,
+  .sheet > [data-model] > :is(canvas, svg) {
+    translate: var(--pan-x) 0;
   }
 
-  main > [data-model] > :is(canvas, svg, .model-number) {
-    --pan-r: calc(32px - 50cqw);
-  }
-
-  /* The moment's leaving number centres itself by its translate, which the pan joins. */
-  main > [data-model] > .model-number {
-    translate: calc(-50% + var(--pan-from) * var(--pan-r)) calc(-50% + 1px);
-    animation: pan-number 1ms linear both;
-    animation-timeline: --pan;
+  /* Each number joins it to its own centring: on its plank its figures' ink on its anchor, in a
+     pocket its box ("The phone's numbers" below), and the moment's leaving number in the layer. */
+  .sheet > [data-plan] > .plan-narrow > .plan-middle:not(.plan-dot),
+  .sheet > [data-model] > .model-number {
+    translate: calc(-50% + var(--pan-x)) calc(-50% + 1px);
   }
 
   /* The row under the title block's ink rule, at its rows' height, not stretched down its grid
@@ -6783,15 +6789,15 @@ main:has(> [data-model]) {
 
 /* The phone's crop's pan ("The phone's crop" above): from the served frame's translate to the other
    end's, along the band's scroll. */
-@keyframes pan {
-  to {
-    translate: calc(var(--pan-end) * var(--pan-r)) 0;
-  }
+@property --pan-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 
-@keyframes pan-number {
+@keyframes pan {
   to {
-    translate: calc(-50% + var(--pan-end) * var(--pan-r)) calc(-50% + 1px);
+    --pan-x: calc(var(--pan-end) * (32px - 50cqw));
   }
 }
 
