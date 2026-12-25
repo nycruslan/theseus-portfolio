@@ -131,8 +131,22 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
   - **Its leader:** one straight 1 px line in the leader's ink, from a 2.5 px dot to the box's
     nearest edge.
   - **The dot** is one hull point, drawn by the 2D and projected by the 3D. It sits on the plank's
-    mid-depth line, at the point nearest the pocket's box where the 2D plank is at least 2 px deep
-    at 320 and 4 px from its butts.
+    mid-depth line, at the point nearest the pocket's box where the 2D plank is at least **5 px**
+    deep at 320 and 4 px from its butts. That gives today's dotPlace clearance, 1.25 px each side of
+    the 2.5 px dot.
+    - I first wrote 2 px. On Forge's f0df3f0, 6.0's dot then sat on the keel strake's after tip,
+      merged into the outline, and its leader met the hull at about 8°, reading as a tangent to the
+      keel with no target.
+  - **A leader crosses the outline at 15° or more to it.** It never runs within 3 px of the
+    outline or a seam for more than 6 px of its length.
+  - **6.0 takes its own pocket:** under the counter at 0.24 of the length, the box's outer edge
+    4 px over the band's foot.
+    - Its leader then rises from the box to the deep part of the keel strake: about 37 px at 390,
+      crossing the outline near 29°.
+    - On the 2D at 0.24 there are 35 px of film at 390 and 32.9 at 320, against the 27 the box
+      needs.
+    - If the settled 3D's underside leaves less than 4 px over the box there, the box moves aft
+      toward 0.12 only as far as it fits, and the leader rules still hold.
   - **The leader's limits, by kind, at every width from 320 to 430:**
     - A steep leader, one that crosses strakes, is at most 80 px long.
     - A flat leader, within 15° of horizontal and running on the film under the hull for most of
