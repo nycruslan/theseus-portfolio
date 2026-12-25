@@ -137,8 +137,21 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
     - I first wrote 2 px. On Forge's f0df3f0, 6.0's dot then sat on the keel strake's after tip,
       merged into the outline, and its leader met the hull at about 8°, reading as a tangent to the
       keel with no target.
-  - **A leader crosses the outline at 15° or more to it.** It never runs within 3 px of the
-    outline or a seam for more than 6 px of its length.
+  - **A leader crosses the outline at 15° or more to it.** Outside that crossing, it never runs
+    within 3 px of the outline or a seam for more than 6 px of its length.
+    - **6.1 is the one exception.** It is the keel strake forward, and any leader from its face
+      leaves the hull where the forefoot is still shallow.
+    - Its box drops to the same height as 6.0's, the outer edge 4 px over the band's foot, still
+      at 0.95 of the length, so the leader falls toward it.
+    - If the crossing then reaches 15°, the rule holds. If not, 6.1 keeps its best crossing of 11°
+      or more, recorded. Its dot is on a face 5 px deep, so the target reads, unlike 6.0's first
+      dot on the keel's tip.
+  - **The base-line clearance of a flat leader is read along its run, not within 6 px of its box.**
+    A converging line meeting its box can't read as a second base line, and a parallel run can.
+    - 6.0's leader passes 5.3 px off the base line at 320 (6.1 at 430) only where it enters its box,
+      at 11° from flat. So it passes.
+    - A pocket's box that straddles the base line knocks the base line out under it, as the box
+      fills to its outline.
   - **6.0 takes its own pocket:** under the counter at **0.20** of the length, the box's outer
     edge 4 px over the band's foot, at every width.
     - I first set 0.24. Pixel measured the room over the box there against the lower of the 3D's
