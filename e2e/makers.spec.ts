@@ -404,17 +404,17 @@ test(`MK8 the open plank's number stands alone (check 8; Lens on 1c6f9c1): faces
       /** After a close: the mark back at its line. */
       const back = async (how: string) => {
         const f = await until(own, (now) => now?.after !== "none");
-        const face = await openShown(page);
+        // In Full a face put back stays shown, inert and data-fading, while its words go and its
+        // plank goes home: the mark is back from the address's move, the face gone some hundreds
+        // of ms later (962 ms with the CPU at 4x; CI's SwiftShader read it once, still fading, on
+        // 4855c18). So the close is waited for as the press is, within SHOW_MS.
+        const face = await until(
+          () => openShown(page),
+          (shown) => shown === null,
+        );
         if (face !== null) out.push(`${mode}, ${how}: face ${face} still open`);
         if (f?.after === "none")
           out.push(`${mode}, ${how}: ${n}'s ::after still display none`);
-        // The chunk places the planks again a frame or two after the address moves.
-        if (full) await pause(500);
-        const now = (await runsRead(page, seats))?.runs.find((r) => r.n === n);
-        if (now?.text !== run0.text)
-          out.push(
-            `${mode}, ${how}: ${n} reads "${now?.text}", "${run0.text}" before`,
-          );
         const off = (a: Rect | null | undefined, b: Rect | null) =>
           a && b
             ? Math.max(
@@ -424,10 +424,30 @@ test(`MK8 the open plank's number stands alone (check 8; Lens on 1c6f9c1): faces
                 Math.abs(a.bottom - b.bottom),
               )
             : Number.POSITIVE_INFINITY;
-        const moved = Math.max(
-          off(now?.digits, run0.digits),
-          off(now?.mark, run0.mark),
+        const lineOf = async () => {
+          const now = (await runsRead(page, seats))?.runs.find(
+            (r) => r.n === n,
+          );
+          return {
+            now,
+            moved: Math.max(
+              off(now?.digits, run0.digits),
+              off(now?.mark, run0.mark),
+            ),
+          };
+        };
+        // The line is read until it holds, within SHOW_MS: the chunk places the planks again a frame
+        // or two after the address moves, and with the CPU at 4x the read right after a close found
+        // "117" alone for one read while the ::after already computed inline (then "117 Quill" at
+        // its place by 300 ms).
+        const { now, moved } = await until(
+          lineOf,
+          (line) => line.now?.text === run0.text && line.moved <= STAY_PX,
         );
+        if (now?.text !== run0.text)
+          out.push(
+            `${mode}, ${how}: ${n} reads "${now?.text}", "${run0.text}" before`,
+          );
         if (moved > STAY_PX)
           out.push(
             `${mode}, ${how}: ${n}'s line ${moved.toFixed(2)} px from where it stood`,
