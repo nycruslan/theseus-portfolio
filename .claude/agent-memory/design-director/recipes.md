@@ -112,3 +112,8 @@ entry when the toolchain changes.
 ## Sprint 123
 
 - Read `/`'s first frame cold as well as warm: on a cold load at 1440 × 900 the name painted in the fallback sans and kept it (`display: optional`), while the next cold load painted the display face; a juror's first frame depends on the link, so judge both (`.crew/sprint/123/proposal-iris.md`, sprint 122's demo).
+
+## Moved from MEMORY.md (sprint 126)
+
+- Prototype a corner on production by covering it with a film-coloured div and placing the new block absolutely; an element appended to body misses route-scoped next/font variables, so name the family outright (sprint 86).
+- Before accepting a budget set "from a stand-in", inject the stand-in into the real page and measure it: Ga's 390 budget (+900) was half of what today's boxes cost in `/`'s rows (+1,735), so no plate could meet it (sprint 87, `.crew/sprint/87/calls-iris.md`).
