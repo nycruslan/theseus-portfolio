@@ -5,8 +5,8 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: numbers at 16 px from 768 and the makers on the planks with room, every maker named at 1440; Quill's cold read kept the marks",
-  "fixRounds": 1,
-  "minutes": 501,
+  "fixRounds": 2,
+  "minutes": 611,
   "agents": [
     {
       "role": "design-director",
@@ -17,14 +17,14 @@
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 797571,
-      "minutes": 144
+      "tokens": 832934,
+      "minutes": 146
     },
     {
       "role": "engineer",
       "model": "opus",
-      "tokens": 469805,
-      "minutes": 324
+      "tokens": 660844,
+      "minutes": 365
     },
     {
       "role": "product-owner",
@@ -80,6 +80,10 @@
     {
       "who": "Forge",
       "what": "The .plan-middle comment still explains its 1 px with the 13 px line"
+    },
+    {
+      "who": "Iris",
+      "what": "Whether the 2D should hold an opened plank's digits still as Full does, and the column key's 4 px under the note's foot"
     }
   ]
 }

@@ -83,9 +83,18 @@ above. Lens's nits on `--mark` in print and the unsigned newest are taken; the t
 `centre` and a mark a resize reveals during the beats are follow-ups. Sprint 124's merge record
 was missing, which made the 1-since records replay two seats; it is committed now.
 
+## Fix round 2
+
+Lens on 7b794e9 found that the makers' re-solve could move a led-out number to another via while
+its leader stayed drawn at the old one. Led-out numbers now keep their chosen via through the
+makers' passes, `chosen()` follows the last solve, and a number whose mark dropped on the last pass
+is solved again alone (e249953). FS3 at 1366 × 625 (live, Calm) went red once sprint 124's record
+opened a third week in the column's key. The key now stands 5 px over the band's foot
+(`decisions.md` 5). The chunk is 191,103 B, inside G7's pin.
+
 ## Decisions
 
-`decisions.md`: 1, the split; 2, the face's plank carries no names; 3, the marks reach where the
+`decisions.md`: 5, the fix rounds; 1, the split; 2, the face's plank carries no names; 3, the marks reach where the
 hull has room; 4, every maker named somewhere, as a check. Iris's two accepted compromises are in
 `direction.md` (1280 × 800 names no Forge; Off's descenders may sit a row short between pinned
 windows at scale 1.467 to 1.5).

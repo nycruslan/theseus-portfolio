@@ -36,3 +36,20 @@ contract's check 2 gains a clause: at 1440 × 900, in Full at rest and in Off, e
 the Drawn list of a markable plank in view is named on at least one shown mark. Iris's two thirds
 (11 of 16 Full, 14 of 20 Off) is her review bar, not a check, so the next merge's reshuffle can't
 turn CI red on a count. Her air rule for ink below the baseline (one clear row) is in `direction.md`.
+
+## 5. Fix rounds: the open plank stands alone; the column key gives 4 px (Atlas)
+
+Lens on 1c6f9c1 found the open face's outline boxing a plank's names. While a face is open its
+number now drops its mark (3beff6b), and MK8 pins it (mutant-proven in the 2D). In Full the chunk
+treats the open number as unsigned, so its digits hold still. In the 2D they recentre by half the
+names on open, as a cut. Holding them would need per-span widths in the HTML or a re-anchored
+line, which is more than a fix round. That's Iris's call in Lb2.
+
+Sprint 124's merge record, missing until this sprint, opens a third week in the column form's
+key. The key grows upward and met a live face's fifth line at 1366 × 625 (FS3). Forge stands the
+key's slots 5 px over the band's foot (e249953), 4 px under the note's foot. The two never show
+together. Accepted over moving the face up (it would break the caption's 4 px) or tightening the
+row pitch. Iris may revisit it in Lb2's re-laid column.
+
+G3's cover read honours sprint 103's alpha 0.5 rule, and B4.17 moves to a pointer-less link
+instead of hovering it. Both are named in the PR as rewritten kept checks.
