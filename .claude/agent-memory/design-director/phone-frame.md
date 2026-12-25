@@ -41,9 +41,12 @@ Iris's detail file, linked from `MEMORY.md`. The direction is `.crew/sprint/126/
   - The box takes the least vertical move that keeps 2 px inside the outline, and its centre must
     stay within 2 px of its face in the 2D and the 3D at every width.
   - The worst cases: 0.1 sits 0.61 px off and 3.1 0.32 px off at 320 × 568.
-- **Led out (9):** the stern pocket at 0.12 takes 0.0, 1.0, 2.0, 3.0, 4.0, 5.0 and 5.1. 6.0 has its
-  own pocket at 0.20 (0.24 left −1.5 px at 320, since the 3D's underside sits 2.8 to 4.3 px under
-  the 2D's). 6.1 sits under the forefoot at 0.95, on the foot.
+- **Led out (9):** the stern pocket at 0.12 takes 0.0, 1.0, 2.0, 3.0, 4.0 and 5.0. 5.1 and 6.0
+  share a pocket at 0.20, on the foot (0.24 left −1.5 px at 320, since the 3D's underside sits 2.8
+  to 4.3 px under the 2D's). 6.1 sits under the forefoot at 0.95, on the foot.
+  - 5.1 moved from 0.12 because any leader from its face crossed the 5.0/5.1 butt 0.1 px away
+    (Probe's E1).
+  - At 0.20 its leader is 16.8 to 31.7 px at 50° (Forge's 8459c7a).
 - **The dot** is one hull point. It needs a 5 px face at 320, or it merges into the outline.
 - **The leaders:**
   - Each crosses the outline at 15° or more; 6.1 made 16° once its box sat on the foot.
