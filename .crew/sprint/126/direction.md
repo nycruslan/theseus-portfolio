@@ -131,8 +131,19 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
   - **The dot** is one hull point, drawn by the 2D and projected by the 3D. It sits on the plank's
     mid-depth line, at the point nearest the pocket's box where the 2D plank is at least 2 px deep
     at 320 and 4 px from its butts.
-  - **The leader's limits:** at most 80 px long, and at least 2 px off any butt and any number.
-    It may cross strakes and the outline, as today's dot leaders do.
+  - **The leader's limits, by kind, at every width from 320 to 430:**
+    - A steep leader, one that crosses strakes, is at most 80 px long.
+    - A flat leader, within 15° of horizontal and running on the film under the hull for most of
+      its length, is at most 100 px. That is the wide drawing's own led-out grammar, and a long
+      line can't read as a station line when it doesn't stand vertical.
+    - A flat leader keeps at least 6 px off the base line and the band's foot, so it never reads
+      as a second base line.
+    - Every leader keeps at least 2 px off any butt and any number, and may cross the outline.
+  - **Forge's 2D read (320 / 390 / 430):**
+    - Steep leaders run 18.5 to 71.9 px (0.0 is the longest).
+    - Flat ones: 5.0 runs 28.4 to 46.9, 5.1 44.3 to 69.0, 6.0 61.0 to 92.5 and 6.1 43.0 to 67.3.
+    - A cap read at 320 alone is ruled out, since a cap must hold at every width.
+    - 0.1's centre lands 1.6 px off its face at 320, so it stays on its plank.
   - Drawn for 133 at 390 and 320: at 390 the box is centred at (80, 522) and its leader runs at
     62°. The box's outer edge keeps 14.5 px over the band's foot and about 20 under the counter.
 - **During a run:**
