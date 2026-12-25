@@ -836,7 +836,8 @@ nav > [data-motion] {
  *   lib/lines-plan.ts's SEAM_TIERS), where the line keeps Ha's air inside its plank's seams; and
  *   while the sheet is rimmed (--marked, Off's still), only from its rim tier on too (plan-r-NN,
  *   RIM_TIERS; plan-r-0 never), where it keeps it inside the rim (Iris's amendment, direction.md);
- * - never on the plank the face shows, whose face is its signature (decisions.md 2);
+ * - never on the plank the face shows, whose face is its signature (decisions.md 2), nor on the one
+ *   whose face is open;
  * - under the lofted model, where the chunk says (data-signed), faded by --mark (lib/model/ghost.ts).
  * While the 2D's beats replay older planks no mark shows: its ink waits for the beats' end.
  * --mark-rim is a space toggle's child: " none" while the sheet is rimmed and the window under the
@@ -849,7 +850,6 @@ nav > [data-motion] {
   font-size: var(--step-sm);
   font-weight: 400;
   font-variant-numeric: normal;
-  opacity: var(--mark, 1);
   animation: var(--beats) laid-hidden 0s var(--end) backwards;
 }
 
@@ -1159,6 +1159,16 @@ nav > [data-motion] {
 
 .sheet > [data-plan] > .plan-wide > [data-boxed] {
   --mark-show: none;
+}
+
+/* Nor on the plank whose face is open (Lens on 1c6f9c1; direction.md, Decisions for Atlas 1): its
+   seat rule sets --veiled: 0 on its number (components/open-faces.tsx), which the number's ::after
+   queries, so from 1024 the open seat's box rings the number alone, "117", never "117 Quill". Under
+   the model the chunk places it as a number alone (lib/model/ghost.ts, `place`'s `open`). */
+@container style(--veiled: 0) {
+  .sheet > [data-plan] > .plan-wide > [data-drawn]::after {
+    display: none;
+  }
 }
 
 /* The wash's ink (.crew/sprint/102/decisions.md, 4; E13): in dark the newest wash is too light for
@@ -2323,6 +2333,12 @@ main:has(> [data-model]) {
 
     &[data-signed]:not([data-boxed]) {
       --mark-show: inline;
+    }
+
+    /* On screen only, so print and forced colours show the drawing's marks whole (Lens on
+       1c6f9c1). */
+    &::after {
+      opacity: var(--mark, 1);
     }
   }
 
@@ -5879,6 +5895,10 @@ main:has(> [data-model]) {
     font-variant-numeric: tabular-nums;
     translate: 0 -50%;
     opacity: var(--strake-n);
+    /* Its own layer from the fade to rest, so its chip paints alike in both: dropped at the fade's
+       end, the layer gave the chip's fractional lower edge a row of darker pixels at 1024 x 768,
+       15 px the number painted once open and not at 720 ms (MK7, sprint 125's fix round). */
+    will-change: opacity;
   }
 }
 

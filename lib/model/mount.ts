@@ -2002,6 +2002,12 @@ function start(
 
   /** The loft's clock while it plays, ms since its start and its length: the marks fade by it. */
   let loftClock: readonly [number, number] | null = null;
+  /**
+   * The plank whose face the address shows, by its number, as `:target` has it by the next frame:
+   * its hull number stands without its mark (app/globals.css, "The makers"). Set at each move of
+   * the address (`faceMoved`), whose popstate comes while `:target` is still the face it leaves.
+   */
+  let facing = opened()?.getAttribute("data-open-face") ?? null;
 
   const draw = (e: number) => {
     if (ships) return drawShips(e);
@@ -2033,6 +2039,7 @@ function start(
         leaderShift,
         loftClock,
         momentState === "done",
+        facing,
       );
     }
     numberReplay(e);
@@ -3311,6 +3318,7 @@ function start(
     to: Element | null,
     press: boolean,
   ) => {
+    facing = to?.getAttribute("data-open-face") ?? null;
     // With no canvas to move, or the model off its rest, a move is a cut: the rest lands an open
     // face (`release`), and a held press waits for it (Lens on ac96fa8).
     if (!stage || still() || busy()) {

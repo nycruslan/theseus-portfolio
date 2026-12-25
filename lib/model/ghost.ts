@@ -2139,6 +2139,11 @@ export function riders(
       clock: readonly [number, number] | null = null,
       /** Whether the marks may show: no mark while a replay letters older planks (`/`'s moment). */
       signed = true,
+      /**
+       * The plank whose face is open, by its number: its number stands alone, as the stylesheet
+       * hides its mark (app/globals.css, "The makers"), so the open seat's box rings the figures.
+       */
+      open: string | null = null,
     ) {
       if (!shown) return this.clear();
       floor = bottom;
@@ -2209,8 +2214,8 @@ export function riders(
         // from where the 2D set it to where the 3D does, and the span's box, whose middle `px` is,
         // takes half the names more while they are laid out, so their coming and going moves no
         // figure. A mark only the 2D shows fades over the loft's first MARK_FADE ms, one only the
-        // 3D shows over its last; none shows on the boxed plank or while a replay letters older
-        // planks.
+        // 3D shows over its last; none shows on the boxed plank, the open one, or while a replay
+        // letters older planks.
         const { mark } = label;
         let signing = false;
         if (mark && e > 0) {
@@ -2227,7 +2232,10 @@ export function riders(
                     ? (t - length + MARK_FADE) / MARK_FADE
                     : 0;
           signing =
-            signed && fade > 0 && !label.span.hasAttribute("data-boxed");
+            signed &&
+            fade > 0 &&
+            !label.span.hasAttribute("data-boxed") &&
+            label.span.dataset.n !== open;
           px +=
             (mark.w / 2) *
             (Number(signing) - (Number(two) * (1 - e) + Number(three) * e));
