@@ -342,6 +342,8 @@ test(`PF2 every seat frames its own end (check 2), on E1's seat fixtures: the or
       try {
         await run.context.addInitScript(recordFrames, PAN);
         await run.goto();
+        // The guard reads the served band, before anything is laid over it.
+        const same = await layBand(run.page, d.html);
         await layBand(run.page, d.live);
         const live = await frameRead(run.page);
         for (const b of frameBreaks(
@@ -352,7 +354,7 @@ test(`PF2 every seat frames its own end (check 2), on E1's seat fixtures: the or
           broken.push(
             `${what} with ${d.pencil.sprint} in pencil on ${d.pencil.seat}, Off at ${at(width, height)}: ${b}`,
           );
-        const same = await layBand(run.page, d.html);
+        await layBand(run.page, d.html);
         if (d.sprint === MERGED.at(-1)?.sprint && !same)
           broken.push(
             `today's records don't draw what / serves at ${at(width, height)} (the guard)`,
