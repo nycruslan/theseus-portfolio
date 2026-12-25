@@ -18,3 +18,15 @@ three risky reviews behind each other. This sprint ships what a phone visitor se
 
 Lb3 takes the walk's pan, faces for every plank aboard (or the promise names the newest 12), and
 Iris's call on the marks' placement at 1280 × 800 (`.crew/sprint/125/cold-read.md`).
+
+## 2. The chunk's share is +1,024 B; the 1.5× floor is a check, not a revert (Atlas, on Quill's asks)
+
+- The chunk takes at most +1,024 B over Lb's 191,106 B, leaving 3,591 B of the milestone's 6,144
+  for Lb3, Lc and Ld. Lc and Ld carry the light and the move in, which need more than a frame.
+- Quill's bare 1.5× stand-in painted 1.345× in Full, because the turned model's stern sat at x 54.
+  That is a framing fault Pixel fixes by framing the settled model to the crop, so PF1's floor
+  (40,467 px² at 390 × 664) holds the build rather than reverting it. Only if Pixel can't reach it
+  within the budget does the sprint stop and say so.
+- The roadmap's crop fallback ("the whole hull at 1.5× its height") can't be drawn at 390 (513 px
+  long). If Probe's cold reader doesn't read the crop as a ship, the sprint stops for a decision
+  rather than building it, as the contract says.
