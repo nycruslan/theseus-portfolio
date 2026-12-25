@@ -6614,10 +6614,28 @@ main:has(> [data-model]) {
     }
   }
 
-  /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
-     digits. */
-  main > [data-plan] > .plan-narrow > .plan-below {
-    translate: -50% 0;
+  /* The phone's numbers (lib/lines-plan.ts, "The phone's lettering"; Iris, .crew/sprint/126/
+     direction.md 3): the newest's boxed and the pencil's dashed, 34 x 19 outside, the fill reaching
+     the outline so the seams stop at its sides, in the 2D and over the 3D alike; the newest's plain
+     number during a run on a 2 px film chip. A pocket's box is centred 4.5 px under its anchor,
+     between the outline over it and the band's foot, and its leader, one straight 1 px line from a
+     dot on its plank, runs under the box to a point inside it. */
+  main > [data-plan] > .plan-narrow > .plan-plank:not(.plan-quiet) {
+    padding: 0 2px;
+    background: var(--chip);
+  }
+
+  main > [data-plan] > .plan-narrow > .plan-plank[data-boxed] {
+    background: var(--box-ground, var(--background));
+    box-shadow: 0 0 0 2px var(--box-ground, var(--background));
+  }
+
+  main > [data-plan] > .plan-narrow > .plan-dot {
+    translate: -50% calc(-50% + 4.5px);
+  }
+
+  main > [data-plan] > .plan-narrow .ln-leader {
+    stroke-width: 1px;
   }
 
   /* The percentages read the band's width wherever these are used: margins resolve against the
