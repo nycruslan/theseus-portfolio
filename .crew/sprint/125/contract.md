@@ -48,6 +48,13 @@ drew it (`117 Forge`). During a run, the number on the door and the plank it ope
 7. **The strake number's fade (rider, La's decision 8).** On a press the landed strake's number
    comes in with the note's words (540 to 700 ms) and leaves first on the put-back (0 to 114 ms),
    out of the accessibility tree, moving nothing. Proved by pixels on Playwright's clock.
+8. **The open plank's number stands alone (fix round 1, Lens on 1c6f9c1).** From 1024, at
+   1440 × 900, in Off, with WebGL refused and in Full at rest, open the face of a plank that shows
+   its mark, by pressing it and by landing on `/#N`. While it's open its mark is gone
+   (`[data-n="N"]::after` computes `display: none`), its box rings the digits alone (the span's
+   width is its digits', 0.5 px) with a 1 px outline, and in Full its digits move 1 px or less from
+   before the press. After Put it back, Back, or Escape, the mark shows again at its line, in Full
+   and in the 2D (MK8, `e2e/makers.spec.ts`).
 
 ## Budgets
 

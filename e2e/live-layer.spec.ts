@@ -901,6 +901,25 @@ async function copperPass(page: Page, shown: Shown, scheme: string) {
         /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? ""),
     );
     if (href === "#main" || press || !(await link.isVisible())) continue;
+    // A link that takes no pointer can't be hovered, and Playwright's hover waits out the test for
+    // it: from 1024 during a run, the desk door over the pencil's number (sprint 125's live door,
+    // .crew/sprint/125/direction.md 4). The pointer at its middle meets what lies under it, which is
+    // read instead.
+    const inert = await link.evaluate(
+      (a) => getComputedStyle(a).pointerEvents === "none",
+    );
+    if (inert) {
+      await link.scrollIntoViewIfNeeded();
+      const box = await link.boundingBox();
+      if (!box) continue;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settled(page);
+      note_(
+        `the pointer over ${href} (it takes none)`,
+        await copperOnHome(page, accent),
+      );
+      continue;
+    }
     await link.hover();
     await settled(page);
     note_(`hovering ${href}`, await copperOnHome(page, accent));
@@ -1754,8 +1773,11 @@ const MILESTONE_BASE_CHUNK = 180_954;
  * each took Hc's.
  */
 const LA_SHARE = 717;
-/** Sprint 125 (Lb's makers): G7's LB_CHUNK_SHARE, as built on c3455b4 (191,007 B over La's 190,302 B). */
-const LB_SHARE = 705;
+/**
+ * Sprint 125 (Lb's makers): G7's LB_CHUNK_SHARE, as built on c3455b4 (191,007 B over La's 190,302 B),
+ * and after the fix round on 3beff6b (191,106 B, +804), re-read as La's was.
+ */
+const LB_SHARE = 804;
 const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE;
 const GD_BASE_CHUNK = 184_811;
 const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE;

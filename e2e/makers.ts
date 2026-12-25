@@ -744,6 +744,36 @@ export function openShown(page: Page) {
   });
 }
 
+/**
+ * The wide drawing's faced numbers (`[data-n]`, a plank with a face, from 1024) as they stand: each
+ * one's ::after display (the mark's), whether it is boxed, its Drawn attribute, the span's box width,
+ * its digits' box (their range) and its computed outline. MK8's read (Lens on 1c6f9c1).
+ */
+export function facedNumbers(page: Page) {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "main > [data-plan] > .plan-wide [data-n]",
+      ),
+    ].map((span) => {
+      const style = getComputedStyle(span);
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const d = range.getBoundingClientRect();
+      return {
+        n: span.dataset.n ?? "",
+        drawn: span.dataset.drawn ?? null,
+        boxed: span.hasAttribute("data-boxed"),
+        after: getComputedStyle(span, "::after").display,
+        width: span.getBoundingClientRect().width,
+        digits: { left: d.left, top: d.top, right: d.right, bottom: d.bottom },
+        outline: `${style.outlineWidth} ${style.outlineStyle}`,
+        shown: span.getClientRects().length > 0,
+      };
+    }),
+  );
+}
+
 // ---------------------------------------------------------------------------------------------
 // The checks' terms and their assertion-free reads, shared by the MK specs (e2e/makers.spec.ts,
 // e2e/home-makers.spec.ts): Iris's terms (.crew/sprint/125/direction.md) as constants, the modes,

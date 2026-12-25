@@ -232,10 +232,11 @@ const LA_CHUNK_SHARE = LA_CHUNK - HD_CHUNK;
  * gzip over La's 190,302 B): the makers' line solve and fades (lib/model/ghost.ts), the mark rider
  * and clock (mount.ts), the box redraw (pen-live.ts) and the strake number's layer. Pinned as built,
  * as La's was (Atlas's ruling): this G7 read 191,007 B on the sprint's final product head c3455b4,
- * +705, alone, under LCD text. The chunk grows in it by design, so every older clause takes Lb's
- * share too, as La's took La's.
+ * +705, alone, under LCD text, and after the fix round 191,106 B on 3beff6b, +804 (Lens's open plank
+ * placed alone and D1's one redraw an answer; CI's read and B4.23's agree), re-read as La's was. The
+ * chunk grows in it by design, so every older clause takes Lb's share too, as La's took La's.
  */
-const LB_CHUNK = 191_007;
+const LB_CHUNK = 191_106;
 const LB_CHUNK_SHARE = LB_CHUNK - LA_CHUNK;
 const H_MILESTONE_SHARE =
   HC_CHUNK - 184_984 + HD_CHUNK_SHARE + LA_CHUNK_SHARE + LB_CHUNK_SHARE;

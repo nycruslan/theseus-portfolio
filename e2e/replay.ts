@@ -78,7 +78,8 @@ async function untilSince(base: string, replay: Replay | null) {
 
 /**
  * A since fixture, once per worker: the feed down, the records' merge times moved so the base's week
- * holds the newest `n` merges (e2e/ship.ts's recordsSince, F6's), so the replay has `n` seats.
+ * holds the newest `n` merges (e2e/ship.ts's recordsSince, F6's), so the replay has `n` seats, and
+ * one more for each merged sprint still undated (below).
  */
 export function sinceSite(crew: Crew, n: number): Promise<Told> {
   return crew.once(`${SPEC} since ${n}`, async () => {
@@ -90,9 +91,14 @@ export function sinceSite(crew: Crew, n: number): Promise<Told> {
       dir,
     );
     const replay = replayOf(retros);
+    // The records' own count, not n: a merged sprint with no merge.json yet (the one before the
+    // newest, until a sprint's run writes it: .crew/STATE.md, "The merge records") stays undated,
+    // and an undated plank replays too, so the 1-since records replayed 2 seats on sprint 125's
+    // branch (124 had no record).
+    const count = replay?.seats.length ?? 0;
     return {
       base: site.baseURL,
-      where: `the ${n}-since records (${n} replayed seat${n === 1 ? "" : "s"})`,
+      where: `the ${n}-since records (${count} replayed seat${count === 1 ? "" : "s"})`,
       retros,
       replay,
       seen: await untilSince(site.baseURL, replay),
@@ -185,7 +191,8 @@ export async function replayLoad(
     every: number;
     ink: boolean;
     frames?: number;
-    shot?: (step: Step, image: Image, ink: Ink | null) => void;
+    /** Each `every`th frame: its step, the canvas alone, its numbers (with `ink`) and the clip. */
+    shot?: (step: Step, image: Image, ink: Ink | null, clip: Box) => void;
     /** `theseus:seen` before the load (sprint 109, openModel's `visited`); absent, a first visit. */
     visited?: string;
   },
@@ -235,7 +242,12 @@ export async function replayLoad(
       const ink = options.ink && k % 2 === 0 ? await inkRead(run.page) : null;
       if (ink) out.ink.set(step.offset, ink);
       if (options.shot && k % options.every === 0)
-        options.shot(step, await canvasAlone(run.page, out.clip), ink);
+        options.shot(
+          step,
+          await canvasAlone(run.page, out.clip),
+          ink,
+          out.clip,
+        );
       if (hooks.moment === "done" && options.frames === undefined) doneFor++;
       await run.step(CLOCK_FRAME);
     }

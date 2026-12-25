@@ -7,6 +7,7 @@ import {
   CENTRED,
   CLEAR,
   FROM_768,
+  facedNumbers,
   homeAt,
   inPlankOf,
   JOINT,
@@ -18,7 +19,9 @@ import {
   markInkBreaks,
   NUMBER_PX,
   openMode,
+  openShown,
   PHONE_NUMBER_PX,
+  type Rect,
   ROW_CLEAR,
   type RunsRead,
   runsRead,
@@ -29,9 +32,10 @@ import {
   threeD,
   WORDS_CLEAR,
 } from "./makers";
-import { note } from "./model";
+import { note, pause, REST, restPlayed } from "./model";
 import { CLOCK_FRAME } from "./moment";
-import { CONTACT_LINKS } from "./open-face";
+import { CONTACT_LINKS, DOOR_FROM } from "./open-face";
+import { beatsDone } from "./plan";
 import { openModel } from "./webgl";
 import { at } from "./window";
 
@@ -40,7 +44,8 @@ import { at } from "./window";
 // who drew it ("117 Forge"). MK1, MK2 and MK4 (one sweep: the numbers' size, the marks by the rule
 // and as painted, the 3D agreeing) and MK5 (nothing else moves). MK3 is e2e/home-makers.spec.ts,
 // MK6 e2e/live-door.spec.ts, MK7 e2e/strake-fade.spec.ts, split so CI's shards share their minutes
-// (each file sorts into its own CI shard). The oracle and Iris's terms are e2e/makers.ts's.
+// (each file sorts into its own CI shard); MK8 (the open plank's number stands alone, Lens on
+// 1c6f9c1) is here. The oracle and Iris's terms are e2e/makers.ts's.
 
 /** Loads tried for a read that lands inside the replay. */
 const REPLAY_TRIES = 5;
@@ -313,4 +318,174 @@ test(`MK5 nothing else moves (check 5): with WebGL refused at every pinned windo
     await run.close();
   }
   expect(out, "MK5 nothing else moves").toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------
+// MK8: the open plank's number stands alone
+
+/** The span's box against its digits' while open, and how far Full's digits may move. */
+const ALONE_PX = 0.5;
+const STAY_PX = 1;
+/** How long a press, a landing or a close has to show what it shows. */
+const SHOW_MS = 5000;
+
+/** Polls `read` until `done` holds or SHOW_MS passes; the last read either way. */
+async function until<T>(read: () => Promise<T>, done: (value: T) => boolean) {
+  const end = Date.now() + SHOW_MS;
+  let value = await read();
+  while (!done(value) && Date.now() < end) {
+    await pause(100);
+    value = await read();
+  }
+  return value;
+}
+
+const MK8_MODES = ["Off", "no WebGL", "Full at rest"] as const;
+
+test(`MK8 the open plank's number stands alone (check 8; Lens on 1c6f9c1): faces open from ${DOOR_FROM}; at 1440 x 900, in Off, with WebGL refused and in Full at rest, a faced plank that shows its mark (its [data-n] span's ::after shown, not boxed, its run reading "N names") opens by a press at its digits' middle and by a landing on /#N. While open its ::after computes display none, the span's box is its digits' width (${ALONE_PX} px) and its outline is 1 px solid; in Full its digits move ${STAY_PX} px or less from before the press at any read while the face opens. After Put it back, after Back, and after Escape (in Full, where the chunk takes it; Put it back in the 2D), the mark shows again at its line: its ::after shown, its run reading "N names" again, its digits and names within ${STAY_PX} px of where they stood before`, async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const seats = seatedNow();
+  const out: string[] = [];
+  const lines: string[] = [];
+  for (const mode of MK8_MODES) {
+    const run = await openMode(browser, mode);
+    const page = run.page;
+    const full = threeD(mode);
+    try {
+      await homeAt(run, mode);
+      const before = await runsRead(page, seats);
+      const marked = (await facedNumbers(page)).filter(
+        (f) =>
+          f.shown &&
+          !f.boxed &&
+          f.drawn !== null &&
+          f.after !== "none" &&
+          before?.runs.some(
+            (r) => r.n === f.n && r.text === `${f.n} ${f.drawn}`,
+          ),
+      );
+      const plank = marked[0];
+      const run0 = before?.runs.find((r) => r.n === plank?.n);
+      if (!plank || !run0) {
+        out.push(`${mode}: no faced plank showing its mark to open`);
+        continue;
+      }
+      const n = plank.n;
+      const middle = {
+        x: (plank.digits.left + plank.digits.right) / 2,
+        y: (plank.digits.top + plank.digits.bottom) / 2,
+      };
+      const own = async () =>
+        (await facedNumbers(page)).find((f) => f.n === n) ?? null;
+      /** While open: the mark gone, the box the digits', the outline 1 px. */
+      const alone = async (how: string) => {
+        const shown = await until(
+          () => openShown(page),
+          (face) => face === n,
+        );
+        if (shown !== n) {
+          out.push(`${mode}, ${how}: face ${n} not open (${shown})`);
+          return false;
+        }
+        const f = await own();
+        const digits = f ? f.digits.right - f.digits.left : 0;
+        if (f?.after !== "none")
+          out.push(`${mode}, ${how}: ${n}'s ::after is display ${f?.after}`);
+        if (!f || Math.abs(f.width - digits) > ALONE_PX)
+          out.push(
+            `${mode}, ${how}: ${n}'s box ${f?.width.toFixed(2)} px wide, its digits ${digits.toFixed(2)}`,
+          );
+        if (f?.outline !== "1px solid")
+          out.push(`${mode}, ${how}: ${n}'s outline ${f?.outline}`);
+        return true;
+      };
+      /** After a close: the mark back at its line. */
+      const back = async (how: string) => {
+        const f = await until(own, (now) => now?.after !== "none");
+        const face = await openShown(page);
+        if (face !== null) out.push(`${mode}, ${how}: face ${face} still open`);
+        if (f?.after === "none")
+          out.push(`${mode}, ${how}: ${n}'s ::after still display none`);
+        // The chunk places the planks again a frame or two after the address moves.
+        if (full) await pause(500);
+        const now = (await runsRead(page, seats))?.runs.find((r) => r.n === n);
+        if (now?.text !== run0.text)
+          out.push(
+            `${mode}, ${how}: ${n} reads "${now?.text}", "${run0.text}" before`,
+          );
+        const off = (a: Rect | null | undefined, b: Rect | null) =>
+          a && b
+            ? Math.max(
+                Math.abs(a.left - b.left),
+                Math.abs(a.top - b.top),
+                Math.abs(a.right - b.right),
+                Math.abs(a.bottom - b.bottom),
+              )
+            : Number.POSITIVE_INFINITY;
+        const moved = Math.max(
+          off(now?.digits, run0.digits),
+          off(now?.mark, run0.mark),
+        );
+        if (moved > STAY_PX)
+          out.push(
+            `${mode}, ${how}: ${n}'s line ${moved.toFixed(2)} px from where it stood`,
+          );
+      };
+      const press = async (how: string) => {
+        await page.mouse.click(middle.x, middle.y);
+        // Full: the digits at every read while the face opens, against before the press.
+        let most = 0;
+        if (full)
+          for (let t = 0; t < 12; t++) {
+            const f = await own();
+            if (f)
+              most = Math.max(
+                most,
+                Math.abs(f.digits.left - plank.digits.left),
+                Math.abs(f.digits.top - plank.digits.top),
+              );
+            await pause(100);
+          }
+        const open = await alone(how);
+        if (full) {
+          lines.push(
+            `${how}: ${n}'s digits moved at most ${most.toFixed(2)} px`,
+          );
+          if (most > STAY_PX)
+            out.push(
+              `${mode}, ${how}: ${n}'s digits moved ${most.toFixed(2)} px while its face opened`,
+            );
+        }
+        return open;
+      };
+      const putBack = () =>
+        page
+          .locator(`[data-open-face="${n}"] a`, { hasText: /put it back/i })
+          .click({ timeout: SHOW_MS });
+      if (await press(`${n} pressed`)) {
+        await putBack();
+        await back(`${n} pressed, Put it back`);
+      }
+      if (await press(`${n} pressed again`)) {
+        await page.goBack();
+        await back(`${n} pressed again, Back`);
+      }
+      await page.goto("about:blank");
+      await run.goto(`/#${n}`);
+      if (mode === "Off") await beatsDone(page, 1500);
+      if (full) await restPlayed(run, REST);
+      if (await alone(`/#${n}`)) {
+        if (full) await page.keyboard.press("Escape");
+        else await putBack();
+        await back(`/#${n}, ${full ? "Escape" : "Put it back"}`);
+      }
+      expect.soft(run.errors, `page errors, ${mode}`).toEqual([]);
+    } finally {
+      await run.close();
+    }
+  }
+  note(test.info(), "MK8 Full", lines.join("; ") || "none read");
+  expect(out, "MK8 the open plank's number stands alone").toEqual([]);
 });
