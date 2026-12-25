@@ -3,7 +3,7 @@
 **Goal:** from 768 px, the planks say their number at 16 px and, where they have room, who drew
 them (`117 Quill`, `109 Forge, Pixel`).
 **Milestone:** Full size (`ROADMAP.md`), chosen by the crew from the roadmap.
-**Size:** M. Contract: `.crew/sprint/125/contract.md`. Checks: MK1 to MK7 in `e2e/makers.spec.ts`,
+**Size:** M. Contract: `.crew/sprint/125/contract.md`. Checks: MK1 to MK8 in `e2e/makers.spec.ts`,
 `home-makers.spec.ts`, `live-door.spec.ts` and `strake-fade.spec.ts` (Probe). Built by Forge,
 directed by Iris (`direction.md`). Lb is split in two (`decisions.md` 1): this is the makers; Lb2
 takes the phones' crop, scroller and pan, and the faces-for-every-plank rider.
@@ -31,6 +31,9 @@ takes the phones' crop, scroller and pan, and the faces-for-every-plank rider.
 - **The live door:** from 1024 during a run, the desk door takes no pointer, so a click on the
   pencil's number no longer opens the previous plank's face; it stays the keyboard's door.
 - **The strake number's fade:** on a press it comes in with the note's words and leaves first.
+- **An opened plank's number stands alone** (fix round 1, Lens): while a plank's face is open its
+  makers' names hide, so the open outline boxes the digits only; they come back on Put it back,
+  Back or Escape. In Full the chunk treats the open number as unsigned, so the figures don't move.
 
 ## Contract results
 
@@ -43,7 +46,7 @@ takes the phones' crop, scroller and pan, and the faces-for-every-plank rider.
   binds at 1440; whether placement should favour naming every agent goes to Iris in Lb2.
 
 - **Budgets:** 0 B script outside the chunk; the chunk +705 B gzip (limit +2,048); `/`'s HTML +223 B
-  brotli (limit +2 KB); E23's early site +161 B gzip (limit +256). CLS 0, at most 7 draws a frame.
+  brotli (limit +2 KB); E23's early site +161 B gzip (limit +256). CLS 0. After fix round 1 the chunk is 191,106 B, +804 B over La's pin (limit +2,048); one redraw per answer (D1 read 12 draws a frame before it).
 - `pnpm verify` passes on the integrated head c3455b4.
 
 ## Kept checks rewritten by design, for Lens
@@ -56,7 +59,29 @@ takes the phones' crop, scroller and pan, and the faces-for-every-plank rider.
   link row; the aim now samples past shown numbers. The 4 px steadiness and every tap assertion are
   unchanged.
 - **Invariants' `STEP_TOKENS`** gains `--step-plank`: a new token, not a loosened check.
+- **G7 and B4.23 re-pinned** at 191,106 B after fix round 1 (+99 B over c3455b4's 191,007 B; still
+  inside the contract's +2 KB), as La's pin was after its fix round.
+- **G3's cover read** now counts a plank as cover only when it is drawn at alpha 0.5 or more (Iris's
+  sprint 103 ruling, `.crew/sprint/103/decisions.md`), read from the screenshots and calibrated at
+  1.00 under a full plank; an unreadable strength still counts as cover. Its site label now gives
+  the records' real seat count.
+- **B4.17** no longer hovers a link whose computed `pointer-events` is `none` (the live desk door,
+  by design: contract check 6): the mouse moves to its middle and the copper read runs on what's
+  under it. It had been timing out at 300 s.
+- **Deployment guards:** `test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), …)` at
+  `e2e/home-makers.spec.ts` 34 and 87 and `e2e/live-door.spec.ts` 101 is the same guard 26 other
+  specs carry; CI never sets it, so MK3 and MK6 run in CI.
 - No check is retired.
+
+## Fix round 1
+
+Lens's Important finding (the open plank's box held its names) is fixed in 3beff6b and pinned by
+MK8, proven against a mutant with 1c6f9c1's CSS (12 problems in Off and with WebGL refused). Four
+CI failures on 1c6f9c1 were traced: D1 (two redraws in one answer) and MK7 (the strake number's
+chip painting a darker row when its fade ended) in the product; G3 and B4.17 in the checks, as
+above. Lens's nits on `--mark` in print and the unsigned newest are taken; the tally clearance at
+`centre` and a mark a resize reveals during the beats are follow-ups. Sprint 124's merge record
+was missing, which made the 1-since records replay two seats; it is committed now.
 
 ## Decisions
 
