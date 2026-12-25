@@ -864,7 +864,12 @@ export function riders(
   const boxMiddle = ({ span }: Label) => {
     span.style.removeProperty("--ghost-x");
     span.style.removeProperty("--ghost-y");
-    const view = span.parentElement?.getBoundingClientRect();
+    // On a phone against the drawing as painted, its svg, which the band's pan slides with it.
+    const parent = span.parentElement;
+    const view = (
+      (layout === NARROW && parent?.querySelector("svg")) ||
+      parent
+    )?.getBoundingClientRect();
     const box = span.getBoundingClientRect();
     if (!view || !box.width) return null;
     return [

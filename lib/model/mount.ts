@@ -1373,7 +1373,11 @@ function start(
   };
 
   const measure = (): Fit => {
-    const g = sheet.drawing.getBoundingClientRect();
+    // Below 768 the drawing as painted, its svg, whichever box the stylesheet's pan slides.
+    const g = (
+      (sheet === sheets.narrow && sheet.drawing.querySelector("svg")) ||
+      sheet.drawing
+    ).getBoundingClientRect();
     const h = box();
     const p = ghost
       ? shipsBox()
