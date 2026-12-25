@@ -592,7 +592,7 @@ function medianRgb(
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped, legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and below 768 letters stations 0, 5 and 10 (since Fa, sprint 106, which hides the strip's DWL; from 768 DWL and the stations' figures left the band in sprint 124, La, FS4's); /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 36 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
+test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped (from 768 since sprint 126, Lb2, where the phone's band crops by design), legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters no station figure below 768 (since sprint 126, Lb2: from Fa, sprint 106, it lettered 0, 5 and 10 there; from 768 DWL and the stations' figures left the band in sprint 124, La, FS4's); /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 36 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
   browser,
   request,
 }) => {
@@ -654,7 +654,11 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
       )
       .toEqual(SEATED);
 
-    if ([320, 390, 1440].includes(width)) {
+    // Sprint 126 (Lb2, .crew/sprint/126/contract.md, "Kept checks this moves"): below 768 the band
+    // crops the 1.5x hull by design, the end kept by the record, so "uncropped" retires at 320 and
+    // 390; W9 holds every plank wholly inside at one of the band's two ends, and the frame's seat
+    // and the lettering whole. At 1440 it holds as written.
+    if ([1440].includes(width)) {
       const cropped = plan.planks.filter(
         (p) =>
           p.box.left < -0.5 ||
@@ -920,14 +924,16 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
         // Sprint 124 (La, .crew/sprint/124/contract.md, check 4 and "Retired with a reason"): from 768
         // the station figures and the DWL label leave the band for the hull's room, as every frame of
         // the canvas shows, so the clause lettering them there retires; FS4 holds that none shows.
-        // Below 768 it holds as written.
+        // Sprint 126 (Lb2, the contract's "Kept checks this moves"; Iris's direction.md 3): below 768
+        // the stations' figures leave the band too, the 1.5x hull's height paid for by their row, so
+        // the clause lettering 0, 5 and 10 there retires, and none shows.
         if (width < 768)
           expect
             .soft(
               [...new Set(read.figures)].sort(),
-              `stations 0, 5 and 10 (no DWL below 768) ${where}`,
+              `station figures below 768 (none since sprint 126) ${where}`,
             )
-            .toEqual(["0", "10", "5"]);
+            .toEqual([]);
       }
     } finally {
       await context.close();
