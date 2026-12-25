@@ -112,8 +112,10 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
     - 2.0, 4.0 and 5.1 fail, because at their anchors the face is the turned hull's underside aft.
       So does 0.0, which has no room at its anchor at any width.
   - **The list:** on its plank, 13 seats (the 9, plus 0.1, 0.2, 3.1 and 5.2). Led out, 9 seats.
-    Pixel reports the centre-to-face distance for 0.1 and 3.1 at 320; if either is over 2 px, it
-    joins the led-out list.
+  - **Settled on Pixel's 0bb1207, at all nine phone rows:**
+    - Every on-plank centre lies on its own face, except 0.1 and 3.1 at 320 × 568: 0.1 lands
+      0.61 px below its face (moved down 6.1) and 3.1 lands 0.32 px above (moved up 4.4).
+    - Both are inside the 2 px, so the list holds. Forge's 2D has 0.1 at 1.6 px.
 - **The box fills to its outline.** Today's box is a 28 × 13 film chip in a 1 px ink outline at a
   2 px offset, 34 × 19 outside, and the 2 px ring is transparent. On a 12.3 px 2D plank the seams ran
   1 to 2 px inside that ring and read as doubled rules. So the fill reaches the outline, and the
