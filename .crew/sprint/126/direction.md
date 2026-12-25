@@ -123,9 +123,10 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
 - **Led out: 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0 and 6.1, at every phone width.** On the 3D
   these are the stern's underside, slivers or the keel (1.0 is 5 px, 6.0 is 4, and 3.0 and 5.0 are
   too thin to map), where the box would cross the outline or leave its plank.
-  - **The box takes a fixed pocket.** For the eight aft seats (all stern frames) it sits under the
-    counter at 0.12 of the length. For 6.1 (a bow frame) it sits under the forefoot at 0.95.
-    Pinned at the seat, never slid along the plank.
+  - **The box takes a fixed pocket.** For six aft seats (0.0, 1.0, 2.0, 3.0, 4.0 and 5.0, all
+    stern frames) it sits under the counter at 0.12 of the length. 5.1 and 6.0 share the foot
+    pocket at 0.20 (below). For 6.1 (a bow frame) it sits under the forefoot at 0.95. Pinned at the
+    seat, never slid along the plank.
   - **Its height:** centred between the lower of the 2D and 3D outlines and the band's foot, at
     least 4 px off each.
   - **Its leader:** one straight 1 px line in the leader's ink, from a 2.5 px dot to the box's
@@ -168,6 +169,17 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
       and 66 at 430, about 10° from flat, so it falls under the flat cap. It crosses the outline near
       23°.
     - Forge and Pixel read the real figures off the build.
+  - **5.1 shares 6.0's pocket at 0.20.**
+    - From any dot on 5.1's face, a leader to the 0.12 box crosses the 5.0/5.1 butt inside the hull
+      (0.1 px off it at 390 and 320, Probe's E1).
+    - Dropping 5.1's box to the foot at 0.12 instead gives a steep leader of 81.1 px at 430, over
+      the cap.
+    - At 0.20 (Forge's 8459c7a) the dot sits at 0.276. The leader crosses the outline at 50° and
+      runs 16.8 / 26.3 / 31.7 px at 320 / 390 / 430.
+    - The box keeps 6.5 / 13.4 / 17.4 px under the outline, and the leader keeps 12.9 / 13.4 /
+      13.7 px off the base line.
+    - During a run, if the newest and the pencil both need this pocket, the newest gives way, as
+      for any shared pocket.
   - **The leader's limits, by kind, at every width from 320 to 430:**
     - A steep leader, one that crosses strakes, is at most 80 px long.
     - A flat leader, within 15° of horizontal and running on the film under the hull for most of
