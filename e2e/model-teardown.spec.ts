@@ -10,6 +10,7 @@ import {
   FIRST,
   MODEL,
   pause,
+  phoneBandedRead,
   REST,
   TRIANGLES_AT,
 } from "./model";
@@ -70,8 +71,12 @@ async function misfit(run: ModelRun, width: number) {
     out.push(...bandedBreaks(await bandedRead(run.page)));
     return out;
   }
-  if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
-    out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
+  // Sprint 126 (Lb2, .crew/sprint/126/contract.md, "Kept checks this moves"): below 768 to Pixel's
+  // reach, the scroller's content width by the band's height (model.ts phoneBandedRead), where it
+  // was the 1x narrow drawing's box; the 1.5x drawing's it never is.
+  out.push(...bandedBreaks(await phoneBandedRead(run.page), 1 / 1.5));
+  if (pw * ph > 0 && cw * ch >= pw * ph)
+    out.push(`CSS ${cw} x ${ch} is the 1.5x ${fit.drawing}'s ${pw} x ${ph}`);
   return out;
 }
 

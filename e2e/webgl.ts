@@ -384,7 +384,12 @@ function recordStates() {
   });
 }
 
-/** Every animationstart and transitionrun in the page, by its target. */
+/**
+ * Every animationstart and transitionrun in the page, by its target. Since sprint 126 (Lb2) a
+ * scroll-driven animation is left out: the phone's band pans the drawing and the model's layer by
+ * its scroller's timeline (`--pan`, .crew/sprint/126/interface.md), which starts with the element
+ * and moves only when the band is scrolled, never as time passes.
+ */
 function recordMotion() {
   const w = window as Window & { __motion?: string[] };
   w.__motion = [];
@@ -393,6 +398,19 @@ function recordMotion() {
       type,
       (event) => {
         const target = event.target as Element | null;
+        const name = (event as AnimationEvent).animationName;
+        if (
+          type === "animationstart" &&
+          target
+            ?.getAnimations?.()
+            .some(
+              (a) =>
+                (a as CSSAnimation).animationName === name &&
+                a.timeline !== null &&
+                a.timeline !== document.timeline,
+            )
+        )
+          return;
         const where = target?.closest?.("[data-model]") ? " in the model" : "";
         w.__motion?.push(
           `${type} on <${target?.tagName?.toLowerCase()}>${where}`,

@@ -38,6 +38,7 @@ import {
   modelCoverage,
   note,
   pause,
+  phoneBandedRead,
   REST,
   restPlayed,
   SHOWN,
@@ -793,16 +794,12 @@ async function misfit(page: Page, width: number) {
     out.push(...bandedBreaks(await bandedRead(page)));
     return out;
   }
-  if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
-    out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
-  const corner = Math.max(
-    Math.abs((fit.at[0] ?? 0) - (fit.planAt[0] ?? 0)),
-    Math.abs((fit.at[1] ?? 0) - (fit.planAt[1] ?? 0)),
-  );
-  if (corner > 1 / ratio + 1e-3)
-    out.push(
-      `the canvas's corner is ${corner.toFixed(3)} px off ${fit.drawing}'s`,
-    );
+  // Sprint 126 (Lb2, .crew/sprint/126/contract.md, "Kept checks this moves"): below 768 the canvas
+  // is held to Pixel's reach, the scroller's content width by the band's height (model.ts
+  // phoneBandedRead), where it was the 1x narrow drawing's box; the 1.5x drawing's it never is.
+  out.push(...bandedBreaks(await phoneBandedRead(page), 1 / 1.5));
+  if (pw * ph > 0 && cw * ch >= pw * ph)
+    out.push(`CSS ${cw} x ${ch} is the 1.5x ${fit.drawing}'s ${pw} x ${ph}`);
   return out;
 }
 
