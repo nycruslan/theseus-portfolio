@@ -525,15 +525,17 @@ type Pocket = { share: number; foot?: true };
 /**
  * The seats that lead their number out (Iris's list, amended after the 2D's and the 3D's reads),
  * and their pocket: under the counter at 0.12 for the aft seats, whose frame is the stern's; for
- * 6.0, whose leader would graze the keel to the counter's pocket, under the run at 0.20, the one
- * place the settled 3D's underside leaves the box room at every phone width (Pixel); and under the
- * forefoot at 0.95 for 6.1, a bow frame's. The keel's two stand on the band's foot, so their
- * leaders fall to them. Pinned at the seat, never slid along its plank.
+ * 6.0, whose leader would graze the keel to the counter's pocket, and 5.1, whose leader to it would
+ * cross 5.0's butt (Probe's E1), under the run at 0.20, the one place the settled 3D's underside
+ * leaves the box room at every phone width (Pixel); and under the forefoot at 0.95 for 6.1, a bow
+ * frame's. Those three stand on the band's foot, so their leaders fall to them. Pinned at the seat,
+ * never slid along its plank.
  */
 const PHONE_POCKETS: ReadonlyMap<string, Pocket> = new Map<string, Pocket>([
-  ...["0.0", "1.0", "2.0", "3.0", "4.0", "5.0", "5.1"].map(
+  ...["0.0", "1.0", "2.0", "3.0", "4.0", "5.0"].map(
     (seat): [string, Pocket] => [seat, { share: 0.12 }],
   ),
+  ["5.1", { share: 0.2, foot: true }],
   ["6.0", { share: 0.2, foot: true }],
   ["6.1", { share: 0.95, foot: true }],
 ]);
