@@ -92,6 +92,19 @@ is solved again alone (e249953). FS3 at 1366 × 625 (live, Calm) went red once s
 opened a third week in the column's key. The key now stands 5 px over the band's foot
 (`decisions.md` 5). The chunk is 191,103 B, inside G7's pin.
 
+## Held after two fix rounds (2026-12-25)
+
+Lens says ship on 53efe08 (fix round 2's code), but CI is red, so this run stops without merging.
+- **B3.7** (`e2e/model-landing.spec.ts:720`, shard 6) fails twice on e249953 and its notes head:
+  "reached settled on the clock but its replay never ended in 60000 ms: data-moment is playing".
+  It passed on 7b794e9, so fix round 2's chunk changes are the lead (`lib/model/pen-live.ts`'s
+  single `marks()` and `boxNow`, `ghost.ts`'s held vias and the extra solve, `mount.ts`'s `facing`).
+- **Shard 2** hit its cap on 4855c18, 7b794e9 and 53efe08 (rerun once, cancelled again). Every test
+  ran about 1.5× its time on 3beff6b (21.3 min), and tests the makers can't reach slowed too. Read
+  whether the branch's page is slower before blaming the runner (`.crew/STATE.md`, shards).
+
+The next run resumes here as fix round 3 or cuts round 2's product change back to 7b794e9.
+
 ## Decisions
 
 `decisions.md`: 5, the fix rounds; 1, the split; 2, the face's plank carries no names; 3, the marks reach where the
