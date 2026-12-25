@@ -94,26 +94,43 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
   - No station figures and no led-out tier.
   - The station lines, the DWL and the base line stay in graphite.
   - Numbers ride the scroller with their planks, never pinned to the window.
-- **On its plank: 17 seats.** The box is centred on the seat's anchor (`numberX`/`numberY` in the
-  2D, its projection on the settled 3D), with its outer edge at least 2 px inside the outline. This
-  is what the 3D's faces measured at 390:
-  - lift 0: 12 to 22 px;
-  - lifts 1 to 3: 10 to 14;
-  - lifts 4 and 5: 8 to 12;
-  - lift 6: 4 to 9.
+- **On its plank, by one rule (amended after Forge's and Pixel's reads, 34 × 19 box).**
+  - The box is centred on the seat's anchor: `numberX`/`numberY` in the 2D, and its projection on
+    the settled 3D.
+  - It then takes the least vertical move that keeps its outer edge 2 px inside the outline (the
+    sheer above, the hull's lowest edge below).
+  - It stays on its plank only if, after that move, its centre lies on its own plank's face or
+    within 2 px of it. That must hold in both the 2D and the settled 3D, at every phone width from
+    320 to 430.
+  - Otherwise the seat is led out at every width and in both drawings. One list keeps Off, the
+    first frame and the settled 3D lettering a seat in the same place, so the loft never swaps a
+    number's place. A place never turns on the window's width.
+  - **Pixel's 3D read (yaw −32):**
+    - 9 seats fit with no move: 1.1, 1.2, 1.3, 2.1, 2.2, 3.2, 3.3, 4.1 and 4.2.
+    - 0.2, 5.2, 0.1 and 3.1 fit with a move. At 390 the moves are 2.6, 0.9, 4.7 and 1.5 px; at 320
+      they are 4.9, 3.3, 6.1 and 4.4.
+    - 2.0, 4.0 and 5.1 fail, because at their anchors the face is the turned hull's underside aft.
+      So does 0.0, which has no room at its anchor at any width.
+  - **The list:** on its plank, 13 seats (the 9, plus 0.1, 0.2, 3.1 and 5.2). Led out, 9 seats.
+    Pixel reports the centre-to-face distance for 0.1 and 3.1 at 320; if either is over 2 px, it
+    joins the led-out list.
 - **The box fills to its outline.** Today's box is a 28 × 13 film chip in a 1 px ink outline at a
   2 px offset, 34 × 19 outside, and the 2 px ring is transparent. On a 12.3 px 2D plank the seams ran
   1 to 2 px inside that ring and read as doubled rules. So the fill reaches the outline, and the
   seams stop at its sides. This applies in the 2D and the 3D, in both schemes.
-- **Led out: 1.0, 3.0, 5.0, 6.0 and 6.1, at every phone width.** On the 3D these are slivers or sit
-  on the keel (1.0 is 5 px, 6.0 is 4, and 3.0 and 5.0 are too thin to map), where the box would cross
-  the outline.
-  - **The box takes a fixed pocket.** For the four aft seats (all stern frames) it sits under the
+- **Led out: 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0 and 6.1, at every phone width.** On the 3D
+  these are the stern's underside, slivers or the keel (1.0 is 5 px, 6.0 is 4, and 3.0 and 5.0 are
+  too thin to map), where the box would cross the outline or leave its plank.
+  - **The box takes a fixed pocket.** For the eight aft seats (all stern frames) it sits under the
     counter at 0.12 of the length. For 6.1 (a bow frame) it sits under the forefoot at 0.95.
+    Pinned at the seat, never slid along the plank.
   - **Its height:** centred between the lower of the 2D and 3D outlines and the band's foot, at
     least 4 px off each.
-  - **Its leader:** one straight 1 px line in the leader's ink, from a 2.5 px dot on the plank's
-    face (the point nearest the pocket at least 2 px deep) to the box's nearest edge.
+  - **Its leader:** one straight 1 px line in the leader's ink, from a 2.5 px dot to the box's
+    nearest edge.
+  - **The dot** is one hull point, drawn by the 2D and projected by the 3D. It sits on the plank's
+    mid-depth line, at the point nearest the pocket's box where the 2D plank is at least 2 px deep
+    at 320 and 4 px from its butts.
   - **The leader's limits:** at most 80 px long, and at least 2 px off any butt and any number.
     It may cross strakes and the outline, as today's dot leaders do.
   - Drawn for 133 at 390 and 320: at 390 the box is centred at (80, 522) and its leader runs at
