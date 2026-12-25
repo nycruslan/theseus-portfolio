@@ -19,6 +19,7 @@ import {
   note,
   outlineCoverage,
   pause,
+  phoneBandedRead,
   profile,
   REST,
   REVISIONS,
@@ -112,6 +113,25 @@ async function register(browser: Browser, shot: Shot) {
   const planBox = await box(off.page, drawing);
   expect(planBox, `${drawing} with WebGL refused, ${name}`).not.toBeNull();
   const clip = whole(planBox as Box);
+  // Sprint 126 (Lb2; a red the contract mutant found): below 768 the 1.5x drawing's box runs past
+  // the band, which clips it, over the title block's strip, links and control, whose own pixels
+  // change between the refused page and the model's; the drawing as seen is its box cut to
+  // [data-plan]'s, so "outside the profile's box" is read there.
+  const bandBox = await box(off.page, "main > [data-plan]");
+  const seen =
+    width < 768 && bandBox
+      ? (() => {
+          const b = whole(bandBox);
+          const x = Math.max(clip.x, b.x);
+          const y = Math.max(clip.y, b.y);
+          return {
+            x,
+            y,
+            width: Math.min(clip.x + clip.width, b.x + b.width) - x,
+            height: Math.min(clip.y + clip.height, b.y + b.height) - y,
+          };
+        })()
+      : clip;
   const where = await profile(off.page, drawing);
   expect(where, `the profile's geometry, ${name}`).not.toBeNull();
   const svg = await outlineCoverage(off.page, clip, drawing);
@@ -244,6 +264,7 @@ async function register(browser: Browser, shot: Shot) {
     transom: offset(rows),
     diff,
     clip,
+    seen,
     hull,
     onView,
     offView,
@@ -380,7 +401,7 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       });
       expect
         .soft(
-          differing(r.clip, profileBox),
+          differing(r.seen, profileBox),
           `pixels of the drawing outside the profile's box that change at the hand-off, ${r.name}`,
         )
         .toBe(0);
@@ -509,6 +530,7 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       ).toBe(1);
       const fit = await canvasFit(run.page);
       const banded = await bandedRead(run.page);
+      const phone = await phoneBandedRead(run.page);
       await run.close();
       const [bw = 0, bh = 0] = fit.buffer ?? [];
       const [cw = 0, ch = 0] = fit.css ?? [];
@@ -538,7 +560,10 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       // Sprint 124 (La, .crew/sprint/124/contract.md, "Budgets"): from 768 the canvas is the part
       // of the drawing's box the band shows, never the drawing's box (2.6 Mpx unclipped at 1440), so
       // its box is held to the band by Pixel's rule (model.ts bandedBreaks) where it was held to the
-      // drawing's; below 768 it is the narrow drawing's box, as before.
+      // drawing's. Sprint 126 (Lb2, .crew/sprint/126/contract.md, "Kept checks this moves" and
+      // "Budgets"): below 768 too, to Pixel's reach: the canvas no larger than the scroller's content
+      // width by the band's height (model.ts phoneBandedRead), where until then it was the 1x narrow
+      // drawing's box; the 1.5x drawing's box (641 x 428 in the stand-in) it never is.
       if (width >= 768)
         expect
           .soft(
@@ -549,19 +574,19 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       else {
         expect
           .soft(
-            Math.max(Math.abs(cw - pw), Math.abs(ch - ph)),
-            `the canvas's CSS size against ${fit.drawing}'s box (px), ${where}`,
+            bandedBreaks(phone, 1 / 1.5),
+            `the canvas on the band's reach (the scroller's content width by [data-plan]'s height), whole px from ${fit.drawing}'s corner (${JSON.stringify(phone)}), ${where}`,
           )
-          .toBeLessThanOrEqual(1 / ratio + 1e-3);
+          .toEqual([]);
         expect
           .soft(
-            Math.max(
-              Math.abs((fit.at?.[0] ?? 0) - (fit.planAt?.[0] ?? -99)),
-              Math.abs((fit.at?.[1] ?? 0) - (fit.planAt?.[1] ?? -99)),
-            ),
-            `the canvas's corner on ${fit.drawing}'s (px), ${where}`,
+            bw * bh,
+            `the canvas's buffer ${bw} x ${bh} against the scroller's content width x the band's height at the ${ratio} cap (${pw} x ${ph} the drawing's box), ${where}`,
           )
-          .toBeLessThanOrEqual(1 / ratio + 1e-3);
+          .toBeLessThanOrEqual(
+            Math.ceil((phone.band?.width ?? 0) * ratio) *
+              Math.ceil((phone.band?.height ?? 0) * ratio),
+          );
       }
     }
   }

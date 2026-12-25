@@ -64,6 +64,7 @@ import {
   stillBoxes,
   watchScroll,
 } from "./open-face";
+import { frameRead, seatCut, swipe } from "./phone-frame";
 import type { Image } from "./pixels";
 import { holdRefusal } from "./plan";
 import {
@@ -966,8 +967,12 @@ test(`G6 nobody misses it: at 1440 x 900 with Calm stored, with reduced motion, 
 // ---------------------------------------------------------------------------------------------
 // E22
 
-/** Where a seat's middle is, in Full at rest and in Off (mapped unrimmed), at one window, on the default server. */
-type Aim = { full: SeatMap | null; off: SeatMap | null };
+/**
+ * Where a seat's middle is, in Full at rest and in Off (mapped unrimmed), at one window, on the
+ * default server; and, since sprint 126 (Lb2), the seats whose 2D plank lies wholly inside the band
+ * in the served frame (every seat from 768, where nothing crops).
+ */
+type Aim = { full: SeatMap | null; off: SeatMap | null; inFrame: Set<string> };
 
 async function aimAt(
   browser: Browser,
@@ -982,18 +987,29 @@ async function aimAt(
   await run.context.addInitScript(holdRefusal);
   await run.goto();
   const off = await offMap(run.page);
+  const frame = await frameRead(run.page);
   await run.close();
-  return { full, off };
+  const inFrame = new Set(
+    size.width < 768
+      ? Object.keys(frame.planks).filter((seat) => seatCut(frame, seat) === "")
+      : ORDER,
+  );
+  return { full, off, inFrame };
 }
 
 /** E22's named planks: the newest, one of the oldest wash aboard, and the largest at the stern. */
 function namedSeats(aim: Aim, moment: Moment) {
   const washes = homeWashes();
+  // Sprint 126 (Lb2, the contract's "Kept checks this moves"): below 768 the band crops the hull,
+  // and the oldest wash or the stern's largest can lie out of frame, so the three are chosen among
+  // the planks wholly in the served frame; a seat out of it shows nothing to press.
   const shown = (seat: string) =>
-    Math.min(
-      aim.full?.seats[seat]?.pixels ?? 0,
-      aim.off?.seats[seat]?.pixels ?? 0,
-    );
+    aim.inFrame.has(seat)
+      ? Math.min(
+          aim.full?.seats[seat]?.pixels ?? 0,
+          aim.off?.seats[seat]?.pixels ?? 0,
+        )
+      : 0;
   // The newest merged plank a visitor can press in both modes at this window: the newest's own
   // seat unless it maps too few pixels to press (5.0, the counter's edge-on strake, maps none in
   // the 3D), else the next newest that does (fix round 3, .crew/sprint/108/probe.md). The merges
@@ -1381,7 +1397,7 @@ async function z4(
   }
 }
 
-test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same, and in Full a tap on its open face's goal leaves the address and the face unchanged; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest). Since Hb2 (sprint 120): at 390 the phone's door lies over the ship, so every press and tap there, the original's and the pencil's included, opens D's face (the shown plank's where it has a face, else the newest with one), not the pressed plank's, and the drag starts on the door; in Full a step followed by one Back closes to / (steps replace their entry), while Off keeps Back returning to the face before it; and Z4: in Full at rest from scrollY 120, at 1440 x 900 and 390 x 664 with touch, a press on the newest plank or a tap on the door, a step, ←, Escape, Put it back and one Back each leave scrollY at 120 through every scroll event", async ({
+test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and 390 x 664 (with touch), in Full at rest and in Off, a mouse click at the middle of three named merged planks (the newest that maps pixels to press in both modes at that window, one of the oldest wash, the largest at the stern; each found by a seat map painted through data-wash) takes the page to /#<its number> with no new document (one history entry) and its face ([data-open-face]) shown within 100 ms of the release, and Full's presses fetch no script; one Back shows / closed with every box above the band, [data-plan]'s and the contact links' as before the press to 0.5 px and scrollY unchanged; at 390 a tap on the newest does the same, and in Full a tap on its open face's goal leaves the address and the face unchanged; on the newest, Put it back closes the face the same way, and a step opens the next face (the one before, on the last) with one Back returning to the face before it; at 1440, Ctrl, Shift and the middle button open /log/<its number> in a new tab from Full and /#<its number> from Off (decisions.md 7), and leave / closed; a click on an original plank (the records up to the 16th merged sprint) or on the pencil's (a merged sprint in pencil on its own seat, live, the seat both maps show most of) goes nowhere and opens no face, and on the early site /#<the number the ghost hull gives an original seat> shows none; at 390 a touch drag from the newest plank scrolls the page and goes nowhere; and nothing in [data-plan] or [data-model] is a Tab stop or a link or focusable element outside aria-hidden (B2.3's bound and C9's walk hold the rest). Since Lb2 (sprint 126): at 390 the three named planks are chosen among the planks wholly in the served frame, a 150 px sideways drag from the newest plank moves the band 100 px or more and goes nowhere, and a fourth press, on a plank that drag brought into frame, opens D's face too. Since Hb2 (sprint 120): at 390 the phone's door lies over the ship, so every press and tap there, the original's and the pencil's included, opens D's face (the shown plank's where it has a face, else the newest with one), not the pressed plank's, and the drag starts on the door; in Full a step followed by one Back closes to / (steps replace their entry), while Off keeps Back returning to the face before it; and Z4: in Full at rest from scrollY 120, at 1440 x 900 and 390 x 664 with touch, a press on the newest plank or a tap on the door, a step, ←, Escape, Put it back and one Back each leave scrollY at 120 through every scroll event", async ({
   browser,
   crew,
 }, testInfo) => {
@@ -1552,13 +1568,26 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
                   hit && words?.contains(hit) && !hit.closest("a"),
                 );
               });
-              if (over) return { ...over, overPlank: true };
+              if (over) return { ...over, overPlank: true, overBand: true };
               const r = words?.getClientRects()[0];
+              const band = document
+                .querySelector("main > [data-plan]")
+                ?.getBoundingClientRect();
+              const [x, y] = r
+                ? [r.left + r.width / 2, r.top + r.height / 2]
+                : [0, 0];
               return r
                 ? {
-                    x: r.left + r.width / 2,
-                    y: r.top + r.height / 2,
+                    x,
+                    y,
                     overPlank: false,
+                    overBand: Boolean(
+                      band &&
+                        x >= band.left &&
+                        x <= band.right &&
+                        y >= band.top &&
+                        y <= band.bottom,
+                    ),
                   }
                 : null;
             },
@@ -1569,10 +1598,16 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
             },
           );
           note(testInfo, "E22 goal tap", `${where}: ${JSON.stringify(goal)}`);
+          // Sprint 126 (Lb2; a red the contract mutant found, not on the contract's list): below 768
+          // the 1.5x hull stands at the band's middle, under the open face's goal line, so the goal
+          // may lie over no mapped plank; the tap is then taken over the band the face covers, where
+          // a tap falling through would meet the ship's door. From 768 it holds as written.
           expect
             .soft(
-              goal?.overPlank,
-              `face ${sprint}'s goal over a plank of the seat map, ${what}`,
+              size.width < 768
+                ? goal?.overPlank || goal?.overBand
+                : goal?.overPlank,
+              `face ${sprint}'s goal over a plank of the seat map${size.width < 768 ? ", or over the band below 768" : ""}, ${what}`,
             )
             .toBe(true);
           if (goal) {
@@ -1820,6 +1855,69 @@ test("E22 a press opens the sprint, in place (X2, sprint 119): at 1440 x 900 and
           )
           .toEqual(["/"]);
         await run.close();
+        // Sprint 126 (Lb2): a sideways drag joins the vertical one. The same 150 px from the newest
+        // plank, toward the frame's far end, moves the band 100 px or more, the page not sideways,
+        // and goes nowhere.
+        const side = await pressPage(browser, size, "", mode);
+        const served = await frameRead(side.run.page);
+        side.nav.arm();
+        if (from)
+          await swipe(
+            side.run.page,
+            from.x,
+            from.y,
+            served.pos < served.max / 2 ? -150 : 150,
+          );
+        await pause(800);
+        const swiped = await frameRead(side.run.page);
+        expect
+          .soft(
+            Math.abs(swiped.scrollLeft - served.scrollLeft),
+            `px the band moved by a 150 px sideways drag from the newest plank, ${mode}, ${where}`,
+          )
+          .toBeGreaterThanOrEqual(100);
+        expect
+          .soft(
+            [...side.nav.caught, urlNow(side.run.page), swiped.scrollX],
+            `where the sideways drag went, and the page's scrollX, ${mode}, ${where}`,
+          )
+          .toEqual(["/", 0]);
+        // A fourth press, on a plank the swipe brought into frame, opens D's face too.
+        const brought = Object.keys(swiped.planks).find(
+          (seat) =>
+            !aim.inFrame.has(seat) &&
+            seatCut(swiped, seat) === "" &&
+            seats.has(seat),
+        );
+        expect
+          .soft(
+            brought,
+            `a plank the swipe brought into frame, ${mode}, ${where}`,
+          )
+          .toBeDefined();
+        const box = brought ? swiped.planks[brought] : undefined;
+        const centre = await side.run.page.evaluate((seat) => {
+          const path = document.querySelector(
+            `main > [data-plan] .plan-narrow path[data-plank="${seat}"]`,
+          );
+          const r = path?.getBoundingClientRect();
+          return r ? r.top + r.height / 2 : null;
+        }, brought ?? "");
+        const { d } = await facedHere(side.run.page);
+        const went = await pressAt(
+          side.run.page,
+          side.nav,
+          box && centre !== null
+            ? { x: (box[0] + box[1]) / 2, y: centre }
+            : undefined,
+        );
+        expect
+          .soft(
+            [went, (await openedRead(side.run.page)).shown],
+            `a press on ${brought}, brought into frame by the swipe, ${mode}, ${where}, the door's to ${d}`,
+          )
+          .toEqual([`/#${d}`, [String(d)]]);
+        await side.run.close();
       }
     await z4(browser, size, aim.full?.seats[newest]?.centre, testInfo);
   }

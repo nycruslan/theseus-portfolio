@@ -439,7 +439,7 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is its band form's rule on [data-plan]'s width W and height H within 0.005 (since sprint 124, La: wide min((W - 290) / 746.3, (H - 127.25) / 190.6), split the least of (W - 225) / 811.2, (H - R - 25.5) / 206.5 with R = 20.93 + 7.86 (W - 225) / 811.2 - 0.007 innerHeight, the keel's room, and decision 9's five chords of the lens's rise in C = H - R - 11.5 and innerHeight, column min((H - 8) / 225.1, (W - 456) / 811.2); until then Iris's strip, min((H - 66.5) / 196, (right - 53 - 269) / 891)), 1.498 at 1440 x 900, 1.074 at 1366 x 625, 0.9339 at 1024 x 768, 1.9004 at 1920 x 950, 1.4285 at 1440 x 790 and 1.2018 at 1280 x 720 (until then 1.237, 0.935 and 0.770 at the first three), and below 768 the narrow drawing is --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 under the rule on a leader inclined 45 to 75 degrees from a dot on the painted hull (decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is its band form's rule on [data-plan]'s width W and height H within 0.005 (since sprint 124, La: wide min((W - 290) / 746.3, (H - 127.25) / 190.6), split the least of (W - 225) / 811.2, (H - R - 25.5) / 206.5 with R = 20.93 + 7.86 (W - 225) / 811.2 - 0.007 innerHeight, the keel's room, and decision 9's five chords of the lens's rise in C = H - R - 11.5 and innerHeight, column min((H - 8) / 225.1, (W - 456) / 811.2); until then Iris's strip, min((H - 66.5) / 196, (right - 53 - 269) / 891)), 1.498 at 1440 x 900, 1.074 at 1366 x 625, 0.9339 at 1024 x 768, 1.9004 at 1920 x 950, 1.4285 at 1440 x 790 and 1.2018 at 1280 x 720 (until then 1.237, 0.935 and 0.770 at the first three), and below 768 the narrow drawing is 1.5 --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.875 since sprint 126 (Lb2's crop), x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 on a leader from a dot on the painted hull, at most 80 px steep or 100 px flat, its pocket 4 px over the band's foot (since sprint 126, Iris's direction.md 3; until then inclined 45 to 75 degrees under the rule, decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(480_000);
@@ -765,9 +765,12 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
           );
         };
         const [W, H] = [read.planWidth, read.h];
+        // Sprint 126 (Lb2; a red the contract mutant found, not on the contract's list): below 768
+        // the narrow drawing is drawn 1.5x, (W - 48) x 1.875 wide, its stern at x 20 in a stern frame
+        // (.crew/sprint/126/interface.md); until then (W - 48) x 1.25.
         const expected =
           width < 768
-            ? ((read.planWidth - 48) * 1.25) / 390
+            ? ((read.planWidth - 48) * 1.25 * 1.5) / 390
             : width < 1024
               ? Math.min(
                   (W - 32) / 811.2,
@@ -883,9 +886,13 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
                 )
               : null;
           if (dotted !== null) {
-            if (dotted.deg < 45 || dotted.deg > 75)
+            // Sprint 126 (Lb2, Iris's direction.md 3): a pocket's leader is capped by its kind, at
+            // most 80 px steep or 100 px flat (within 15 degrees of horizontal), where until then it
+            // stood at 45 to 75 degrees under the station figures' rule, which has left the band.
+            const flat = dotted.deg <= 15;
+            if (dotted.length > (flat ? 100 : 80) + 0.5)
               wrong.push(
-                `${n.text} (${n.seat})'s dotted leader at ${dotted.deg.toFixed(1)} degrees`,
+                `${n.text} (${n.seat})'s ${flat ? "flat" : "steep"} leader ${dotted.length.toFixed(1)} px at ${dotted.deg.toFixed(1)} degrees`,
               );
             if (!dotted.dotOnHull)
               wrong.push(`${n.text} (${n.seat})'s dot off the painted hull`);
@@ -893,10 +900,15 @@ test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two 
               wrong.push(
                 `${n.text} (${n.seat})'s leader is ${dotted.length.toFixed(1)} px, under 8`,
               );
-            const mid = (n.box.top + n.box.bottom) / 2;
-            if (base === null || mid - 4.5 < base + 4 - 0.1)
+            const foot = await run.page.evaluate(
+              () =>
+                document
+                  .querySelector("main > [data-plan]")
+                  ?.getBoundingClientRect().bottom ?? Number.NaN,
+            );
+            if (!(n.box.bottom <= foot - 4 + 0.5))
               wrong.push(
-                `${n.text} (${n.seat}) on its dotted leader isn't 4 px under the rule: ink from ${(mid - 4.5).toFixed(1)}, the rule ${base?.toFixed(1)}`,
+                `${n.text} (${n.seat})'s pocket ${(foot - n.box.bottom).toFixed(1)} px over the band's foot, under 4`,
               );
           } else if (lead === null)
             wrong.push(
