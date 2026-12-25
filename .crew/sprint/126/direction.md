@@ -112,8 +112,10 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
     - 2.0, 4.0 and 5.1 fail, because at their anchors the face is the turned hull's underside aft.
       So does 0.0, which has no room at its anchor at any width.
   - **The list:** on its plank, 13 seats (the 9, plus 0.1, 0.2, 3.1 and 5.2). Led out, 9 seats.
-    Pixel reports the centre-to-face distance for 0.1 and 3.1 at 320; if either is over 2 px, it
-    joins the led-out list.
+  - **Settled on Pixel's 0bb1207, at all nine phone rows:**
+    - Every on-plank centre lies on its own face, except 0.1 and 3.1 at 320 × 568: 0.1 lands
+      0.61 px below its face (moved down 6.1) and 3.1 lands 0.32 px above (moved up 4.4).
+    - Both are inside the 2 px, so the list holds. Forge's 2D has 0.1 at 1.6 px.
 - **The box fills to its outline.** Today's box is a 28 × 13 film chip in a 1 px ink outline at a
   2 px offset, 34 × 19 outside, and the 2 px ring is transparent. On a 12.3 px 2D plank the seams ran
   1 to 2 px inside that ring and read as doubled rules. So the fill reaches the outline, and the
@@ -129,10 +131,56 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
   - **Its leader:** one straight 1 px line in the leader's ink, from a 2.5 px dot to the box's
     nearest edge.
   - **The dot** is one hull point, drawn by the 2D and projected by the 3D. It sits on the plank's
-    mid-depth line, at the point nearest the pocket's box where the 2D plank is at least 2 px deep
-    at 320 and 4 px from its butts.
-  - **The leader's limits:** at most 80 px long, and at least 2 px off any butt and any number.
-    It may cross strakes and the outline, as today's dot leaders do.
+    mid-depth line, at the point nearest the pocket's box where the 2D plank is at least **5 px**
+    deep at 320 and 4 px from its butts. That gives today's dotPlace clearance, 1.25 px each side of
+    the 2.5 px dot.
+    - I first wrote 2 px. On Forge's f0df3f0, 6.0's dot then sat on the keel strake's after tip,
+      merged into the outline, and its leader met the hull at about 8°, reading as a tangent to the
+      keel with no target.
+  - **A leader crosses the outline at 15° or more to it.** Outside that crossing, it never runs
+    within 3 px of the outline or a seam for more than 6 px of its length.
+    - **6.1 is the one exception.** It is the keel strake forward, and any leader from its face
+      leaves the hull where the forefoot is still shallow.
+    - Its box drops to the same height as 6.0's, the outer edge 4 px over the band's foot, still
+      at 0.95 of the length, so the leader falls toward it.
+    - If the crossing then reaches 15°, the rule holds. If not, 6.1 keeps its best crossing of 11°
+      or more, recorded. Its dot is on a face 5 px deep, so the target reads, unlike 6.0's first
+      dot on the keel's tip.
+    - **Settled on Forge's 483e4a7:** 6.1 crosses at 16°, so the exception isn't used. Its leader
+      runs 63.7 / 84.4 / 96.3 px at 320 / 390 / 430. 6.0's dot sits at 0.348, and its leader
+      crosses at 22° and runs 44.3 / 60.2 / 69.2 px.
+    - I read Forge's Off stills at 390 and 320: each dot shows on its keel strake's face and each
+      leader reads as pointing at that strake.
+  - **The base-line clearance of a flat leader is read along its run, not within 6 px of its box.**
+    A converging line meeting its box can't read as a second base line, and a parallel run can.
+    - 6.0's leader passes 5.3 px off the base line at 320 (6.1 at 430) only where it enters its box,
+      at 11° from flat. So it passes.
+    - A pocket's box that straddles the base line knocks the base line out under it, as the box
+      fills to its outline.
+  - **6.0 takes its own pocket:** under the counter at **0.20** of the length, the box's outer
+    edge 4 px over the band's foot, at every width.
+    - I first set 0.24. Pixel measured the room over the box there against the lower of the 3D's
+      underside and the 2D's: it ran from 5.3 px at 430 × 746 down to −1.5 at 320 × 568, because the
+      3D's underside sits 2.8 to 4.3 px under the 2D's.
+    - At 0.20 the least room over all nine phone rows is 4.9 px (320 × 568 binds; 0.205 gives 4.3,
+      0.210 gives 3.3).
+    - Its leader then rises from the box to the dot at about 0.345. My rough sum: about 57 px at 390
+      and 66 at 430, about 10° from flat, so it falls under the flat cap. It crosses the outline near
+      23°.
+    - Forge and Pixel read the real figures off the build.
+  - **The leader's limits, by kind, at every width from 320 to 430:**
+    - A steep leader, one that crosses strakes, is at most 80 px long.
+    - A flat leader, within 15° of horizontal and running on the film under the hull for most of
+      its length, is at most 100 px. That is the wide drawing's own led-out grammar, and a long
+      line can't read as a station line when it doesn't stand vertical.
+    - A flat leader keeps at least 6 px off the base line and the band's foot, so it never reads
+      as a second base line.
+    - Every leader keeps at least 2 px off any butt and any number, and may cross the outline.
+  - **Forge's 2D read (320 / 390 / 430):**
+    - Steep leaders run 18.5 to 71.9 px (0.0 is the longest).
+    - Flat ones: 5.0 runs 28.4 to 46.9, 5.1 44.3 to 69.0, 6.0 61.0 to 92.5 and 6.1 43.0 to 67.3.
+    - A cap read at 320 alone is ruled out, since a cap must hold at every width.
+    - 0.1's centre lands 1.6 px off its face at 320, so it stays on its plank.
   - Drawn for 133 at 390 and 320: at 390 the box is centred at (80, 522) and its leader runs at
     62°. The box's outer edge keeps 14.5 px over the band's foot and about 20 under the counter.
 - **During a run:**
