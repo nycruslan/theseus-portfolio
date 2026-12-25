@@ -17,6 +17,7 @@ import {
   PLANKS,
   WIDE,
 } from "@/lib/hull-layouts";
+import { frameEnd } from "@/lib/phone-frame";
 import { swapSince } from "@/lib/since-visit";
 import {
   byScale,
@@ -1274,8 +1275,20 @@ function start(
     host.dataset.state = next;
   };
 
-  /** The layer's box against the viewport. Under forced colours the layer has none. */
-  const box = () => host.getBoundingClientRect();
+  /**
+   * The layer's box against the viewport, as its children are painted. Under forced colours the
+   * layer has none. Below 768 the stylesheet slides the drawing and each of the layer's children
+   * with the band's scroller (`--pan`, .crew/sprint/126/interface.md), so a child's place is its
+   * painted box less this one: the slide is read off the canvas, which no script slides.
+   */
+  const box = () => {
+    const r = host.getBoundingClientRect();
+    const pan =
+      canvas.getBoundingClientRect().left -
+      r.left -
+      (Number.parseFloat(canvas.style.left) || 0);
+    return new DOMRect(r.x + pan, r.y, r.width, r.height);
+  };
   /**
    * What must be on screen: the layer, which is the drawing's row on the sheet; on the Log, whose
    * main is a flex column below 1024 px, the layer is all of main, so the drawing (spike, sprint 33).
@@ -1310,9 +1323,10 @@ function start(
   /**
    * On `/` the drawing runs past the band, which clips it, so the canvas is only the part the band
    * holds (.crew/sprint/124/contract.md, "Budgets": never the drawing's box, 2.6 Mpx at full size),
-   * and from 768 the loft still looks from the drawing's middle (`box`). Below 768 the band scrolls
-   * the 1.5× drawing sideways, and the layer and its canvas scroll with it: the scroller's content
-   * width × the band's height (.crew/sprint/126/contract.md, "Budgets"). Chromium paints an svg
+   * and from 768 the loft still looks from the drawing's middle (`box`). Below 768 the band pans
+   * the 1.5× drawing sideways, and the canvas slides with it (`box`), over the band's whole reach:
+   * the scroller's content width × the band's height (.crew/sprint/126/contract.md, "Budgets";
+   * `reach`), so a swipe draws nothing. Chromium paints an svg
    * root and composites a canvas each at its layout place rounded to whole layout px: CSS px under
    * an emulated DPR, as the checks run, device px on a real screen. So the canvas's corners stand a
    * whole count of steps from the drawing's, a step being whole in both (1 CSS px at DPR 1 and 2,
@@ -1336,10 +1350,34 @@ function start(
     return new DOMRect(left, top, right - left, bottom - top);
   };
 
+  /**
+   * Below 768 the band's whole reach, which its scroller pans: the layer's width runs on to the
+   * content's, its stern end and bow end the same 20 px off the hull's (interface.md), and its
+   * height is the band's own, so the hull rides to the band's middle (Iris, direction.md 1).
+   */
+  const reach = (g: DOMRect, h: DOMRect) => {
+    const {
+      box: [x0, , w],
+      ox,
+      s,
+    } = sheet.layout;
+    const k = g.width / w;
+    const stern = g.left + (ox - x0) * k;
+    const band = plan?.getBoundingClientRect() ?? h;
+    return new DOMRect(
+      h.left,
+      band.top,
+      2 * (stern - h.left) + LENGTH * s * k,
+      band.height,
+    );
+  };
+
   const measure = (): Fit => {
     const g = sheet.drawing.getBoundingClientRect();
     const h = box();
-    const p = ghost ? shipsBox() : banded(g, h);
+    const p = ghost
+      ? shipsBox()
+      : banded(g, sheet === sheets.narrow ? reach(g, h) : h);
     // Whole buffer pixels, and the CSS size they make: round(css × dpr) / dpr (S4, rule 1).
     const buffer: [number, number] = [
       Math.round(p.width * ratio),
@@ -1966,7 +2004,7 @@ function start(
     // svg root's offset alike: the copy then lands on the 2D's pixels (a leader 0.5 px off read 175
     // against the drawing's 145 at B3.7's point on 2.1).
     const page = svg.getBoundingClientRect();
-    const layer = host.getBoundingClientRect();
+    const layer = box();
     const [x, y] = [
       page.left + Math.floor(hullBox.left - page.left),
       page.top + Math.floor(hullBox.top - page.top),
@@ -2106,7 +2144,7 @@ function start(
   type From = { at: readonly [number, number] | null };
   let outFrom: (From | null)[] | null = null;
   const readOutFrom = () => {
-    const layer = host.getBoundingClientRect();
+    const layer = box();
     const led = new Set(on?.ride?.leaders(1, true).map((each) => each.seat));
     return (replay?.seats ?? []).map((seat): From | null => {
       const label = on?.labels.find((each) => each.seat === seat.seat);
@@ -2592,6 +2630,8 @@ function start(
     // A press in flight lands at once, on the drawing it flew over.
     finish(false);
     sheet = next;
+    // A face open across the crossing frames its seat, as its open below 768 would have.
+    cut(opened());
     // Mid-build, frame 1 registers on it; with the context lost, the restore does. The cap is the
     // new drawing's now, so the build's own fit doesn't lay the old one's on it (Lens, #73).
     cap = Math.min(devicePixelRatio, sheet.cap);
@@ -3314,12 +3354,25 @@ function start(
     }
     if (more) gliding = requestAnimationFrame(glide);
   }
+  /**
+   * Below 768 a face cuts the band to its seat's end as it opens, unseen under the face, with no
+   * pan; each step cuts again, and the band stays there once it closes (.crew/sprint/126/contract.md,
+   * check 5; Iris, direction.md 3). The scroller's one scroll by script, to the end of its range
+   * whichever way the served frame lays it out (interface.md, "A face's cut").
+   */
+  const cut = (face: Element | null) => {
+    const seat = seatOf(face?.getAttribute("data-open-face") ?? null);
+    const pan = document.querySelector("[data-pan]");
+    if (!seat || !pan || sheet !== sheets.narrow) return;
+    pan.scrollLeft = (frameEnd(seat) === "bow" ? 1 : -1) * pan.scrollWidth;
+  };
   /** A face opens, closes or is walked to: `popped`, at the address's every move. */
   const faceMoved = (
     from: Element | null,
     to: Element | null,
     press: boolean,
   ) => {
+    cut(to);
     // A face's id is its plank's number (components/open-faces.tsx).
     facing = to?.id ?? null;
     // With no canvas to move, or the model off its rest, a move is a cut: the rest lands an open
@@ -3390,6 +3443,8 @@ function start(
       },
       moved: faceMoved,
     };
+    // A landing on a face, or a mount under one (a mode's change), cuts as its open would have.
+    cut(opened());
   }
   const sized = new ResizeObserver(refit);
   for (const element of [wide, narrow, host, crew, theseusDrawing]) {
