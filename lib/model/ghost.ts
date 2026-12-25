@@ -178,10 +178,16 @@ const toHull = (
 /** A number's span where `layout`'s drawing sets it: its share of the box, and in hull units. */
 function placeOf(span: HTMLElement, layout: Layout) {
   const [bx, by, bw, bh] = layout.box;
-  const share: [number, number] = [
-    Number.parseFloat(span.style.left) / 100,
-    Number.parseFloat(span.style.top) / 100,
-  ];
+  // A phone's anchor the stylesheet holds off the outline (`max(A%, calc(…))`, sprint 126) is read
+  // as laid out, or, its drawing hidden, at its own share.
+  const box = span.parentElement?.getBoundingClientRect();
+  const share = (["left", "top"] as const).map((side, k) => {
+    const value = span.style[side];
+    const laid = k ? box?.height : box?.width;
+    return laid && value.includes("(")
+      ? Number.parseFloat(getComputedStyle(span)[side]) / laid
+      : Number.parseFloat(/-?[\d.]+/.exec(value)?.[0] ?? "") / 100;
+  }) as [number, number];
   return {
     share,
     anchor: toHull(layout, share[0] * bw + bx, share[1] * bh + by),
@@ -1491,10 +1497,13 @@ export function riders(
     h: number,
   ): Via | null => {
     if (!label.dotAt) return null;
-    const [cx, cy] = [
+    // The anchor stays; the box's middle is its own, which the stylesheet sets below it.
+    const [ax, ay] = [
       corner[0] + label.share[0] * BW * scale,
       corner[1] + label.share[1] * BH * scale,
     ];
+    const [mx, my] = boxMiddle(label) ?? [ax - corner[0], ay - corner[1]];
+    const [cx, cy] = [corner[0] + mx, corner[1] + my];
     const top = nearSide(...label.dotAt);
     const [x, y] = loft.screen([top], 1)[0] ?? [cx, cy];
     const [hw, hh] = [w / 2 + CHIP_OUT, h / 2 + CHIP_OUT];
@@ -1508,7 +1517,7 @@ export function riders(
         top,
         1,
       ),
-      at: loft.unproject([cx, cy], top, 1),
+      at: loft.unproject([ax, ay], top, 1),
       dotted: true,
     };
   };
