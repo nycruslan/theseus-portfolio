@@ -301,10 +301,41 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       )
       .toBeLessThanOrEqual(FRAME + 0.5);
     if (phone) {
-      // The settled turn, read back from the frame, and the frame inside the canvas.
-      const [w, h] = [last.image.width, last.image.height];
+      // The settled turn, read back from the frame, and the frame inside the canvas. Sprint 126
+      // (Lb2): the band crops the hull, and a fit to a cut silhouette turns it further (Pixel's
+      // synthetic read: -31.25 whole, -42 cut at the band's edge), so the pose is read on the whole
+      // hull: the frame with the canvas at the band's left end, its part past the band's right edge
+      // taken from the frame slid to the right end, placed back by the slide.
+      // A shot stops at the window's edge, so the whole hull's image is the left shot's width plus
+      // the slide.
+      const h = last.image.height;
+      const off = Math.round(range * dpr);
+      const w = last.image.width + off;
+      const whole1 = await (async () => {
+        const left = await slid(0);
+        const a = await modelCoverage(run.page, clip);
+        await left.evaluate((node) => (node as Element).remove());
+        const right = await slid(range);
+        const b = await modelCoverage(run.page, clip);
+        await right.evaluate((node) => (node as Element).remove());
+        const edge = Math.min(
+          a.image.width,
+          Math.round((band.x + band.width - clip.x) * dpr),
+        );
+        const [aw, bw] = [a.image.width, b.image.width];
+        const out = new Float32Array(w * h);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++)
+            out[y * w + x] =
+              x < edge
+                ? (a.alpha[y * aw + x] ?? 0)
+                : x - off >= 0 && x - off < bw
+                  ? (b.alpha[y * bw + x - off] ?? 0)
+                  : 0;
+        return out;
+      })();
       const pose = readPose(
-        last.alpha,
+        whole1,
         w,
         h,
         PHONE,
@@ -313,11 +344,11 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
         LIFTS.map((l) => l * dpr),
         HALF_STROKE * dpr,
       );
-      const settledBox = extent(last.alpha, w, h);
+      const settledBox = extent(whole1, w, h);
       note(
         testInfo,
         "pose",
-        `${where}: the settled silhouette best matches yaw ${pose.yaw} pitch ${pose.pitch} (intersection over union ${pose.iou.toFixed(3)}; at the constants' -36 / 16: ${pose.at(POSE_NARROW).toFixed(3)}); its box x ${(settledBox.left / dpr).toFixed(1)} to ${((settledBox.right + 1) / dpr).toFixed(1)}, rows ${(settledBox.top / dpr).toFixed(1)} to ${((settledBox.bottom + 1) / dpr).toFixed(1)} CSS px of the canvas, against Iris's x 20.3 to 330.2, rows 70.3 to 144.1. ${SWIFTSHADER}.`,
+        `${where}: the settled silhouette best matches yaw ${pose.yaw} pitch ${pose.pitch} (intersection over union ${pose.iou.toFixed(3)}; at the constants' ${POSE_NARROW.yaw} / ${POSE_NARROW.pitch}: ${pose.at(POSE_NARROW).toFixed(3)}); its box x ${(settledBox.left / dpr).toFixed(1)} to ${((settledBox.right + 1) / dpr).toFixed(1)}, rows ${(settledBox.top / dpr).toFixed(1)} to ${((settledBox.bottom + 1) / dpr).toFixed(1)} CSS px of the canvas, against Iris's x 20.3 to 330.2, rows 70.3 to 144.1. ${SWIFTSHADER}.`,
       );
       expect
         .soft(
