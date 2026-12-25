@@ -5,6 +5,7 @@ import {
   crewPlans,
   ghostPlan,
   type Lettering,
+  letterTop,
   linesPlans,
   type LinesPlan as Plan,
   pagePlan,
@@ -720,7 +721,7 @@ function Drawing({
             style={
               {
                 left: `${letter.left}%`,
-                top: `${letter.top}%`,
+                top: letterTop(letter),
                 ...(letter.out
                   ? {
                       "--dx": `${letter.out.dx}cqw`,
