@@ -505,6 +505,17 @@ const LEADER_CLEAR = 4;
 const OUTLINE_CLEAR = 2;
 const CHIP_OUT = 3;
 /**
+ * A phone's pocket in the 3D (E1, sprint 126): its dot on its plank's face nearest the 2D's dot
+ * where the face is as deep as the dot and DOT_AIR px besides, DOT_END units in from the plank's
+ * ends; its box POCKET_AIR px under the painted hull (Iris's 4, the outline's ink and its
+ * antialiasing), slid aft at most POCKET_SLIDE px where the 3D's underside hangs lower than the
+ * 2D's.
+ */
+const DOT_AIR = 2;
+const DOT_END = 6;
+const POCKET_AIR = 5.5;
+const POCKET_SLIDE = 60;
+/**
  * On `/`, the least room between two numbers' boxes on overlapping lines, in CSS px: Iris's E9
  * read of sprint 101 (M3), ruling 7's 4 px doubled, so two numbers never read as one line.
  */
@@ -560,6 +571,37 @@ function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
     if (Math.abs(px - sx) <= half) low = Math.max(low, py);
   }
   return low;
+}
+
+/**
+ * Midway down `plank`'s face on the settled canvas, DOT_END units in from its ends: where the face
+ * is at least `need` px deep on screen, the place nearest `x`; where it never is, the deepest. A
+ * phone pocket's dot, which the turned plank's thin stern faces (3 to 5 px) can't hold at the 2D's
+ * own point (E1, sprint 126).
+ */
+function deepest(plank: Plank, x: number, loft: Loft, need: number): Vec3 {
+  let [near, deep]: [Vec3 | null, Vec3] = [null, nearSide(x, plank.yBot)];
+  let [gap, most] = [Number.POSITIVE_INFINITY, -1];
+  for (let at = plank.x0 + DOT_END; at <= plank.x1 - DOT_END; at++) {
+    const band = bandAt(plank, at);
+    if (!band) continue;
+    const points = Array.from({ length: 9 }, (_, k) =>
+      nearSide(at, band[0] + ((band[1] - band[0]) * k) / 8),
+    );
+    const ys = loft.screen(points, 1).map(([, y]) => y);
+    const [high, low] = [Math.min(...ys), Math.max(...ys)];
+    const middle = (high + low) / 2;
+    let k = 0;
+    ys.forEach((y, j) => {
+      if (Math.abs(y - middle) < Math.abs((ys[k] ?? y) - middle)) k = j;
+    });
+    const point = points[k] ?? deep;
+    if (low - high >= need && Math.abs(at - x) < gap) {
+      [near, gap] = [point, Math.abs(at - x)];
+    }
+    if (low - high > most) [deep, most] = [point, low - high];
+  }
+  return near ?? deep;
 }
 
 /**
@@ -1415,7 +1457,7 @@ export function riders(
     const [w, h] = [size?.w ?? 0, size?.h ?? 0];
     // A phone's pocket number stays in its pocket, its leader from a dot on its plank's face.
     if (hung && label.disc && layout === NARROW) {
-      const dotted = dotPlace(label, loft, w, h);
+      const dotted = dotPlace(label, plank, loft, w, h);
       if (!dotted) return false;
       label.vias = [dotted];
       label.via = dotted;
@@ -1497,21 +1539,39 @@ export function riders(
    */
   const dotPlace = (
     label: Label,
+    plank: Plank,
     loft: Loft,
     w: number,
     h: number,
   ): Via | null => {
     if (!label.dotAt) return null;
-    // The anchor stays; the box's middle is its own, which the stylesheet sets below it.
-    const [ax, ay] = [
+    // The anchor stays where the 2D sets it, unless the 3D's underside comes within POCKET_AIR of
+    // the box: then the box goes aft as far as it fits, or stays (Iris, direction.md 3). The box's
+    // middle is its own, which the stylesheet sets below the anchor.
+    const [hw, hh] = [w / 2 + CHIP_OUT, h / 2 + CHIP_OUT];
+    let [ax, ay] = [
       corner[0] + label.share[0] * BW * scale,
       corner[1] + label.share[1] * BH * scale,
     ];
     const [mx, my] = boxMiddle(label) ?? [ax - corner[0], ay - corner[1]];
-    const [cx, cy] = [corner[0] + mx, corner[1] + my];
-    const top = nearSide(...label.dotAt);
+    let [cx, cy] = [corner[0] + mx, corner[1] + my];
+    const sole = soleOf(loft, 1);
+    const clear = (at: number) => {
+      for (let c = Math.floor(at - hw); c <= Math.ceil(at + hw); c++) {
+        if ((sole.get(c) ?? -Infinity) + POCKET_AIR > cy - hh) return false;
+      }
+      return true;
+    };
+    let aft = 0;
+    while (!clear(cx - aft) && aft < POCKET_SLIDE) aft++;
+    if (clear(cx - aft)) [ax, cx] = [ax - aft, cx - aft];
+    const top = deepest(
+      plank,
+      label.dotAt[0],
+      loft,
+      2 * (label.disc ?? 0) * scale + DOT_AIR,
+    );
     const [x, y] = loft.screen([top], 1)[0] ?? [cx, cy];
-    const [hw, hh] = [w / 2 + CHIP_OUT, h / 2 + CHIP_OUT];
     return {
       top,
       foot: loft.unproject(
