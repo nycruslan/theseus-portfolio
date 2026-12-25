@@ -47,7 +47,16 @@ export function TitleBlock({
         </p>
         <Notes />
         <CrewLine since={since} strip={strip} />
-        {door === undefined ? null : <FaceDoor n={door} cue />}
+        {/* The band's scroller below 768 (.crew/sprint/126/interface.md): the phone's door inside
+          it, so a swipe that starts on the ship and the arrow keys on the focused door scroll it
+          with no script, while the door keeps its place in Tab and reading order. The drawing and
+          the model's layer, which lead main, follow its scroll (app/globals.css, "The phone's
+          crop"). */}
+        {door === undefined ? null : (
+          <div data-pan="">
+            <FaceDoor n={door} cue />
+          </div>
+        )}
       </div>
       {/* No id: #contact is the Contact section. Below 1024 its top rule closes the title block;
           from 1024 it is the foot's right-hand side (app/globals.css, "The sheet"), its gap 22 px

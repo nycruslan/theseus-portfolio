@@ -1275,6 +1275,7 @@ function draw(
       lines,
       letter,
       sheet !== undefined,
+      sheet?.phone !== true,
     );
   }
 
@@ -1395,7 +1396,7 @@ function draw(
     planks,
     lines,
     body: bodyLines,
-    lettering: sheet?.phone ? clearFigures(lettering, box) : lettering,
+    lettering,
     leads,
     tip: pencil ? tipOf(inPencil, P, s) : null,
     marks: inPencil && tally ? marksOf(inPencil, tally, P) : null,
@@ -1403,45 +1404,12 @@ function draw(
 }
 
 /**
- * The phone's drawing at its narrowest, 320 px for its 390 units: a station figure a shown led-out
- * number would meet there goes, as Iris's rule has it ("a led-out number hides a station figure it
- * would cross", and keeps 4 px from). Boxes in viewBox units, as the stylesheet sets them: a number
- * 13 px tall, hung from its anchor (0 px under it on the phone) or centred on it, its figures 8 px a
- * digit; a figure centred on its anchor.
- */
-function clearFigures(
-  lettering: readonly Lettering[],
-  box: Layout["box"],
-): Lettering[] {
-  const m = 320 / box[2];
-  const at = ({ left, top }: Lettering): Point => [
-    box[0] + (left / 100) * box[2],
-    box[1] + (top / 100) * box[3],
-  ];
-  const rect = (l: Lettering, grow = 0) => {
-    const [x, y] = at(l);
-    const w = (l.text.length * INK.digit) / m;
-    const h = 13 / m;
-    const left =
-      l.align === "end" ? x - w : l.align === "start" ? x : x - w / 2;
-    const top = l.align === "below" ? y : y - h / 2;
-    return [left - grow, top - grow, left + w + grow, top + h + grow] as const;
-  };
-  const shown = lettering
-    .filter((l) => l.kind === "plank" && !l.quiet && l.align !== "middle")
-    .map((l) => rect(l, 4 / m));
-  return lettering.filter((l) => {
-    if (l.kind !== "figure") return true;
-    const [a, b, c, d] = rect(l);
-    return !shown.some(([e, f, g, h]) => a < g && e < c && b < h && f < d);
-  });
-}
-
-/**
  * The profile's construction: the stations, from above the sheer down to `foot`, numbered under
  * the base line; the seams' waterlines; the base line and the designed waterline. On the sheet
  * only stations 0, 5 and 10 are numbered, and the DWL is the only other figure: no Base, and no
  * Profile caption, where the drawing is the profile alone (.crew/sprint/100/first-contract.md, E4).
+ * The phone's sheet has no `figures`: its crop leaves the band no row for them, and its lines stay
+ * in graphite (.crew/sprint/126/direction.md 3).
  */
 function drawProfile(
   { ox, oy, s }: Layout,
@@ -1449,13 +1417,14 @@ function drawProfile(
   lines: Lines,
   letter: Letter,
   sheet: boolean,
+  figures: boolean,
 ) {
   const P = (x: number, y: number): Point => [ox + x * s, oy + y * s];
   const X = (x: number) => num(ox + x * s);
   for (let i = 0; i <= 10; i++) {
     const [x] = P((LENGTH * i) / 10, 0);
     lines.construction += `M${num(x)} ${num(oy - 14)}V${num(foot)}`;
-    if (sheet && i % 5 !== 0) continue;
+    if (!figures || (sheet && i % 5 !== 0)) continue;
     letter(
       String(i),
       [x, oy + BASE * s + FIGURE_DROP],
@@ -1470,7 +1439,7 @@ function drawProfile(
   }
   lines.base += `M${pt(P(-30, BASE))}H${X(LENGTH + 30)}`;
   lines.centrelines += `M${pt(P(-30, DWL))}H${X(LENGTH + 30)}`;
-  letter("DWL", P(LENGTH + 34, DWL), "start", "figure");
+  if (figures) letter("DWL", P(LENGTH + 34, DWL), "start", "figure");
   if (sheet) return;
   letter("Base", P(LENGTH + 34, BASE), "start", "figure", { minor: true });
   letter("Profile", [ox, oy - 30], "start", "caption", { profile: true });
