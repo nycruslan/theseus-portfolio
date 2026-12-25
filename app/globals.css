@@ -6618,8 +6618,9 @@ main:has(> [data-model]) {
      direction.md 3): the newest's boxed and the pencil's dashed, 34 x 19 outside, the fill reaching
      the outline so the seams stop at its sides, in the 2D and over the 3D alike; the newest's plain
      number during a run on a 2 px film chip. A pocket's box is centred 4.5 px under its anchor,
-     between the outline over it and the band's foot, and its leader, one straight 1 px line from a
-     dot on its plank, runs under the box to a point inside it. */
+     between the outline over it and the band's foot (or for 6.0 on the foot itself), and its
+     leader, one straight 1 px line from a dot on its plank, runs under the box to a point inside
+     it. */
   main > [data-plan] > .plan-narrow > .plan-plank:not(.plan-quiet) {
     padding: 0 2px;
     background: var(--chip);
@@ -6632,6 +6633,11 @@ main:has(> [data-model]) {
 
   main > [data-plan] > .plan-narrow > .plan-dot {
     translate: -50% calc(-50% + 4.5px);
+  }
+
+  /* 6.0's pocket stands on the band's foot, its box's outer edge 4 px over it. */
+  main > [data-plan] > .plan-narrow > .plan-dot.plan-deep {
+    translate: -50% calc(-50% - 4.5px);
   }
 
   main > [data-plan] > .plan-narrow .ln-leader {

@@ -49,9 +49,8 @@ runs for it, the door keeps its place, box and name, and main's DOM keeps every 
   so the door inside it is as it was: hidden from 768, and in a short phone window, where the ship
   follows the links, the sheet's own door after the title block is the one shown, as today. That
   window keeps the served frame and has no swipe (follow-up below).
-- **Its box:** the band's full width (the window's), from 4 px above `[data-plan]`'s top (room for
-  the door's ring) to the strip's foot. `overflow: auto hidden`, no scrollbar,
-  `overscroll-behavior-x: contain`.
+- **Its box:** the band's full width (the window's), from `[data-plan]`'s top to the strip's foot,
+  the door's box today. `overflow: auto hidden`, no scrollbar, `overscroll-behavior-x: contain`.
 - **Its range:** with W the band's width, the hull is drawn 1.5 (W − 48) long, its stern 20 px from
   the content's left and its bow 20 px from its right, so the content is C = 1.5 W − 32 wide and the
   range is R = C − W = 0.5 W − 32: 163 px at 390, 128 at 320, 183 at 430. The stern frame shows
@@ -66,7 +65,7 @@ runs for it, the door keeps its place, box and name, and main's DOM keeps every 
   load as long as the band hasn't been scrolled.
 - **The door inside it:** `[data-pan] > a.face-door`, `position: sticky` at both edges, so its box
   is the band's top to the strip's foot across the band's full width at every scroll, to Z1's
-  0.5 px, and its cue, its "Open D" and its ring stay where they are. It is the one Tab stop over the
+  0.5 px, and its cue and its "Open D" stay where they are. It is the one Tab stop over the
   ship (the scroller has a focusable child, so Chrome makes it none). With it focused, → and ←
   scroll the scroller natively, with or without script; Enter opens D's face. A swipe that starts
   anywhere on it scrolls the band, a tap opens D's face, and a vertical drag scrolls the page.
@@ -101,12 +100,32 @@ scroller's `scrollLeft` once, with no animation: to the stern end `scrollLeft` 0
 or −R in a bow frame, to the bow end R or 0. Nothing else scrolls it, and no poll, feed change or
 merge rewrites `data-frame`.
 
-## Changed in the 2D below 768 (Iris's direction governs the detail)
+## The 2D below 768 (Iris's direction, `direction.md`, governs the detail)
 
-- `.plan-narrow` drawn 1.5× (its box 1.875 (W − 48) wide), the stern at x 20 in a stern frame.
-- The station figures' row and the led-out tier leave the band: no `.plan-figure` is shown below 768,
-  and the phone's numbers (the newest's and the pencil's) stand beside their planks (E1's new rule).
-- `[data-plan]`'s top and height below 768 are Iris's to set within W8; read them, don't pin them.
+- **The drawing:** `.plan-narrow` drawn 1.5× (its box 1.875 (W − 48) wide), the stern on station 0
+  at x 20 in a stern frame and the bow on station 10 at W − 20 in a bow frame. The band
+  (`[data-plan]`) keeps the height it had (126.7 at 390 × 664, 104.4 at 320 × 568), with the
+  outline's box centred in it.
+- **No station figures, no led-out tier, no makers' marks** on the phone's drawing: the server
+  draws no `.plan-figure` there.
+- **The numbers** (the newest's, the pencil's during a run; every other plank's span is
+  `.plan-quiet`):
+  - **On its plank:** `.plan-plank.plan-middle` at `numberX`/`numberY`. Where the 34 × 19 box
+    must move to keep 2 px inside the outline (0.1 and 0.2 down, 3.3 and 5.2 up), its `top` is
+    `max(A%, calc(L% + 10.5px))` or `min(A%, calc(H% - 12.5px))`, so the move is the least at
+    every width. Every other span keeps a plain `N%`.
+  - **In a pocket** (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.1 at 0.12 of the length; 6.1 at 0.95; 6.0 at
+    0.20 on the band's foot): `.plan-plank.plan-middle.plan-dot` anchored at the pocket's point.
+    The stylesheet centres the box 4.5 px under it, between the outline and the band's foot.
+    6.0's carries `.plan-deep`: centred 4.5 px over the foot's point, its outer edge 4 px over the
+    foot. With it come `path.ln-leader[data-lead=seat]`, from the dot to the anchor (the box covers
+    its end), and `circle.ln-dot[data-dot=seat]` (2.5 px across at 320).
+  - **The box:** the newest's boxed (`data-boxed`), the pencil's dashed during a run, filled to its
+    1 px outline. The newest's plain number during a run sits on a 2 px film chip and gives way
+    (quiet) where its figures come within 8 px of the pencil's or share its pocket.
+- **The ring:** while the phone's door has focus, `.sheet::after` draws the ring round the band,
+  2 px out above and below and 2 px in at the window's edges. The door's own `::before` ring is off
+  there.
 
 ## Follow-ups, not in this sprint
 
