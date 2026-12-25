@@ -859,3 +859,81 @@ export async function inkNear(
     }
   return { pixels, first };
 }
+
+// --- Iris's painted-area metric (FS1's, sprint 124) ------------------------------------------
+
+export type Ink = {
+  /** The ink's box in page px, inclusive of both edge pixels: [x, y, width, height]. */
+  box: [number, number, number, number];
+  area: number;
+  pixels: number;
+};
+
+/**
+ * Moved here from e2e/full-size.spec.ts at sprint 126, so PF1 (e2e/phone-frame.spec.ts) reads the
+ * same metric. Iris's metric (.crew/sprint/123/direction-iris.md, "Size"; the contract's "Today"): the canvas's
+ * ink, pixels darker than luminance 110 and at least 30 levels (any channel) from the same frame
+ * shot without the canvas, with a shown strake's box left out; its bounding box, read over the
+ * whole viewport so ink the band cuts would show at its edge.
+ */
+export async function paintedInk(page: Page): Promise<Ink> {
+  const out = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-face-strake]")]
+      .filter(
+        (s) =>
+          s.getClientRects().length > 0 &&
+          s.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          }),
+      )
+      .map((s) => {
+        const r = s.getBoundingClientRect();
+        return [r.left, r.top, r.right, r.bottom];
+      }),
+  );
+  const a = decodePng(await page.screenshot());
+  const hide = await page.addStyleTag({
+    content: "[data-model] canvas { visibility: hidden !important; }",
+  });
+  const b = decodePng(await page.screenshot());
+  await hide.evaluate((node) => (node as Element).remove());
+  let [x0, y0, x1, y1, pixels] = [
+    Number.POSITIVE_INFINITY,
+    Number.POSITIVE_INFINITY,
+    -1,
+    -1,
+    0,
+  ];
+  for (let y = 0; y < a.height; y++)
+    for (let x = 0; x < a.width; x++) {
+      if (
+        out.some(
+          ([l = 0, t = 0, r = 0, btm = 0]) =>
+            x + 0.5 >= l && x + 0.5 <= r && y + 0.5 >= t && y + 0.5 <= btm,
+        )
+      )
+        continue;
+      const i = (y * a.width + x) * 4;
+      const [r, g, bl] = [
+        a.data[i] ?? 0,
+        a.data[i + 1] ?? 0,
+        a.data[i + 2] ?? 0,
+      ];
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      const d = Math.max(
+        Math.abs(r - (b.data[i] ?? 0)),
+        Math.abs(g - (b.data[i + 1] ?? 0)),
+        Math.abs(bl - (b.data[i + 2] ?? 0)),
+      );
+      if (lum >= 110 || d < 30) continue;
+      pixels++;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  if (pixels === 0) return { box: [0, 0, 0, 0], area: 0, pixels };
+  const [w, h] = [x1 - x0 + 1, y1 - y0 + 1];
+  return { box: [x0, y0, w, h], area: w * h, pixels };
+}
