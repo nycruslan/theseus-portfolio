@@ -1,0 +1,156 @@
+# Sprint 126 direction (Iris): the phone's frame
+
+**Where it stands.** This is the phone half of my sprint 123 canvas
+(https://claude.ai/artifact/TozcqtCXF2Skogw2kszCEa, item 9 and decision 7), now measured on this
+head and drawn for every seat case. Where it differs from the contract (`contract.md`), it governs
+the visual detail. The frames are 18 WebPs in `design/`, listed in `design/frames.json`.
+
+**How I measured.** A scratch `next start` of `8f5ba19`, with 1.5× injected as CSS, in the suite's
+headless shell at DPR 2. There were four servers:
+- no feed, 125 newest;
+- a live fixture, 126 in pencil;
+- stand-in records to 131, the forward seat 3.3;
+- stand-in records to 133, the sternmost seat 1.0.
+
+I slid the settled 3D so its end in place sat on the 2D's end station, which Pixel's pose now does
+(939ea7b). The band's height and the links didn't move.
+
+## 1. The frame
+
+- **Two frames, by `frameEnd`.**
+  - The end in place keeps **20 px** from the window's edge: the 2D's end station, with the 3D's
+    ink on it to 2 px.
+  - The other end runs off the window, cut mid-plank.
+  - The hull is 513 px long at 390 and 408 at 320, so a swipe has 163 px and 128 px to travel.
+- **The pose is Pixel's: yaw −32°, pitch 16°.** The length is held end to end and the hull is centred
+  in the band.
+  - The ink box stays at least 4 px inside the band's top and foot (Pixel: 4.75 to 6.75 at the top,
+    4.9 at the foot, 390).
+  - The band keeps today's height, 126.7 at 390 and 104.4 at 320, so the links' foot stays at 649.9
+    and 558.5 (F2 holds).
+  - My canvas grew the band 12.4 px, which fails F2. The 1.5× is paid for by the figures' row and
+    the tier, never the links.
+
+| Case | Seat, share of length | In place | 2D plank in window, 390 / 320 | To the cut edge | Number's x, 390 |
+|---|---|---|---|---|---|
+| At rest, midships (125) | 2.1, 0.33 to 0.63 | stern | 189–343 / 155–277 | 47 / 43 | 266 (0.68 of window) |
+| Live, pencil (126) | 1.2, 0.50 to 0.86 | bow | 114–298 / 96–243 | 114 / 96 | 206 (0.53) |
+| Forward (stand-in 131) | 3.3, 0.80 to 0.95 | bow | 267–346 / 218–281 | 267 / 218 | 301 (0.77) |
+| Aft (stand-in 133) | 1.0, 0 to 0.14 | stern | 20–92 / 20–77 | 298 / 243 | led out, box at 80 |
+
+- **All 22 seats lie wholly in their own frame.** The tightest is 0.1, 10.9 px from the cut edge at
+  390 and 14.4 at 320. The next merges frame stern, bow, bow, stern, bow, stern, stern (127 to 133).
+- **Painted, by FS1's metric (light, Full):**
+
+  | Window | Production | Stern frame | Bow frame | Floor |
+  |---|---|---|---|---|
+  | 390 × 664 | 328 × 82.5 = 27,060 | 370.5 × 115.5 = **42,793 (1.58×)** | 370 × 122.5 = **45,325 (1.67×)** | 40,467 |
+  | 320 × 568 | 263.5 × 66.5 = 17,523 | 300 × 93.5 = 28,050 (1.60×) | 300 × 98 = 29,400 (1.68×) | |
+
+  Pixel's build reads 42,665 and 43,407 at 390.
+
+## 2. The scroller
+
+- **The crop is the only cue.** The cut end runs off the phone's own edge, mid-plank, which no drawing
+  does unless it is bigger than the sheet. The end flips on 14 of 22 merges, so a returning visitor
+  meets the other end. I'm steering away from three defaults:
+  - an edge fade, which would dim the very ink at the cut and reads as a carousel;
+  - a peek or nudge animation, motion nobody asked for, which Calm and reduce would lose;
+  - snap points, which turn two ends into two slides.
+
+  The frame is complete at rest (the seat, one end and the boxed number over the strip's boxed
+  number), so not swiping costs nothing.
+- **No scrollbar:** `scrollbar-width: none`, plus `::-webkit-scrollbar` for older Safari. A desktop
+  window under 768 would otherwise add a classic bar of about 15 px to the band, past F2's 0.1 px at
+  393 × 659.
+- **The rest of the scroller's behaviour:**
+  - `overscroll-behavior-x: contain`;
+  - free momentum, so it rests where the finger leaves it;
+  - a vertical drag scrolls the page.
+- **First position without script: the served frame, set in CSS.**
+  - Stern is the scroller's start.
+  - Bow puts the scroll origin at the end, with `flex-direction: row-reverse` or `direction: rtl`
+    on the scroller (its content `ltr`).
+  - Measured in Chromium: both start at the end, and `scrollLeft` reads 0 there and −163 at the
+    stern end (a 390 band with 553 px of content). A lone `scroll-snap-align: end` didn't move the
+    start.
+  - **So PF2's oracle can't read the bow frame as `scrollWidth − clientWidth`.** It should read the
+    2D's end station at 20 or W − 20 (1 px), or |scrollLeft| from the origin.
+- **First position with script:** the same position. The chunk never scrolls the band at mount, on a
+  poll or on a feed change. Its one scroll is the face's cut (section 3).
+- **The door is one door, in Z1's box** (the band's top to the strip's foot, full width), inside the
+  scroller.
+  - The strip's words lie under it and hold still while the hull pans.
+  - A swipe anywhere in that box pans the band, and a tap opens D's face.
+  - The focus ring stays today's: 2 px out above and below the band, and 2 px in at the window's
+    edges. The band draws it (`:has(:focus-visible)`), never the door, whose outline the scroller
+    would clip and carry.
+  - No new Tab stop. → and ← take native 40 px steps.
+
+## 3. What's lettered
+
+- **On phones: the newest's number boxed, and during a run the pencil's dashed one.**
+  - No makers' marks (a face needs about 19.5 px, and phones have 8 to 14).
+  - No station figures and no led-out tier.
+  - The station lines, the DWL and the base line stay in graphite.
+  - Numbers ride the scroller with their planks, never pinned to the window.
+- **On its plank: 17 seats.** The box is centred on the seat's anchor (`numberX`/`numberY` in the
+  2D, its projection on the settled 3D), with its outer edge at least 2 px inside the outline. This
+  is what the 3D's faces measured at 390:
+  - lift 0: 12 to 22 px;
+  - lifts 1 to 3: 10 to 14;
+  - lifts 4 and 5: 8 to 12;
+  - lift 6: 4 to 9.
+- **The box fills to its outline.** Today's box is a 28 × 13 film chip in a 1 px ink outline at a
+  2 px offset, 34 × 19 outside, and the 2 px ring is transparent. On a 12.3 px 2D plank the seams ran
+  1 to 2 px inside that ring and read as doubled rules. So the fill reaches the outline, and the
+  seams stop at its sides. This applies in the 2D and the 3D, in both schemes.
+- **Led out: 1.0, 3.0, 5.0, 6.0 and 6.1, at every phone width.** On the 3D these are slivers or sit
+  on the keel (1.0 is 5 px, 6.0 is 4, and 3.0 and 5.0 are too thin to map), where the box would cross
+  the outline.
+  - **The box takes a fixed pocket.** For the four aft seats (all stern frames) it sits under the
+    counter at 0.12 of the length. For 6.1 (a bow frame) it sits under the forefoot at 0.95.
+  - **Its height:** centred between the lower of the 2D and 3D outlines and the band's foot, at
+    least 4 px off each.
+  - **Its leader:** one straight 1 px line in the leader's ink, from a 2.5 px dot on the plank's
+    face (the point nearest the pocket at least 2 px deep) to the box's nearest edge.
+  - **The leader's limits:** at most 80 px long, and at least 2 px off any butt and any number.
+    It may cross strakes and the outline, as today's dot leaders do.
+  - Drawn for 133 at 390 and 320: at 390 the box is centred at (80, 522) and its leader runs at
+    62°. The box's outer edge keeps 14.5 px over the band's foot and about 20 under the counter.
+- **During a run:**
+  - The pencil keeps its dashed box on its plank, with the copper pen.
+  - The newest takes its plain number on a 2 px film chip.
+  - If their digit boxes come within 8 px (Ha's rule), or both need one pocket, the newest's
+    number hides. The strip's "Open 125" still names it.
+  - Measured: the digit boxes are 12.3 px apart at 390 and 17.9 at 320 (7.3 and 12.9 outside the
+    outline and chip), on rows 15.5 px apart.
+- **The face's place never follows its seat.** On phones the open face takes the band's place, and
+  the closed face (the strip) stays at the text edge. So a seat near the window's edge moves neither.
+  - With the chunk: at the open, the band cuts to `frameEnd` of that face's seat, instantly and
+    unseen under the face. Each step cuts again.
+  - Put it back, Escape and Back leave the band on that seat, with no return to the served frame
+    and no motion.
+  - Without the chunk, the served frame stays (contract check 5, recorded).
+
+## 4. Off, reduced motion and no WebGL: the composed still
+
+- **Off and no WebGL:** the server's 2D at 1.5× in the same frame.
+  - The same end on its station at 20 px, and the same scroll, in CSS.
+  - The outline box is centred in the band, like the 3D. It is 97.1 px tall at 390, and my sketch
+    left 16 px over it and 13.6 under.
+  - It keeps the washes and seams, and the boxed newest by section 3 (the pockets included).
+  - During a run, the 2D's hatched pencil with its dashed number and copper pen.
+- **Reduced motion (Calm by default):** the 3D fades in to the same settled frame and lettering, with
+  no travel.
+- **Full's first frame is that still.** The loft lifts it in place, with both ends held on the 2D's
+  stations.
+
+**Fresh read against the calibration:** 390 at rest scores 8.5 against production's 8.1, and 320
+scores 8.0 against 7.7. That is the canvas's score, now with the links where production keeps them.
+
+**What I couldn't verify:**
+- a real phone, Safari's or Firefox's scroll origin, and the swipe's feel;
+- the pockets for 3.0, 5.0, 6.0 and 6.1, which are computed, not drawn;
+- my frames use −36° slid into register, with the numbers set by hand. Pixel's −32° frames with the
+  rule's numbers are the build's to show.
