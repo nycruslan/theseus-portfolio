@@ -139,14 +139,17 @@ I slid the settled 3D so its end in place sat on the 2D's end station, which Pix
       keel with no target.
   - **A leader crosses the outline at 15° or more to it.** It never runs within 3 px of the
     outline or a seam for more than 6 px of its length.
-  - **6.0 takes its own pocket:** under the counter at 0.24 of the length, the box's outer edge
-    4 px over the band's foot.
-    - Its leader then rises from the box to the deep part of the keel strake: about 37 px at 390,
-      crossing the outline near 29°.
-    - On the 2D at 0.24 there are 35 px of film at 390 and 32.9 at 320, against the 27 the box
-      needs.
-    - If the settled 3D's underside leaves less than 4 px over the box there, the box moves aft
-      toward 0.12 only as far as it fits, and the leader rules still hold.
+  - **6.0 takes its own pocket:** under the counter at **0.20** of the length, the box's outer
+    edge 4 px over the band's foot, at every width.
+    - I first set 0.24. Pixel measured the room over the box there against the lower of the 3D's
+      underside and the 2D's: it ran from 5.3 px at 430 × 746 down to −1.5 at 320 × 568, because the
+      3D's underside sits 2.8 to 4.3 px under the 2D's.
+    - At 0.20 the least room over all nine phone rows is 4.9 px (320 × 568 binds; 0.205 gives 4.3,
+      0.210 gives 3.3).
+    - Its leader then rises from the box to the dot at about 0.345. My rough sum: about 57 px at 390
+      and 66 at 430, about 10° from flat, so it falls under the flat cap. It crosses the outline near
+      23°.
+    - Forge and Pixel read the real figures off the build.
   - **The leader's limits, by kind, at every width from 320 to 430:**
     - A steep leader, one that crosses strakes, is at most 80 px long.
     - A flat leader, within 15° of horizontal and running on the film under the hull for most of
