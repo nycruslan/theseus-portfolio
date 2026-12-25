@@ -4,9 +4,8 @@
 // straight down from the canvas's centre and only dolly-zooms: its frustum at z = 0 is the canvas
 // at every frame, so the sheet, the shadow on it and the page stay registered. The model lifts
 // toward the camera and turns to its three-quarter pose, its scale solved so its framed length
-// holds frame 1's from 768 px (calls.ts, WIDE_HOLD) unless the bow would rise within BOW_CLEAR of
-// the band's top rule, and its framed height follows (1 + G_NARROW × e²) × frame 1's on the narrow
-// drawing.
+// holds frame 1's (calls.ts, WIDE_HOLD): from 768 px unless the bow would rise within BOW_CLEAR of
+// the band's top rule, and below it riding to the band's middle (sprint 126).
 //
 // The camera's strength is carried as 1/D, the inverse of its distance: 0 is orthographic (frame
 // 1), and it runs linearly with the eased progress to the lens's 1/D (contract, "The loft").
@@ -17,9 +16,7 @@ import {
   BOW_CLEAR,
   CREW_DURATION,
   DURATION,
-  G_NARROW,
   GHOST_DURATION,
-  HOLD,
   LIFT,
   SETTLE,
   SETTLE_CREW,
@@ -151,35 +148,39 @@ type Settle = {
   pitch: number;
   /** How much further off the sheet it stands, in hull units (LIFT on the sheet). */
   lift: number;
-  grow: number;
-  curve: (e: number) => number;
-  /** What the move holds as it grows: the framed height on the sheet, the length on the ghost. */
+  /** What the move holds: the framed length on `/` and the ghost (calls.ts, WIDE_HOLD). */
   hold: "height" | "width";
   /** Whether the framed box keeps its registered centre (the ghost's, on its drawing's box). */
   centre: boolean;
+  /**
+   * Whether the framed box rides from its registered height to the canvas's middle, which below
+   * 768 is the band's (sprint 126): the band crops the 1.5× drawing, and Iris's air holds above and
+   * below the hull alike (.crew/sprint/126/direction.md).
+   */
+  band?: boolean;
   /** The move's length in ms. */
   duration: number;
 };
 
-/** Each drawing's settled pose (lib/model/calls.ts): sprint 17's on the three views, S5's phone
- * pose on the profile and half-breadth plan (.crew/sprint/26/contract.md, "The phone's loft").
- * The phone's growth rides on e², since the turn's foreshortening is flat near 0°: on e, the
- * growth ran ahead of it and swelled the hull 24 px longer than its drawing at u 0.15 at 390
- * (decision 9). */
-const sheet = { lift: LIFT, hold: HOLD, centre: false, duration: DURATION };
+/** Each drawing's settled pose (lib/model/calls.ts): sprint 17's on the three views, the phone's
+ * on the narrow drawing (sprint 126's, with the length held as from 768), the ghost's on the Log. */
+const sheet = {
+  lift: LIFT,
+  hold: WIDE_HOLD,
+  centre: false,
+  duration: DURATION,
+};
 const settleOn = (layout: Layout): Settle =>
   layout === GHOST
     ? {
         ...SETTLE_GHOST,
-        grow: 0,
-        curve: (e) => e,
         hold: "width",
         centre: true,
         duration: GHOST_DURATION,
       }
     : layout === NARROW
-      ? { ...SETTLE_NARROW, ...sheet, grow: G_NARROW, curve: (e) => e * e }
-      : { ...SETTLE, ...sheet, hold: WIDE_HOLD, grow: 0, curve: (e) => e };
+      ? { ...SETTLE_NARROW, ...sheet, band: true }
+      : { ...SETTLE, ...sheet };
 
 /**
  * The registered and settled poses for a drawing shown `drawing` CSS px wide: the registered pose
@@ -233,9 +234,16 @@ export function makeLoft(
   // Where the camera looks from: the canvas's centre, or on the Log the ship's own drawing's, so
   // each ship is seen on its own line of sight as the ghost was on a canvas of its own (Iris's
   // twins, press-iris.md, section 0); lib/model/ships.ts shears each ship into the one camera.
-  const [cx, cy] = frame.box
-    ? [frame.box.left + frame.drawing / 2, frame.box.top + frame.box.height / 2]
-    : [width / 2, height / 2];
+  // From 768 the drawing's middle, inside the band. Below 768 the canvas's, the band's: the 1.5×
+  // drawing's middle lies 75 px under the band at 390, and the lens, which pushes the near bow
+  // away from where it looks, lifted it 9 px past the band's top (sprint 126).
+  const [cx, cy] =
+    frame.box && layout !== NARROW
+      ? [
+          frame.box.left + frame.drawing / 2,
+          frame.box.top + frame.box.height / 2,
+        ]
+      : [width / 2, height / 2];
   // The box the model turns in place inside: its drawing's, or the canvas.
   const room = frame.box?.height ?? height;
   const middle = (frame.box?.top ?? 0) + room / 2;
@@ -258,8 +266,8 @@ export function makeLoft(
   const registered = framed(points, worldPose(from, scale, 0), cx, cy, 0);
   const target = registered[settle.hold];
 
-  // From 768 px the framed box keeps the drawing's place across as it lifts and turns, so the hull
-  // settles over its own drawing, end to end (calls.ts, SETTLE and WIDE_HOLD).
+  // On `/` the framed box keeps the drawing's place across as it lifts and turns, so the hull
+  // settles over its own drawing, end to end (calls.ts, SETTLE, SETTLE_NARROW and WIDE_HOLD).
   const across = !settle.centre && settle.hold === "width";
   /** How high the wide drawing's settled bow may stand on the canvas (`Frame.rule`); none elsewhere. */
   const roof =
@@ -275,25 +283,26 @@ export function makeLoft(
       pitch: lerp(from.pitch, to.pitch, e),
     };
     const invD = e / lens;
-    const want = target * (1 + settle.grow * settle.curve(e));
     let s = scale;
     // Moving the hull across moves it in the lens, so the sheet's centred length takes more rounds
     // to hold to a hundredth of a px.
     for (let i = 0; i < (across ? 12 : 4); i++) {
       const box = framed(points, worldPose(screen, s, invD), cx, cy, invD);
-      s *= want / box[settle.hold];
+      s *= target / box[settle.hold];
       // The ghost turns in place inside the box its canvas lies on: never taller than the canvas
       // less a margin on each side, so the outline's ink covers no edge row (0.9% of its length at
       // 1440 × 900 at DPR 1, 0.6% at DPR 2), its framed box keeping the registered centre across
       // and riding to the canvas's centre down, so both margins are kept.
       if (settle.centre) {
-        const tall = (box.height * want) / box[settle.hold];
+        const tall = (box.height * target) / box[settle.hold];
         const inside = room - 2 * margin;
         if (tall > inside) s *= inside / tall;
         screen.cx += registered.cx - box.cx;
         screen.cy += lerp(registered.cy, middle, e) - box.cy;
       } else if (across) {
         screen.cx += registered.cx - box.cx;
+        if (settle.band)
+          screen.cy += lerp(registered.cy, height / 2, e) - box.cy;
       }
     }
     // The bow's rise is the lens's (calls.ts, BOW_CLEAR): where this window's would bring it within

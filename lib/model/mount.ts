@@ -1308,9 +1308,11 @@ function start(
   };
 
   /**
-   * From 768 px on `/` the drawing runs past the band, which clips it, so the canvas is only the part
-   * the band shows (.crew/sprint/124/contract.md, "Budgets": never the drawing's box, 2.6 Mpx at
-   * full size), and the loft still looks from the drawing's middle (`box`). Chromium paints an svg
+   * On `/` the drawing runs past the band, which clips it, so the canvas is only the part the band
+   * holds (.crew/sprint/124/contract.md, "Budgets": never the drawing's box, 2.6 Mpx at full size),
+   * and from 768 the loft still looks from the drawing's middle (`box`). Below 768 the band scrolls
+   * the 1.5× drawing sideways, and the layer and its canvas scroll with it: the scroller's content
+   * width × the band's height (.crew/sprint/126/contract.md, "Budgets"). Chromium paints an svg
    * root and composites a canvas each at its layout place rounded to whole layout px: CSS px under
    * an emulated DPR, as the checks run, device px on a real screen. So the canvas's corners stand a
    * whole count of steps from the drawing's, a step being whole in both (1 CSS px at DPR 1 and 2,
@@ -1323,7 +1325,7 @@ function start(
     return n;
   };
   const banded = (g: DOMRect, h: DOMRect) => {
-    if (ghost || crew || sheet !== sheets.wide) return g;
+    if (ghost || crew) return g;
     const n = pageStep();
     const lattice = (from: number, to: number, whole: (v: number) => number) =>
       from + n * whole((to - from) / n);
