@@ -400,32 +400,36 @@ export function livePen(
       );
       model().ink();
     }
-    const boxMoved = words(
-      at && sprint !== null && crew.state !== "down"
-        ? { n: sprint, goal: crew.run.goal, at }
-        : null,
-      inks,
-    );
-    if (placed || boxMoved) model().marks();
+    // The words first, whatever the tally did: their box may move too.
+    if (
+      words(
+        at && sprint !== null && crew.state !== "down"
+          ? { n: sprint, goal: crew.run.goal, at }
+          : null,
+        inks,
+      ) ||
+      placed
+    )
+      model().marks();
   };
 
   /**
    * Boxes the face's hull numbers, `on`, and not `off`, and says whether the model must place the
-   * planks again (sprint 125, decisions.md 2): a box come onto a number it signs takes the mark
-   * away, and one gone from a number with a mark lets it sign. Any other move draws nothing, as a
-   * swap of the words alone doesn't (V5).
+   * planks again (sprint 125, decisions.md 2): a box come onto a number the model signs takes its
+   * mark away, and one gone from a number with a mark lets it sign. Any other move draws nothing,
+   * as a swap of the words alone doesn't (V5: a box onto a mark the model doesn't sign, as below
+   * 768, where the marked drawing isn't shown, draws no frame).
    */
   const boxNow = (off: readonly Element[], on: readonly Element[]) => {
-    const was = new Map(
-      [...off, ...on].map((span) => [span, span.hasAttribute("data-boxed")]),
+    // A span ends boxed where it is in `on`, which is written last.
+    const moved = [...off, ...on].some(
+      (span) =>
+        span.hasAttribute("data-boxed") !== on.includes(span) &&
+        span.hasAttribute(on.includes(span) ? "data-signed" : "data-drawn"),
     );
     for (const span of off) span.removeAttribute("data-boxed");
     for (const span of on) span.setAttribute("data-boxed", "");
-    return [...was].some(
-      ([span, boxed]) =>
-        boxed !== span.hasAttribute("data-boxed") &&
-        span.hasAttribute(boxed ? "data-drawn" : "data-signed"),
-    );
+    return moved;
   };
 
   /**

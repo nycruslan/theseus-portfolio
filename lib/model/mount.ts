@@ -2007,7 +2007,7 @@ function start(
    * its hull number stands without its mark (app/globals.css, "The makers"). Set at each move of
    * the address (`faceMoved`), whose popstate comes while `:target` is still the face it leaves.
    */
-  let facing = opened()?.getAttribute("data-open-face") ?? null;
+  let facing = opened()?.id ?? null;
 
   const draw = (e: number) => {
     if (ships) return drawShips(e);
@@ -3318,7 +3318,8 @@ function start(
     to: Element | null,
     press: boolean,
   ) => {
-    facing = to?.getAttribute("data-open-face") ?? null;
+    // A face's id is its plank's number (components/open-faces.tsx).
+    facing = to?.id ?? null;
     // With no canvas to move, or the model off its rest, a move is a cut: the rest lands an open
     // face (`release`), and a held press waits for it (Lens on ac96fa8).
     if (!stage || still() || busy()) {

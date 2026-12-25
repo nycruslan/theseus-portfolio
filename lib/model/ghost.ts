@@ -1411,14 +1411,21 @@ export function riders(
     // The makers (sprint 125, direction.md 1 to 3): each number standing in its plank with a mark
     // tries its line, the number and then its names, where the line keeps LINE px off every line
     // drawn, the others' room and the tally's ticks; a line no place holds gives its mark up and the
-    // rest settle again round it, a few times at most. A mark given up after the last leaves its
-    // number on its line's place, a part of that box, so as clear as the line was.
-    const lines = labels.map((label, i) =>
-      label.mark && label.lead === undefined && !label.pinned && planks[i]
+    // rest settle again round it, three times at most, then once more with the last marks given up,
+    // so each of those numbers stands where it would alone (direction.md 1; Lens on 7b794e9). Each
+    // number led out keeps the via it has, its only place in these solves (the next settle's `lead`
+    // lays them all again), so every line clears the leaders as they are drawn.
+    const lines = labels.map((label, i) => {
+      if (label.via) label.vias = [label.via];
+      return label.mark &&
+        label.lead === undefined &&
+        !label.pinned &&
+        planks[i]
         ? label.mark
-        : null,
-    );
-    for (let pass = 0; pass < 3 && lines.some(Boolean); pass++) {
+        : null;
+    });
+    let dropping = lines.some(Boolean);
+    for (let pass = 0; dropping; pass++) {
       // The line's ink in its box (16 px, laid 1 px under its point, as a number's): the figures
       // and names at or above the baseline, rows 1 to 11, and under it row 12, or to 14 under a
       // descender, in the names alone (app/globals.css, "The makers").
@@ -1441,10 +1448,8 @@ export function riders(
       });
       const solved = solve(loft, drawn, spots, lined);
       xs = solved.xs;
-      const failed = lines.map((mark, i) => {
-        if (!mark) return false;
-        if ((solved.scores[i] ?? Number.NEGATIVE_INFINITY) < INK) return true;
-        const { w = 0, h = 0 } = lined[i] ?? {};
+      const fails = (i: number, { w, h }: Size) => {
+        if ((solved.scores[i] ?? 0) < INK) return true;
         const [x, y] = pointAt(i, loft, xs[i] ?? 0, 1).at;
         const box = { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
         for (let k = 0; k + 1 < tally.length; k += 2) {
@@ -1457,12 +1462,16 @@ export function riders(
           Math.abs(cx - x) < (cw + w) / 2 + 10 &&
           Math.abs(cy - y) < (ch + h) / 2 + 4
         );
+      };
+      dropping = false;
+      lined.forEach((size, i) => {
+        if (lines[i] && pass < 3 && fails(i, size)) {
+          lines[i] = null;
+          dropping = true;
+        }
       });
-      failed.forEach((fail, i) => {
-        if (fail) lines[i] = null;
-      });
-      if (!failed.some(Boolean)) break;
     }
+    chosen(xs);
     signs = lines.map(Boolean);
     return labels.map((label, i) => xs[i] ?? label.anchor[0]);
   };

@@ -4008,7 +4008,7 @@ main:has(> [data-model]) {
     --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
-    --key-t: calc(var(--note-foot) - 21px * var(--rows, 4));
+    --key-t: calc(var(--band-h) - 5px - 21px * var(--rows, 4));
     --note-l: var(--col-l);
     --note-w: var(--col-w);
     --note-foot: calc(var(--band-h) - 9px);
@@ -4366,11 +4366,14 @@ main:has(> [data-model]) {
 
 /* In column the band is short and its column wide: the key's head beside its rows, and the keel's
    words forward of the keel, 6 px over the band's foot. The key's slots, its weeks and the pencil's
-   row under them, stand on the note's foot (Iris on 86cbcb9: under the face, a live face's last line
-   ran into its head). The pencil's slot is kept at rest too, as in wide and split, since the poll
-   takes the pencil's row away when the run merges: counted with it, the head and the weeks dropped
-   21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/). The
-   weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes one. */
+   row under them, stand on the band's foot less 5 px, 4 px under the note's foot (Iris on 86cbcb9:
+   under the face, a live face's last line ran into its head; and with all three weeks, once sprint
+   124's merge record opened a third, a five-line live face came 0.7 px from it at 1366 x 625, FS3
+   in sprint 125's fix round 2). The pencil's slot is kept at rest too, as in wide and split, since
+   the poll takes the pencil's row away when the run merges: counted with it, the head and the weeks
+   dropped 21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/).
+   The weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes
+   one. */
 .band-caption:not(:has(> .band-weeks > li[data-week]:nth-child(3))) {
   --rows: 3;
 }
