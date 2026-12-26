@@ -43,3 +43,14 @@ device scale: at rest the band's svg lines went soft and step-edged (23,314 devi
 follow conditional on reading as main draws, so it doesn't ship. The walk runs on main's follow,
 where one main-thread value keeps the 2D and the canvas registered on every frame. Compositing only
 the numbers and canvas would let the svg trail a swipe by a frame, so it isn't taken either.
+
+## 5. The close-out's red: G3 reads the stern frame's cut seats whole (Atlas)
+
+Lens said ship on c340af3. CI's G3 (`replayed-hull.spec.ts`) went red at 390 on the default
+server: the close-out seats 127 on 3.1, so phones frame the stern, and seven replayed seats show
+only a sliver at the window's edge, where a plank crossing the edge makes 4.2's leaving read late
+(red 3 of 3 alone on c340af3, green on 4d6c8a0, the same product framed at the bow). Probe's
+be85d48 reads seats cut by the edge on a second load with the canvas slid to the other end by a
+stylesheet translate, as 0e3d0a1 did for B3.2: every seat read before is still read, now whole.
+Lens's nit (a Back or Forward during the walk doesn't stop it; add `popstate` to `WALK_STOPS`)
+goes to the follow-ups with Iris's second-press stall, both in the walk's code.

@@ -45,6 +45,8 @@ Nothing changes from 768 up apart from the ten new faces; the marks at 1280 × 8
   22 faces don't push shard 3 to its cap. Every assertion is kept: `laid-open.spec.ts` goes from
   129 to 110 `expect` lines and `every-face.spec.ts` holds the 19 that left. The `/log/N` branches
   of X1, X4, Z2 and E22 stay as guards, unreachable while every plank has a face.
+- **G3** (`replayed-hull.spec.ts`), on the close-out's stern frame at 390, reads the seats the
+  window's edge cuts on a second load with the canvas slid to the other end (be85d48, decision 5).
 - No check is retired.
 
 **Budgets:** the chunk is 191,258 B by G7's method, +477 over sprint 126's 190,781 (share
@@ -53,6 +55,9 @@ by E23's gzip, +3,154 for the faces (rider 3,584). CLS 0.
 
 **The whole suite** ran on the integrated head in four local parts: 646 passed and 1 failed
 (B4.23's chunk pin), re-pinned in 4d6c8a0 and green alone. `pnpm verify` passes on 4d6c8a0.
+
+**Lens:** ship on c340af3, one nit (a follow-up). CI then found G3 red on the close-out's stern
+frame; Probe's be85d48 fixed the read (decision 5).
 
 **Iris:** `Verdict: ship`, 8.6, on 6e490d1. Better than production at every window she read; axe
 clean at 390, 320 and 1440 in light and dark; 1440 matches main to 0 px at rest and settled, and
@@ -74,7 +79,8 @@ shard times (Probe estimates shard 6 at about 26 to 27 of its 30 minutes).
 
 ## Follow-ups
 
-In `retro.json`: a second press mid-walk stalls the band for about 100 ms (Iris, cheap); `glide`
+In `retro.json`: a second press mid-walk stalls the band for about 100 ms (Iris, cheap); a Back or
+Forward during the walk doesn't stop it (Lens's nit); `glide`
 redraws on every fade frame below 1024; the 3D leaders of 6.0 and 6.1.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
