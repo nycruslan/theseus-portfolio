@@ -350,18 +350,29 @@ export const SHADOW_DARK = 0.6;
 export const SHADOW_BLUR = 2;
 /**
  * On /crew, where the detail's box cuts the shadow, how far inside each edge it fades out, in CSS
- * px: about two of its lobe edges (.crew/sprint/36/), so the box never rules a line across it.
+ * px: about two of its lobe edges (.crew/sprint/36/), so the box never rules a line across it. On
+ * `/` since sprint 128, how far from the band's caption, its head and its weeks it fades out, by
+ * distance to their boxes: their opaque, borderless film ruled a 13 to 33 level edge across it at
+ * 1440 (Iris, .crew/sprint/128/direction.md, "The film shadow" 4).
  */
 export const SHADOW_FADE = 40;
 /**
- * On `/`'s phone drawing, how far under the settled hull's lowest point its shadow ends, in CSS
- * px, fading out over that run: the band clips the layer at its foot, 27 px under the hull at
- * 390, while the shadow cast down the sheet runs on 52 px. Cut there, it ruled a line across
- * itself, and lower where a deep number grows the band (B4.21; Atlas's call, .crew/sprint/101/:
- * the rest frame fits the band on every server). Tied to the hull, not the band, so every server
- * draws the same shadow.
+ * On `/`, how far under the settled hull's lowest point its shadow ends, in CSS px, fading out over
+ * that run, never past 2 px over the band's foot: on the phone's drawing the band clips the layer
+ * at its foot, 27 px under the hull at 390, while the shadow cast down the sheet runs on 52 px. Cut
+ * there, it ruled a line across itself, and lower where a deep number grows the band (B4.21;
+ * Atlas's call, .crew/sprint/101/: the rest frame fits the band on every server). Tied to the hull,
+ * not the band, so every server draws the same shadow. From 768 since sprint 128, where the full-
+ * size hull's shadow saturated between the keel and the foot rule, a slab the rule cut (Iris,
+ * direction.md, "The film shadow" 3).
  */
 export const SHADOW_UNDER = 24;
+/**
+ * On `/`, the least height above the sheet the bake casts any point from, in texels: the turned
+ * stern stands behind the sheet's plane, and cast from there its shadow fell up and to the left, a
+ * halo up to 24 levels dark over the phone's stern deck (Iris, direction.md, "The film shadow" 2).
+ */
+export const SHADOW_FLOOR = 14;
 
 /** Line weights in CSS px, the drawing's own: the seams and the outline (call 5; SVG untouched). */
 export const SEAM_PX = 0.9;

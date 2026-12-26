@@ -23,21 +23,25 @@ export type Shadow = ReturnType<typeof bakeShadow>;
  * @param index its triangles
  * @param pose the settled world pose
  * @param texel world units (CSS px) per texel
+ * @param floor the least height, in texels, any point is cast from: on `/`, SHADOW_FLOOR, so no
+ * part behind the sheet casts up and ahead of its own silhouette
  */
 export function bakeShadow(
   position: Float32Array,
   index: Uint16Array,
   pose: Pose,
   texel: number,
+  floor = Number.NEGATIVE_INFINITY,
 ) {
   const [lx, ly, lz] = LIGHT;
   const flat = new Float32Array((position.length / 3) * 2);
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0, j = 0; i < position.length; i += 3, j += 2) {
-    const [x, y, z] = place(
+    const [x, y, high] = place(
       [position[i] ?? 0, position[i + 1] ?? 0, position[i + 2] ?? 0],
       pose,
     );
+    const z = Math.max(high, floor * texel);
     const [sx, sy] = [x - (lx * z) / lz, y - (ly * z) / lz];
     flat[j] = sx;
     flat[j + 1] = sy;

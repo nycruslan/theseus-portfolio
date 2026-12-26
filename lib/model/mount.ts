@@ -40,6 +40,7 @@ import {
   PACE_FILL,
   RIM_NARROW,
   RIM_WIDE,
+  SHADOW_FLOOR,
   SHADOW_UNDER,
   STILL,
 } from "./calls";
@@ -180,6 +181,8 @@ const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
  * Forward (Lens's nit, .crew/sprint/127/decisions.md 5): `walk`.
  */
 const WALK_STOPS = ["pointerdown", "wheel", "keydown", "resize", "popstate"];
+/** The band key's boxes, each on its own opaque film, which `/`'s shadow fades out by. */
+const KEY_BOXES = ".band-caption, .band-head, .band-weeks";
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
 const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
@@ -711,13 +714,17 @@ function middleColour(colours: readonly Rgb[]): Rgb | null {
 const hex = (rgb: Rgb) =>
   `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 
-/** The shadow at the loft's settled pose; its texels follow the drawing's scale. */
-const shadowFor = (hull: Hull, loft: Loft) =>
+/**
+ * The shadow at the loft's settled pose; its texels follow the drawing's scale. On `/` every point
+ * casts from SHADOW_FLOOR texels at least; /crew keeps its cast as it was (`crew`).
+ */
+const shadowFor = (hull: Hull, loft: Loft, crew: unknown) =>
   bakeShadow(
     hull.position,
     hull.index,
     loft.at(1).pose,
     Math.max(1, 2.5 * loft.scale),
+    crew ? undefined : SHADOW_FLOOR,
   );
 
 /** The DPR ladder, 2, 1.5, 1: a ratio between rungs steps to the rung below it (1.75 → 1.5). */
@@ -1460,15 +1467,21 @@ function start(
   let foot = Number.POSITIVE_INFINITY;
 
   /**
-   * Where `/`'s phone shadow ends, in CSS px from the canvas's top: SHADOW_UNDER px under the
-   * settled hull's lowest point, so every server draws the same one, and never past the layer's
+   * Where `/`'s shadow ends, in CSS px from the canvas's top: SHADOW_UNDER px under the settled
+   * hull's lowest point, so every server draws the same one, and never past 2 px over the layer's
    * foot, where the band clips it (Atlas's call, .crew/sprint/101/: the rest frame fits the band).
+   * From 768 too since sprint 128, where the band's foot rule cut a slab of it (Iris), and 2 px
+   * higher there: the rule is the layer's last row, and the fade's last px still rounded to a
+   * level of shadow 1 to 3 px over it at 1024 × 768. The phone's end is as it was.
    */
   const shadowEnd = (next: Fit) => {
     if (!loft || !hull) return null;
     let low = Number.NEGATIVE_INFINITY;
     for (const [, y] of loft.screen(hull.points, 1)) low = Math.max(low, y);
-    return Math.min(low + SHADOW_UNDER, footOf(next));
+    return Math.min(
+      low + SHADOW_UNDER,
+      footOf(next) - (sheet === sheets.narrow ? 0 : 2),
+    );
   };
 
   /**
@@ -1529,8 +1542,26 @@ function start(
         });
       }
     }
-    if (reshade) stage.shade(shadowFor(hull, loft));
-    if (!crew) stage.end(sheet === sheets.narrow ? shadowEnd(next) : null);
+    if (reshade) stage.shade(shadowFor(hull, loft, crew));
+    // The shadow fades out by the band key's boxes (Iris, .crew/sprint/128/direction.md): from
+    // 1024, where the key shows, wherever the band's form lays it.
+    if (!crew) {
+      const c = canvas.getBoundingClientRect();
+      stage.end(
+        shadowEnd(next),
+        [...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? [])]
+          .filter((key) => key.getClientRects().length)
+          .map((key) => {
+            const r = key.getBoundingClientRect();
+            return [
+              r.left - c.left,
+              r.top - c.top,
+              r.right - c.left,
+              r.bottom - c.top,
+            ];
+          }),
+      );
+    }
     // A landed plank's column moves with the page's layout.
     if (out) out.to = undefined;
     stage.pencil(
@@ -4260,7 +4291,7 @@ function start(
     remark();
     await pause();
     if (!alive || !stage || !loft) return;
-    if (!ghost) stage.shade(shadowFor(hull, loft));
+    if (!ghost) stage.shade(shadowFor(hull, loft, crew));
     await pause();
     if (!alive || !stage || !loft) return;
     compiling = stage.compile(loft);

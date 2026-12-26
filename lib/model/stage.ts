@@ -925,32 +925,47 @@ diffuseColor.a *= smoothstep(0.0, uFrame.z, min(inside.x, inside.y));`,
         );
     };
   }
-  // On `/`'s phone drawing the shadow ends SHADOW_UNDER px under the settled hull, fading out over
-  // that run (`floor`): x, its end in buffer rows from the top, y, the run, z, the buffer's rows.
-  // None (x far below) elsewhere.
-  const below = { value: new Vector3(1e6, 1, 1) };
+  // On `/` the shadow ends SHADOW_UNDER px under the settled hull, fading out over that run
+  // (`floor`): x, its end in buffer rows from the top, y, the run, z, the buffer's rows, w, the
+  // key's fade. None (x far below) elsewhere. Since sprint 128 it also fades out over SHADOW_FADE
+  // px by distance to each box of the band's key, its caption, head and weeks (`keys`), whose
+  // opaque film ruled an edge across it (Iris, .crew/sprint/128/direction.md, "The film shadow"):
+  // each box's left, top, right and bottom in buffer px from the canvas's top left, or far off.
+  const below = { value: new Vector4(1e6, 1, 1, 1) };
+  const keys = { value: [new Vector4(), new Vector4(), new Vector4()] };
   if (numbered) {
     shadowMaterial.onBeforeCompile = (shader) => {
-      shader.uniforms.uBelow = below;
+      Object.assign(shader.uniforms, { uBelow: below, uKeys: keys });
       shader.fragmentShader = shader.fragmentShader
-        .replace("void main() {", "uniform vec3 uBelow;\nvoid main() {")
+        .replace(
+          "void main() {",
+          "uniform vec4 uBelow;\nuniform vec4 uKeys[3];\nvoid main() {",
+        )
         .replace(
           "#include <alphamap_fragment>",
           `#include <alphamap_fragment>
-float down = uBelow.z - gl_FragCoord.y;
-diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
+vec2 at = vec2(gl_FragCoord.x, uBelow.z - gl_FragCoord.y);
+diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, at.y);
+for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(max(max(uKeys[i].xy - at, at - uKeys[i].zw), 0.0)));`,
         );
     };
   }
-  /** Buffer rows per CSS px, and the shadow's end in CSS px from the canvas's top, if any. */
+  /** Buffer rows per CSS px, the shadow's end in CSS px from the canvas's top, and the key's boxes. */
   let rows = 1;
   let end: number | null = null;
-  const lay = () =>
+  let keyed: readonly (readonly number[])[] = [];
+  const lay = () => {
     below.value.set(
       end === null ? 1e6 : end * rows,
       SHADOW_UNDER * rows,
       below.value.z,
+      SHADOW_FADE * rows,
     );
+    keys.value.forEach((key, i) => {
+      const [l = -1e6, t = -1e6, r = -1e6, b = -1e6] = keyed[i] ?? [];
+      key.set(l * rows, t * rows, r * rows, b * rows);
+    });
+  };
 
   // One camera for every frame, at the world's origin so the view is the identity. Its projection
   // is set per frame: orthographic at 1/D = 0, a dolly-zoom whose frustum at z = 0 is the canvas
@@ -1004,11 +1019,13 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
     },
 
     /**
-     * Where the shadow ends on `/`'s phone drawing, in CSS px from the canvas's top (it fades out
-     * over the SHADOW_UNDER px above); null, nowhere.
+     * Where the shadow ends on `/`, in CSS px from the canvas's top (it fades out over the
+     * SHADOW_UNDER px above); null, nowhere. And the band key's boxes it fades out by, each its
+     * left, top, right and bottom in CSS px from the canvas's top left (at most three).
      */
-    end(at: number | null) {
+    end(at: number | null, boxes: readonly (readonly number[])[] = []) {
       end = at;
+      keyed = boxes;
       lay();
     },
 
