@@ -37,3 +37,10 @@ busy page only reads it late. Pixel reverted the rider (7f589cb). E22's bound is
 too (1 of 6 replays read the face mid-fade): widening it to the fade's real end (~260 ms) is
 Probe's follow-up, and the rider can return after it. Riders 2 (popstate) and 3 (a second Enter)
 stand.
+
+## 6. The shadow follows the key's size (Atlas, on Pixel's fix round 2)
+
+I1 went red: after a live ink the key loses its pencil row, but the film shadow kept fading by the
+weeks box measured at layout, so the canvas differed from the next deploy just under the key. The
+key's boxes now ride in the canvas's fit (`Fit.keys`) and the ResizeObserver watches them
+(73fa7f2, +5 B). I1 is 0 px off at 1440, 1366 and 1024.

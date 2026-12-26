@@ -153,8 +153,14 @@ Iris's recommendation, and the owner may pick another.
   - Open: a second press mid-walk stalls the band about 100 ms (Iris, cheap); `glide` redraws the
     model on every fade frame below 1024; the 3D leaders of 6.0 and 6.1; Safari, Firefox and a
     real phone are unread; CI shard 6 near its cap.
-- [ ] Lc (M, Pixel): the card in light. Raking light, card edges and shadow in both schemes, at
-  30 fps on phones.
+- [x] Lc (M, Pixel): the card in light. (Sprint 128, PR #216: CL1 to CL7.) Each top seam in lifts
+  1 to 6 catches a lit edge under its ink and a soft shade capped at 0.35 of the plank, in both
+  schemes, coming in with the loft so frame 1 is still the 2D. The film shadow on `/` lost its
+  phone halo, ends softly over the band's foot from 768 and fades before the week key. Chunk +596 B.
+  Riders: Back or Forward stops the walk; a second Enter mid-walk is swallowed. The glide rider was
+  cut (E22, `.crew/sprint/128/decisions.md` 5).
+  - Open: 30 fps is reported, not read on a phone (CL6 reads the quality step); E22's 200 ms
+    close bound at 390; a tap mid-walk still stalls; the 3D leaders of 6.0 and 6.1.
 - [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap
   3), and then the loft carries the camera in. Calm, reduced motion and Off get their states, and
   the replay tracks.

@@ -3,12 +3,63 @@
 **Goal (from the roadmap):** the model on `/` is lit as the white card the owner approved: a lit
 lap edge under each seam, the hull's soft shadow on the film, in both schemes, at 30 fps on phones.
 
-**Size:** M. Pixel builds the light; Iris directs and reviews; Probe writes the checks first.
+**Size:** M. Pixel built the light; Iris directed (`direction.md`) and took an early look (ship);
+Probe wrote the checks first. Scope and calls are in `decisions.md`.
 
-## Contract
+## What a visitor sees
 
-`.crew/sprint/128/contract.md`. Results follow when the build lands.
+On `/`, at every window and in both schemes, each plank's top seam now catches the light from the
+upper left: a hairline lighter than the plank under the ink, then a soft shade beneath it that
+never runs past a third of the plank. The hull reads as white card with relief instead of a flat
+coloured drawing, while each week's planks keep their one wash. The shadow on the film is fixed at
+full size: no dark halo over the stern on phones, a soft end above the band's foot instead of a
+slab the rule cuts, and no line where the week key's box meets it. The light comes in with the
+loft, so the first frame is still exactly the 2D sheet; Calm and reduced motion show the lit,
+settled frame. Off, forced colours and no WebGL are unchanged. /crew and the Log are
+pixel-identical to main (Pixel's read).
+
+## Contract and results
+
+`.crew/sprint/128/contract.md` (Atlas), following Iris's `direction.md` (checks 1 and 4 amended
+after her early look: a lift is read as the share of headroom it closes). Probe's checks are in
+`e2e/card-light.spec.ts`, red on 7d77cea (before the light) where the light is new.
+
+| Check | Result |
+|---|---|
+| CL1: the lap and shade at each top seam, 4 windows, both schemes; none at sheer, butts, open edges | pass (red before) |
+| CL2: the washes still sort, read off the seams | pass |
+| CL3: the film shadow: no halo, a soft end over the foot, no step at the key | pass (red before) |
+| CL4: the light enters with the loft; Calm and reduced motion lit and settled | pass (red before) |
+| CL5: Off, WebGL refused, forced colours: no canvas, no WebGL | pass |
+| CL6: phones: the quality step engages within 3 frames over 22 ms (fps reported: 19.9 on SwiftShader, not a phone read) | pass |
+| CL7: at most 8 draws a frame, no frame at rest | pass |
+
+**The mutant:** light under the sheer and a 14 px shade, both caught by CL1 at all four windows.
+What no check reads: the pencil's plank taking no light (no pencil on the default server), /crew's
+and the Log's frames, lifts 5 and 6's run, contrast at 1366 and 390.
+
+**Kept checks moved (re-recorded, never looser):**
+- **B1.8's E11** (`plan.spec.ts`) took plank medians 1 px in from the seams, where the light now
+  sits; it reads away from them (direction read 7), thresholds unchanged.
+- **G7** (`ship-moment.spec.ts`) and **B4.23** (`live-layer.spec.ts`) take Lc's +800 B chunk share.
+- No check is retired.
+
+**Riders:** a Back or Forward stops the phone's walk; a second Enter mid-walk is swallowed (a tap
+still stops the walk, decision 3). The glide rider was cut: it turned E22 red (decision 5).
+
+**Fix rounds:** two. E22 (the glide rider, cut) and I1 (`home-merge.spec.ts`): after a live ink the
+film shadow still faded by the week key's old, taller box; the key's boxes now ride in the canvas's
+fit and refit when the key changes (73fa7f2, decision 6). I1 reads 0 px off the next deploy at
+1440, 1366 and 1024.
+
+**Budgets:** the chunk is +596 B by G7's method over 191,258 (share 800). Draws unchanged (at most
+5). `/`'s HTML unchanged. No new script outside the chunk.
 
 ## Decisions
 
 `.crew/sprint/128/decisions.md`.
+
+## Not verified
+
+A real GPU, Safari, Firefox or a phone, so the 30 fps budget is reported, not proven. The whole
+suite ran only in CI's shards.

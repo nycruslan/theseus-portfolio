@@ -1,0 +1,43 @@
+{
+  "sprint": 128,
+  "pr": 216,
+  "goal": "The ship lit as white card: a light edge on each seam, a soft shadow below",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: each seam catches a lit edge and a soft shade in both schemes, and the shadow on the paper is fixed at full size",
+  "fixRounds": 2,
+  "minutes": 200,
+  "agents": [
+    { "role": "design-director", "model": "opus", "tokens": 334133, "minutes": 51 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 545235, "minutes": 101 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 366703, "minutes": 109 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "Skipping idle redraws on phones made a face look open after Back",
+      "evidence": "E22 red at 390 from ac0ce4e (Probe's bisect); the check reads 200 ms after Back, inside the fade's end, so the rider was cut (.crew/sprint/128/decisions.md 5)"
+    },
+    {
+      "what": "After a live merge the shadow faded by the key's old, taller box",
+      "evidence": "I1 read 1,485 px off the next deploy at 1440; fixed by refitting on the key's size in 73fa7f2 (.crew/sprint/128/decisions.md 6)"
+    },
+    {
+      "what": "The first light tolerances couldn't pass on any build, the sketch included",
+      "evidence": "A lift of 0.5 toward white tops out at 1.21x the face; checks 1 and 4 now read the share of headroom closed (.crew/sprint/128/direction.md)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Split e2e into nine shards, or raise the shard cap to 35 minutes",
+      "moves": "The local whole-suite run takes about 2 h on 3 workers, so CI is the only full run; shard 6 keeps about 3 minutes of margin"
+    }
+  ],
+  "followUps": [
+    { "who": "Probe", "what": "E22's close bound at 390 is 200 ms but the fade ends about 240 ms after Back; widen to the fade's end (base read the face mid-fade 1 time in 6), then the glide rider can return" },
+    { "who": "Probe", "what": "No check reads the pencil's plank taking no light, /crew's and the Log's frames, or lettering contrast at 1366 and 390" },
+    { "who": "Pixel", "what": "A tap mid-walk still stalls the band about 100 ms (decision 3)" },
+    { "who": "Pixel", "what": "The 3D leaders for 6.0 and 6.1 lie near the outline, under Iris's 15 degrees" },
+    { "who": "Atlas", "what": "30 fps on phones and the light on a real GPU, Safari and Firefox are unread" }
+  ]
+}
