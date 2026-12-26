@@ -54,3 +54,13 @@ the sprint that set each.
 - Next week breaks 0.15 in light: with a merge dated Mon 21 Dec, 0.2 and 4.0 go to wash 3 and fifteen planks to wash 2, which render 0.021 to 0.022 apart (tokens 0.843 and 0.808) against wash 2's spread 0.022 to 0.025. Wash 3 at `--card-old` with 36% `--foreground` (#b2b8b5, L 0.777, ink 8.59:1) renders 0.051 to 0.052 apart, margin 0.026 or more, and reads as the oldest week without weight.
 - Median of two: the key's middleColour (lib/model/mount.ts) takes the darker of a two-plank week, E12's median (e2e/wash.ts) the lighter, so they differ by the week's whole spread (0.030 at 0.2, 0.022 at 0.15); agree on the mean.
 - My worktree's product edits are refused by the role guard, even when Atlas asks me to commit a value: measure on the working tree and hand over the diff.
+
+## Sprint 128: the card in light (`.crew/sprint/128/direction.md`)
+- The seam light lives on top seams of lifts 1 to 6 only: lap 1 to 1.2 px under the ink at lift 0.5 toward white, then a smoothstep shadow 4 to 10 px at 0.2, capped at 0.35 of the plank's face depth (phone planks are 11 to 12 px; ends taper). Faces deeper than lap + shade read exactly as before, so B1.8 holds when medians skip the band.
+- Dark seams are light ink, so a lit lap doubles them (0.25 took 73 to 144): dark takes lap 0.1 toward the warm lamp and carries the lap with a 0.4 shadow. White card can't be lit whiter: on wash 0 in light only the shadow shows.
+- A 1.6 px lit line is heavier than the 0.9 px ink and turns the ink drawing into white lines: keep the lap at or under about 1.3 × the seam's weight.
+- The baked film shadow casts up and left from any part behind the sheet's plane (the stern at yaw −30 to −32): a 24-level halo over the phone's stern deck. Floor the cast height (14 texels cleared it).
+- An opaque, borderless HTML box over the canvas (the week key's film fill) cuts a shadow with a ruled edge; fade the shadow by distance to the box. A labelled chip with ink (the keel's) reads as a tag and may stay.
+- At full size the shadow saturates into a flat slab between the keel and the band's foot rule: end it like the phone's (24 px under the lowest point, 2 px over the foot, faded over the run).
+- Read a canvas shadow's cover against the same frame with the canvas hidden: a = (hidden − shown) / (hidden − ink) in light, 1 − shown / hidden in dark; raw level steps trip on every construction line (sprint 128).
+- Patching a minified chunk through `page.route`: a parameter's name can be shadowed by a loop variable (the bake's texel `i` was the vertex loop's index), and the patch then hung SwiftShader on a giant shadow grid; patch in constants (sprint 128, `iris128/shot.mjs`).
