@@ -546,17 +546,30 @@ function heldBreaks(
   return out;
 }
 
-/** Back to `/` closed, if a face is open (a scenario's red can leave one), with any walk landed first. */
+/**
+ * Back to `/` closed and at rest before the next scenario: any walk a red left running lands, a
+ * face left open is closed by Escape (a Back, whose traversal lands in real time), and the close's
+ * own fade runs out, stepped until no face shows and [data-model] has no data-unloft (Pixel on
+ * 6f0d63b: a scenario started one frame into the close's 200 ms fade read that fade as its own).
+ * Bounded in clock steps.
+ */
 async function closed(page: Page) {
   // A walk a red left running lands first: 30 frames are past any walk's 400 ms.
   await stepFrames(page, 30);
-  if ((await page.evaluate(() => location.hash)) === "") return;
-  await page.keyboard.press("Escape");
-  // The close is a Back, whose traversal lands in real time: up to 3 s, stepping frames.
-  for (let i = 0; i < 30; i++) {
-    await stepFrames(page, 1);
-    if ((await page.evaluate(() => location.hash)) === "") return;
-    await pause(60);
+  if ((await page.evaluate(() => location.hash)) !== "") {
+    await page.keyboard.press("Escape");
+    for (let i = 0; i < 30; i++) {
+      await stepFrames(page, 1);
+      if ((await page.evaluate(() => location.hash)) === "") break;
+      await pause(60);
+    }
+  }
+  for (let i = 0; i < 40; i++) {
+    const [tick] = await stepFrames(page, 1);
+    const fading = await page.evaluate(() =>
+      document.querySelector("[data-model]")?.hasAttribute("data-unloft"),
+    );
+    if (!fading && tick && tick.faces.length === 0) return;
   }
 }
 
