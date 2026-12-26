@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: phones draw the hull 1.58x, framed by the record's seat, and the band scrolls sideways on its own",
-  "fixRounds": 1,
+  "fixRounds": 2,
   "minutes": 250,
   "agents": [
     { "role": "product-owner", "model": "opus", "tokens": 210457, "minutes": 15 },
@@ -37,7 +37,7 @@
   ],
   "followUps": [
     { "who": "Pixel", "what": "The 3D leaders for 6.0 and 6.1 lie near the outline (about 7 and 14 degrees), under Iris's 15; and 6.1's runs 105 px at 430" },
-    { "who": "Forge", "what": "Short phone windows (the ship after the links, landscape) keep the served frame with no swipe" },
+    { "who": "Forge", "what": "Animate the pan as a composited translate on each child, not the custom property, before Lb3 builds the walk on it" },
     { "who": "Iris", "what": "Read the pan on Safari and Firefox, and on a real phone; without scroll timelines the band holds the served frame" },
     { "who": "Quill", "what": "Lb3: the walk's pan, faces for every plank aboard, and the marks at 1280 x 800" }
   ]

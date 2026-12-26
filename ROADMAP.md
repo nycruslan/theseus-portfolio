@@ -142,8 +142,7 @@ Iris's recommendation, and the owner may pick another.
   the hull is drawn 1.5x in the 2D and the 3D (42,665 px² painted at 390 x 664, 1.58x), framed by
   the record's seat (stern or bow, `lib/phone-frame.ts`), and the band scrolls sideways on its own
   with no script; the page never does. Lb2 was split (`.crew/sprint/126/decisions.md` 1).
-  - Open: the 3D leaders of 6.0 and 6.1 cross the outline under 15°; short phone windows keep the
-    served frame with no swipe; Safari, Firefox and a real phone are unread.
+  - Open: the 3D leaders of 6.0 and 6.1 cross the outline under 15°; Safari, Firefox and a real phone are unread.
 - [ ] Lb3 (M, Forge with Pixel): the walk's pan (about 400 ms) before a plank opens out of frame.
   Rider: faces for every plank aboard or the promise names the newest 12. Iris decides whether the
   marks' placement favours naming every agent (1280 × 800 names no Forge;

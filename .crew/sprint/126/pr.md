@@ -14,7 +14,7 @@ unchanged band height. The band crops it at the end away from the seat the crew 
 record's with the feed down. A swipe moves the band, → and ← on the focused door move it with no
 script, and the page never scrolls sideways. A face for a seat out of frame cuts the band to that
 seat, and Put it back leaves it there. Phones number 13 seats on their plank and lead 9 out to
-pockets under the hull (Iris's `direction.md` 3). Nothing changes from 768.
+pockets under the hull (Iris's `direction.md` 3). Short phone windows (landscape) have no scroller, so they keep main's whole 1.25× drawing. Nothing changes from 768.
 
 ## Contract and results
 
@@ -56,12 +56,19 @@ Each commit carries its reason; the contract mutant's reds are in `.crew/sprint/
   E1 checks Iris's phone rule as properties at all 22 seats; the led-out tier's clauses retire with
   the tier.
 - **F1** (2ed659e): the Full read waits for the week's replay to end, as every other Full read does.
+- **Fix round 2** (after Lens's ship, CI red on the close-out's bow frame): **B3.5, B3.8** (e9b182b)
+  read the slide from the canvas's own translate under one phone canvas rule; **B3.2** (a8ef03d)
+  reads the camera at the stitched frame's origin; **B4.21** (9688f98) reads both sites at one pan,
+  leaving which end each frames to PF2; **E22** (3db8e6b) taps face words over a mapped plank, or
+  records the clause as not exercised.
+- PF2's live block has a `test.skip(` only under `PLAYWRIGHT_BASE_URL` (deployed runs), as 30 specs
+  do; CI never sets it, so nothing is weakened.
 
 ## Decisions
 
 `.crew/sprint/126/decisions.md`: Lb2 split (1); the chunk's share and the floor as a check (2); the
 scroller wraps the door and the drawing follows it by a CSS scroll timeline, with no scroll where
-timelines are missing (3); the lettering rule frozen after five amendments (4); the fix round (5).
+timelines are missing, and short windows uncropped (3); the lettering rule frozen after five amendments (4); the fix rounds (5, 6).
 
 ## Not verified
 

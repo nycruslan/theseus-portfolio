@@ -38,8 +38,9 @@ reading order, and 130 kept reads select `[data-plan]` and `[data-model]` as mai
 `div[data-pan]` wraps the phone's door in the title block's sky, and the 2D and the canvas follow
 its scroll by a CSS scroll timeline (`timeline-scope` on main), with no script. Where timelines
 are missing, `[data-pan]` doesn't scroll at all (041d2a9), so the band holds the served frame and a
-swipe never moves an unseen layer. Short phone windows keep the served frame with no swipe: a
-follow-up.
+swipe never moves an unseen layer. Short phone windows (landscape under 768) have no scroller, so
+there the crop is off (`--crop: 0`, 97382fd): they keep the 1.25× uncropped drawing, as on main
+(Lens's nit on 6c9ba24).
 
 ## 4. The lettering rule froze after its fifth amendment (Atlas)
 
@@ -59,3 +60,12 @@ rather than pinning pocket coordinates, so further tuning doesn't churn the chec
   on its painted plank and slide the 0.20 pocket aft where the 3D underside needs it), B3.2 (the read
   was wrong: Probe's 0e3d0a1 stitches the cropped frame) and F1 (read during the replay: 2ed659e
   waits for rest).
+
+## 6. Fix round 2, after Lens's ship on 6c9ba24 (Atlas)
+
+CI went red on the close-out, which seats 126 on 1.2 and so frames the bow: every phone read had
+only been run in a stern frame. Probe's e9b182b (B3.5, B3.8: the slide read from the canvas's own
+translate, one phone canvas rule), a8ef03d (B3.2: the camera read at the stitched frame's origin)
+and 9688f98 (B4.21: both sites read at one pan; which end each frames stays PF2's), and 3db8e6b for
+Lens's E22 nit. Forge's 97382fd takes Lens's short-window nit. The `--pan-x` compositing nit goes to
+Lb3, where the walk's pan builds on it (Pixel's note: animate `translate` per child).
