@@ -63,6 +63,8 @@ entry when the toolchain changes.
 - Keep my scripts in my own subfolder of a shared scratchpad, and never batch-edit files I didn't just write: my `sed` edited Forge's `measure.mjs` (sprint 44).
 - Chromium marks layout shifts during a viewport resize `hadRecentInput: true`, so CLS reads that skip them (`e2e/helpers.ts`) stay 0 through a resize; a raw sum of entries doesn't (sprint 44).
 - A cross-document view transition's frames: pause `document.getAnimations()` at the destination's `pagereveal` `viewTransition.ready`, seek `currentTime` per frame and read the group's box from `getComputedStyle(documentElement, '::view-transition-group(<name>)')`; to try CSS on the destination, serve it into the HTML with `context.route`, but a routed response races Chrome's transition (about half the routed runs revealed with no `viewTransition`, unrouted never did), so retry and never read a routed null as the rule's effect (sprint 89, `iris89/frames.mjs`).
+- Diff a desk frame against base only once `data-moment` reads `done`: a hover during the week's replay leaves the marked still's rims on every plank, so one side came out rimmed (30,029 px apart at rest at 1440, 0 px once both waited; sprint 127).
+- The live state in a scratch review: serve `e2e/fixtures/crew/live.json` over plain http with `asOf` set to now and start a copy of the build with `CREW_FEED_URL` at it. For the frame the next merge brings, add a stand-in `retro.json` to a scratch copy and rebuild; never publish those frames, whose words are invented (sprint 127, `iris127/review/feed.mjs`).
 
 ## Share cards, continued (moved from MEMORY.md, sprint 91)
 

@@ -33,27 +33,26 @@ import {
   type DoorsRead,
   doorName,
   doorsRead,
-  FACE_FLOOR,
   FIVE,
   facedHere,
-  facedOf,
+  facedOn,
   faceShown,
   hitsAt,
   inside,
-  logWords,
+  jump,
+  land,
   moved,
   ninePoints,
-  type OpenRead,
   openOf,
   openRead,
   openWords,
   overlaps,
   pickHolds,
+  placeRead,
   SHORT_PHONES,
   STRIP,
   scrollMoves,
   scrollSeen,
-  seatRead,
   shiftsSoFar,
   shownDoors,
   shownFaces,
@@ -63,11 +62,10 @@ import {
   TABLETS,
   watchFace,
   watchScroll,
-  wordsLeft,
 } from "./open-face";
 import { decodePng } from "./pixels";
 import { beatsDone } from "./plan";
-import { MERGED, SEATED } from "./retros";
+import { SEATED } from "./retros";
 import { type ModelRun, openModel } from "./webgl";
 import { at, shownOn } from "./window";
 
@@ -114,265 +112,20 @@ const AXE_TAGS = [
   "best-practice",
 ];
 
-/** H10's sweep: 1380 to 1440 wide at 900 tall, 1 px apart. */
-const SWEEP = Array.from({ length: 61 }, (_, i) => [1380 + i, 900] as const);
-
 const MODES = {
   "scripts off": { noScript: true },
   "Off, WebGL refused": { refuse: true, stored: "off" },
 } as const;
 type Mode = keyof typeof MODES;
 
-/** A fresh document at `/#hash` (a same-document jump isn't a landing: memory, sprint 81). */
-async function land(page: Page, hash: string, base = "") {
-  await page.goto("about:blank");
-  await page.goto(`${base}/#${hash}`);
-  return openRead(page);
-}
-
-/**
- * The page after a fragment jump to `#hash` in the document shown (`/`): no frame is awaited, so it
- * works with scripts off, where a frame inside evaluate never comes.
- */
-async function hashRead(page: Page, hash: string) {
-  await page.evaluate((h) => {
-    location.hash = h;
-  }, hash);
-  await pause(100);
-  return openRead(page);
-}
-
-/** Opens face `n` in the shown document, as a step or a press would: a fragment jump, one frame on. */
-async function jump(page: Page, n: number | string, framed = true) {
-  await page.evaluate((hash) => {
-    location.hash = hash;
-  }, String(n));
-  if (framed)
-    await page.evaluate(
-      () =>
-        new Promise((done) =>
-          requestAnimationFrame(() => requestAnimationFrame(done)),
-        ),
-    );
-  else await pause(100);
-}
-
-/**
- * What is wrong with face `n` as `read` shows it, by rules 2, 3 and 5: shown, outside aria-hidden,
- * holding its address's target; the record's words whole and no others; its steps, "Its record" and
- * "Put it back" as rule 3 gives them, and no other link.
- */
-function faceProblems(read: OpenRead, n: number, faced: readonly number[]) {
-  const face = read.faces.find((f) => f.n === String(n));
-  if (!face) return [`no ${openOf(n)}`];
-  const problems: string[] = [];
-  if (!face.shown) problems.push("not shown");
-  if (face.hidden) problems.push("inside an aria-hidden ancestor (rule 5)");
-  if (!face.targets)
-    problems.push(`#${n} targets no element in or of the face`);
-  const words = openWords(n);
-  if (!words) return [...problems, `no record for ${n}`];
-  const text = squash(face.text);
-  for (const piece of [
-    words.n,
-    words.goal,
-    ...words.cells,
-    words.how,
-    ...(words.laid ? [words.laid] : []),
-    ...(words.wrong ? [words.wrong] : []),
-  ])
-    if (!text.includes(piece)) problems.push(`missing "${piece}"`);
-  if (!words.laid && /\bLaid\b/.test(text))
-    problems.push("a Laid with no merge record");
-  const shownLinks = face.links.filter((l) => l.shown);
-  const left = wordsLeft(
-    text,
-    words,
-    shownLinks.map((l) => l.text),
-  );
-  if (left) problems.push(`words not the record's: "${left}"`);
-  const { before, after } = stepsOf(n, faced);
-  const want: string[] = [];
-  const step = (m: number | undefined, mark: string, side: string) => {
-    if (m === undefined) return;
-    want.push(`#${m}`);
-    const link = shownLinks.find((l) => l.href === `#${m}`);
-    if (!link) problems.push(`no ${side} step to #${m}`);
-    else if (!link.text.includes(String(m)) || !link.text.includes(mark))
-      problems.push(`the ${side} step reads "${squash(link.text)}"`);
-  };
-  step(before, "‹", "earlier");
-  step(after, "›", "later");
-  const record = shownLinks.find((l) => l.href === `/log/${n}`);
-  if (!record) problems.push(`no Its record to /log/${n}`);
-  else if (squash(record.text) !== "Its record")
-    problems.push(`Its record reads "${squash(record.text)}"`);
-  const back = shownLinks.find((l) => squash(l.name) === "Put it back");
-  if (!back) problems.push("no Put it back");
-  else if (back.scrolls)
-    problems.push(`Put it back's ${back.href} would scroll the page`);
-  // Direction 2: the actions first, then the walk, in DOM order (Tab's).
-  const order = [
-    record,
-    back,
-    ...want.map((h) => shownLinks.find((l) => l.href === h)),
-  ]
-    .filter((l) => l !== undefined)
-    .map((l) => shownLinks.indexOf(l));
-  if (order.some((k, i) => i > 0 && k < (order[i - 1] ?? 0)))
-    problems.push(
-      `controls out of order: ${shownLinks.map((l) => squash(l.text)).join(", ")}`,
-    );
-  const others = shownLinks.filter(
-    (l) =>
-      l !== record && l !== back && !want.includes(l.href) && l.href !== "",
-  );
-  if (others.length)
-    problems.push(
-      `other links: ${others.map((l) => `${l.href} "${squash(l.text)}"`).join(", ")}`,
-    );
-  return problems;
-}
-
-/** The planks with a face on `/` as served, by the closed page's count (rule 1's cut). */
-function facedOn(read: OpenRead, aboard: readonly number[]) {
-  return facedOf(aboard, read.faces.length);
-}
-
 // ---------------------------------------------------------------------------------------------
 // X1
 
-test(`X1 every address opens its face: with scripts off and in Off with WebGL refused, at ${FIVE.map(([w, h]) => at(w, h)).join(", ")}, on the default server: / closed shows no ${openOf("N")}, the faces are the newest of the planks aboard (all ${aboardOf().length}, or rule 1's cut to at least the newest ${FACE_FLOOR}), each one's 2D press link goes to #N and a plank cut from them keeps /log/N; a fresh load of /#N for each plank aboard shows exactly one open face, N's (none for a cut plank), outside every aria-hidden ancestor and holding #N's target, its words the record's (number, goal, Drawn, Checked and Tested with their names, how it merged, Laid only with a merge record, the first thing that went wrong) and no others, as /log/N gives them, with a ‹ step to the plank before in merge order and a › step to the one after (none at either end), Its record to /log/N and Put it back to no element, in that order with the steps last, and its seat open from 1024 (its plank in the shown drawing unpainted with a 1.5 px ink edge, its hull number the one painted boxed); /#abc and /#<the newest plank no longer aboard> show none; on the live fixture, at 1440 x 900 and 390 x 664, /#<the pencil> shows none and the pencil's seat has no face`, async ({
+test(`X1 every address opens its face, the pencil: on the live fixture, at 1440 x 900 and 390 x 664, with scripts off and in Off with WebGL refused, /#<the pencil> shows none and the pencil's seat has no face, the planks with a face rule 1's of the planks aboard less the pencil's seat. Since sprint 127 the default server's reads, every plank's face at the five windows on each path, are e2e/every-face.spec.ts's (X1, one test per path)`, async ({
   browser,
   crew,
-}, testInfo) => {
+}) => {
   test.setTimeout(600_000);
-  const aboard = aboardOf();
-  const gone = MERGED.map((r) => r.sprint)
-    .filter((n) => !aboard.includes(n))
-    .at(-1);
-  const logged = new Set<number>();
-  for (const [mode, options] of Object.entries(MODES) as [
-    Mode,
-    (typeof MODES)[Mode],
-  ][]) {
-    for (const [width, height] of FIVE) {
-      const where = `${mode}, ${at(width, height)}`;
-      const run = await openModel(browser, { width, height, ...options });
-      try {
-        await run.page.goto("/");
-        const closed = await openRead(run.page);
-        const faced = facedOn(closed, aboard);
-        note(
-          testInfo,
-          "X1 faces",
-          `${where}: ${closed.faces.length} faces of ${aboard.length} aboard (${faced.join(" ")})`,
-        );
-        expect
-          .soft(
-            closed.faces.length,
-            `${openOf("N")} on / (rule 1: at least the newest ${FACE_FLOOR} of ${aboard.length} aboard), ${where}`,
-          )
-          .toBeGreaterThanOrEqual(Math.min(FACE_FLOOR, aboard.length));
-        expect
-          .soft(
-            closed.faces.map((f) => Number(f.n)).sort((a, b) => a - b),
-            `the planks with a face are the newest aboard, ${where}`,
-          )
-          .toEqual(faced);
-        expect
-          .soft(shownFaces(closed), `open faces on / closed, ${where}`)
-          .toEqual([]);
-        expect
-          .soft(closed.presses.length, `the 2D press links, ${where}`)
-          .toBeGreaterThan(0);
-        expect
-          .soft(
-            closed.presses
-              .filter(
-                (p) =>
-                  p.href !==
-                  (faced.includes(Number(p.sprint))
-                    ? `#${p.sprint}`
-                    : `/log/${p.sprint}`),
-              )
-              .map((p) => `${p.sprint}: ${p.href}`),
-            `2D press links not to #N (a plank with a face) or /log/N (one without), ${where}`,
-          )
-          .toEqual([]);
-        for (const n of aboard) {
-          const has = faced.includes(n);
-          // A plank with a face lands fresh; one without (rule 1's cut) is read by a fragment jump
-          // in the document already shown, which :target reads alike and costs a tenth of a load
-          // (fix round 2, CI's 30-minute cap).
-          const read = has
-            ? await land(run.page, String(n))
-            : await hashRead(run.page, String(n));
-          expect
-            .soft(shownFaces(read), `open faces on /#${n}, ${where}`)
-            .toEqual(has ? [String(n)] : []);
-          expect.soft(read.path, `/#${n} stays on /, ${where}`).toBe("/");
-          if (!has) continue;
-          expect
-            .soft(faceProblems(read, n, faced), `/#${n}'s face, ${where}`)
-            .toEqual([]);
-          // Its seat stands open (direction 3; decisions.md 9): its plank unpainted with a 1.5 px
-          // ink edge, and its hull number the one boxed as painted (an outline), since :target
-          // can't move [data-boxed] without script. From 1024 only (decisions.md 11): below it the face
-          // takes the ship's place (direction 2), so no seat shows.
-          if (width < DOOR_FROM) continue;
-          const seat = await seatRead(run.page, n);
-          expect
-            .soft(
-              {
-                planks: seat.planks.map(
-                  (p) =>
-                    p.fillOpacity === 0 &&
-                    Math.abs(p.strokeWidth - 1.5) <= 0.05 &&
-                    p.stroke === seat.ink,
-                ),
-                boxed: seat.boxed,
-              },
-              `/#${n}: its plank in the shown drawing unpainted with a 1.5 px ink edge, and the hull numbers boxed, ${where}: ${JSON.stringify(seat.planks)}`,
-            )
-            .toEqual({ planks: [true], boxed: [String(n)] });
-          if (logged.has(n)) continue;
-          // The words /log/N gives: the face's record words are there too (rule 2).
-          logged.add(n);
-          const words = openWords(n);
-          const log = await logWords(run.page, n);
-          expect.soft(log.status, `/log/${n}'s status`).toBe(200);
-          expect
-            .soft(
-              [
-                words?.goal ?? "(no record)",
-                ...(words?.wrong ? [words.wrong] : []),
-                ...(words?.cells.map((c) => c.replace(/^\w+ /, "")) ?? []),
-              ].filter((piece) => !log.text.includes(piece)),
-              `face ${n}'s words missing from /log/${n}`,
-            )
-            .toEqual([]);
-        }
-        for (const [hash, what] of [
-          ["abc", "junk"],
-          ...(gone === undefined
-            ? []
-            : [[String(gone), "a plank no longer aboard"]]),
-        ] as const) {
-          const read = await hashRead(run.page, hash);
-          expect
-            .soft(
-              shownFaces(read),
-              `open faces on /#${hash} (${what}), ${where}`,
-            )
-            .toEqual([]);
-        }
-        expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
-      } finally {
-        await run.close();
-      }
-    }
-  }
   // The pencil: the live fixture holds a seat in pencil, so 21 aboard (rule 1).
   const live = await shownOn(crew, "live", "laid-open");
   for (const [mode, options] of Object.entries(MODES) as [
@@ -583,189 +336,11 @@ test(`X3 a shared address lands still: a cold load of /#N for the newest and the
 // ---------------------------------------------------------------------------------------------
 // X4
 
-/** The face's box, the band's and the strip's (page coordinates), and its controls (viewport). */
-function placeRead(page: Page, n: number) {
-  return page.evaluate(
-    ({ face, strip }) => {
-      const page = (el: Element | null) => {
-        if (!el || el.getClientRects().length === 0) return null;
-        const r = el.getBoundingClientRect();
-        return {
-          left: r.left,
-          top: r.top + scrollY,
-          right: r.right,
-          bottom: r.bottom + scrollY,
-        };
-      };
-      const open = document.querySelector(face);
-      // The face's painted extent: the union of its shown parts.
-      const parts = open
-        ? [open, ...open.querySelectorAll("*")]
-            .map(page)
-            .filter((b) => b !== null)
-        : [];
-      const since = [...document.querySelectorAll("main > header [data-since]")]
-        .map(page)
-        .filter((b) => b !== null);
-      return {
-        face: parts.length
-          ? {
-              left: Math.min(...parts.map((b) => b.left)),
-              top: Math.min(...parts.map((b) => b.top)),
-              right: Math.max(...parts.map((b) => b.right)),
-              bottom: Math.max(...parts.map((b) => b.bottom)),
-            }
-          : null,
-        since: since[0] ?? null,
-        band: page(document.querySelector("main > [data-plan]")),
-        strip: page(document.querySelector(strip)),
-        width: document.documentElement.clientWidth,
-        controls: [...(open?.querySelectorAll("a") ?? [])]
-          .filter((a) => a.getClientRects().length > 0)
-          .map((a) => {
-            const r = a.getBoundingClientRect();
-            return {
-              href: a.getAttribute("href") ?? "",
-              width: r.width,
-              height: r.height,
-              inWindow:
-                r.left >= -0.5 &&
-                r.top >= -0.5 &&
-                r.right <= innerWidth + 0.5 &&
-                r.bottom <= innerHeight + 0.5,
-            };
-          }),
-      };
-    },
-    { face: openOf(n), strip: STRIP },
-  );
-}
-
-test(`X4 opening moves nothing else: in Off with WebGL refused, with each face open in turn at ${FIVE.map(([w, h]) => at(w, h)).join(", ")} and W8's windows below 1024, and with the newest, the oldest and the wordiest open at each of H10's 1380 to 1440 x 900, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates); below 1024 the open face lies inside the band and the strip's place, and at 320 x 568 its controls are 44 px and wholly in the window; in Full at 1440 x 900 and 390 x 664 the same with the newest open; at the five windows CLS stays 0 across an open and one Back (X6's paint); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open D" (D the shown plank's, else the newest with a face; "Open sprint D" until decision 9), its shown cue an unbroken run of that name ("Open" at rest, "Open D" during a run, none in a short window), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at its centre opens D's face, and on the default server with scripts off a tap at its corners (4 px in) too (the contract's cut from nine points, and decision 6's: the touch set, these corner taps, the taps elsewhere, the drag and the face's links below, on the default server with scripts off and in Full) in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window, scrolled until its centre is in the window where it isn't, a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the same taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s (in Off, decision 6); and at 768 x 1024 a click on the stern plank a visitor can press most of opens its own face, in Off at its painted point nearest its middle and in Full at the middle of the points where the 3D picks it; and (fix round 2, decision 11) in Full at 768 x 1024 with touch a tap on a plank, at a point where its opened face lays one of its links, opens that face at /#N with one entry and follows nothing else (or /log/N where rule 1 gives it none)`, async ({
+test(`X4 opening moves nothing else: in Full at 1440 x 900 and 390 x 664 with the newest open, every contact link, every box above the band and [data-plan]'s box equal the closed page's to 0.5 px (page coordinates), and it is the one face shown (since sprint 127 the reads in Off with WebGL refused, each face open in turn at the five windows and W8's, H10's sweep, the place, the 44 px controls and the CLS across an open and one Back, are e2e/every-face.spec.ts's X4); with WebGL refused and motion allowed (Full and Off stored), on / with the week's beats, 300 ms after one Back and after Put it back no 2D plank link has a running animation. / closed against Ha's is W2's, H10's, W8's, F2's and /trials' sweep, unedited. Since Hb2 (sprint 120) it hosts Z1 and Z2. Z1, the phone's door: at W8's windows below 768 and F2's short ones, on the default server and the live fixture, with scripts off and in Off with WebGL refused, exactly one shown door, to #D and named "Open D" (D the shown plank's, else the newest with a face; "Open sprint D" until decision 9), its shown cue an unbroken run of that name ("Open" at rest, "Open D" during a run, none in a short window), its box the band's top to the strip's foot the band's full width to 0.5 px (the band's box in a short window), at least 44 x 44, over no note, since line or link outside the drawing; at 390 x 664 and 320 x 568 with touch a tap at its centre opens D's face, and on the default server with scripts off a tap at its corners (4 px in) too (the contract's cut from nine points, and decision 6's: the touch set, these corner taps, the taps elsewhere, the drag and the face's links below, on the default server with scripts off and in Full) in place (/#D, one new entry, shown within 100 ms, no other face, no navigation away) and one Back closes it as X2 reads; a tap on the since line, each shown note and the first contact link opens no face; a 60 px touch drag from its centre scrolls as far as the same drag on the lead (2 px; Chromium's touch slop keeps about 15 px of either) and opens nothing; with D's face open each of its links does its own work when tapped, and a tap on its goal or what went wrong opens nothing else; in a short window, scrolled until its centre is in the window where it isn't, a tap at the centre of its part in the window opens D's face; with scripts off at 390 x 664 and 320 x 568 the door is the hull's one Tab stop, just before the first contact link, Enter opens D's face and the next Tab is its first link; and in Full at rest at 390 x 664 the same touch reads, the same taps from scrollY 120 keeping scrollY through every scroll event and never leaving /. Z2, 768 to 1023: at 768 x 1024, 792 x 575, 800 x 600, 820 x 1180, 834 x 1112, 900 x 700, 1000 x 700 and 1023 x 768, on both servers, scripts off and Off, the contact links stand above the band, the strip 6 px (0.5) under the band and the since line under the strip; every box above the contact links equals main's to 0.5 px; the contact links are wholly in the first window, and the strip too but at 792 x 575 and 800 x 600; one door to #D holds the strip's box, at least 44 px tall, over no plank and no other link, met by Tab after the last contact link and before the key plan's first link, and a click at its centre opens D's face inside the band's, the strip's and the since line's place with every other box as closed; CLS is 0 over the load and 2 s (in Off, decision 6); and at 768 x 1024 a click on the stern plank a visitor can press most of opens its own face, in Off at its painted point nearest its middle and in Full at the middle of the points where the 3D picks it; and (fix round 2, decision 11) in Full at 768 x 1024 with touch a tap on a plank, at a point where its opened face lays one of its links, opens that face at /#N with one entry and follows nothing else (or /log/N where rule 1 gives it none)`, async ({
   browser,
   crew,
 }, testInfo) => {
   test.setTimeout(1_500_000);
-  const aboard = aboardOf();
-  const run = await openModel(browser, { refuse: true, stored: "off" });
-  const windows = [
-    ...FIVE.map(([w, h]) => ({ w, h, every: true })),
-    ...PHONE_WINDOWS.filter(
-      ([w, h]) => !FIVE.some(([fw, fh]) => fw === w && fh === h),
-    ).map(([w, h]) => ({ w, h, every: true })),
-    ...SWEEP.map(([w, h]) => ({ w, h, every: false })),
-  ];
-  try {
-    let faced: number[] = [];
-    let wordiest = 0;
-    let swept = false;
-    for (const { w, h, every } of windows) {
-      const where = `Off, WebGL refused, ${at(w, h)}`;
-      await run.page.setViewportSize({ width: w, height: h });
-      // H10's sweep reads one document resized 1 px at a time, closed again (a jump to an address
-      // no element carries) before each width's closed read; every other window loads afresh
-      // (fix round 2, CI's 30-minute cap).
-      if (every || !swept) {
-        await run.page.goto("about:blank");
-        await run.page.goto("/");
-        await run.page.evaluate(() => document.fonts.ready);
-      } else {
-        await run.page.evaluate(() => {
-          location.hash = "closed";
-        });
-        await pause(100);
-      }
-      swept = !every;
-      if (faced.length === 0) {
-        faced = facedOn(await openRead(run.page), aboard);
-        wordiest =
-          [...faced].sort(
-            (a, b) =>
-              (openWords(b)?.goal.length ?? 0) +
-              (openWords(b)?.wrong?.length ?? 0) -
-              (openWords(a)?.goal.length ?? 0) -
-              (openWords(a)?.wrong?.length ?? 0),
-          )[0] ?? 0;
-        expect(faced.length, "planks with a face on /").toBeGreaterThan(0);
-      }
-      const closed = await stillBoxes(run.page);
-      const closedPlace = await placeRead(run.page, faced.at(-1) ?? 0);
-      const list = every
-        ? faced
-        : [...new Set([faced.at(-1), faced[0], wordiest])].filter(
-            (n): n is number => n !== undefined,
-          );
-      const off: string[] = [];
-      const outside: string[] = [];
-      const small: string[] = [];
-      for (const n of list) {
-        await jump(run.page, n);
-        const shown = shownFaces(await openRead(run.page));
-        if (shown.join() !== String(n))
-          off.push(`#${n}: shown ${shown.join() || "none"}`);
-        for (const m of moved(closed, await stillBoxes(run.page)))
-          off.push(`#${n}: ${m}`);
-        if (w >= DOOR_FROM && !(w === 320 && h === 568)) continue;
-        const place = await placeRead(run.page, n);
-        const room = [
-          closedPlace.band,
-          closedPlace.strip,
-          closedPlace.since,
-        ].filter((b): b is NonNullable<typeof b> => b !== null);
-        const top = Math.min(...room.map((b) => b.top));
-        const bottom = Math.max(...room.map((b) => b.bottom));
-        if (
-          !place.face ||
-          room.length === 0 ||
-          place.face.top < top - 0.5 ||
-          place.face.bottom > bottom + 0.5 ||
-          place.face.left < -0.5 ||
-          place.face.right > place.width + 0.5
-        )
-          outside.push(
-            `#${n}: ${JSON.stringify(place.face)} against the band and strip's ${top.toFixed(1)} to ${bottom.toFixed(1)}`,
-          );
-        if (w === 320 && h === 568)
-          for (const c of place.controls)
-            if (c.width < 44 || c.height < 44 || !c.inWindow)
-              small.push(
-                `#${n} ${c.href}: ${c.width.toFixed(1)} x ${c.height.toFixed(1)}${c.inWindow ? "" : ", outside the window"}`,
-              );
-      }
-      expect
-        .soft(
-          off,
-          `boxes moved by an open face, or the wrong face shown, ${where}`,
-        )
-        .toEqual([]);
-      if (w < DOOR_FROM)
-        expect
-          .soft(
-            outside,
-            `open faces outside the band and strip's place, ${where}`,
-          )
-          .toEqual([]);
-      if (w === 320 && h === 568)
-        expect
-          .soft(small, `controls under 44 px or outside the window, ${where}`)
-          .toEqual([]);
-      if (FIVE.some(([fw, fh]) => fw === w && fh === h)) {
-        // X6's paint: open one face, then one Back, and nothing has shifted.
-        await run.page.goto("about:blank");
-        await run.page.goto("/");
-        await jump(run.page, faced.at(-1) ?? 0);
-        await run.page.evaluate(() => history.back());
-        await pause(300);
-        const shifts = await shiftsSoFar(run.page);
-        const cls = shifts.sum;
-        note(testInfo, "X4 CLS", `${where}: ${cls} ${shifts.where.join("; ")}`);
-        expect.soft(cls, `CLS across an open and one Back, ${where}`).toBe(0);
-      }
-    }
-    expect.soft(run.errors, "console errors, Off").toEqual([]);
-  } finally {
-    await run.close();
-  }
   for (const [width, height] of [
     [1440, 900],
     [390, 664],
@@ -2476,14 +2051,28 @@ async function treeMissing(page: Page, n: number) {
  * 150 ms as before; and a key that changes nothing is read at 150 ms.
  */
 type Promised = "open" | "walk" | "close" | "still";
+/**
+ * Since sprint 127 (Lb3, the walk; .crew/sprint/127/contract.md): below 768 in Full the door's
+ * press walks the band to D's plank first when that plank isn't wholly in view, and the face is
+ * wholly in by 600 ms and 2 frames (WK1, e2e/band-walk.spec.ts). Lens's sequence meets it: after a
+ * landing, ← and Escape leave the band at another plank's end, so the door's Enter walks, and read
+ * at 200 ms it found no face yet, so its Escape stopped the walk instead of closing (the contract
+ * mutant). An open there is waited for up to that bound. `settled` returns as soon as the promise
+ * holds, and Z3's first open still reads its face within 100 ms (D in view, no walk), so only a
+ * walking open is given the time.
+ */
+const WALK_OPEN_MS = 600 + 2 * 16;
+const PHONE_TO = 768;
 const promisedBy = (kind: Promised, width: number) =>
   kind === "walk" || kind === "still"
     ? 150
-    : width < DOOR_FROM
-      ? 200
-      : kind === "open"
-        ? 900
-        : 700;
+    : kind === "open" && width < PHONE_TO
+      ? WALK_OPEN_MS
+      : width < DOOR_FROM
+        ? 200
+        : kind === "open"
+          ? 900
+          : 700;
 
 /**
  * Marks the page's time at the next `type` event (or now, with no type), for `settled` to count

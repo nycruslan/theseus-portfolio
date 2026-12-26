@@ -1,0 +1,131 @@
+{
+ "title": "The walk on phones, and the marks at 1280 × 800 (Iris’s direction, sprint 127)",
+ "frames": [
+  {
+   "file": "walk-390-000.webp",
+   "title": "390 × 664, Full, at rest: the band where a swipe left it, the stern in place; 126 runs off the right edge",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "today-390-press.webp",
+   "title": "Today, 33 ms after a press on the door: the band already cut to the bow, the strip and the since line gone, the face not in until 120 ms",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-100.webp",
+   "title": "The walk at 100 ms (smoothstep, 400 ms): 25 of 163 px, the strip held",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-200.webp",
+   "title": "The walk at 200 ms: half way, the 2D and the 3D on one scroll",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-300.webp",
+   "title": "The walk at 300 ms: 138 of 163 px",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-400.webp",
+   "title": "The walk lands at 400 ms: the bow on its station, 126 wholly in view; the face fades in from here",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-face.webp",
+   "title": "The face open over the band, 600 ms after the press",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-320-000.webp",
+   "title": "320 × 568, Full: the stern in place after a swipe, 126 cut at the edge",
+   "width": 320,
+   "height": 230
+  },
+  {
+   "file": "walk-320-200.webp",
+   "title": "320 × 568, the walk at 200 ms: half of 128 px",
+   "width": 320,
+   "height": 230
+  },
+  {
+   "file": "walk-320-400.webp",
+   "title": "320 × 568, the walk landed at 400 ms",
+   "width": 320,
+   "height": 230
+  },
+  {
+   "file": "marks-1280.webp",
+   "title": "1280 × 800, Full at rest on main: 5 marks (Quill; Iris, Quill; Pixel three times), Forge on the face and the foot, on no plank",
+   "width": 1280,
+   "height": 800
+  },
+  {
+   "file": "built-390-000.webp",
+   "title": "As built (6e490d1), 390 × 664, Full: the press on the door with the band swiped to the stern; the strip, the since line and Open hold",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-192.webp",
+   "title": "As built, 192 ms: the walk under way on smoothstep, 69 of 163 px, the 2D and the canvas on one translate",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-416.webp",
+   "title": "As built, 416 ms: landed on the bow, #126 set on this frame; only the door's Open has gone",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-480.webp",
+   "title": "As built, 480 ms: the strip and the since line leave first (0.2), before any of the face shows",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-576.webp",
+   "title": "As built, 576 ms: the face arriving (0.5) over the hull; no frame shows the strip's words and the face's at once",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-640.webp",
+   "title": "As built, 640 ms: 126's face wholly in, the band at its bow end under it",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-close-160.webp",
+   "title": "As built, 160 ms after Put it back: the face gone by 96 ms, the strip and the door's Open coming back together",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "built-390-dark-640.webp",
+   "title": "As built, dark: 126's face after the walk",
+   "width": 390,
+   "height": 277
+  },
+  {
+   "file": "face-105-390.webp",
+   "title": "Every plank aboard has a face: the oldest, 105, open on / at 390 × 664 (before this sprint a press left for /log/105)",
+   "width": 390,
+   "height": 200
+  },
+  {
+   "file": "face-105-1440.webp",
+   "title": "105 pressed on the 3D at 1440 × 900: the plank lifted and laid flat, its face on /",
+   "width": 1440,
+   "height": 900
+  }
+ ]
+}
