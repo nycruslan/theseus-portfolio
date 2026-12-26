@@ -3312,11 +3312,12 @@ function start(
           [o.face, 0],
           // Below 768 the strip and the since line, which the face covers, go first and come back
           // last, so no frame shows their words and the face's at once (.crew/sprint/127/
-          // direction.md, "The rider").
+          // direction.md, "The rider"); the door's cue, gone under the face, comes back with its
+          // strip line (Iris on 6f0d63b).
           ...[
             ...((sheet === sheets.narrow &&
               page?.querySelectorAll(
-                ":scope>.title-block :is([data-plank-strip],[data-since])",
+                ":scope>.title-block :is([data-plank-strip],[data-since],.face-door)",
               )) ||
               []),
           ].map((element): Layer => [element, 1]),
@@ -3453,11 +3454,12 @@ function start(
       // otherwise round away for 15 ms or so: under way by the frame after the press (check 2).
       const d = Math.abs(to - from) * smoothstep(0, 1, u);
       pan.scrollLeft = from + Math.sign(to - from) * Math.max(1, d);
-      if (u < 1) frame = requestAnimationFrame(step);
-      else {
+      // Landed on the frame the scroll reads its end, so the address goes with it (check 5).
+      if (Math.abs(to - from) - d < 0.5) {
         unwalk();
+        pan.scrollLeft = to;
         opens();
-      }
+      } else frame = requestAnimationFrame(step);
     });
     const halt = (event: Event) => {
       const resized = event.type === "resize";

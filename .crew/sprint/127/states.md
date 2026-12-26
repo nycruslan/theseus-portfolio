@@ -16,15 +16,18 @@ the cut runs there, and the rider's layers are added only on the narrow sheet.
   - the face has no seat.
 - **Walk:** only from `walkClick`, from the closed page, in Full. It needs a stage, no still
   (lost context or forced colours), no busy (loft or replay), and an `endOf`. It runs
-  200 + 200 d / R ms on smoothstep from the press, at least 1 px from its first frame. It sets the
-  address on its landing frame by `show`, and the face then opens by its usual path.
+  200 + 200 d / R ms on smoothstep from the press, at least 1 px from its first frame. It lands on
+  the frame its whole-pixel scroll reads the end, sets the address in that frame by `show`, and the
+  face then opens by its usual path.
 - **Cut:** sets `scrollLeft` to the end once, only on a frame where the face is opaque:
   - at once where the face shows at once (a step, Back/Forward, a landing, busy, no stage);
   - on the fade's last frame (`glide`) where it fades in (a Calm press, or a Full press with D in
     view, whose cut does nothing).
-- **The rider:** below 768 the strip and the since line (`.title-block [data-plank-strip]`,
-  `[data-since]`) are layers on the fade's clock, `1 → 0 by 0.4`. The face is `0 → 0 at 0.6 → 1`.
-  A close runs the same clock down.
+- **The rider:** below 768 the strip, the since line and the door (`.title-block
+  [data-plank-strip]`, `[data-since]`, `.face-door`) are layers on the fade's clock, `1 → 0 by 0.4`.
+  The face is `0 → 0 at 0.6 → 1`. A close runs the same clock down. The door is `display: none`
+  under an open face, so its layer shows only on a close, where its "Open" comes back with its strip
+  line (Iris's optional polish on 6f0d63b).
 
 ## The table
 
@@ -41,7 +44,7 @@ the cut runs there, and the rider's layers are added only on the narrow sheet.
 | A crossing to the narrow sheet with a face open | cut (`cross`) | the same |
 | Put it back, Escape, Back | the fade runs down with the rider reversed; no cut | the same |
 | Pressed again on its way home (the same face) | the clock turns up where it stands; cut at its end, a no-op (the band is on that end) | the same |
-| A press on the door while a closing face for another plank fades home | walks under the leaving face if D isn't in view; the old layers are cancelled at the landing | the fade |
+| A press on the door within a close's 200 ms (D's own face or another's) | walks if D isn't in view; the close finishes on its own clock under the walk's first 200 ms (its face going, its strip coming, `glide` drawing each frame), and a close still running at the landing turns up (D's) or is cancelled (another's) | the fade |
 | **During a walk:** a pointerdown anywhere (a finger on the band, a mouse) | stops where it stands; no face, no address. A tap's own click then walks again from there, or opens at once if D is now in view: one face | — |
 | During a walk: a wheel | stops; nothing opens | — |
 | During a walk: a key but Enter (Escape included) | stops; nothing opens. Enter's own click walks again | — |
