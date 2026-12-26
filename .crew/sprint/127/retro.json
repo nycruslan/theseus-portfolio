@@ -1,0 +1,44 @@
+{
+  "sprint": 127,
+  "pr": 215,
+  "goal": "On a phone, a press walks the ship to its newest plank",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: a door press on a phone walks the band to its plank in 400 ms, and every plank aboard has a face",
+  "fixRounds": 0,
+  "minutes": 300,
+  "agents": [
+    { "role": "design-director", "model": "opus", "tokens": 560387, "minutes": 58 },
+    { "role": "engineer", "model": "opus", "tokens": 642049, "minutes": 135 },
+    { "role": "creative-engineer", "model": "opus", "tokens": 386345, "minutes": 90 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 469782, "minutes": 143 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "Making the ship follow a swipe on the graphics card blurred its lines",
+      "evidence": "Forge's composited follow matched main's geometry to 0.00015 px but changed 23,314 device px of svg line at 390 @2 at rest; dropped (.crew/sprint/127/decisions.md 4)"
+    },
+    {
+      "what": "A press handled inside the frame it drew dropped its motion",
+      "evidence": "Pixel's states table (.crew/sprint/127/states.md, F1): glide read u = 0 as home, so a desk fade or unloft could show at once, and Calm's phone cut was left undone in 3 of 3 runs; fixed in 97cec67"
+    },
+    {
+      "what": "Two rules disagreed on a plank both ends of the band already show",
+      "evidence": "PF5 cut 125 on 2.1 to the stern while Iris's rule moved nothing for a seat in view; Iris's rule won (.crew/sprint/127/decisions.md 3)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Split e2e into nine shards, or raise the shard cap to 35 minutes",
+      "moves": "Slowest shard's margin: about 3 minutes of 30 on shard 6 after this sprint (Probe's estimate)"
+    }
+  ],
+  "followUps": [
+    { "who": "Pixel", "what": "A second press mid-walk stalls the band for about 100 ms; swallow it while a walk runs and stop on pointercancel (Iris)" },
+    { "who": "Pixel", "what": "glide redraws the model on every fade frame below 1024, though nothing in the canvas changes (about 12 draws an open)" },
+    { "who": "Pixel", "what": "The 3D leaders for 6.0 and 6.1 lie near the outline, under Iris's 15 degrees" },
+    { "who": "Iris", "what": "Read the walk on Safari 26, Firefox and a real phone at 120 Hz" },
+    { "who": "Probe", "what": "Read CI's shard 6 on this merge; MK1 crossing back to shard 5 would restore its margin" }
+  ]
+}
