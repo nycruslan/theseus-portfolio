@@ -505,13 +505,13 @@ const LEADER_CLEAR = 4;
 const OUTLINE_CLEAR = 2;
 const CHIP_OUT = 3;
 /**
- * A phone's pocket in the 3D (E1, sprint 126): its dot on its plank's face nearest the 2D's dot
- * where the face is as deep as the dot and DOT_AIR px besides, DOT_END units in from the plank's
- * ends; its box POCKET_AIR px under the painted hull (Iris's 4, the outline's ink and its
+ * A phone's pocket in the 3D (E1, sprint 126): its dot on its plank's face nearest the 2D's dot,
+ * DOT_END units in from the plank's ends and DOT_AIR px over the painted underside (`dotOn`); its
+ * box POCKET_AIR px under the painted hull (Iris's 4, the outline's ink and its
  * antialiasing), slid aft at most POCKET_SLIDE px where the 3D's underside hangs lower than the
  * 2D's.
  */
-const DOT_AIR = 2;
+const DOT_AIR = 1;
 const DOT_END = 6;
 const POCKET_AIR = 5.5;
 const POCKET_SLIDE = 60;
@@ -574,34 +574,59 @@ function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
 }
 
 /**
- * Midway down `plank`'s face on the settled canvas, DOT_END units in from its ends: where the face
- * is at least `need` px deep on screen, the place nearest `x`; where it never is, the deepest. A
- * phone pocket's dot, which the turned plank's thin stern faces (3 to 5 px) can't hold at the 2D's
- * own point (E1, sprint 126).
+ * A phone pocket's dot on the settled canvas (E1, sprint 126): on `plank`'s face, DOT_END units in
+ * from its ends, at the face's middle or, where the turned face runs into the hull's underside, as
+ * low as keeps the dot DOT_AIR px over the painted underside (`sole`). Of the places whose leader
+ * to the box (`box`: its middle and half sizes) keeps Iris's cap (80 px, 100 within 15° of flat),
+ * the one nearest `x` whose dot stays on its plank's face, or where none does, the one with the
+ * most room. The stern's turned faces are 3 to 5 px deep, and the 2D's own point there put the dot
+ * off the painted hull.
  */
-function deepest(plank: Plank, x: number, loft: Loft, need: number): Vec3 {
-  let [near, deep]: [Vec3 | null, Vec3] = [null, nearSide(x, plank.yBot)];
-  let [gap, most] = [Number.POSITIVE_INFINITY, -1];
+function dotOn(
+  plank: Plank,
+  x: number,
+  loft: Loft,
+  r: number,
+  sole: ReadonlyMap<number, number>,
+  [bx, by, hw, hh]: readonly [number, number, number, number],
+): Vec3 {
+  let [near, roomy]: [Vec3 | null, Vec3] = [null, nearSide(x, plank.yBot)];
+  let [gap, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
   for (let at = plank.x0 + DOT_END; at <= plank.x1 - DOT_END; at++) {
     const band = bandAt(plank, at);
     if (!band) continue;
     const points = Array.from({ length: 9 }, (_, k) =>
       nearSide(at, band[0] + ((band[1] - band[0]) * k) / 8),
     );
-    const ys = loft.screen(points, 1).map(([, y]) => y);
+    const shown = loft.screen(points, 1);
+    const ys = shown.map(([, y]) => y);
     const [high, low] = [Math.min(...ys), Math.max(...ys)];
-    const middle = (high + low) / 2;
     let k = 0;
     ys.forEach((y, j) => {
-      if (Math.abs(y - middle) < Math.abs((ys[k] ?? y) - middle)) k = j;
+      if (
+        Math.abs(y - (high + low) / 2) <
+        Math.abs((ys[k] ?? y) - (high + low) / 2)
+      )
+        k = j;
     });
-    const point = points[k] ?? deep;
-    if (low - high >= need && Math.abs(at - x) < gap) {
-      [near, gap] = [point, Math.abs(at - x)];
+    const [px = 0, py = 0] = shown[k] ?? [];
+    let floor = Number.POSITIVE_INFINITY;
+    for (let c = Math.round(px - r); c <= Math.round(px + r); c++) {
+      floor = Math.min(floor, sole.get(c) ?? floor);
     }
-    if (low - high > most) [deep, most] = [point, low - high];
+    const y = Math.min(py, floor - r - DOT_AIR);
+    const [dx, dy] = [
+      Math.min(Math.max(px, bx - hw), bx + hw) - px,
+      Math.min(Math.max(y, by - hh), by + hh) - y,
+    ];
+    if (Math.hypot(dx, dy) > (Math.abs(dy) <= Math.abs(dx) * 0.268 ? 100 : 80))
+      continue;
+    const point = loft.unproject([px, y], points[k] ?? roomy, 1);
+    if (y >= high && Math.abs(at - x) < gap)
+      [near, gap] = [point, Math.abs(at - x)];
+    if (y - high > most) [roomy, most] = [point, y - high];
   }
-  return near ?? deep;
+  return near ?? roomy;
 }
 
 /**
@@ -1565,11 +1590,13 @@ export function riders(
     let aft = 0;
     while (!clear(cx - aft) && aft < POCKET_SLIDE) aft++;
     if (clear(cx - aft)) [ax, cx] = [ax - aft, cx - aft];
-    const top = deepest(
+    const top = dotOn(
       plank,
       label.dotAt[0],
       loft,
-      2 * (label.disc ?? 0) * scale + DOT_AIR,
+      (label.disc ?? 0) * scale,
+      sole,
+      [cx, cy, hw, hh],
     );
     const [x, y] = loft.screen([top], 1)[0] ?? [cx, cy];
     return {
