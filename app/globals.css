@@ -6381,10 +6381,13 @@ main:has(> [data-model]) {
  * The strip is the profile alone, drawn 1.5x the window's width less 48 px (Lb2, .crew/sprint/126/
  * direction.md 1): 513 px long at 390 and 408 at 320, so the band's edge crops it, the end the
  * record frames (`data-frame`) on its station 20 px from the window's edge and the other end off
- * the window, a swipe away ("The phone's crop"). The band keeps the height it had at 1.25x, which
- * the station figures' row and the tier the numbers hung in had paid for, so the links don't move
- * (F2), and the hull's outline box is centred in it, as the 3D's settled hull is. The rest come from
- * NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale (its width / 390):
+ * the window, a swipe away ("The phone's crop"). Only where the ship stands between the notes and
+ * the strip, the layout the band's scroller serves (--crop); a short window, where the ship
+ * follows the links, keeps the whole hull at 1.25x, as before. The band keeps the height it had at
+ * 1.25x, which the station figures' row and the tier the numbers hung in had paid for, so the
+ * links don't move (F2), and the hull's outline box is centred in it, as the 3D's settled hull
+ * is. The rest come from NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale
+ * (its width / 390):
  *   - 1.875 (1.5 x 390 / 312): stations 0 to 10 span 312 s, so the box is (width - 48) * 1.875 wide.
  *   - 0.666667 (260 / 390): NARROW's ratio, its height over its width; the svg sets the box's height.
  *   - 18 px and 0.169471: the band's height, 18 px + 0.254207 of the 1.25x box's width, as before.
@@ -6414,7 +6417,10 @@ main:has(> [data-model]) {
 @media screen and (width < 48rem) {
   main {
     --narrow-slot: calc(76px + 4.5rem);
-    --narrow-w: calc((100% - 48px) * 1.875);
+    /* The drawing's width: 1.25x the window's less 48 px, the whole hull in the window, and 1.5x
+       where the band crops it, the layout where the ship stands between the notes and the strip
+       (--crop, 1 there, "The phone's crop"). */
+    --narrow-w: calc((100% - 48px) * (1.25 + 0.625 * var(--crop, 0)));
     /* The air over the stations' tops, from the lead's or the notes' foot: the 3D hull's sheer
        stands a few px under them, and the layer paints into this air, where the band's row starts. */
     --narrow-air: 12px;
@@ -6433,7 +6439,12 @@ main:has(> [data-model]) {
       (24rem <= width < 32rem) and (height >= 33rem),
       (32rem <= width < 40rem) and (height >= 35rem),
       (40rem <= width < 48rem) and (height >= 37.5rem) {
+      /* The one layout with the band's scroller round the door, so the one the hull is cropped
+         in ("The phone's crop"): a short window, where the ship follows the links and the door is
+         the sheet's own, keeps the whole hull at 1.25x, uncropped, as it stood before the crop. */
       .sheet {
+        --crop: 1;
+
         grid-template-areas:
           "name"
           "role"
@@ -6706,10 +6717,28 @@ main:has(> [data-model]) {
     overflow: clip;
   }
 
+  /* Uncropped (--crop 0), the strip at 1.25x as it stood: its box from 2 px over the stations'
+     tops to 3 px under the tier its numbers once hung in, 2 px - 0.105128 and 16 px - 0.307332
+     of its width (the figures "The sheet on a phone window" gave before sprint 126). Cropped
+     (--crop 1), the outline's box centred in the band's unchanged height: 9 px - 0.131931 and
+     9 px - 0.365264 of its width. */
   main > [data-plan] > .plan-narrow {
     width: var(--narrow-w);
-    margin: calc(9px - var(--narrow-w) * 0.131931) 0
-      calc(9px - var(--narrow-w) * 0.365264)
+    margin: calc(
+        2px +
+        7px *
+        var(--crop, 0) -
+        var(--narrow-w) *
+        (0.105128 + 0.026803 * var(--crop, 0))
+      )
+      0
+      calc(
+        16px -
+        7px *
+        var(--crop, 0) -
+        var(--narrow-w) *
+        (0.307332 + 0.057932 * var(--crop, 0))
+      )
       calc(20px - var(--narrow-w) * 0.051282);
   }
 
@@ -6725,8 +6754,9 @@ main:has(> [data-model]) {
    * stern frame, and in a bow frame less the scroller's range, R = W / 2 - 32 px for a band W wide
    * (the sheet a container, so 50cqw - 32 px), so the bow stands on its station 20 px in from the
    * window's right edge. The scroller's progress runs from that end (its inline start, the right
-   * in a bow frame), so the length runs to the other end's. Where there is no timeline (no
-   * scroller in a short window, or a browser without timeline-scope) the served frame holds. A
+   * in a bow frame), so the length runs to the other end's. Where there is no timeline (a browser
+   * without timeline-scope) the served frame holds. In a short window, which has no scroller and
+   * draws the whole hull uncropped (--crop 0, Lens on 6c9ba24), the length is 0 at both ends. A
    * 1 ms duration, which a scroll timeline ignores, since Firefox applies none without one.
    */
   .sheet {
@@ -6743,7 +6773,7 @@ main:has(> [data-model]) {
 
   .sheet > [data-plan] > .plan-narrow,
   .sheet > [data-model] {
-    --pan-x: calc(var(--pan-from) * (32px - 50cqw));
+    --pan-x: calc(var(--crop, 0) * var(--pan-from) * (32px - 50cqw));
     animation: pan 1ms linear both;
     animation-timeline: --pan;
   }
@@ -6840,7 +6870,7 @@ main:has(> [data-model]) {
 
 @keyframes pan {
   to {
-    --pan-x: calc(var(--pan-end) * (32px - 50cqw));
+    --pan-x: calc(var(--crop, 0) * var(--pan-end) * (32px - 50cqw));
   }
 }
 
