@@ -317,13 +317,21 @@ export async function swipe(page: Page, x: number, y: number, dx: number) {
  * [data-model]; it stops where focus leaves the page or comes round again.
  */
 export async function tabWalk(page: Page, limit = 120) {
-  await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+  // From the document's start: the skip link focused, the first stop. A blur leaves Chromium's
+  // starting point where focus was, and a fragment landing (/#N) puts it at the target, after the
+  // bar, the notes and the band's scroller (fix round 4: the walk with a face open by its address
+  // began at the face's own links and so never met the scroller before it).
+  const started = await page.evaluate(() => {
     window.getSelection()?.removeAllRanges();
+    const skip = document.querySelector<HTMLElement>('a[href="#main"]');
+    skip?.focus();
+    if (skip && document.activeElement === skip) return true;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    return false;
   });
   const stops: string[] = [];
   for (let i = 0; i < limit; i++) {
-    await page.keyboard.press("Tab");
+    if (i > 0 || !started) await page.keyboard.press("Tab");
     const stop = await page.evaluate(() => {
       const a = document.activeElement;
       if (!a || a === document.body) return null;
@@ -332,7 +340,9 @@ export async function tabWalk(page: Page, limit = 120) {
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 40);
-      return `${a.tagName.toLowerCase()}|${n(a.getAttribute("href") ?? "")}|${n(name)}${a.closest("[data-plan], [data-model]") ? "|IN-BAND" : ""}`;
+      // The band's scroller itself (main > header [data-pan]) is marked: a scroller with nothing
+      // focusable shown in it becomes a Tab stop of its own (Chrome's focusable scrollers).
+      return `${a.tagName.toLowerCase()}|${n(a.getAttribute("href") ?? "")}|${n(name)}${a.closest("[data-plan], [data-model]") ? "|IN-BAND" : ""}${a.matches("main > header [data-pan]") ? "|PAN" : ""}`;
     });
     if (stop === null || stop === stops[0]) break;
     stops.push(stop);
