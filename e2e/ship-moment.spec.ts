@@ -167,7 +167,18 @@ const EARLY = MERGED[15]?.sprint ?? 0;
  * budget runs from it as before. The script figure is unchanged: La adds no script outside the
  * chunk (B2.10).
  */
-const BASE = { scriptOver404: 2039, earlyHtmlGzip: 35_837 };
+/**
+ * Sprint 127 (Lb3) re-records it, as its contract says ("Kept checks this moves": "E23's early-site
+ * pin (G7): re-recorded for the faces rider"): every merged plank aboard keeps an open face
+ * (lib/open-faces.ts), so the early site's / carries 16 faces where it carried 12, with their seat
+ * rules, +2,004 B gzip over the pin above (G7's read on the integrated head 6e490d1, Forge's
+ * f236287 with Pixel's walk: 37,841 B; main's product read 35,619 before it, and the contract
+ * mutant, FACES infinite, 37,836). The default server's / reads 38,450 B there, +3,158 over the
+ * rider's base of 35,292, inside its 3,584 (decisions.md 1). The base is that build's, and the
+ * +256 B budget runs from it as before. The script figure is unchanged: the walk is in the chunk
+ * (B2.10).
+ */
+const BASE = { scriptOver404: 2039, earlyHtmlGzip: 37_841 };
 /** E23's budget for /'s HTML (the contract): at most 256 B more gzip. */
 const HTML_BUDGET = 256;
 /**
