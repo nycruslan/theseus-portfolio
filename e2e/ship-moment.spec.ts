@@ -102,7 +102,7 @@ import { at, reachHome } from "./window";
 // before Fb's build, red on the sprint's base (main's code at d375af1; .crew/sprint/107/probe.md).
 // The oracle is e2e/moment.ts's replayOf, the contract's rule in this suite's own lines; the hooks
 // are the contract's on [data-model] (data-moment, data-moment-in, data-moment-out, data-marked).
-// G3 and G4 run from e2e/hull-replay.spec.ts since fix round 1, in another shard; the reads both
+// G3 and G4 run from e2e/replayed-hull.spec.ts since fix round 1, in another shard; the reads both
 // files share are e2e/replay.ts's. Sprint 119 (Hb1, .crew/sprint/119/contract.md): E22 is rewritten
 // as X2, the same planks, modes, windows and touch drag, with the press landing on /#<n> and its
 // face shown in place, not on /log/<n> (Ed's gap 4: a press left / for a 22,592 B page), and its

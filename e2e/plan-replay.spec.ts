@@ -52,7 +52,7 @@ const BEATS_MS = 2800;
 const FROM_LOAD_MS = 600;
 /** The contract's "slack": Fb's (e2e/moment.ts SLACK_MS). */
 const SLACK_MS = 200;
-/** E20's per-plank tolerance (e2e/hull-replay.spec.ts G3): its median within this OKLab L and ΔE. */
+/** E20's per-plank tolerance (e2e/replayed-hull.spec.ts G3): its median within this OKLab L and ΔE. */
 const PLANK_L = 0.02;
 const PLANK_DE = 4;
 /** E20's whole-drawing tolerance: all but this share of covered pixels within LEVELS. */
