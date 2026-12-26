@@ -69,3 +69,15 @@ translate, one phone canvas rule), a8ef03d (B3.2: the camera read at the stitche
 and 9688f98 (B4.21: both sites read at one pan; which end each frames stays PF2's), and 3db8e6b for
 Lens's E22 nit. Forge's 97382fd takes Lens's short-window nit. The `--pan-x` compositing nit goes to
 Lb3, where the walk's pan builds on it (Pixel's note: animate `translate` per child).
+
+## 7. Fix round 3, on Lens's changes for 2f20e00 (Atlas)
+
+- Lens's Important: without `animation-timeline` the pan's 1 ms animation ran on the document
+  timeline and held its far end, inverting the frame. Forge's 83755ba declares it only inside
+  `@supports (animation-timeline: --pan)`; emulated in Chromium, both frames then hold the served end.
+- Lens's nit on B3.2's edges: Probe's f469a2d reads the layer's side columns at each end again.
+- Shards 2 and 3 hit the 30-minute cap with nothing failing: shard 3 lost 12.3 min installing
+  Chromium's dependencies, and shard 2's specs ran 4 to 30% slower on that runner; none of this
+  sprint's checks is in either. Probe's f4a7cbf renames `hull-replay.spec.ts` to
+  `replayed-hull.spec.ts` (no line changed) so G3 and G4 move to shard 7.
+- E22 failed once in a loaded 3-worker local run and passed 5 of 5 alone on the head and on main.

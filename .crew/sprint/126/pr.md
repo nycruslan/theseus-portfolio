@@ -61,6 +61,10 @@ Each commit carries its reason; the contract mutant's reds are in `.crew/sprint/
   reads the camera at the stitched frame's origin; **B4.21** (9688f98) reads both sites at one pan,
   leaving which end each frames to PF2; **E22** (3db8e6b) taps face words over a mapped plank, or
   records the clause as not exercised.
+- **Fix round 3:** Lens's Important (the pan's animation inverted the frame without scroll
+  timelines) is fixed in 83755ba; **B3.2** reads its side columns again (f469a2d);
+  `hull-replay.spec.ts` is renamed `replayed-hull.spec.ts` (f4a7cbf, no line changed) to move G3 and
+  G4 off the capped shard 2.
 - PF2's live block has a `test.skip(` only under `PLAYWRIGHT_BASE_URL` (deployed runs), as 30 specs
   do; CI never sets it, so nothing is weakened.
 
@@ -68,7 +72,7 @@ Each commit carries its reason; the contract mutant's reds are in `.crew/sprint/
 
 `.crew/sprint/126/decisions.md`: Lb2 split (1); the chunk's share and the floor as a check (2); the
 scroller wraps the door and the drawing follows it by a CSS scroll timeline, with no scroll where
-timelines are missing, and short windows uncropped (3); the lettering rule frozen after five amendments (4); the fix rounds (5, 6).
+timelines are missing, and short windows uncropped (3); the lettering rule frozen after five amendments (4); the fix rounds (5 to 7).
 
 ## Not verified
 

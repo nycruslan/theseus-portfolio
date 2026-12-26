@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: phones draw the hull 1.58x, framed by the record's seat, and the band scrolls sideways on its own",
-  "fixRounds": 2,
+  "fixRounds": 3,
   "minutes": 250,
   "agents": [
     { "role": "product-owner", "model": "opus", "tokens": 210457, "minutes": 15 },
