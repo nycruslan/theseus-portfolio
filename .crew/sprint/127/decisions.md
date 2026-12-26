@@ -33,3 +33,13 @@ in view (8 px inside each edge). Rule 7 wins. A cut under the face that changes 
 needs is motion for nothing, and Put it back would land on a frame the visitor didn't leave. PF5
 now asserts, for a seat already in view, that the plank lies wholly in view and the band didn't
 move; out-of-view seats keep the cut to `frameEnd`.
+
+## 4. The follow stays main's `--pan-x`; the composited follow is dropped (Atlas)
+
+Forge built the per-child composited `translate` and its geometry matched main to 0.00015 px, but
+Chromium rasters a layer over about 300k device px² with a running transform animation below the
+device scale: at rest the band's svg lines went soft and step-edged (23,314 device px differ at
+390 @2, 21,708 at 320 @2; no `will-change`, clip or containment helped). Iris's direction made the
+follow conditional on reading as main draws, so it doesn't ship. The walk runs on main's follow,
+where one main-thread value keeps the 2D and the canvas registered on every frame. Compositing only
+the numbers and canvas would let the svg trail a swipe by a frame, so it isn't taken either.
