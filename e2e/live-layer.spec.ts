@@ -1250,6 +1250,28 @@ type HullRead = {
  * the replay draws (where they were read before Fb), and the 2 s of stillness on the reload, which
  * opens at rest with no loft and no replay (the loft played this visit) (sprint 107, probe.md).
  */
+/**
+ * Sprint 126 (Lb2; CI's red on 6c9ba24, fix round 2): below 768 the band frames the seat the sheet
+ * frames, so a site pencilling 3.0 (the stern) and the default server whose newest is on the bow's
+ * end show the whole hull slid by the band's range. Both are read at one pan, the band's stern end
+ * (the layer's and the drawing's children untranslated), so a pixel compares the same hull point;
+ * the frame itself is PF2's.
+ */
+const AT_STERN =
+  "main > [data-model] > *, main > [data-plan] > .plan-narrow > * { translate: none !important; }";
+
+function atStern(css: string) {
+  const add = () => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.append(style);
+  };
+  if (innerWidth >= 768) return;
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", add, { once: true });
+  else add();
+}
+
 async function readHull(
   browser: Browser,
   base: string,
@@ -1257,6 +1279,7 @@ async function readHull(
   clip: Box,
 ): Promise<HullRead> {
   const run: ModelRun = await openModel(browser, { ...size, clock: true });
+  await run.context.addInitScript(atStern, AT_STERN);
   await run.goto(`${base}/`);
   expect(
     await run.until(SHOWN, 4, FIRST),
@@ -1302,7 +1325,7 @@ async function readHull(
   };
 }
 
-test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 844 on the live and open fixtures, at frame 1 on the drawing the canvas differs from the default server's only within 5 px of the pencil seat's plank and does differ there, copper only there in live and nowhere in open; settled it differs within one plank's share, copper shows in live only, and from 768 the pencil number's chip is centred in the differing box (from 1024 where Gc's tally shows, its x in the box and its centre at most its 13 px lift above it); at most 8 draws, triangles at most the default server's plus the tip's segments within the level, 0 frames in the 2 s after rest", async ({
+test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 844 on the live and open fixtures (below 768 every visit read at one pan, the band's stern end, since sprint 126's crop frames each site's own seat), at frame 1 on the drawing the canvas differs from the default server's only within 5 px of the pencil seat's plank and does differ there, copper only there in live and nowhere in open; settled it differs within one plank's share, copper shows in live only, and from 768 the pencil number's chip is centred in the differing box (from 1024 where Gc's tally shows, its x in the box and its centre at most its 13 px lift above it); at most 8 draws, triangles at most the default server's plus the tip's segments within the level, 0 frames in the 2 s after rest", async ({
   page,
   browser,
   crew,
@@ -1335,6 +1358,7 @@ test("B4.21 the hull agrees, and stays cheap and still: at 1440 x 900 and 390 x 
       const at = `${shown.where} at ${size.width}`;
       const seat = shown.layer.seat ?? "";
       await openHome(page, shown, size.width, size.height);
+      if (size.width < 768) await page.addStyleTag({ content: AT_STERN });
       const mask = await plankMask(page, drawing, seat, clip);
       const inside = mask.filter(Boolean).length;
       expect(
