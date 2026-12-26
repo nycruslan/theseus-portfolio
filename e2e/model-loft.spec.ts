@@ -334,13 +334,19 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
                   : 0;
         return out;
       })();
+      // The camera with the canvas at the band's left end too, the stitched image's frame: in a
+      // bow frame the served slide puts the canvas R px left (fix round 2: Pixel's read, -37 with the
+      // camera 163 px off at 390 x 844, CI's number on 6c9ba24, 126 on 1.2).
+      const atLeft = await slid(0);
+      const camera = await cameraOf(run.page, clip, height, dpr);
+      await atLeft.evaluate((node) => (node as Element).remove());
       const pose = readPose(
         whole1,
         w,
         h,
         PHONE,
         POSE_NARROW,
-        await cameraOf(run.page, clip, height, dpr),
+        camera,
         LIFTS.map((l) => l * dpr),
         HALF_STROKE * dpr,
       );
