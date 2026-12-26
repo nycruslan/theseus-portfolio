@@ -81,3 +81,11 @@ Lb3, where the walk's pan builds on it (Pixel's note: animate `translate` per ch
   sprint's checks is in either. Probe's f4a7cbf renames `hull-replay.spec.ts` to
   `replayed-hull.spec.ts` (no line changed) so G3 and G4 move to shard 7.
 - E22 failed once in a loaded 3-worker local run and passed 5 of 5 alone on the head and on main.
+
+## 8. Fix round 4, the last on Lens's findings (Atlas)
+
+Lens on 9455e0c: with a face open, the door goes and the scroller keeps its range, so Chromium made
+the scroller a nameless Tab stop under the face. Forge's 9446359 hides `[data-pan]` (visibility)
+while a face is the target, keeping its scroll for the chunk's cut. Probe's af171af adds the
+face-open state to PF3's Tab walk: red on 9455e0c in all 8 cases, green on 9446359. Lens's nit on
+short narrow windows (the lettering solved for the 1.5x hull) goes to Lb3.

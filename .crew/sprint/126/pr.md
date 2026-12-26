@@ -65,6 +65,8 @@ Each commit carries its reason; the contract mutant's reds are in `.crew/sprint/
   timelines) is fixed in 83755ba; **B3.2** reads its side columns again (f469a2d);
   `hull-replay.spec.ts` is renamed `replayed-hull.spec.ts` (f4a7cbf, no line changed) to move G3 and
   G4 off the capped shard 2.
+- **Fix round 4:** with a face open the scroller is hidden, so it is no Tab stop (9446359);
+  **PF3** walks the Tab order with a face open (af171af, red on 9455e0c, green after).
 - PF2's live block has a `test.skip(` only under `PLAYWRIGHT_BASE_URL` (deployed runs), as 30 specs
   do; CI never sets it, so nothing is weakened.
 
@@ -72,7 +74,7 @@ Each commit carries its reason; the contract mutant's reds are in `.crew/sprint/
 
 `.crew/sprint/126/decisions.md`: Lb2 split (1); the chunk's share and the floor as a check (2); the
 scroller wraps the door and the drawing follows it by a CSS scroll timeline, with no scroll where
-timelines are missing, and short windows uncropped (3); the lettering rule frozen after five amendments (4); the fix rounds (5 to 7).
+timelines are missing, and short windows uncropped (3); the lettering rule frozen after five amendments (4); the fix rounds (5 to 8).
 
 ## Not verified
 
