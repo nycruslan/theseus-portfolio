@@ -24,3 +24,12 @@
   `lib/model/`.
 - Probe: `e2e/`. Forge's CSS lands first; Pixel builds on it.
 - The chunk's share is +1,536 B, leaving 2,055 B for Lc and Ld (Iris expects about 600 here).
+
+## 3. A seat already in view moves nothing; PF5 follows Iris's rule 7 (Atlas)
+
+Probe found 125 on 2.1, a seat both ends hold: PF5 picks its face by `frameEnd` alone and wants
+the band cut to the stern, while Iris's rule 7 moves the band only when the new seat isn't wholly
+in view (8 px inside each edge). Rule 7 wins. A cut under the face that changes nothing a visitor
+needs is motion for nothing, and Put it back would land on a frame the visitor didn't leave. PF5
+now asserts, for a seat already in view, that the plank lies wholly in view and the band didn't
+move; out-of-view seats keep the cut to `frameEnd`.
