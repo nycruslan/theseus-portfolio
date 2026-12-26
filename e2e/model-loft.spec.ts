@@ -109,6 +109,19 @@ function onRows(alpha: Float32Array, w: number, h: number, min = 0) {
   return n;
 }
 
+/** A column's pixels over `min`. */
+function onColumn(
+  alpha: Float32Array,
+  w: number,
+  h: number,
+  x: number,
+  min = 0,
+) {
+  let n = 0;
+  for (let y = 0; y < h; y++) if ((alpha[y * w + x] ?? 0) > min) n++;
+  return n;
+}
+
 /** The model's heights above the sheet the pose read tries, CSS px (it settles about 83 up at 390). */
 const LIFTS = [0, 40, 80, 120, 160, 200];
 /** Half the outline's line weight, CSS px: its quads lie across the silhouette's edge. */
@@ -390,11 +403,21 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
           inside.image.height,
           0.05,
         );
+        // The end the slide shows stands 20 px in, so its side column stays empty too: the left
+        // column with the band at its left end, the right column at its right end (Lens on 2f20e00,
+        // onEdge's strength kept); the far side is the crop's.
+        rows += onColumn(
+          inside.alpha,
+          inside.image.width,
+          inside.image.height,
+          shift === 0 ? 0 : inside.image.width - 1,
+          0.05,
+        );
       }
       expect
         .soft(
           rows,
-          `the ship's pixels (alpha over 0.05) on the model layer's top and bottom rows when settled, the band at each end, ${where}`,
+          `the ship's pixels (alpha over 0.05) on the model layer's top and bottom rows and the shown end's side column when settled, the band at each end, ${where}`,
         )
         .toBe(0);
       await attach(testInfo, `settled ${where}.png`, inside.image);
