@@ -96,6 +96,7 @@ import {
   movesAt,
   rewound,
   scheduleOf,
+  smoothstep,
   type Units,
   viewOf,
 } from "./moment";
@@ -174,6 +175,8 @@ const CONTROLS =
   "a[href], button, input, select, textarea, label, summary, [data-open-face]";
 /** The inputs that end the loft at its settled frame; each still does its own work. */
 const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
+/** What stops the phone's walk: the visitor's own press, wheel or key, or a new width (`walk`). */
+const WALK_STOPS = ["pointerdown", "wheel", "keydown", "resize"];
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
 const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
@@ -435,6 +438,8 @@ let unlofts: {
   busy(): boolean;
   hold(press: () => void): void;
   moved(from: Element | null, to: Element | null, press: boolean): void;
+  /** Walks the phone's band to face `n`'s plank, then `opens` it: false where it won't walk. */
+  walk(n: string, opens: () => void): boolean;
 } | null = null;
 /** The address is moving by the walk's own open, not a Back or Forward (Iris, direction.md 6). */
 let pressed = false;
@@ -562,7 +567,10 @@ const walkClick = (event: MouseEvent) => {
     // Only an open from the closed page reveals: a step's face stands where the one it leaves did
     // (Lens on dd0d55b). Enter's click has no detail; a pointer's counts its presses.
     const open = Boolean(opened());
-    show(face.id, open, !open, event.detail > 0);
+    const opens = () => show(face.id, open, !open, event.detail > 0);
+    // From the closed page a phone's band may walk to the plank first, the address set as it lands
+    // (.crew/sprint/127/direction.md, "The walk").
+    if (open || !unlofts?.walk(face.id, opens)) opens();
   } else return;
   event.preventDefault();
 };
@@ -3300,7 +3308,19 @@ function start(
           // take 114 (sprint 125; La's decision 8, Iris's amendments in direction.md 5).
           [o.face, 0, "--strake-n"],
         ]
-      : [[o.face, 0]];
+      : [
+          [o.face, 0],
+          // Below 768 the strip and the since line, which the face covers, go first and come back
+          // last, so no frame shows their words and the face's at once (.crew/sprint/127/
+          // direction.md, "The rider").
+          ...[
+            ...((sheet === sheets.narrow &&
+              page?.querySelectorAll(
+                ":scope>.title-block :is([data-plank-strip],[data-since])",
+              )) ||
+              []),
+          ].map((element): Layer => [element, 1]),
+        ];
     o.layers = layers.flatMap(([element, going, property = "opacity"]) => {
       if (!(element instanceof Element)) return [];
       const strake = property !== "opacity";
@@ -3343,12 +3363,16 @@ function start(
     for (const layer of o.layers) {
       layer.currentTime = o.u * (o.fade ? FADE_MS : OUT_MS);
     }
-    const more = o.u > 0 && o.u < 1;
+    // Ended only at the end it runs to: a frame stamped before the press's task, as rAF's can be
+    // when the press is handled in the frame it draws, has moved it nowhere, and once read u 0 as
+    // home, which dropped a phone's fade and its cut (.crew/sprint/127/states.md).
+    const more = o.dir > 0 ? o.u < 1 : o.u > 0;
     if (!more) {
       o.dir = 0;
       hook();
       fading(o, false);
-      if (!o.u) out = null;
+      if (o.u) cut(o.face);
+      else out = null;
     }
     draw(1);
     const shape = stage?.outline() ?? [];
@@ -3359,16 +3383,101 @@ function start(
     if (more) gliding = requestAnimationFrame(glide);
   }
   /**
-   * Below 768 a face cuts the band to its seat's end as it opens, unseen under the face, with no
-   * pan; each step cuts again, and the band stays there once it closes (.crew/sprint/126/contract.md,
-   * check 5; Iris, direction.md 3). The scroller's one scroll by script, to the end of its range
-   * whichever way the served frame lays it out (interface.md, "A face's cut").
+   * Below 768, where the drawing follows the band's scroll, the end of its range that frames
+   * face `n`'s seat (interface.md, "A face's cut"), as `[data-pan]`'s scrollLeft: none where there's
+   * no such seat, or where its 2D plank, butt to butt, lies 8 px or more inside each edge of the
+   * band as it stands (.crew/sprint/127/direction.md, "Where the walk is seen"). A bow frame runs
+   * right to left, its range −R to 0. Without scroll timelines the band never moves by script,
+   * since the drawing wouldn't follow (check 5).
+   */
+  const endOf = (n: string | null | undefined) => {
+    const seat = seatOf(n ?? null);
+    const pan = document.querySelector("[data-pan]");
+    const plank = narrow
+      ?.querySelector(`path[data-plank="${seat}"]`)
+      ?.getBoundingClientRect();
+    const band = pan?.getBoundingClientRect();
+    // None in a short window too, where the scroller is `display: contents` and has no range.
+    const range = pan ? pan.scrollWidth - pan.clientWidth : 0;
+    if (
+      !pan ||
+      !plank?.width ||
+      !band ||
+      range < 1 ||
+      sheet !== sheets.narrow ||
+      !CSS.supports("(timeline-scope:--pan) and (animation-timeline:--pan)") ||
+      (plank.left >= band.left + 8 && plank.right <= band.right - 8)
+    )
+      return null;
+    const stern = getComputedStyle(pan).direction === "rtl" ? -range : 0;
+    return {
+      pan,
+      from: pan.scrollLeft,
+      to: frameEnd(seat) === "bow" ? stern + range : stern,
+      range,
+    };
+  };
+  /**
+   * Below 768 a face's open cuts the band to its seat's end where it isn't in view, on a frame the
+   * face covers it whole, with no pan; each step cuts again, and the band stays there once it
+   * closes (.crew/sprint/126/contract.md, check 5; .crew/sprint/127/direction.md, check 7). A face
+   * that fades in cuts on its last frame (`glide`), so Calm's press never shows the jump.
    */
   const cut = (face: Element | null) => {
-    const seat = seatOf(face?.getAttribute("data-open-face") ?? null);
-    const pan = document.querySelector("[data-pan]");
-    if (!seat || !pan || sheet !== sheets.narrow) return;
-    pan.scrollLeft = (frameEnd(seat) === "bow" ? 1 : -1) * pan.scrollWidth;
+    const end = endOf(face?.getAttribute("data-open-face"));
+    if (end) end.pan.scrollLeft = end.to;
+  };
+  /**
+   * The walk (.crew/sprint/127/direction.md, "The walk"): below 768 in Full at rest, the door's
+   * press from the closed page, while D's plank isn't wholly in view, scrolls the band itself to
+   * the end that frames it, a dolly of 200 + 200 d / R ms on smoothstep, d of its range R to go.
+   * The drawing and the canvas follow that one scroll on the scroll timeline, so they keep
+   * register and the model draws nothing. The face opens by its address on the frame it lands.
+   * Until then nothing is open, so the strip, the since line and Back are as at rest. A press, a
+   * wheel or a key but Enter stops it where it stands with nothing open (a second press walks again
+   * from there); a change of width opens the face at once, cut as any open is.
+   */
+  let unwalk = () => {};
+  const walk = (n: string, opens: () => void) => {
+    unwalk();
+    const end = full() && stage && !still() && !busy() && endOf(n);
+    if (!end) return false;
+    const { pan, from, to, range } = end;
+    // On the page's clock, from the press, as rAF's runs (a test's clock moves both, never an
+    // event's own stamp).
+    const [width, start] = [innerWidth, performance.now()];
+    const time = 200 + (200 * Math.abs(to - from)) / range;
+    let frame = requestAnimationFrame(function step(now) {
+      const u = clamp((now - start) / time);
+      // At least a pixel from the first frame drawn, which the band's whole-pixel scroll would
+      // otherwise round away for 15 ms or so: under way by the frame after the press (check 2).
+      const d = Math.abs(to - from) * smoothstep(0, 1, u);
+      pan.scrollLeft = from + Math.sign(to - from) * Math.max(1, d);
+      if (u < 1) frame = requestAnimationFrame(step);
+      else {
+        unwalk();
+        opens();
+      }
+    });
+    const halt = (event: Event) => {
+      const resized = event.type === "resize";
+      if (
+        resized
+          ? innerWidth === width
+          : (event as KeyboardEvent).key === "Enter"
+      )
+        return;
+      unwalk();
+      if (resized) opens();
+    };
+    unwalk = () => {
+      unwalk = () => {};
+      cancelAnimationFrame(frame);
+      for (const type of WALK_STOPS) removeEventListener(type, halt, true);
+    };
+    for (const type of WALK_STOPS)
+      addEventListener(type, halt, { capture: true, passive: true });
+    return true;
   };
   /** A face opens, closes or is walked to: `popped`, at the address's every move. */
   const faceMoved = (
@@ -3376,13 +3485,13 @@ function start(
     to: Element | null,
     press: boolean,
   ) => {
-    cut(to);
     // A face's id is its plank's number (components/open-faces.tsx).
     facing = to?.id ?? null;
     // With no canvas to move, or the model off its rest, a move is a cut: the rest lands an open
     // face (`release`), and a held press waits for it (Lens on ac96fa8).
     if (!stage || still() || busy()) {
       endOut(to);
+      cut(to);
       return;
     }
     const n = to?.getAttribute("data-open-face") ?? "";
@@ -3397,6 +3506,7 @@ function start(
       out = newOut(n, to, from || !press ? 1 : 0);
       if (out.u < 1) return run(out, 1);
       hook();
+      cut(to);
       return draw(1);
     }
     // A face with no seat opens as a cut under the film, and the put-back is only for an address
@@ -3446,6 +3556,7 @@ function start(
         waiting = press;
       },
       moved: faceMoved,
+      walk,
     };
     // A landing on a face, or a mount under one (a mode's change), cuts as its open would have.
     cut(opened());
@@ -4086,6 +4197,7 @@ function start(
     sheetListen(false);
     unpick();
     unmoment();
+    unwalk();
     // Hc's motion and hooks go with the model; Off's open face is the drawing's own (a cut).
     endOut();
     waiting = null;
