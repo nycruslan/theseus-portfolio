@@ -154,6 +154,54 @@ export const WASH_LIT = 0.17;
 export const WASH_DARK_GAIN = 1;
 
 /**
+ * The seam light on `/`'s card (Lc: .crew/sprint/123/direction-iris.md, decision 8; Iris's
+ * .crew/sprint/128/direction.md): the light from the upper left catches the lap under each top
+ * seam, never the sheer, which no plank laps. Inside the plank under the seam, a lit line `lap` px
+ * deep under the seam's ink (SEAM_PX), its face mixed `lift` of the way toward the lamp's colour in
+ * linear light, then a shadow `shade` px deep, the face × (1 − `dark`) under the line and easing to
+ * nothing on a smoothstep.
+ * Both come in with the loft's lit share, so frame 1 is the 2D's fills (S4), and draw nothing but
+ * the card's own pass. Widths are CSS px at the hull's rest scale at 390 × 664 and at 1440 × 900
+ * (SEAM_SCALES), and follow the hull's own scale between, so a phone's 12 px plank isn't all shadow.
+ * Placeholders from sprint 123's canvas (about 1.6 px and 9 px at 20% at 1440, about half that on
+ * its 390 frame) until Iris's direction sets them in each scheme.
+ */
+export type Seam = {
+  lap: readonly [number, number];
+  lift: number;
+  shade: readonly [number, number];
+  dark: number;
+};
+export const SEAM_LIGHT: Seam = {
+  lap: [1, 1.6],
+  lift: 0.25,
+  shade: [5, 9],
+  dark: 0.2,
+};
+export const SEAM_DARK: Seam = {
+  lap: [1, 1.6],
+  lift: 0.25,
+  shade: [5, 9],
+  dark: 0.2,
+};
+/**
+ * The hull's settled px a unit on `/` at 390 × 664 and 1440 × 900, where the widths are set (read
+ * off the loft in sprint 128; 1.236 at 1024 × 768 and 1.339 at 1366 × 625 lie between).
+ */
+const SEAM_SCALES: readonly [number, number] = [0.823, 1.901];
+
+/** A seam light's width given at 390 and 1440, in CSS px at rest scale `s`. */
+export const seamPx = (
+  [at390, at1440]: readonly [number, number],
+  s: number,
+) => {
+  const [lo, hi] = SEAM_SCALES;
+  return (
+    at390 + (at1440 - at390) * Math.min(1, Math.max(0, (s - lo) / (hi - lo)))
+  );
+};
+
+/**
  * The seats whose numbers the 3D leads out aft, as the 2D leads out 5.0's, from 768 px: 3.0's "8",
  * where the turned stern leaves its plank no place to clear the outline (Iris's decision on must 2,
  * .crew/sprint/33/early-look-iris.md). Each goes at its lift's mid-depth, LEAD_OUT units aft of its

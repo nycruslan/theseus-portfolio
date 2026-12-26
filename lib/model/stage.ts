@@ -42,7 +42,7 @@ import {
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
-import { LENGTH } from "@/lib/half-model";
+import { HEIGHT, LENGTH, seamDepth } from "@/lib/half-model";
 import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
 import {
   DARK_GAIN,
@@ -52,11 +52,15 @@ import {
   OUTLINE_PX,
   REPLAY_INSIDE_DARK,
   RIM_WIDE,
+  SEAM_DARK,
+  SEAM_LIGHT,
   SEAM_PX,
+  type Seam,
   SHADOW_DARK,
   SHADOW_FADE,
   SHADOW_LIGHT,
   SHADOW_UNDER,
+  seamPx,
   WASH_DARK_GAIN,
   WASH_LIT,
 } from "./calls";
@@ -146,6 +150,13 @@ const cardUniforms = () => ({
   uOpen: { value: new Vector4() },
   /** Its frames' ink, and the film over the rest of the card, 0 to 0.55 (Hc). */
   uRib: { value: new Vector4() },
+  /**
+   * The seam light on `/` (Lc, calls.ts `SEAM_LIGHT`): the lap line's depth in buffer px and its
+   * lift, the shadow's depth in buffer px and its darkness, both shares at the loft's lit share;
+   * and the lamp's colour the line takes.
+   */
+  uSeam: { value: new Vector4(0, 0, 1, 0) },
+  uLamp: { value: new Color() },
 });
 
 function cardMaterial(uniforms = cardUniforms()) {
@@ -172,7 +183,7 @@ function cardMaterial(uniforms = cardUniforms()) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nuniform vec4 uOpen;\nuniform vec4 uRib;\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
+        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nuniform vec4 uOpen;\nuniform vec4 uRib;\nuniform vec4 uSeam;\nuniform vec3 uLamp;\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
       )
       // The shaders' notes stand here, out of their text, which the chunk ships to every visitor,
       // and that text is set flush left (.crew/sprint/114/decisions.md). A plank's near side carries its distances to its edges;
@@ -199,16 +210,27 @@ vec3 flatColor = diffuseColor.rgb;`,
       // hull units over its screen gradient is a distance in px, read outside any branch, so its
       // derivatives are defined. The marked still's rim, uRim buffer px inside the plank's edges,
       // in a uniform branch.
+      //
+      // The seam light (Lc, calls.ts `SEAM_LIGHT`), under the open seat, the rim and the film: on
+      // a near side whose top is a seam, a plank of lifts 1 to 6, whose top (the vertex's depth
+      // less its distance under it, in hull y) lies past half a lift under the sheer's lowest
+      // point, where lift 0's top is the sheer itself. Its first uSeam.x px under the seam mix
+      // toward the lamp, each px by its cover; the shadow under them darkens by uSeam.w and eases
+      // out over uSeam.z px. uSeam.z is never 0 (`draw`), where smoothstep is undefined.
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight = mix(flatColor, outgoingLight, uLit);
-if (!gl_FrontFacing) outgoingLight = uInside;
 vec4 px = vEdge / max(vec4(
 length(vec2(dFdx(vEdge.x), dFdy(vEdge.x))),
 length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
 length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
 length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
 float inner = min(min(px.x, px.y), min(px.z, px.w));
+float lap = near * step(${(seamDepth(0.5) - HEIGHT / 2).toFixed(3)}, -vHull.y - vEdge.z);
+float sh = px.z - uSeam.x;
+float lit = clamp(0.5 - sh, 0.0, 1.0);
+outgoingLight = mix(outgoingLight * (1.0 - uSeam.w * lap * (1.0 - lit) * (1.0 - smoothstep(0.0, uSeam.z, sh))), uLamp, uSeam.y * lap * lit);
+if (!gl_FrontFacing) outgoingLight = uInside;
 float f = vHull.x * ${10 / LENGTH};
 float rib = clamp(0.5 * uOpen.w - abs(fract(f + 0.5) - 0.5) / max(fwidth(f), 1e-4) + 0.5, 0.0, 1.0);
 float seat = vLook.z * near;
@@ -861,6 +883,28 @@ export function createStage(
   let darkness = SHADOW_LIGHT;
   /** The card's lit mix at rest: 1, or on `/` the wash's, WASH_LIT. */
   let lit = 1;
+  /** `/`'s seam light in the scheme painted (Lc); none on /crew. */
+  let seam: Seam | null = null;
+  /**
+   * The light at eased progress e: the card's lit share, and the replay's planks' with it, and the
+   * seam light, which comes in as the share does, so frame 1 is the 2D's fills (S4). Its widths
+   * follow the hull's settled scale and the buffer's px. The lit line runs from the seam to `lap`
+   * px under its ink, which covers its first SEAM_PX / 2: measured from the seam itself, a 1.6 px
+   * line showed one partly lit row at 1440. /crew's seam shares are 0.
+   */
+  const lightAt = (e: number, loft: Loft) => {
+    const share = Math.min(1, e * 1.25);
+    card.uniforms.uLit.value = share * lit;
+    flying.uniforms.uLit.value = share * lit;
+    const { lap, lift, shade, dark } = seam ?? SEAM_LIGHT;
+    const at = loft.at(1).pose.s;
+    card.uniforms.uSeam.value.set(
+      (SEAM_PX / 2 + seamPx(lap, at)) * scale,
+      seam ? lift * share : 0,
+      seamPx(shade, at) * scale,
+      seam ? dark * share : 0,
+    );
+  };
   // On /crew the canvas is a detail's box and the shadow falls past it: it fades out over the last
   // SHADOW_FADE px inside each edge, so it never ends in a ruled line where the box cuts it. The
   // buffer's size and the fade, in buffer px, set by `fit`.
@@ -1022,6 +1066,8 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       sun.intensity = SUN * gain;
       shadowMaterial.color.set(palette.dark ? 0x000000 : palette.ink);
       darkness = palette.dark ? SHADOW_DARK : SHADOW_LIGHT;
+      seam = numbered ? (palette.dark ? SEAM_DARK : SEAM_LIGHT) : null;
+      card.uniforms.uLamp.value.copy(sun.color);
     },
 
     /**
@@ -1153,8 +1199,7 @@ diffuseColor.a *= 1.0 - smoothstep(uBelow.x - uBelow.y, uBelow.x, down);`,
       model.position.set(pose.x, pose.y, pose.z);
       model.rotation.set(rad(pose.pitch), rad(pose.yaw), 0, "YXZ");
       model.scale.setScalar(pose.s);
-      card.uniforms.uLit.value = Math.min(1, e * 1.25) * lit;
-      flying.uniforms.uLit.value = card.uniforms.uLit.value;
+      lightAt(e, loft);
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4) * (1 - film);
       shadow.visible = e > 0;
       flyers.visible = Boolean(flown);
