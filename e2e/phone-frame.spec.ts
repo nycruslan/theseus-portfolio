@@ -686,13 +686,22 @@ test(`PF3 the band scrolls on its own, and the page never does (check 3): at eve
           );
         if (k2.scrollX !== 0)
           broken.push(`${where}: scrollX ${k2.scrollX} after the arrows`);
-        // Enter still opens D's face.
+        // Enter still opens D's face. Since sprint 127 (Lb3) the arrows can leave D's plank short of
+        // wholly in view, and then Enter walks the band to it first, the face shown from about
+        // 520 ms and wholly in by 632 (WK1 times it on the clock; the contract mutant read this at
+        // 400 ms with the address set and no face yet). So the read polls, in real time, for up to
+        // a second, the walk's 632 ms and SwiftShader's slack; at once where nothing walks.
         await page.keyboard.press("Enter");
-        await pause(400);
-        const hash = await page.evaluate(() => location.hash);
-        const shown = (await openRead(page)).faces
-          .filter((f) => f.shown)
-          .map((f) => `#${f.n}`);
+        let hash = "";
+        let shown: string[] = [];
+        for (let waited = 0; waited <= 1000; waited += 100) {
+          await pause(100);
+          hash = await page.evaluate(() => location.hash);
+          shown = (await openRead(page)).faces
+            .filter((f) => f.shown)
+            .map((f) => `#${f.n}`);
+          if (hash === door && shown.join() === door) break;
+        }
         if (hash !== door || shown.join() !== door)
           broken.push(
             `${where}: Enter on the door (${door}) left the address at "${hash}" with ${JSON.stringify(shown)} open`,
@@ -1017,19 +1026,85 @@ test(`PF4 the facts and the links don't move (check 4): at every HEIGHTS row bel
 
 // --- PF5 ---------------------------------------------------------------------------------------
 
+/** "Wholly in view" (sprint 127, Iris's direction.md): the seat's 2D plank 8 px or more inside each edge of the band's window. */
+const WHOLLY = 8;
+const whollyIn = (read: FrameRead, seat: string) => {
+  const box = read.planks[seat];
+  return Boolean(
+    box &&
+      box[0] >= read.visible.left + WHOLLY &&
+      box[1] <= read.visible.right - WHOLLY,
+  );
+};
+
 /**
  * The faces on the default server (rule 1: the newest aboard that keep one, as many as the page
  * opens), D the newest, and a face whose seat frames the other end from the served frame: the first
  * walking back from D, so a step or ← reaches it from D.
+ *
+ * Sprint 127 moves the pick (.crew/sprint/127/decisions.md 3, Iris's rule 7): a face whose plank
+ * already lies wholly in view moves nothing, since a cut that changes nothing a visitor needs is
+ * motion under the face for nothing, and it would make Put it back land on a different frame than
+ * the visitor had. So `m`, which must cut, is the first walking back whose plank is not wholly in
+ * view with the band at rest on the served frame (122 on 4.0 today), read on the page; and `held`
+ * is the first walking back that frames the other end yet lies wholly in view at the served frame
+ * (a seat both ends hold: 125 on 2.1 today), which must leave the band where it is. Read at rest,
+ * the band on its served end.
  */
 async function outOfFrame(page: Page) {
   const faces = (await openRead(page)).faces.map((f) => Number(f.n));
   const d = faces.at(-1) ?? 0;
   const served = frameOf(NEWEST_SEAT);
+  const read = await frameRead(page);
+  const seatOf = (n: number) => SEAT_OF.get(n) ?? "";
   const m = [...faces]
     .reverse()
-    .find((n) => frameOf(SEAT_OF.get(n)) !== served);
-  return { faces, d, m, served };
+    .find(
+      (n) =>
+        frameOf(seatOf(n)) !== served &&
+        read.planks[seatOf(n)] !== undefined &&
+        !whollyIn(read, seatOf(n)),
+    );
+  const held = [...faces]
+    .reverse()
+    .find((n) => frameOf(seatOf(n)) !== served && whollyIn(read, seatOf(n)));
+  return { faces, d, m, held, served };
+}
+
+/**
+ * A face on a seat both ends hold, landed on by its address in a fresh document (decisions.md 3):
+ * from the landing to 1 s after Put it back, every recorded frame keeps the band where it was
+ * served, and its plank lies wholly in view (8 px), open and closed.
+ */
+async function heldStill(run: ModelRun, n: number) {
+  const out: string[] = [];
+  const seat = SEAT_OF.get(n) ?? "";
+  await run.page.goto("about:blank");
+  await run.page.goto(`/#${n}`);
+  await run.waitFor(REST, FIRST).catch(() => null);
+  await pause(1000);
+  const open = await frameRead(run.page);
+  if (!whollyIn(open, seat))
+    out.push(
+      `/#${n} (seat ${seat}, held by both ends): its plank isn't wholly in view: ${bandAt(open)}`,
+    );
+  await run.page
+    .locator(`${openOf(n)} a[href="#ship"]`)
+    .click({ timeout: 5000 });
+  await pause(1000);
+  const shut = await frameRead(run.page);
+  if (!whollyIn(shut, seat))
+    out.push(
+      `/#${n} closed by Put it back: its plank isn't wholly in view: ${bandAt(shut)}`,
+    );
+  const moved = (await framesSeen(run.page)).filter(
+    (left) => Math.abs(left) > 1,
+  );
+  if (moved.length)
+    out.push(
+      `/#${n} (seat ${seat}, wholly in view as served): the band moved through scrollLeft ${JSON.stringify([...new Set(moved)])}`,
+    );
+  return out;
 }
 
 /** The open face's painted area against the window, "" when it is shown and wholly inside. */
@@ -1143,7 +1218,7 @@ const stillBreaks = (a: Still, b: Still, where: string) => {
   return out;
 };
 
-test("PF5 a face for an out-of-frame seat (check 5): at 390 x 664 and 320 x 568, with the chunk (Full and Calm), a face whose frameEnd(seat) differs from the served frame, opened by /#N, by a step from D's face and by ← from D's (the door's Enter, then ←), opens wholly in the window, and from the open on the band stands at frameEnd of that face's seat, cut there with no frame between (no pan); after Put it back, Escape or Back the ship shows that plank wholly in frame (its 2D plank inside the band's visible box, the band still at its end) and the page's boxes and scrollY are as before the open; without the chunk (Off with WebGL refused, scripts off) the face opens wholly in the window and closes by Put it back, and where the band stands is recorded, not failed (bringing a seat into frame there needs script)", async ({
+test("PF5 a face for an out-of-frame seat (check 5): at 390 x 664 and 320 x 568, with the chunk (Full and Calm), a face whose frameEnd(seat) differs from the served frame, opened by /#N, by a step from D's face and by ← from D's (the door's Enter, then ←), opens wholly in the window, and from the open on the band stands at frameEnd of that face's seat, cut there with no frame between (no pan); after Put it back, Escape or Back the ship shows that plank wholly in frame (its 2D plank inside the band's visible box, the band still at its end) and the page's boxes and scrollY are as before the open; without the chunk (Off with WebGL refused, scripts off) the face opens wholly in the window and closes by Put it back, and where the band stands is recorded, not failed (bringing a seat into frame there needs script). Since sprint 127 (decisions.md 3, Iris's rule 7): the face that must cut is the newest whose 2D plank isn't wholly in view (8 px) at the served frame, and a face on a seat both ends hold, wholly in view as served, landed by /#N moves the band on no frame and lies wholly in view open and after Put it back; the no pan is the cut's: the door's Enter here is at rest with D in view, so nothing walks, and a press from D's far end walks (WK1, e2e/band-walk.spec.ts)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(900_000);
@@ -1159,7 +1234,7 @@ test("PF5 a face for an out-of-frame seat (check 5): at 390 x 664 and 320 x 568,
         await run.context.addInitScript(recordFrames, PAN);
         await run.goto();
         await restPlayed(run, REST, FIRST);
-        const { d, m, served, faces } = await outOfFrame(run.page);
+        const { d, m, held, served, faces } = await outOfFrame(run.page);
         if (m === undefined) {
           broken.push(
             `${where}: no face of ${JSON.stringify(faces)} frames other than the served "${served}"`,
@@ -1184,6 +1259,13 @@ test("PF5 a face for an out-of-frame seat (check 5): at 390 x 664 and 320 x 568,
           `/#${m} then Put it back`,
         ))
           broken.push(`${where}, ${b}`);
+
+        // Sprint 127 (decisions.md 3): a seat both ends hold, in view as served, moves nothing.
+        if (held === undefined)
+          recorded.push(`${where}: no face on a seat both ends hold today`);
+        else
+          for (const b of await heldStill(run, held))
+            broken.push(`${where}, ${b}`);
 
         // Scenario 2: D's face, then its steps back to the out-of-frame face; closed by Escape.
         await run.page.evaluate(() => scrollTo(0, 0));

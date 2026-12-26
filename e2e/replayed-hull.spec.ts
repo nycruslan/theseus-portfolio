@@ -142,6 +142,8 @@ async function beatsOf(
   options: {
     ink: boolean;
     shot?: (step: Step, image: Image, ink: Ink | null) => void;
+    /** Below 768, the canvas slid to the end the band doesn't frame (replayLoad's `slide`). */
+    slide?: boolean;
   } = {
     ink: false,
   },
@@ -156,6 +158,7 @@ async function beatsOf(
     pass: null,
     every: 1,
     ink: options.ink,
+    slide: options.slide,
     shot: (step, image, ink) => {
       options.shot?.(step, image, ink);
       if (step.moment === "waiting") candidate = { k: step.k, image };
@@ -543,6 +546,23 @@ function swapRead(load: Load, replay: Replay, playingAt: number) {
   return { together, misplaced, read };
 }
 
+/**
+ * A seat the window's edge cuts below 768 (sprint 127): its mapped pixels reach the clip's first or
+ * last column (the map is inset 1 px), so only a sliver of the plank shows. A sliver can't date the
+ * plank's leaving: the planks crossing the band's edge pass over it and give it back, so its first
+ * lasting change comes late (c340af3's close-out framed the stern at 390 and cut 4.2 there: its
+ * first change read at frame 49 where 0.1's, after it in the order, read at 30; on the bow frame
+ * before it, 4.2 lay whole and left in its place).
+ */
+function cutByEdge(map: SeatMap, seat: string) {
+  const box = map.seats[seat]?.box;
+  return (
+    box !== undefined &&
+    (box.x <= map.clip.x + 2 ||
+      box.x + box.width >= map.clip.x + map.clip.width - 2)
+  );
+}
+
 /** G3's sampling of the map passes: every fourth frame (64 ms on the clock). */
 const MAP_EVERY = 4;
 
@@ -623,7 +643,22 @@ async function onlyTheReplayed(
   const frameMedians = new Map<number, Map<string, Median>>();
   const covers: Cover[] = [];
   const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
-  const { beats, load } = await beatsOf(browser, told.base, size, map, replay, {
+  // Below 768 the band frames one end of the hull, so a seat at the window's edge shows as a
+  // sliver: those seats are read in the order on a second rest map and load with the canvas slid to
+  // the other end, where they stand whole (the same instants: every load steps alike from its
+  // landed frame), and a seat cut at both ends is named, not read.
+  const cut = wide
+    ? []
+    : replay.seats.filter(
+        (seat) =>
+          (map?.seats[seat]?.pixels ?? 0) >= TOO_SMALL &&
+          map !== null &&
+          cutByEdge(map, seat),
+      );
+  const served: Replay = cut.length
+    ? { ...replay, seats: replay.seats.filter((seat) => !cut.includes(seat)) }
+    : replay;
+  const { beats, load } = await beatsOf(browser, told.base, size, map, served, {
     ink: true,
     shot: (step, image, ink) => {
       const raw = codes.get(step.k);
@@ -654,6 +689,46 @@ async function onlyTheReplayed(
       `a frame before the replay (data-moment waiting) in the loft's last ${LEAD} ms, ${where}`,
     )
     .not.toBeNull();
+  const cutBoth: string[] = [];
+  if (cut.length) {
+    const other = await restMap(browser, told.base, size, true);
+    expect
+      .soft(
+        other,
+        `the seat map at rest, the canvas slid to the other end, ${where}`,
+      )
+      .not.toBeNull();
+    const whole = cut.filter(
+      (seat) =>
+        other !== null &&
+        (other.seats[seat]?.pixels ?? 0) >= TOO_SMALL &&
+        !cutByEdge(other, seat),
+    );
+    cutBoth.push(...cut.filter((seat) => !whole.includes(seat)));
+    if (other && whole.length) {
+      const slid = await beatsOf(
+        browser,
+        told.base,
+        size,
+        other,
+        { ...replay, seats: whole },
+        { ink: false, slide: true },
+      );
+      for (const seat of whole) {
+        beats.left.set(seat, slid.beats.left.get(seat) ?? null);
+        beats.home.set(seat, slid.beats.home.get(seat) ?? null);
+        beats.most.set(seat, slid.beats.most.get(seat) ?? 0);
+      }
+      beats.read = replay.seats.filter(
+        (seat) => beats.read.includes(seat) || whole.includes(seat),
+      );
+    }
+    note(
+      testInfo,
+      "G3 cut",
+      `${where}: cut by the window's edge as served ${cut.join(" ")}; read whole with the canvas slid ${whole.join(" ") || "none"}; cut at both ends (not read) ${cutBoth.join(" ") || "none"}`,
+    );
+  }
   const playingAt =
     beats.steps.find((s) => s.moment === "playing")?.offset ??
     Number.POSITIVE_INFINITY;

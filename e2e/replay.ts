@@ -15,6 +15,7 @@ import {
   recordMoment,
   replayOf,
   SLACK_MS,
+  slideToOtherEnd,
 } from "./moment";
 import type { Image } from "./pixels";
 import { MERGED, type Retro } from "./retros";
@@ -195,6 +196,8 @@ export async function replayLoad(
     shot?: (step: Step, image: Image, ink: Ink | null, clip: Box) => void;
     /** `theseus:seen` before the load (sprint 109, openModel's `visited`); absent, a first visit. */
     visited?: string;
+    /** Below 768, the canvas slid to the end the band doesn't frame from the landed frame on. */
+    slide?: boolean;
   },
 ): Promise<Load> {
   const run = await openModel(browser, {
@@ -216,6 +219,7 @@ export async function replayLoad(
     if (options.pass !== null)
       await run.context.addInitScript(paintSeats, passPaint(options.pass));
     const { t } = await landed(run, base);
+    if (options.slide) await slideToOtherEnd(run.page);
     out.clip = await canvasClip(run.page);
     if (!out.clip || Number.isNaN(t)) return out;
     if (options.ink)

@@ -143,10 +143,16 @@ Iris's recommendation, and the owner may pick another.
   the record's seat (stern or bow, `lib/phone-frame.ts`), and the band scrolls sideways on its own
   with no script; the page never does. Lb2 was split (`.crew/sprint/126/decisions.md` 1).
   - Open: the 3D leaders of 6.0 and 6.1 cross the outline under 15°; Safari, Firefox and a real phone are unread.
-- [ ] Lb3 (M, Forge with Pixel): the walk's pan (about 400 ms) before a plank opens out of frame.
-  Rider: faces for every plank aboard or the promise names the newest 12. Iris decides whether the
-  marks' placement favours naming every agent (1280 × 800 names no Forge;
-  `.crew/sprint/125/cold-read.md`).
+- [x] Lb3 (M, Forge with Pixel): The walk. (Sprint 127, PR #215: WK1 to WK6.) On a phone a press
+  on the ship walks the band to the newest plank in 400 ms (smoothstep) when it isn't wholly in
+  view, and the face opens as it lands; steps, landings and Calm move the band only under an opaque
+  face, and a seat already in view moves nothing. The strip and the face no longer show through
+  each other. Every plank aboard has a face (+3,154 B by E23's gzip). The marks at 1280 × 800 stay
+  (Iris: no placement names Forge there without breaking Lb's fit). The composited follow was
+  dropped: it softened the svg lines (`.crew/sprint/127/decisions.md` 4).
+  - Open: a second press mid-walk stalls the band about 100 ms (Iris, cheap); `glide` redraws the
+    model on every fade frame below 1024; the 3D leaders of 6.0 and 6.1; Safari, Firefox and a
+    real phone are unread; CI shard 6 near its cap.
 - [ ] Lc (M, Pixel): the card in light. Raking light, card edges and shadow in both schemes, at
   30 fps on phones.
 - [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap

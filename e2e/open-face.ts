@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { restFace } from "./face";
+import { pause } from "./model";
 import { cellsOf, MERGED, type Retro, SEATED } from "./retros";
 
 // Sprint 119, Hb1: any plank opens by its address (.crew/sprint/119/contract.md, X1 to X7; the
@@ -49,7 +50,7 @@ export function aboardOf(
 }
 
 /** Rule 1's cut: the planks with a face are the newest `count` aboard. */
-export const facedOf = (aboard: readonly number[], count: number) =>
+const facedOf = (aboard: readonly number[], count: number) =>
   aboard.slice(Math.max(0, aboard.length - count));
 
 /** Rule 3: the faces either side in merge order, none past either end. */
@@ -865,4 +866,194 @@ export function cueRead(page: Page) {
         .trim(),
     };
   });
+}
+
+// ---------------------------------------------------------------------------------------------
+// X1's and X4's shared reads (moved from e2e/laid-open.spec.ts in sprint 127, with every-face.spec.ts)
+
+/** A fresh document at `/#hash` (a same-document jump isn't a landing: memory, sprint 81). */
+export async function land(page: Page, hash: string, base = "") {
+  await page.goto("about:blank");
+  await page.goto(`${base}/#${hash}`);
+  return openRead(page);
+}
+
+/**
+ * The page after a fragment jump to `#hash` in the document shown (`/`): no frame is awaited, so it
+ * works with scripts off, where a frame inside evaluate never comes.
+ */
+export async function hashRead(page: Page, hash: string) {
+  await page.evaluate((h) => {
+    location.hash = h;
+  }, hash);
+  await pause(100);
+  return openRead(page);
+}
+
+/** Opens face `n` in the shown document, as a step or a press would: a fragment jump, one frame on. */
+export async function jump(page: Page, n: number | string, framed = true) {
+  await page.evaluate((hash) => {
+    location.hash = hash;
+  }, String(n));
+  if (framed)
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+  else await pause(100);
+}
+
+/**
+ * What is wrong with face `n` as `read` shows it, by rules 2, 3 and 5: shown, outside aria-hidden,
+ * holding its address's target; the record's words whole and no others; its steps, "Its record" and
+ * "Put it back" as rule 3 gives them, and no other link.
+ */
+export function faceProblems(
+  read: OpenRead,
+  n: number,
+  faced: readonly number[],
+) {
+  const face = read.faces.find((f) => f.n === String(n));
+  if (!face) return [`no ${openOf(n)}`];
+  const problems: string[] = [];
+  if (!face.shown) problems.push("not shown");
+  if (face.hidden) problems.push("inside an aria-hidden ancestor (rule 5)");
+  if (!face.targets)
+    problems.push(`#${n} targets no element in or of the face`);
+  const words = openWords(n);
+  if (!words) return [...problems, `no record for ${n}`];
+  const text = squash(face.text);
+  for (const piece of [
+    words.n,
+    words.goal,
+    ...words.cells,
+    words.how,
+    ...(words.laid ? [words.laid] : []),
+    ...(words.wrong ? [words.wrong] : []),
+  ])
+    if (!text.includes(piece)) problems.push(`missing "${piece}"`);
+  if (!words.laid && /\bLaid\b/.test(text))
+    problems.push("a Laid with no merge record");
+  const shownLinks = face.links.filter((l) => l.shown);
+  const left = wordsLeft(
+    text,
+    words,
+    shownLinks.map((l) => l.text),
+  );
+  if (left) problems.push(`words not the record's: "${left}"`);
+  const { before, after } = stepsOf(n, faced);
+  const want: string[] = [];
+  const step = (m: number | undefined, mark: string, side: string) => {
+    if (m === undefined) return;
+    want.push(`#${m}`);
+    const link = shownLinks.find((l) => l.href === `#${m}`);
+    if (!link) problems.push(`no ${side} step to #${m}`);
+    else if (!link.text.includes(String(m)) || !link.text.includes(mark))
+      problems.push(`the ${side} step reads "${squash(link.text)}"`);
+  };
+  step(before, "‹", "earlier");
+  step(after, "›", "later");
+  const record = shownLinks.find((l) => l.href === `/log/${n}`);
+  if (!record) problems.push(`no Its record to /log/${n}`);
+  else if (squash(record.text) !== "Its record")
+    problems.push(`Its record reads "${squash(record.text)}"`);
+  const back = shownLinks.find((l) => squash(l.name) === "Put it back");
+  if (!back) problems.push("no Put it back");
+  else if (back.scrolls)
+    problems.push(`Put it back's ${back.href} would scroll the page`);
+  // Direction 2: the actions first, then the walk, in DOM order (Tab's).
+  const order = [
+    record,
+    back,
+    ...want.map((h) => shownLinks.find((l) => l.href === h)),
+  ]
+    .filter((l) => l !== undefined)
+    .map((l) => shownLinks.indexOf(l));
+  if (order.some((k, i) => i > 0 && k < (order[i - 1] ?? 0)))
+    problems.push(
+      `controls out of order: ${shownLinks.map((l) => squash(l.text)).join(", ")}`,
+    );
+  const others = shownLinks.filter(
+    (l) =>
+      l !== record && l !== back && !want.includes(l.href) && l.href !== "",
+  );
+  if (others.length)
+    problems.push(
+      `other links: ${others.map((l) => `${l.href} "${squash(l.text)}"`).join(", ")}`,
+    );
+  return problems;
+}
+
+/**
+ * The planks with a face on `/` as served, by the closed page's count (rule 1's cut).
+ *
+ * Since sprint 127 (the faces rider, lib/open-faces.ts) every merged plank aboard keeps a face, so
+ * on the default server the cut is empty and the `/log/N` branches here (X1's "a plank cut from
+ * them keeps /log/N", X4's, Z2's) and E22's in ship-moment.spec.ts meet no plank. They stay as
+ * guards: the contract's stop rule falls back to the newest 12 if /'s HTML passes the rider's
+ * budget, and then they read again. WK6 (e2e/band-walk.spec.ts) holds the faces equal to the
+ * planks aboard.
+ */
+export function facedOn(read: OpenRead, aboard: readonly number[]) {
+  return facedOf(aboard, read.faces.length);
+}
+
+/** The face's box, the band's and the strip's (page coordinates), and its controls (viewport). */
+export function placeRead(page: Page, n: number) {
+  return page.evaluate(
+    ({ face, strip }) => {
+      const page = (el: Element | null) => {
+        if (!el || el.getClientRects().length === 0) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          top: r.top + scrollY,
+          right: r.right,
+          bottom: r.bottom + scrollY,
+        };
+      };
+      const open = document.querySelector(face);
+      // The face's painted extent: the union of its shown parts.
+      const parts = open
+        ? [open, ...open.querySelectorAll("*")]
+            .map(page)
+            .filter((b) => b !== null)
+        : [];
+      const since = [...document.querySelectorAll("main > header [data-since]")]
+        .map(page)
+        .filter((b) => b !== null);
+      return {
+        face: parts.length
+          ? {
+              left: Math.min(...parts.map((b) => b.left)),
+              top: Math.min(...parts.map((b) => b.top)),
+              right: Math.max(...parts.map((b) => b.right)),
+              bottom: Math.max(...parts.map((b) => b.bottom)),
+            }
+          : null,
+        since: since[0] ?? null,
+        band: page(document.querySelector("main > [data-plan]")),
+        strip: page(document.querySelector(strip)),
+        width: document.documentElement.clientWidth,
+        controls: [...(open?.querySelectorAll("a") ?? [])]
+          .filter((a) => a.getClientRects().length > 0)
+          .map((a) => {
+            const r = a.getBoundingClientRect();
+            return {
+              href: a.getAttribute("href") ?? "",
+              width: r.width,
+              height: r.height,
+              inWindow:
+                r.left >= -0.5 &&
+                r.top >= -0.5 &&
+                r.right <= innerWidth + 0.5 &&
+                r.bottom <= innerHeight + 0.5,
+            };
+          }),
+      };
+    },
+    { face: openOf(n), strip: STRIP },
+  );
 }

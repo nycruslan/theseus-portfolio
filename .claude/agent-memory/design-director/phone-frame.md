@@ -60,3 +60,24 @@ Iris's detail file, linked from `MEMORY.md`. The direction is `.crew/sprint/126/
   wash and read.
 - 1440 matched the base to 0 px on a re-run. One earlier load showed every plank rimmed; production
   rims planks after a put-back too.
+
+## The walk (sprint 127, Lb3; `.crew/sprint/127/direction.md`, frames in `design/`)
+
+- On a phone the open face covers the band, so a pan is seen only on the door's press. Every other
+  way a face opens cuts under an opaque face. A cut made at the press shows through the fade's
+  120 ms hold as the ship jumping end to end over an empty strip (main, e8098a8).
+- The walk goes to the drawing's end, never a stop centred on the plank (22 stops make a carousel),
+  on smoothstep over 400 ms: its peak is 1.5x the mean, where the unloft's cubic in-out peaks at 3x,
+  a lurch on a 163 px move. The address changes when it lands, so Back means what it does at rest.
+- As built (6e490d1, my review): at 390 the walk moves 1 px on the first frame, lands at 400 to
+  416 ms on the clock, and the face is opaque at 608 to 624; the 2D and the canvas share one
+  translate on every frame, in real time too. The rider leaves no frame with both texts and at most
+  3 frames (48 ms on the clock) with neither, open and close; main showed neither for 120 ms on
+  the open and both for about 97 ms on the close.
+- A second tap 160 ms in: the walk stops on its pointerdown and restarts from rest on its click, so
+  the band drops from about 540 to 60 px/s for about 100 ms and lands at 517 ms. On a real phone
+  the stop lasts the finger's contact time too. The fix is to ignore the door's press while walking
+  and stop only on what fights the walk (a swipe's pointercancel, a wheel, a key).
+- The face fading in over the hull crosses the face's words with the drawing's lines and boxed
+  number for about 3 frames. Main does the same, so it isn't the rider's, and fading the drawing out
+  first would blank the landing.
