@@ -1809,10 +1809,17 @@ const LB_SHARE = 804;
  * G7's LB3_CHUNK_SHARE agrees; both clauses below take it, as each took Lb's. Sprint 126 added none.
  */
 const LB3_SHARE = 191_258 - 190_781;
+/**
+ * Sprint 128 (Lc, the card in light; .crew/sprint/128/contract.md "Budgets", decision 4): the seam
+ * light and the film shadow's ends live in the chunk by design; both clauses take the contract's
+ * +800 B (Pixel built +627 on bf1eb95), as each took Lb3's.
+ */
+const LC_SHARE = 800;
 const MILESTONE_BUDGET =
-  4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE;
+  4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE + LC_SHARE;
 const GD_BASE_CHUNK = 184_811;
-const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE;
+const GD_BUDGET =
+  239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE + LC_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(

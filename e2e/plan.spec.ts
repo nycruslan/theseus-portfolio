@@ -9,6 +9,7 @@ import {
   test,
 } from "@playwright/test";
 import { BUTTS } from "../lib/half-model";
+import { awayFromSeams, LIGHT_WINDOWS } from "./card-light";
 import {
   composite,
   contrast,
@@ -1082,7 +1083,23 @@ function washGate(
     )
     .not.toBeNull();
   if (!map) return null;
-  const measured = measurePlanks(map, shot);
+  // Since Lc (sprint 128, .crew/sprint/128/direction.md read 7): the top seams of lifts 1 to 6 are
+  // lit and shaded, so the medians come from pixels deeper than lap + shade + 1 px under a plank's
+  // top seam and 2 px from its other edges, the window's widths (the larger lap of the two
+  // schemes); the gate's thresholds are unchanged.
+  const light = LIGHT_WINDOWS.find((w) => w.width === shot.width);
+  const keep = light
+    ? awayFromSeams(
+        map,
+        PLANK_IDS,
+        Math.max(light.lap.light, light.lap.dark),
+        light.shade,
+      )
+    : undefined;
+  expect
+    .soft(light, `E11: the seam light's widths at ${shot.width} px`)
+    .toBeDefined();
+  const measured = measurePlanks(map, shot, keep);
   const gate = gateOf(measured, want);
   note(
     test.info(),
@@ -1198,7 +1215,7 @@ async function withoutScripts(browser: Browser, width: number) {
   return seen;
 }
 
-test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
+test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams, and since Lc (sprint 128) deeper than lap + shade + 1 px under its top seam and 2 px from its other edges (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
   page,
   browser,
 }) => {

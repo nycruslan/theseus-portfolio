@@ -768,25 +768,18 @@ export function lands(cover: Cover) {
 // The washes with the seams on (direction read 7) and the light's share in the loft (read 9)
 
 /**
- * Each mapped plank's median OKLab L and luminance from its pixels away from the light: deeper
- * than lap + shade(w) + 1 px under its top seam (down the column, by the seam's slope) and 2 px
- * from its other edges (the map's 1 px inset and 1 px more each way), on the canvas alone. B1.8's
- * gate takes these as it takes measurePlanks' (direction read 7: thresholds unchanged).
+ * Direction read 7's window on the map: each map pixel deeper than `lap` + `shade` + 1 px under its
+ * plank's top seam (down the column, by the seam's slope; lifts 1 to 6) and 2 px from its other
+ * edges (the map's 1 px inset and 1 px more each way). 1 keeps the pixel.
  */
-export function deepPlanks(
-  shots: Shots,
+export function awayFromSeams(
   map: PlankMap,
   seats: readonly string[],
-  win: LightWindow,
-  scheme: Scheme,
-  oklabL: (rgb: [number, number, number]) => number,
-): Measured[] {
-  const image = shots.canvas;
-  const { dpr } = win;
-  const lap = win.lap[scheme];
-  const { width: mw } = map.clip;
-  const Ls = seats.map(() => [] as number[]);
-  const Ys = seats.map(() => [] as number[]);
+  lap: number,
+  shade: number,
+) {
+  const { width: mw, height: mh } = map.clip;
+  const keep = new Uint8Array(mw * mh);
   for (let cx = 1; cx < mw - 1; cx++) {
     const list = segmentsOf(map, cx);
     for (let i = 0; i < list.length; i++) {
@@ -804,29 +797,53 @@ export function deepPlanks(
         if (!Number.isFinite(slope)) continue;
         from = Math.max(
           from,
-          Math.ceil(
-            up.bottom + 1 + (lap + win.shade + 1) * Math.hypot(1, slope),
-          ),
+          Math.ceil(up.bottom + 1 + (lap + shade + 1) * Math.hypot(1, slope)),
         );
       }
-      for (let cy = from; cy <= s.bottom - 1; cy++) {
+      for (let cy = from; cy <= s.bottom - 1; cy++)
         if (
-          (map.index[cy * mw + cx - 1] ?? -1) !== s.own ||
-          (map.index[cy * mw + cx + 1] ?? -1) !== s.own
+          (map.index[cy * mw + cx - 1] ?? -1) === s.own &&
+          (map.index[cy * mw + cx + 1] ?? -1) === s.own
         )
-          continue;
-        for (let dy = 0; dy < dpr; dy++)
-          for (let dx = 0; dx < dpr; dx++) {
-            const X = (map.clip.x + cx) * dpr + dx;
-            const Yr = (map.clip.y + cy) * dpr + dy;
-            const p = rgbAt(image, X, Yr);
-            if ((p[3] ?? 0) < 250) continue;
-            Ls[s.own]?.push(oklabL([p[0] ?? 0, p[1] ?? 0, p[2] ?? 0]));
-            Ys[s.own]?.push(lumAt(image, X, Yr));
-          }
-      }
+          keep[cy * mw + cx] = 1;
     }
   }
+  return keep;
+}
+
+/**
+ * Each mapped plank's median OKLab L and luminance from its pixels away from the light
+ * (awayFromSeams), on the canvas alone at the window's DPR. B1.8's gate takes these as it takes
+ * measurePlanks' (direction read 7: thresholds unchanged).
+ */
+export function deepPlanks(
+  shots: Shots,
+  map: PlankMap,
+  seats: readonly string[],
+  win: LightWindow,
+  scheme: Scheme,
+  oklabL: (rgb: [number, number, number]) => number,
+): Measured[] {
+  const image = shots.canvas;
+  const { dpr } = win;
+  const keep = awayFromSeams(map, seats, win.lap[scheme], win.shade);
+  const { width: mw, height: mh } = map.clip;
+  const Ls = seats.map(() => [] as number[]);
+  const Ys = seats.map(() => [] as number[]);
+  for (let cy = 0; cy < mh; cy++)
+    for (let cx = 0; cx < mw; cx++) {
+      if (!keep[cy * mw + cx]) continue;
+      const own = map.index[cy * mw + cx] ?? -1;
+      for (let dy = 0; dy < dpr; dy++)
+        for (let dx = 0; dx < dpr; dx++) {
+          const X = (map.clip.x + cx) * dpr + dx;
+          const Yr = (map.clip.y + cy) * dpr + dy;
+          const p = rgbAt(image, X, Yr);
+          if ((p[3] ?? 0) < 250) continue;
+          Ls[own]?.push(oklabL([p[0] ?? 0, p[1] ?? 0, p[2] ?? 0]));
+          Ys[own]?.push(lumAt(image, X, Yr));
+        }
+    }
   return seats.flatMap((seat, i) =>
     (Ls[i]?.length ?? 0) > 0
       ? [
