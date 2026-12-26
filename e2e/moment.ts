@@ -501,10 +501,39 @@ export function playedThisVisit() {
  * DOMContentLoaded, the canvas shot alone. Null when no load came to rest with a canvas; throws when
  * a load is marked, so a renamed flag can't hand back a rimmed map.
  */
+/**
+ * Below 768 the band crops the hull, so one end lies past the window's edge (sprint 126). This
+ * slides the canvas, by a stylesheet and never a scroll (a scroll is an input that ends the loft),
+ * so the end the band doesn't frame stands in the window: to the band's range's far end from where
+ * the scroll timeline holds it (B3.2's stitch, 0e3d0a1). Returns the slide in CSS px (0 with no band
+ * to slide).
+ */
+export async function slideToOtherEnd(page: Page) {
+  const to = await page.evaluate((css) => {
+    const pan = document.querySelector("main > header [data-pan]");
+    const canvas = document.querySelector(css);
+    if (!pan || !canvas) return null;
+    const range = pan.scrollWidth - pan.clientWidth;
+    const now =
+      Number.parseFloat(
+        getComputedStyle(canvas).translate.split(" ")[0] ?? "0",
+      ) || 0;
+    // At the stern end the timeline holds the canvas at 0; at the bow, at −range.
+    return range < 1 ? null : { now, target: Math.abs(now) < 1 ? -range : 0 };
+  }, CANVAS);
+  if (!to) return 0;
+  await page.addStyleTag({
+    content: `${CANVAS} { translate: ${to.target}px 0 !important; }`,
+  });
+  return to.target - to.now;
+}
+
 export async function restMap(
   browser: Browser,
   base: string,
   options: ModelOptions,
+  /** Read with the canvas slid to the end the band doesn't frame (`slideToOtherEnd`). */
+  slide = false,
 ): Promise<SeatMap | null> {
   const images: Image[] = [];
   let clip: Box | null = null;
@@ -520,6 +549,7 @@ export async function restMap(
         throw new Error(
           `restMap's Calm load is marked (data-marked "${marked}"): the played-this-visit flag no longer holds`,
         );
+      if (slide) await slideToOtherEnd(run.page);
       clip ??= await canvasClip(run.page);
       if (!clip) return null;
       images.push(await canvasAlone(run.page, clip));
