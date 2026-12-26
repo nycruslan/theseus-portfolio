@@ -15,7 +15,7 @@ import {
   parseColor,
   watchLayoutShift,
 } from "./helpers";
-import { modelCoverage, note, REST } from "./model";
+import { FIRST, modelCoverage, note, REST, restPlayed } from "./model";
 import { frameOf, NEWEST_SEAT } from "./phone-frame";
 import { coverage, decodePng, extent } from "./pixels";
 import {
@@ -348,7 +348,12 @@ test("F1 the ship is in the phone's first window: at 390 x 664, 390 x 844, 375 x
     const run = await openModel(browser, { width, height });
     try {
       await run.goto("/");
-      const state = await run.waitFor(REST).catch((error) => String(error));
+      // At rest with the week's replay played (sprint 107's restPlayed): on a first visit the replay
+      // starts at settled, and its planks in flight crossed the frame's edge at a different window
+      // each run (Pixel's read on bc1b345, sprint 126: 360 x 560 painting from x 0 mid-replay).
+      const state = await restPlayed(run, REST, FIRST).catch((error) =>
+        String(error),
+      );
       expect
         .soft(REST.includes(state), `the model at rest at ${k}: ${state}`)
         .toBe(true);
