@@ -3210,8 +3210,6 @@ function start(
     layers: Animation[];
     /** The hull's numbers it can fly over, read once a motion. */
     under?: ReturnType<typeof underAt>;
-    /** What of the clock the canvas last drew (`glide`), none at a motion's start. */
-    shown?: number;
   };
   let out: Out | null = null;
   /** A press the week's moment holds, to play once it ends (check 6). */
@@ -3319,7 +3317,6 @@ function start(
   const run = (o: Out, dir: number) => {
     o.dir = dir;
     o.at = performance.now();
-    o.shown = Number.NaN;
     // Full to Calm (`settle`, no remount) or a window across 1024 with a face open: the close goes
     // as the mode and width now say (Lens on 686cf26; .crew/sprint/121/states.md, M1 to M4).
     o.fade = !full() || !desk.matches;
@@ -3412,12 +3409,7 @@ function start(
       if (o.u) cut(o.face);
       else out = null;
     }
-    // The canvas shows the clock only from 1024, and Calm's there only as its cut (`lifted`): a
-    // phone's fade drew about 12 identical frames an open (127's retro). Drawn on a motion's first
-    // frame, for the numbers' marks, where its look moves, and on its last.
-    const look = desk.matches ? (o.fade ? Math.round(o.u) : o.u) : 0;
-    if (!more || look !== o.shown) draw(1);
-    o.shown = look;
+    draw(1);
     const shape = stage?.outline() ?? [];
     for (const { span, seat, x, y } of more ? (o.under ?? []) : []) {
       span.style.visibility =
