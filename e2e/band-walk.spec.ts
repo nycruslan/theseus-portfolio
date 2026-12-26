@@ -438,7 +438,11 @@ function walkBreaks(
       for (const m of moved(still.before, boxes))
         out.push(`${where}: at ${ms(tick).toFixed(0)} ms above the band, ${m}`);
   }
-  // Registered: one translate, the scroll's, for the 2D outline and the canvas on every frame.
+  // Registered: the 2D outline and the canvas share one translate on every frame (0.5 px). On the
+  // stepped clock the scroll timeline updates only on frames the browser renders, so a frame's
+  // translate can lag its scrollLeft by one: neither is read against the scroll mid-walk (Iris,
+  // Atlas's message of sprint 127). Only the last frame, the band long still, is: the drawing
+  // followed the walk the whole way, so the pair can't pass by both standing still.
   for (const tick of ticks) {
     if (
       tick.outline === null ||
@@ -451,12 +455,20 @@ function walkBreaks(
       );
       break;
     }
-    const shift = -(tick.pos - before.pos);
     const twoD = tick.outline - before.outline;
     const threeD = tick.canvas - before.canvas;
-    if (Math.abs(twoD - threeD) > 0.5 || Math.abs(twoD - shift) > 0.5)
+    if (Math.abs(twoD - threeD) > 0.5)
       out.push(
-        `${where}: at ${ms(tick).toFixed(0)} ms the 2D moved ${twoD.toFixed(2)} px and the canvas ${threeD.toFixed(2)}, the scroll ${shift.toFixed(2)}`,
+        `${where}: at ${ms(tick).toFixed(0)} ms the 2D moved ${twoD.toFixed(2)} px and the canvas ${threeD.toFixed(2)}`,
+      );
+  }
+  const rested = ticks.at(-1);
+  if (rested?.outline != null && before.outline !== null) {
+    const shift = -(rested.pos - before.pos);
+    const twoD = rested.outline - before.outline;
+    if (Math.abs(twoD - shift) > 0.5)
+      out.push(
+        `${where}: once still, the 2D moved ${twoD.toFixed(2)} px for the scroll's ${shift.toFixed(2)}`,
       );
   }
   if (drew > 0)
@@ -548,7 +560,7 @@ async function closed(page: Page) {
   }
 }
 
-test(`WK1 the walk (check 1; Iris's 1 to 6): in Full at 390 x 664 and 320 x 568, with touch: the band never moves from load to rest; a press on the door with D's plank wholly in view (${WHOLLY} px inside each edge of the band's window), at rest and with the band ${2} px off its end, moves no frame and opens D's face; from D's far end a press (Enter at 390, a tap at 320) walks the band: 1 px or more on the first frame after the press, ${BY_100_MS} px or more by the step at 100 ms at 390, landing on frameEnd of D's seat at ${WALK_MS} ms ± 2 frames, each step's offset within ${FIT_PX} px of smoothstep (3u² − 2u³) at the step's own time on the walk's clock (one start fitted, the press or up to a frame after it) at 100, 200 and 300 ms (Iris's amendment); until it lands the address holds, no face shows, the strip, the since line and the door's cue keep their boxes (0.5 px) and full ink, every box above the band holds (0.5 px), scrollY holds, scrollX and the page's sideways overflow stay 0; on every frame the 2D outline and the canvas share the scroll's translate (0.5 px) and the model draws no frame; #D is set on the landing frame (or the task right after), the face fades as the rider says (WK3's rule) and is wholly opaque by ${FACE_IN_MS} ms, no other face shows and one history entry is pushed; Escape 160 ms into a walk, or a touch on the band held 160 ms, stops it where it stands with no face, no address and no entry; a second Enter 96 ms in walks on to one face, one hashchange and one entry, the band never turning back. Read on Playwright's clock, one 16 ms frame a step`, async ({
+test(`WK1 the walk (check 1; Iris's 1 to 6): in Full at 390 x 664 and 320 x 568, with touch: the band never moves from load to rest; a press on the door with D's plank wholly in view (${WHOLLY} px inside each edge of the band's window), at rest and with the band ${2} px off its end, moves no frame and opens D's face; from D's far end a press (Enter at 390, a tap at 320) walks the band: 1 px or more on the first frame after the press, ${BY_100_MS} px or more by the step at 100 ms at 390, landing on frameEnd of D's seat at ${WALK_MS} ms ± 2 frames, each step's offset within ${FIT_PX} px of smoothstep (3u² − 2u³) at the step's own time on the walk's clock (one start fitted, the press or up to a frame after it) at 100, 200 and 300 ms (Iris's amendment); until it lands the address holds, no face shows, the strip, the since line and the door's cue keep their boxes (0.5 px) and full ink, every box above the band holds (0.5 px), scrollY holds, scrollX and the page's sideways overflow stay 0; on every frame the 2D outline and the canvas share one translate (0.5 px), the scroll's once the band is still and the model draws no frame; #D is set on the landing frame (or the task right after), the face fades as the rider says (WK3's rule) and is wholly opaque by ${FACE_IN_MS} ms, no other face shows and one history entry is pushed; Escape 160 ms into a walk, or a touch on the band held 160 ms, stops it where it stands with no face, no address and no entry; a second Enter 96 ms in walks on to one face, one hashchange and one entry, the band never turning back. Read on Playwright's clock, one 16 ms frame a step`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);

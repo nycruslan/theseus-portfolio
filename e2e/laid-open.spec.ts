@@ -2476,14 +2476,28 @@ async function treeMissing(page: Page, n: number) {
  * 150 ms as before; and a key that changes nothing is read at 150 ms.
  */
 type Promised = "open" | "walk" | "close" | "still";
+/**
+ * Since sprint 127 (Lb3, the walk; .crew/sprint/127/contract.md): below 768 in Full the door's
+ * press walks the band to D's plank first when that plank isn't wholly in view, and the face is
+ * wholly in by 600 ms and 2 frames (WK1, e2e/band-walk.spec.ts). Lens's sequence meets it: after a
+ * landing, ← and Escape leave the band at another plank's end, so the door's Enter walks, and read
+ * at 200 ms it found no face yet, so its Escape stopped the walk instead of closing (the contract
+ * mutant). An open there is waited for up to that bound. `settled` returns as soon as the promise
+ * holds, and Z3's first open still reads its face within 100 ms (D in view, no walk), so only a
+ * walking open is given the time.
+ */
+const WALK_OPEN_MS = 600 + 2 * 16;
+const PHONE_TO = 768;
 const promisedBy = (kind: Promised, width: number) =>
   kind === "walk" || kind === "still"
     ? 150
-    : width < DOOR_FROM
-      ? 200
-      : kind === "open"
-        ? 900
-        : 700;
+    : kind === "open" && width < PHONE_TO
+      ? WALK_OPEN_MS
+      : width < DOOR_FROM
+        ? 200
+        : kind === "open"
+          ? 900
+          : 700;
 
 /**
  * Marks the page's time at the next `type` event (or now, with no type), for `settled` to count
