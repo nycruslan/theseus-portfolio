@@ -150,11 +150,12 @@ export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
 }
 
 /**
- * The open faces of the newest planks that keep one (lib/open-faces.ts, 12 of them), in merge order,
- * each opened by its address with no script; the door to the shown plank's face that the keyboard
- * meets from 1024, its own link laid over the closed face's number, since the drawing it lies in is
- * inert (contract, X5; decisions.md 4); and the rules that open its seat. After his systems and
- * before the foot's record, so the Tab after the door lands in the face it opened.
+ * The open faces of the planks that keep one (lib/open-faces.ts: every merged plank aboard since
+ * sprint 127), in merge order, each opened by its address with no script; the door to the shown
+ * plank's face that the keyboard meets from 1024, its own link laid over the closed face's number,
+ * since the drawing it lies in is inert (contract, X5; decisions.md 4); and the rules that open its
+ * seat. After his systems and before the foot's record, so the Tab after the door lands in the face
+ * it opened.
  */
 export function OpenFaces({
   faces,
