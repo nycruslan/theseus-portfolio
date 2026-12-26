@@ -103,16 +103,26 @@ light and dark, unless a check says otherwise.
 - `shade(w)` is 10, 6.9, 6.3 and 4 px at the four windows, or 0.35 × the face depth if that is
   less.
 
-1. **The lap shows.** In the first lap + 1 px under the seam's ink, the brightest row is
-   1.2 to 1.5 × the face's Y in light and 1.4 to 2.6 × in dark. Check it on wash 1 to 3 faces;
-   white wash 0 is exempt in light. Today it is 1.0.
+1. **The lap shows.** Take the brightest row in the first lap + 1 px under the seam's ink. Read
+   it as the share of the headroom it closes:
+   - in light, (Y_lap − Y_face) / (1 − Y_face) is 0.20 to 0.55;
+   - in dark, (Y_lap − Y_face) / (0.918 − Y_face) is 0.02 to 0.12, where 0.918 is the lamp's Y.
+
+   Check it on wash 1 to 3 in both schemes; wash 0 is exempt (white card in light, the ink's
+   antialiasing in dark). Today it is 0. At 390 it is reported, not asserted: few seats qualify,
+   and the 1.5 buffer is upscaled.
+
+   *Amended after Probe's read of bf1eb95:* the first form, 1.2 to 1.5 × the face's Y, can't hold
+   for a lift toward white. Wash 1 (Y 0.70) tops out at 1.21 at full cover, and my own sketch read
+   1.15.
 2. **The seam never doubles in dark.** The lap row stays at or under 0.5 × the seam ink's Y, and
    the rows past halfway from the face's Y to the ink's Y grow by at most 1 against today's at that
    column.
 3. **The shadow's peak.** The darkest row within 3 px under the lap is 0.80 ± 0.05 × the face's Y
    in light and 0.60 ± 0.07 × in dark, on every wash.
 4. **The shadow's run.** From the lap's last row to the first row within 2% of the face's Y is
-   0.6 to 1.0 × `shade(w)`.
+   0.6 to 1.0 × `shade(w)`. At 390 it is 0.6 to 1.3 (amended): one device row is 0.125 of a 4 px
+   run, and the 1.5 buffer's resample adds about one more.
 5. **Everywhere else is untouched.** Rows deeper than lap + shade + 1 px under a seam match today
    within 1 level on each channel. The same holds for:
    - the 8 px under the sheer on lift 0;
