@@ -6754,10 +6754,13 @@ main:has(> [data-model]) {
    * stern frame, and in a bow frame less the scroller's range, R = W / 2 - 32 px for a band W wide
    * (the sheet a container, so 50cqw - 32 px), so the bow stands on its station 20 px in from the
    * window's right edge. The scroller's progress runs from that end (its inline start, the right
-   * in a bow frame), so the length runs to the other end's. Where there is no timeline (a browser
-   * without timeline-scope) the served frame holds. In a short window, which has no scroller and
-   * draws the whole hull uncropped (--crop 0, Lens on 6c9ba24), the length is 0 at both ends. A
-   * 1 ms duration, which a scroll timeline ignores, since Firefox applies none without one.
+   * in a bow frame), so the length runs to the other end's. The animation is declared only where
+   * the browser has scroll timelines: without them its 1 ms would run on the document's timeline
+   * and, filled, end on the other end's length, inverting the served frame (Lens on 2f20e00).
+   * There, and where the named timeline is unresolved (no timeline-scope), the base holds the served
+   * frame. In a short window, which has no scroller and draws the whole hull uncropped (--crop 0,
+   * Lens on 6c9ba24), the length is 0 at both ends. A 1 ms duration, which a scroll timeline
+   * ignores, since Firefox applies none without one.
    */
   .sheet {
     --pan-from: 0;
@@ -6774,8 +6777,14 @@ main:has(> [data-model]) {
   .sheet > [data-plan] > .plan-narrow,
   .sheet > [data-model] {
     --pan-x: calc(var(--crop, 0) * var(--pan-from) * (32px - 50cqw));
-    animation: pan 1ms linear both;
-    animation-timeline: --pan;
+  }
+
+  @supports (animation-timeline: --pan) {
+    .sheet > [data-plan] > .plan-narrow,
+    .sheet > [data-model] {
+      animation: pan 1ms linear both;
+      animation-timeline: --pan;
+    }
   }
 
   .sheet > [data-plan] > .plan-narrow > svg,
