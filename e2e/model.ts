@@ -366,22 +366,29 @@ export function phoneBandedRead(page: Page) {
       return { left: r.left, top: r.top, width: r.width, height: r.height };
     };
     const pan = document.querySelector("main > header [data-pan]");
-    const cs = pan ? getComputedStyle(pan) : null;
-    const max = pan ? pan.scrollWidth - pan.clientWidth : 0;
-    const offset = pan
-      ? cs?.direction === "rtl"
-        ? max + pan.scrollLeft
-        : pan.scrollLeft
+    const scrolls =
+      pan !== null &&
+      ["auto", "scroll"].includes(getComputedStyle(pan).overflowX) &&
+      pan.scrollWidth > pan.clientWidth;
+    const el = document.querySelector("[data-model] canvas");
+    // The band's slide as the stylesheet applied it, read off the canvas's own translate: exact,
+    // where scrollWidth and clientWidth round (a bow frame's 351.5 px at 767 read as 351 or 352).
+    const slide = el
+      ? Number.parseFloat(
+          getComputedStyle(el).translate.split(" ")[0] ?? "0",
+        ) || 0
       : 0;
-    const canvas = quad(document.querySelector("[data-model] canvas"));
+    const canvas = quad(el);
     const layer = quad(document.querySelector("main > [data-model]"));
     const plan = quad(document.querySelector("main > [data-plan]"));
     return {
       dpr: devicePixelRatio,
-      canvas: canvas && { ...canvas, left: canvas.left + offset },
+      /** A tall phone's scroller; a short one keeps the uncropped drawing and has none (Forge, fix round 2). */
+      scrolls,
+      canvas: canvas && { ...canvas, left: canvas.left - slide },
       drawing: quad(document.querySelector("main [data-plan] > .plan-narrow")),
       band:
-        layer && plan && pan
+        layer && plan && pan && scrolls
           ? {
               left: layer.left,
               top: plan.top,
@@ -391,6 +398,45 @@ export function phoneBandedRead(page: Page) {
           : null,
     };
   });
+}
+
+/**
+ * The phone canvas's rule below 768, what breaks it: with the band's scroller (the tall layout),
+ * Pixel's reach by bandedBreaks at the 1.5 cap's slack and the buffer at most the reach at the cap
+ * (the contract's "Budgets"); without one (a short phone window, which keeps the uncropped drawing,
+ * Forge's fix round 2), the drawing's box, its size and corner within 1 / ratio, as before.
+ */
+export async function phoneCanvasBreaks(page: Page) {
+  const read = await phoneBandedRead(page);
+  const fit = await canvasFit(page);
+  const ratio = (fit.buffer?.[0] ?? 0) / (fit.css?.[0] || 1);
+  const out: string[] = [];
+  const [bw = 0, bh = 0] = fit.buffer ?? [];
+  if (read.scrolls) {
+    out.push(...bandedBreaks(read, 1 / 1.5));
+    const cap = Math.min(read.dpr, 1.5);
+    const budget =
+      Math.ceil((read.band?.width ?? 0) * cap) *
+      Math.ceil((read.band?.height ?? 0) * cap);
+    if (bw * bh > budget)
+      out.push(
+        `the canvas's buffer ${bw} x ${bh} over the reach's ${read.band?.width} x ${read.band?.height} at ${cap}`,
+      );
+    return out;
+  }
+  const [cw = 0, ch = 0] = fit.css ?? [];
+  const [pw = 0, ph = 0] = fit.plan ?? [];
+  if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
+    out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
+  const corner = Math.max(
+    Math.abs((fit.at?.[0] ?? 0) - (fit.planAt?.[0] ?? -99)),
+    Math.abs((fit.at?.[1] ?? 0) - (fit.planAt?.[1] ?? -99)),
+  );
+  if (corner > 1 / ratio + 1e-3)
+    out.push(
+      `the canvas's corner is ${corner.toFixed(3)} px off ${fit.drawing}'s`,
+    );
+  return out;
 }
 
 /**

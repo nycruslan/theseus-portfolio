@@ -20,6 +20,7 @@ import {
   outlineCoverage,
   pause,
   phoneBandedRead,
+  phoneCanvasBreaks,
   profile,
   REST,
   REVISIONS,
@@ -531,6 +532,7 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
       const fit = await canvasFit(run.page);
       const banded = await bandedRead(run.page);
       const phone = await phoneBandedRead(run.page);
+      const phoneBreaks = width < 768 ? await phoneCanvasBreaks(run.page) : [];
       await run.close();
       const [bw = 0, bh = 0] = fit.buffer ?? [];
       const [cw = 0, ch = 0] = fit.css ?? [];
@@ -572,20 +574,25 @@ test("B3.1 the first frame lands on the drawing shown: registered within 1.0 CSS
           )
           .toEqual([]);
       else {
+        // Fix round 2: the reach read in the band's content by the canvas's own translate (a bow
+        // frame's half-pixel slide), and a short phone window, which keeps the uncropped drawing and
+        // no scroller (Forge), held to the drawing's box as before (model.ts phoneCanvasBreaks).
         expect
           .soft(
-            bandedBreaks(phone, 1 / 1.5),
-            `the canvas on the band's reach (the scroller's content width by [data-plan]'s height), whole px from ${fit.drawing}'s corner (${JSON.stringify(phone)}), ${where}`,
+            phoneBreaks,
+            `the canvas on the band's reach (the scroller's content width by [data-plan]'s height), whole px from ${fit.drawing}'s corner, or on the drawing's box without a scroller (${JSON.stringify(phone)}), ${where}`,
           )
           .toEqual([]);
         expect
           .soft(
             bw * bh,
-            `the canvas's buffer ${bw} x ${bh} against the scroller's content width x the band's height at the ${ratio} cap (${pw} x ${ph} the drawing's box), ${where}`,
+            `the canvas's buffer ${bw} x ${bh} against the scroller's content width x the band's height at the ${ratio} cap, or the drawing's box without one (${pw} x ${ph}), ${where}`,
           )
           .toBeLessThanOrEqual(
-            Math.ceil((phone.band?.width ?? 0) * ratio) *
-              Math.ceil((phone.band?.height ?? 0) * ratio),
+            phone.band
+              ? Math.ceil(phone.band.width * ratio) *
+                  Math.ceil(phone.band.height * ratio)
+              : Math.ceil(pw * ratio + 1) * Math.ceil(ph * ratio + 1),
           );
       }
     }

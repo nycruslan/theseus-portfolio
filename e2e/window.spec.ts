@@ -38,7 +38,7 @@ import {
   modelCoverage,
   note,
   pause,
-  phoneBandedRead,
+  phoneCanvasBreaks,
   REST,
   restPlayed,
   SHOWN,
@@ -782,7 +782,6 @@ async function misfit(page: Page, width: number) {
   const layout = (1 / 64) * ratio + 1e-3;
   const [bw = 0, bh = 0] = fit.buffer;
   const [cw = 0, ch = 0] = fit.css;
-  const [pw = 0, ph = 0] = fit.plan;
   if (!Number.isInteger(bw) || !Number.isInteger(bh))
     out.push(`buffer ${bw} x ${bh} isn't whole`);
   if (Math.abs(cw * ratio - bw) > layout || Math.abs(ch * ratio - bh) > layout)
@@ -797,9 +796,9 @@ async function misfit(page: Page, width: number) {
   // Sprint 126 (Lb2, .crew/sprint/126/contract.md, "Kept checks this moves"): below 768 the canvas
   // is held to Pixel's reach, the scroller's content width by the band's height (model.ts
   // phoneBandedRead), where it was the 1x narrow drawing's box; the 1.5x drawing's it never is.
-  out.push(...bandedBreaks(await phoneBandedRead(page), 1 / 1.5));
-  if (pw * ph > 0 && cw * ch >= pw * ph)
-    out.push(`CSS ${cw} x ${ch} is the 1.5x ${fit.drawing}'s ${pw} x ${ph}`);
+  // Fix round 2: a short phone window keeps the uncropped drawing and no scroller (Forge), and
+  // is held to the drawing's box as before (model.ts phoneCanvasBreaks).
+  out.push(...(await phoneCanvasBreaks(page)));
   return out;
 }
 
