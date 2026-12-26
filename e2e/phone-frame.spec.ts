@@ -733,6 +733,66 @@ test("PF3 no new Tab stop (check 3): at 390 x 664 and 320 x 568, with scripts (W
     }
 });
 
+test("PF3 no new Tab stop with a face open (check 3; Lens on 9455e0c): at 390 x 664 and 320 x 568, with scripts (Full at rest) and without, with D's face open by its address (/#D, a fresh document) and by the door (focused, Enter), Tab from the document's start meets the face's own links (Put it back among them), never the band's scroller ([data-pan], whose door is gone under the face) nor any other stop that isn't a link or a button, and not the door; nothing in [data-plan] or [data-model]", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(300_000);
+  const lines: string[] = [];
+  for (const [width, height] of SEAT_WINDOWS)
+    for (const path of ["Full", "scripts off"] as const)
+      for (const how of ["address", "door"] as const) {
+        const where = `${path} at ${at(width, height)}, D's face open by its ${how}`;
+        const run = await openOn(browser, path, width, height);
+        try {
+          const door = await run.page.evaluate(
+            () =>
+              [...document.querySelectorAll("main a.face-door")]
+                .find((a) => a.getClientRects().length > 0)
+                ?.getAttribute("href") ?? null,
+          );
+          expect
+            .soft(door, `the door's address at rest, ${where}`)
+            .toMatch(/^#\d+$/);
+          if (!door) continue;
+          if (how === "address") {
+            await run.page.goto("about:blank");
+            await run.page.goto(`/${door}`);
+          } else {
+            await focusDoor(run.page);
+            await run.page.keyboard.press("Enter");
+          }
+          await pause(path === "Full" ? 1500 : 300);
+          const shown = (await openRead(run.page)).faces
+            .filter((f) => f.shown)
+            .map((f) => `#${f.n}`);
+          expect.soft(shown, `the face open, ${where}`).toEqual([door]);
+          const walk = await tabWalk(run.page);
+          lines.push(`${where}: ${walk.length} stops`);
+          expect
+            .soft(
+              walk.filter(
+                (stop) =>
+                  stop.endsWith("|PAN") ||
+                  stop.endsWith("|IN-BAND") ||
+                  !/^(a|button)\|/.test(stop) ||
+                  stop === DOOR_STOP,
+              ),
+              `Tab stops that are the band's scroller, in the band, neither a link nor a button, or the door, ${where}`,
+            )
+            .toEqual([]);
+          expect
+            .soft(
+              walk.includes("a|#ship|Put it back"),
+              `the open face's Put it back among the Tab stops, ${where}`,
+            )
+            .toBe(true);
+        } finally {
+          await run.close();
+        }
+      }
+  note(testInfo, "PF3 face open", lines.join("; "));
+});
+
 // --- PF4 ---------------------------------------------------------------------------------------
 
 type Quad = readonly [number, number, number, number];
