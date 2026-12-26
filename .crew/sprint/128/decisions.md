@@ -28,3 +28,12 @@ rider counts as done in part.
   direction check 7 reads the washes off the seams. Probe re-records E11's read window, same
   margins, never looser.
 - B4.23 and G7 pin the chunk at Lb3's size; they take Lc's share (+800 B, built +627 B).
+
+## 5. The glide rider is cut (Atlas, on Pixel's fix round 1)
+
+Skipping `glide`'s idle draws below 1024 turned E22 red at 390 (Probe's bisect). Pixel found the
+close is the same 200 ms fade on both builds; E22 reads the face 200 ms after Back, and on base the
+busy page only reads it late. Pixel reverted the rider (7f589cb). E22's bound is marginal on main
+too (1 of 6 replays read the face mid-fade): widening it to the fade's real end (~260 ms) is
+Probe's follow-up, and the rider can return after it. Riders 2 (popstate) and 3 (a second Enter)
+stand.
