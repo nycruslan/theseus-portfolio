@@ -1455,7 +1455,9 @@ async function servedFaces(base: string) {
 
 /**
  * At 1440 x 900 in Full at rest: a mouse press where the 3D picks the oldest's seat (hover's
- * data-pick holding 4 px out on every side), over its 2D plank's box; then where it went.
+ * data-pick holding 4 px out on every side), found by hovering the canvas on a 16 x 8 px grid:
+ * at 1440 the 3D's 3.1 lies some 60 px below the 2D sheet's (its picks at y 688 to 704 against the
+ * 2D plank's 626 to 655, read on main), so the 2D box can't aim it. Then where the press went.
  */
 async function pressOldest(browser: Browser, base: string, n: number) {
   const run = await openModel(browser, { width: 1440, height: 900 });
@@ -1463,34 +1465,23 @@ async function pressOldest(browser: Browser, base: string, n: number) {
     await run.goto(`${base}/`);
     await restPlayed(run, REST, FIRST);
     const seat = SEAT_OF.get(n) ?? "";
-    const box = await run.page.evaluate((sprint) => {
-      const path = [
-        ...document.querySelectorAll(
-          `main > [data-plan] path[data-plank][data-sprint="${sprint}"]`,
-        ),
-      ].find((p) => p.getClientRects().length > 0);
-      const r = path?.getBoundingClientRect();
+    const canvas = await run.page.evaluate(() => {
+      const r = document
+        .querySelector("[data-model] canvas")
+        ?.getBoundingClientRect();
       return r
-        ? { left: r.left, top: r.top, width: r.width, height: r.height }
+        ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
         : null;
-    }, n);
-    if (!box) return `no shown 2D plank for ${n}`;
+    });
+    if (!canvas) return "no canvas";
     let point: { x: number; y: number } | null = null;
-    // A 24 x 9 grid over the 2D plank's box, middle rows first: the 3D doesn't lie exactly on
-    // the 2D sheet (memory, doors.md), so the pick is asked, never assumed.
-    const rows = [4, 3, 5, 2, 6, 1, 7, 0, 8];
-    for (const j of rows) {
-      if (point) break;
-      for (let i = 0; i < 24 && !point; i++) {
-        const x = box.left + (box.width * (i + 0.5)) / 24;
-        const y = box.top + (box.height * (j + 0.5)) / 9;
+    for (let y = canvas.top + 4; y < canvas.bottom && !point; y += 8)
+      for (let x = canvas.left + 4; x < canvas.right && !point; x += 16)
         if (
           (await hoverPick(run.page, x, y)) === seat &&
           (await pickHolds(run.page, x, y, seat))
         )
           point = { x, y };
-      }
-    }
     if (!point) return `no point where the 3D picks ${seat}`;
     await run.page.mouse.click(point.x, point.y);
     await pause(1500);

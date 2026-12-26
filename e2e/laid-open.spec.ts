@@ -234,7 +234,16 @@ function faceProblems(read: OpenRead, n: number, faced: readonly number[]) {
   return problems;
 }
 
-/** The planks with a face on `/` as served, by the closed page's count (rule 1's cut). */
+/**
+ * The planks with a face on `/` as served, by the closed page's count (rule 1's cut).
+ *
+ * Since sprint 127 (the faces rider, lib/open-faces.ts) every merged plank aboard keeps a face, so
+ * on the default server the cut is empty and the `/log/N` branches here (X1's "a plank cut from
+ * them keeps /log/N", X4's, Z2's) and E22's in ship-moment.spec.ts meet no plank. They stay as
+ * guards: the contract's stop rule falls back to the newest 12 if /'s HTML passes the rider's
+ * budget, and then they read again. WK6 (e2e/band-walk.spec.ts) holds the faces equal to the
+ * planks aboard.
+ */
 function facedOn(read: OpenRead, aboard: readonly number[]) {
   return facedOf(aboard, read.faces.length);
 }
