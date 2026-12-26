@@ -505,6 +505,17 @@ const LEADER_CLEAR = 4;
 const OUTLINE_CLEAR = 2;
 const CHIP_OUT = 3;
 /**
+ * A phone's pocket in the 3D (E1, sprint 126): its dot on its plank's face nearest the 2D's dot,
+ * DOT_END units in from the plank's ends and DOT_AIR px over the painted underside (`dotOn`); its
+ * box POCKET_AIR px under the painted hull (Iris's 4, the outline's ink and its
+ * antialiasing), slid aft at most POCKET_SLIDE px where the 3D's underside hangs lower than the
+ * 2D's.
+ */
+const DOT_AIR = 1;
+const DOT_END = 6;
+const POCKET_AIR = 5.5;
+const POCKET_SLIDE = 60;
+/**
  * On `/`, the least room between two numbers' boxes on overlapping lines, in CSS px: Iris's E9
  * read of sprint 101 (M3), ruling 7's 4 px doubled, so two numbers never read as one line.
  */
@@ -560,6 +571,62 @@ function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
     if (Math.abs(px - sx) <= half) low = Math.max(low, py);
   }
   return low;
+}
+
+/**
+ * A phone pocket's dot on the settled canvas (E1, sprint 126): on `plank`'s face, DOT_END units in
+ * from its ends, at the face's middle or, where the turned face runs into the hull's underside, as
+ * low as keeps the dot DOT_AIR px over the painted underside (`sole`). Of the places whose leader
+ * to the box (`box`: its middle and half sizes) keeps Iris's cap (80 px, 100 within 15° of flat),
+ * the one nearest `x` whose dot stays on its plank's face, or where none does, the one with the
+ * most room. The stern's turned faces are 3 to 5 px deep, and the 2D's own point there put the dot
+ * off the painted hull.
+ */
+function dotOn(
+  plank: Plank,
+  x: number,
+  loft: Loft,
+  r: number,
+  sole: ReadonlyMap<number, number>,
+  [bx, by, hw, hh]: readonly [number, number, number, number],
+): Vec3 {
+  let [near, roomy]: [Vec3 | null, Vec3] = [null, nearSide(x, plank.yBot)];
+  let [gap, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (let at = plank.x0 + DOT_END; at <= plank.x1 - DOT_END; at++) {
+    const band = bandAt(plank, at);
+    if (!band) continue;
+    const points = Array.from({ length: 9 }, (_, k) =>
+      nearSide(at, band[0] + ((band[1] - band[0]) * k) / 8),
+    );
+    const shown = loft.screen(points, 1);
+    const ys = shown.map(([, y]) => y);
+    const [high, low] = [Math.min(...ys), Math.max(...ys)];
+    let k = 0;
+    ys.forEach((y, j) => {
+      if (
+        Math.abs(y - (high + low) / 2) <
+        Math.abs((ys[k] ?? y) - (high + low) / 2)
+      )
+        k = j;
+    });
+    const [px = 0, py = 0] = shown[k] ?? [];
+    let floor = Number.POSITIVE_INFINITY;
+    for (let c = Math.round(px - r); c <= Math.round(px + r); c++) {
+      floor = Math.min(floor, sole.get(c) ?? floor);
+    }
+    const y = Math.min(py, floor - r - DOT_AIR);
+    const [dx, dy] = [
+      Math.min(Math.max(px, bx - hw), bx + hw) - px,
+      Math.min(Math.max(y, by - hh), by + hh) - y,
+    ];
+    if (Math.hypot(dx, dy) > (Math.abs(dy) <= Math.abs(dx) * 0.268 ? 100 : 80))
+      continue;
+    const point = loft.unproject([px, y], points[k] ?? roomy, 1);
+    if (y >= high && Math.abs(at - x) < gap)
+      [near, gap] = [point, Math.abs(at - x)];
+    if (y - high > most) [roomy, most] = [point, y - high];
+  }
+  return near ?? roomy;
 }
 
 /**
@@ -1415,7 +1482,7 @@ export function riders(
     const [w, h] = [size?.w ?? 0, size?.h ?? 0];
     // A phone's pocket number stays in its pocket, its leader from a dot on its plank's face.
     if (hung && label.disc && layout === NARROW) {
-      const dotted = dotPlace(label, loft, w, h);
+      const dotted = dotPlace(label, plank, loft, w, h);
       if (!dotted) return false;
       label.vias = [dotted];
       label.via = dotted;
@@ -1497,21 +1564,41 @@ export function riders(
    */
   const dotPlace = (
     label: Label,
+    plank: Plank,
     loft: Loft,
     w: number,
     h: number,
   ): Via | null => {
     if (!label.dotAt) return null;
-    // The anchor stays; the box's middle is its own, which the stylesheet sets below it.
-    const [ax, ay] = [
+    // The anchor stays where the 2D sets it, unless the 3D's underside comes within POCKET_AIR of
+    // the box: then the box goes aft as far as it fits, or stays (Iris, direction.md 3). The box's
+    // middle is its own, which the stylesheet sets below the anchor.
+    const [hw, hh] = [w / 2 + CHIP_OUT, h / 2 + CHIP_OUT];
+    let [ax, ay] = [
       corner[0] + label.share[0] * BW * scale,
       corner[1] + label.share[1] * BH * scale,
     ];
     const [mx, my] = boxMiddle(label) ?? [ax - corner[0], ay - corner[1]];
-    const [cx, cy] = [corner[0] + mx, corner[1] + my];
-    const top = nearSide(...label.dotAt);
+    let [cx, cy] = [corner[0] + mx, corner[1] + my];
+    const sole = soleOf(loft, 1);
+    const clear = (at: number) => {
+      for (let c = Math.floor(at - hw); c <= Math.ceil(at + hw); c++) {
+        if ((sole.get(c) ?? -Infinity) + POCKET_AIR > cy - hh) return false;
+      }
+      return true;
+    };
+    let aft = 0;
+    while (!clear(cx - aft) && aft < POCKET_SLIDE) aft++;
+    if (clear(cx - aft)) [ax, cx] = [ax - aft, cx - aft];
+    const top = dotOn(
+      plank,
+      label.dotAt[0],
+      loft,
+      (label.disc ?? 0) * scale,
+      sole,
+      [cx, cy, hw, hh],
+    );
     const [x, y] = loft.screen([top], 1)[0] ?? [cx, cy];
-    const [hw, hh] = [w / 2 + CHIP_OUT, h / 2 + CHIP_OUT];
     return {
       top,
       foot: loft.unproject(
