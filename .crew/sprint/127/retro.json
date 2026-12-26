@@ -34,11 +34,11 @@
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 4323085,
+    "runs": 2,
+    "tokens": 11276068,
     "important": 0,
-    "actedOn": 0,
-    "nits": 1
+    "actedOn": 1,
+    "nits": 3
   },
   "wentWrong": [
     {
@@ -84,6 +84,10 @@
     {
       "who": "Probe",
       "what": "Read CI's shard 6 on this merge; MK1 crossing back to shard 5 would restore its margin"
+    },
+    {
+      "who": "Probe",
+      "what": "Move slideToOtherEnd above restMap's doc comment in e2e/moment.ts (Lens's nit on 8b96266)"
     }
   ]
 }

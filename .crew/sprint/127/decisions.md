@@ -54,3 +54,20 @@ be85d48 reads seats cut by the edge on a second load with the canvas slid to the
 stylesheet translate, as 0e3d0a1 did for B3.2: every seat read before is still read, now whole.
 Lens's nit (a Back or Forward during the walk doesn't stop it; add `popstate` to `WALK_STOPS`)
 goes to the follow-ups with Iris's second-press stall, both in the walk's code.
+
+## 6. The checks' amendments to the contract (Atlas, on Lens's nit on 8b96266)
+
+Iris read Pixel's built walk and amended three of her bounds, which Atlas accepted and sent to
+Probe; WK1 and WK3 cite them:
+- **The fade's hole** (contract check 3, `direction.md` 9): "at most 40 ms with neither text" is
+  read as **at most 3 frames** (up to 48 ms on the 16 ms clock), the gap her direction asks for
+  (the old text out by 80 ms, the face in from 120) as frames land.
+- **The curve** (check 1): the walk's start is fitted up to 16 ms after the press, then each offset
+  is compared with smoothstep at the time of the step that set it (2 px). The band moves at least
+  1 px on the first frame, since Chromium scrolls in whole pixels.
+- **Registration** (check 1): the 2D is read against the canvas on every frame (0.5 px), and
+  against the scroll only once the band is still, since scroll timelines update only on rendered
+  frames and lag the scroll on a stepped clock.
+
+Lens's other nit (`slideToOtherEnd` sits between `restMap`'s doc comment and `restMap`,
+`e2e/moment.ts`) rides along with the next sprint that touches it.
