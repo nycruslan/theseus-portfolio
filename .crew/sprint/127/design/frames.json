@@ -1,0 +1,71 @@
+{
+ "title": "The walk on phones, and the marks at 1280 × 800 (Iris’s direction, sprint 127)",
+ "frames": [
+  {
+   "file": "walk-390-000.webp",
+   "title": "390 × 664, Full, at rest: the band where a swipe left it, the stern in place; 126 runs off the right edge",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "today-390-press.webp",
+   "title": "Today, 33 ms after a press on the door: the band already cut to the bow, the strip and the since line gone, the face not in until 120 ms",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-100.webp",
+   "title": "The walk at 100 ms (smoothstep, 400 ms): 25 of 163 px, the strip held",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-200.webp",
+   "title": "The walk at 200 ms: half way, the 2D and the 3D on one scroll",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-300.webp",
+   "title": "The walk at 300 ms: 138 of 163 px",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-400.webp",
+   "title": "The walk lands at 400 ms: the bow on its station, 126 wholly in view; the face fades in from here",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-390-face.webp",
+   "title": "The face open over the band, 600 ms after the press",
+   "width": 390,
+   "height": 230
+  },
+  {
+   "file": "walk-320-000.webp",
+   "title": "320 × 568, Full: the stern in place after a swipe, 126 cut at the edge",
+   "width": 320,
+   "height": 230
+  },
+  {
+   "file": "walk-320-200.webp",
+   "title": "320 × 568, the walk at 200 ms: half of 128 px",
+   "width": 320,
+   "height": 230
+  },
+  {
+   "file": "walk-320-400.webp",
+   "title": "320 × 568, the walk landed at 400 ms",
+   "width": 320,
+   "height": 230
+  },
+  {
+   "file": "marks-1280.webp",
+   "title": "1280 × 800, Full at rest on main: 5 marks (Quill; Iris, Quill; Pixel three times), Forge on the face and the foot, on no plank",
+   "width": 1280,
+   "height": 800
+  }
+ ]
+}
