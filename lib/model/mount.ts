@@ -137,6 +137,11 @@ type Fit = Frame & {
   top: number;
   buffer: [number, number];
   theseus?: Box & { drawing: number };
+  /**
+   * On `/`, the band key's boxes, left, top, right and bottom in CSS px from the canvas's top left,
+   * which the shadow fades out by: part of the fit, so a key that changes size refits it.
+   */
+  keys: number[][];
 };
 
 type Riders = ReturnType<typeof riders>;
@@ -1439,6 +1444,17 @@ function start(
       viewport: innerHeight,
       buffer,
       ratio,
+      keys: [...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? [])]
+        .filter((key) => key.getClientRects().length)
+        .map((key) => {
+          const r = key.getBoundingClientRect();
+          return [
+            r.left - p.left,
+            r.top - p.top,
+            r.right - p.left,
+            r.bottom - p.top,
+          ];
+        }),
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
         : {}),
@@ -1545,23 +1561,7 @@ function start(
     if (reshade) stage.shade(shadowFor(hull, loft, crew));
     // The shadow fades out by the band key's boxes (Iris, .crew/sprint/128/direction.md): from
     // 1024, where the key shows, wherever the band's form lays it.
-    if (!crew) {
-      const c = canvas.getBoundingClientRect();
-      stage.end(
-        shadowEnd(next),
-        [...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? [])]
-          .filter((key) => key.getClientRects().length)
-          .map((key) => {
-            const r = key.getBoundingClientRect();
-            return [
-              r.left - c.left,
-              r.top - c.top,
-              r.right - c.left,
-              r.bottom - c.top,
-            ];
-          }),
-      );
-    }
+    if (!crew) stage.end(shadowEnd(next), next.keys);
     // A landed plank's column moves with the page's layout.
     if (out) out.to = undefined;
     stage.pencil(
@@ -2715,6 +2715,7 @@ function start(
         f.box?.top,
         f.theseus?.left,
         f.theseus?.top,
+        f.keys,
       ].join();
     if (fit && on === sheet && where(fit) === where(next)) return;
     finish(false);
@@ -3601,7 +3602,16 @@ function start(
     cut(opened());
   }
   const sized = new ResizeObserver(refit);
-  for (const element of [wide, narrow, host, crew, theseusDrawing]) {
+  // The key's boxes too: a merge while you look takes its pencil row out of the weeks, and the
+  // shadow faded by the old box differed from the next deploy's under it (I1, sprint 128).
+  for (const element of [
+    wide,
+    narrow,
+    host,
+    crew,
+    theseusDrawing,
+    ...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? []),
+  ]) {
     if (element) sized.observe(element);
   }
   if (theseusDrawing) seen.observe(theseusDrawing);
