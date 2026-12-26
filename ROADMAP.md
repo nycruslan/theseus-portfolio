@@ -138,10 +138,15 @@ Iris's recommendation, and the owner may pick another.
   named there; at 1280 × 800, 6 of 16 in Full (no Forge) and 1 of 20 in Off; a few at 1366 × 625 and 1024 × 768, where a
   plank is about 15 px deep (decision 3). Riders: the live door takes no pointer from 1024, and the
   strake number fades with the note.
-- [ ] Lb2 (M, Forge with Pixel): Full size on phones. The crop framed by the record in the 2D and the
-  3D, the band's sideways scroll and the walk's pan. Rider: faces for every plank aboard or the
-  promise names the newest 12. Iris decides whether the marks' placement favours naming every agent
-  (1280 × 800 names no Forge; `.crew/sprint/125/cold-read.md`).
+- [x] Lb2 (M, Forge with Pixel): Full size on phones. (Sprint 126, PR #214: PF1 to PF5.) Below 768
+  the hull is drawn 1.5x in the 2D and the 3D (42,665 px² painted at 390 x 664, 1.58x), framed by
+  the record's seat (stern or bow, `lib/phone-frame.ts`), and the band scrolls sideways on its own
+  with no script; the page never does. Lb2 was split (`.crew/sprint/126/decisions.md` 1).
+  - Open: the 3D leaders of 6.0 and 6.1 cross the outline under 15°; Safari, Firefox and a real phone are unread.
+- [ ] Lb3 (M, Forge with Pixel): the walk's pan (about 400 ms) before a plank opens out of frame.
+  Rider: faces for every plank aboard or the promise names the newest 12. Iris decides whether the
+  marks' placement favours naming every agent (1280 × 800 names no Forge;
+  `.crew/sprint/125/cold-read.md`).
 - [ ] Lc (M, Pixel): the card in light. Raking light, card edges and shadow in both schemes, at
   30 fps on phones.
 - [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap

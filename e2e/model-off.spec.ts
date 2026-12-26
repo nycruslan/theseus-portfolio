@@ -7,6 +7,7 @@ import {
   FIRST,
   MODEL,
   pause,
+  phoneCanvasBreaks,
   REST,
   restPlayed,
   TITLE,
@@ -405,25 +406,22 @@ test("B3.5 a viewport narrowed from 1440 to 700 px while the 3D chunk downloads 
   await Promise.all(held.map((h) => h.release()));
   await run.waitFor([...REST], FIRST);
   const fit = await canvasFit(run.page);
-  const [cw = 0, ch = 0] = fit.css ?? [];
-  const [pw = 0, ph = 0] = fit.plan ?? [];
+  const [cw = 0] = fit.css ?? [];
   const ratio = (fit.buffer?.[0] ?? 0) / (cw || 1);
   expect.soft(fit.drawing, "the drawing shown at 700 px").toBe(".plan-narrow");
+  // Sprint 126 (Lb2; CI's red on 6c9ba24, fix round 2): below 768 the canvas is no longer the
+  // drawing's box but the band's reach, the scroller's content width by the band's height at the
+  // 1.5 cap (the contract's "Budgets"; model.ts phoneCanvasBreaks, as B3.1, W4, W5 and B3.8 hold
+  // it), where until then it lay on .plan-narrow's box (1017 x 224 against the 1.5x 1222.5 x 815).
   expect
     .soft(
-      Math.max(Math.abs(cw - pw), Math.abs(ch - ph)),
-      `the canvas's CSS size ${cw} x ${ch} against .plan-narrow's ${pw} x ${ph} (px), at 700`,
+      await phoneCanvasBreaks(run.page),
+      `the canvas on the band's reach, whole px from .plan-narrow's corner, at 700`,
     )
-    .toBeLessThanOrEqual(1 / ratio + 1e-3);
+    .toEqual([]);
   expect
-    .soft(
-      Math.max(
-        Math.abs((fit.at?.[0] ?? 0) - (fit.planAt?.[0] ?? -99)),
-        Math.abs((fit.at?.[1] ?? 0) - (fit.planAt?.[1] ?? -99)),
-      ),
-      "the canvas's corner on .plan-narrow's (px), at 700",
-    )
-    .toBeLessThanOrEqual(1 / ratio + 1e-3);
+    .soft(ratio, "the canvas's ratio at 700 (the 1.5 cap below 768)")
+    .toBeLessThanOrEqual(1.5 + 1e-3);
 
   // The fills at each state, as the visitor saw them: the Off page's until the first lofting
   // frame, then hollow (the hollow rule, on screen at every width).

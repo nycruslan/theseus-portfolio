@@ -15,7 +15,8 @@ import {
   parseColor,
   watchLayoutShift,
 } from "./helpers";
-import { modelCoverage, note, REST } from "./model";
+import { FIRST, modelCoverage, note, REST, restPlayed } from "./model";
+import { frameOf, NEWEST_SEAT } from "./phone-frame";
 import { coverage, decodePng, extent } from "./pixels";
 import {
   CAPTION_FIRST,
@@ -266,13 +267,35 @@ ${shown} { visibility: visible !important; }`,
     (css) => document.querySelector(css)?.getBoundingClientRect().bottom ?? 0,
     BAR,
   );
-  return { painted, bar, vw: width, vh: height };
+  // Sprint 126 (Lb2): the band's box, whose own clip may cut the hull's far end.
+  const band = await page.evaluate(() => {
+    const r = document
+      .querySelector("main > [data-plan]")
+      ?.getBoundingClientRect();
+    return r ? { left: r.left, right: r.right } : null;
+  });
+  return { painted, bar, vw: width, vh: height, band };
 }
 
 type Painted = Awaited<ReturnType<typeof paintedBox>>;
 
 /** F1's assertions on one painted box. */
-function shipInWindow({ painted: p, bar, vw, vh }: Painted, where: string) {
+function shipInWindow(
+  { painted: p, bar, vw, vh, band }: Painted,
+  where: string,
+) {
+  // Sprint 126 (Lb2, .crew/sprint/126/contract.md; a red the contract mutant found, not on the
+  // contract's list): below 768 the band crops the 1.5x hull by design, so the end the frame keeps
+  // (the newest record's seat's, the oracle's frameOf) stays 1 px clear of the window's edge as both
+  // did, and the far end may meet the window's edge only where [data-plan] reaches it, cut by the
+  // band's own clip. Top, bottom and the bar hold as written.
+  const stern = frameOf(NEWEST_SEAT) === "stern";
+  const leftOk = stern
+    ? p.left >= 1
+    : p.left >= 1 || (band !== null && band.left <= 0.5);
+  const rightOk = stern
+    ? p.right <= vw - 2 || (band !== null && band.right >= vw - 0.5)
+    : p.right <= vw - 2;
   const read = `${JSON.stringify({ left: p.left, top: p.top, right: p.right, bottom: p.bottom, bar })} in ${vw} x ${vh}`;
   expect
     .soft(p.height, `the ship's painted rows in the first window ${where}`)
@@ -280,8 +303,8 @@ function shipInWindow({ painted: p, bar, vw, vh }: Painted, where: string) {
   if (p.height === 0) return;
   expect
     .soft(
-      p.left >= 1 &&
-        p.right <= vw - 2 &&
+      leftOk &&
+        rightOk &&
         p.top >= Math.max(1, Math.ceil(bar)) &&
         p.bottom <= vh - 2,
       `the ship's painted box wholly inside the first window, below the bar ${where}: ${read}`,
@@ -295,7 +318,7 @@ function shipInWindow({ painted: p, bar, vw, vh }: Painted, where: string) {
     .toBeGreaterThanOrEqual(SPAN * vw);
 }
 
-test("F1 the ship is in the phone's first window: at 390 x 664, 390 x 844, 375 x 548, 360 x 560, 360 x 640 and 320 x 568, on the default server, in Full at rest (the canvas alone, Ed's method: pixels at alpha 0.5 or more) and with WebGL refused (the 2D drawing's planks alone), the ship's painted box is wholly inside the first window (no painted pixel on the viewport's edges or under the bar) and spans at least 80% of the window's width", async ({
+test("F1 the ship is in the phone's first window: at 390 x 664, 390 x 844, 375 x 548, 360 x 560, 360 x 640 and 320 x 568, on the default server, in Full at rest (the canvas alone, Ed's method: pixels at alpha 0.5 or more) and with WebGL refused (the 2D drawing's planks alone), the ship's painted box is wholly inside the first window (no painted pixel on the viewport's edges or under the bar; since sprint 126, Lb2, the band's crop cutting the far end at the window's edge where [data-plan] reaches it, the framed end kept off it) and spans at least 80% of the window's width", async ({
   browser,
 }) => {
   test.setTimeout(360_000);
@@ -325,7 +348,12 @@ test("F1 the ship is in the phone's first window: at 390 x 664, 390 x 844, 375 x
     const run = await openModel(browser, { width, height });
     try {
       await run.goto("/");
-      const state = await run.waitFor(REST).catch((error) => String(error));
+      // At rest with the week's replay played (sprint 107's restPlayed): on a first visit the replay
+      // starts at settled, and its planks in flight crossed the frame's edge at a different window
+      // each run (Pixel's read on bc1b345, sprint 126: 360 x 560 painting from x 0 mid-replay).
+      const state = await restPlayed(run, REST, FIRST).catch((error) =>
+        String(error),
+      );
       expect
         .soft(REST.includes(state), `the model at rest at ${k}: ${state}`)
         .toBe(true);

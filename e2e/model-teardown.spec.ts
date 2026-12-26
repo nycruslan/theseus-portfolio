@@ -10,6 +10,7 @@ import {
   FIRST,
   MODEL,
   pause,
+  phoneCanvasBreaks,
   REST,
   TRIANGLES_AT,
 } from "./model";
@@ -60,7 +61,6 @@ async function misfit(run: ModelRun, width: number) {
   const ratio = capAt(width, fit.dpr);
   const [bw = 0, bh = 0] = fit.buffer;
   const [cw = 0, ch = 0] = fit.css;
-  const [pw = 0, ph = 0] = fit.plan;
   if (Math.abs(cw * ratio - bw) > 1e-3 || Math.abs(ch * ratio - bh) > 1e-3)
     out.push(`buffer ${bw} x ${bh} isn't CSS ${cw} x ${ch} x ${ratio}`);
   // Sprint 124 (La, .crew/sprint/124/contract.md, "Budgets"): from 768 the canvas is the part of
@@ -70,8 +70,13 @@ async function misfit(run: ModelRun, width: number) {
     out.push(...bandedBreaks(await bandedRead(run.page)));
     return out;
   }
-  if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
-    out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
+  // Sprint 126 (Lb2, .crew/sprint/126/contract.md, "Kept checks this moves"): below 768 to Pixel's
+  // reach, the scroller's content width by the band's height (model.ts phoneBandedRead), where it
+  // was the 1x narrow drawing's box; the 1.5x drawing's it never is.
+  // Fix round 2: read in the band's content by the canvas's own translate (CI's "the canvas at
+  // 767": a bow frame's 351.5 px slide read as a whole 351 put it 50.5 px from the drawing), and a
+  // short phone window, with no scroller, held to the drawing's box as before (Forge).
+  out.push(...(await phoneCanvasBreaks(run.page)));
   return out;
 }
 

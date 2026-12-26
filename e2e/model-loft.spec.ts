@@ -8,11 +8,8 @@ import {
   CANVAS,
   DURATION,
   drawingAt,
-  ease,
   FIRST,
   FRAME,
-  growth,
-  growthLaw,
   MODEL,
   modelCoverage,
   note,
@@ -28,16 +25,18 @@ import {
   view,
   whole,
 } from "./model";
+import { frameRead } from "./phone-frame";
 import { channelDelta, crop, extent, type Image } from "./pixels";
+import { PLAN } from "./plan";
 import { lensFor, readPose } from "./pose";
 import { type ModelRun, openModel } from "./webgl";
 
 // Sprint 25, B3 (.crew/sprint/25/contract.md): the loft. B3.2 holds the hull's framed height as it
 // lifts, B3.3 plays it once a visit and ends it on any input, B3.4 opens settled under reduced
 // motion. The loft's time is Playwright's clock: a paused clock holds any state and `runTo` moves
-// it to a share u of the duration. The framed height follows decision 7: within 2% of
-// (1 + GROW × e(u)) × frame 1's, e from notes-iris.md 2 (`ease` in e2e/model.ts); on the narrow
-// drawing (sprint 26, decision 9) within 2% of (1 + G_NARROW × e(u)²) × frame 1's (`growth`). The
+// it to a share u of the duration. Since sprint 124 (La) from 768, and since sprint 126 (Lb2) below it, the
+// loft holds frame 1's framed width at every frame, within 2% (until then the framed height grew by
+// (1 + 0.10 e(u)) from 768 and (1 + 0.25 e(u)²) below, decisions 7 and 9, model.ts growth). The
 // `sessionStorage` flag's key is the page's own: these checks go through reloads and tabs.
 
 const SWIFTSHADER =
@@ -102,6 +101,27 @@ function onEdge(alpha: Float32Array, w: number, h: number, min = 0) {
   return n;
 }
 
+/** onEdge's rows alone: the top and bottom rows' pixels over `min` (the band crops the sides, sprint 126). */
+function onRows(alpha: Float32Array, w: number, h: number, min = 0) {
+  let n = 0;
+  for (const y of [0, h - 1])
+    for (let x = 0; x < w; x++) if ((alpha[y * w + x] ?? 0) > min) n++;
+  return n;
+}
+
+/** A column's pixels over `min`. */
+function onColumn(
+  alpha: Float32Array,
+  w: number,
+  h: number,
+  x: number,
+  min = 0,
+) {
+  let n = 0;
+  for (let y = 0; y < h; y++) if ((alpha[y * w + x] ?? 0) > min) n++;
+  return n;
+}
+
 /** The model's heights above the sheet the pose read tries, CSS px (it settles about 83 up at 390). */
 const LIFTS = [0, 40, 80, 120, 160, 200];
 /** Half the outline's line weight, CSS px: its quads lie across the silhouette's edge. */
@@ -131,7 +151,7 @@ type Loft = {
   drawing: string;
 };
 
-test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed width is within 2% of frame 1's at 1440 and 1024 (the wide hold since sprint 124, La: the settled model as long as its drawing; until then the framed height within 2% of (1 + 0.10 e(u)) x frame 1's) and the framed height within 2% of (1 + 0.25 e(u)^2) x frame 1's at 390 x 844 (decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -36 pitch 16 and the frame lies wholly inside the canvas (since Fa, sprint 106, nothing over alpha 0.05 on the model layer's edge, the canvas running past the full-bleed window)", async ({
+test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5, 0.75 and 1 the framed width is within 2% of frame 1's at 1440 and 1024 (the wide hold since sprint 124, La: the settled model as long as its drawing; until then the framed height within 2% of (1 + 0.10 e(u)) x frame 1's) and at 390 x 844 end to end, the band at each end (the phone's hold since sprint 126, Lb2; until then the framed height within 2% of (1 + 0.25 e(u)^2) x frame 1's, decision 9), settled at u = 1 after the duration +/- one frame, the title block (below 768 less the model's layer, which Fa's header spans since sprint 106), revisions and bar never change, each read with an area, and at 390 the settled turn is within 2 degrees of yaw -32 pitch 16 (-36 until sprint 126, Pixel's pose for the crop) and the frame lies wholly inside the canvas (since Fa, sprint 106, nothing over alpha 0.05 on the model layer's edge, the canvas running past the full-bleed window; since sprint 126 its top and bottom rows, with the band at each end, the crop cutting its sides)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(360_000);
@@ -176,7 +196,31 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       const e = extent(alpha, image.width, image.height);
       return { height: e.height, width: e.width, image, alpha };
     };
+    // Sprint 126 (Lb2; Pixel's 939ea7b, the contract's "B3.2's phone loft law, if Pixel changes it,
+    // gets new pins of the same tolerance"): below 768 the band crops the 1.5x hull, so the framed
+    // width is read end to end: the stern's end with the canvas slid to the band's left end, the
+    // bow's with it slid to its right, in the band's content. A scroll is an input, which ends the
+    // loft (B3.3), so the canvas is slid by a stylesheet over the scroller's translate (the band's
+    // own pan, --pan-x, interface.md), which draws nothing; both reads are of one frame.
+    const band = phone ? whole((await box(run.page, PLAN)) as Box) : clip;
+    const range = phone ? (await frameRead(run.page)).max : 0;
+    const slid = (shift: number) =>
+      run.page.addStyleTag({
+        content: `main > ${MODEL} > canvas { translate: ${-shift}px 0 !important; }`,
+      });
+    const length = async () => {
+      const ends: number[] = [];
+      for (const shift of [0, range]) {
+        const style = await slid(shift);
+        const { alpha, image } = await modelCoverage(run.page, band);
+        await style.evaluate((node) => (node as Element).remove());
+        const e = extent(alpha, image.width, image.height);
+        ends.push(shift === 0 ? e.left / dpr : (e.right + 1) / dpr + shift);
+      }
+      return ((ends[1] ?? 0) - (ends[0] ?? 0)) * dpr;
+    };
     const frame1 = await measure();
+    const length1 = phone ? await length() : frame1.width;
     const before = await view(run.page);
     expect(frame1.height, `frame 1's framed height, ${where}`).toBeGreaterThan(
       0,
@@ -206,6 +250,7 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
         await run.until([...REST], 4, 10_000);
       }
       const shot = await measure();
+      const span = phone ? await length() : shot.width;
       last = shot;
       const page = await view(run.page);
       frames.push(
@@ -220,20 +265,15 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       // Sprint 124 (La, .crew/sprint/124/interface.md, "The loft from 768"): on the wide drawing the
       // loft holds frame 1's framed width at every frame (lib/model/calls.ts WIDE_HOLD), so the
       // settled model is as long as the drawing it lofted from and its height grows as the turn
-      // shows the deck; the law read there is the width's, to the same 2%. The phone's height law
-      // (decision 9) holds unchanged.
-      const [got, of, law] = phone
-        ? [
-            shot.height,
-            frame1.height,
-            `framed height at u = ${u} against ${growthLaw(drawing)}`,
-          ]
-        : [
-            shot.width,
-            frame1.width,
-            `framed width at u = ${u} against frame 1's (the wide hold)`,
-          ];
-      const target = phone ? growth(drawing, ease(u)) * of : of;
+      // shows the deck; the law read there is the width's, to the same 2%. Sprint 126 (Lb2): the
+      // phone's loft holds it too, end to end (Pixel's 939ea7b), where until then its framed height
+      // grew by (1 + 0.25 e(u)^2) (decision 9).
+      const [got, of, law] = [
+        span,
+        length1,
+        `framed width at u = ${u} against frame 1's (${phone ? "end to end, the phone's hold since sprint 126" : "the wide hold"})`,
+      ];
+      const target = of;
       const drift = got / target - 1;
       rows.push(
         `u ${u}: ${(got / dpr).toFixed(1)} CSS px against ${(target / dpr).toFixed(1)} (${(drift * 100).toFixed(2)}%), ${(shot.height / dpr).toFixed(1)} tall`,
@@ -274,23 +314,60 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       )
       .toBeLessThanOrEqual(FRAME + 0.5);
     if (phone) {
-      // The settled turn, read back from the frame, and the frame inside the canvas.
-      const [w, h] = [last.image.width, last.image.height];
+      // The settled turn, read back from the frame, and the frame inside the canvas. Sprint 126
+      // (Lb2): the band crops the hull, and a fit to a cut silhouette turns it further (Pixel's
+      // synthetic read: -31.25 whole, -42 cut at the band's edge), so the pose is read on the whole
+      // hull: the frame with the canvas at the band's left end, its part past the band's right edge
+      // taken from the frame slid to the right end, placed back by the slide.
+      // A shot stops at the window's edge, so the whole hull's image is the left shot's width plus
+      // the slide.
+      const h = last.image.height;
+      const off = Math.round(range * dpr);
+      const w = last.image.width + off;
+      const whole1 = await (async () => {
+        const left = await slid(0);
+        const a = await modelCoverage(run.page, clip);
+        await left.evaluate((node) => (node as Element).remove());
+        const right = await slid(range);
+        const b = await modelCoverage(run.page, clip);
+        await right.evaluate((node) => (node as Element).remove());
+        const edge = Math.min(
+          a.image.width,
+          Math.round((band.x + band.width - clip.x) * dpr),
+        );
+        const [aw, bw] = [a.image.width, b.image.width];
+        const out = new Float32Array(w * h);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++)
+            out[y * w + x] =
+              x < edge
+                ? (a.alpha[y * aw + x] ?? 0)
+                : x - off >= 0 && x - off < bw
+                  ? (b.alpha[y * bw + x - off] ?? 0)
+                  : 0;
+        return out;
+      })();
+      // The camera with the canvas at the band's left end too, the stitched image's frame: in a
+      // bow frame the served slide puts the canvas R px left (fix round 2: Pixel's read, -37 with the
+      // camera 163 px off at 390 x 844, CI's number on 6c9ba24, 126 on 1.2).
+      const atLeft = await slid(0);
+      const camera = await cameraOf(run.page, clip, height, dpr);
+      await atLeft.evaluate((node) => (node as Element).remove());
       const pose = readPose(
-        last.alpha,
+        whole1,
         w,
         h,
         PHONE,
         POSE_NARROW,
-        await cameraOf(run.page, clip, height, dpr),
+        camera,
         LIFTS.map((l) => l * dpr),
         HALF_STROKE * dpr,
       );
-      const settledBox = extent(last.alpha, w, h);
+      const settledBox = extent(whole1, w, h);
       note(
         testInfo,
         "pose",
-        `${where}: the settled silhouette best matches yaw ${pose.yaw} pitch ${pose.pitch} (intersection over union ${pose.iou.toFixed(3)}; at the constants' -36 / 16: ${pose.at(POSE_NARROW).toFixed(3)}); its box x ${(settledBox.left / dpr).toFixed(1)} to ${((settledBox.right + 1) / dpr).toFixed(1)}, rows ${(settledBox.top / dpr).toFixed(1)} to ${((settledBox.bottom + 1) / dpr).toFixed(1)} CSS px of the canvas, against Iris's x 20.3 to 330.2, rows 70.3 to 144.1. ${SWIFTSHADER}.`,
+        `${where}: the settled silhouette best matches yaw ${pose.yaw} pitch ${pose.pitch} (intersection over union ${pose.iou.toFixed(3)}; at the constants' ${POSE_NARROW.yaw} / ${POSE_NARROW.pitch}: ${pose.at(POSE_NARROW).toFixed(3)}); its box x ${(settledBox.left / dpr).toFixed(1)} to ${((settledBox.right + 1) / dpr).toFixed(1)}, rows ${(settledBox.top / dpr).toFixed(1)} to ${((settledBox.bottom + 1) / dpr).toFixed(1)} CSS px of the canvas, against Iris's x 20.3 to 330.2, rows 70.3 to 144.1. ${SWIFTSHADER}.`,
       );
       expect
         .soft(
@@ -308,16 +385,39 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       // at 390 x 844 on forge/106, clipped by the model's layer) and the hull's soft shadow fades
       // out at the window's right edge (alpha 0.02 at most there). The frame is read where it is
       // seen, the layer's box, and covered above alpha 0.05, over the shadow's tail (Lens's fix round 1);
-      // until Fa, the canvas's own box at any coverage.
+      // until Fa, the canvas's own box at any coverage. Sprint 126 (Lb2): the band crops the hull at
+      // its sides by design, so the layer's top and bottom rows are read, with the band at each end.
       const canvas = await box(run.page, CANVAS);
       expect(canvas, `the canvas's box, ${where}`).not.toBeNull();
       const layer = await box(run.page, `main > ${MODEL}`);
       expect(layer, `the model's layer's box, ${where}`).not.toBeNull();
-      const inside = await modelCoverage(run.page, layer as Box);
+      let rows = 0;
+      let inside = await modelCoverage(run.page, layer as Box);
+      for (const shift of [0, range]) {
+        const style = await slid(shift);
+        inside = await modelCoverage(run.page, layer as Box);
+        await style.evaluate((node) => (node as Element).remove());
+        rows += onRows(
+          inside.alpha,
+          inside.image.width,
+          inside.image.height,
+          0.05,
+        );
+        // The end the slide shows stands 20 px in, so its side column stays empty too: the left
+        // column with the band at its left end, the right column at its right end (Lens on 2f20e00,
+        // onEdge's strength kept); the far side is the crop's.
+        rows += onColumn(
+          inside.alpha,
+          inside.image.width,
+          inside.image.height,
+          shift === 0 ? 0 : inside.image.width - 1,
+          0.05,
+        );
+      }
       expect
         .soft(
-          onEdge(inside.alpha, inside.image.width, inside.image.height, 0.05),
-          `the ship's pixels (alpha over 0.05) on the model layer's edge rows and columns when settled, ${where}`,
+          rows,
+          `the ship's pixels (alpha over 0.05) on the model layer's top and bottom rows and the shown end's side column when settled, the band at each end, ${where}`,
         )
         .toBe(0);
       await attach(testInfo, `settled ${where}.png`, inside.image);

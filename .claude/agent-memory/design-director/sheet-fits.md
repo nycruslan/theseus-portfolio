@@ -79,3 +79,7 @@ Ua (sprint 91's direction) recomposes the first screen into sky, band and foot, 
 - The phone's dated line at 320: 278 of 288 px today, 283 at the widest the rule can print ("00 May", "00 of the 00") in the suite's shell, so it stays one line.
 - Under Fa the motion row hangs from the title block's ink rule right after links fit 8 px above the fold, so most phones cut it: 10 px of the pressed button at 390 x 664, 4 at 393 x 659, 5.5 at 320 x 568, labels sliced at 375 x 548, whole at 412 x 780. No one offset clears every phone; I judged it a scroll cue and asked for nothing.
 - A count's denominator is the ship's constant, its 22 seats, never a live state's aboard: the contract's "21 while the pencil holds a seat" prints "all 21" under a pencil on a 22-seat hull, which reads as an error, and my canvas drew "19 of the 22" in the live state.
+
+## Moved from MEMORY.md (sprint 126)
+
+- The revision block's facts: Approved is Owner where the owner accepted the PR (sprints 1, 2, 7, 9, 10, 12, 15) and Gate where `merge.mjs` merged it; merge times come from `gh api …/pulls/<n>`; a closed sprint (16, #49) takes no plank.

@@ -267,9 +267,10 @@ makes stale.
   otherwise.** Sprint 125's B3.7 failed on CI after fix round 2; the same build before the round
   failed identically under a CPU throttle, and SwiftShader's readback was 97% of the replay's time.
   Bound a clock-driven wait in clock steps, not wall time (`.crew/sprint/125/pr.md`, "Resumed").
-- **#212 (sprint 125) waits only on shard 2's cap** (2026-12-25): Lens ships 4767b51 and seven
-  shards pass. The next run reruns shard 2 once (`actions/runs/<id>/rerun-failed-jobs`) and runs
-  `merge.mjs 212` if it passes; Owner chores #204 asks for the cap.
+- **A drawing's lettering rule is measured in both drawings at every width before the build.**
+  Sprint 126's phone numbering was amended five times mid-build as Forge's 2D and Pixel's 3D each
+  found seats that couldn't hold it, and the frozen rule still left two 3D leaders for Lb3
+  (`.crew/sprint/126/decisions.md` 4). Its check reads the rule's properties, not coordinates.
 - **CI's `check` passes when `verify` and four e2e shards pass (`ci.yml`, since 2026-11-07), and
   a shard has a 30-minute cap (`ci.yml`'s e2e job, read 2026-11-19).** The split is by test count, so every heavy Log spec lands in
   shard 2: it ran 3 s over on sprint 56 with all 96 tests green, and 18 min 56 s once log-riffle's

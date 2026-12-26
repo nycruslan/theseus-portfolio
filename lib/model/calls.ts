@@ -23,16 +23,15 @@ export function ease(u: number) {
   return ((1 - 2 ** (-EASE_K * u)) / (1 - 2 ** -EASE_K)) * t * t * (3 - 2 * t);
 }
 
-/** What the loft holds as the model lifts below 768 px: its framed height (call 3). */
-export const HOLD: "height" | "width" = "height";
 /**
- * From 768 px it holds the framed length instead (.crew/sprint/124/contract.md, check 1): the scale
- * pays back the turn's foreshortening at every frame and never zooms past it, so the hull settles
- * exactly as long as the drawing it lofted from, and never runs longer on the way. Its height grows
- * as the turn shows the deck, by 1.34 to 1.39 at the band's scales (the lens foreshortens a bigger
- * hull more). Sprints 17 to 123 held the height and grew it 0.1 on e (call 3), which settled the hull
- * at 0.84 of its drawing's length; a held growth like the phone's G_NARROW pays back only at one
- * scale, and ran the hull 2 to 3% past its drawing mid-turn.
+ * What `/`'s loft holds as the model lifts, at every width: its framed length (.crew/sprint/124/
+ * contract.md, check 1, from 768; below it since sprint 126, `SETTLE_NARROW`). The scale pays back
+ * the turn's foreshortening at every frame and never zooms past it, so the hull settles exactly as
+ * long as the drawing it lofted from, and never runs longer on the way. Its height grows as the
+ * turn shows the deck, by 1.34 to 1.39 at the band's scales (the lens foreshortens a bigger hull
+ * more). Sprints 17 to 123 held the height and grew it 0.1 on e (call 3), which settled the hull at
+ * 0.84 of its drawing's length; a held growth like the phone's 0.25 on e² (sprints 26 to 125) pays
+ * back only at one scale, and ran the hull 2 to 3% past its drawing mid-turn.
  */
 export const WIDE_HOLD: "height" | "width" = "width";
 
@@ -59,24 +58,16 @@ export const SETTLE = { dx: 0, dy: 24, yaw: -30, pitch: 15 };
 export const BOW_CLEAR = 8;
 
 /**
- * Below 768 px, on the narrow drawing (.crew/sprint/26/contract.md, "The phone's loft"): the framed
- * height follows (1 + G_NARROW × e²) × frame 1's (Iris's call, .crew/sprint/26/notes-iris.md, 1;
- * the square by decision 9, so the growth arrives with the turn's foreshortening). The turn to
- * −36° foreshortens the hull to 0.80 of its length; 0.25 pays that back, so the model settles as
- * long as the drawing it left (310 px at 390, 73.7 px framed).
+ * The phone's settled turn (Iris, .crew/sprint/126/direction.md): yaw −32°, pitch 16°. Since sprint
+ * 126 the phone's drawing is 1.5× and the band's edge crops it, so the loft holds the drawing's
+ * length end to end at every frame, as from 768 (`WIDE_HOLD`), and its stern and bow settle on the
+ * 2D's: whichever end the record frames (lib/phone-frame.ts), one scroll of the band frames the 2D
+ * and the model alike. The framed box rides to the band's middle (lib/model/loft.ts). Held at
+ * length, S5's −36° settled 124 px tall at 390, past the 126.7 px band's air; −32° settles 117
+ * (Iris's canvas). Sprints 26 to 125 held the height, grown 0.25 on e², and the turn drew the stern
+ * 35 px in from the 2D's at 1.5× (Quill's stand-in, .crew/sprint/126/contract.md, check 1).
  */
-export const G_NARROW = 0.25;
-
-/**
- * The phone's settled pose: spike S5's turn (yaw −36°, pitch 16°), and an offset in the narrow
- * drawing's own units, 1 CSS px at 390 (Iris's call, notes-iris.md, 2). dx 0: the registered hull
- * is already left of centre, and the stern stays on station 0. dy 4 since sprint 101 (26 before):
- * the band ends 27 px under a hull settled at 26 and clipped its shadow, and a number led out under
- * the stern had no room. Raised 21 px at 390, the hull rests 8 px under the band's top and its
- * number hangs under the base rule inside the band (Atlas's call, .crew/sprint/101/: the rest
- * frame fits the band on every server).
- */
-export const SETTLE_NARROW = { dx: 0, dy: 4, yaw: -36, pitch: 16 };
+export const SETTLE_NARROW = { dx: 0, dy: 0, yaw: -32, pitch: 16 };
 
 /**
  * How far the settled model stands further off the sheet than the registered one, in hull units

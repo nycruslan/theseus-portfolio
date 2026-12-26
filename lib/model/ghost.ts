@@ -91,6 +91,13 @@ type Label = {
    * number's top (`.plan-dot`, `circle.ln-dot`; Iris's ruling on Lens's round, decisions.md).
    */
   disc?: number;
+  /** That dot's centre in hull units: a point on its plank's mid-depth line (sprint 126). */
+  dotAt?: [number, number];
+  /**
+   * On a phone, how far its box moves up or down the screen at rest, CSS px, so its outer edge
+   * keeps OUTLINE_CLEAR inside the hull's outline (Iris, .crew/sprint/126/direction.md 3).
+   */
+  lift?: number;
 };
 
 /**
@@ -122,6 +129,7 @@ type Spot = Pick<
   | "vias"
   | "slots"
   | "pen"
+  | "lift"
 > & {
   pin?: number;
 };
@@ -170,10 +178,16 @@ const toHull = (
 /** A number's span where `layout`'s drawing sets it: its share of the box, and in hull units. */
 function placeOf(span: HTMLElement, layout: Layout) {
   const [bx, by, bw, bh] = layout.box;
-  const share: [number, number] = [
-    Number.parseFloat(span.style.left) / 100,
-    Number.parseFloat(span.style.top) / 100,
-  ];
+  // A phone's anchor the stylesheet holds off the outline (`max(A%, calc(…))`, sprint 126) is read
+  // as laid out, or, its drawing hidden, at its own share.
+  const box = span.parentElement?.getBoundingClientRect();
+  const share = (["left", "top"] as const).map((side, k) => {
+    const value = span.style[side];
+    const laid = k ? box?.height : box?.width;
+    return laid && value.includes("(")
+      ? Number.parseFloat(getComputedStyle(span)[side]) / laid
+      : Number.parseFloat(/-?[\d.]+/.exec(value)?.[0] ?? "") / 100;
+  }) as [number, number];
   return {
     share,
     anchor: toHull(layout, share[0] * bw + bx, share[1] * bh + by),
@@ -281,22 +295,21 @@ export function readGhost(
     const { share, anchor } = placeOf(span, layout);
     const seat = seatOf.get(span.textContent ?? "");
     const end = span.classList.contains("plan-end");
-    // A dotted number hangs from its top's centre too, its leader inclined up to a dot on its plank.
+    // A dotted number stands centred in its pocket, its leader from a dot on its plank (sprint 126).
     const dotted = span.classList.contains("plan-dot");
-    const below = span.classList.contains("plan-below") || dotted;
+    const below = span.classList.contains("plan-below");
     const plank = PLANKS.find((candidate) => candidate.id === seat);
-    const disc = dotted
-      ? Number(
-          drawing
-            .querySelector(`.ln-dot[data-dot="${seat}"]`)
-            ?.getAttribute("r"),
-        ) || undefined
-      : undefined;
+    const circle = dotted
+      ? drawing.querySelector(`.ln-dot[data-dot="${seat}"]`)
+      : null;
+    const [disc, dx, dy] = ["r", "cx", "cy"].map((name) =>
+      Number(circle?.getAttribute(name)),
+    );
     // The 3D's own: at its lift's mid-depth, LEAD_OUT units aft of the plank, its leader into the
     // plank where the 2D sets its number, so the leader has no length at frame 1.
     const lead: Label["lead"] = end
       ? "2d"
-      : below
+      : below || dotted
         ? "below"
         : seat && plank && ledOut.includes(seat)
           ? "3d"
@@ -315,7 +328,7 @@ export function readGhost(
       lead,
       out,
       into: anchor,
-      ...(disc ? { disc } : {}),
+      ...(disc ? { disc, dotAt: toHull(layout, dx ?? 0, dy ?? 0) } : {}),
     };
   });
   // The drawing's leaders, each from its number to inside its plank: "M x y H x" leads one out aft
@@ -485,26 +498,23 @@ const FIGURE_CLEAR = 4;
 const LEADER_CLEAR = 4;
 
 /**
- * A phone's dotted number (case b, Iris's ruling on Lens's round, decisions.md): its leader leans
- * between 45° and 75° from the horizontal, as near 60° as it can; the dot keeps DOT_EDGE px clear
- * of its plank's seams and outline and DOT_BUTT px of its butts; the leader DOT_LEAD_BUTT px of
- * every butt and DOT_LEAD_FIGURE px of the station figures.
+ * A phone's box on its plank keeps its outer edge, the chip's outline CHIP_OUT px round its box
+ * (app/globals.css), OUTLINE_CLEAR px inside the hull's outline (Iris, .crew/sprint/126/
+ * direction.md 3). CSS px.
  */
-const DOT_ANGLE = { least: 45, most: 75, best: 60 } as const;
-const DOT_EDGE = 1.25;
-const DOT_BUTT = 4;
-const DOT_LEAD_BUTT = 2;
-const DOT_LEAD_FIGURE = 3;
+const OUTLINE_CLEAR = 2;
+const CHIP_OUT = 3;
 /**
- * How far along its plank, in hull units, a dot's face is read either way, and how far across the
- * canvas the hull's outline round it, in CSS px: past the disc and its air at every phone width.
+ * A phone's pocket in the 3D (E1, sprint 126): its dot on its plank's face nearest the 2D's dot,
+ * DOT_END units in from the plank's ends and DOT_AIR px over the painted underside (`dotOn`); its
+ * box POCKET_AIR px under the painted hull (Iris's 4, the outline's ink and its
+ * antialiasing), slid aft at most POCKET_SLIDE px where the 3D's underside hangs lower than the
+ * 2D's.
  */
-const DOT_REACH = 40;
-const DOT_SPAN = 12;
-
-/** How far a phone's leader keeps off every station line, in CSS px (Iris's ruling, decisions.md, 14). */
-const STATION_CLEAR = 4.5;
-
+const DOT_AIR = 1;
+const DOT_END = 6;
+const POCKET_AIR = 5.5;
+const POCKET_SLIDE = 60;
 /**
  * On `/`, the least room between two numbers' boxes on overlapping lines, in CSS px: Iris's E9
  * read of sprint 101 (M3), ruling 7's 4 px doubled, so two numbers never read as one line.
@@ -536,87 +546,6 @@ function undersides(plank: Plank, near: number): number[] {
 }
 
 /**
- * `plank`'s band at its middle every half unit, with each point's settled place on the canvas in
- * CSS px: where a leader straight up from a number under it enters the plank.
- */
-function columns(plank: Plank, loft: Loft) {
-  const found: { top: Vec3; px: number; py: number; x: number }[] = [];
-  for (let x = plank.x0; x <= plank.x1; x += 0.5) {
-    const band = bandAt(plank, x);
-    if (!band || band[1] - band[0] < 0.5) continue;
-    const top = nearSide(x, (band[0] + band[1]) / 2);
-    const [px = 0, py = 0] = loft.screen([top], 1)[0] ?? [];
-    found.push({ top, px, py, x });
-  }
-  return found;
-}
-
-/**
- * `plank`'s face as the settled canvas shows it, every unit along it: its top edge (`up`), its
- * lowest point on screen (`down`: its lower edge or, where a turned plank folds under the hull,
- * the fold), and the point midway down the screen between them (`top`, shown `at`), in CSS px. And
- * the hull's outline below it (`outline`): the lowest each section within DOT_REACH units of the
- * plank reaches. Where the turned hull foreshortens a plank, its face runs along that outline, and
- * its band's middle can lie on it (seat 2.0 at 390; 1.0 everywhere).
- */
-function faceOf(plank: Plank, loft: Loft) {
-  const DEPTHS = 16;
-  const along: { up: Point; down: Point; top: Vec3; at: Point }[] = [];
-  for (let x = plank.x0; x <= plank.x1; x += 1) {
-    const band = bandAt(plank, x);
-    if (!band) continue;
-    const points = Array.from({ length: DEPTHS + 1 }, (_, k) =>
-      nearSide(x, band[0] + ((band[1] - band[0]) * k) / DEPTHS),
-    );
-    const shown = loft.screen(points, 1);
-    let low = 0;
-    shown.forEach(([, sy], k) => {
-      if (sy > (shown[low]?.[1] ?? sy)) low = k;
-    });
-    const [up, down] = [shown[0], shown[low]];
-    if (!up || !down) continue;
-    const middle = (up[1] + down[1]) / 2;
-    let k = 0;
-    for (let j = 1; j <= low; j++) {
-      const [, sy] = shown[j] ?? up;
-      if (Math.abs(sy - middle) < Math.abs((shown[k] ?? up)[1] - middle)) k = j;
-    }
-    const [top, at] = [points[k], shown[k]];
-    if (top && at) along.push({ up, down, top, at });
-  }
-  // Each section's lowest point: coarse down the section, then fine round the lowest.
-  const steps = (a: number, b: number, step: number) => {
-    const ys: number[] = [];
-    for (let y = a; y < b; y += step) ys.push(y);
-    return [...ys, b];
-  };
-  const outline: Point[] = [];
-  const from = Math.max(0, plank.x0 - DOT_REACH);
-  const to = Math.min(LENGTH, plank.x1 + DOT_REACH);
-  for (let x = from; x <= to; x += 2) {
-    const [high, keel] = [sheer(x), profile(x)];
-    if (keel <= high) continue;
-    const lowest = (ys: readonly number[]) => {
-      const shown = loft.screen(
-        ys.map((y) => nearSide(x, y)),
-        1,
-      );
-      let j = 0;
-      shown.forEach(([, sy], k) => {
-        if (sy > (shown[j]?.[1] ?? sy)) j = k;
-      });
-      return { y: ys[j] ?? keel, at: shown[j] };
-    };
-    const rough = lowest(steps(high, keel, 4));
-    const fine = lowest(
-      steps(Math.max(high, rough.y - 4), Math.min(keel, rough.y + 4), 0.5),
-    ).at;
-    if (fine) outline.push(fine);
-  }
-  return { along, outline };
-}
-
-/**
  * The near side's sections from `from` to `to` (hull units, clamped to the hull) every 2 units,
  * each sampled from the sheer to the keel: what the turned hull's lower edge is drawn from.
  */
@@ -642,6 +571,77 @@ function lowestUnder(loft: Loft, sx: number, half: number, x: number) {
     if (Math.abs(px - sx) <= half) low = Math.max(low, py);
   }
   return low;
+}
+
+/**
+ * A phone pocket's dot on the settled canvas (E1, sprint 126): on `plank`'s face, DOT_END units in
+ * from its ends, at the face's middle or, where the turned face runs into the hull's underside, as
+ * low as keeps the dot DOT_AIR px over the painted underside (`sole`). Of the places whose leader
+ * to the box (`box`: its middle and half sizes) keeps Iris's cap (80 px, 100 within 15° of flat),
+ * the one nearest `x` whose dot stays on its plank's face, or where none does, the one with the
+ * most room. The stern's turned faces are 3 to 5 px deep, and the 2D's own point there put the dot
+ * off the painted hull.
+ */
+function dotOn(
+  plank: Plank,
+  x: number,
+  loft: Loft,
+  r: number,
+  sole: ReadonlyMap<number, number>,
+  [bx, by, hw, hh]: readonly [number, number, number, number],
+): Vec3 {
+  let [near, roomy]: [Vec3 | null, Vec3] = [null, nearSide(x, plank.yBot)];
+  let [gap, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (let at = plank.x0 + DOT_END; at <= plank.x1 - DOT_END; at++) {
+    const band = bandAt(plank, at);
+    if (!band) continue;
+    const points = Array.from({ length: 9 }, (_, k) =>
+      nearSide(at, band[0] + ((band[1] - band[0]) * k) / 8),
+    );
+    const shown = loft.screen(points, 1);
+    const ys = shown.map(([, y]) => y);
+    const [high, low] = [Math.min(...ys), Math.max(...ys)];
+    let k = 0;
+    ys.forEach((y, j) => {
+      if (
+        Math.abs(y - (high + low) / 2) <
+        Math.abs((ys[k] ?? y) - (high + low) / 2)
+      )
+        k = j;
+    });
+    const [px = 0, py = 0] = shown[k] ?? [];
+    let floor = Number.POSITIVE_INFINITY;
+    for (let c = Math.round(px - r); c <= Math.round(px + r); c++) {
+      floor = Math.min(floor, sole.get(c) ?? floor);
+    }
+    const y = Math.min(py, floor - r - DOT_AIR);
+    const [dx, dy] = [
+      Math.min(Math.max(px, bx - hw), bx + hw) - px,
+      Math.min(Math.max(y, by - hh), by + hh) - y,
+    ];
+    if (Math.hypot(dx, dy) > (Math.abs(dy) <= Math.abs(dx) * 0.268 ? 100 : 80))
+      continue;
+    const point = loft.unproject([px, y], points[k] ?? roomy, 1);
+    if (y >= high && Math.abs(at - x) < gap)
+      [near, gap] = [point, Math.abs(at - x)];
+    if (y - high > most) [roomy, most] = [point, y - high];
+  }
+  return near ?? roomy;
+}
+
+/**
+ * The settled hull's outline on the canvas by whole CSS px column, its highest point and its
+ * lowest: its near side's sections, as `soleOf` reads them.
+ */
+function outlineOf(loft: Loft) {
+  const high = new Map<number, number>();
+  const low = new Map<number, number>();
+  for (const [px, py] of loft.screen(sections(0, LENGTH), 1)) {
+    const column = Math.round(px);
+    high.set(column, Math.min(high.get(column) ?? py, py));
+    low.set(column, Math.max(low.get(column) ?? py, py));
+  }
+  return { high, low };
 }
 
 /**
@@ -694,47 +694,6 @@ const apartFrom = (box: Box, [x, y]: Point) =>
 const apartBy = (box: Box, other: Box, gap: number) =>
   Math.max(box.l, other.l) - Math.min(box.r, other.r) >= gap ||
   Math.max(box.t, other.t) - Math.min(box.b, other.b) >= gap;
-
-/** The distance from point p to the segment from a to b, in the same units. */
-function toSegment([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
-  const [dx, dy] = [bx - ax, by - ay];
-  const t = Math.min(
-    1,
-    Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)),
-  );
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-
-/** The least distance between two segments, 0 where they cross. */
-function segments(a: Point, b: Point, c: Point, d: Point): number {
-  const side = (p: Point, q: Point, r: Point) =>
-    Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-  if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) {
-    return 0;
-  }
-  return Math.min(
-    toSegment(a, c, d),
-    toSegment(b, c, d),
-    toSegment(c, a, b),
-    toSegment(d, a, b),
-  );
-}
-
-/** The least distance from a segment to a box, 0 where it enters it. */
-function segmentToBox(a: Point, b: Point, box: Box): number {
-  const inside = ([x, y]: Point) =>
-    x >= box.l && x <= box.r && y >= box.t && y <= box.b;
-  if (inside(a) || inside(b)) return 0;
-  const corners: Point[] = [
-    [box.l, box.t],
-    [box.r, box.t],
-    [box.r, box.b],
-    [box.l, box.b],
-  ];
-  return Math.min(
-    ...corners.map((c, i) => segments(a, b, c, corners[(i + 1) % 4] ?? c)),
-  );
-}
 
 /** A plank's edges on the near side as polylines in the model's frame: top, bottom and butts. */
 function edgesOf(plank: Plank) {
@@ -934,21 +893,6 @@ export function riders(
     (Math.floor((x + phase) * devicePixelRatio) + 0.5) / devicePixelRatio -
     phase;
   /**
-   * Whether a vertical leader at canvas x, as painted, keeps STATION_CLEAR px off every station
-   * line: Iris's ruling binds Off and Full (decisions.md, 14).
-   */
-  const clearOfStations = (x: number) => {
-    const at = paintedX(x);
-    for (let i = 0; i <= 10; i++) {
-      const sx =
-        corner[0] +
-        (layout.ox + ((LENGTH * i) / 10) * layout.s - layout.box[0]) * scale;
-      if (Math.abs(sx - at) < STATION_CLEAR) return false;
-    }
-    return true;
-  };
-
-  /**
    * What a number led out below keeps clear of on `/`'s drawing, on the canvas in CSS px: the base
    * rule's middle, and the boxes of the station figures and DWL (`.plan-figure`), which stay
    * through the loft (.crew/sprint/101/decisions.md, 6).
@@ -987,7 +931,12 @@ export function riders(
   const boxMiddle = ({ span }: Label) => {
     span.style.removeProperty("--ghost-x");
     span.style.removeProperty("--ghost-y");
-    const view = span.parentElement?.getBoundingClientRect();
+    // On a phone against the drawing as painted, its svg, which the band's pan slides with it.
+    const parent = span.parentElement;
+    const view = (
+      (layout === NARROW && parent?.querySelector("svg")) ||
+      parent
+    )?.getBoundingClientRect();
     const box = span.getBoundingClientRect();
     if (!view || !box.width) return null;
     return [
@@ -1124,7 +1073,7 @@ export function riders(
         );
     }
     return {
-      at: [cx, cy] as const,
+      at: [cx, cy + (label.lift ?? 0) * e] as const,
       depth: Math.hypot(bx - tx, by - ty),
     };
   };
@@ -1348,6 +1297,30 @@ export function riders(
         }
       }
     });
+    // A phone's numbers (Iris, .crew/sprint/126/direction.md 3) solve nothing: each pocket's stays
+    // in its pocket, and each other stands on its plank at its anchor, its box over the seams there,
+    // moved up or down the screen as little as keeps its outer edge OUTLINE_CLEAR inside the hull's
+    // outline over its width. The pencil's keeps its own place.
+    if (layout === NARROW) {
+      const { high, low } = outlineOf(loft);
+      return labels.map((label, i) => {
+        const x = spots[i]?.pin ?? label.anchor[0];
+        label.lift = 0;
+        if (label.pinned || leads(label)) return x;
+        const [px, py] = pointAt(i, loft, x, 1).at;
+        const [hw, hh] = [
+          (widths[i] ?? 0) / 2 + CHIP_OUT,
+          (heights[i] ?? 0) / 2 + CHIP_OUT + OUTLINE_CLEAR,
+        ];
+        let [top, bottom] = [-Infinity, Infinity];
+        for (let c = Math.floor(px - hw); c <= Math.ceil(px + hw); c++) {
+          top = Math.max(top, (high.get(c) ?? -Infinity) + hh);
+          bottom = Math.min(bottom, (low.get(c) ?? Infinity) - hh);
+        }
+        label.lift = Math.min(Math.max(py, top), bottom) - py;
+        return x;
+      });
+    }
     /** The numbers with no room under the hull, which stay on their planks. */
     const stays = new Set<number>();
     let { xs, scores } = solve(loft, drawn, spots, sizes);
@@ -1507,7 +1480,7 @@ export function riders(
     // 100's plank at 1024 x 768 (Iris's E9 read, M2), so it stays on its own (ruling 7).
     const hung = label.lead === "below";
     const [w, h] = [size?.w ?? 0, size?.h ?? 0];
-    // A dotted number (a phone's, case b) rides to the 2D's height under its own inclined leader.
+    // A phone's pocket number stays in its pocket, its leader from a dot on its plank's face.
     if (hung && label.disc && layout === NARROW) {
       const dotted = dotPlace(label, plank, loft, w, h);
       if (!dotted) return false;
@@ -1519,17 +1492,6 @@ export function riders(
     const xs = undersides(plank, near);
     if (hung) xs.unshift(label.into[0]);
     if (!xs.length) return false;
-    // On a phone the 2D hangs its number under the station figures, its leader clear of the station
-    // lines (Iris's E9 read, M4): the rider goes to that same place, its leader straight up from it
-    // into its plank, where that leader is long enough.
-    const phone =
-      hung && layout === NARROW ? phonePlace(label, plank, loft, w, h) : null;
-    if (phone) {
-      label.lead = "below";
-      label.vias = [phone];
-      label.via = phone;
-      return true;
-    }
     // Each station's leader, and where the stern crowds them, a row lower, a number's height and
     // the gap between numbers further: the nearer row first, nearest the number's own place first.
     const reach = xs.map((x, k) => {
@@ -1569,8 +1531,6 @@ export function riders(
         const foot: Point = [px, y];
         // Inside the band: a number below its foot is clipped.
         if (y + 1 + h > floor) return [];
-        // On a phone, off the station lines as the 2D's leaders keep (Iris's ruling).
-        if (layout === NARROW && !clearOfStations(px)) return [];
         // Clear of the station figures and DWL.
         const box = { l: px - w / 2, r: px + w / 2, t: y, b: y + 1 + h };
         if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) return [];
@@ -1597,45 +1557,10 @@ export function riders(
   };
 
   /**
-   * The phone's place for a number the 2D hangs below (M4): its own place on the canvas, the
-   * anchor its box's top, under a leader straight up into its plank at least DROP px past the
-   * hull's lowest edge there, inside the band. None where the settled plank doesn't stand over it.
-   */
-  const phonePlace = (
-    label: Label,
-    plank: Plank,
-    loft: Loft,
-    w: number,
-    h: number,
-  ): Via | null => {
-    const [x0, y] = [
-      corner[0] + label.share[0] * BW * scale,
-      corner[1] + label.share[1] * BH * scale,
-    ];
-    if (y + h > floor) return null;
-    const { marks } = ruled();
-    let best: Via | null = null;
-    let nearest = Number.POSITIVE_INFINITY;
-    for (const { top, px, py, x } of columns(plank, loft)) {
-      const d = Math.abs(px - x0);
-      if (d >= nearest) continue;
-      if (!clearOfStations(px)) continue;
-      const low = Math.max(py, lowestUnder(loft, px, w / 2 + 2, x));
-      const box = { l: px - w / 2, r: px + w / 2, t: y, b: y + h };
-      if (y - low < DROP) continue;
-      if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) continue;
-      const foot = loft.unproject([px, y], top, 1);
-      best = { top, foot, at: foot };
-      nearest = d;
-    }
-    return best;
-  };
-
-  /**
-   * A dotted number's place on a phone (case b): the dot on its plank's own face at mid-depth,
-   * clear of its seams, outline and butts, and the number at the 2D's height under the station
-   * figures, its x where a leader from the dot to its top's centre leans nearest 60° (aft of two
-   * as near), crossing no butt and clear of the figures. The dot is the leader's top.
+   * A phone's pocket number (Iris, .crew/sprint/126/direction.md 3): its box where the 2D centres
+   * it, under the counter or the forefoot, which already clears the 3D's outline there; its leader
+   * one straight line from the 2D's dot, a point on its plank's mid-depth line projected through
+   * the pose, to the box's nearest edge. The dot is the leader's top.
    */
   const dotPlace = (
     label: Label,
@@ -1644,118 +1569,49 @@ export function riders(
     w: number,
     h: number,
   ): Via | null => {
-    const r = (label.disc ?? 0) * scale;
-    const [x0, y] = [
+    if (!label.dotAt) return null;
+    // The anchor stays where the 2D sets it, unless the 3D's underside comes within POCKET_AIR of
+    // the box: then the box goes aft as far as it fits, or stays (Iris, direction.md 3). The box's
+    // middle is its own, which the stylesheet sets below the anchor.
+    const [hw, hh] = [w / 2 + CHIP_OUT, h / 2 + CHIP_OUT];
+    let [ax, ay] = [
       corner[0] + label.share[0] * BW * scale,
       corner[1] + label.share[1] * BH * scale,
     ];
-    if (y + h > floor) return null;
-    const { marks } = ruled();
-    const [left, right] = [corner[0], corner[0] + BW * scale];
-    const ends = (each: Plank) =>
-      [each.x0 + 0.01, each.x1 - 0.01].filter(
-        (x) => x > 0.5 && x < LENGTH - 0.5,
-      );
-    // Every butt on the settled hull, as a segment on the canvas; and this plank's own.
-    const butt = (each: Plank, x: number): [Point, Point] | null => {
-      const band = bandAt(each, x);
-      if (!band) return null;
-      const [a, b] = loft.screen(
-        [nearSide(x, band[0]), nearSide(x, band[1])],
-        1,
-      );
-      return a && b ? [a, b] : null;
+    const [mx, my] = boxMiddle(label) ?? [ax - corner[0], ay - corner[1]];
+    let [cx, cy] = [corner[0] + mx, corner[1] + my];
+    const sole = soleOf(loft, 1);
+    const clear = (at: number) => {
+      for (let c = Math.floor(at - hw); c <= Math.ceil(at + hw); c++) {
+        if ((sole.get(c) ?? -Infinity) + POCKET_AIR > cy - hh) return false;
+      }
+      return true;
     };
-    const buttsOf = (each: Plank) =>
-      ends(each).flatMap((x) => {
-        const segment = butt(each, x);
-        return segment ? [segment] : [];
-      });
-    const butts = PLANKS.flatMap(buttsOf);
-    const own = buttsOf(plank);
-    // Its ends on the hull's outline (the transom, the stem), which the disc clears as an edge.
-    const rims = [plank.x0 + 0.01, plank.x1 - 0.01]
-      .filter((x) => x <= 0.5 || x >= LENGTH - 0.5)
-      .flatMap((x) => {
-        const segment = butt(plank, x);
-        return segment ? [segment] : [];
-      });
-    // Where the disc may sit: on its plank's face as shown, its own butts DOT_BUTT px off, and its
-    // seams, the hull's outline round it and its ends on the outline DOT_EDGE px off.
-    const { along, outline } = faceOf(plank, loft);
-    const need = r + DOT_EDGE;
-    const near = (centre: Point, line: readonly Point[]) =>
-      line.some((b, j) => {
-        const a = line[j - 1];
-        return (
-          a !== undefined &&
-          (Math.abs(a[0] - centre[0]) <= DOT_SPAN ||
-            Math.abs(b[0] - centre[0]) <= DOT_SPAN) &&
-          toSegment(centre, a, b) < need
-        );
-      });
-    const faces = along.flatMap(({ top, at: [px, py] }, i) => {
-      const centre: Point = [paintedX(px), py];
-      const reach = along.slice(Math.max(0, i - DOT_REACH), i + DOT_REACH + 1);
-      return py < y &&
-        own.every(([a, b]) => toSegment(centre, a, b) >= r + DOT_BUTT) &&
-        rims.every(([a, b]) => toSegment(centre, a, b) >= need) &&
-        !near(
-          centre,
-          reach.map((a) => a.up),
-        ) &&
-        !near(
-          centre,
-          reach.map((a) => a.down),
-        ) &&
-        !near(centre, outline)
-        ? [{ top, px, py }]
-        : [];
-    });
-    // The angles nearest 60° first, a degree apart; at each, the dots that fit, aft first, then
-    // the number nearest the 2D's own x.
-    for (let k = 0; k <= DOT_ANGLE.best - DOT_ANGLE.least; k++) {
-      const found: { via: Via; aft: boolean; d: number }[] = [];
-      for (const angle of k
-        ? [DOT_ANGLE.best - k, DOT_ANGLE.best + k]
-        : [DOT_ANGLE.best]) {
-        if (angle < DOT_ANGLE.least || angle > DOT_ANGLE.most) continue;
-        for (const face of faces) {
-          const run = (y - face.py) / Math.tan((angle * Math.PI) / 180);
-          for (const aft of [true, false]) {
-            const xn = face.px + (aft ? -run : run);
-            const box = { l: xn - w / 2, r: xn + w / 2, t: y, b: y + h };
-            if (box.l < left || box.r > right) continue;
-            if (marks.some((mark) => !apartBy(box, mark, FIGURE_CLEAR))) {
-              continue;
-            }
-            const [a, b]: [Point, Point] = [
-              [face.px, face.py],
-              [xn, y],
-            ];
-            if (butts.some(([c, d]) => segments(a, b, c, d) < DOT_LEAD_BUTT)) {
-              continue;
-            }
-            if (
-              marks.some((mark) => segmentToBox(a, b, mark) < DOT_LEAD_FIGURE)
-            ) {
-              continue;
-            }
-            const foot = loft.unproject([xn, y], face.top, 1);
-            found.push({
-              via: { top: face.top, foot, at: foot, dotted: true },
-              aft,
-              d: Math.abs(xn - x0),
-            });
-          }
-        }
-      }
-      if (found.length) {
-        found.sort((p, q) => Number(q.aft) - Number(p.aft) || p.d - q.d);
-        return found[0]?.via ?? null;
-      }
-    }
-    return null;
+    let aft = 0;
+    while (!clear(cx - aft) && aft < POCKET_SLIDE) aft++;
+    if (clear(cx - aft)) [ax, cx] = [ax - aft, cx - aft];
+    const top = dotOn(
+      plank,
+      label.dotAt[0],
+      loft,
+      (label.disc ?? 0) * scale,
+      sole,
+      [cx, cy, hw, hh],
+    );
+    const [x, y] = loft.screen([top], 1)[0] ?? [cx, cy];
+    return {
+      top,
+      foot: loft.unproject(
+        [
+          Math.min(Math.max(x, cx - hw), cx + hw),
+          Math.min(Math.max(y, cy - hh), cy + hh),
+        ],
+        top,
+        1,
+      ),
+      at: loft.unproject([ax, ay], top, 1),
+      dotted: true,
+    };
   };
 
   /** Every spot's settled x in hull units, clear of the lines `drawn` and of each other. */

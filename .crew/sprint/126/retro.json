@@ -1,0 +1,95 @@
+{
+  "sprint": 126,
+  "pr": 214,
+  "goal": "On a phone, the ship is drawn full size where the crew works",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: phones draw the hull 1.58x, framed by the record's seat, and the band scrolls sideways on its own",
+  "fixRounds": 4,
+  "minutes": 475,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 210457,
+      "minutes": 15
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 495247,
+      "minutes": 117
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 618213,
+      "minutes": 182
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 730968,
+      "minutes": 210
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 597310,
+      "minutes": 165
+    }
+  ],
+  "lens": {
+    "runs": 4,
+    "tokens": 41360801,
+    "important": 2,
+    "actedOn": 5,
+    "nits": 8
+  },
+  "wentWrong": [
+    {
+      "what": "The newest plank's number went dark on dark on phones in the dark scheme",
+      "evidence": "Iris's review of a444a89: rgb(16,25,28) on rgb(16,25,28) in Off, no WebGL and live; fixed in 041d2a9, and a new ink-against-fill check guards it"
+    },
+    {
+      "what": "The numbers led out under the hull were placed five times while the build ran",
+      "evidence": ".crew/sprint/126/direction.md section 3: nine seats led out, then the dot's depth, the crossing angle, 6.0's pocket and 5.1's, each found by a builder's measurement; Atlas froze the rule"
+    },
+    {
+      "what": "A pose check read a cropped hull as a sharper turn",
+      "evidence": "B3.2 read yaw -39 against the built -32 because the band cut the frame at x 390; Probe's 0e3d0a1 stitches the frame from both ends and reads -31.25"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "A lettering rule for a drawing is settled in both the 2D and the settled 3D at every width before the build starts",
+      "moves": "Mid-build rule amendments: five this sprint"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "The 3D leaders for 6.0 and 6.1 lie near the outline (about 7 and 14 degrees), under Iris's 15; and 6.1's runs 105 px at 430"
+    },
+    {
+      "who": "Forge",
+      "what": "Animate the pan as a composited translate on each child, not the custom property, before Lb3 builds the walk on it"
+    },
+    {
+      "who": "Iris",
+      "what": "Read the pan on Safari and Firefox, and on a real phone; without scroll timelines the band holds the served frame"
+    },
+    {
+      "who": "Probe",
+      "what": "Read E1 in a short narrow window (e.g. 390 x 500), where the phone lettering, solved for the 1.5x hull, letters the 1.25x one"
+    },
+    {
+      "who": "Quill",
+      "what": "Lb3: the walk's pan, faces for every plank aboard, and the marks at 1280 x 800"
+    },
+    {
+      "who": "Probe",
+      "what": "B3.16's title says the phone drawing is 1.5 --narrow-w wide; it is --narrow-w wide (Lens's nit on fb2a40c)"
+    }
+  ]
+}

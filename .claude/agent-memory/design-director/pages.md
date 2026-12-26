@@ -12,3 +12,8 @@ the Read as page control). Each still holds; correct or delete one when its page
 ## Moved from MEMORY.md (sprint 110)
 
 - A move between pages must land on something the visitor has not just read: Jc lands a note on its Key decisions lead with the reason under it, not on the plate's same 13 px words (plate would be decoration; href stays `#decisions`, whose heading shows at all 20 landings); name a `display: block` text with `width: fit-content` so its capture is the words, not the column (sprint 98, `.crew/sprint/98/direction-iris.md`).
+
+## Moved from MEMORY.md (sprint 126)
+
+- Sprint 90's card: the corner (title block left at today's 128/44, key plan right with 160 px silhouettes), Leads beside the last row on one shared rule, no crew lettering; the three layouts I rendered and why: `.crew/sprint/90/direction-iris.md`.
+- /read stays a résumé by lending its own slots: a drawing takes the date's place on the title's line, figures take the meta line under the title (sprint 90).

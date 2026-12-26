@@ -5,12 +5,14 @@ import {
   crewPlans,
   ghostPlan,
   type Lettering,
+  letterTop,
   linesPlans,
   type LinesPlan as Plan,
   pagePlan,
   theseusPlan,
 } from "@/lib/lines-plan";
 import { facedOf } from "@/lib/open-faces";
+import { frameEnd } from "@/lib/phone-frame";
 import type { Replay, Wash } from "@/lib/ship-key";
 
 /**
@@ -134,9 +136,16 @@ export function LinesPlan({
   // storage, so the server's HTML is every visitor's (B4.20).
   const since =
     view === "sheet" && merged?.length ? { "data-merged": runs(merged) } : {};
+  // The phone's frame (.crew/sprint/126/interface.md): the end of the hull the band keeps in place
+  // below 768, by the seat the sheet frames, the pencil's while it draws one, else the newest
+  // merged plank's. Written once by the server; the stylesheet frames the 2D and the band's
+  // scroller from it, and the chunk reads it.
+  const frame =
+    view === "sheet" ? { "data-frame": frameEnd(pencil?.seat ?? newest) } : {};
   return (
     <div
       data-plan=""
+      {...frame}
       {...out}
       {...since}
       aria-hidden="true"
@@ -712,7 +721,7 @@ function Drawing({
             style={
               {
                 left: `${letter.left}%`,
-                top: `${letter.top}%`,
+                top: letterTop(letter),
                 ...(letter.out
                   ? {
                       "--dx": `${letter.out.dx}cqw`,

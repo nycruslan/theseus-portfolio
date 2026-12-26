@@ -12,19 +12,13 @@ import type { ModelRun } from "./webgl";
 
 /** The loft's duration (notes-iris.md 1; decision 7 keeps it). */
 export const DURATION = 2400;
-/** The framed height follows (1 + GROW × e) × frame 1's (notes-iris.md 3; decision 7). */
-const GROW = 0.1;
-/**
- * The narrow drawing's growth: the framed height follows (1 + G_NARROW × e²) × frame 1's below
- * 768 px (sprint 26's contract, "The phone's loft"; Iris's call, .crew/sprint/26/notes-iris.md, 1;
- * on e², decision 9 of .crew/sprint/26/decisions.md, so the hull doesn't swell early and shrink).
- */
-const G_NARROW = 0.25;
 /**
  * The phone's settled turn, in degrees (spike S5's pose; notes-iris.md, 2), and how far a pose read
  * back from a frame may sit from it: Iris's tolerance for B3.2.
  */
-export const POSE_NARROW = { yaw: -36, pitch: 16 };
+// Sprint 126 (Lb2): Pixel's settled pose for the phone's crop, yaw -32 (-36 until then), Iris's
+// direction.md 3 ("Pixel's 3D read (yaw -32)").
+export const POSE_NARROW = { yaw: -32, pitch: 16 };
 export const POSE_TOLERANCE = 2;
 /** Below this width the page shows `.plan-narrow`, from it `.plan-wide` (48rem). */
 const BREAK = 768;
@@ -39,15 +33,6 @@ export const capAt = (width: number, dpr: number) =>
 /** The most triangles a frame may submit at a width, line quads included: the level's budget. */
 export const TRIANGLES_AT = (width: number) =>
   width < BREAK ? 12_000 : 30_000;
-/**
- * The framed height at eased progress e as a multiple of frame 1's, on a drawing: (1 + GROW × e)
- * on the wide one, (1 + G_NARROW × e²) on the narrow one (decision 9).
- */
-export const growth = (drawing: string, e: number) =>
-  drawing === ".plan-narrow" ? 1 + G_NARROW * e * e : 1 + GROW * e;
-/** The growth law as the checks' messages print it. */
-export const growthLaw = (drawing: string) =>
-  drawing === ".plan-narrow" ? `(1 + ${G_NARROW} e²)` : `(1 + ${GROW} e)`;
 /** One frame at 60 fps, the clock's animation-frame step. */
 export const FRAME = 1000 / 60;
 const EASE_K = 7;
@@ -365,6 +350,96 @@ export function bandedRead(page: Page) {
 }
 
 /**
+ * The band rule's inputs below 768 since sprint 126 (Lb2, .crew/sprint/126/contract.md, "Budgets":
+ * the canvas at most the scroller's content width x the band's height at the 1.5 cap, never the
+ * drawing's box): the canvas as laid, its painted box less the band's slide (the stylesheet
+ * translates the layer's children with the scroller, `--pan-x`, by the offset from the left), the
+ * narrow drawing's box, and "the band" as Pixel's reach (lib/model/mount.ts on pixel/126 b1f1eaa):
+ * from [data-model]'s left and [data-plan]'s top, the scroller's content width (main > header
+ * [data-pan]'s scrollWidth) by [data-plan]'s height. bandedBreaks reads it as it reads the wide one.
+ */
+export function phoneBandedRead(page: Page) {
+  return page.evaluate(() => {
+    const quad = (el: Element | null | undefined) => {
+      if (!el || el.getClientRects().length === 0) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+    const pan = document.querySelector("main > header [data-pan]");
+    const scrolls =
+      pan !== null &&
+      ["auto", "scroll"].includes(getComputedStyle(pan).overflowX) &&
+      pan.scrollWidth > pan.clientWidth;
+    const el = document.querySelector("[data-model] canvas");
+    // The band's slide as the stylesheet applied it, read off the canvas's own translate: exact,
+    // where scrollWidth and clientWidth round (a bow frame's 351.5 px at 767 read as 351 or 352).
+    const slide = el
+      ? Number.parseFloat(
+          getComputedStyle(el).translate.split(" ")[0] ?? "0",
+        ) || 0
+      : 0;
+    const canvas = quad(el);
+    const layer = quad(document.querySelector("main > [data-model]"));
+    const plan = quad(document.querySelector("main > [data-plan]"));
+    return {
+      dpr: devicePixelRatio,
+      /** A tall phone's scroller; a short one keeps the uncropped drawing and has none (Forge, fix round 2). */
+      scrolls,
+      canvas: canvas && { ...canvas, left: canvas.left - slide },
+      drawing: quad(document.querySelector("main [data-plan] > .plan-narrow")),
+      band:
+        layer && plan && pan && scrolls
+          ? {
+              left: layer.left,
+              top: plan.top,
+              width: pan.scrollWidth,
+              height: plan.height,
+            }
+          : null,
+    };
+  });
+}
+
+/**
+ * The phone canvas's rule below 768, what breaks it: with the band's scroller (the tall layout),
+ * Pixel's reach by bandedBreaks at the 1.5 cap's slack and the buffer at most the reach at the cap
+ * (the contract's "Budgets"); without one (a short phone window, which keeps the uncropped drawing,
+ * Forge's fix round 2), the drawing's box, its size and corner within 1 / ratio, as before.
+ */
+export async function phoneCanvasBreaks(page: Page) {
+  const read = await phoneBandedRead(page);
+  const fit = await canvasFit(page);
+  const ratio = (fit.buffer?.[0] ?? 0) / (fit.css?.[0] || 1);
+  const out: string[] = [];
+  const [bw = 0, bh = 0] = fit.buffer ?? [];
+  if (read.scrolls) {
+    out.push(...bandedBreaks(read, 1 / 1.5));
+    const cap = Math.min(read.dpr, 1.5);
+    const budget =
+      Math.ceil((read.band?.width ?? 0) * cap) *
+      Math.ceil((read.band?.height ?? 0) * cap);
+    if (bw * bh > budget)
+      out.push(
+        `the canvas's buffer ${bw} x ${bh} over the reach's ${read.band?.width} x ${read.band?.height} at ${cap}`,
+      );
+    return out;
+  }
+  const [cw = 0, ch = 0] = fit.css ?? [];
+  const [pw = 0, ph = 0] = fit.plan ?? [];
+  if (Math.max(Math.abs(cw - pw), Math.abs(ch - ph)) > 1 / ratio + 1e-3)
+    out.push(`CSS ${cw} x ${ch} is off ${fit.drawing}'s ${pw} x ${ph}`);
+  const corner = Math.max(
+    Math.abs((fit.at?.[0] ?? 0) - (fit.planAt?.[0] ?? -99)),
+    Math.abs((fit.at?.[1] ?? 0) - (fit.planAt?.[1] ?? -99)),
+  );
+  if (corner > 1 / ratio + 1e-3)
+    out.push(
+      `the canvas's corner is ${corner.toFixed(3)} px off ${fit.drawing}'s`,
+    );
+  return out;
+}
+
+/**
  * Where the canvas stands from 768 on `/` since sprint 124 (La, .crew/sprint/124/contract.md,
  * "Budgets": the canvas no larger than [data-plan]'s box, never the drawing's), by Pixel's rule on
  * pixel/124 (lib/model/mount.ts, banded): n is the least of 1 to 4 with n x DPR whole; the canvas's
@@ -376,7 +451,15 @@ export function bandedRead(page: Page) {
  * resizes to bands taller than the drawing).
  * Lengths hold to layout's 1/64 px. What breaks it, in words.
  */
-export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
+export function bandedBreaks(
+  read: Awaited<ReturnType<typeof bandedRead>>,
+  /**
+   * Below 768 (sprint 126) the cap is 1.5 at any DPR, so the canvas's CSS size is its whole buffer
+   * over 1.5 and lands within 1 / 1.5 px of the lattice, as B3.1 held the phone's canvas to its
+   * drawing's box before: `slack` is that, and the size clauses take it in place of whole n.
+   */
+  slack = 0,
+) {
   const { canvas: c, drawing: d, band, dpr } = read;
   if (!c || !d || !band) return ["no canvas, wide drawing or [data-plan]"];
   // The part of the drawing the band shows: the band itself wherever the drawing covers it (every
@@ -394,6 +477,7 @@ export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
     [1, 2, 3, 4].find((k) => Math.abs(k * dpr - Math.round(k * dpr)) < 1e-6) ??
     4;
   const eps = 1 / 64 + 1e-3;
+  const size = eps + slack;
   const out: string[] = [];
   for (const [axis, off] of [
     ["left", c.left - d.left],
@@ -409,7 +493,7 @@ export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
   const inTop = c.top - b.top;
   const underW = b.left + b.width - (c.left + c.width);
   const underH = b.top + b.height - (c.top + c.height);
-  if (inLeft < -eps || inTop < -eps || underW < -eps || underH < -eps)
+  if (inLeft < -eps || inTop < -eps || underW < -size || underH < -size)
     out.push(
       `the canvas ${JSON.stringify(c)} isn't inside [data-plan] ${JSON.stringify(b)}`,
     );
@@ -417,17 +501,17 @@ export function bandedBreaks(read: Awaited<ReturnType<typeof bandedRead>>) {
     out.push(
       `the canvas's corner is ${inLeft.toFixed(3)}, ${inTop.toFixed(3)} px in from the band's, over ${n}`,
     );
-  for (const [what, size, short] of [
+  for (const [what, length, short] of [
     ["width", c.width, b.width - c.width],
     ["height", c.height, b.height - c.height],
   ] as const) {
-    if (short < -eps || short > 2 * n + eps)
+    if (short < -size || short > 2 * n + size)
       out.push(
         `the canvas's ${what} is ${short.toFixed(3)} px under the band's, not 0 to ${2 * n}`,
       );
-    if (Math.abs(size / n - Math.round(size / n)) * n > eps)
+    if (slack === 0 && Math.abs(length / n - Math.round(length / n)) * n > eps)
       out.push(
-        `the canvas's CSS ${what} ${size.toFixed(3)} isn't a whole ${n}`,
+        `the canvas's CSS ${what} ${length.toFixed(3)} isn't a whole ${n}`,
       );
   }
   return out;

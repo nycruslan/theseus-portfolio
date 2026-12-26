@@ -1,0 +1,113 @@
+{
+ "title": "Full size on phones: the frame set by the record (Iris's direction, sprint 126)",
+ "frames": [
+  {
+   "file": "phone-p-390-rest.webp",
+   "title": "Production at 390 × 664, at rest: 125 led out to the tier under the figures",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-mid.webp",
+   "title": "390 × 664 at rest (recommended): 125 on seat 2.1, midships, so the stern is in place and the bow runs off the right edge; its number boxed on its plank",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-half.webp",
+   "title": "390 × 664, the band swiped halfway: both ends cut, which only a visitor's swipe shows",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-live.webp",
+   "title": "390 × 664 live: the pencil 126 on seat 1.2 sets the frame, so the bow is in place; dashed 126 and plain 125 on their planks",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-fwd.webp",
+   "title": "390 × 664 at rest, stand-in records to 131: seat 3.3, forward, so the bow is in place and the stern runs off the left edge",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-aft.webp",
+   "title": "390 × 664 at rest, stand-in records to 133: seat 1.0, the sternmost, a sliver in the 3D, so its number is led out to the film under the counter",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-p-390-dark.webp",
+   "title": "Production at 390 × 664, dark",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-mid-dark.webp",
+   "title": "390 × 664 dark, at rest: the midships frame",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-fwd-dark.webp",
+   "title": "390 × 664 dark, stand-in 131: the forward frame",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-mid-2d.webp",
+   "title": "390 × 664 with WebGL refused: the composed still, the 2D at 1.5× in the same frame",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-fwd-2d.webp",
+   "title": "390 × 664 with WebGL refused, stand-in 131: the bow frame by CSS alone",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-n-390-aft-off-dark.webp",
+   "title": "390 × 664 in Off, dark, stand-in 133: the led-out number in the 2D still",
+   "width": 390,
+   "height": 664
+  },
+  {
+   "file": "phone-p-320-rest.webp",
+   "title": "Production at 320 × 568, at rest",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "phone-n-320-mid.webp",
+   "title": "320 × 568 at rest: the midships frame, stern in place",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "phone-n-320-live.webp",
+   "title": "320 × 568 live: the pencil's frame, bow in place",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "phone-n-320-fwd.webp",
+   "title": "320 × 568, stand-in 131: the forward frame",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "phone-n-320-aft.webp",
+   "title": "320 × 568, stand-in 133: the led-out number under the counter",
+   "width": 320,
+   "height": 568
+  },
+  {
+   "file": "phone-n-320-mid-2d.webp",
+   "title": "320 × 568 with WebGL refused: the composed still",
+   "width": 320,
+   "height": 568
+  }
+ ]
+}

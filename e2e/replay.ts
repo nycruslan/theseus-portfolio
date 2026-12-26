@@ -21,7 +21,7 @@ import { MERGED, type Retro } from "./retros";
 import { recordsSince } from "./ship";
 import { type ModelRun, openModel } from "./webgl";
 // The replay's shared reads (sprint 107, Fb), for e2e/ship-moment.spec.ts and
-// e2e/hull-replay.spec.ts: the sites and fixtures, the tolerances, and the clocked loads with their
+// e2e/replayed-hull.spec.ts: the sites and fixtures, the tolerances, and the clocked loads with their
 // frame-by-frame folds. Moved out of ship-moment.spec.ts in fix round 1, so that G3 and G4, the
 // heaviest checks, run from a file of its own in another shard (shard 4's 30-minute cap). The reads
 // assert nothing.
@@ -130,7 +130,7 @@ export async function landed(run: ModelRun, base = "") {
 
 // ---------------------------------------------------------------------------------------------
 // The replay on the clock, frame by frame (G3, G4 and N1): replayLoad, moved from
-// e2e/hull-replay.spec.ts in sprint 109 so N1 reads a returning visitor's rewound hull with G3's own
+// e2e/replayed-hull.spec.ts in sprint 109 so N1 reads a returning visitor's rewound hull with G3's own
 // loads. It asserts nothing.
 
 /** Frames read before the loft's last, so the rewound hull at rest is read before the replay. */

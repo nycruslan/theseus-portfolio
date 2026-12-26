@@ -705,8 +705,8 @@ nav > [data-motion] {
  * offsets start (.crew/sprint/101/interface.md). The move is a translate, never left, top or a
  * margin, so that frame shifts no layout (CLS 0, .crew/sprint/100/first-contract.md, E7). Below 768
  * only the newest merged plank's number and the pencil's show, in Full too; the rest stay hidden
- * (plan-quiet, .crew/sprint/101/decisions.md, 2). A led-out number under the station figures' line
- * (plan-deep) gets the room it needs at the phone strip's foot ("The sheet on a phone window").
+ * (plan-quiet, .crew/sprint/101/decisions.md, 2), each on its plank or in a pocket under the hull
+ * ("The phone's numbers").
  */
 :where(.sheet > [data-plan]) > .plan-view > .plan-plank {
   font-size: var(--step-sm);
@@ -1179,9 +1179,13 @@ nav > [data-motion] {
    and its tier hasn't led it out (--led-ink, set beside --led above); under the lofted model,
    while the 3D doesn't lead it out (data-led, which the chunk sets on each number it leads out).
    An open face's plank (--open-ink, its seat rule's) stands on the film of its box or its open
-   seat's dark inside, never on its wash, so it keeps the ink. */
+   seat's dark inside, never on its wash, so it keeps the ink, as a phone's number in a pocket
+   under the hull (.plan-dot) does. */
 @media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
-  .sheet > [data-plan] > .plan-view > .plan-middle[data-wash="0"] {
+  .sheet
+    > [data-plan]
+    > .plan-view
+    > .plan-middle[data-wash="0"]:not(.plan-dot) {
     color: var(--open-ink, var(--led-ink, var(--background)));
 
     /* The boxed number inside its plank keeps that ink (B1.4), and its box is drawn in it ("The
@@ -1200,7 +1204,7 @@ nav > [data-motion] {
         )
     )
     > .plan-view
-    > .plan-plank[data-wash="0"] {
+    > .plan-plank[data-wash="0"]:not(.plan-dot) {
     color: var(--open-ink, var(--background));
 
     &.plan-middle[data-boxed] {
@@ -5082,6 +5086,13 @@ main:has(> [data-model]) {
   display: none;
 }
 
+/* The band's scroller round the phone's door is a box only where the ship stands between the notes
+   and the strip below 768 ("The sheet on a phone window"); everywhere else the door is as if it
+   weren't there. */
+[data-pan] {
+  display: contents;
+}
+
 /* While one is open, the drawing's 2D beats stand at their end (Iris, direction.md 3): a landing
    on `/#N` skips the week's replay, which would seat the open plank again. Every beat's delay is
    pushed 1,000 s into the past, never its name, since a delay changed on a running animation
@@ -6367,18 +6378,25 @@ main:has(> [data-model]) {
  * only: its drawing is main's, /crew's sits in .crew-drawing, and only `/`'s foot follows main's
  * title block. Screen only, so print is untouched.
  *
- * The strip is the profile alone, wider than the window, cut so station 0 stands at x 20 and
- * station 10 28 px in from the right, its "10" inside (Iris's call 1; the hull 297 px across at
- * 390 x 664 before Fa). The rest come from NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px
- * wide, s its scale (its width / 390):
- *   - 1.25 (390 / 312): stations 0 to 10 span 312 s, so the box is (width - 48) * 1.25 wide.
+ * The strip is the profile alone, drawn 1.5x the window's width less 48 px (Lb2, .crew/sprint/126/
+ * direction.md 1): 513 px long at 390 and 408 at 320, so the band's edge crops it, the end the
+ * record frames (`data-frame`) on its station 20 px from the window's edge and the other end off
+ * the window, a swipe away ("The phone's crop"). Only where the ship stands between the notes and
+ * the strip, the layout the band's scroller serves (--crop); a short window, where the ship
+ * follows the links, keeps the whole hull at 1.25x, as before. The band keeps the height it had at
+ * 1.25x, which the station figures' row and the tier the numbers hung in had paid for, so the
+ * links don't move (F2), and the hull's outline box is centred in it, as the 3D's settled hull
+ * is. The rest come from NARROW (lib/hull-layouts.ts), a 390 x 260 box at 390 px wide, s its scale
+ * (its width / 390):
+ *   - 1.875 (1.5 x 390 / 312): stations 0 to 10 span 312 s, so the box is (width - 48) * 1.875 wide.
  *   - 0.666667 (260 / 390): NARROW's ratio, its height over its width; the svg sets the box's height.
- *   - 0.105128 (41 / 390): the stations' tops below the box's top.
- *   - 0.307332 and 16 px: the box under the station figures (129 at s 1, from their line to its
- *     foot), trimmed to 3 px under the tier the phone's numbers hang in, whatever seat is newest
- *     (below).
- *   - 0.051282 (20 / 390): the left shift that keeps station 0 at x 20, here past the window's left
- *     edge from 351 px wide; the band clips the box at the window's edges.
+ *   - 18 px and 0.169471: the band's height, 18 px + 0.254207 of the 1.25x box's width, as before.
+ *   - 0.141026 (55 / 390) and 0.151282 (59 / 390): the hull's top (the bow tip) below the box's top,
+ *     and its outline's height, so the outline's box stands 9 px + 0.009095 of the width under the
+ *     band's top, as far over its foot: the top margin is 9 px - 0.131931 of the width and the
+ *     foot's 9 px - 0.365264.
+ *   - 0.051282 (20 / 390): the left shift that keeps station 0 at x 20, past the window's left edge;
+ *     the band clips the box at the window's edges.
  *   - --narrow-slot: the control's slot, 148 px at the default font size for the 142.5 px group,
  *     whose 76 px of padding and frames hold while its labels grow with the text.
  */
@@ -6399,13 +6417,10 @@ main:has(> [data-model]) {
 @media screen and (width < 48rem) {
   main {
     --narrow-slot: calc(76px + 4.5rem);
-    --narrow-w: calc((100% - 48px) * 1.25);
-    /* The phone's numbers (lib/lines-plan.ts, PHONE) all hang in one tier under the station
-       figures' row, whatever seat is newest (Iris's ruling, .crew/sprint/101/decisions.md): the
-       box's top 9.14 units under the figures' line, 13 px tall, so the strip keeps 3 px under that
-       tier at every phone width, and its height never turns on the record (0.307332 is
-       (129 - 9.14) / 390). */
-    --narrow-trim: calc(16px - var(--narrow-w) * 0.307332);
+    /* The drawing's width: 1.25x the window's less 48 px, the whole hull in the window, and 1.5x
+       where the band crops it, the layout where the ship stands between the notes and the strip
+       (--crop, 1 there, "The phone's crop"). */
+    --narrow-w: calc((100% - 48px) * (1.25 + 0.625 * var(--crop, 0)));
     /* The air over the stations' tops, from the lead's or the notes' foot: the 3D hull's sheer
        stands a few px under them, and the layer paints into this air, where the band's row starts. */
     --narrow-air: 12px;
@@ -6424,7 +6439,12 @@ main:has(> [data-model]) {
       (24rem <= width < 32rem) and (height >= 33rem),
       (32rem <= width < 40rem) and (height >= 35rem),
       (40rem <= width < 48rem) and (height >= 37.5rem) {
+      /* The one layout with the band's scroller round the door, so the one the hull is cropped
+         in ("The phone's crop"): a short window, where the ship follows the links and the door is
+         the sheet's own, keeps the whole hull at 1.25x, uncropped, as it stood before the crop. */
       .sheet {
+        --crop: 1;
+
         grid-template-areas:
           "name"
           "role"
@@ -6511,10 +6531,107 @@ main:has(> [data-model]) {
         display: none;
       }
 
-      main > .title-block > .title-sky > .face-door {
-        display: block;
+      /* The band's scroller (.crew/sprint/126/interface.md; Iris, .crew/sprint/126/direction.md 2)
+         holds the door, and so the door's box: the band's top to the strip's foot, edge to edge. A
+         swipe that starts anywhere on it, and → and ← on the focused door, scroll it natively with
+         no script; the drawing and the model's layer follow its scroll ("The phone's crop"). Its
+         content is the hull's 1.5 (W - 48) and 20 px either side, 1.5 W - 32 for a band W wide,
+         laid by its one column and the spacer that fills it, so it keeps its range while the door
+         is gone under an open face. No scrollbar and no snap: the crop is the only cue, and the
+         finger leaves it where it lets go. In a bow frame it runs right to left, so with no script
+         the browser opens it at its end, the bow in place. */
+      main > .title-block > .title-sky > [data-pan] {
+        display: grid;
         grid-area: band-start / 1 / crew-end;
+        grid-template-columns: calc(150% - 32px);
         margin: var(--narrow-air) -16px 0;
+        overflow: auto hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        scroll-timeline: --pan inline;
+      }
+
+      main > .title-block > .title-sky > [data-pan]::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* Where the drawing can't follow it, the scroller holds still, so a swipe never moves an
+         unseen layer under a drawing that stays: the band keeps the served frame, and the door
+         its taps and its focus (Iris's review of a444a89). */
+      @supports not ((timeline-scope: --pan) and (animation-timeline: --pan)) {
+        main > .title-block > .title-sky > [data-pan] {
+          overflow: hidden;
+        }
+      }
+
+      main > .title-block > .title-sky > [data-pan]::after {
+        content: "";
+        grid-area: 1 / 1;
+      }
+
+      .sheet:has(> [data-plan][data-frame="bow"])
+        > .title-block
+        > .title-sky
+        > [data-pan] {
+        direction: rtl;
+      }
+
+      /* The door stays on the band at every scroll: sticky at both edges, the band's own width,
+         its words left to right in either frame. */
+      main > .title-block > .title-sky > [data-pan] > .face-door {
+        display: block;
+        position: sticky;
+        right: 0;
+        left: 0;
+        grid-area: 1 / 1;
+        justify-self: start;
+        width: calc((100% + 32px) / 1.5);
+        direction: ltr;
+      }
+
+      /* While a face is open the door goes, as every door does ("The doors below 1024"). */
+      .sheet:has(> .open-faces > :target)
+        > .title-block
+        > .title-sky
+        > [data-pan]
+        > .face-door {
+        display: none;
+      }
+
+      /* And the scroller hides with it, holding its range, its scroll and its timeline for the
+         face's cut: with no focusable child left, Chromium would make the scroller itself a
+         nameless Tab stop under the face (Lens on 9455e0c). The open state is the strip's, the
+         target face, with or without script. */
+      .sheet:has(> .open-faces > :target)
+        > .title-block
+        > .title-sky
+        > [data-pan] {
+        visibility: hidden;
+      }
+
+      /* Its ring is the band's, drawn by the sheet round the band as the door drew it, 2 px out
+         over and under it and 2 px in from the window's sides: the scroller would clip the
+         door's own and carry it (Iris, direction.md 2). */
+      main > .title-block > .title-sky > [data-pan] > .face-door::before {
+        content: none;
+      }
+
+      .sheet:has(> .title-block [data-pan] > .face-door:focus-visible)::after {
+        content: "";
+        position: absolute;
+        z-index: 3;
+        grid-area: band;
+        inset: calc(var(--narrow-air) - 4px) 2px -4px;
+        border: 2px solid var(--foreground);
+        pointer-events: none;
+      }
+
+      @media (forced-colors: active) {
+        .sheet:has(
+            > .title-block [data-pan] > .face-door:focus-visible
+          )::after {
+          border-color: CanvasText;
+        }
       }
     }
   }
@@ -6541,31 +6658,155 @@ main:has(> [data-model]) {
     }
   }
 
-  /* A phone number hangs 0 px from its anchor, its box's top, where its leader ends 1 px over its
-     digits. */
-  main > [data-plan] > .plan-narrow > .plan-below {
-    translate: -50% 0;
+  /* The phone's numbers (lib/lines-plan.ts, "The phone's lettering"; Iris, .crew/sprint/126/
+     direction.md 3): the newest's boxed and the pencil's dashed, 34 x 19 outside, the fill reaching
+     the outline so the seams stop at its sides, in the 2D and over the 3D alike; the newest's plain
+     number during a run on a 2 px film chip. A pocket's box is centred 4.5 px under its anchor,
+     between the outline over it and the band's foot (or for 6.0 on the foot itself), and its
+     leader, one straight 1 px line from a dot on its plank, runs under the box to a point inside
+     it. */
+  main > [data-plan] > .plan-narrow > .plan-plank:not(.plan-quiet) {
+    padding: 0 2px;
+    background: var(--box-ground, var(--chip));
   }
 
-  /* The DWL's lettering ran off the window's edge past station 10: the profile's only figure
-     anchored at its start. The line stays. */
-  main > [data-plan] > .plan-narrow > .plan-figure.plan-start {
-    display: none;
+  /* A number on its plank fills with its plank's colour in every mode and state, its chip and its
+     box's 2 px alike, so its ink, picked for its plank (in dark the newest wash's takes the
+     film's, "The wash's ink"), always reads on it, as over the settled model (Iris's review of
+     a444a89). The pencil's keeps its film chip on the hatch, and a pocket's stands on the film in
+     the film's ink. */
+  @media (forced-colors: none) {
+    main
+      > [data-plan]
+      > .plan-narrow
+      > .plan-middle:not(.plan-dot, .plan-pencil) {
+      --box-ground: var(--card);
+
+      &[data-wash="0"] {
+        --box-ground: var(--wash-0);
+      }
+
+      &[data-wash="1"] {
+        --box-ground: var(--wash-1);
+      }
+
+      &[data-wash="2"] {
+        --box-ground: var(--wash-2);
+      }
+
+      &[data-wash="3"] {
+        --box-ground: var(--wash-3);
+      }
+    }
+  }
+
+  main > [data-plan] > .plan-narrow > .plan-plank[data-boxed] {
+    background: var(--box-ground, var(--background));
+    box-shadow: 0 0 0 2px var(--box-ground, var(--background));
+  }
+
+  .sheet > [data-plan] > .plan-narrow > .plan-dot {
+    translate: calc(-50% + var(--pan-x)) calc(-50% + 4.5px);
+  }
+
+  /* 6.0's and 6.1's pockets stand on the band's foot, the box's outer edge 4 px over it. */
+  .sheet > [data-plan] > .plan-narrow > .plan-dot.plan-deep {
+    translate: calc(-50% + var(--pan-x)) calc(-50% - 4.5px);
+  }
+
+  main > [data-plan] > .plan-narrow .ln-leader {
+    stroke-width: 1px;
   }
 
   /* The percentages read the band's width wherever these are used: margins resolve against the
-     containing block's width, never its height. [data-plan]'s box starts 2 px over the stations'
-     tops: the drawing's empty head above them is pulled up out of it and clipped, as the
-     stations are under the trimmed foot. The drawing is inert. */
+     containing block's width, never its height. [data-plan]'s box is the band's, the hull's
+     outline centred in it: the drawing's empty head and foot are pulled out of it and clipped, as
+     the stern or the bow past the window's edge is. The drawing is inert. */
   main > [data-plan] {
     margin-top: var(--narrow-air);
     overflow: clip;
   }
 
+  /* Uncropped (--crop 0), the strip at 1.25x as it stood: its box from 2 px over the stations'
+     tops to 3 px under the tier its numbers once hung in, 2 px - 0.105128 and 16 px - 0.307332
+     of its width (the figures "The sheet on a phone window" gave before sprint 126). Cropped
+     (--crop 1), the outline's box centred in the band's unchanged height: 9 px - 0.131931 and
+     9 px - 0.365264 of its width. */
   main > [data-plan] > .plan-narrow {
     width: var(--narrow-w);
-    margin: calc(2px - var(--narrow-w) * 0.105128) 0 var(--narrow-trim)
+    margin: calc(
+        2px +
+        7px *
+        var(--crop, 0) -
+        var(--narrow-w) *
+        (0.105128 + 0.026803 * var(--crop, 0))
+      )
+      0
+      calc(
+        16px -
+        7px *
+        var(--crop, 0) -
+        var(--narrow-w) *
+        (0.307332 + 0.057932 * var(--crop, 0))
+      )
       calc(20px - var(--narrow-w) * 0.051282);
+  }
+
+  /*
+   * The phone's crop (.crew/sprint/126/interface.md; Iris, direction.md 1 and 2): the band's
+   * scroller, `[data-pan]` round the phone's door, is the band's scroll, and the drawing and the
+   * model's layer, which lead main, follow it on its scroll timeline (`--pan`, the scroller's own
+   * name, seen across the sheet by timeline-scope), so a swipe moves no layout and redraws
+   * nothing. The timeline drives one length, --pan-x, on the drawing and on the layer, and each of
+   * their children takes it into its own translate: a translate on the drawing itself would make
+   * it a stacking context, and the numbers' z-index, which sets them over the model's layer, would
+   * rank them only inside it (Pixel on 62ec17e). The length's base is the served frame's: 0 in a
+   * stern frame, and in a bow frame less the scroller's range, R = W / 2 - 32 px for a band W wide
+   * (the sheet a container, so 50cqw - 32 px), so the bow stands on its station 20 px in from the
+   * window's right edge. The scroller's progress runs from that end (its inline start, the right
+   * in a bow frame), so the length runs to the other end's. The animation is declared only where
+   * the browser has scroll timelines: without them its 1 ms would run on the document's timeline
+   * and, filled, end on the other end's length, inverting the served frame (Lens on 2f20e00).
+   * There, and where the named timeline is unresolved (no timeline-scope), the base holds the served
+   * frame. In a short window, which has no scroller and draws the whole hull uncropped (--crop 0,
+   * Lens on 6c9ba24), the length is 0 at both ends. A 1 ms duration, which a scroll timeline
+   * ignores, since Firefox applies none without one.
+   */
+  .sheet {
+    --pan-from: 0;
+    --pan-end: 1;
+    container-type: inline-size;
+    timeline-scope: --pan;
+  }
+
+  .sheet:has(> [data-plan][data-frame="bow"]) {
+    --pan-from: 1;
+    --pan-end: 0;
+  }
+
+  .sheet > [data-plan] > .plan-narrow,
+  .sheet > [data-model] {
+    --pan-x: calc(var(--crop, 0) * var(--pan-from) * (32px - 50cqw));
+  }
+
+  @supports (animation-timeline: --pan) {
+    .sheet > [data-plan] > .plan-narrow,
+    .sheet > [data-model] {
+      animation: pan 1ms linear both;
+      animation-timeline: --pan;
+    }
+  }
+
+  .sheet > [data-plan] > .plan-narrow > svg,
+  .sheet > [data-model] > :is(canvas, svg) {
+    translate: var(--pan-x) 0;
+  }
+
+  /* Each number joins it to its own centring: on its plank its figures' ink on its anchor, in a
+     pocket its box ("The phone's numbers" below), and the moment's leaving number in the layer. */
+  .sheet > [data-plan] > .plan-narrow > .plan-middle:not(.plan-dot),
+  .sheet > [data-model] > .model-number {
+    translate: calc(-50% + var(--pan-x)) calc(-50% + 1px);
   }
 
   /* The row under the title block's ink rule, at its rows' height, not stretched down its grid
@@ -6635,6 +6876,20 @@ main:has(> [data-model]) {
      about 385 px wide. */
   .key-leads {
     column-gap: 10px;
+  }
+}
+
+/* The phone's crop's pan ("The phone's crop" above): from the served frame's translate to the other
+   end's, along the band's scroll. */
+@property --pan-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@keyframes pan {
+  to {
+    --pan-x: calc(var(--crop, 0) * var(--pan-end) * (32px - 50cqw));
   }
 }
 
