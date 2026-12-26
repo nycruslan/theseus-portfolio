@@ -175,8 +175,11 @@ const CONTROLS =
   "a[href], button, input, select, textarea, label, summary, [data-open-face]";
 /** The inputs that end the loft at its settled frame; each still does its own work. */
 const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
-/** What stops the phone's walk: the visitor's own press, wheel or key, or a new width (`walk`). */
-const WALK_STOPS = ["pointerdown", "wheel", "keydown", "resize"];
+/**
+ * What stops the phone's walk: the visitor's own press, wheel or key, a new width, or a Back or
+ * Forward (Lens's nit, .crew/sprint/127/decisions.md 5): `walk`.
+ */
+const WALK_STOPS = ["pointerdown", "wheel", "keydown", "resize", "popstate"];
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
 const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
@@ -3443,8 +3446,9 @@ function start(
    * The drawing and the canvas follow that one scroll on the scroll timeline, so they keep
    * register and the model draws nothing. The face opens by its address on the frame it lands.
    * Until then nothing is open, so the strip, the since line and Back are as at rest. A press, a
-   * wheel or a key but Enter stops it where it stands with nothing open (a second press walks again
-   * from there); a change of width opens the face at once, cut as any open is.
+   * wheel, a key but Enter, or a Back or Forward stops it where it stands with nothing open (a
+   * second press walks again from there); a change of width opens the face at once, cut as any
+   * open is.
    */
   let unwalk = () => {};
   const walk = (n: string, opens: () => void) => {
