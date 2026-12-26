@@ -55,6 +55,7 @@ import {
   SEAM_DARK,
   SEAM_LIGHT,
   SEAM_PX,
+  SEAM_ROOM,
   type Seam,
   SHADOW_DARK,
   SHADOW_FADE,
@@ -214,9 +215,11 @@ vec3 flatColor = diffuseColor.rgb;`,
       // The seam light (Lc, calls.ts `SEAM_LIGHT`), under the open seat, the rim and the film: on
       // a near side whose top is a seam, a plank of lifts 1 to 6, whose top (the vertex's depth
       // less its distance under it, in hull y) lies past half a lift under the sheer's lowest
-      // point, where lift 0's top is the sheer itself. Its first uSeam.x px under the seam mix
-      // toward the lamp, each px by its cover; the shadow under them darkens by uSeam.w and eases
-      // out over uSeam.z px. uSeam.z is never 0 (`draw`), where smoothstep is undefined.
+      // point, where lift 0's top is the sheer itself; none on the pencil's hatch, by its share
+      // (Iris, direction.md). Its first uSeam.x px under the seam mix toward the lamp, each px by
+      // its cover; the shadow under them darkens by uSeam.w and eases out over uSeam.z px, or
+      // SEAM_ROOM of the plank's face depth there where that is less. The run is never under
+      // 1e-3 px, where smoothstep is undefined (a far side's negative depth included).
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight = mix(flatColor, outgoingLight, uLit);
@@ -226,10 +229,10 @@ length(vec2(dFdx(vEdge.y), dFdy(vEdge.y))),
 length(vec2(dFdx(vEdge.z), dFdy(vEdge.z))),
 length(vec2(dFdx(vEdge.w), dFdy(vEdge.w)))), vec4(1e-4));
 float inner = min(min(px.x, px.y), min(px.z, px.w));
-float lap = near * step(${(seamDepth(0.5) - HEIGHT / 2).toFixed(3)}, -vHull.y - vEdge.z);
+float lap = near * (1.0 - vState.a) * step(${(seamDepth(0.5) - HEIGHT / 2).toFixed(3)}, -vHull.y - vEdge.z);
 float sh = px.z - uSeam.x;
 float lit = clamp(0.5 - sh, 0.0, 1.0);
-outgoingLight = mix(outgoingLight * (1.0 - uSeam.w * lap * (1.0 - lit) * (1.0 - smoothstep(0.0, uSeam.z, sh))), uLamp, uSeam.y * lap * lit);
+outgoingLight = mix(outgoingLight * (1.0 - uSeam.w * lap * (1.0 - lit) * (1.0 - smoothstep(0.0, clamp(${SEAM_ROOM.toFixed(3)} * (px.z + px.w), 1e-3, uSeam.z), sh))), uLamp, uSeam.y * lap * lit);
 if (!gl_FrontFacing) outgoingLight = uInside;
 float f = vHull.x * ${10 / LENGTH};
 float rib = clamp(0.5 * uOpen.w - abs(fract(f + 0.5) - 0.5) / max(fwidth(f), 1e-4) + 0.5, 0.0, 1.0);
