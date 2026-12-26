@@ -3447,12 +3447,14 @@ function start(
    * register and the model draws nothing. The face opens by its address on the frame it lands.
    * Until then nothing is open, so the strip, the since line and Back are as at rest. A press, a
    * wheel, a key but Enter, or a Back or Forward stops it where it stands with nothing open (a
-   * second press walks again from there); a change of width opens the face at once, cut as any
-   * open is.
+   * tap's click then walks again from there); a change of width opens the face at once, cut as any
+   * open is. A press whose click comes while it runs (Enter's) is its own: swallowed, so the band
+   * goes on at speed rather than walking again from rest (Iris, 127's retro).
    */
-  let unwalk = () => {};
+  const idle = () => {};
+  let unwalk = idle;
   const walk = (n: string, opens: () => void) => {
-    unwalk();
+    if (unwalk !== idle) return true;
     const end = full() && stage && !still() && !busy() && endOf(n);
     if (!end) return false;
     const { pan, from, to, range } = end;
@@ -3485,7 +3487,7 @@ function start(
       if (resized) opens();
     };
     unwalk = () => {
-      unwalk = () => {};
+      unwalk = idle;
       cancelAnimationFrame(frame);
       for (const type of WALK_STOPS) removeEventListener(type, halt, true);
     };
