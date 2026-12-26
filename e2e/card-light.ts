@@ -47,7 +47,7 @@ export const LIGHT_WINDOWS: readonly LightWindow[] = [
  * lap is the share of the headroom it closes toward the lamp: (Y_lap - Y_face) / (Y_lamp - Y_face),
  * the lamp white in light and #fff4e7 (Y 0.918) in dark, on washes 1 to 3 in both schemes.
  */
-export const LAMP_Y: Record<Scheme, number> = { light: 1, dark: 0.918 };
+const LAMP_Y: Record<Scheme, number> = { light: 1, dark: 0.918 };
 export const LAP_RANGE: Record<Scheme, [number, number]> = {
   light: [0.2, 0.55],
   dark: [0.02, 0.12],
@@ -62,7 +62,7 @@ export const RUN_RANGE_PHONE: [number, number] = [0.6, 1.3];
 /** Read 2: the lap row at most this share of the seam ink's Y in dark. */
 export const LAP_UNDER_INK = 0.5;
 /** The shade is never more than this share of the plank's own face depth. */
-export const SHADE_CAP = 0.35;
+const SHADE_CAP = 0.35;
 /** The film shadow's peak cover (unchanged): 18 % ink in light, 60 % black in dark. */
 export const SHADOW_PEAK: Record<Scheme, number> = { light: 0.18, dark: 0.6 };
 /** No cover: Iris's 0.005, or one level of the film where a level is more (dark: 1 / 23). */
@@ -71,7 +71,7 @@ export const NO_COVER = 0.005;
 export const COVER_STEP = 0.03;
 
 /** The lift of a plank id, k in "k.j". */
-export const liftOf = (seat: string) => Number(seat.split(".")[0]);
+const liftOf = (seat: string) => Number(seat.split(".")[0]);
 
 const toLinear = (c: number) => {
   const s = c / 255;
@@ -79,7 +79,7 @@ const toLinear = (c: number) => {
 };
 
 /** WCAG relative luminance of the pixel at (x, y). */
-export function lumAt(image: Image, x: number, y: number) {
+function lumAt(image: Image, x: number, y: number) {
   const k = (y * image.width + x) * 4;
   return (
     0.2126 * toLinear(image.data[k] ?? 0) +
@@ -598,12 +598,7 @@ export function coverOf(shots: Shots, scheme: Scheme, dpr: number): Cover {
 }
 
 /** Square dilation of a mask by r px. */
-export function dilate(
-  mask: Uint8Array,
-  width: number,
-  height: number,
-  r: number,
-) {
+function dilate(mask: Uint8Array, width: number, height: number, r: number) {
   const across = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) {
     let last = -Infinity;
