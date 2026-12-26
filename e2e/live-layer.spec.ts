@@ -1802,9 +1802,17 @@ const LA_SHARE = 717;
  * and after the fix round on 3beff6b (191,106 B, +804), re-read as La's was.
  */
 const LB_SHARE = 804;
-const MILESTONE_BUDGET = 4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE;
+/**
+ * Sprint 127 (Lb3, the walk on phones; .crew/sprint/127/contract.md "Budgets", at most +1,536 B gzip
+ * over sprint 126's 190,781 B): the walk and the phone's fade live in the chunk by design
+ * (lib/model/mount.ts). As built on the integrated head 6e490d1 this read is 191,258 B, +477, and
+ * G7's LB3_CHUNK_SHARE agrees; both clauses below take it, as each took Lb's. Sprint 126 added none.
+ */
+const LB3_SHARE = 191_258 - 190_781;
+const MILESTONE_BUDGET =
+  4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE;
 const GD_BASE_CHUNK = 184_811;
-const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE;
+const GD_BUDGET = 239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(
