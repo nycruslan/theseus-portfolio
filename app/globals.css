@@ -6589,14 +6589,24 @@ main:has(> [data-model]) {
         direction: ltr;
       }
 
-      /* While a face is open the door goes, as every door does ("The doors below 1024"), and the
-         scroller keeps its range under the face. */
+      /* While a face is open the door goes, as every door does ("The doors below 1024"). */
       .sheet:has(> .open-faces > :target)
         > .title-block
         > .title-sky
         > [data-pan]
         > .face-door {
         display: none;
+      }
+
+      /* And the scroller hides with it, holding its range, its scroll and its timeline for the
+         face's cut: with no focusable child left, Chromium would make the scroller itself a
+         nameless Tab stop under the face (Lens on 9455e0c). The open state is the strip's, the
+         target face, with or without script. */
+      .sheet:has(> .open-faces > :target)
+        > .title-block
+        > .title-sky
+        > [data-pan] {
+        visibility: hidden;
       }
 
       /* Its ring is the band's, drawn by the sheet round the band as the door drew it, 2 px out
