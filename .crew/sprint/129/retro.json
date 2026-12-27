@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: the move in was cut as already done; the settled ship now fades in wherever the lift doesn't play, and the lift starts from its first frame",
-  "fixRounds": 1,
+  "fixRounds": 2,
   "minutes": 175,
   "agents": [
     {
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 0,
-    "tokens": 0,
-    "important": 0,
-    "actedOn": 0,
-    "nits": 0
+    "runs": 2,
+    "tokens": 12197393,
+    "important": 2,
+    "actedOn": 2,
+    "nits": 5
   },
   "wentWrong": [
     {

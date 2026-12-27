@@ -115,3 +115,11 @@ planks, outline and marks, 240 ms linear from the first frame with a state, none
 240 ms and a frame, nothing else ever. B1.8's later and scroll reads stay at 0, and W6 (a first
 visit, no animation) is unchanged. Re-implementing the fade on rAF to keep both unedited costs
 +100 to 150 B and re-records MI6 and MI7 for the same pixels. Named in the PR for Lens.
+
+## 14. Fix round 2 (Atlas, on Lens's changes on 804f15c)
+
+A real-time mouse or touch Calm press mid-loft on a first visit: the pointerdown starts the
+cross-fade, then the click's deferred settle took over its handle, so the hull lines fell to 0.2 for
+a frame. Pixel gives the deferred settle its own handle; Probe adds MI8's mouse-down, mouse-up case,
+which Playwright's clock otherwise folds into one frame. CI's shards 7 and 8 hit the 30-minute cap
+on 804f15c (B1.8 and M4 red with retries in 7); Probe times both locally and trims only cost.

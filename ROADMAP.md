@@ -170,7 +170,7 @@ Iris's recommendation, and the owner may pick another.
   card hull, once a visit and skippable; where it doesn't play (Calm, a later load, a skip
   mid-motion) the settled frame fades in over 240 ms, and reduced motion's fade no longer flashes.
   The lift starts from its first moving frame on a slow device. The first press plays on every cold
-  visit (Hd's gap 3 was sprint 127's clock fix, `first-press.md`). Chunk +447 B.
+  visit (Hd's gap 3 was sprint 127's clock fix, `first-press.md`). Chunk +485 B.
   - Open: a loft that gives up for the still frame still jumps (decision 9); reduced motion's
     numbers jump on its first frame; a Back that mounts again, a real GPU and phone are unread.
 - [ ] Le (S, Quill, notes only): the demo. Cold reads at six windows, at rest and live, on a first
