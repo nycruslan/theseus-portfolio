@@ -154,6 +154,65 @@ export const WASH_LIT = 0.17;
 export const WASH_DARK_GAIN = 1;
 
 /**
+ * The seam light on `/`'s card (Lc: .crew/sprint/123/direction-iris.md, decision 8; Iris's
+ * .crew/sprint/128/direction.md, "The light"): the light from the upper left catches the lap under
+ * the top seam of every plank in lifts 1 to 6, never under the sheer, which no plank laps. Inside
+ * the plank under the seam, a lit line `lap` px deep under the seam's ink (SEAM_PX), its face mixed
+ * `lift` of the way toward the lamp's colour in linear light (white, or DARK_LIGHT), then a shadow
+ * whose smoothstep runs `shade` px, the face × (1 − `dark`) under the line. Both come in with the
+ * loft's lit share, so frame 1 is the 2D's fills (S4), and draw nothing but the card's own pass;
+ * the pencil's hatched plank takes none, by its pencil share. Widths are CSS px at the hull's rest
+ * scale at 390 × 664 and at 1440 × 900 (SEAM_SCALES), and follow the hull's own scale between:
+ * shade is 10, 6.9, 6.3 and 4 px at 1440, 1366, 1024 and 390.
+ *
+ * Dark is not light inverted: its seam ink is light, so a strong lap doubles every seam (0.25 took
+ * it from 73 to 144 levels at 1440); at 0.1 the lap is a warm hairline under the ink and the
+ * shadow carries the light. A line wider than 1.2 px under the 0.9 px ink turned the drawing's ink
+ * into white lines (Iris).
+ */
+export type Seam = {
+  lap: readonly [number, number];
+  lift: number;
+  shade: readonly [number, number];
+  dark: number;
+};
+export const SEAM_LIGHT: Seam = {
+  lap: [1, 1.2],
+  lift: 0.5,
+  shade: [4, 10],
+  dark: 0.2,
+};
+export const SEAM_DARK: Seam = {
+  lap: [0.75, 1],
+  lift: 0.1,
+  shade: [4, 9],
+  dark: 0.4,
+};
+/**
+ * The most of a plank's own face depth at a point (top seam to lower edge, on screen) the shadow
+ * may run (Iris's cap): a phone's plank is 11 to 12 px and every plank's ends taper to points,
+ * which filled with shadow without it. With the whole run, the stern's 1.0 and the keel's 6.0 and
+ * 6.1 read 0.037 to 0.046 in L under their week at 1440 × 900 by B1.8's E11 as written.
+ */
+export const SEAM_ROOM = 0.35;
+/**
+ * The hull's settled px a unit on `/` at 390 × 664 and 1440 × 900, where the widths are set (read
+ * off the loft in sprint 128; 1.236 at 1024 × 768 and 1.339 at 1366 × 625 lie between).
+ */
+const SEAM_SCALES: readonly [number, number] = [0.823, 1.901];
+
+/** A seam light's width given at 390 and 1440, in CSS px at rest scale `s`. */
+export const seamPx = (
+  [at390, at1440]: readonly [number, number],
+  s: number,
+) => {
+  const [lo, hi] = SEAM_SCALES;
+  return (
+    at390 + (at1440 - at390) * Math.min(1, Math.max(0, (s - lo) / (hi - lo)))
+  );
+};
+
+/**
  * The seats whose numbers the 3D leads out aft, as the 2D leads out 5.0's, from 768 px: 3.0's "8",
  * where the turned stern leaves its plank no place to clear the outline (Iris's decision on must 2,
  * .crew/sprint/33/early-look-iris.md). Each goes at its lift's mid-depth, LEAD_OUT units aft of its
@@ -291,18 +350,29 @@ export const SHADOW_DARK = 0.6;
 export const SHADOW_BLUR = 2;
 /**
  * On /crew, where the detail's box cuts the shadow, how far inside each edge it fades out, in CSS
- * px: about two of its lobe edges (.crew/sprint/36/), so the box never rules a line across it.
+ * px: about two of its lobe edges (.crew/sprint/36/), so the box never rules a line across it. On
+ * `/` since sprint 128, how far from the band's caption, its head and its weeks it fades out, by
+ * distance to their boxes: their opaque, borderless film ruled a 13 to 33 level edge across it at
+ * 1440 (Iris, .crew/sprint/128/direction.md, "The film shadow" 4).
  */
 export const SHADOW_FADE = 40;
 /**
- * On `/`'s phone drawing, how far under the settled hull's lowest point its shadow ends, in CSS
- * px, fading out over that run: the band clips the layer at its foot, 27 px under the hull at
- * 390, while the shadow cast down the sheet runs on 52 px. Cut there, it ruled a line across
- * itself, and lower where a deep number grows the band (B4.21; Atlas's call, .crew/sprint/101/:
- * the rest frame fits the band on every server). Tied to the hull, not the band, so every server
- * draws the same shadow.
+ * On `/`, how far under the settled hull's lowest point its shadow ends, in CSS px, fading out over
+ * that run, never past 2 px over the band's foot: on the phone's drawing the band clips the layer
+ * at its foot, 27 px under the hull at 390, while the shadow cast down the sheet runs on 52 px. Cut
+ * there, it ruled a line across itself, and lower where a deep number grows the band (B4.21;
+ * Atlas's call, .crew/sprint/101/: the rest frame fits the band on every server). Tied to the hull,
+ * not the band, so every server draws the same shadow. From 768 since sprint 128, where the full-
+ * size hull's shadow saturated between the keel and the foot rule, a slab the rule cut (Iris,
+ * direction.md, "The film shadow" 3).
  */
 export const SHADOW_UNDER = 24;
+/**
+ * On `/`, the least height above the sheet the bake casts any point from, in texels: the turned
+ * stern stands behind the sheet's plane, and cast from there its shadow fell up and to the left, a
+ * halo up to 24 levels dark over the phone's stern deck (Iris, direction.md, "The film shadow" 2).
+ */
+export const SHADOW_FLOOR = 14;
 
 /** Line weights in CSS px, the drawing's own: the seams and the outline (call 5; SVG untouched). */
 export const SEAM_PX = 0.9;

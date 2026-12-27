@@ -1,0 +1,13 @@
+{
+  "title": "Sprint 128: the card in light (Iris's sketch against today)",
+  "frames": [
+    { "file": "lc-1440-light-sketch.webp", "title": "1440 × 900, light: the seam light and the retuned shadow (sketch)", "width": 1408, "height": 438 },
+    { "file": "lc-1440-light-today.webp", "title": "1440 × 900, light: today", "width": 1408, "height": 438 },
+    { "file": "lc-1440-dark-sketch.webp", "title": "1440 × 900, dark: the seam light and the retuned shadow (sketch)", "width": 1408, "height": 438 },
+    { "file": "lc-1440-dark-today.webp", "title": "1440 × 900, dark: today", "width": 1408, "height": 438 },
+    { "file": "lc-390-light-sketch.webp", "title": "390 × 664, light: the band's hull (sketch)", "width": 390, "height": 140 },
+    { "file": "lc-390-light-today.webp", "title": "390 × 664, light: today", "width": 390, "height": 140 },
+    { "file": "lc-390-dark-sketch.webp", "title": "390 × 664, dark: the band's hull (sketch)", "width": 390, "height": 140 },
+    { "file": "lc-390-dark-today.webp", "title": "390 × 664, dark: today", "width": 390, "height": 140 }
+  ]
+}

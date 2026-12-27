@@ -261,13 +261,21 @@ const LB_CHUNK_SHARE = LB_CHUNK - LA_CHUNK;
 const LB2_CHUNK = 190_781;
 const LB3_CHUNK = 191_258;
 const LB3_CHUNK_SHARE = LB3_CHUNK - LB2_CHUNK;
+/**
+ * Sprint 128 (Lc, the card in light; .crew/sprint/128/contract.md "Budgets": at most +800 B gzip by
+ * this G7's method over 191,258 B, and decision 4): the seam light and the film shadow's ends live in
+ * the chunk by design (lib/model/). Pixel built +627 on bf1eb95; the clause takes the contract's
+ * share, as Atlas's decision 4 rules, and every older clause takes it too, as each took Lb3's.
+ */
+const LC_CHUNK_SHARE = 800;
 const H_MILESTONE_SHARE =
   HC_CHUNK -
   184_984 +
   HD_CHUNK_SHARE +
   LA_CHUNK_SHARE +
   LB_CHUNK_SHARE +
-  LB3_CHUNK_SHARE;
+  LB3_CHUNK_SHARE +
+  LC_CHUNK_SHARE;
 /**
  * Sprint 114 (Gd): the milestone's last 239 B, its merge while you look (see GA_BUDGET). Fb's 6 KB
  * plus Gc's 600 B already holds it (185,050 B against 185,171 B), so CHUNK_BUDGET is unchanged.
@@ -280,7 +288,8 @@ const CHUNK_BUDGET =
   HC_CHUNK_SHARE +
   LA_CHUNK_SHARE +
   LB_CHUNK_SHARE +
-  LB3_CHUNK_SHARE;
+  LB3_CHUNK_SHARE +
+  LC_CHUNK_SHARE;
 /**
  * Sprint 111 (Ga, Atlas's amendments to .crew/sprint/111/contract.md): the chunk on Ga's base
  * (546ae50), G7's own read on it, and Ga's budget over it. The chunk moves the label with the 3D
@@ -308,7 +317,8 @@ const GA_BUDGET =
   HC_CHUNK_SHARE +
   LA_CHUNK_SHARE +
   LB_CHUNK_SHARE +
-  LB3_CHUNK_SHARE;
+  LB3_CHUNK_SHARE +
+  LC_CHUNK_SHARE;
 /**
  * Sprint 119 (Hb1, .crew/sprint/119/contract.md, X6 and "Budgets"): the chunk on Ha's merged base by
  * G7's method, and Hb1's share of the milestone's +3 KB over it. The contract says 184,781 B, but G7's
@@ -2007,7 +2017,7 @@ async function scriptBytes(browser: Browser, url: string, refuse: boolean) {
   return sizes.reduce((a, b) => a + b, 0);
 }
 
-test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Ha the chunk grows at most ${H_MILESTONE_SHARE} B over Ha's ${HA_CHUNK} B (the H milestone as Hb1, Hb2 and Hc spent it, and sprint 122's ${HD_CHUNK_SHARE} B, decision 8; Hb1's ${HB1_CHUNK_SHARE} B, then Hb1's and Hb2's, before; decisions 10 to 14), since Hc (sprint 121) at most ${HC_CHUNK_SHARE + HD_CHUNK_SHARE} B over Hb2's ${HB2_CHUNK} B (Hc's ${HC_CHUNK_SHARE} B and sprint 122's; Hb2's ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B before it; and Hb2's and Hc's shares taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), since sprint 122 at most ${HD_CHUNK_SHARE} B over Hc's ${HC_CHUNK} B (the pencil chip's lift, decision 8), since sprint 124 (La) at most ${LA_CHUNK_SHARE} B over its base's ${HD_CHUNK} B (the loft's growth and the canvas clipped to the band, as built), since sprint 125 (Lb's makers) at most ${LB_CHUNK_SHARE} B over La's ${LA_CHUNK} B (as built), since sprint 127 (Lb3, the walk) at most ${LB3_CHUNK_SHARE} B over sprint 126's ${LB2_CHUNK} B (as built), each share taken into every older clause, and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
+test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetches exactly the base's script bytes over a 404's (B2.10's method; B2.10 and B3.6 hold the rest unedited); the early site's / as served grows at most ${HTML_BUDGET} B gzip over the base's; on the clock at 1440 x 900 and 1366 x 625, and on the live fixture (the copper tip drawn) at 1440 x 900, through the loft and the replay to done, CLS stays 0, no box above the band moves, and every frame drawn while playing has at most 8 draws and the level's triangles (live, plus the tip's), and the live fixture's done frame differs from the default server's, within one plank's share; and the 3D chunk (B3.6's method at 1440 x 900, gzip -9) grows at most ${CHUNK_BUDGET} B over main's ${MAIN_CHUNK} B, and since Ga at most ${GA_BUDGET} B over its base's ${GA_BASE_CHUNK} B (Ga's 1,024, Gb's 2,423, Gc's 600 and Gd's 239, Gb's poll, Gc's tally and Gd's ink being in the chunk by design), and stays under 250,000 B; since Ha the chunk grows at most ${H_MILESTONE_SHARE} B over Ha's ${HA_CHUNK} B (the H milestone as Hb1, Hb2 and Hc spent it, and sprint 122's ${HD_CHUNK_SHARE} B, decision 8; Hb1's ${HB1_CHUNK_SHARE} B, then Hb1's and Hb2's, before; decisions 10 to 14), since Hc (sprint 121) at most ${HC_CHUNK_SHARE + HD_CHUNK_SHARE} B over Hb2's ${HB2_CHUNK} B (Hc's ${HC_CHUNK_SHARE} B and sprint 122's; Hb2's ${HB2_CHUNK_SHARE} B over Hb1's ${HB1_CHUNK} B before it; and Hb2's and Hc's shares taken into Fb's and the G milestone's clauses, as Gc's and Gd's were), since sprint 122 at most ${HD_CHUNK_SHARE} B over Hc's ${HC_CHUNK} B (the pencil chip's lift, decision 8), since sprint 124 (La) at most ${LA_CHUNK_SHARE} B over its base's ${HD_CHUNK} B (the loft's growth and the canvas clipped to the band, as built), since sprint 125 (Lb's makers) at most ${LB_CHUNK_SHARE} B over La's ${LA_CHUNK} B (as built), since sprint 127 (Lb3, the walk) at most ${LB3_CHUNK_SHARE} B over sprint 126's ${LB2_CHUNK} B (as built), since sprint 128 (Lc, the card in light) at most ${LC_CHUNK_SHARE} B over sprint 127's ${LB3_CHUNK} B (the contract's share), each share taken into every older clause, and / on the default server as served is noted against Ha's ${HA_HOME_GZIP} B (Hb1's ${HB1_HOME_SHARE} B share, met on its build; E23 holds growth on frozen records)`, async ({
   browser,
   crew,
 }, testInfo) => {
@@ -2228,7 +2238,8 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
         HD_CHUNK_SHARE +
         LA_CHUNK_SHARE +
         LB_CHUNK_SHARE +
-        LB3_CHUNK_SHARE,
+        LB3_CHUNK_SHARE +
+        LC_CHUNK_SHARE,
     );
   expect
     .soft(
@@ -2236,26 +2247,38 @@ test(`G7 it costs no more (E23 kept, and the chunk): / with WebGL refused fetche
       `the 3D chunk's growth over Hc's ${HC_CHUNK} B, gzip -9 bytes (sprint 122's share, decision 8, sprint 124's and sprint 125's)`,
     )
     .toBeLessThanOrEqual(
-      HD_CHUNK_SHARE + LA_CHUNK_SHARE + LB_CHUNK_SHARE + LB3_CHUNK_SHARE,
+      HD_CHUNK_SHARE +
+        LA_CHUNK_SHARE +
+        LB_CHUNK_SHARE +
+        LB3_CHUNK_SHARE +
+        LC_CHUNK_SHARE,
     );
   expect
     .soft(
       gzip9 - HD_CHUNK,
       `the 3D chunk's growth over La's base's ${HD_CHUNK} B, gzip -9 bytes (sprint 124's share, La's as built on 558c121, and sprint 125's)`,
     )
-    .toBeLessThanOrEqual(LA_CHUNK_SHARE + LB_CHUNK_SHARE + LB3_CHUNK_SHARE);
+    .toBeLessThanOrEqual(
+      LA_CHUNK_SHARE + LB_CHUNK_SHARE + LB3_CHUNK_SHARE + LC_CHUNK_SHARE,
+    );
   expect
     .soft(
       gzip9 - LA_CHUNK,
       `the 3D chunk's growth over La's ${LA_CHUNK} B, gzip -9 bytes (sprint 125's share, as built on c3455b4, and sprint 127's)`,
     )
-    .toBeLessThanOrEqual(LB_CHUNK_SHARE + LB3_CHUNK_SHARE);
+    .toBeLessThanOrEqual(LB_CHUNK_SHARE + LB3_CHUNK_SHARE + LC_CHUNK_SHARE);
   expect
     .soft(
       gzip9 - LB2_CHUNK,
-      `the 3D chunk's growth over sprint 126's ${LB2_CHUNK} B, gzip -9 bytes (sprint 127's share, the walk, as built on 6e490d1)`,
+      `the 3D chunk's growth over sprint 126's ${LB2_CHUNK} B, gzip -9 bytes (sprint 127's share, the walk, as built on 6e490d1, and sprint 128's)`,
     )
-    .toBeLessThanOrEqual(LB3_CHUNK_SHARE);
+    .toBeLessThanOrEqual(LB3_CHUNK_SHARE + LC_CHUNK_SHARE);
+  expect
+    .soft(
+      gzip9 - LB3_CHUNK,
+      `the 3D chunk's growth over sprint 127's ${LB3_CHUNK} B, gzip -9 bytes (sprint 128's share, Lc's light, the contract's +800)`,
+    )
+    .toBeLessThanOrEqual(LC_CHUNK_SHARE);
   expect
     .soft(gzip9, "the 3D chunk, gzip -9 bytes")
     .toBeLessThanOrEqual(250_000);

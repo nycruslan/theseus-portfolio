@@ -541,15 +541,22 @@ const median = (list: number[]) => {
 /** A plank measured on a view: its OKLab L and relative luminance, each the median of its mapped pixels. */
 export type Measured = { seat: string; pixels: number; L: number; Y: number };
 
-/** Each mapped plank's median OKLab L and luminance on `view` (a viewport screenshot at DPR 1). */
-export function measurePlanks(map: PlankMap, view: Image): Measured[] {
+/**
+ * Each mapped plank's median OKLab L and luminance on `view` (a viewport screenshot at DPR 1), from
+ * the map's pixels `keep` holds (all of them without it).
+ */
+export function measurePlanks(
+  map: PlankMap,
+  view: Image,
+  keep?: Uint8Array,
+): Measured[] {
   const ids = [...PLANK_IDS];
   const Ls = ids.map(() => [] as number[]);
   const Ys = ids.map(() => [] as number[]);
   for (let y = 0; y < map.clip.height; y++)
     for (let x = 0; x < map.clip.width; x++) {
       const own = map.index[y * map.clip.width + x] ?? -1;
-      if (own < 0) continue;
+      if (own < 0 || (keep && !keep[y * map.clip.width + x])) continue;
       const k = ((map.clip.y + y) * view.width + (map.clip.x + x)) * 4;
       const rgb: Rgb = [
         view.data[k] ?? 0,

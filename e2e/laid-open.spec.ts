@@ -2786,6 +2786,115 @@ function doorTypeRead(page: Page) {
  * is clean with it focused and with D's face open; and in forced colours it paints nothing over the
  * strip or the ship outside its cue's own words.
  */
+/** How many times X5's door reads shoot the door shown and hidden. */
+const DOOR_CYCLES = 3;
+
+/** The most shots `settledShot` takes of one state before it gives up. */
+const SETTLE_SHOTS = 10;
+
+/** The pixels of two shots of `clip` that differ by more than 16 levels (`skip` sets one aside). */
+function differing(
+  a: ReturnType<typeof decodePng>,
+  b: ReturnType<typeof decodePng>,
+  skip: (x: number, y: number) => boolean,
+) {
+  const out: number[] = [];
+  for (let y = 0; y < a.height; y++)
+    for (let x = 0; x < a.width; x++) {
+      if (skip(x, y)) continue;
+      const i = (y * a.width + x) * 4;
+      if (
+        [0, 1, 2].some(
+          (c) => Math.abs((a.data[i + c] ?? 0) - (b.data[i + c] ?? 0)) > 16,
+        )
+      )
+        out.push(i / 4);
+    }
+  return out;
+}
+
+/**
+ * A shot of `clip` once the page has settled into it: shots two frames and 100 ms apart until two
+ * in a row match, with how many it took, or null after SETTLE_SHOTS that never did.
+ */
+async function settledShot(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+  skip: (x: number, y: number) => boolean,
+) {
+  let last = decodePng(await page.screenshot({ clip }));
+  for (let shots = 2; shots <= SETTLE_SHOTS; shots++) {
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    await pause(100);
+    const next = decodePng(await page.screenshot({ clip }));
+    if (differing(last, next, skip).length === 0) return { shot: next, shots };
+    last = next;
+  }
+  return null;
+}
+
+/**
+ * What the door paints in `clip`: the clip shot with the door shown and with `hide` applied,
+ * DOOR_CYCLES times over, and a pixel counted as the door's when it differs by more than 16 levels
+ * in most cycles (`skip` sets a pixel aside). Paint the door adds shows in every cycle (a Canvas
+ * background 9,403 px, a 2 px border 729). Each counted shot is a settled one, and a no-op style
+ * goes in and out first, because Chrome replaces the page's first raster of the phone's 2D on its
+ * first invalidation after load: on sprint 128's records the first shot of an unchanged / at
+ * 390 x 664 in forced colours differed from every later one by 30 px on the hull's bottom curve
+ * (x 205 to 219, y 527 to 530, under the door's box), even 3 s after load, and CI caught it for two
+ * of three cycles (30, 31, 0 px); with a no-op style first, every shot matched (.crew/sprint/128/).
+ * A state that never settles fails here, with `where` named.
+ */
+async function doorPaint(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+  hide: string,
+  where: string,
+  skip: (x: number, y: number) => boolean = () => false,
+) {
+  const prime = await page.addStyleTag({ content: "html { --door-read: 1; }" });
+  await prime.evaluate((el) => (el as Element).remove());
+  const votes = new Map<number, number>();
+  const counts: number[] = [];
+  const shots: number[] = [];
+  let width = 0;
+  for (let cycle = 0; cycle < DOOR_CYCLES; cycle++) {
+    const shown = await settledShot(page, clip, skip);
+    const tag = await page.addStyleTag({ content: hide });
+    const hidden = await settledShot(page, clip, skip);
+    await tag.evaluate((el) => (el as Element).remove());
+    expect
+      .soft(
+        { shown: Boolean(shown), hidden: Boolean(hidden) },
+        `two shots in a row of the door shown and hidden match within ${SETTLE_SHOTS} shots, cycle ${cycle + 1}, ${where}`,
+      )
+      .toEqual({ shown: true, hidden: true });
+    if (!shown || !hidden) break;
+    shots.push(shown.shots, hidden.shots);
+    width = shown.shot.width;
+    const diff = differing(shown.shot, hidden.shot, skip);
+    for (const p of diff) votes.set(p, (votes.get(p) ?? 0) + 1);
+    counts.push(diff.length);
+  }
+  const painted = [...votes]
+    .filter(([, n]) => n * 2 > DOOR_CYCLES)
+    .map(([p]) => p)
+    .sort((a, b) => a - b);
+  return {
+    painted: painted.length,
+    at: painted
+      .slice(0, 12)
+      .map((p) => `${(p % width) + clip.x},${Math.floor(p / width) + clip.y}`),
+    counts,
+    shots,
+  };
+}
+
 async function z6Doors(browser: Browser, testInfo: TestInfo) {
   for (const scheme of ["light", "dark"] as const)
     for (const [width, height] of [
@@ -2954,39 +3063,25 @@ async function z6Doors(browser: Browser, testInfo: TestInfo) {
       });
       expect.soft(area, `the shown door, ${where}`).not.toBeNull();
       if (!area) continue;
-      const shown = decodePng(await run.page.screenshot({ clip: area.clip }));
-      await run.page.addStyleTag({
-        content: "[data-z-door] { visibility: hidden !important; }",
-      });
-      await pause(200);
-      const hidden = decodePng(await run.page.screenshot({ clip: area.clip }));
-      let painted = 0;
-      const where2: string[] = [];
-      for (let y = 0; y < shown.height; y++)
-        for (let x = 0; x < shown.width; x++) {
-          if (
-            area.words.some(
-              (w) => x >= w.left && x <= w.right && y >= w.top && y <= w.bottom,
-            )
-          )
-            continue;
-          const i = (y * shown.width + x) * 4;
-          if (
-            [0, 1, 2].some(
-              (c) =>
-                Math.abs((shown.data[i + c] ?? 0) - (hidden.data[i + c] ?? 0)) >
-                16,
-            )
-          ) {
-            painted++;
-            if (where2.length < 12)
-              where2.push(`${x + area.clip.x},${y + area.clip.y}`);
-          }
-        }
+      const {
+        painted,
+        at: where2,
+        counts,
+        shots,
+      } = await doorPaint(
+        run.page,
+        area.clip,
+        "[data-z-door] { visibility: hidden !important; }",
+        where,
+        (x, y) =>
+          area.words.some(
+            (w) => x >= w.left && x <= w.right && y >= w.top && y <= w.bottom,
+          ),
+      );
       note(
         testInfo,
         "Z6 forced",
-        `${where}: ${painted} px painted by the door outside its words (${where2.join(" ")})`,
+        `${where}: ${painted} px painted by the door outside its words in most of ${DOOR_CYCLES} settled shots (each shot's ${counts.join(", ")}; settled in ${shots.join(", ")} shots; ${where2.join(" ")})`,
       );
       expect
         .soft(
@@ -3360,26 +3455,16 @@ test(`X5 the keyboard and screen readers, without script, and with the chunk: at
         });
         expect.soft(box, `the door's box, ${where}`).not.toBeNull();
         if (!box) continue;
-        const shown = decodePng(await run.page.screenshot({ clip: box }));
-        await run.page.addStyleTag({
-          content: "a.face-door { visibility: hidden !important; }",
-        });
-        await pause(200);
-        const hidden = decodePng(await run.page.screenshot({ clip: box }));
-        let painted = 0;
-        for (let i = 0; i < shown.data.length; i += 4)
-          if (
-            [0, 1, 2].some(
-              (c) =>
-                Math.abs((shown.data[i + c] ?? 0) - (hidden.data[i + c] ?? 0)) >
-                16,
-            )
-          )
-            painted++;
+        const { painted, counts, shots } = await doorPaint(
+          run.page,
+          box,
+          "a.face-door { visibility: hidden !important; }",
+          where,
+        );
         note(
           testInfo,
           "X5 door",
-          `${where}: ${painted} px painted by the door`,
+          `${where}: ${painted} px painted by the door in most of ${DOOR_CYCLES} settled shots (each shot's ${counts.join(", ")}; settled in ${shots.join(", ")} shots)`,
         );
         expect
           .soft(painted, `px the door paints over the closed face, ${where}`)

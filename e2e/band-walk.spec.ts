@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page } from "@playwright/test";
-import { crewTest as test, untilHome } from "./crew-feed";
+import { type Crew, crewTest as test, untilHome } from "./crew-feed";
 import { FIXTURE_STUDIO, feedOf, toAnswer } from "./crew-live";
 import { FIRST, note, pause, REST, restPlayed } from "./model";
 import {
@@ -28,6 +28,7 @@ import {
   scrollBandTo,
 } from "./phone-frame";
 import { SEAT_OF } from "./retros";
+import { recordsUpTo } from "./ship";
 import { type ModelRun, openModel } from "./webgl";
 import { at } from "./window";
 
@@ -74,6 +75,50 @@ const smooth = (u: number) => {
   return v * v * (3 - 2 * v);
 };
 
+/**
+ * The records the walk is read on: up to sprint 127, whose plank on 3.1 is the newest there and is
+ * out of view at the far end at 390 x 664 and 320 x 568, so its door walks. The door opens only the
+ * newest plank, and a newest on a seat both ends hold (2.1, 4.1, and 6.0 at 320) has nothing to
+ * walk: sprint 128's own retro seated it on 4.1 and reddened WK1, WK2 and WK4 on its branch, as
+ * any such merge would on main (.crew/sprint/128/). Frozen records never rot; a deployed base
+ * (PLAYWRIGHT_BASE_URL) is read as it stands, its newest whatever it is.
+ */
+const WALKS = 127;
+let walksDir: string | undefined;
+
+/**
+ * Where WK1, WK2 and WK4 load `/`: a site reading the records up to WALKS (the feed resting, one
+ * kept site a worker), once it serves them, or the deployed base as it stands. `pinned` is
+ * false on the deployed base, where the newest isn't held to WALKS; `failed` says why a site never
+ * served the records.
+ */
+async function walkBase(crew: Crew) {
+  if (process.env.PLAYWRIGHT_BASE_URL)
+    return { base: "", pinned: false, failed: null };
+  walksDir ??= recordsUpTo(WALKS).dir;
+  const site = await crew.site(
+    "wk-walks",
+    { fixture: "resting" },
+    true,
+    walksDir,
+  );
+  const home = await untilHome(site.baseURL, "resting");
+  return {
+    base: site.baseURL,
+    pinned: true,
+    failed:
+      home.seen === "resting"
+        ? null
+        : `the site on the records up to ${WALKS} showed ${home.seen}, not resting`,
+  };
+}
+
+/** The pinned site's door opens WALKS, or the read can't be the walk it claims. */
+const notPinned = (pinned: boolean, d: number, where: string) =>
+  pinned && d !== WALKS
+    ? `${where}: the door on the records up to ${WALKS} opens ${d}, not ${WALKS}`
+    : null;
+
 /** Holds the page's clock a little ahead of its now (pen-live.ts pauseSoon's method). */
 async function holdClock(page: Page) {
   for (let attempt = 1; ; attempt++) {
@@ -97,6 +142,7 @@ async function openHeld(
   width: number,
   height: number,
   stored?: "calm",
+  base = "",
 ) {
   const run = await openModel(browser, {
     width,
@@ -106,7 +152,7 @@ async function openHeld(
   });
   await run.context.addInitScript(recordFrames, PAN);
   await run.page.clock.install();
-  await run.goto();
+  await run.goto(`${base}/`);
   await restPlayed(run, REST, FIRST);
   const mount = await framesSeen(run.page);
   await holdClock(run.page);
@@ -573,18 +619,21 @@ async function closed(page: Page) {
   }
 }
 
-test(`WK1 the walk (check 1; Iris's 1 to 6): in Full at 390 x 664 and 320 x 568, with touch: the band never moves from load to rest; a press on the door with D's plank wholly in view (${WHOLLY} px inside each edge of the band's window), at rest and with the band ${2} px off its end, moves no frame and opens D's face; from D's far end a press (Enter at 390, a tap at 320) walks the band: 1 px or more on the first frame after the press, ${BY_100_MS} px or more by the step at 100 ms at 390, landing on frameEnd of D's seat at ${WALK_MS} ms ± 2 frames, each step's offset within ${FIT_PX} px of smoothstep (3u² − 2u³) at the step's own time on the walk's clock (one start fitted, the press or up to a frame after it) at 100, 200 and 300 ms (Iris's amendment); until it lands the address holds, no face shows, the strip, the since line and the door's cue keep their boxes (0.5 px) and full ink, every box above the band holds (0.5 px), scrollY holds, scrollX and the page's sideways overflow stay 0; on every frame the 2D outline and the canvas share one translate (0.5 px), the scroll's once the band is still and the model draws no frame; #D is set on the landing frame (or the task right after), the face fades as the rider says (WK3's rule) and is wholly opaque by ${FACE_IN_MS} ms, no other face shows and one history entry is pushed; Escape 160 ms into a walk, or a touch on the band held 160 ms, stops it where it stands with no face, no address and no entry; a second Enter 96 ms in walks on to one face, one hashchange and one entry, the band never turning back. Read on Playwright's clock, one 16 ms frame a step`, async ({
+test(`WK1 the walk (check 1; Iris's 1 to 6): in Full at 390 x 664 and 320 x 568, with touch: the band never moves from load to rest; a press on the door with D's plank wholly in view (${WHOLLY} px inside each edge of the band's window), at rest and with the band ${2} px off its end, moves no frame and opens D's face; from D's far end a press (Enter at 390, a tap at 320) walks the band: 1 px or more on the first frame after the press, ${BY_100_MS} px or more by the step at 100 ms at 390, landing on frameEnd of D's seat at ${WALK_MS} ms ± 2 frames, each step's offset within ${FIT_PX} px of smoothstep (3u² − 2u³) at the step's own time on the walk's clock (one start fitted, the press or up to a frame after it) at 100, 200 and 300 ms (Iris's amendment); until it lands the address holds, no face shows, the strip, the since line and the door's cue keep their boxes (0.5 px) and full ink, every box above the band holds (0.5 px), scrollY holds, scrollX and the page's sideways overflow stay 0; on every frame the 2D outline and the canvas share one translate (0.5 px), the scroll's once the band is still and the model draws no frame; #D is set on the landing frame (or the task right after), the face fades as the rider says (WK3's rule) and is wholly opaque by ${FACE_IN_MS} ms, no other face shows and one history entry is pushed; Escape 160 ms into a walk, or a touch on the band held 160 ms, stops it where it stands with no face, no address and no entry; a second Enter 96 ms in walks on to one face, one hashchange and one entry, the band never turning back. Read on Playwright's clock, one 16 ms frame a step; on a site reading the records up to sprint ${WALKS}, whose newest plank walks at both windows`, async ({
   browser,
+  crew,
 }, testInfo) => {
   test.setTimeout(600_000);
   const broken: string[] = [];
   const lines: string[] = [];
+  const { base, pinned, failed } = await walkBase(crew);
+  expect(failed, "the walk's records served").toBeNull();
   for (const [width, height] of SEAT_WINDOWS) {
     const where = `Full at ${at(width, height)}`;
     const how = width === 390 ? "Enter" : "tap";
     let run: ModelRun | null = null;
     try {
-      const opened = await openHeld(browser, width, height);
+      const opened = await openHeld(browser, width, height, undefined, base);
       run = opened.run;
       const { page } = run;
       if (new Set(opened.mount).size > 1)
@@ -592,6 +641,11 @@ test(`WK1 the walk (check 1; Iris's 1 to 6): in Full at 390 x 664 and 320 x 568,
           `${where}: the band moved between load and rest: ${JSON.stringify(opened.mount)}`,
         );
       const { d, seat, end } = await doorOf(page);
+      const unpinned = notPinned(pinned, d, where);
+      if (unpinned) {
+        broken.push(unpinned);
+        continue;
+      }
       // Iris's "never while D's plank is wholly in view": at rest, and 2 px off the end.
       for (const off of [0, 2]) {
         const read = await frameRead(page);
@@ -1003,11 +1057,14 @@ async function outOfView(page: Page) {
     );
 }
 
-test(`WK2 unseen elsewhere (check 2; Iris's 7 and 8): at 390 x 664 and 320 x 568, in Full and in Calm, with the band's every frame recorded from the first script: for every Calm press (the band at D's far end), a step back (‹) from D's face through each face to the newest whose plank isn't wholly in view at D's end (passing the seats both ends hold), → and ← from there, Forward onto that face with the band put back at D's end, and a landing on /#<that face> in a fresh document, the band's offset changes only on frames where the open face's opacity is 1, and never for a face whose plank lay wholly in view (8 px) the frame before; and after Escape, Put it back and Back the offset doesn't change from the close to 1 s after, and the plank lies wholly in view`, async ({
+test(`WK2 unseen elsewhere (check 2; Iris's 7 and 8): at 390 x 664 and 320 x 568, in Full and in Calm, with the band's every frame recorded from the first script: for every Calm press (the band at D's far end), a step back (‹) from D's face through each face to the newest whose plank isn't wholly in view at D's end (passing the seats both ends hold), → and ← from there, Forward onto that face with the band put back at D's end, and a landing on /#<that face> in a fresh document, the band's offset changes only on frames where the open face's opacity is 1, and never for a face whose plank lay wholly in view (8 px) the frame before; and after Escape, Put it back and Back the offset doesn't change from the close to 1 s after, and the plank lies wholly in view; on a site reading the records up to sprint ${WALKS}, whose newest plank walks at both windows`, async ({
   browser,
+  crew,
 }) => {
   test.setTimeout(900_000);
   const broken: string[] = [];
+  const { base, pinned, failed } = await walkBase(crew);
+  expect(failed, "the walk's records served").toBeNull();
   for (const [width, height] of SEAT_WINDOWS) {
     for (const mode of ["full", "calm"] as const) {
       const where = `${mode === "full" ? "Full" : "Calm"} at ${at(width, height)}`;
@@ -1020,10 +1077,15 @@ test(`WK2 unseen elsewhere (check 2; Iris's 7 and 8): at 390 x 664 and 320 x 568
           stored: mode,
         });
         await run.context.addInitScript(recordCuts, WHOLLY);
-        await run.goto();
+        await run.goto(`${base}/`);
         await restPlayed(run, REST, FIRST);
         const { page } = run;
         const { d, seat, end } = await doorOf(page);
+        const unpinned = notPinned(pinned, d, where);
+        if (unpinned) {
+          broken.push(unpinned);
+          continue;
+        }
         const m = await outOfView(page);
         if (m === undefined) {
           broken.push(
@@ -1110,7 +1172,7 @@ test(`WK2 unseen elsewhere (check 2; Iris's 7 and 8): at 390 x 664 and 320 x 568
           broken.push(b);
         // A landing on /#m, from the first frame.
         await page.goto("about:blank");
-        await run.goto(`/#${m}`);
+        await run.goto(`${base}/#${m}`);
         await run.waitFor(REST, FIRST).catch(() => null);
         await pause(1500);
         for (const b of unseenBreaks(
@@ -1231,19 +1293,27 @@ test(`WK3 the phone's fade (check 3; Iris's 9): at 390 x 664 and 320 x 568, in F
 
 // --- WK4 ---------------------------------------------------------------------------------------
 
-test("WK4 no new Tab stop, and the door keeps focus through the walk (check 4; Iris's 10): PF3's Tab order, unedited, equals main's; at 390 x 664 and 320 x 568 in Full, from D's far end, the door reached by Tab from the stop before it and Enter pressed, on every frame until the address changes the door holds focus, matches :focus-visible and the band's ring (the sheet's ::after) is drawn 2 px or more; read on Playwright's clock", async ({
+test(`WK4 no new Tab stop, and the door keeps focus through the walk (check 4; Iris's 10): PF3's Tab order, unedited, equals main's; at 390 x 664 and 320 x 568 in Full, from D's far end, the door reached by Tab from the stop before it and Enter pressed, on every frame until the address changes the door holds focus, matches :focus-visible and the band's ring (the sheet's ::after) is drawn 2 px or more; read on Playwright's clock; on a site reading the records up to sprint ${WALKS}, whose newest plank walks at both windows`, async ({
   browser,
+  crew,
 }) => {
   test.setTimeout(300_000);
   const broken: string[] = [];
+  const { base, pinned, failed } = await walkBase(crew);
+  expect(failed, "the walk's records served").toBeNull();
   for (const [width, height] of SEAT_WINDOWS) {
     const where = `Full at ${at(width, height)}`;
     let run: ModelRun | null = null;
     try {
-      const opened = await openHeld(browser, width, height);
+      const opened = await openHeld(browser, width, height, undefined, base);
       run = opened.run;
       const { page } = run;
-      const { end } = await doorOf(page);
+      const { d, end } = await doorOf(page);
+      const unpinned = notPinned(pinned, d, where);
+      if (unpinned) {
+        broken.push(unpinned);
+        continue;
+      }
       await toFarEnd(page, end);
       // The stop before the door: Tab from it lands on the door, as a visitor's keyboard does.
       const reached = await page.evaluate(() => {

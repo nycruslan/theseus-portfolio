@@ -1,0 +1,95 @@
+{
+  "sprint": 128,
+  "pr": 216,
+  "goal": "The ship lit as white card, with a soft shadow below",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: each seam catches a lit edge and a soft shade in both schemes, and the shadow on the paper is fixed at full size",
+  "fixRounds": 3,
+  "minutes": 300,
+  "agents": [
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 334133,
+      "minutes": 51
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 800098,
+      "minutes": 149
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 515334,
+      "minutes": 134
+    }
+  ],
+  "lens": {
+    "runs": 2,
+    "tokens": 15524961,
+    "important": 1,
+    "actedOn": 1,
+    "nits": 6
+  },
+  "wentWrong": [
+    {
+      "what": "Skipping idle redraws on phones made a face look open after Back",
+      "evidence": "E22 red at 390 from ac0ce4e (Probe's bisect); the check reads 200 ms after Back, inside the fade's end, so the rider was cut (.crew/sprint/128/decisions.md 5)"
+    },
+    {
+      "what": "Following the key's size live made the inked plank flash for a frame at a merge",
+      "evidence": "Lens traced it on 5be821d and Pixel reproduced it (23,908 px off the pencil); I3, D3 and V5 also went red; the key is now re-read at the ink (ba6a021, .crew/sprint/128/decisions.md 7)"
+    },
+    {
+      "what": "The first light tolerances couldn't pass on any build, the sketch included",
+      "evidence": "A lift of 0.5 toward white tops out at 1.21x the face; checks 1 and 4 now read the share of headroom closed (.crew/sprint/128/direction.md)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Split e2e into nine shards, or raise the shard cap to 35 minutes",
+      "moves": "The local whole-suite run takes about 2 h on 3 workers, so CI is the only full run; shard 6 keeps about 3 minutes of margin"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "E22's close bound at 390 is 200 ms but the fade ends about 240 ms after Back; widen to the fade's end (base read the face mid-fade 1 time in 6), then the glide rider can return"
+    },
+    {
+      "who": "Probe",
+      "what": "No check reads the pencil's plank taking no light, /crew's and the Log's frames, or lettering contrast at 1366 and 390"
+    },
+    {
+      "who": "Pixel",
+      "what": "A tap mid-walk still stalls the band about 100 ms (decision 3)"
+    },
+    {
+      "who": "Pixel",
+      "what": "The 3D leaders for 6.0 and 6.1 lie near the outline, under Iris's 15 degrees"
+    },
+    {
+      "who": "Atlas",
+      "what": "30 fps on phones and the light on a real GPU, Safari and Firefox are unread"
+    },
+    {
+      "who": "Iris",
+      "what": "After a run ends with no merge the film shadow fades by the old, taller key box (about 21 px) until the next fit (decision 7)"
+    },
+    {
+      "who": "Probe",
+      "what": "Move laid-open's DOOR_CYCLES and doorPaint above Z6's comment and name Z6 in it; a door that paints in 1 round of 3 would pass the vote (Lens's nit)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Correct the memory line on one film level: about 0.005 of cover in light, so a 0.005 bound admits one level (Lens's nit)"
+    },
+    {
+      "who": "Probe",
+      "what": "Read CL6's fps on main beside 128's 19.9 on SwiftShader, so the light's frame cost is relative (Lens's nit)"
+    }
+  ]
+}

@@ -40,6 +40,7 @@ import {
   PACE_FILL,
   RIM_NARROW,
   RIM_WIDE,
+  SHADOW_FLOOR,
   SHADOW_UNDER,
   STILL,
 } from "./calls";
@@ -136,6 +137,14 @@ type Fit = Frame & {
   top: number;
   buffer: [number, number];
   theseus?: Box & { drawing: number };
+  /**
+   * On `/`, the band key's boxes, left, top, right and bottom in CSS px from the canvas's top left,
+   * which the shadow fades out by: read with the fit, and again when a merge while you look inks
+   * the pencil plank (`ink`), so the inked canvas is the next deploy's (I1). Nothing else about
+   * the key moves the canvas: a run's end takes the pencil row out of the weeks too, and the
+   * canvas stays as it was until the next fit (I3, V5 and D3: no frame where only words change).
+   */
+  keys: number[][];
 };
 
 type Riders = ReturnType<typeof riders>;
@@ -175,8 +184,13 @@ const CONTROLS =
   "a[href], button, input, select, textarea, label, summary, [data-open-face]";
 /** The inputs that end the loft at its settled frame; each still does its own work. */
 const INPUTS = ["keydown", "pointerdown", "wheel", "touchstart", "scroll"];
-/** What stops the phone's walk: the visitor's own press, wheel or key, or a new width (`walk`). */
-const WALK_STOPS = ["pointerdown", "wheel", "keydown", "resize"];
+/**
+ * What stops the phone's walk: the visitor's own press, wheel or key, a new width, or a Back or
+ * Forward (Lens's nit, .crew/sprint/127/decisions.md 5): `walk`.
+ */
+const WALK_STOPS = ["pointerdown", "wheel", "keydown", "resize", "popstate"];
+/** The band key's boxes, each on its own opaque film, which `/`'s shadow fades out by. */
+const KEY_BOXES = ".band-caption, .band-head, .band-weeks";
 /** Where the page shows the three views rather than the profile (app/globals.css, "The lines plan"). */
 const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
@@ -708,13 +722,17 @@ function middleColour(colours: readonly Rgb[]): Rgb | null {
 const hex = (rgb: Rgb) =>
   `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 
-/** The shadow at the loft's settled pose; its texels follow the drawing's scale. */
-const shadowFor = (hull: Hull, loft: Loft) =>
+/**
+ * The shadow at the loft's settled pose; its texels follow the drawing's scale. On `/` every point
+ * casts from SHADOW_FLOOR texels at least; /crew keeps its cast as it was (`crew`).
+ */
+const shadowFor = (hull: Hull, loft: Loft, crew: unknown) =>
   bakeShadow(
     hull.position,
     hull.index,
     loft.at(1).pose,
     Math.max(1, 2.5 * loft.scale),
+    crew ? undefined : SHADOW_FLOOR,
   );
 
 /** The DPR ladder, 2, 1.5, 1: a ratio between rungs steps to the rung below it (1.75 → 1.5). */
@@ -1380,6 +1398,20 @@ function start(
     );
   };
 
+  /** The band key's shown boxes as laid now, in CSS px from `at`, the canvas's corner (Fit). */
+  const keysFrom = (at: { left: number; top: number }) =>
+    [...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? [])]
+      .filter((key) => key.getClientRects().length)
+      .map((key) => {
+        const r = key.getBoundingClientRect();
+        return [
+          r.left - at.left,
+          r.top - at.top,
+          r.right - at.left,
+          r.bottom - at.top,
+        ];
+      });
+
   const measure = (): Fit => {
     // Below 768 the drawing as painted, its svg, whichever box the stylesheet's pan slides.
     const g = (
@@ -1429,6 +1461,7 @@ function start(
       viewport: innerHeight,
       buffer,
       ratio,
+      keys: keysFrom(p),
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
         : {}),
@@ -1457,15 +1490,21 @@ function start(
   let foot = Number.POSITIVE_INFINITY;
 
   /**
-   * Where `/`'s phone shadow ends, in CSS px from the canvas's top: SHADOW_UNDER px under the
-   * settled hull's lowest point, so every server draws the same one, and never past the layer's
+   * Where `/`'s shadow ends, in CSS px from the canvas's top: SHADOW_UNDER px under the settled
+   * hull's lowest point, so every server draws the same one, and never past 2 px over the layer's
    * foot, where the band clips it (Atlas's call, .crew/sprint/101/: the rest frame fits the band).
+   * From 768 too since sprint 128, where the band's foot rule cut a slab of it (Iris), and 2 px
+   * higher there: the rule is the layer's last row, and the fade's last px still rounded to a
+   * level of shadow 1 to 3 px over it at 1024 × 768. The phone's end is as it was.
    */
   const shadowEnd = (next: Fit) => {
     if (!loft || !hull) return null;
     let low = Number.NEGATIVE_INFINITY;
     for (const [, y] of loft.screen(hull.points, 1)) low = Math.max(low, y);
-    return Math.min(low + SHADOW_UNDER, footOf(next));
+    return Math.min(
+      low + SHADOW_UNDER,
+      footOf(next) - (sheet === sheets.narrow ? 0 : 2),
+    );
   };
 
   /**
@@ -1526,8 +1565,10 @@ function start(
         });
       }
     }
-    if (reshade) stage.shade(shadowFor(hull, loft));
-    if (!crew) stage.end(sheet === sheets.narrow ? shadowEnd(next) : null);
+    if (reshade) stage.shade(shadowFor(hull, loft, crew));
+    // The shadow fades out by the band key's boxes (Iris, .crew/sprint/128/direction.md): from
+    // 1024, where the key shows, wherever the band's form lays it.
+    if (!crew) stage.end(shadowEnd(next), next.keys);
     // A landed plank's column moves with the page's layout.
     if (out) out.to = undefined;
     stage.pencil(
@@ -3435,12 +3476,15 @@ function start(
    * The drawing and the canvas follow that one scroll on the scroll timeline, so they keep
    * register and the model draws nothing. The face opens by its address on the frame it lands.
    * Until then nothing is open, so the strip, the since line and Back are as at rest. A press, a
-   * wheel or a key but Enter stops it where it stands with nothing open (a second press walks again
-   * from there); a change of width opens the face at once, cut as any open is.
+   * wheel, a key but Enter, or a Back or Forward stops it where it stands with nothing open (a
+   * tap's click then walks again from there); a change of width opens the face at once, cut as any
+   * open is. A press whose click comes while it runs (Enter's) is its own: swallowed, so the band
+   * goes on at speed rather than walking again from rest (Iris, 127's retro).
    */
-  let unwalk = () => {};
+  const idle = () => {};
+  let unwalk = idle;
   const walk = (n: string, opens: () => void) => {
-    unwalk();
+    if (unwalk !== idle) return true;
     const end = full() && stage && !still() && !busy() && endOf(n);
     if (!end) return false;
     const { pan, from, to, range } = end;
@@ -3473,7 +3517,7 @@ function start(
       if (resized) opens();
     };
     unwalk = () => {
-      unwalk = () => {};
+      unwalk = idle;
       cancelAnimationFrame(frame);
       for (const type of WALK_STOPS) removeEventListener(type, halt, true);
     };
@@ -4246,7 +4290,7 @@ function start(
     remark();
     await pause();
     if (!alive || !stage || !loft) return;
-    if (!ghost) stage.shade(shadowFor(hull, loft));
+    if (!ghost) stage.shade(shadowFor(hull, loft, crew));
     await pause();
     if (!alive || !stage || !loft) return;
     compiling = stage.compile(loft);
@@ -4302,6 +4346,13 @@ function start(
     ink() {
       const was = on?.pencil && pencilMarks(on.pencil, on.layout, on.level);
       reread();
+      // The key as the deploy will serve it, its pencil row gone and its newest row one more: the
+      // shadow fades by it from the ink's first frame, which draws anyway (I1). A refit here would
+      // draw the inked end for a frame mid-wash and end a replay or a loft (Lens, #216).
+      if (fit && stage && !crew) {
+        fit.keys = keysFrom(canvas.getBoundingClientRect());
+        stage.end(shadowEnd(fit), fit.keys);
+      }
       if (!was || state !== "settled" || momentState !== "done")
         return redraw();
       // At a third of the replay's pace: a plank seen inking alone reads slower (Iris).
