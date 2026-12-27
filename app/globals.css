@@ -2488,6 +2488,55 @@ main:has(> [data-model]) {
   }
 }
 
+/* With motion allowed, `/`'s settled frame that arrives without the loft (Calm at open, a visit's
+   later loads, a mount after a Back, a context restored) fades in as reduced motion's does above:
+   240 ms, linear, the canvas in and the drawing's fills, hull lines and leaders out on the same
+   frames (.crew/sprint/129/direction.md, call 2). The chunk sets the sheet's --arrive for that
+   change of state alone (lib/model/mount.ts, `rest`), so the loft's own frame 1 and its hollow
+   switch stay instant, and nothing else at rest ever fades. */
+@media screen and (prefers-reduced-motion: no-preference) and (
+    forced-colors: none
+  ) {
+  .sheet > [data-model] > :is(canvas, .model-leaders) {
+    transition: opacity var(--arrive, 0s) linear;
+  }
+
+  .sheet > [data-model]:not([data-state]) > :is(canvas, .model-leaders) {
+    opacity: 0;
+  }
+
+  .sheet > [data-plan]:has(+ [data-model]) {
+    & path[data-plank] {
+      transition:
+        fill var(--arrive, 0s) linear,
+        opacity var(--arrive, 0s) linear;
+    }
+    & .ln-outline {
+      transition: opacity var(--arrive, 0s) linear;
+    }
+    & .plank-erase {
+      transition: stroke var(--arrive, 0s) linear;
+    }
+    & :is(.ln-leader, .ln-dot, .plank-tip, .plank-marks) {
+      transition:
+        opacity var(--arrive, 0s) linear,
+        visibility var(--arrive, 0s) linear;
+    }
+  }
+
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    :is(.ln-leader, .ln-dot, .plank-tip, .plank-marks) {
+    opacity: 0;
+  }
+}
+
 @media print {
   [data-model] {
     display: none;

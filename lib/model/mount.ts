@@ -196,6 +196,8 @@ const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
 const SLOW_MS = 22;
 const STALL_MS = 33.4;
+/** A 60 Hz frame, rounded up: a frame 1 that took longer moves the loft's clock (`tick`). */
+const ONE_FRAME = 17;
 
 /**
  * Each level's hull, built once a visit: a resize back across 768 px or a Back reuses it. A page
@@ -1282,6 +1284,8 @@ function start(
   let built = false;
   // The loft's clock and its quality counters.
   let begin = 0;
+  /** The move's length from `begin`: the loft's, less what frame 1's own task cost (`tick`). */
+  let span = DURATION;
   let last = 0;
   let slow = 0;
   let stall = 0;
@@ -2512,6 +2516,11 @@ function start(
    * ship as it stood at the base; any other rest ends it, on the marked still.
    */
   const rest = (kind: Rest) => {
+    // Where the drawing was the page until now (Calm, a later load, a Back's mount, a context
+    // restored), the settled frame fades in over it: the sheet's --arrive times this one change
+    // of state (app/globals.css; .crew/sprint/129/direction.md, call 2).
+    const arrive = state ? null : host.parentElement?.style;
+    arrive?.setProperty("--arrive", "240ms");
     loftClock = null;
     listen(false);
     cancelAnimationFrame(raf);
@@ -2526,6 +2535,7 @@ function start(
     set(kind);
     if (replays) momentFrame = { rewind: 1 };
     draw(1);
+    if (arrive) setTimeout(() => arrive.removeProperty("--arrive"), 240);
     if (replays) raf = requestAnimationFrame(playFirst);
     else release();
   };
@@ -2603,25 +2613,35 @@ function start(
     if (!alive) return;
     const interval = now - last;
     last = now;
-    const u = (now - begin) / (loft?.duration ?? DURATION);
-    loftClock = [now - begin, loft?.duration ?? DURATION];
+    const length = loft?.duration ?? DURATION;
+    // The move starts a frame in on its first moving frame, whatever frame 1's own task cost (its
+    // first draw, 250 to 780 ms on SwiftShader, had it start 40 to 81% eased): that cost comes off
+    // the move's length, never its start, so it still settles `length` after frame 1 and the replay
+    // starts on the same frame (.crew/sprint/129/direction.md, call 3).
+    if (state === "landed" && now - begin > ONE_FRAME) {
+      span = ((begin + length - now) * length) / (length - ONE_FRAME);
+      begin += length - span;
+    }
+    const u = (now - begin) / span;
+    loftClock = [u * length, length];
     if (skip || u >= 1) return rest("settled");
     // Three frames in a row above 22 ms step the DPR down a rung; at DPR 1, six above 33.4 ms
-    // give up the move for the settled frame. Nothing steps up mid-move; rest does.
+    // give up the move for the settled frame, as does a frame 1 that left under half the length.
+    // Nothing steps up mid-move; rest does.
     slow = interval > SLOW_MS ? slow + 1 : 0;
     stall = interval > STALL_MS ? stall + 1 : 0;
     if (ratio > 1 && slow >= 3) {
       slow = 0;
       stall = 0;
       step(below(ratio));
-    } else if (ratio <= 1 && stall >= 6) {
+    } else if ((ratio <= 1 && stall >= 6) || span < length / 2) {
       return rest("still");
     }
     if (state === "landed") set("lofting");
     // As the hull leaves the paper, every replayed seat rewinds to the plank that held it at the
     // base, so the replay plays forward from the ship as it stood then.
     if (replay && momentState === "waiting") {
-      momentFrame = { rewind: rewound(now - begin) };
+      momentFrame = { rewind: rewound(u * length) };
     }
     draw(ease(u));
     raf = requestAnimationFrame(tick);
@@ -2651,6 +2671,7 @@ function start(
     draw(0);
     begin = now;
     last = now;
+    span = loft?.duration ?? DURATION;
     listen(true);
     raf = requestAnimationFrame(tick);
   };
