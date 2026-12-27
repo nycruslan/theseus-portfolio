@@ -24,7 +24,7 @@ import { type ModelOptions, type ModelRun, openModel } from "./webgl";
 // MI12, each named by its check's number. The rest are kept checks, read where they stand:
 // - 3 (the clock: lofting on the frame after landed, settled at the duration, the replay playing on
 //   the next frame and done at its schedule's end) is B3.2 (e2e/model-loft.spec.ts) and G2 and G4
-//   (e2e/ship-moment.spec.ts, e2e/replayed-hull.spec.ts), unedited;
+//   (e2e/ship-moment.spec.ts, e2e/canvas-replay.spec.ts), unedited;
 // - 4 (the name first, the LCP text) is B3.9 (e2e/model-cost.spec.ts) and S6
 //   (e2e/home-plank.spec.ts), unedited;
 // - 9 (reduced motion) is B3.4 and B3.21, unedited, and widened here as MI9: reduce's arrival
@@ -973,7 +973,7 @@ async function pressCalm(page: Page) {
 /** The clock's frames after the press at which the band is shot. */
 const SHOTS = [1, 2, 3, 4, 6, 8, 10, 12, 14, 15, 16, 17, 19, 22];
 
-test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwright's clock at 1440 x 900 and 390 x 664, a press of Calm ${600} ms into the loft, a press of Calm 1200 ms into the replay, and a wheel (sideways, over the title block) ${600} ms into the loft; the page's own fades held to the clock's frames; the hull's pixels (each pixel's largest channel change, summed over the hull's box: the canvas's ink at the press and at rest together, in the window; Iris: the caption and the keel's words take their resting form at every settle) move from the frame before the press to the settled frame over ${FADE_MS} ms within a frame: the first frame after the press holds at most a fifth of the whole change, the change only grows (2% of it for rounding), is not whole by 200 ms and is whole (within 5%) by ${FADE_MS} ms and a frame; the 2D hull lines' --hull-fade on the shown drawing, read every clock frame, moves from its value at the press to its settled one the same way where it has a way to go (at most a fifth of its way in any one frame, never falling back, not whole by 200 ms, whole by ${FADE_MS} ms and a frame); and (Lens on 318b4d9) a wheel 600 ms into the loft on a first visit, the replay waiting, reads that fade alone, the hull's pixels left out since the replay moves them; CLS 0 in the band and at most 8 draws a frame across it (check 11). settled and done within 2 frames are B3.3's and B3.18's`, async ({
+test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwright's clock at 1440 x 900 and 390 x 664, a press of Calm ${600} ms into the loft, a press of Calm 1200 ms into the replay, and a wheel (sideways, over the title block) ${600} ms into the loft; the page's own fades held to the clock's frames; the hull's pixels (each pixel's largest channel change, summed over the hull's box: the canvas's ink at the press and at rest together, in the window; Iris: the caption and the keel's words take their resting form at every settle) move from the frame before the press to the settled frame over ${FADE_MS} ms within a frame: the first frame after the press holds at most a fifth of the whole change, the change only grows (2% of it for rounding), is not whole by 200 ms and is whole (within 5%) by ${FADE_MS} ms and a frame; the 2D hull lines' --hull-fade on the shown drawing, read every clock frame, moves from its value at the press to its settled one the same way where it has a way to go (at most a fifth of its way in any one frame, never falling back, not whole by 200 ms, whole by ${FADE_MS} ms and a frame); and (Lens on 318b4d9) a wheel 600 ms into the loft on a first visit, the replay waiting, reads that fade alone, the hull's pixels left out since the replay moves them; and (Lens on 804f15c) at 1440 x 900 on a first visit, Calm's button held down 300 ms into the loft for two clock frames and let go: --hull-fade never falls back on any frame; CLS 0 in the band and at most 8 draws a frame across it (check 11). settled and done within 2 frames are B3.3's and B3.18's`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -981,15 +981,22 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
     | "Calm in the loft"
     | "Calm in the replay"
     | "a wheel in the loft"
-    | "a wheel in the loft, the replay waiting";
+    | "a wheel in the loft, the replay waiting"
+    | "Calm held down in the loft, the replay waiting";
   const acts: Act[] = [
     "Calm in the loft",
     "Calm in the replay",
     "a wheel in the loft",
     "a wheel in the loft, the replay waiting",
+    "Calm held down in the loft, the replay waiting",
   ];
   for (const size of [DESK, PHONE]) {
     for (const act of acts) {
+      // Lens on 804f15c: Calm's button held down two frames, then let go. A pointer press is held
+      // on the button itself, which below 768 sits under the fold at 390 x 664 (pressCalm's key):
+      // read at 1440 x 900, where a visitor's mouse meets it.
+      const holdDown = act === "Calm held down in the loft, the replay waiting";
+      if (holdDown && size !== DESK) continue;
       const where = `${act}, ${at(size)}`;
       // A wheel ends the loft without Calm, so the week's replay would play on from the settled
       // frame and move the hull under the read: the wheel's visitor has seen the newest merge
@@ -997,7 +1004,8 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
       // Lens on 318b4d9: on a first visit the replay waits on the settled frame, and a wheel
       // settles the loft into it, so the replay plays over the fade. There the hull is moving and
       // only the 2D hull lines' fade is read, per clock frame.
-      const waiting = act === "a wheel in the loft, the replay waiting";
+      const waiting =
+        act === "a wheel in the loft, the replay waiting" || holdDown;
       const run = await open(browser, size, [watchShifts, readFrames], {
         clock: true,
         ...(act === "a wheel in the loft"
@@ -1022,7 +1030,7 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
         const playing = await run.page.evaluate(() => performance.now());
         await runTo(run, playing + 1200);
       } else {
-        await runTo(run, landed + 600);
+        await runTo(run, landed + (holdDown ? 300 : 600));
       }
       const held = {
         state: await run.state(),
@@ -1058,7 +1066,31 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
           return v ? Number(v) : 0;
         });
       const fades = [await hullFade()];
-      if (act !== "Calm in the loft" && act !== "Calm in the replay") {
+      let k = 0;
+      if (holdDown) {
+        // mouse.down() on Calm (the loft ends on the pointerdown), two clock frames, mouse.up().
+        const calm = await run.page.evaluate((slot) => {
+          const shown = [...document.querySelectorAll(slot)].find(
+            (e) => e.getClientRects().length > 0,
+          );
+          const b = [...(shown?.querySelectorAll("button") ?? [])]
+            .find((e) => (e.textContent ?? "").trim() === "Calm")
+            ?.getBoundingClientRect();
+          return b
+            ? { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+            : null;
+        }, MOTION);
+        expect(calm, `the shown Calm button, ${where}`).not.toBeNull();
+        await run.page.mouse.move(calm?.x ?? 0, calm?.y ?? 0);
+        await run.page.mouse.down();
+        await pause(150);
+        for (; k < 2; k++) {
+          await run.step(Math.ceil(FRAME));
+          await holdFades(run.page, (k + 1) * FRAME);
+          fades.push(await hullFade());
+        }
+        await run.page.mouse.up();
+      } else if (act !== "Calm in the loft" && act !== "Calm in the replay") {
         const title = (await box(run.page, "main > header h1")) as Box;
         await run.page.mouse.move(title.x + 8, title.y + title.height / 2);
         await run.page.mouse.wheel(120, 0);
@@ -1068,7 +1100,6 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
       }
       await pause(150);
       const frames: { k: number; image: Image }[] = [];
-      let k = 0;
       for (const target of SHOTS) {
         while (k < target) {
           await run.step(Math.ceil(FRAME));
@@ -1094,7 +1125,21 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
         "MI8 hull lines",
         `${where}: --hull-fade ${fades.map((v) => round(v, 3)).join(", ")} (the press, then each clock frame)`,
       );
-      if (fadeTo - fadeFrom > 0.05) {
+      if (holdDown) {
+        // Lens on 804f15c: the lines' fade never falls back, a frame at a time, from the press on.
+        expect
+          .soft(
+            fades
+              .map((v, i) => ({ i, v, was: fades[i - 1] ?? v }))
+              .filter(({ v, was }) => v < was - 0.005)
+              .map(
+                ({ i, v, was }) =>
+                  `frame ${i}: ${round(was, 3)} to ${round(v, 3)}`,
+              ),
+            `frames where the hull lines' --hull-fade falls back, Calm held down two frames, ${where}`,
+          )
+          .toEqual([]);
+      } else if (fadeTo - fadeFrom > 0.05) {
         // No frame takes more than a fifth of the way: the first after the press (the settle can
         // land a frame later on the clock) nor any after it.
         const steps = fadeShares.map((v, i) => v - (fadeShares[i - 1] ?? 0));
@@ -1262,9 +1307,10 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
 /** Cold real-time loads per window: frame 1's cost varies run to run on SwiftShader. */
 const RUNS = 3;
 /**
- * More loads a window may take, while none of its loads has lofted: since Ld a frame 1 that costs
- * too much rests at once (call 3), and on 422dedd under 4 workers all 3 loads at 1440 did so once
- * in 3 repeats, which left the read with nothing to read.
+ * More loads a window may take, while none of its loads has lofted: a frame 1 that costs the loft's
+ * whole length settles at once, as on main (decision 12). On 422dedd under 4 workers all 3 loads at
+ * 1440 settled at frame 1 once in 3 repeats (by a slow-frame-1 rule fix round 1 removed), which
+ * left the read with nothing to read.
  */
 const MORE_RUNS = 3;
 /**
@@ -1275,7 +1321,7 @@ const MORE_RUNS = 3;
  */
 const FIRST_RIDE = 0.025;
 
-test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time loads each at 1440 x 900 and 390 x 664 (DPR 2) on SwiftShader, read from the rAF stamps the chunk's frames get: the first lofting frame moves the newest's boxed number at most ${FIRST_RIDE * 100}% of its ride from frame 1 to rest (about an eased share of 0.05; today 0.40 to 0.84), and where the loft plays to its end, settled comes ${DURATION} ms after frame 1's stamp, within the frame that lands it; a load whose loft rests at frame 1 (the stall rule) moves nothing, and each window has a run with a lofting frame (up to ${MORE_RUNS} more loads while none has)`, async ({
+test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time loads each at 1440 x 900 and 390 x 664 (DPR 2) on SwiftShader, read from the rAF stamps the chunk's frames get: the first lofting frame moves the newest's boxed number at most ${FIRST_RIDE * 100}% of its ride from frame 1 to rest (about an eased share of 0.05; today 0.40 to 0.84), and where the loft plays to its end, settled comes ${DURATION} ms after frame 1's stamp, within the frame that lands it; a load whose frame 1 costs the loft's whole length settles at once and moves nothing (decision 12), and each window has a run with a lofting frame (up to ${MORE_RUNS} more loads while none has)`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
