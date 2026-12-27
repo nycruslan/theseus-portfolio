@@ -23,21 +23,35 @@ visitor didn't ask for (Iris, `.crew/sprint/129/direction.md`; decision 5). What
 
 ### Contract and results
 
-`.crew/sprint/129/contract.md`; checks `e2e/ship-arrival.spec.ts` (MI1 to MI12), written red first:
+`.crew/sprint/129/contract.md`; checks `e2e/loft-arrival.spec.ts` (MI1 to MI12), written red first:
 MI6, MI7, MI8, MI9 and MI10 failed on main, each for the contract's reason; MI1, MI2, MI5 and MI12
 are kept reads, green on main (MI12 proven to bite on the reverted build).
-- On the head: `ship-arrival.spec.ts` 27 of 27 (3 repeats), `ship-moment.spec.ts` 18 of 18.
+- On the head: `loft-arrival.spec.ts` 27 of 27 (3 repeats), `ship-moment.spec.ts` 18 of 18.
 - Kept specs Pixel ran (motion B3.16 to B3.23, model-loft B3.2 to B3.4, model-cost B3.6 and B3.9,
-  laid-open-motion, replayed-hull, ship-moment, card-light, full-size, home-merge, home-notes,
+  laid-open-motion, canvas-replay (renamed from replayed-hull), ship-moment, card-light, full-size, home-merge, home-notes,
   moment-since, since-visit, window with W6): green.
 - `pnpm verify` passes on bd2a6c8.
-- **Chunk:** 192,377 B gzip -9, +485 over main's 191,892, under Ld's +950 (G7 and B4.23 take the
+- **Chunk:** 192,393 B gzip -9, +501 over main's 191,892, under Ld's +950 (G7 and B4.23 take the
   share). `/`'s HTML unchanged (E23). Draws at most 5 a frame through the cross-fade.
 
-**Kept checks that moved:** G5 and G6 (`ship-moment.spec.ts`) shot the moment `/` rests, now
-mid-fade on the real-time timeline; they wait out the arrival's transition first, no bound changed.
-No check retires. Probe also eased two clauses of his own new checks after a correct build failed
-them under load (decision 8): Lens, please read `START_MS` and `MORE_RUNS`.
+**Kept checks that moved:**
+- **G5 and G6** (`ship-moment.spec.ts`), **B3.7** (`model-landing.spec.ts`) and `restMap`'s callers
+  shot the moment `/` rests, now mid-fade on the real-time timeline; they wait through `arrived()`
+  (`e2e/model.ts`), no bound changed.
+- **I1** (`home-merge.spec.ts`) reads full strength on seat 3.3 and a new exception clause on seat
+  5.0 (decision 11).
+- **Narrowed, by design (decision 13): B1.8** (`plan.spec.ts`, "nothing moves": animations at load
+  0 → none but the arrival) and **M4's Calm clause** (`plan-replay.spec.ts`, no animation in the
+  drawing → none but the arrival). Call 2 makes a later load and Calm fade in over 240 ms, which
+  these pinned as a jump. Each now admits only opacity, fill, stroke and visibility on the arrival's
+  targets, 240 ms linear, starting within 100 ms of the first state, finished by 240 ms and a frame;
+  anything else still fails. B1.8's 2 s and scroll reads stay at 0, M4's Full clause and W6 are
+  unchanged.
+- **Renamed to move shards by name:** `replayed-hull.spec.ts` → `canvas-replay.spec.ts`, and the new
+  spec `ship-arrival` → `loft-arrival.spec.ts`. No assertion changed by the rename.
+
+No check retires outright. Probe also eased two clauses of his own new checks after a correct build
+failed them under load (decision 8): `START_MS` and `MORE_RUNS`.
 
 ### Fix round 1
 
@@ -52,6 +66,13 @@ Lens's changes on 318b4d9 and three CI reds (decisions 10 to 12):
   next deploy (a gap that predates Ld). A merge on a led-out pencil seat now stays pencil until the
   deploy, as a merge in a new week does; I1 reads full strength on seat 3.3 and the exception on 5.0.
 
+### Fix round 2
+
+Lens on 804f15c: a real-time mouse or touch Calm press mid-loft on a first visit let the click's
+deferred settle take over the cross-fade's handle, so the hull lines fell to 0.2 for a frame. The
+deferred settle has its own handle now, and MI8 holds the mouse down two frames to read it
+(decision 14).
+
 ### Not verified
 
 A real GPU or phone, Safari and Firefox; a Back that mounts again and a restored WebGL context;
@@ -59,7 +80,7 @@ a loft that gives up for `still` still jumps, as on main (decision 9).
 
 ### Decisions
 
-`.crew/sprint/129/decisions.md` 1 to 9. No Owner's pick: nothing here is the owner's to decide.
+`.crew/sprint/129/decisions.md` 1 to 14. No Owner's pick: nothing here is the owner's to decide.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
