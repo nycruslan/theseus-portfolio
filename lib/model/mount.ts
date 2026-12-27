@@ -2707,6 +2707,8 @@ function start(
     const start = performance.now();
     host.style.isolation = "isolate";
     old.style.mixBlendMode = "plus-lighter";
+    // Each frame's opacity is the clock's: reduced motion's 240 ms transition would chase it.
+    canvas.style.transition = old.style.transition = "none";
     const frame = (now: number) => {
       const t = clamp((now - start) / 240);
       if (moved) host.parentElement?.style.setProperty("--arriving", `${t}`);
@@ -2726,7 +2728,7 @@ function start(
     kept = null;
     for (const each of host.querySelectorAll("canvas"))
       if (each !== canvas) each.remove();
-    canvas.style.opacity = "";
+    canvas.style.opacity = canvas.style.transition = "";
     host.style.isolation = "";
     host.parentElement?.style.removeProperty("--arriving");
   };
