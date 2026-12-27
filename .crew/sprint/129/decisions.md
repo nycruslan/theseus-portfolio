@@ -69,3 +69,14 @@ arrival's transition before their shots, with no bound changed (bd2a6c8). Lens s
 
 On SwiftShader at 1440 the loft gives up for the still frame about 1.1 to 1.7 s in, as on main.
 Iris's calls don't name it, and fading it would set off W6. It stays as main has it; a follow-up.
+
+## 10. Fix round 1 (Atlas, on Lens's changes on 318b4d9 and CI)
+
+- Lens's important: an input mid-loft on a visit with a replay waiting lets the replay's draws
+  overwrite the cross-fade's `--hull-fade`, so the lines jump to 0.2. Pixel fixes; Probe adds the
+  first-visit MI8 case.
+- Lens's nits: a resize or forced-colours change the frame after a Calm press mid-replay leaves the
+  kept frame stuck (fixed in the round); a Calm press mid-replay blinks the numbers and leaders,
+  which don't move. My call, for Iris to overturn: a settle from rest fades the canvas pair only.
+- CI red: B3.3 (the loft didn't play at 1440 with sessionStorage throwing: `landed`, `still`), B3.7
+  and I1. Each cause is found before anything changes.
