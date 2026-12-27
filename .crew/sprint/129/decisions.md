@@ -46,3 +46,12 @@ visitor didn't ask for. Rest already opens on the full-size frame. Ld builds ins
 skippable; where it doesn't play, the settled frame fades in. The move in is noted as absorbed by La
 and Lb2. Product-wise this is no loss to a visitor: what the milestone promised them (the ship at
 full size, at the seat the crew last worked) is on the page at rest.
+
+## 7. The mid-fade dip stays; reduced motion's arrival is fixed with it (Atlas, on Iris's early look)
+
+On Pixel's 5b2da34 the 2D planks fade with the canvas, so canvas + fill × opacity dips to 0.80 at
+120 ms: 1.9 levels in the overlap box, which Iris can't see, against a second outline for 240 ms if
+held at 1. Check 6 is amended to "at least 0.75 at every frame, 1 at both ends" (48ee684). Reduced
+motion on main drops the planks to 0.2 on its first frame with the canvas at 0, a 10-level flash
+for the visitors who asked for less motion: its plank and outline opacity get the same 240 ms
+transition, CSS only, riding along.
