@@ -36,7 +36,9 @@ after her early look: a lift is read as the share of headroom it closes). Probe'
 
 **The mutant:** light under the sheer and a 14 px shade, both caught by CL1 at all four windows.
 What no check reads: the pencil's plank taking no light (no pencil on the default server), /crew's
-and the Log's frames, lifts 5 and 6's run, contrast at 1366 and 390.
+and the Log's frames, lifts 5 and 6's run, contrast at 1366 and 390. At 390 CL1 asserts only the
+shade's peak and run: the lap's lift and dark's no-doubled-seam are reported, not asserted, and the
+lap's lift is never asserted on wash 0 (Iris's amended direction; Lens's nit).
 
 **Kept checks moved (re-recorded, never looser):**
 - **B1.8's E11** (`plan.spec.ts`) took plank medians 1 px in from the seams, where the light now
