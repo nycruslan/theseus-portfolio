@@ -2548,14 +2548,13 @@ main:has(> [data-model]) {
 }
 
 /* A settle that cuts a motion short (an input or Calm mid-loft, Calm mid-replay) cross-fades the
-   frame on screen into the settled one, on the page's clock: the chunk writes the sheet's
-   --arriving from 0 to 1 each frame for 240 ms, and the canvas, the hull's numbers and the
-   leaders come in by it, while the kept frame goes by its own inline opacity (lib/model/mount.ts,
-   `crossFade`; Iris on the build). Unset, it is 1. */
+   frame on screen into the settled one, on the page's clock, the two canvases by their own inline
+   opacity (lib/model/mount.ts, `crossFade`; Iris on the build). Where the loft was cut short the
+   hull's numbers and the leaders moved, and come in with the canvas by the sheet's --arriving,
+   written from 0 to 1 each frame for 240 ms; from rest (Calm mid-replay) it stays unset, 1, and
+   they stand (decision 10). */
 @media screen and (forced-colors: none) {
-  .sheet
-    > [data-model][data-state]
-    > :is(canvas, .model-leaders, .model-number),
+  .sheet > [data-model][data-state] > :is(.model-leaders, .model-number),
   .sheet > [data-plan]:has(+ [data-model][data-state]) .plan-plank {
     opacity: var(--arriving, 1);
   }

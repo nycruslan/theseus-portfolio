@@ -2115,7 +2115,9 @@ function start(
     drawn = e;
     clipFrameOne(e);
     keelAt(e);
-    fadeHull(e);
+    // A cross-fade owns the 2D hull's lines while it runs: the replay's own draws would cut them to
+    // the settled share on its next frame (Lens on 318b4d9).
+    if (!fadeFrame) fadeHull(e);
     const rider = fit ? on?.ride : null;
     if (replay) stage.play(momentFrame);
     if (!crew) lifted();
@@ -2526,7 +2528,7 @@ function start(
     const arrive = state ? null : host.parentElement?.style;
     arrive?.setProperty("--arrive", "240ms");
     // The kept frame's share of the move, which its 2D hull lines stood at (`crossFade`).
-    const from = drawn;
+    const [from, moved] = [drawn, moving()];
     loftClock = null;
     listen(false);
     cancelAnimationFrame(raf);
@@ -2542,7 +2544,7 @@ function start(
     if (replays) momentFrame = { rewind: 1 };
     draw(1);
     if (arrive) setTimeout(() => arrive.removeProperty("--arrive"), 240);
-    if (kept) crossFade(kept, from);
+    if (kept) crossFade(kept, from, moved);
     kept = null;
     if (replays) raf = requestAnimationFrame(playFirst);
     else release();
@@ -2627,8 +2629,9 @@ function start(
     // The move starts a frame in on its first moving frame, whatever frame 1's own task cost (its
     // first draw, 250 to 780 ms on SwiftShader, had it start 40 to 81% eased): that cost comes off
     // the move's length, never its start, so it still settles `length` after frame 1 and the replay
-    // starts on the same frame (.crew/sprint/129/direction.md, call 3).
-    if (state === "landed" && now - begin > ONE_FRAME) {
+    // starts on the same frame (.crew/sprint/129/direction.md, call 3). However slow frame 1 was,
+    // the move plays where main's did, only shorter (B3.3 on CI); one past the length settles.
+    if (state === "landed" && now - begin > ONE_FRAME && now - begin < length) {
       span = ((begin + length - now) * length) / (length - ONE_FRAME);
       begin += length - span;
     }
@@ -2636,15 +2639,14 @@ function start(
     loftClock = [u * length, length];
     if (skip || u >= 1) return rest("settled");
     // Three frames in a row above 22 ms step the DPR down a rung; at DPR 1, six above 33.4 ms
-    // give up the move for the settled frame, as does a frame 1 that left under half the length.
-    // Nothing steps up mid-move; rest does.
+    // give up the move for the settled frame. Nothing steps up mid-move; rest does.
     slow = interval > SLOW_MS ? slow + 1 : 0;
     stall = interval > STALL_MS ? stall + 1 : 0;
     if (ratio > 1 && slow >= 3) {
       slow = 0;
       stall = 0;
       step(below(ratio));
-    } else if ((ratio <= 1 && stall >= 6) || span < length / 2) {
+    } else if (ratio <= 1 && stall >= 6) {
       return rest("still");
     }
     if (state === "landed") set("lofting");
@@ -2693,18 +2695,20 @@ function start(
 
   /**
    * The kept frame out and the settled one in, 240 ms linear on the page's clock (its rAF stamps,
-   * as `glide`'s), summed in the layer (plus-lighter), so the hull is never dimmer than either:
-   * the canvas, its numbers and leaders by the sheet's --arriving (app/globals.css), and the 2D
-   * hull's lines from the kept frame's share to the settled one's (Iris on the build).
+   * as `glide`'s), summed in the layer (plus-lighter), so the hull is never dimmer than either,
+   * and the 2D hull's lines from the kept frame's share to the settled one's (Iris on the build).
+   * The numbers and leaders come in with it by the sheet's --arriving (app/globals.css) only where
+   * they `moved` (a loft cut short): from rest (Calm mid-replay) they stand (decision 10).
    */
   let fadeFrame = 0;
-  const crossFade = (old: HTMLCanvasElement, from: number) => {
+  const crossFade = (old: HTMLCanvasElement, from: number, moved: boolean) => {
     const start = performance.now();
     host.style.isolation = "isolate";
     old.style.mixBlendMode = "plus-lighter";
     const frame = (now: number) => {
       const t = clamp((now - start) / 240);
-      host.parentElement?.style.setProperty("--arriving", `${t}`);
+      if (moved) host.parentElement?.style.setProperty("--arriving", `${t}`);
+      canvas.style.opacity = `${t}`;
       old.style.opacity = `${1 - t}`;
       fadeHull(from + (1 - from) * t);
       if (t < 1) fadeFrame = requestAnimationFrame(frame);
@@ -2719,6 +2723,7 @@ function start(
     kept = null;
     for (const each of host.querySelectorAll("canvas"))
       if (each !== canvas) each.remove();
+    canvas.style.opacity = "";
     host.style.isolation = "";
     host.parentElement?.style.removeProperty("--arriving");
   };
@@ -2841,9 +2846,15 @@ function start(
     if (kind === "landed" || kind === "lofting") keep();
     else if (kind && momentState !== "done") {
       keep();
-      // The next frame, so the kept frame's draws and the settled frame's are two frames' (B3.6).
+      // The next frame, so the kept frame's draws and the settled frame's are two frames' (B3.6),
+      // on the fade's own handle: a refit or a forced-colours change ends the replay on `raf` and
+      // leaves this settle to come, and a lost context or Off cancels it with the kept frame.
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => rest(kind));
+      raf = 0;
+      fadeFrame = requestAnimationFrame(() => {
+        fadeFrame = 0;
+        rest(kind);
+      });
     }
   };
 
