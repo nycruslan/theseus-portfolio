@@ -82,6 +82,12 @@ about 160 local visits, and the trace's host is refused here, so the cause is li
 `input` now sets `skip` before the fade's copy, so any input ends the loft whatever the copy does
 (decision 15).
 
+### Status: not merged this run
+
+Lens says ship (3e744a0). CI is red on three kept checks that fail only on this branch: J11 (shard
+2), G5's timeout and G6's late-frames visit (shard 7). Their causes aren't found, and after three
+fix rounds the next run continues this PR with a bisect before any code changes (decision 16).
+
 ### Not verified
 
 A real GPU or phone, Safari and Firefox; a Back that mounts again and a restored WebGL context;
@@ -89,7 +95,7 @@ a loft that gives up for `still` still jumps, as on main (decision 9).
 
 ### Decisions
 
-`.crew/sprint/129/decisions.md` 1 to 15. No Owner's pick: nothing here is the owner's to decide.
+`.crew/sprint/129/decisions.md` 1 to 16. No Owner's pick: nothing here is the owner's to decide.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

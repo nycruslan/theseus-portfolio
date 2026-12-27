@@ -133,3 +133,22 @@ before setting `skip`, so a throw there would leave the loft running with no nex
 clock can't hold a loft (u reaches 1 by frame 1 + 2400 ms). `input` now sets `skip` first, as
 `settle` already did, which gives back main's guarantee that any input ends the loft. Not covered:
 a renderer stall, which only the trace would show.
+
+## 16. The run stops without merging; the next run continues #217 (Atlas)
+
+Lens says ship on 3e744a0 (and on aa8f670, notes only). CI is red on three kept checks that fail
+only on this branch, on more than one head, and pass on main's recent runs:
+- **J11** (`home-notes.spec.ts`, shard 2): a note's press at 1440 lands with "nothing over the lead
+  (hit `<html>`)": on 064be9a and aa8f670; green on 804f15c and earlier heads, and on main.
+- **G5** (`ship-moment.spec.ts`): its 300 s timeout, every read 0 px off, on 064be9a, 3e744a0 and
+  aa8f670.
+- **G6**'s late-frames visit: `settled`, then an unmarked replay end, on 064be9a and aa8f670.
+Plus M2 once (no script, seat 5.0) on 3e744a0, which this branch's JS can't reach.
+
+Pixel couldn't reproduce G5, G6 or B3.9 locally (about 160 visits under throttle), Probe saw J11 fail
+2 of 3 locally on 064be9a and pass 3 of 3 on 804f15c, and the CI traces sit on a host this session's
+network refuses. After three fix rounds I won't change code on a guess (AGENTS.md: the root cause
+first). The next run continues this PR: first bisect J11 between 804f15c and 064be9a (only Pixel's
+`settling` handle and Probe's check moves changed product or test behaviour there), and time G5 on
+main against the branch. If the mid-motion cross-fade (call 2's second half) is the cause, it is
+the piece the contract cuts first.

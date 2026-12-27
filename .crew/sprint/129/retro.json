@@ -4,9 +4,9 @@
   "goal": "The ship eases into place on every visit instead of jumping",
   "goalFrom": "roadmap",
   "size": "M",
-  "outcome": "merged: the move in was cut as already done; the settled ship now fades in wherever the lift doesn't play, and the lift starts from its first frame",
+  "outcome": "open: Lens says ship, but three kept checks fail on CI only on this branch; the next run bisects them",
   "fixRounds": 3,
-  "minutes": 175,
+  "minutes": 540,
   "agents": [
     {
       "role": "design-director",
