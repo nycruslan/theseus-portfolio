@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: the move in was cut as already done; the settled ship now fades in wherever the lift doesn't play, and the lift starts from its first frame",
-  "fixRounds": 2,
+  "fixRounds": 3,
   "minutes": 175,
   "agents": [
     {
@@ -66,6 +66,10 @@
     {
       "who": "Probe",
       "what": "J11 failed once on CI and 2 of 3 locally under load on one head; audit the specs that shoot a played tab after their own rest wait (card-light, moment-since, since-visit, strake-fade, laid-open-motion, pen-live) for the arrival fade"
+    },
+    {
+      "who": "Probe",
+      "what": "Put run.errors in waitFor's timeout message (e2e/webgl.ts): B3.9's one hang on CI left no page errors in the log, and its trace's host is refused in cloud sessions"
     },
     {
       "who": "Pixel",

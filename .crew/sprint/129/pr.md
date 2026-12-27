@@ -75,6 +75,13 @@ deferred settle take over the cross-fade's handle, so the hull lines fell to 0.2
 deferred settle has its own handle now, and MI8 holds the mouse down two frames to read it
 (decision 14).
 
+### After round 2
+
+B3.9 at 4x CPU once read the loft still `lofting` 30 s after a key (06d4509). Not reproduced in
+about 160 local visits, and the trace's host is refused here, so the cause is likely, not proven:
+`input` now sets `skip` before the fade's copy, so any input ends the loft whatever the copy does
+(decision 15).
+
 ### Not verified
 
 A real GPU or phone, Safari and Firefox; a Back that mounts again and a restored WebGL context;
@@ -82,7 +89,7 @@ a loft that gives up for `still` still jumps, as on main (decision 9).
 
 ### Decisions
 
-`.crew/sprint/129/decisions.md` 1 to 14. No Owner's pick: nothing here is the owner's to decide.
+`.crew/sprint/129/decisions.md` 1 to 15. No Owner's pick: nothing here is the owner's to decide.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
