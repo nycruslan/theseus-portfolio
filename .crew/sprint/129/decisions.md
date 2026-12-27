@@ -123,3 +123,13 @@ cross-fade, then the click's deferred settle took over its handle, so the hull l
 a frame. Pixel gives the deferred settle its own handle; Probe adds MI8's mouse-down, mouse-up case,
 which Playwright's clock otherwise folds into one frame. CI's shards 7 and 8 hit the 30-minute cap
 on 804f15c (B1.8 and M4 red with retries in 7); Probe times both locally and trims only cost.
+
+## 15. A key ends the loft whatever the fade's copy does (Atlas, on CI's B3.9)
+
+On 06d4509 (Lens: ship on 872d21e) B3.9 at 4x CPU read the loft still `lofting` 30 s after a key.
+Pixel couldn't reproduce it in about 160 visits, and the trace's host is refused by this session's
+network, so the cause is likely, not proven: `input` now calls `keep()` (a draw and a 2D copy)
+before setting `skip`, so a throw there would leave the loft running with no next tick. Call 3's
+clock can't hold a loft (u reaches 1 by frame 1 + 2400 ms). `input` now sets `skip` first, as
+`settle` already did, which gives back main's guarantee that any input ends the loft. Not covered:
+a renderer stall, which only the trace would show.
