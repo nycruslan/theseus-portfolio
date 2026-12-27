@@ -139,7 +139,10 @@ type Fit = Frame & {
   theseus?: Box & { drawing: number };
   /**
    * On `/`, the band key's boxes, left, top, right and bottom in CSS px from the canvas's top left,
-   * which the shadow fades out by: part of the fit, so a key that changes size refits it.
+   * which the shadow fades out by: read with the fit, and again when a merge while you look inks
+   * the pencil plank (`ink`), so the inked canvas is the next deploy's (I1). Nothing else about
+   * the key moves the canvas: a run's end takes the pencil row out of the weeks too, and the
+   * canvas stays as it was until the next fit (I3, V5 and D3: no frame where only words change).
    */
   keys: number[][];
 };
@@ -1395,6 +1398,20 @@ function start(
     );
   };
 
+  /** The band key's shown boxes as laid now, in CSS px from `at`, the canvas's corner (Fit). */
+  const keysFrom = (at: { left: number; top: number }) =>
+    [...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? [])]
+      .filter((key) => key.getClientRects().length)
+      .map((key) => {
+        const r = key.getBoundingClientRect();
+        return [
+          r.left - at.left,
+          r.top - at.top,
+          r.right - at.left,
+          r.bottom - at.top,
+        ];
+      });
+
   const measure = (): Fit => {
     // Below 768 the drawing as painted, its svg, whichever box the stylesheet's pan slides.
     const g = (
@@ -1444,17 +1461,7 @@ function start(
       viewport: innerHeight,
       buffer,
       ratio,
-      keys: [...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? [])]
-        .filter((key) => key.getClientRects().length)
-        .map((key) => {
-          const r = key.getBoundingClientRect();
-          return [
-            r.left - p.left,
-            r.top - p.top,
-            r.right - p.left,
-            r.bottom - p.top,
-          ];
-        }),
+      keys: keysFrom(p),
       ...(ghost && t
         ? { box: within(g), theseus: { ...within(t), drawing: t.width } }
         : {}),
@@ -2715,7 +2722,6 @@ function start(
         f.box?.top,
         f.theseus?.left,
         f.theseus?.top,
-        f.keys,
       ].join();
     if (fit && on === sheet && where(fit) === where(next)) return;
     finish(false);
@@ -3602,16 +3608,7 @@ function start(
     cut(opened());
   }
   const sized = new ResizeObserver(refit);
-  // The key's boxes too: a merge while you look takes its pencil row out of the weeks, and the
-  // shadow faded by the old box differed from the next deploy's under it (I1, sprint 128).
-  for (const element of [
-    wide,
-    narrow,
-    host,
-    crew,
-    theseusDrawing,
-    ...(host.parentElement?.querySelectorAll(KEY_BOXES) ?? []),
-  ]) {
+  for (const element of [wide, narrow, host, crew, theseusDrawing]) {
     if (element) sized.observe(element);
   }
   if (theseusDrawing) seen.observe(theseusDrawing);
@@ -4349,6 +4346,13 @@ function start(
     ink() {
       const was = on?.pencil && pencilMarks(on.pencil, on.layout, on.level);
       reread();
+      // The key as the deploy will serve it, its pencil row gone and its newest row one more: the
+      // shadow fades by it from the ink's first frame, which draws anyway (I1). A refit here would
+      // draw the inked end for a frame mid-wash and end a replay or a loft (Lens, #216).
+      if (fit && stage && !crew) {
+        fit.keys = keysFrom(canvas.getBoundingClientRect());
+        stage.end(shadowEnd(fit), fit.keys);
+      }
       if (!was || state !== "settled" || momentState !== "done")
         return redraw();
       // At a third of the replay's pace: a plank seen inking alone reads slower (Iris).
