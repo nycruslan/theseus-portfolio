@@ -50,18 +50,28 @@ lap's lift is never asserted on wash 0 (Iris's amended direction; Lens's nit).
 - **X5 and Z6** (`laid-open.spec.ts`) count a door pixel only when it differs in 2 of 3 shot rounds:
   Chrome's first raster of the phone 2D's hull curve differs by 30 px from later ones with no change
   on the page. A real door paint (9,403 px; a 2 px border, 729 px) shows in every round.
+  Round 4 (9f04320): the vote alone wasn't enough, since CI caught the first raster in two of three
+  rounds (30, 31, 0 px). Chrome keeps the load's first raster of the phone 2D until the first
+  invalidation, even 3 s after load. `doorPaint` now adds and removes a no-op style first, and shoots
+  each state (door shown and hidden) until two shots in a row match, at most 10, failing loudly if a
+  state never settles. The 16-level threshold, clip, word mask, three-round vote and expected 0 px
+  are unchanged. Three local runs read 0 px at every window. A 2 px outline drawn inside the door is
+  caught in every round: 2,115 px at 390 x 664, 3,186 px at 768 x 1024.
 - No check is retired.
 
 **Riders:** a Back or Forward stops the phone's walk; a second Enter mid-walk is swallowed (a tap
 still stops the walk, decision 3). The glide rider was cut: it turned E22 red (decision 5).
 
-**Fix rounds:** three. E22 (the glide rider, cut) and I1 (`home-merge.spec.ts`): after a live ink the
+**Fix rounds:** four, the fourth on a check only (Z6's door read, above; no product code). E22 (the glide rider, cut) and I1 (`home-merge.spec.ts`): after a live ink the
 film shadow still faded by the week key's old, taller box; the key's boxes now ride in the canvas's
 fit (73fa7f2, decision 6). Round 3, on Lens's changes: watching the key sent a key resize through
 the full refit, flashing the inked plank for a frame at a merge (reproduced, 23,908 px) and turning
 I3, D3 and V5 red. The key is now re-read at the ink instead (ba6a021, decision 7); I1 stays 0 px
 off at 1440, 1366 and 1024, and I3, D3, V5 pass. T37 went red on 128's own record: the goal is
-shortened to two lines (decision 8). T28's red on /evals is a CI flake (passes locally, untouched).
+shortened to two lines (decision 8). T28's red on /evals is a CI flake (passes locally, untouched). On 01feffc, G5
+timed out and G6 read no `data-marked` after a stalled loft in a slow CI shard. Both passed twice
+each locally on that head (3.1 min), and both passed on this branch's previous run; they're named
+here as unconfirmed CI load.
 
 **Budgets:** the chunk is +596 B by G7's method over 191,258 (share 800). Draws unchanged (at most
 5). `/`'s HTML unchanged. No new script outside the chunk.
