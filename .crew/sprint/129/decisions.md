@@ -55,3 +55,17 @@ held at 1. Check 6 is amended to "at least 0.75 at every frame, 1 at both ends" 
 motion on main drops the planks to 0.2 on its first frame with the canvas at 0, a 10-level flash
 for the visitors who asked for less motion: its plank and outline opacity get the same 240 ms
 transition, CSS only, riding along.
+
+## 8. Probe's own new checks hold on load; no kept check loosened (Atlas)
+
+On the head, MI6 and MI9 failed once each because a correct CSS fade started 33 to 50 ms after the
+first frame with the new state (the 2D stood whole meanwhile), and MI10 once because all three 1440
+loads rested at frame 1 under Pixel's slow-frame rule. Probe moved the start rule to within 100 ms
+and lets MI10 take up to three more loads; the fade's line, its floor and the 2.5% bound are
+unchanged. These are this sprint's own checks, not kept ones. G5 and G6 (kept) now wait out the
+arrival's transition before their shots, with no bound changed (bd2a6c8). Lens sees both.
+
+## 9. A loft that gives up for `still` still jumps (Atlas)
+
+On SwiftShader at 1440 the loft gives up for the still frame about 1.1 to 1.7 s in, as on main.
+Iris's calls don't name it, and fading it would set off W6. It stays as main has it; a follow-up.

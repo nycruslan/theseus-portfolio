@@ -25,9 +25,10 @@ holds a hull, under the same title block.
   stop sorting (decision 7).
 
   It is daylight on paper, in both schemes.
-- **The move in, once a visit and skippable.** The first frame is still the whole lines plan. On
-  the loft's own 2.4 s clock, the loft lifts it into the card hull and carries the camera in to
-  full size at the seat the crew last worked.
+- **The loft, once a visit and skippable.** The first frame is the full-size lines plan, and on
+  its own 2.4 s clock the loft lifts it into the card hull. Where it doesn't play, the settled
+  frame fades in. (The move in was absorbed by La and Lb2: frame 1 is already full size at the
+  seat the crew last worked, sprint 129 decision 5.)
 - **On phones the rest of the ship is a pan away:** a swipe moves the band, a step pans before a
   plank opens, and without script the band scrolls sideways in CSS. The ship stays the door, and
   every contact link stays in the window.
@@ -162,9 +163,16 @@ Iris's recommendation, and the owner may pick another.
   - Open: 30 fps is reported, not read on a phone (CL6 reads the quality step); E22's 200 ms
     close bound at 390; a tap mid-walk still stalls; the 3D leaders of 6.0 and 6.1; after a run
     ends with no merge the shadow fades by the key's old box until the next fit (decision 7).
-- [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap
-  3), and then the loft carries the camera in. Calm, reduced motion and Off get their states, and
-  the replay tracks.
+- [x] Ld (M, Pixel): the settled frame arrives. (Sprint 129, PR #217: MI1 to MI12.) The move in was
+  cut under its own stop rule: La and Lb2 already made frame 1 the full-size frame, and the loft
+  holds its length at every frame, so the only move left was a push in and back, a fly-through
+  (`.crew/sprint/129/direction.md`, decision 5). The loft lifts the full-size lines plan into the
+  card hull, once a visit and skippable; where it doesn't play (Calm, a later load, a skip
+  mid-motion) the settled frame fades in over 240 ms, and reduced motion's fade no longer flashes.
+  The lift starts from its first moving frame on a slow device. The first press plays on every cold
+  visit (Hd's gap 3 was sprint 127's clock fix, `first-press.md`). Chunk +447 B.
+  - Open: a loft that gives up for the still frame still jumps (decision 9); reduced motion's
+    numbers jump on its first frame; a Back that mounts again, a real GPU and phone are unread.
 - [ ] Le (S, Quill, notes only): the demo. Cold reads at six windows, at rest and live, on a first
   visit and a return.
 

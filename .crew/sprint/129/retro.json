@@ -1,0 +1,83 @@
+{
+  "sprint": 129,
+  "pr": 217,
+  "goal": "The ship eases into place on every visit instead of jumping",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the move in was cut as already done; the settled ship now fades in wherever the lift doesn't play, and the lift starts from its first frame",
+  "fixRounds": 1,
+  "minutes": 175,
+  "agents": [
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 262241,
+      "minutes": 23
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 498931,
+      "minutes": 143
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 397589,
+      "minutes": 69
+    }
+  ],
+  "lens": {
+    "runs": 0,
+    "tokens": 0,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
+  "wentWrong": [
+    {
+      "what": "The promised move in had nothing left to do once the ship was drawn full size",
+      "evidence": "Iris read the loft holding its length at every frame (1217, 758 and 514 px); a push in and back was the fly-through the stop rule names (.crew/sprint/129/direction.md, decisions.md 5)"
+    },
+    {
+      "what": "On a slow device the lift began most of the way through",
+      "evidence": "Frame 1 took 646 to 783 ms at 1440 on software GL, so the first moving frame showed 75 to 81% of the move; MI10 now reads 0 px of the ride (decisions.md 5)"
+    },
+    {
+      "what": "The first cross-fade ran half its length and the numbers jumped ahead of it",
+      "evidence": "Iris read 0.97 at +120 ms and 27% of the change by +16 on the first build; moved to rAF stamps with the numbers fading in (e2515d4)"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Split e2e into nine shards, or raise the shard cap to 35 minutes",
+      "moves": "Probe named the new spec so it lands in shard 8; another name would have pushed shard 7 to about 31.2 min, over the 30-minute cap"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "A loft that gives up for the still frame on slow devices still jumps to it (decisions.md 9)"
+    },
+    {
+      "who": "Pixel",
+      "what": "With reduced motion and Full stored, Calm mid-loft dims the cross-fade slightly (the CSS transition lags the per-frame value)"
+    },
+    {
+      "who": "Iris",
+      "what": "Plank numbers jump to their settled places on the first frame of reduced motion's fade, as on main"
+    },
+    {
+      "who": "Atlas",
+      "what": "A Back that mounts again, a restored WebGL context, a real GPU and phone, Safari and Firefox are unread for the fade"
+    },
+    {
+      "who": "Probe",
+      "what": "E22's close bound at 390 (from sprint 128) is still open"
+    },
+    {
+      "who": "Pixel",
+      "what": "A tap mid-walk still stalls the band; the 3D leaders of 6.0 and 6.1"
+    }
+  ]
+}
