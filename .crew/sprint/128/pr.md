@@ -47,7 +47,7 @@ lap's lift is never asserted on wash 0 (Iris's amended direction; Lens's nit).
 - **WK1, WK2, WK4** (`band-walk.spec.ts`) read a kept site pinned to the records up to 127: 128's
   plank lands on seat 4.1, wholly in view at both ends on a phone, so the newest plank no longer
   walks. A guard fails the check if the pin opens anything but 127; every assertion kept.
-- **X5** (`laid-open.spec.ts`) counts a door pixel only when it differs in 2 of 3 shot rounds:
+- **X5 and Z6** (`laid-open.spec.ts`) count a door pixel only when it differs in 2 of 3 shot rounds:
   Chrome's first raster of the phone 2D's hull curve differs by 30 px from later ones with no change
   on the page. A real door paint (9,403 px; a 2 px border, 729 px) shows in every round.
 - No check is retired.

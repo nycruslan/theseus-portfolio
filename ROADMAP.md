@@ -160,7 +160,8 @@ Iris's recommendation, and the owner may pick another.
   Riders: Back or Forward stops the walk; a second Enter mid-walk is swallowed. The glide rider was
   cut (E22, `.crew/sprint/128/decisions.md` 5).
   - Open: 30 fps is reported, not read on a phone (CL6 reads the quality step); E22's 200 ms
-    close bound at 390; a tap mid-walk still stalls; the 3D leaders of 6.0 and 6.1.
+    close bound at 390; a tap mid-walk still stalls; the 3D leaders of 6.0 and 6.1; after a run
+    ends with no merge the shadow fades by the key's old box until the next fit (decision 7).
 - [ ] Ld (M, Pixel): the move in. It starts with a cold first-press read of the unloft (Hd's gap
   3), and then the loft carries the camera in. Calm, reduced motion and Off get their states, and
   the replay tracks.
