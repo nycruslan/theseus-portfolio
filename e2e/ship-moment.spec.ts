@@ -691,6 +691,37 @@ async function playOut(run: ModelRun, base: string) {
 }
 
 /**
+ * Waits out the settled frame's arrival: since sprint 129 (Ld, Iris's call 2) a settled open
+ * without the loft (a reload in this visit, Calm) fades the canvas in over 240 ms of CSS, which
+ * runs in real time, off Playwright's clock. Shot the moment `/` rests, the canvas was mid-fade
+ * (opacity 0 at data-marked in Calm, 0.07 four clock frames after a reload's rest, on 422dedd), so
+ * every opacity animation on the canvas and its holders is awaited to its end first. No bound moves.
+ */
+async function arrived(page: Page) {
+  await page.evaluate(async () => {
+    const canvas = document.querySelector("[data-model] canvas");
+    if (!canvas) return;
+    const fades: Promise<unknown>[] = [];
+    for (let e: Element | null = canvas; e; e = e.parentElement) {
+      // A style read first, so a transition the state just asked for exists to be awaited.
+      getComputedStyle(e).opacity;
+      for (const a of e.getAnimations())
+        if (a.timeline === document.timeline)
+          fades.push(
+            a.finished.catch((error: unknown) => {
+              // An arrival cut short (a press) cancels its fade: AbortError alone is expected.
+              if (
+                !(error instanceof DOMException && error.name === "AbortError")
+              )
+                throw error;
+            }),
+          );
+    }
+    await Promise.all(fades);
+  });
+}
+
+/**
  * A played replay's done frame and the reload of its tab: playOut, then the tab reloaded (this
  * visit's loft played, so it opens settled) and stepped to rest, the canvas alone again, and both
  * pages' hooks and log.
@@ -708,6 +739,7 @@ async function playedAndReloaded(
     await run.until(REST, CLOCK_FRAME, 30_000);
     await untilHooks(run.page, (h) => h.moment !== null, 5000);
     await run.step(4 * CLOCK_FRAME);
+    await arrived(run.page);
     const reloaded = {
       log: await momentLog(run.page),
       hooks: await hooksNow(run.page),
@@ -830,6 +862,7 @@ async function marksRead(browser: Browser, told: Told) {
     await calm.goto(`${told.base}/`);
     await calm.waitFor(REST, FIRST);
     await untilHooks(calm.page, (h) => h.marked !== null, 5000);
+    await arrived(calm.page);
     const clip = map?.clip ?? (await canvasClip(calm.page));
     if (clip) marked = await canvasAlone(calm.page, clip);
   } finally {

@@ -58,6 +58,13 @@ const FADE_SLACK = 0.1;
  * both ends (ENDS for rounding). Pixel's 5b2da34 dips to 0.80 at 120 ms, which Iris can't see.
  */
 const FLOOR = 0.75;
+/**
+ * How late after the first frame painted with data-state the fade may start, ms. A CSS transition
+ * starts when the compositor has it ready: on Pixel's 422dedd it started 0 to 50 ms after that
+ * frame (3 frames) under 4 workers, past the next frame read on 2 of 6 arrivals, which red-first's
+ * "by the next frame read" failed on a correct build. The 2D stands whole meanwhile (the sum is 1).
+ */
+const START_MS = 100;
 const ENDS = 0.02;
 
 // ---------------------------------------------------------------------------------------------
@@ -738,16 +745,16 @@ function fadeProblems(reads: ArrivalRead[]) {
       t0: Number.NaN,
     };
   // The fade's line starts at its own start where it has one, else on the first frame read; it
-  // must start by the next frame read.
+  // must start within START_MS of that frame.
   const starts = frames.flatMap((r) => (r.start === null ? [] : [r.start]));
   const t0 = starts.length ? Math.min(...starts) : first.t;
   if (reads.some((r) => r.state !== "settled"))
     problems.push(
       `a state other than settled (${[...new Set(reads.map((r) => r.state))].join(", ")})`,
     );
-  if (t0 > (second?.t ?? first.t) + 0.5)
+  if (t0 - first.t > START_MS)
     problems.push(
-      `the fade starts ${round(t0 - first.t)} ms after the first frame painted with data-state, past the next frame read (${round((second?.t ?? first.t) - first.t)} ms)`,
+      `the fade starts ${round(t0 - first.t)} ms after the first frame painted with data-state (the next frame read at ${round((second?.t ?? first.t) - first.t)} ms), past ${START_MS}`,
     );
   if (first.canvas > FADE_SLACK)
     problems.push(
@@ -1179,6 +1186,12 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
 /** Cold real-time loads per window: frame 1's cost varies run to run on SwiftShader. */
 const RUNS = 3;
 /**
+ * More loads a window may take, while none of its loads has lofted: since Ld a frame 1 that costs
+ * too much rests at once (call 3), and on 422dedd under 4 workers all 3 loads at 1440 did so once
+ * in 3 repeats, which left the read with nothing to read.
+ */
+const MORE_RUNS = 3;
+/**
  * At most this share of the boxed number's ride to rest on the first lofting frame. On main's
  * clock (5065562), where frame 1 costs nothing, the ride runs 0.0065 of the way at eased share
  * 0.011, 0.015 at 0.033 and 0.029 at 0.067 at 1440 (152.9 px), and moves 0.5 px of 33 by 0.07 at
@@ -1186,13 +1199,13 @@ const RUNS = 3;
  */
 const FIRST_RIDE = 0.025;
 
-test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time loads each at 1440 x 900 and 390 x 664 (DPR 2) on SwiftShader, read from the rAF stamps the chunk's frames get: the first lofting frame moves the newest's boxed number at most ${FIRST_RIDE * 100}% of its ride from frame 1 to rest (about an eased share of 0.05; today 0.40 to 0.84), and where the loft plays to its end, settled comes ${DURATION} ms after frame 1's stamp, within the frame that lands it; a load whose loft rests at frame 1 (the stall rule) moves nothing, and each window has a run with a lofting frame`, async ({
+test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time loads each at 1440 x 900 and 390 x 664 (DPR 2) on SwiftShader, read from the rAF stamps the chunk's frames get: the first lofting frame moves the newest's boxed number at most ${FIRST_RIDE * 100}% of its ride from frame 1 to rest (about an eased share of 0.05; today 0.40 to 0.84), and where the loft plays to its end, settled comes ${DURATION} ms after frame 1's stamp, within the frame that lands it; a load whose loft rests at frame 1 (the stall rule) moves nothing, and each window has a run with a lofting frame (up to ${MORE_RUNS} more loads while none has)`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(300_000);
   for (const size of [DESK, PHONE]) {
     let lofted = 0;
-    for (let r = 1; r <= RUNS; r++) {
+    for (let r = 1; r <= RUNS || (lofted === 0 && r <= RUNS + MORE_RUNS); r++) {
       const where = `${at(size)}, run ${r}`;
       const run = await open(browser, size, [stampFrames]);
       await run.goto();
