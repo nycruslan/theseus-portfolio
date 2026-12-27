@@ -2689,8 +2689,10 @@ function start(
   };
 
   const input = () => {
-    keep();
+    // The input ends the loft first, as `settle` does: whatever the kept frame's draw does, the
+    // next tick rests (.crew/sprint/129/decisions.md 15: B3.9 on CI held lofting 30 s).
     skip = true;
+    keep();
   };
 
   /**
