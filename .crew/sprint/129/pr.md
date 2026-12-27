@@ -31,13 +31,26 @@ are kept reads, green on main (MI12 proven to bite on the reverted build).
   laid-open-motion, replayed-hull, ship-moment, card-light, full-size, home-merge, home-notes,
   moment-since, since-visit, window with W6): green.
 - `pnpm verify` passes on bd2a6c8.
-- **Chunk:** 192,339 B gzip -9, +447 over main's 191,892, under Ld's +950 (G7 and B4.23 take the
+- **Chunk:** 192,377 B gzip -9, +485 over main's 191,892, under Ld's +950 (G7 and B4.23 take the
   share). `/`'s HTML unchanged (E23). Draws at most 5 a frame through the cross-fade.
 
 **Kept checks that moved:** G5 and G6 (`ship-moment.spec.ts`) shot the moment `/` rests, now
 mid-fade on the real-time timeline; they wait out the arrival's transition first, no bound changed.
 No check retires. Probe also eased two clauses of his own new checks after a correct build failed
 them under load (decision 8): Lens, please read `START_MS` and `MORE_RUNS`.
+
+### Fix round 1
+
+Lens's changes on 318b4d9 and three CI reds (decisions 10 to 12):
+- An input ending the loft on a first visit let the replay overwrite the hull lines' fade: fixed,
+  with MI8's first-visit case reading `--hull-fade` per frame.
+- A resize or forced-colours change could strand the kept frame; a Calm press mid-replay blinked
+  the numbers: both fixed (from rest only the canvas pair fades).
+- B3.3: the loft didn't play on a slow frame 1, from Pixel's own new rule; removed.
+- B3.7, G5, G6: shot mid-arrival; they wait through `arrived()`, no bound changed.
+- I1: this sprint's retro put the next pencil on seat 5.0, where a live ink would jump 808 px at the
+  next deploy (a gap that predates Ld). A merge on a led-out pencil seat now stays pencil until the
+  deploy, as a merge in a new week does; I1 reads full strength on seat 3.3 and the exception on 5.0.
 
 ### Not verified
 

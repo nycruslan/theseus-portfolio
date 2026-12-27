@@ -92,3 +92,16 @@ options I took B: no live ink where the pencil's number is led out, as a merge i
 already waits for the deploy (I3's exception); about 30 B. A, the server serving the merged
 lettering for the live ink, is markup past Ld's scope: a follow-up for Forge. B is a proxy:
 a seat whose lettering differs without being led out isn't proven covered.
+
+Pixel first gated every led-out number, the switching tiers (`plan-out-*`) included; on 3.0, 6.0
+and 6.1 those letter about 1 px apart seated, against losing the merge moment on three more seats.
+I narrowed it to `plan-below` and `plan-end` (e75b5cd). Today that gates seat 5.0 only. The 1 px
+tiers, 0.0 and 0.2's 0.04 px, and any tally-driven difference go with option A to the follow-ups.
+
+## 12. Fix round 1's result (Atlas)
+
+Lens's important and both nits are fixed (Calm mid-replay fades the canvas pair only, decision 10);
+B3.3's cause was Pixel's own slow-frame-1 rule, now gone (a slow frame 1 shortens the move, past
+the loft's length it settles as on main); B3.7, G5 and G6 wait for the arrival through `arrived()`
+in `e2e/model.ts`; I1 reads full strength on seat 3.3 and the led-out exception on 5.0. Chunk
+192,377 B, +485 over main.
