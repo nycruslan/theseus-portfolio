@@ -31,7 +31,7 @@ are kept reads, green on main (MI12 proven to bite on the reverted build).
   laid-open-motion, canvas-replay (renamed from replayed-hull), ship-moment, card-light, full-size, home-merge, home-notes,
   moment-since, since-visit, window with W6): green.
 - `pnpm verify` passes on bd2a6c8.
-- **Chunk:** 192,393 B gzip -9, +501 over main's 191,892, under Ld's +950 (G7 and B4.23 take the
+- **Chunk:** 192,415 B gzip -9, +523 over main's 191,892, under Ld's +950 (G7 and B4.23 take the
   share). `/`'s HTML unchanged (E23). Draws at most 5 a frame through the cross-fade.
 
 **Kept checks that moved:**

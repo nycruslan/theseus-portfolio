@@ -17,22 +17,22 @@
     {
       "role": "creative-engineer",
       "model": "opus",
-      "tokens": 498931,
-      "minutes": 143
+      "tokens": 757301,
+      "minutes": 193
     },
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 397589,
-      "minutes": 69
+      "tokens": 499937,
+      "minutes": 105
     }
   ],
   "lens": {
-    "runs": 2,
-    "tokens": 12197393,
-    "important": 2,
-    "actedOn": 2,
-    "nits": 5
+    "runs": 3,
+    "tokens": 21139395,
+    "important": 3,
+    "actedOn": 3,
+    "nits": 7
   },
   "wentWrong": [
     {
@@ -58,6 +58,10 @@
     {
       "who": "Forge",
       "what": "Serve the merged lettering for the live ink (option A, decision 11) so a merge on a led-out pencil seat inks live; the 1 px switching tiers and tally-driven differences are unproven"
+    },
+    {
+      "who": "Pixel",
+      "what": "A replay that reaches its end on stalled frames ends unmarked (G6 under CI's slowest pacing); mark it, which changes when a replay counts as seen"
     },
     {
       "who": "Pixel",
