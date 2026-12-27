@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 3,
-    "tokens": 21139395,
+    "runs": 4,
+    "tokens": 28560721,
     "important": 3,
     "actedOn": 3,
-    "nits": 7
+    "nits": 9
   },
   "wentWrong": [
     {
@@ -81,7 +81,7 @@
     },
     {
       "who": "Iris",
-      "what": "Plank numbers jump to their settled places on the first frame of reduced motion's fade, as on main"
+      "what": "On every settled arrival from the 2D (Calm, a later load, reduced motion), the plank numbers jump to the turned hull's places on the first frame and sit over the fading fills, as on main (Lens's nit on 3e744a0)"
     },
     {
       "who": "Atlas",
@@ -94,6 +94,14 @@
     {
       "who": "Pixel",
       "what": "A tap mid-walk still stalls the band; the 3D leaders of 6.0 and 6.1"
+    },
+    {
+      "who": "Pixel",
+      "what": "crossFade's doc comment now sits on fadeFrame (mount.ts:2698): move the two let lines above it (Lens's nit)"
+    },
+    {
+      "who": "Probe",
+      "what": "G5 runs near its 300 s timeout on CI and timed out twice; M2 failed once on seat 5.0 with no script under load"
     }
   ]
 }

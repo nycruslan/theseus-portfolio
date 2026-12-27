@@ -171,8 +171,8 @@ Iris's recommendation, and the owner may pick another.
   mid-motion) the settled frame fades in over 240 ms, and reduced motion's fade no longer flashes.
   The lift starts from its first moving frame on a slow device. The first press plays on every cold
   visit (Hd's gap 3 was sprint 127's clock fix, `first-press.md`). Chunk +523 B.
-  - Open: a loft that gives up for the still frame still jumps (decision 9); reduced motion's
-    numbers jump on its first frame; a Back that mounts again, a real GPU and phone are unread.
+  - Open: a loft that gives up for the still frame still jumps (decision 9); on every arrival
+    from the 2D the plank numbers jump to the turned hull's places on the first frame, as on main; a Back that mounts again, a real GPU and phone are unread.
 - [ ] Le (S, Quill, notes only): the demo. Cold reads at six windows, at rest and live, on a first
   visit and a return.
 
