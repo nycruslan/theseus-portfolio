@@ -23,7 +23,7 @@ import {
 import { FIRST, note, REST, restPlayed } from "./model";
 import { playedThisVisit } from "./moment";
 import { decodePng } from "./pixels";
-import { beatsDone, PLAN, readPlan } from "./plan";
+import { ARRIVAL, beatsDone, PLAN, readPlan } from "./plan";
 import { ORIGINAL, PLANK_IDS, REPLACED, SEATED } from "./retros";
 import {
   KEEL_WORDS,
@@ -1215,7 +1215,7 @@ async function withoutScripts(browser: Browser, width: number) {
   return seen;
 }
 
-test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift, print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams, and since Lc (sprint 128) deeper than lap + shade + 1 px under its top seam and 2 px from its other edges (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
+test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift (since sprint 129 a load that arrives settled runs the settled frame's arrival fade alone, decision 13), print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams, and since Lc (sprint 128) deeper than lap + shade + 1 px under its top seam and 2 px from its other edges (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
   page,
   browser,
 }) => {
@@ -1264,21 +1264,47 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
   // With motion allowed nothing animates: at load, 2 s later, and after a scroll to the bottom and
   // back. The events catch an animation or transition too short to be running when the test looks.
   // This tab has loaded / before, so its model opens settled (Uc, .crew/sprint/94/).
+  // Since sprint 129 (Ld, call 2; decision 13) a load that arrives settled fades the settled frame
+  // in from the 2D: 51 transitions on the canvas and the 2D's planks, outline and leaders, 20 to 41
+  // ms after the first data-state on 804f15c. Each event is kept with whether it is that arrival
+  // (e2e/plan.ts ARRIVAL) and when it ran against the first data-state; only the arrival is
+  // admitted, and only inside its window.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(() => {
-    const win = window as Window & { __motion?: string[] };
+  await page.addInitScript((arrival) => {
+    type Motion = { what: string; arrival: boolean; t: number };
+    const win = window as Window & { __motion?: Motion[]; __stateAt?: number };
     win.__motion = [];
+    new MutationObserver(() => {
+      if (
+        win.__stateAt === undefined &&
+        document.querySelector("[data-model]")?.hasAttribute("data-state")
+      )
+        win.__stateAt = performance.now();
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-state"],
+    });
     for (const type of ["animationstart", "transitionrun"]) {
       window.addEventListener(
         type,
         (event) => {
           const target = event.target as Element | null;
-          win.__motion?.push(`${type} on <${target?.tagName?.toLowerCase()}>`);
+          const property = (event as TransitionEvent).propertyName ?? "";
+          win.__motion?.push({
+            what: `${type} ${property} on <${target?.tagName?.toLowerCase()}${target?.getAttribute("class") ? ` class="${target.getAttribute("class")}"` : ""}>`,
+            arrival:
+              type === "transitionrun" &&
+              arrival.properties.includes(property) &&
+              Boolean(target?.matches(arrival.targets)),
+            t: performance.now(),
+          });
         },
         true,
       );
     }
-  });
+  }, ARRIVAL);
   await open(page, 1440);
   // Sprint 25 (.crew/sprint/25/contract.md, the check disposition): the drawing's pixels are
   // compared on the Off path, with WebGL refused, since the model's canvas overlays the drawing's
@@ -1295,7 +1321,35 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
   // still drawing this compares across scrolls is the one after it (e2e/plan.ts beatsDone).
   await beatsDone(offPage);
   const animations = () => page.evaluate(() => document.getAnimations().length);
-  expect.soft(await animations(), "animations at load").toBe(0);
+  // At load (decision 13): none but the arrival's transitions, each 240 ms, linear and undelayed.
+  const notArrival = await page.evaluate(
+    (arrival) =>
+      document
+        .getAnimations()
+        .filter((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          const timing = a.effect?.getComputedTiming();
+          return !(
+            a instanceof CSSTransition &&
+            arrival.properties.includes(a.transitionProperty) &&
+            target?.matches(arrival.targets) &&
+            timing?.duration === arrival.ms &&
+            timing.easing === "linear" &&
+            !timing.delay
+          );
+        })
+        .map(
+          (a) =>
+            `${(a as CSSTransition).transitionProperty ?? (a as CSSAnimation).animationName} on <${(a.effect as KeyframeEffect | null)?.target?.tagName.toLowerCase()}>`,
+        ),
+    ARRIVAL,
+  );
+  expect
+    .soft(
+      notArrival,
+      "animations at load other than the settled frame's arrival (240 ms, linear, on its targets)",
+    )
+    .toEqual([]);
   await wait(page, 2000);
   expect.soft(await animations(), "animations 2 s after load").toBe(0);
   const box = page.locator(PLAN);
@@ -1361,12 +1415,28 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
       "the drawing's pixels after a full scroll and back, WebGL refused",
     )
     .toBe(true);
+  const motion = await page.evaluate(() => {
+    const win = window as Window & {
+      __motion?: { what: string; arrival: boolean; t: number }[];
+      __stateAt?: number;
+    };
+    return { events: win.__motion ?? [], stateAt: win.__stateAt ?? null };
+  });
   expect
     .soft(
-      await page.evaluate(
-        () => (window as Window & { __motion?: string[] }).__motion,
-      ),
-      "animation or transition events",
+      motion.events
+        .filter(
+          (e) =>
+            !e.arrival ||
+            motion.stateAt === null ||
+            e.t < motion.stateAt ||
+            e.t > motion.stateAt + ARRIVAL.startMs,
+        )
+        .map(
+          (e) =>
+            `${e.what} at ${motion.stateAt === null ? "no state" : `${Math.round(e.t - motion.stateAt)} ms from the first data-state`}`,
+        ),
+      `animation or transition events other than the settled frame's arrival within ${ARRIVAL.startMs} ms of the first data-state (decision 13; ${motion.events.length} events, ${motion.events.filter((e) => e.arrival).length} the arrival's)`,
     )
     .toEqual([]);
 

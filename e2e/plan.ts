@@ -283,3 +283,19 @@ export function holdRefusal() {
       callback({ didTimeout: false, timeRemaining: () => 50 });
   };
 }
+
+/**
+ * Sprint 129 (Ld, call 2; decision 13): the one motion a load of `/` that arrives settled (a tab
+ * that loaded it before, Calm stored) may run, the settled frame's arrival. The canvas and its
+ * leaders fade in while the 2D's planks, outline, erase marks, leaders, tips and marks fade out:
+ * CSS transitions of opacity, fill, stroke and visibility only, 240 ms, linear, no delay, started
+ * within `startMs` of the first data-state (MI6's start allowance), so none runs past 240 ms and a
+ * frame of that. "Nothing moves" checks admit these on such a load and nothing else.
+ */
+export const ARRIVAL = {
+  targets:
+    "[data-model] > :is(canvas, .model-leaders), main > [data-plan] :is(path[data-plank], .ln-outline, .plank-erase, .ln-leader, .ln-dot, .plank-tip, .plank-marks)",
+  properties: ["opacity", "fill", "stroke", "visibility"],
+  ms: 240,
+  startMs: 100,
+};
