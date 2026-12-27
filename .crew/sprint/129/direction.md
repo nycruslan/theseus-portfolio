@@ -249,10 +249,18 @@ named. "Kept" means a check that exists and must still pass as written.
    - From the first frame with a `data-state` (`settled`, with no `landed` or `lofting` ever), the
      canvas's opacity runs from 0 to 1 over 240 ms, linear, within a frame.
    - The 2D's plank fills and numbers go from 1 to 0 on the same frames.
-   - At each frame read, the canvas's opacity plus a 2D fill's alpha is within 0.1 of 1, so the
-     hull is never empty and never doubled.
-   - Reduced motion reads 0.416 + 0.584 at 116 ms today. Calm reads 1 and transparent on its first
-     frame.
+   - At each frame read, the canvas's opacity plus a 2D plank's fill alpha times its opacity is at
+     least 0.75, and 1 at both ends, so the hull never empties.
+   - Amended after my early look at Pixel's `5b2da34`. My first wording was "within 0.1 of 1", and
+     it left out the plank's opacity (`--hull-fade`, 1 to 0.2).
+     - Pixel's arrival dips to 0.80 at 120 ms. At 1440 × 900 it makes a box inside both hulls
+       (600 to 820 × 590 to 650) 1.9 levels paler (216.9 to 218.8 of 255) before the end's 215.1.
+       I can't see that.
+     - Holding the sum at 1 means delaying the lines' fade. That keeps the 2D outline at full ink
+       over the arrived hull for 240 ms, which is the second outline `FADE_HULL` removes.
+   - Reduced motion's first frame read 0.20 on that build (the plank at 0.2 opacity, the canvas at
+     0): the box went 10 levels paler in one frame. My baseline above, "0.416 + 0.584 at 116 ms",
+     missed the opacity. Calm read 1 and transparent on its first frame.
 7. **The visit's later loads fade the same way** (call 2): check 6's reading on B3.3's second goto
    in Full. Today it is 1 on the first frame.
 8. **A mid-motion settle fades** (call 2's second half, if it ships).
