@@ -105,3 +105,13 @@ B3.3's cause was Pixel's own slow-frame-1 rule, now gone (a slow frame 1 shorten
 the loft's length it settles as on main); B3.7, G5 and G6 wait for the arrival through `arrived()`
 in `e2e/model.ts`; I1 reads full strength on seat 3.3 and the led-out exception on 5.0. Chunk
 192,377 B, +485 over main.
+
+## 13. B1.8 and M4 admit the arrival fade, and only it (Atlas, on Pixel's shard 7)
+
+B1.8 (a later load opens settled with nothing animating) and M4's Calm clause (nothing in the
+drawing animates) pinned the jump that call 2 removes. Probe narrows each to admit the arrival
+alone: opacity, fill, stroke and visibility on the model's canvas and leaders and the drawing's
+planks, outline and marks, 240 ms linear from the first frame with a state, none running after
+240 ms and a frame, nothing else ever. B1.8's later and scroll reads stay at 0, and W6 (a first
+visit, no animation) is unchanged. Re-implementing the fade on rAF to keep both unedited costs
++100 to 150 B and re-records MI6 and MI7 for the same pixels. Named in the PR for Lens.
