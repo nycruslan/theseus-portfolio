@@ -44,15 +44,24 @@ lap's lift is never asserted on wash 0 (Iris's amended direction; Lens's nit).
 - **B1.8's E11** (`plan.spec.ts`) took plank medians 1 px in from the seams, where the light now
   sits; it reads away from them (direction read 7), thresholds unchanged.
 - **G7** (`ship-moment.spec.ts`) and **B4.23** (`live-layer.spec.ts`) take Lc's +800 B chunk share.
+- **WK1, WK2, WK4** (`band-walk.spec.ts`) read a kept site pinned to the records up to 127: 128's
+  plank lands on seat 4.1, wholly in view at both ends on a phone, so the newest plank no longer
+  walks. A guard fails the check if the pin opens anything but 127; every assertion kept.
+- **X5** (`laid-open.spec.ts`) counts a door pixel only when it differs in 2 of 3 shot rounds:
+  Chrome's first raster of the phone 2D's hull curve differs by 30 px from later ones with no change
+  on the page. A real door paint (9,403 px; a 2 px border, 729 px) shows in every round.
 - No check is retired.
 
 **Riders:** a Back or Forward stops the phone's walk; a second Enter mid-walk is swallowed (a tap
 still stops the walk, decision 3). The glide rider was cut: it turned E22 red (decision 5).
 
-**Fix rounds:** two. E22 (the glide rider, cut) and I1 (`home-merge.spec.ts`): after a live ink the
+**Fix rounds:** three. E22 (the glide rider, cut) and I1 (`home-merge.spec.ts`): after a live ink the
 film shadow still faded by the week key's old, taller box; the key's boxes now ride in the canvas's
-fit and refit when the key changes (73fa7f2, decision 6). I1 reads 0 px off the next deploy at
-1440, 1366 and 1024.
+fit (73fa7f2, decision 6). Round 3, on Lens's changes: watching the key sent a key resize through
+the full refit, flashing the inked plank for a frame at a merge (reproduced, 23,908 px) and turning
+I3, D3 and V5 red. The key is now re-read at the ink instead (ba6a021, decision 7); I1 stays 0 px
+off at 1440, 1366 and 1024, and I3, D3, V5 pass. T37 went red on 128's own record: the goal is
+shortened to two lines (decision 8). T28's red on /evals is a CI flake (passes locally, untouched).
 
 **Budgets:** the chunk is +596 B by G7's method over 191,258 (share 800). Draws unchanged (at most
 5). `/`'s HTML unchanged. No new script outside the chunk.
