@@ -973,15 +973,20 @@ async function pressCalm(page: Page) {
 /** The clock's frames after the press at which the band is shot. */
 const SHOTS = [1, 2, 3, 4, 6, 8, 10, 12, 14, 15, 16, 17, 19, 22];
 
-test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwright's clock at 1440 x 900 and 390 x 664, a press of Calm ${600} ms into the loft, a press of Calm 1200 ms into the replay, and a wheel (sideways, over the title block) ${600} ms into the loft; the page's own fades held to the clock's frames; the hull's pixels (each pixel's largest channel change, summed over the hull's box: the canvas's ink at the press and at rest together, in the window; Iris: the caption and the keel's words take their resting form at every settle) move from the frame before the press to the settled frame over ${FADE_MS} ms within a frame: the first frame after the press holds at most a fifth of the whole change, the change only grows (2% of it for rounding), is not whole by 200 ms and is whole (within 5%) by ${FADE_MS} ms and a frame; CLS 0 in the band and at most 8 draws a frame across it (check 11). settled and done within 2 frames are B3.3's and B3.18's`, async ({
+test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwright's clock at 1440 x 900 and 390 x 664, a press of Calm ${600} ms into the loft, a press of Calm 1200 ms into the replay, and a wheel (sideways, over the title block) ${600} ms into the loft; the page's own fades held to the clock's frames; the hull's pixels (each pixel's largest channel change, summed over the hull's box: the canvas's ink at the press and at rest together, in the window; Iris: the caption and the keel's words take their resting form at every settle) move from the frame before the press to the settled frame over ${FADE_MS} ms within a frame: the first frame after the press holds at most a fifth of the whole change, the change only grows (2% of it for rounding), is not whole by 200 ms and is whole (within 5%) by ${FADE_MS} ms and a frame; the 2D hull lines' --hull-fade on the shown drawing, read every clock frame, moves from its value at the press to its settled one the same way where it has a way to go (at most a fifth of its way in any one frame, never falling back, not whole by 200 ms, whole by ${FADE_MS} ms and a frame); and (Lens on 318b4d9) a wheel 600 ms into the loft on a first visit, the replay waiting, reads that fade alone, the hull's pixels left out since the replay moves them; CLS 0 in the band and at most 8 draws a frame across it (check 11). settled and done within 2 frames are B3.3's and B3.18's`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
-  type Act = "Calm in the loft" | "Calm in the replay" | "a wheel in the loft";
+  type Act =
+    | "Calm in the loft"
+    | "Calm in the replay"
+    | "a wheel in the loft"
+    | "a wheel in the loft, the replay waiting";
   const acts: Act[] = [
     "Calm in the loft",
     "Calm in the replay",
     "a wheel in the loft",
+    "a wheel in the loft, the replay waiting",
   ];
   for (const size of [DESK, PHONE]) {
     for (const act of acts) {
@@ -989,6 +994,10 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
       // A wheel ends the loft without Calm, so the week's replay would play on from the settled
       // frame and move the hull under the read: the wheel's visitor has seen the newest merge
       // (theseus:seen), so nothing replays and the settled frame stands.
+      // Lens on 318b4d9: on a first visit the replay waits on the settled frame, and a wheel
+      // settles the loft into it, so the replay plays over the fade. There the hull is moving and
+      // only the 2D hull lines' fade is read, per clock frame.
+      const waiting = act === "a wheel in the loft, the replay waiting";
       const run = await open(browser, size, [watchShifts, readFrames], {
         clock: true,
         ...(act === "a wheel in the loft"
@@ -1036,7 +1045,20 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
         );
         return performance.now();
       });
-      if (act === "a wheel in the loft") {
+      const hullFade = () =>
+        run.page.evaluate(() => {
+          const drawing = document.querySelector(
+            matchMedia("(min-width: 48rem)").matches
+              ? "main > [data-plan] .plan-wide"
+              : "main > [data-plan] .plan-narrow",
+          );
+          const v = (drawing as HTMLElement | null)?.style.getPropertyValue(
+            "--hull-fade",
+          );
+          return v ? Number(v) : 0;
+        });
+      const fades = [await hullFade()];
+      if (act !== "Calm in the loft" && act !== "Calm in the replay") {
         const title = (await box(run.page, "main > header h1")) as Box;
         await run.page.mouse.move(title.x + 8, title.y + title.height / 2);
         await run.page.mouse.wheel(120, 0);
@@ -1052,8 +1074,62 @@ test(`MI8 a mid-motion settle fades (check 8, call 2's second half): on Playwrig
           await run.step(Math.ceil(FRAME));
           k++;
           await holdFades(run.page, k * FRAME);
+          fades.push(await hullFade());
         }
-        frames.push({ k, image: await shot(run.page, clip) });
+        if (!waiting) frames.push({ k, image: await shot(run.page, clip) });
+      }
+      // The 2D hull lines' fade (--hull-fade on the shown drawing, 0 to FADE_HULL's 0.8 as the loft
+      // settles): from its value at the press to its settled one, over the same 240 ms, never all
+      // at once on the frame after the settle (Lens on 318b4d9, mount.ts's replay redraws writing
+      // the settled value over the cross-fade's). Read where it has a way to go.
+      const fadeFrom = fades[0] ?? 0;
+      const fadeTo = fades.at(-1) ?? 0;
+      const fadeShares = fades
+        .slice(1)
+        .map((v) => (v - fadeFrom) / (fadeTo - fadeFrom));
+      const fadeAt = (ms: number) =>
+        fadeShares[Math.ceil(ms / FRAME) - 1] ?? Number.NaN;
+      note(
+        testInfo,
+        "MI8 hull lines",
+        `${where}: --hull-fade ${fades.map((v) => round(v, 3)).join(", ")} (the press, then each clock frame)`,
+      );
+      if (fadeTo - fadeFrom > 0.05) {
+        // No frame takes more than a fifth of the way: the first after the press (the settle can
+        // land a frame later on the clock) nor any after it.
+        const steps = fadeShares.map((v, i) => v - (fadeShares[i - 1] ?? 0));
+        expect
+          .soft(
+            Math.max(...steps),
+            `the 2D hull lines' fade's largest step in one frame, as a share of its way from ${round(fadeFrom, 3)} to ${round(fadeTo, 3)}, ${where}`,
+          )
+          .toBeLessThanOrEqual(0.2);
+        expect
+          .soft(
+            fadeShares.filter(
+              (v, i) => i > 0 && v < (fadeShares[i - 1] ?? 0) - 0.02,
+            ).length,
+            `frames where the hull lines' fade falls back, ${where}`,
+          )
+          .toBe(0);
+        expect
+          .soft(fadeAt(200), `the hull lines' fade's share by 200 ms, ${where}`)
+          .toBeLessThanOrEqual(0.95);
+        expect
+          .soft(
+            fadeAt(FADE_MS + FRAME),
+            `the hull lines' fade's share by ${FADE_MS} ms and a frame, ${where}`,
+          )
+          .toBeGreaterThanOrEqual(0.95);
+      } else
+        expect(
+          waiting,
+          `the hull lines have a way to fade after a wheel with the replay waiting, ${where}`,
+        ).toBe(false);
+      if (waiting) {
+        expect.soft(run.errors, `console errors, ${where}`).toEqual([]);
+        await run.close();
+        continue;
       }
       // The settled frame: every fade the press started run out, and the clock a beat on.
       await run.page.evaluate(() => {
