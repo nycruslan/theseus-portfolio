@@ -604,3 +604,35 @@ export function stats(values: number[]) {
     max: +(v.at(-1) ?? Number.NaN).toFixed(2),
   };
 }
+
+/**
+ * Waits out the settled frame's arrival: since sprint 129 (Ld, Iris's call 2) a settled open
+ * without the loft (a reload in this visit, Calm) fades the canvas in over 240 ms of CSS, which
+ * runs in real time, off Playwright's clock. Shot the moment `/` rests, the canvas was mid-fade
+ * (opacity 0 at data-marked in Calm, 0.07 four clock frames after a reload's rest, on 422dedd), so
+ * every animation on the canvas and its holders is awaited to its end first (G5, G6, B3.7). No
+ * bound moves where it is used.
+ */
+export async function arrived(page: Page) {
+  await page.evaluate(async () => {
+    const canvas = document.querySelector("[data-model] canvas");
+    if (!canvas) return;
+    const fades: Promise<unknown>[] = [];
+    for (let e: Element | null = canvas; e; e = e.parentElement) {
+      // A style read first, so a transition the state just asked for exists to be awaited.
+      getComputedStyle(e).opacity;
+      for (const a of e.getAnimations())
+        if (a.timeline === document.timeline)
+          fades.push(
+            a.finished.catch((error: unknown) => {
+              // An arrival cut short (a press) cancels its fade: AbortError alone is expected.
+              if (
+                !(error instanceof DOMException && error.name === "AbortError")
+              )
+                throw error;
+            }),
+          );
+    }
+    await Promise.all(fades);
+  });
+}

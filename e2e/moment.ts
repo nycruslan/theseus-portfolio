@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { CANVAS, FIRST, REST, whole } from "./model";
+import { arrived, CANVAS, FIRST, REST, whole } from "./model";
 import { decodePng, type Image } from "./pixels";
 import { MERGED, ORDER, PLANK_IDS, type Retro } from "./retros";
 import { type Last, type Pencil, shipOf, strokesOf } from "./ship";
@@ -549,6 +549,9 @@ export async function restMap(
         throw new Error(
           `restMap's Calm load is marked (data-marked "${marked}"): the played-this-visit flag no longer holds`,
         );
+      // Since sprint 129 (Ld) a Calm load arrives with a 240 ms CSS fade: each pass is shot once it
+      // has run out, or the map reads a canvas mid-fade (G6's map on 318b4d9 lost 20 of 22 seats).
+      await arrived(run.page);
       if (slide) await slideToOtherEnd(run.page);
       clip ??= await canvasClip(run.page);
       if (!clip) return null;
