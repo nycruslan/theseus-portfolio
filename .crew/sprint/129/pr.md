@@ -35,7 +35,8 @@ are kept reads, green on main (MI12 proven to bite on the reverted build).
   share). `/`'s HTML unchanged (E23). Draws at most 5 a frame through the cross-fade.
 
 **Kept checks that moved:**
-- **G5 and G6** (`ship-moment.spec.ts`), **B3.7** (`model-landing.spec.ts`) and `restMap`'s callers
+- **G5 and G6** (`ship-moment.spec.ts`), **B3.7** (`model-landing.spec.ts`), and the helpers
+  `restMap`, `restPlayed`, `untilRestPlayed` and `plankMap` (B1.8's E11 among their callers)
   shot the moment `/` rests, now mid-fade on the real-time timeline; they wait through `arrived()`
   (`e2e/model.ts`), no bound changed.
 - **I1** (`home-merge.spec.ts`) reads full strength on seat 3.3 and a new exception clause on seat
@@ -47,8 +48,9 @@ are kept reads, green on main (MI12 proven to bite on the reverted build).
   targets, 240 ms linear, starting within 100 ms of the first state, finished by 240 ms and a frame;
   anything else still fails. B1.8's 2 s and scroll reads stay at 0, M4's Full clause and W6 are
   unchanged.
-- **Renamed to move shards by name:** `replayed-hull.spec.ts` → `canvas-replay.spec.ts`, and the new
-  spec `ship-arrival` → `loft-arrival.spec.ts`. No assertion changed by the rename.
+- **Renamed to move shards by name** (shard 8 hit the 30-minute cap three times):
+  `replayed-hull.spec.ts` → `canvas-replay.spec.ts`, `log.spec.ts` → `ships-log.spec.ts`, and the
+  new spec `ship-arrival` → `loft-arrival.spec.ts`. Probe projects the shards at 17.5 to 26.1 min. No assertion changed by the rename.
 
 No check retires outright. Probe also eased two clauses of his own new checks after a correct build
 failed them under load (decision 8): `START_MS` and `MORE_RUNS`.

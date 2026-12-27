@@ -23,8 +23,8 @@
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 499937,
-      "minutes": 105
+      "tokens": 637660,
+      "minutes": 152
     }
   ],
   "lens": {
@@ -62,6 +62,10 @@
     {
       "who": "Pixel",
       "what": "A replay that reaches its end on stalled frames ends unmarked (G6 under CI's slowest pacing); mark it, which changes when a replay counts as seen"
+    },
+    {
+      "who": "Probe",
+      "what": "J11 failed once on CI and 2 of 3 locally under load on one head; audit the specs that shoot a played tab after their own rest wait (card-light, moment-since, since-visit, strake-fade, laid-open-motion, pen-live) for the arrival fade"
     },
     {
       "who": "Pixel",
