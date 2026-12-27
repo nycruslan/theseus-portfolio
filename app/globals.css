@@ -2144,8 +2144,9 @@ nav > [data-motion] {
  * drawing's, and takes no layout space; the scene lays its canvas on the box of the drawing shown
  * (.plan-wide from 768 px, .plan-narrow below) in whole buffer pixels. Nothing in it is hit, so a
  * touch drag over it scrolls the page. Nothing here is a CSS animation or transition but the
- * reduced-motion fade, which B1.8 (motion allowed) never sees. The Off page has the layer empty;
- * print and forced colours don't show it.
+ * settled frame's fade where it arrives without the loft (reduced motion's, and since sprint 129
+ * Calm's, a later load's and a cut-short motion's), which a first visit's loft in Full never
+ * sets. The Off page has the layer empty; print and forced colours don't show it.
  */
 [data-model] {
   position: absolute;
@@ -2479,8 +2480,17 @@ main:has(> [data-model]) {
     opacity: 1;
   }
 
+  /* The hull's lines fade to their settled share (--hull-fade) on the same frames: cut, the planks
+     fell to a fifth on the first frame with the canvas still at 0 (Iris, .crew/sprint/129/,
+     decision 7). */
   [data-plan]:has(+ [data-model]) path[data-plank] {
-    transition: fill 240ms linear;
+    transition:
+      fill 240ms linear,
+      opacity 240ms linear;
+  }
+
+  [data-plan]:has(+ [data-model]) .ln-outline {
+    transition: opacity 240ms linear;
   }
 
   [data-plan]:has(+ [data-model]) .plank-erase {
@@ -2534,6 +2544,20 @@ main:has(> [data-model]) {
     )
     :is(.ln-leader, .ln-dot, .plank-tip, .plank-marks) {
     opacity: 0;
+  }
+}
+
+/* A settle that cuts a motion short (an input or Calm mid-loft, Calm mid-replay) cross-fades the
+   frame on screen into the settled one, on the page's clock: the chunk writes the sheet's
+   --arriving from 0 to 1 each frame for 240 ms, and the canvas, the hull's numbers and the
+   leaders come in by it, while the kept frame goes by its own inline opacity (lib/model/mount.ts,
+   `crossFade`; Iris on the build). Unset, it is 1. */
+@media screen and (forced-colors: none) {
+  .sheet
+    > [data-model][data-state]
+    > :is(canvas, .model-leaders, .model-number),
+  .sheet > [data-plan]:has(+ [data-model][data-state]) .plan-plank {
+    opacity: var(--arriving, 1);
   }
 }
 

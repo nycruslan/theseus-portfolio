@@ -1284,6 +1284,9 @@ function start(
   let built = false;
   // The loft's clock and its quality counters.
   let begin = 0;
+  /** The eased share the last frame drew, and that frame kept to fade out (`keep`). */
+  let drawn = 0;
+  let kept: HTMLCanvasElement | null = null;
   /** The move's length from `begin`: the loft's, less what frame 1's own task cost (`tick`). */
   let span = DURATION;
   let last = 0;
@@ -2109,6 +2112,7 @@ function start(
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
+    drawn = e;
     clipFrameOne(e);
     keelAt(e);
     fadeHull(e);
@@ -2521,6 +2525,8 @@ function start(
     // of state (app/globals.css; .crew/sprint/129/direction.md, call 2).
     const arrive = state ? null : host.parentElement?.style;
     arrive?.setProperty("--arrive", "240ms");
+    // The kept frame's share of the move, which its 2D hull lines stood at (`crossFade`).
+    const from = drawn;
     loftClock = null;
     listen(false);
     cancelAnimationFrame(raf);
@@ -2536,6 +2542,8 @@ function start(
     if (replays) momentFrame = { rewind: 1 };
     draw(1);
     if (arrive) setTimeout(() => arrive.removeProperty("--arrive"), 240);
+    if (kept) crossFade(kept, from);
+    kept = null;
     if (replays) raf = requestAnimationFrame(playFirst);
     else release();
   };
@@ -2677,7 +2685,52 @@ function start(
   };
 
   const input = () => {
+    keep();
     skip = true;
+  };
+
+  /**
+   * The frame on screen when a settle cuts a motion short (an input or Calm mid-loft, Calm
+   * mid-replay), drawn again in that task and kept as an image over the canvas, where `rest`
+   * fades it out as the settled frame fades in (.crew/sprint/129/direction.md, call 2).
+   */
+  /**
+   * The kept frame out and the settled one in, 240 ms linear on the page's clock (its rAF stamps,
+   * as `glide`'s), summed in the layer (plus-lighter), so the hull is never dimmer than either:
+   * the canvas, its numbers and leaders by the sheet's --arriving (app/globals.css), and the 2D
+   * hull's lines from the kept frame's share to the settled one's (Iris on the build).
+   */
+  let fadeFrame = 0;
+  const crossFade = (old: HTMLCanvasElement, from: number) => {
+    const start = performance.now();
+    host.style.isolation = "isolate";
+    old.style.mixBlendMode = "plus-lighter";
+    const frame = (now: number) => {
+      const t = clamp((now - start) / 240);
+      host.parentElement?.style.setProperty("--arriving", `${t}`);
+      old.style.opacity = `${1 - t}`;
+      fadeHull(from + (1 - from) * t);
+      if (t < 1) fadeFrame = requestAnimationFrame(frame);
+      else unkeep();
+    };
+    frame(start);
+  };
+  const unkeep = () => {
+    cancelAnimationFrame(fadeFrame);
+    for (const each of host.querySelectorAll("canvas"))
+      if (each !== canvas) each.remove();
+    host.style.isolation = "";
+    host.parentElement?.style.removeProperty("--arriving");
+  };
+  const keep = () => {
+    if (kept || crew || !stage || !state || blank) return;
+    draw(drawn);
+    kept = document.createElement("canvas");
+    kept.width = canvas.width;
+    kept.height = canvas.height;
+    kept.getContext("2d")?.drawImage(canvas, 0, 0);
+    kept.style.cssText = canvas.style.cssText;
+    canvas.after(kept);
   };
 
   /** A redraw at rest, for a new size or scheme: now if it can be seen soon, or once it can. */
@@ -2778,8 +2831,13 @@ function start(
   const settle = () => {
     open = "settled";
     skip = true;
-    if ((state === "settled" || state === "still") && momentState !== "done") {
-      rest(state);
+    const kind = state;
+    if (kind === "landed" || kind === "lofting") keep();
+    else if (kind && momentState !== "done") {
+      keep();
+      // The next frame, so the kept frame's draws and the settled frame's are two frames' (B3.6).
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => rest(kind));
     }
   };
 
@@ -4284,6 +4342,7 @@ function start(
     else dispose();
     stage = null;
     ships = null;
+    unkeep();
     canvas.remove();
     leaderLayer?.remove();
     unfirstLeads();
