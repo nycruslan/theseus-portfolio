@@ -1,7 +1,7 @@
 {
   "sprint": 128,
   "pr": 216,
-  "goal": "The ship lit as white card: a light edge on each seam, a soft shadow below",
+  "goal": "The ship lit as white card, with a soft shadow below",
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: each seam catches a lit edge and a soft shade in both schemes, and the shadow on the paper is fixed at full size",

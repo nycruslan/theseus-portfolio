@@ -42,5 +42,20 @@ stand.
 
 I1 went red: after a live ink the key loses its pencil row, but the film shadow kept fading by the
 weeks box measured at layout, so the canvas differed from the next deploy just under the key. The
-key's boxes now ride in the canvas's fit (`Fit.keys`) and the ResizeObserver watches them
-(73fa7f2, +5 B). I1 is 0 px off at 1440, 1366 and 1024.
+key's boxes now ride in the canvas's fit (`Fit.keys`), measured with every fit (73fa7f2).
+
+## 7. The key is read again at the ink, not watched (Atlas, on Lens's changes and fix round 3)
+
+Lens found round 2's ResizeObserver on the key sent any key resize through the full refit: the
+inked plank flashed its end state for a frame at a merge-while-you-look (Pixel reproduced it,
+23,908 px off the pencil), and a loft or replay could be cut. It also turned I3, D3 and V5 red.
+Pixel dropped the observer and the key from `refit`'s comparison; `ink()` re-reads the key's boxes
+after the live layer rewrites it, so the wash fades the shadow by them from its first frame
+(ba6a021). I1 stays 0 px off at 1440, 1366 and 1024. The limit, for Iris: after a run ends with no
+merge the shadow fades by the old, taller key box (about 21 px more fade) until the next fit.
+
+## 8. The goal is shortened to fit /log at 320 (Atlas)
+
+128's retro made it the newest record: its 74-character goal wrapped to three lines and pushed
+`/log/128`'s heading 13 px past a 320 x 568 window (T37). The goal now reads "The ship lit as
+white card, with a soft shadow below", two lines, the heading inside the window (Pixel's read).
