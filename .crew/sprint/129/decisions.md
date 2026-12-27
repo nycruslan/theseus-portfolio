@@ -80,3 +80,15 @@ Iris's calls don't name it, and fading it would set off W6. It stays as main has
   which don't move. My call, for Iris to overturn: a settle from rest fades the canvas pair only.
 - CI red: B3.3 (the loft didn't play at 1440 with sessionStorage throwing: `landed`, `still`), B3.7
   and I1. Each cause is found before anything changes.
+
+## 11. A merge on a led-out pencil seat stays pencil until the deploy (Atlas, on Pixel's I1 read)
+
+I1 went red because this sprint's own retro seats 999's pencil on seat 5.0, the stern wedge, where
+the server letters a pencil (led out below the hull) differently from a merged plank (in its
+middle). The live ink only strips the pencil class (`lib/model/pen-live.ts`), so a merge there
+would show the number jump 808 px at the next deploy, on main from the next merge on. The chunk
+can't letter the merged form (the solver, `lib/lines-plan.ts`, isn't in it). Of Pixel's two
+options I took B: no live ink where the pencil's number is led out, as a merge in a new week
+already waits for the deploy (I3's exception); about 30 B. A, the server serving the merged
+lettering for the live ink, is markup past Ld's scope: a follow-up for Forge. B is a proxy:
+a seat whose lettering differs without being led out isn't proven covered.
