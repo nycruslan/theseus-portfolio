@@ -110,8 +110,10 @@ jobs:
   # merge.mjs reads as a failure, or a skipped one, which GitHub counts as passing.
   check:
     runs-on: ubuntu-latest
-    # Waits for the slowest shard, whose own cap is 40 minutes.
-    timeout-minutes: 45
+    # Waits for the slowest shard, whose own cap is 40 minutes, and for shards still queued for a
+    # runner: a run takes 14 of the 20 jobs GitHub runs at once, so when two runs overlap, one's
+    # shards wait for the other's. This job only sleeps and asks, so a long cap costs nothing.
+    timeout-minutes: 90
     permissions:
       actions: read
     steps:
