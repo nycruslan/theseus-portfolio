@@ -2613,6 +2613,8 @@ function start(
     if (ratio < cap) step(cap);
     endMoment(played);
     draw(1);
+    // A Calm press's kept frame whose settle the tab cut (`shown`) goes, a cut.
+    if (kept) unkeep();
     release();
   };
 
@@ -2690,11 +2692,6 @@ function start(
   };
 
   /**
-   * The frame on screen when a settle cuts a motion short (an input or Calm mid-loft, Calm
-   * mid-replay), drawn again in that task and kept as an image over the canvas, where `rest`
-   * fades it out as the settled frame fades in (.crew/sprint/129/direction.md, call 2).
-   */
-  /**
    * The kept frame out and the settled one in, 240 ms linear on the page's clock (its rAF stamps,
    * as `glide`'s), summed in the layer (plus-lighter), so the hull is never dimmer than either:
    * the canvas, its numbers and leaders by the sheet's --arriving (app/globals.css), and the 2D
@@ -2715,15 +2712,24 @@ function start(
     };
     frame(start);
   };
+  /** The cross-fade ended, or cut: a lost context, a replay ended by the tab (`unplay`), Off. */
   const unkeep = () => {
     cancelAnimationFrame(fadeFrame);
+    fadeFrame = 0;
+    kept = null;
     for (const each of host.querySelectorAll("canvas"))
       if (each !== canvas) each.remove();
     host.style.isolation = "";
     host.parentElement?.style.removeProperty("--arriving");
   };
+  /**
+   * The frame on screen when a settle cuts a motion short (an input or Calm mid-loft, Calm
+   * mid-replay), drawn again in that task and kept as an image over the canvas, where `rest`
+   * fades it out as the settled frame fades in (.crew/sprint/129/direction.md, call 2).
+   */
   const keep = () => {
-    if (kept || crew || !stage || !state || blank) return;
+    // One at a time: a settle during a cross-fade cuts.
+    if (kept || fadeFrame || crew || !stage || !state || blank) return;
     draw(drawn);
     kept = document.createElement("canvas");
     kept.width = canvas.width;
@@ -2888,6 +2894,7 @@ function start(
    */
   const lost = () => {
     finish(false);
+    unkeep();
     blank = true;
     // A move cut short comes back settled; a still frame stays still.
     if (state) resume = state === "still" ? "still" : "settled";
