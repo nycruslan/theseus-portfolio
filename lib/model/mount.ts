@@ -2700,7 +2700,9 @@ function start(
    * The numbers and leaders come in with it by the sheet's --arriving (app/globals.css) only where
    * they `moved` (a loft cut short): from rest (Calm mid-replay) they stand (decision 10).
    */
+  /** The cross-fade's frame while it runs, and a Calm press's settle a frame on (`settle`). */
   let fadeFrame = 0;
+  let settling = 0;
   const crossFade = (old: HTMLCanvasElement, from: number, moved: boolean) => {
     const start = performance.now();
     host.style.isolation = "isolate";
@@ -2719,7 +2721,8 @@ function start(
   /** The cross-fade ended, or cut: a lost context, a replay ended by the tab (`unplay`), Off. */
   const unkeep = () => {
     cancelAnimationFrame(fadeFrame);
-    fadeFrame = 0;
+    cancelAnimationFrame(settling);
+    fadeFrame = settling = 0;
     kept = null;
     for (const each of host.querySelectorAll("canvas"))
       if (each !== canvas) each.remove();
@@ -2846,15 +2849,18 @@ function start(
     if (kind === "landed" || kind === "lofting") keep();
     else if (kind && momentState !== "done") {
       keep();
-      // The next frame, so the kept frame's draws and the settled frame's are two frames' (B3.6),
-      // on the fade's own handle: a refit or a forced-colours change ends the replay on `raf` and
-      // leaves this settle to come, and a lost context or Off cancels it with the kept frame.
       cancelAnimationFrame(raf);
       raf = 0;
-      fadeFrame = requestAnimationFrame(() => {
-        fadeFrame = 0;
-        rest(kind);
-      });
+      // With a frame kept, the next frame, so its draws and the settled frame's are two frames'
+      // (B3.6), on a handle of its own: a refit or a forced-colours change ends the replay on `raf`
+      // and leaves this settle to come, and a lost context or Off cancels it with the kept frame.
+      // With none (a cross-fade already runs, which keeps the hull's lines), at once, as before.
+      if (kept)
+        settling = requestAnimationFrame(() => {
+          settling = 0;
+          rest(kind);
+        });
+      else rest(kind);
     }
   };
 
