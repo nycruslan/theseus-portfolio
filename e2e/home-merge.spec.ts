@@ -9,6 +9,7 @@ import {
 } from "./crew-feed";
 import { FIXTURE_STUDIO, feedOf, toAnswer } from "./crew-live";
 import { canvasOnly, pressMode } from "./crew-model";
+import { LED_OUT_2D, pencilSeat } from "./live-layer";
 import { type Box, note, pause, REST, restPlayed, whole } from "./model";
 import { playedThisVisit } from "./moment";
 import {
@@ -21,12 +22,13 @@ import {
   stillRead,
 } from "./pen-live";
 import { decodePng, type Image } from "./pixels";
-import { MERGED } from "./retros";
+import { MERGED, ORDER } from "./retros";
 import {
   mergedInNewestWeek,
   mergedTemplate,
   mondayOf,
   recordsWithMerged,
+  recordsWithUndated,
 } from "./ship";
 import { openModel } from "./webgl";
 import { at } from "./window";
@@ -70,6 +72,24 @@ const WIDE: readonly [number, number][] = [
 ];
 /** The sprint the pencil draws: on no record, so it takes the next seat (Gb's NEXT). */
 const N = 999;
+/**
+ * Sprint 129 (decision 11): where N's pencil number is led out (LED_OUT_2D, 5.0's stern wedge), the
+ * server letters the pencil below the hull and the merged plank in its middle, which the chunk
+ * can't letter, so a merge there stays pencil until the deploy. I1, I2 and I4 read the ink at full
+ * strength on a seat that inks live: where the records put N's pencil on a led-out seat (129's own
+ * retro put it on 5.0), undated retros on record before N walk it on (e2e/ship.ts
+ * recordsWithUndated). I1 reads the exception on its own site, the pencil walked onto 5.0.
+ */
+const undatedBefore = (count: number) =>
+  Array.from({ length: count }, (_, k) => N - count + k);
+/** Undated retros before N so its pencil inks live: none, or one where the next seat is led out. */
+const INK_SHIFT = undatedBefore(LED_OUT_2D.includes(pencilSeat(N)) ? 1 : 0);
+/** Undated retros before N so its pencil sits on the first led-out seat. */
+const LED_OUT_SHIFT = undatedBefore(
+  [...Array(ORDER.length).keys()].find(
+    (k) => ORDER[(MERGED.length + k) % ORDER.length] === LED_OUT_2D[0],
+  ) ?? 0,
+);
 /** When it merges: an hour after the newest dated merge, in its week. */
 const MERGED_AT = mergedInNewestWeek();
 /** The sprint on record before it: the feed's last while 999 is drawn, and "another sprint". */
@@ -165,8 +185,10 @@ const FAILING: Reply = { status: 500 };
 // --- The sites -------------------------------------------------------------------------------
 
 const SITES: Record<string, Partial<Answer>> = {
-  // Gb's kept site: the live fixture drawing 999.
+  // Gb's kept site: the live fixture drawing 999 (on a seat that inks live since sprint 129).
   "pen-live-next": { fixture: "live", patch: { current: { sprint: N } } },
+  // Decision 11's exception: the live fixture drawing 999 on a led-out seat.
+  "pen-live-led-out": { fixture: "live", patch: { current: { sprint: N } } },
   "home-resting": { fixture: "resting" },
 };
 
@@ -176,8 +198,12 @@ function reach(crew: Crew, name: string) {
   return crew.once(`merge ${name}`, async () => {
     const records =
       name === "merge-next"
-        ? recordsWithMerged(N, { goal: GOAL }).dir
-        : undefined;
+        ? recordsWithMerged(N, { goal: GOAL }, INK_SHIFT).dir
+        : name === "pen-live-next" && INK_SHIFT.length
+          ? recordsWithUndated(INK_SHIFT).dir
+          : name === "pen-live-led-out" && LED_OUT_SHIFT.length
+            ? recordsWithUndated(LED_OUT_SHIFT).dir
+            : undefined;
     const answer: Partial<Answer> =
       name === "merge-next"
         ? {
@@ -644,6 +670,67 @@ function inkedAt(crew: Crew, width: number, height: number) {
   });
 }
 
+/** 999's shown number's lettering form: the class list of its visible span in the wide drawing. */
+const numberForm = (page: Page) =>
+  page.evaluate(
+    (n) =>
+      [
+        ...document.querySelectorAll(
+          "main > [data-plan] .plan-view > span.plan-plank",
+        ),
+      ]
+        .find(
+          (el) =>
+            el.getClientRects().length > 0 &&
+            (el.textContent ?? "").trim() === n,
+        )
+        ?.getAttribute("class") ?? null,
+    String(N),
+  );
+
+/**
+ * Decision 11's exception at 1440 x 900: the live fixture drawing 999 with its pencil on a led-out
+ * seat, the merge's answer, the clock run past the ink's limit: the plank, its number's form and
+ * the canvas before and after. Asserts nothing.
+ */
+function ledOutAt(crew: Crew) {
+  return crew.once("merge led out", async () => {
+    const [width, height] = WIDE[0] ?? [1440, 900];
+    const site = await siteOn(crew, "pen-live-led-out");
+    const live = await openLive(site.base, width, height);
+    try {
+      const { page } = live;
+      const clip = await bandClip(page);
+      const before = {
+        plank: await plankOf(page, clip),
+        form: await numberForm(page),
+        canvas: (await canvasOnly(page, clip)).image,
+      };
+      live.answer(MERGE);
+      const from = await framesOf(live);
+      const asks = await live.tickToAsk();
+      await page.clock.runFor(SETTLE_BY);
+      await pause(300);
+      const after = {
+        plank: await plankOf(page, clip),
+        form: await numberForm(page),
+        canvas: (await canvasOnly(page, clip)).image,
+      };
+      return {
+        where: `${site.where} at ${at(width, height)}`,
+        asks,
+        frames: (await framesOf(live)) - from,
+        before: { plank: before.plank, form: before.form },
+        after: { plank: after.plank, form: after.form },
+        canvas: differ(after.canvas, before.canvas),
+        errors: [...live.run.errors],
+      };
+    } finally {
+      await live.close();
+    }
+  });
+}
+
 /** Every window's oracle and live page, one after another (SwiftShader shares the machine). */
 function inked(crew: Crew) {
   return crew.once("merge inked", async () => {
@@ -668,7 +755,7 @@ test.beforeEach(({ browser }) => {
 
 // ---------------------------------------------------------------------------------------------
 
-test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (its pencil on the next seat) in Full on Playwright's clock, a played tab at rest, at 1440 x 900, 1366 x 625 and 1024 x 768, one poll answered resting with run.sprint ${N} merged in the newest row's week inks the plank: within ${SETTLE_BY} ms of the answer the drawing settles (${QUIET} ms with no frame), drawing at most 8 draws a frame, then 0 frames in 2 s; the canvas then equals the next deploy's (the default server on the records with ${N} merged, resting on it, at rest in a played tab) to ${LEVELS} levels but for at most ${CANVAS_SLACK} px, where the pencil differed from it; ${N}'s shown number paints as the deploy's does; pressed Off, the 2D's svgs within ${N}'s plank (grown 6 px), seated, not pencil, and its number alone paint as the deploy's in Off`, async ({
+test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (its pencil on the next seat, walked one on by an undated retro where that seat is led out, decision 11) in Full on Playwright's clock, a played tab at rest, at 1440 x 900, 1366 x 625 and 1024 x 768, one poll answered resting with run.sprint ${N} merged in the newest row's week inks the plank: within ${SETTLE_BY} ms of the answer the drawing settles (${QUIET} ms with no frame), drawing at most 8 draws a frame, then 0 frames in 2 s; the canvas then equals the next deploy's (the default server on the records with ${N} merged, resting on it, at rest in a played tab) to ${LEVELS} levels but for at most ${CANVAS_SLACK} px, where the pencil differed from it; ${N}'s shown number paints as the deploy's does; pressed Off, the 2D's svgs within ${N}'s plank (grown 6 px), seated, not pencil, and its number alone paint as the deploy's in Off; and (decision 11) at 1440 x 900 on a site whose records put ${N}'s pencil on a led-out seat (${LED_OUT_2D.join(", ")}), the merge's answer leaves it pencil until the deploy: the same seat, the pencil hook, its number's lettering as served and the canvas unchanged`, async ({
   crew,
 }) => {
   test.setTimeout(900_000);
@@ -740,6 +827,36 @@ test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (it
       .soft([...oracle.errors, ...live.errors], `console errors, ${where}`)
       .toEqual([]);
   }
+  // Decision 11 (sprint 129): on a led-out pencil seat the merge stays pencil until the deploy,
+  // which letters the merged plank in its middle where the live page can't; the reload then reads
+  // the deploy's lettering. Read at 1440 x 900 on its own site, 999's pencil walked onto the seat.
+  const led = await ledOutAt(crew);
+  note(
+    test.info(),
+    "I1 led out",
+    `${led.where}: before ${JSON.stringify(led.before)}; after the merge's answer (${led.asks} request(s), ${led.frames} frames, the clock run ${SETTLE_BY} ms) ${JSON.stringify(led.after)}; the canvas ${led.canvas.n} px off the served pencil (${led.canvas.box})`,
+  );
+  expect(
+    LED_OUT_2D.includes(led.before.plank.seat ?? ""),
+    `999's pencil sits on a led-out seat (${LED_OUT_2D.join(", ")}) on its site: ${led.before.plank.seat}, ${led.where}`,
+  ).toBe(true);
+  expect
+    .soft(
+      {
+        seat: led.after.plank.seat,
+        pencil: led.after.plank.pencil,
+        form: led.after.form,
+        canvas: led.canvas.n,
+      },
+      `after the merge's answer on a led-out pencil seat: 999's plank, its pencil hook, its number's lettering and the canvas's px off the served pencil, ${led.where}`,
+    )
+    .toEqual({
+      seat: led.before.plank.seat,
+      pencil: true,
+      form: led.before.form,
+      canvas: 0,
+    });
+  expect.soft(led.errors, `console errors, ${led.where}`).toEqual([]);
 });
 
 test(`I2 the record says one more (check 2): after the merge's answer at 1440 x 900, 1366 x 625 and 1024 x 768 the foot's count line ([data-foot-count]) and every key row (li[data-week]) read as the next deploy's, which says M + 1 merged with ${N} on the checks alone and its newest row A + 1 of M + 1, the other rows as served; no pencil row; the key's first-visit since-sentence ([data-since][data-base]) reads the deploy's (a returning visitor's [data-seen] is a named exception); the revision block's "All … revisions" link, legend items and rows other than ${N}'s read as the deploy's with no tr[data-pencil], and no row for ${N} until the reload (Atlas's named exception, a clause of its own); the foot's state line ([data-foot-lead]) reads the deploy's, with no live words ("In progress", "so far", [data-drawing]); and on the resting site, after a live answer, it no longer reads "Crew resting."`, async ({
