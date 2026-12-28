@@ -101,6 +101,14 @@
     {
       "who": "Probe",
       "what": "G5 runs near its 300 s timeout on CI and timed out twice; M2 failed once on seat 5.0 with no script under load"
+    },
+    {
+      "who": "Pixel",
+      "what": "stop() leaves --arrive on the sheet for up to 240 ms: keep rest()'s timer handle and clear it with the property in stop() or unkeep(), so a quick Full press can't fade the loft's frame 1 (Lens's nit on cc8c8a3, lib/model/mount.ts:2529)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Trim .claude/agent-memory/creative-engineer/MEMORY.md (24,484 B, near the 25 KB load limit)"
     }
   ]
 }
