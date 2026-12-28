@@ -1,0 +1,71 @@
+{
+  "sprint": 130,
+  "pr": 219,
+  "goal": "The full-size ship, read cold at six windows",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 3,
+  "minutes": 225,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 210966,
+      "minutes": 18
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 420484,
+      "minutes": 108
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 303376,
+      "minutes": 32
+    }
+  ],
+  "lens": {
+    "runs": 6,
+    "tokens": 11996782,
+    "important": 4,
+    "actedOn": 4,
+    "nits": 5
+  },
+  "wentWrong": [
+    {
+      "what": "Live on a phone, the newest plank's number is cut off at the band's edge",
+      "evidence": "demo.md gap 1: reads 1 at 390 and 12 at 320, on 4 of 4 live loads"
+    },
+    {
+      "what": "The last two merges were undated until this sprint wrote their records",
+      "evidence": "demo.md gap 9; merge-record.mjs wrote 128's and 129's merge.json in this PR"
+    },
+    {
+      "what": "The close-out seated 5.0 newest and nine checks went red on a notes-only PR",
+      "evidence": "CI run 52217729936; decisions.md 5"
+    }
+  ],
+  "proposals": [
+    {
+      "change": "Run merge-record.mjs in the sprint skill's pre-flight step, not only from STATE.md",
+      "moves": "sprints merged without a merge.json: 2 at this run's start"
+    }
+  ],
+  "followUps": [
+    {
+      "who": "Pixel",
+      "what": "The live phone's newest number at the band's edge, and the phone's first 5 s mid-replay"
+    },
+    {
+      "who": "Forge",
+      "what": "At 1024 the face clips its goal and the band's top rule; makers at 1366 and 1024"
+    },
+    {
+      "who": "Quill",
+      "what": "Plan the next milestone: His rules, opened, and AI said above 13 px"
+    }
+  ]
+}

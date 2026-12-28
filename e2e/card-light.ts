@@ -67,6 +67,8 @@ const SHADE_CAP = 0.35;
 export const SHADOW_PEAK: Record<Scheme, number> = { light: 0.18, dark: 0.6 };
 /** No cover: Iris's 0.005, or one level of the film where a level is more (dark: 1 / 23). */
 export const NO_COVER = 0.005;
+/** The most of the drawing's film CL3 may leave out as the 3D's leaders' ink (Lens on fc86fcf). */
+export const LED_MOST = 0.03;
 /** The most the cover may change between adjacent CSS px outside the hull (or one level). */
 export const COVER_STEP = 0.03;
 
@@ -86,6 +88,18 @@ function lumAt(image: Image, x: number, y: number) {
     0.7152 * toLinear(image.data[k + 1] ?? 0) +
     0.0722 * toLinear(image.data[k + 2] ?? 0)
   );
+}
+
+/**
+ * One 8-bit level of a grey whose luminance is `Y`: the read's own grain. A dark wash's face sits
+ * where one level on every channel is more than 2 % of it (wash 1 in dark, Y 0.110: 85,96,101 to
+ * 84,95,101 is 2.1 %), so a face drifting a level over its depth never came "within 2 %" and the
+ * run read 11 px for 6 (2.1 at 1024 x 768, .crew/sprint/130/, fix round 1).
+ */
+function levelAt(Y: number) {
+  let v = 0;
+  while (v < 254 && toLinear(v + 1) <= Y) v++;
+  return toLinear(v + 1) - toLinear(v);
 }
 
 const rgbAt = (image: Image, x: number, y: number) => {
@@ -110,6 +124,13 @@ export type Shots = {
   shown: Image;
   /** The page with `[data-model] canvas` set to visibility: hidden. */
   hidden: Image;
+  /**
+   * The page with the 3D's leaders and dots (`.model-leaders`) hidden: where it differs from
+   * `shown` is their ink. A leader is lettering drawn on the film, never shadow: a phone pocket's
+   * flat leader runs on the film under the hull (sprint 126, direction.md 3), and 130's to 5.0's
+   * pocket at 390 crossed the shadow, its fringe read as an edge in it (.crew/sprint/130/).
+   */
+  bare: Image;
   /** Boxes in CSS px: [left, top, right, bottom]. */
   boxes: {
     plan: number[] | null;
@@ -177,6 +198,11 @@ export async function shoot(page: Page): Promise<Shots> {
     };
   });
   const shown = decodePng(await page.screenshot());
+  const unled = await page.addStyleTag({
+    content: ".model-leaders { visibility: hidden !important; }",
+  });
+  const bare = decodePng(await page.screenshot());
+  await unled.evaluate((style) => (style as Element).remove());
   const hide = await page.addStyleTag({
     content: `${CANVAS} { visibility: hidden !important; }`,
   });
@@ -192,6 +218,7 @@ ${CANVAS}, ${CANVAS} * { visibility: visible !important; }`,
     canvas,
     shown,
     hidden,
+    bare,
     boxes: { plan: read.plan, key: read.key, lettering: read.lettering },
     film: read.film,
     ink: read.ink,
@@ -216,7 +243,7 @@ export type SeamRead = {
   headroom: number;
   /** The darkest row within 3 px under the lap, over the face. */
   peak: number;
-  /** From the lap's row to the first row within 2 % of the face, over shade(w). */
+  /** From the lap's row to the first row within 2 % of the face (or one level, `levelAt`), over shade(w). */
   run: number;
   /** shade(w) here: the window's, or 0.35 x the face depth if less (CSS px). */
   shade: number;
@@ -335,7 +362,8 @@ export function seamReads(
       for (let r = lapRow + 1; r <= lapRow + Math.round(3 * dpr); r++)
         if (Y(r) < Y(peakRow)) peakRow = r;
       let end = peakRow;
-      while (end < faceEnd && Math.abs(Y(end) - face) > 0.02 * face) end++;
+      const near = Math.max(0.02 * face, levelAt(face));
+      while (end < faceEnd && Math.abs(Y(end) - face) > near) end++;
       reads.push({
         seat,
         lift: k,
@@ -535,13 +563,18 @@ export type Cover = {
   level: number;
   /** The hull: opaque canvas pixels. */
   hull: Uint8Array;
+  /**
+   * The share of [data-plan]'s film pixels (off the hull and the boxes) left out as the 3D's
+   * leaders' ink: a late repaint between `shown` and `bare` would drop more, shrinking the read.
+   */
+  led: number;
 };
 
 /**
  * Iris's cover: in light a = (hidden - shown) / (hidden - ink), in dark a = 1 - shown / hidden,
  * each on the mean of the three channels, read only where the hidden page is the film (within 12
  * levels of the body's background, so the construction lines and lettering drop out) and at least
- * 2 CSS px outside the hull and outside every filled box over the drawing.
+ * 2 CSS px outside the hull, outside every filled box over the drawing and off the 3D's leaders' ink.
  */
 export function coverOf(shots: Shots, scheme: Scheme, dpr: number): Cover {
   const { shown, hidden, canvas } = shots;
@@ -565,14 +598,31 @@ export function coverOf(shots: Shots, scheme: Scheme, dpr: number): Cover {
       )
         boxes[y * width + x] = 1;
   }
+  // The 3D's leaders and dots: every pixel their hiding changes, 2 CSS px round, as a box's pad.
+  const led = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++)
+    for (let c = 0; c < 3; c++)
+      if (shots.shown.data[i * 4 + c] !== shots.bare.data[i * 4 + c]) {
+        led[i] = 1;
+        break;
+      }
+  const leaders = dilate(led, width, height, Math.ceil(2 * dpr));
   const film = shots.film;
   const filmMean = ((film[0] ?? 0) + (film[1] ?? 0) + (film[2] ?? 0)) / 3;
   const inkMean =
     ((shots.ink[0] ?? 0) + (shots.ink[1] ?? 0) + (shots.ink[2] ?? 0)) / 3;
   const denom = scheme === "light" ? filmMean - inkMean : filmMean;
   const a = new Float32Array(width * height).fill(Number.NaN);
+  const [pl = 0, pt = 0, pr = 0, pb = 0] = shots.boxes.plan ?? [];
+  let [area, dropped] = [0, 0];
   for (let i = 0; i < width * height; i++) {
     if (near[i] || boxes[i]) continue;
+    const [x, y] = [(i % width) / dpr, Math.floor(i / width) / dpr];
+    if (x >= pl && x < pr && y >= pt && y < pb) {
+      area++;
+      if (leaders[i]) dropped++;
+    }
+    if (leaders[i]) continue;
     const k = i * 4;
     const h = [
       hidden.data[k] ?? 0,
@@ -594,7 +644,15 @@ export function coverOf(shots: Shots, scheme: Scheme, dpr: number): Cover {
           ? 1 - sm / hm
           : 0;
   }
-  return { width, height, dpr, a, level: 1 / Math.max(1, denom), hull };
+  return {
+    width,
+    height,
+    dpr,
+    a,
+    level: 1 / Math.max(1, denom),
+    hull,
+    led: area ? dropped / area : 0,
+  };
 }
 
 /** Square dilation of a mask by r px. */
