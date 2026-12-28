@@ -135,12 +135,23 @@ Seating 131 as the newest plank turned two kept checks red:
   ink about a pixel off (a follow-up).
 - **G6** (`e2e/ship-moment.spec.ts`) went red once in CI on 86b4c17. It passed 3 of 3 locally,
   and in CI on a80d097 with the same product, so it is treated as runner noise.
-- **G6 is a real race, older than this sprint, and left for Pixel** (Probe, Atlas).
-  - **The cause:** `playTick` (`lib/model/mount.ts` 2652) checks the replay's end before it counts
-    stalls. With frames about 600 ms apart, the 2.6 s replay counts as played after about five
-    frames, so `markNow` writes no `data-marked`.
-  - **Where it shows:** it failed on main fe158c2 (sprint 129, job 161466925672) and twice here.
-    Probe reproduced it 2 of 3 times at 24x CPU, and it held at 16x and below.
-  - **His fix,** unbuilt: count the frame before the end check and `unplay(stall === 0)`.
-  - **Why it waits:** this PR has used its two fix rounds, and the race isn't this sprint's, so it
-    goes to Later for the next sprint touching `mount.ts`. The check is unchanged.
+- **G6 is a real race, older than this sprint, and fixed here** (Probe, Pixel, Atlas).
+  - **The cause:** `playTick` (`lib/model/mount.ts`) checked the replay's end before it counted
+    stalls. With frames about 600 ms apart, the 2.6 s replay counted as played after about five
+    frames, so `markNow` wrote no `data-marked`. It failed on main fe158c2 (sprint 129) and on all
+    three of this branch's CI runs.
+  - **The fix (Pixel, e91a9e6):** the frame is counted before the end check, and a replay that ends
+    inside a run of slow frames longer than six such frames ends marked (`unplay(stalled <= 6 *
+    STALL_MS)`). G6 went from 6 of 6 red to 12 of 12 green at 24x CPU, with no test edited. The
+    replay on the clock at 60 Hz is byte-identical to the base at 1440 and 390.
+  - **Why not leave it for later:** the run that kept it for Later ended with `check` red, which
+    holds the merge. These are CI reds, not Lens findings, so the two-round limit doesn't apply.
+- **G3 at 390 × 664 on the default server, a stale aim** (Probe, e16ba8d). It was red the same way
+  on all three CI runs, and the earlier notes missed it. With 131 at 3.3 the phone frame flips to
+  `bow`, cutting the untouched plank 4.0 to a 70 px sliver at the window's edge. A passing pencil
+  plank's grey edge ink along the sliver's one 3 px grid row read as "0% a flier's paint". Below
+  768, G3 now reads the untouched planks the edge cuts whole, with the canvas slid, as it already
+  read cut replayed seats. No threshold or expected value changed. A dim mutant and a replay mutant
+  each turn it red. The cost: about 4 more minutes of G3 on CI. Watch shard 4's time.
+- **E22 at 390** failed locally for Pixel on the base and on the fix. It passed on CI at 5b61fb5.
+  It is timing-fragile and left unchanged; watch it on CI.

@@ -33,7 +33,7 @@ artboard is production beside the change at the same window. Its 20 stills are i
      said plainly in the roadmap, and the thin margins are re-measured in CI.
   5. **The direction is the pick above,** built as recommended without waiting.
   6. **Quill's plan splits the first sprint** into the title (Va) and the keel (Vb).
-  7. **CI red from this sprint's own record:** T37 and X5, fixed as above; I1, a real 1 px fault, fixed in the ink; T14 and G6 left as runner noise.
+  7. **CI red from this sprint's own record:** T37 and X5, fixed as above; I1, a real 1 px fault, fixed in the ink; G6, a real race in `playTick`, fixed in `lib/model/mount.ts` (Pixel); G3 at 390, a stale aim, re-aimed (Probe); T14 left as runner noise.
 - `direction-iris.md` (Iris): the canvas, each stop rule measured, the scores, and points for the
   plan.
 - `plan.md` (Quill): Va to Vf, the kept checks each touches by spec file, budgets, and what Va's
