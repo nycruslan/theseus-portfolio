@@ -331,6 +331,75 @@ type Cover = {
 };
 
 /**
+ * A plank under a flier (fix round 1 of sprint 130). Every replayed plank flies by sprint 103's rule
+ * (up, toward the viewer, rolled, fading astern) and crosses its neighbours translucently, which the
+ * seat map of a frame can't tell from the plank itself changing: on 130's records 2.0 (118) lay
+ * under a flier drawn at alpha 0.72 and 0.53 at 3008 and 3072 ms at 1440 and its median went 0.02
+ * in L off its settled fill, on the records up to 129 as well, a page Pixel read as designed. So a
+ * sample where at least COVERED_SHARE of a plank's pixels (read on a GRID px grid) lie under
+ * something drawn at FLIER_ALPHA or more (the alpha read from the map passes, as `coverAlpha` reads
+ * it) is named, not read, for at most FLIGHT_SAMPLES samples running: a flier crosses a plank in
+ * about four (113 from 2944 to 3136 ms), while a plank the replay itself changes stays changed from
+ * its leaving to its refit, 1.5 s and more.
+ */
+const GRID = 3;
+const FLIER_ALPHA = 0.1;
+const COVERED_SHARE = 0.2;
+const FLIGHT_SAMPLES = 6;
+
+/** The clip's pixels on a GRID px grid, RGB, so a sampled frame's passes are kept cheaply. */
+function gridOf(image: Image) {
+  const out: number[] = [];
+  for (let y = 0; y < image.height; y += GRID)
+    for (let x = 0; x < image.width; x += GRID) {
+      const k = (y * image.width + x) * 4;
+      out.push(
+        image.data[k] ?? 0,
+        image.data[k + 1] ?? 0,
+        image.data[k + 2] ?? 0,
+      );
+    }
+  return Uint8Array.from(out);
+}
+
+/**
+ * The share of `seat`'s grid pixels in the rest map drawn under something at FLIER_ALPHA or more on
+ * one sampled frame, its passes `at` against their rests: at a pixel, frame = a x over + (1 - a) x
+ * under in every pass, so two passes' frames differ by (1 - a) times their unders (`coverAlpha`'s
+ * least squares, a pixel at a time); a pixel whose unders differ too little reads nothing.
+ */
+function coveredShare(
+  map: SeatMap,
+  seat: string,
+  at: readonly (Uint8Array | undefined)[],
+  rests: readonly (Uint8Array | undefined)[],
+) {
+  const own = PLANK_IDS.indexOf(seat);
+  const across = Math.ceil(map.clip.width / GRID);
+  let [read, covered] = [0, 0];
+  for (let y = 0; y < map.clip.height; y += GRID)
+    for (let x = 0; x < map.clip.width; x += GRID) {
+      if (map.index[y * map.clip.width + x] !== own) continue;
+      const g = ((y / GRID) * across + x / GRID) * 3;
+      let [num, den] = [0, 0];
+      for (let p = 0; p < at.length; p++)
+        for (let q = p + 1; q < at.length; q++) {
+          const [fp, fq, cp, cq] = [at[p], at[q], rests[p], rests[q]];
+          if (!fp || !fq || !cp || !cq) continue;
+          for (let c = 0; c < 3; c++) {
+            const dc = (cp[g + c] ?? 0) - (cq[g + c] ?? 0);
+            num += ((fp[g + c] ?? 0) - (fq[g + c] ?? 0)) * dc;
+            den += dc * dc;
+          }
+        }
+      if (den < 60 * 60) continue;
+      read++;
+      if (1 - num / den >= FLIER_ALPHA) covered++;
+    }
+  return read ? covered / read : 0;
+}
+
+/**
  * Iris's sprint 103 ruling 3.1 (.crew/sprint/103/decisions.md): a number under a moving plank is
  * hidden while that plank is drawn at alpha 0.5 or more; under a fainter one the build may show it.
  */
@@ -586,6 +655,9 @@ async function onlyTheReplayed(
   let map: SeatMap | null = null;
   /** Per sampled frame k, each drawing number's round in each pass, by its key (`coverAlpha`). */
   const rounds = new Map<number, Map<number, Round>>();
+  /** Per sampled frame k, each pass's clip on the grid, and each pass's rest (`coveredShare`). */
+  const grids = new Map<number, (Uint8Array | undefined)[]>();
+  const restGrids: (Uint8Array | undefined)[] = [];
   if (untouched.length === 0) {
     // Every seat replays (the default server since 107's retro), so no plank is left to keep its
     // fill and no untouched number to cover: the three clocked map passes, which read only those,
@@ -604,6 +676,9 @@ async function onlyTheReplayed(
         ink: wide && pass === 0,
         shot: (step, image, ink, clip) => {
           codes.set(step.k, addPass(codes.get(step.k), image, pass));
+          const kept = grids.get(step.k) ?? [];
+          kept[pass] = gridOf(image);
+          grids.set(step.k, kept);
           if (!wide) return;
           if (pass === 0)
             rounds.set(
@@ -623,6 +698,7 @@ async function onlyTheReplayed(
       });
       clips.push(load.clip);
       if (load.rest) rests.push(load.rest);
+      restGrids[pass] = load.rest ? gridOf(load.rest) : undefined;
       const [rest, clip] = [load.rest, load.clip];
       if (rest && clip)
         for (const frame of rounds.values())
@@ -735,8 +811,10 @@ async function onlyTheReplayed(
   // Every plank the replay doesn't touch keeps its settled fill, on each sampled frame's own map.
   const settled = beats.rest ? seatMedians(beats.rest, map) : new Map();
   const off: string[] = [];
+  const flown: string[] = [];
+  const running = new Map<string, number>();
   let worst = { dE: 0, at: "" };
-  for (const [k, medians] of frameMedians) {
+  for (const [k, medians] of [...frameMedians].sort(([a], [b]) => a - b)) {
     if (beats.ref !== null && k < beats.ref) continue;
     for (const seat of untouched) {
       const [now, rest] = [medians.get(seat), settled.get(seat)];
@@ -744,12 +822,31 @@ async function onlyTheReplayed(
       const dE = deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3));
       if (dE > worst.dE)
         worst = { dE, at: `${seat} at ${offsetOf(beats.steps, k)}` };
-      if (!sameFill(now, rest))
+      if (sameFill(now, rest)) {
+        running.set(seat, 0);
+        continue;
+      }
+      const share = coveredShare(map, seat, grids.get(k) ?? [], restGrids);
+      const run = (running.get(seat) ?? 0) + 1;
+      const what = `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}, ${Math.round(share * 100)}% under a flier`;
+      if (share >= COVERED_SHARE && run <= FLIGHT_SAMPLES) {
+        running.set(seat, run);
+        flown.push(what);
+      } else {
+        running.set(seat, share >= COVERED_SHARE ? run : 0);
         off.push(
-          `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}`,
+          share >= COVERED_SHARE
+            ? `${what}, ${run} samples running (a flier crosses in ${FLIGHT_SAMPLES} at most)`
+            : what,
         );
+      }
     }
   }
+  note(
+    testInfo,
+    "G3 flown",
+    `${where}: off their settled fill under a flier (named, not read) ${flown.join("; ") || "none"}`,
+  );
   note(
     testInfo,
     "G3",
