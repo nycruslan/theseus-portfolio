@@ -1,17 +1,33 @@
 {
   "sprint": 131,
   "pr": 220,
-  "goal": "Plan the next change: the ship says his AI crew builds it, and the keel is his",
+  "goal": "Plan the next change: the ship says his AI crew builds it",
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: the next milestone planned, The keel is his, with a canvas that passes from 768 and phones kept at today's frame plus the keel's door",
   "fixRounds": 0,
   "minutes": 80,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 321398, "minutes": 20 },
-    { "role": "design-director", "model": "opus", "tokens": 774740, "minutes": 84 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 321398,
+      "minutes": 20
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 774740,
+      "minutes": 84
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 0,
+    "tokens": 0,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
   "wentWrong": [
     {
       "what": "Two stop rules for phones could never both hold, so the phone half of the change waits",
@@ -22,14 +38,27 @@
       "evidence": "direction-iris.md: 9.25 against 9.2 at 1440; 40 px against 39 at 1366 and 1024; 5.6 px against 4 at 1024"
     },
     {
-      "what": "The name's display face painted in the fallback on 2 of 9 cold loads",
-      "evidence": "proposal-iris.md: both font files landed 241 and 293 ms after request, past display: optional's 100 ms"
+      "what": "A 78-character goal pushed this sprint's own record heading off a 320 px phone",
+      "evidence": "e2e shard 5 on 7b67202: T37, /log/131 h2 at 505 to 581 in a 568 px window; the goal is now 57 characters"
     }
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Probe", "what": "Va's contract re-measures the line's 40 px against 39 and the 1024 key in CI, and picks a check prefix clear of pen-live's V1 to V5" },
-    { "who": "Forge", "what": "Va carries the font rider: the display face paints on cold loads" },
-    { "who": "Quill", "what": "A later plan finds room for a display line on phones above the contact links" }
+    {
+      "who": "Probe",
+      "what": "Va's contract re-measures the line's 40 px against 39 and the 1024 key in CI, and picks a check prefix clear of pen-live's V1 to V5"
+    },
+    {
+      "who": "Forge",
+      "what": "Va carries the font rider: the display face paints on cold loads"
+    },
+    {
+      "who": "Quill",
+      "what": "A later plan finds room for a display line on phones above the contact links"
+    },
+    {
+      "who": "Forge",
+      "what": "A record whose goal is near the 78-character limit opens with its heading below the fold at 320 x 568 (T37)"
+    }
   ]
 }

@@ -314,3 +314,6 @@ makes stale.
   the newest merge, so the hull's newest seat, its lead at 390 and the moment all move. A kept check
   green on the build can go red on the close-out (B3.7 at 390, `.crew/sprint/103/decisions.md` 6).
   Push the close-out before the label, or run the model specs after it.
+- **Keep a goal near 60 characters, though P11 allows 78** (sprint 131): a 78-character goal
+  wrapped one line more on `/log/131` and put its h2 13 px below a 320 × 568 window (T37 in
+  `e2e/log-fold.spec.ts`). Every goal from 121 to 130 was 60 or under.

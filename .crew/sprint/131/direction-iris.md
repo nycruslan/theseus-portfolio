@@ -12,7 +12,7 @@
 
 **The canvas:** https://claude.ai/artifact/UqyxsEwCqeSPYGvsfuw75y. It holds nine artboards, each
 with production beside the change at the same window, and a note with the rules measured. Its 20
-frames are `.crew/sprint/131/design/keel-*.png`, listed in `frames.json`. It is private until the
+frames are `.crew/sprint/131/design/keel-*.webp`, listed in `frames.json`. It is private until the
 owner shares it from its page.
 
 ## How it was made
