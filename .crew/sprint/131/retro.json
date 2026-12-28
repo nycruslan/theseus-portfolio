@@ -6,7 +6,7 @@
   "size": "L",
   "outcome": "merged: the next milestone planned, The keel is his, with a canvas that passes from 768 and phones kept at today's frame plus the keel's door",
   "fixRounds": 2,
-  "minutes": 220,
+  "minutes": 245,
   "agents": [
     {
       "role": "product-owner",
@@ -23,8 +23,8 @@
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 326749,
-      "minutes": 32
+      "tokens": 554718,
+      "minutes": 41
     },
     {
       "role": "engineer",
@@ -75,6 +75,10 @@
     {
       "who": "Forge",
       "what": "The tier seats 3.0, 6.0 and 6.1 still ink a merged number about a pixel off the deploy"
+    },
+    {
+      "who": "Pixel",
+      "what": "A slow device can end the replay with no marks: playTick checks the end before the stall count (G6)"
     }
   ]
 }

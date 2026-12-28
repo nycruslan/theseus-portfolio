@@ -554,6 +554,14 @@ only at 13 px is "The keel is his"'s own outcome, and "His rules, opened" is abs
 - The desktop loft gives up for the still frame on software GL, labels moving up to 118 px; a real
   GPU first (Pixel). A tap mid-walk stalls the band; E22's 200 ms close bound at 390; phone fps is
   reported, not read.
+- **A slow device can miss the week's marks** (Pixel, with the next sprint touching
+  `lib/model/mount.ts`; Ve at the latest). In `playTick` (`lib/model/mount.ts`, about 2646 to
+  2660) the end check runs before the stall count. With frames about 600 ms apart, the replay
+  "plays to its end" in about five frames and `data-marked` is never written. G6 catches it on
+  loaded CI runners: on main fe158c2, and twice on #220. Probe reproduced it at 24x CPU, and his
+  fix is sketched in `.crew/sprint/131/decisions.md` 7.
+- The tier seats 3.0, 6.0 and 6.1 ink a merged number about a pixel off the deploy's (Forge, with
+  the next sprint touching `lib/lines-plan.ts`).
 - Safari, Firefox and a real phone are unread.
 - Phones get no display line in "The keel is his" (decision 4): a later plan finds the room above
   the contact links first, measured at 375 × 548 and 360 × 560.

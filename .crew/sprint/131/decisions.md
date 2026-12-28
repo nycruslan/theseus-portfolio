@@ -135,3 +135,12 @@ Seating 131 as the newest plank turned two kept checks red:
   ink about a pixel off (a follow-up).
 - **G6** (`e2e/ship-moment.spec.ts`) went red once in CI on 86b4c17. It passed 3 of 3 locally,
   and in CI on a80d097 with the same product, so it is treated as runner noise.
+- **G6 is a real race, older than this sprint, and left for Pixel** (Probe, Atlas).
+  - **The cause:** `playTick` (`lib/model/mount.ts` 2652) checks the replay's end before it counts
+    stalls. With frames about 600 ms apart, the 2.6 s replay counts as played after about five
+    frames, so `markNow` writes no `data-marked`.
+  - **Where it shows:** it failed on main fe158c2 (sprint 129, job 161466925672) and twice here.
+    Probe reproduced it 2 of 3 times at 24x CPU, and it held at 16x and below.
+  - **His fix,** unbuilt: count the frame before the end check and `unplay(stall === 0)`.
+  - **Why it waits:** this PR has used its two fix rounds, and the race isn't this sprint's, so it
+    goes to Later for the next sprint touching `mount.ts`. The check is unchanged.
