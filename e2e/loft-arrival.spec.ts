@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
+import { type Crew, crewTest as test, untilHome } from "./crew-feed";
 import { MOTION } from "./helpers";
 import {
   type Box,
@@ -16,6 +17,7 @@ import {
 import { hoverPick, pickHolds } from "./open-face";
 import { channelDelta, crop, decodePng, type Image } from "./pixels";
 import { MERGED, SEATED } from "./retros";
+import { recordsUpTo } from "./ship";
 import { type ModelOptions, type ModelRun, openModel } from "./webgl";
 
 // Sprint 129, Ld: the move in is cut under its own stop rule (decision 5), and the crew builds how
@@ -598,7 +600,10 @@ test.describe("the loft's frames on the clock", () => {
           cTr,
           `the canvas's translate at frame 1 is the band's own pan (--pan-x ${one.pan || "unset"}), ${where}`,
         )
-        .toBe(one.pan && one.pan !== "0px" ? one.pan : "none");
+        // Below 768 the canvas always takes `translate: var(--pan-x) 0`, which a stern frame
+        // computes as "0px" (5.0 newest, .crew/sprint/130/, fix round 1); from 768 there is no
+        // pan rule, and the registered --pan-x reads its initial "0px" with the translate "none".
+        .toBe(size.width < 768 && one.pan ? one.pan : "none");
     }
   });
 
@@ -1321,16 +1326,54 @@ const MORE_RUNS = 3;
  */
 const FIRST_RIDE = 0.025;
 
-test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time loads each at 1440 x 900 and 390 x 664 (DPR 2) on SwiftShader, read from the rAF stamps the chunk's frames get: the first lofting frame moves the newest's boxed number at most ${FIRST_RIDE * 100}% of its ride from frame 1 to rest (about an eased share of 0.05; today 0.40 to 0.84), and where the loft plays to its end, settled comes ${DURATION} ms after frame 1's stamp, within the frame that lands it; a load whose frame 1 costs the loft's whole length settles at once and moves nothing (decision 12), and each window has a run with a lofting frame (up to ${MORE_RUNS} more loads while none has)`, async ({
+/**
+ * The records the phone's MI10 runs read. Below 768 a newest led out to a pocket (0.0 to 5.0, 5.1,
+ * 6.0, 6.1) keeps its place through the loft by design (sprint 126, Lb2: one list in the 2D and the
+ * settled 3D, so the loft never moves a number), and its boxed number rides 0 px: 130's retro seated
+ * the newest on 5.0 and MI10 read a ride of 0 at 390 (.crew/sprint/130/, fix round 1). Up to 129 the
+ * newest is 129 on 2.2, lettered on its plank, which rides (33 px at 390 on main). Frozen records
+ * never rot; a deployed base (PLAYWRIGHT_BASE_URL) is read as it stands.
+ */
+const RIDES = 129;
+let ridesDir: string | undefined;
+
+/** Where the phone's MI10 loads `/`: a kept site on the records up to RIDES, the feed resting. */
+async function ridesBase(crew: Crew) {
+  if (process.env.PLAYWRIGHT_BASE_URL) return { base: "", failed: null };
+  ridesDir ??= recordsUpTo(RIDES).dir;
+  const site = await crew.site(
+    "mi10-rides",
+    { fixture: "resting" },
+    true,
+    ridesDir,
+  );
+  const home = await untilHome(site.baseURL, "resting");
+  return {
+    base: site.baseURL,
+    failed:
+      home.seen === "resting"
+        ? null
+        : `the site on the records up to ${RIDES} showed ${home.seen}, not resting`,
+  };
+}
+
+test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time loads each at 1440 x 900 and 390 x 664 (DPR 2) on SwiftShader (390 on a site reading the records up to ${RIDES}, whose newest letters on its plank there: a pocketed newest never rides), read from the rAF stamps the chunk's frames get: the first lofting frame moves the newest's boxed number at most ${FIRST_RIDE * 100}% of its ride from frame 1 to rest (about an eased share of 0.05; today 0.40 to 0.84), and where the loft plays to its end, settled comes ${DURATION} ms after frame 1's stamp, within the frame that lands it; a load whose frame 1 costs the loft's whole length settles at once and moves nothing (decision 12), and each window has a run with a lofting frame (up to ${MORE_RUNS} more loads while none has)`, async ({
   browser,
+  crew,
 }, testInfo) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
+  const rides = await ridesBase(crew);
+  expect(
+    rides.failed,
+    `the phone's site on the records up to ${RIDES}`,
+  ).toBeNull();
   for (const size of [DESK, PHONE]) {
     let lofted = 0;
+    const base = size === PHONE ? rides.base : "";
     for (let r = 1; r <= RUNS || (lofted === 0 && r <= RUNS + MORE_RUNS); r++) {
-      const where = `${at(size)}, run ${r}`;
+      const where = `${at(size)}${base ? ` on the records up to ${RIDES}` : ""}, run ${r}`;
       const run = await open(browser, size, [stampFrames]);
-      await run.goto();
+      await run.goto(`${base}/`);
       await run.waitFor([...REST], FIRST);
       const log = await run.page.evaluate(
         () =>

@@ -29,6 +29,7 @@ import {
 import { decodePng, type Image } from "./pixels";
 import { LEVELS } from "./replay";
 import { MERGED, PLANK_IDS, SEATED } from "./retros";
+import { recordsUpTo } from "./ship";
 import { type ModelRun, openModel } from "./webgl";
 
 // Sprint 121, Hc: the unloft (.crew/sprint/121/contract.md, checks 1 to 8, here Q1 to Q8; the hooks
@@ -1703,19 +1704,71 @@ async function lagRead(browser: Browser, crew: Crew) {
   }
 }
 
-test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900, with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2); and on the merge-lag site (pen-live-lag, decision 14) the pencilled door's face opens with the canvas the closed frame filmed outside its box (Q5), and → onto it from the face before is a cut, no data-unloft, only it shown and opaque from the first frame, no frame drawn from ${WALK_BY} ms (Q7), and the ship key's --wash-lit-n hold while that seatless face is open (decision 15)`, async ({
+/**
+ * The records Q5's open seat is read on. The door opens only the newest plank, and Q5 reads that
+ * plank's own pixels in the 3D: 130's retro seated the newest on 5.0, the counter's edge-on strake,
+ * which maps no pixel and which the 3D never picks (sprint 107's fix round, e2e/replay.ts
+ * TOO_SMALL), so Q5 read "a point where the 3D picks 5.0" null and the seat "0 of 0" (.crew/sprint/
+ * 130/, fix round 1). Up to 129 the newest is 129 on 2.2, mapped and picked. Frozen records never
+ * rot; a deployed base (PLAYWRIGHT_BASE_URL) is read as it stands.
+ */
+const OPENS = 129;
+let opensDir: string | undefined;
+
+/** Where Q5 opens its seat: a kept site on the records up to OPENS, the feed resting, or the deployed base. */
+function opensSite(crew: Crew) {
+  return crew.once("laid-open-motion q5-opens", async () => {
+    if (process.env.PLAYWRIGHT_BASE_URL)
+      return { base: "", pinned: false, failed: null };
+    opensDir ??= recordsUpTo(OPENS).dir;
+    const site = await crew.site(
+      "q5-opens",
+      { fixture: "resting" },
+      true,
+      opensDir,
+    );
+    const home = await untilHome(site.baseURL, "resting");
+    return {
+      base: site.baseURL,
+      pinned: true,
+      failed:
+        home.seen === "resting"
+          ? null
+          : `the site on the records up to ${OPENS} showed ${home.seen}, not resting`,
+    };
+  });
+}
+
+test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness clause kept): in Full on Playwright's clock at 1440 x 900 on a site reading the records up to ${OPENS} (the newest's seat mapped and picked: 5.0, newest since 130, is edge-on in the 3D), with the seats mapped from three Calm loads, the pointer over the door's plank (where the 3D picks it) and away leaves the rest frame (1%) and draws no frame for 2 s; with that face open by the door's Enter, the canvas shot alone (no veil) is neither the closed frame nor the closed frame filmed (0.55 toward the ground, Iris's film) on at least half of the seat's own pixels, and is the closed frame filmed on all but 1% of the opaque pixels more than 6 px from the seat and outside the face's box (where the plank lies flat), data-proud is unset, the hull's boxed number is that plank's alone (X1's read), and the ship key's --wash-lit-0 to -3 are the rest's (fix round 1, Lens's Important 2), and the 3D's leaders (.model-leaders) are filmed, their ink at most 0.6 of the rest's (fix round 2); and on the merge-lag site (pen-live-lag, decision 14) the pencilled door's face opens with the canvas the closed frame filmed outside its box (Q5), and → onto it from the face before is a cut, no data-unloft, only it shown and opaque from the first frame, no frame drawn from ${WALK_BY} ms (Q7), and the ship key's --wash-lit-n hold while that seatless face is open (decision 15)`, async ({
   browser,
   crew,
 }) => {
   test.setTimeout(400_000);
   const [width, height] = [1440, 900];
-  const map = await restMap(browser, "", { width, height });
+  const opens = await opensSite(crew);
+  expect(opens.failed, `Q5's site on the records up to ${OPENS}`).toBeNull();
+  const map = await restMap(browser, opens.base, { width, height });
   expect(map, "Q5 the seat map at 1440 x 900").not.toBeNull();
   if (!map) return;
-  const run = await fullAtRest(browser, width, height);
+  const run = await fullAtRest(browser, width, height, {}, true, opens.base);
   try {
     await toRest(run);
-    const { d } = await facedHere(run.page);
+    // facedHere's oracle reads today's records; on the pinned site the door's own href says
+    // which plank it opens, and it must be OPENS.
+    const href = await run.page.evaluate(
+      () =>
+        [...document.querySelectorAll("a.face-door")]
+          .find((a) => a.checkVisibility())
+          ?.getAttribute("href") ?? null,
+    );
+    const d = opens.pinned
+      ? Number(href?.replace(/^#/, ""))
+      : (await facedHere(run.page)).d;
+    if (opens.pinned)
+      expect(
+        d,
+        `Q5's door on the records up to ${OPENS} (href ${href}) opens ${OPENS}`,
+      ).toBe(OPENS);
     const seat = Object.entries(SEATED).find(([, n]) => n === d)?.[0] ?? "";
     const clip = map.clip;
     const close6 = seatRegions(map, [seat], 6).get(seat);

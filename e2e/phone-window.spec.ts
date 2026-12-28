@@ -1066,7 +1066,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link (since sprint 120, the strip's door between the contact links and the key plan's at 768 x 1024). E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px on the phone's drawing and 16 px from 768 (sprint 125, check 1), inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
+test("W10 the control: on / at every window below 768 the contract names (WebGL refused), one [data-motion] slot shown, placed as Iris places it (in main between the title block and the particulars, since sprint 93), holding one group named Motion with Full, Calm and Off in order, each a 44 px target wholly inside the viewport where it sits; the hidden slot's buttons take no focus; the drawing's ink stays 4 px clear of the three buttons' boxes and 2 px clear of Read as page's visible ink, and no interactive element in [data-plan] meets a foot target's box. U14, Tab matches the eye below 768 (WebGL allowed, so Full and Calm are enabled): at 390 x 664 and 320 x 568 Tab from the first contact link goes the contact links, Read as page, Full, Calm, Off, the key plan's links, then the Log link; at 768 x 1024, 1024 x 768 and 1440 x 900 the contact links, the key plan's links, then the Log link (since sprint 120, the strip's door between the contact links and the key plan's at 768 x 1024). E1, every plank a sprint in the 2D (Ea, .crew/sprint/100/first-contract.md): on the default server and the live, open and resting fixtures and sprint 999, WebGL refused, every shown drawing seats 22 path[data-plank]s with data-sprint the oracle's seatPlanks (the pencil on its seat), and from 768 (1440 x 900) letters every one of them with its number once, nothing else lettered as a number; below 768 (390 x 664) it letters only the newest merged plank and the pencil (Atlas's call, .crew/sprint/101/decisions.md, 2), the newest quiet where it shares the pencil's pocket (sprint 126, direction.md 3); in live the pencil keeps its number and a shown [data-tip]; Iris's lettering rule on the default server at 1440 x 900, 1366 x 625, 1024 x 768, 390 x 664 and 320 x 568: each number 13 px on the phone's drawing and 16 px from 768 (sprint 125, check 1), inside its plank where its digits' box fits with 3 px of air, otherwise led out on a leader to its plank, below the hull where the plank meets the underside and else left of its stern end, no number meeting another or a station figure, and no leader crossing the hull outside its own plank", async ({
   page,
   browser,
   crew,
@@ -1674,6 +1674,18 @@ const LED_OUT = new Set([
   "5.1",
   "6.0",
   "6.1",
+]);
+/**
+ * Each led-out seat's pocket, as a share of the length (direction.md 3): under the counter at 0.12
+ * for the aft seats, under the run at 0.20 for 5.1 and 6.0, under the forefoot at 0.95 for 6.1.
+ */
+const POCKET_SHARE = new Map<string, number>([
+  ...["0.0", "1.0", "2.0", "3.0", "4.0", "5.0"].map(
+    (seat): [string, number] => [seat, 0.12],
+  ),
+  ["5.1", 0.2],
+  ["6.0", 0.2],
+  ["6.1", 0.95],
 ]);
 /** A crossing's least angle to the outline, degrees, and 6.1's one exception (direction.md 3). */
 const CROSSING = 15;
@@ -2399,12 +2411,21 @@ async function everyPlank(page: Page, state: ShipState) {
       )
       .toEqual(layer.seats);
     expect.soft(read.planks.length, `planks drawn ${on}`).toBe(22);
+    // Below 768 the newest gives way (quiet) where it shares the pencil's pocket (sprint 126,
+    // direction.md 3; interface.md, "The box"): 5.0 newest under the live fixture's 31 on 3.0, both
+    // at 0.12, letters 31 alone (.crew/sprint/130/, fix round 1). The 8 px clause has no fixture.
+    const sharesPocket =
+      layer.seat !== null &&
+      POCKET_SHARE.get(newestSeat) !== undefined &&
+      POCKET_SHARE.get(newestSeat) === POCKET_SHARE.get(layer.seat ?? "");
     const want =
       width >= EVERY_NUMBER_FROM
         ? Object.values(seats)
         : [
             ...(layer.n !== null ? [layer.n] : []),
-            ...(newest !== undefined && newestSeat !== layer.seat
+            ...(newest !== undefined &&
+            newestSeat !== layer.seat &&
+            !(layer.n !== null && sharesPocket)
               ? [newest]
               : []),
           ];

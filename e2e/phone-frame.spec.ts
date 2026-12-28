@@ -209,23 +209,50 @@ function frameBreaks(read: FrameRead, end: FrameEnd, seat: string) {
   return out;
 }
 
-/** The seat map's pixels for `seat`, sideways, against the band's visible box: "" when inside, a pixel of air each side. */
+/**
+ * The seats the 3D draws edge-on, which map no pixel at rest: 5.0, the counter's strake (sprint 107's
+ * fix round, e2e/replay.ts TOO_SMALL, ship-moment.spec.ts pencilSite). Its 2D plank is still read by
+ * position; in Full the frame is read by the 3D hull's own end it stands at.
+ */
+const EDGE_ON_3D = new Set(["5.0"]);
+
+/**
+ * The seat map's pixels for `seat`, sideways, against the band's visible box: "" when inside, a
+ * pixel of air each side. For an edge-on seat (EDGE_ON_3D), the mapped hull's `end` (every plank's
+ * pixels, its least x for the stern and its greatest for the bow) stands inside the box instead:
+ * the 3D frames the end that holds the seat (.crew/sprint/130/, fix round 1, 5.0 newest).
+ */
 function mapCut(
   map: NonNullable<Awaited<ReturnType<typeof plankMap>>>,
   seat: string,
   visible: FrameRead["visible"],
+  end: FrameEnd,
 ) {
   const k = PLANK_IDS.indexOf(seat);
   let [x0, x1] = [Number.POSITIVE_INFINITY, -1];
+  let [h0, h1] = [Number.POSITIVE_INFINITY, -1];
   for (let y = 0; y < map.clip.height; y++)
-    for (let x = 0; x < map.clip.width; x++)
-      if (map.index[y * map.clip.width + x] === k) {
+    for (let x = 0; x < map.clip.width; x++) {
+      const own = map.index[y * map.clip.width + x] ?? -1;
+      if (own < 0) continue;
+      h0 = Math.min(h0, x + map.clip.x);
+      h1 = Math.max(h1, x + map.clip.x);
+      if (own === k) {
         x0 = Math.min(x0, x + map.clip.x);
         x1 = Math.max(x1, x + map.clip.x);
       }
+    }
+  const left = Math.floor(visible.left) + 2;
+  const right = Math.ceil(visible.right) - 3;
+  if (x1 < 0 && EDGE_ON_3D.has(seat)) {
+    if (h1 < 0) return `the seat map maps no plank in Full (edge-on ${seat})`;
+    if (end === "stern" ? h0 <= left : h1 >= right)
+      return `edge-on ${seat} (no mapped pixel): the 3D hull's ${end} end at x ${end === "stern" ? h0 : h1}, at the band's edge (${visible.left.toFixed(1)} to ${visible.right.toFixed(1)})`;
+    return "";
+  }
   if (x1 < 0) return `seat ${seat} maps no pixel in Full`;
   // The map is inset 1 px from every seam and the band's clip; a seat the band cuts reaches its edge.
-  if (x0 <= Math.floor(visible.left) + 2 || x1 >= Math.ceil(visible.right) - 3)
+  if (x0 <= left || x1 >= right)
     return `seat ${seat}'s mapped pixels span x ${x0} to ${x1}, at the band's edge (${visible.left.toFixed(1)} to ${visible.right.toFixed(1)})`;
   return "";
 }
@@ -234,7 +261,7 @@ test(`PF2 the record sets the frame (check 2), on the default server: at every W
   ([w, h]) => at(w, h),
 ).join(
   ", ",
-)}), in Full at rest, Off with WebGL refused and scripts off, the band frames the newest record's seat (${NEWEST_SEAT}, centre ${centreOf(NEWEST_SEAT).toFixed(3)}: "${frameOf(NEWEST_SEAT)}" by the oracle of frameEnd): read by position (the 2D hull's stern end at x 20 in "stern", its bow end at the band's width less 20 in "bow", 1 px each, never by scrollLeft's sign; the band scrolling at all), [data-plan]'s data-frame the same, the seat's 2D plank wholly inside the band's visible box sideways, and in Full (390 x 664 and 320 x 568) the seat's pixels in the seat map E22 paints through data-wash too; the frame the same at first paint and at rest (every frame recorded from the first script), so the chunk's mount scrolls nothing, and CLS 0`, async ({
+)}), in Full at rest, Off with WebGL refused and scripts off, the band frames the newest record's seat (${NEWEST_SEAT}, centre ${centreOf(NEWEST_SEAT).toFixed(3)}: "${frameOf(NEWEST_SEAT)}" by the oracle of frameEnd): read by position (the 2D hull's stern end at x 20 in "stern", its bow end at the band's width less 20 in "bow", 1 px each, never by scrollLeft's sign; the band scrolling at all), [data-plan]'s data-frame the same, the seat's 2D plank wholly inside the band's visible box sideways, and in Full (390 x 664 and 320 x 568) the seat's pixels in the seat map E22 paints through data-wash too (for 5.0, edge-on in the 3D and mapping none, the mapped hull's end it stands at); the frame the same at first paint and at rest (every frame recorded from the first script), so the chunk's mount scrolls nothing, and CLS 0`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -278,7 +305,7 @@ test(`PF2 the record sets the frame (check 2), on the default server: at every W
       broken.push(`${where}: no seat map (no canvas)`);
       continue;
     }
-    const cut = mapCut(map, seat, visible);
+    const cut = mapCut(map, seat, visible, end);
     if (cut) broken.push(`${where}: ${cut}`);
   }
   note(testInfo, "PF2 default", lines.join("; "));
