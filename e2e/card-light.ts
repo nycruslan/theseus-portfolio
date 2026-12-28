@@ -67,6 +67,8 @@ const SHADE_CAP = 0.35;
 export const SHADOW_PEAK: Record<Scheme, number> = { light: 0.18, dark: 0.6 };
 /** No cover: Iris's 0.005, or one level of the film where a level is more (dark: 1 / 23). */
 export const NO_COVER = 0.005;
+/** The most of the drawing's film CL3 may leave out as the 3D's leaders' ink (Lens on fc86fcf). */
+export const LED_MOST = 0.03;
 /** The most the cover may change between adjacent CSS px outside the hull (or one level). */
 export const COVER_STEP = 0.03;
 
@@ -561,6 +563,11 @@ export type Cover = {
   level: number;
   /** The hull: opaque canvas pixels. */
   hull: Uint8Array;
+  /**
+   * The share of [data-plan]'s film pixels (off the hull and the boxes) left out as the 3D's
+   * leaders' ink: a late repaint between `shown` and `bare` would drop more, shrinking the read.
+   */
+  led: number;
 };
 
 /**
@@ -606,8 +613,16 @@ export function coverOf(shots: Shots, scheme: Scheme, dpr: number): Cover {
     ((shots.ink[0] ?? 0) + (shots.ink[1] ?? 0) + (shots.ink[2] ?? 0)) / 3;
   const denom = scheme === "light" ? filmMean - inkMean : filmMean;
   const a = new Float32Array(width * height).fill(Number.NaN);
+  const [pl = 0, pt = 0, pr = 0, pb = 0] = shots.boxes.plan ?? [];
+  let [area, dropped] = [0, 0];
   for (let i = 0; i < width * height; i++) {
-    if (near[i] || boxes[i] || leaders[i]) continue;
+    if (near[i] || boxes[i]) continue;
+    const [x, y] = [(i % width) / dpr, Math.floor(i / width) / dpr];
+    if (x >= pl && x < pr && y >= pt && y < pb) {
+      area++;
+      if (leaders[i]) dropped++;
+    }
+    if (leaders[i]) continue;
     const k = i * 4;
     const h = [
       hidden.data[k] ?? 0,
@@ -629,7 +644,15 @@ export function coverOf(shots: Shots, scheme: Scheme, dpr: number): Cover {
           ? 1 - sm / hm
           : 0;
   }
-  return { width, height, dpr, a, level: 1 / Math.max(1, denom), hull };
+  return {
+    width,
+    height,
+    dpr,
+    a,
+    level: 1 / Math.max(1, denom),
+    hull,
+    led: area ? dropped / area : 0,
+  };
 }
 
 /** Square dilation of a mask by r px. */

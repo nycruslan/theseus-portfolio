@@ -29,7 +29,7 @@ import {
 import { decodePng, type Image } from "./pixels";
 import { LEVELS, TOO_SMALL } from "./replay";
 import { MERGED, PLANK_IDS, SEATED } from "./retros";
-import { recordsUpTo } from "./ship";
+import { recordsUpTo, retrosUpTo, seatsOf } from "./ship";
 import { type ModelRun, openModel } from "./webgl";
 
 // Sprint 121, Hc: the unloft (.crew/sprint/121/contract.md, checks 1 to 8, here Q1 to Q8; the hooks
@@ -1769,7 +1769,12 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
         d,
         `Q5's door on the records up to ${OPENS} (href ${href}) opens ${OPENS}`,
       ).toBe(OPENS);
-    const seat = Object.entries(SEATED).find(([, n]) => n === d)?.[0] ?? "";
+    // The pinned site's seats are its own records' (sprint 128's WK lesson): today's SEATED reseats
+    // 2.2 within 22 merges, and 129 would leave it (Lens on fc86fcf).
+    const seats = opens.pinned
+      ? [...seatsOf(retrosUpTo(OPENS))]
+      : Object.entries(SEATED);
+    const seat = seats.find(([, n]) => n === d)?.[0] ?? "";
     // A deployed base can't be pinned: where its door's plank maps too few pixels to read (5.0,
     // edge-on in the 3D, newest since 130), Q5's seat reads have nothing to read, which is said.
     test.skip(

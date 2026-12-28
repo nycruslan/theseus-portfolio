@@ -15,6 +15,7 @@ import {
   halo,
   LAP_RANGE,
   LAP_UNDER_INK,
+  LED_MOST,
   LIGHT_WINDOWS,
   type LightWindow,
   lands,
@@ -231,9 +232,15 @@ async function cardInLight(
     note(
       testInfo,
       `CL3 ${at}`,
-      `one film level is ${fixed(cover.level)} of cover; halo ${fixed(h.a)} at (${h.x}, ${h.y}) over ${h.n} px; foot ${fixed(foot.a)} over ${foot.n} px; largest step ${fixed(st.step)} at (${st.x}, ${st.y}); key ${key.map((k) => `${fixed(k.a)} over ${k.n} px`).join(", ")}; most within 40 px of the hull ${fixed(landed.a)} at (${landed.x}, ${landed.y})`,
+      `one film level is ${fixed(cover.level)} of cover; ${fixed(cover.led)} of the drawing's film left out as the 3D's leaders; halo ${fixed(h.a)} at (${h.x}, ${h.y}) over ${h.n} px; foot ${fixed(foot.a)} over ${foot.n} px; largest step ${fixed(st.step)} at (${st.x}, ${st.y}); key ${key.map((k) => `${fixed(k.a)} over ${k.n} px`).join(", ")}; most within 40 px of the hull ${fixed(landed.a)} at (${landed.x}, ${landed.y})`,
     );
     expect(h.n, `film px read above the hull, ${at}`).toBeGreaterThan(0);
+    expect
+      .soft(
+        cover.led,
+        `CL3 the 3D's leaders' ink left out of the read: ${fixed(cover.led)} of [data-plan]'s film pixels, ${at}`,
+      )
+      .toBeLessThanOrEqual(LED_MOST);
     expect
       .soft(
         h.a,

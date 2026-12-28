@@ -1041,13 +1041,6 @@ function paintedBox(
     : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
 }
 
-/**
- * The leader over a number, if ink runs straight up from its box to the hull the canvas draws: up the
- * box's centre column, within a px each side, every row from just above the box differs by more than
- * 24 levels of luminance from the page 8 px to its left, until the canvas covers 0.5 or more, with
- * the first 6 rows (the number's own air) and single-row gaps (anti-aliasing) allowed; 300 px at most.
- * Its length is from its lowest ink to the hull, and `hull` the row where the hull starts above it.
- */
 /** A phone number's outline, px out from its span a side: 2 px offset and its 1 px width (app/globals.css, "The phone's numbers"). */
 const PHONE_OUTLINE = 3;
 /** How near the drawn box's border a leader's end must lie, px. */
@@ -1146,6 +1139,13 @@ async function dottedLeader(
   return null;
 }
 
+/**
+ * The leader over a number, if ink runs straight up from its box to the hull the canvas draws: up the
+ * box's centre column, within a px each side, every row from just above the box differs by more than
+ * 24 levels of luminance from the page 8 px to its left, until the canvas covers 0.5 or more, with
+ * the first 6 rows (the number's own air) and single-row gaps (anti-aliasing) allowed; 300 px at most.
+ * Its length is from its lowest ink to the hull, and `hull` the row where the hull starts above it.
+ */
 function leaderUp(
   shot: { width: number; height: number; data: Uint8Array },
   alpha: Float32Array | number[],
