@@ -4,8 +4,8 @@
   "goal": "The ship eases into place on every visit instead of jumping",
   "goalFrom": "roadmap",
   "size": "M",
-  "outcome": "open: Lens says ship, but three kept checks fail on CI only on this branch; the next run bisects them",
-  "fixRounds": 3,
+  "outcome": "merged: J11's failure was the check's own read racing the note's view transition; Probe's one-line wait fixed it",
+  "fixRounds": 4,
   "minutes": 540,
   "agents": [
     {
@@ -46,14 +46,13 @@
     {
       "what": "Ending the lift by scrolling on a first visit cut the fade short",
       "evidence": "Lens traced the replay's draws overwriting the hull lines' fade on 318b4d9 (0.524, 0.524, then 0.8); MI8's first-visit case now reads the ramp (decisions.md 10, 12)"
-    }
-  ],
-  "proposals": [
+    },
     {
-      "change": "Split e2e into nine shards, or raise the shard cap to 35 minutes",
-      "moves": "Probe named the new spec so it lands in shard 8; another name would have pushed shard 7 to about 31.2 min, over the 30-minute cap"
+      "what": "A kept check failed on this branch only, and two runs went by before its cause was found",
+      "evidence": "J11 read before the move's ready and hit the view-transition overlay: 6 of 104 locally on main, 21 of 92 on the head, 0 of 40 with landingOf first (decisions.md 17)"
     }
   ],
+  "proposals": [],
   "followUps": [
     {
       "who": "Forge",

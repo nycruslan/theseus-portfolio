@@ -152,3 +152,18 @@ first). The next run continues this PR: first bisect J11 between 804f15c and 064
 `settling` handle and Probe's check moves changed product or test behaviour there), and time G5 on
 main against the branch. If the mid-motion cross-fade (call 2's second half) is the cause, it is
 the piece the contract cuts first.
+
+## 17. J11's cause is its own read, not the arrival; the fix is in the check (Atlas, run 2)
+
+Merged main's twelve-shard CI (#218) into the branch (735c9cd): J11 failed again, in shard 3, so
+shard load wasn't the cause, and Lens held the PR on it. Pixel found the cause: J11 waits for the
+study's `load`, then `moveDone`, and Chromium can fire `load` before the move's `ready`, when no
+`::view-transition` animation exists yet. `moveDone` then passes at once and the read lands about
+300 ms into the 400 ms move, where `elementFromPoint` hits the overlay and returns `<html>`. It
+fails on main too (6 of 104 locally, 4 workers); the branch's arrival fade adds compositor frames
+under software compositing and makes it likelier (21 of 92). Probe added `landingOf` before
+`moveDone` in J11, as J10 and J12 already do; no bound changed: 40 of 40, against 12 of 40 failed
+unpatched on the same build. No product change: the fade runs on a page the visitor has left.
+Probe kept B1.8 and M4's `getComputedTiming().easing` clause, because in this Chromium it is the
+half that rejects `ease` (Lens's keyframe clause alone admitted a forced `ease` arrival, 51 of 51),
+and added the keyframes' easing beside it. G5 and G6 passed on 735c9cd.
