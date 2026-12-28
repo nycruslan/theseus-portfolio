@@ -51,3 +51,49 @@ and the next run plans Iris's "Full voice" alone (the title without the keel):
 
 Sprint 1 reverts unless a cold read finds the role and employer within 2 s and "built by AI" in
 type of 16 px or more within 3 s, and doesn't read the line before the role.
+
+## 4. The canvas passes from 768; phones keep today's frame plus the keel's door (Atlas)
+
+Iris's canvas (https://claude.ai/artifact/UqyxsEwCqeSPYGvsfuw75y, `direction-iris.md`, frames in
+`design/`) holds every rule of decision 3 from 768 up. At 1440 × 900 it scores 9.25 against the 9.2
+needed. It beats production at 1366 (9.1 against 8.9), 1024 (9.0 against 8.7) and 768 (8.9 against
+8.7). Nothing above the band moves, and the contact links' foot doesn't move.
+
+On phones it fails rule 6 (8.8 at 390), and rule 2 as well once phones keep 13 px:
+- A 26 px line costs 11 px. At 320 the contact links have 9.5 px to spare, so the line pushes them
+  1.5 px out of the window.
+- At 390 it leaves them 3.1 px inside and scores 8.7.
+
+**The fault is in decision 3, not in the canvas.** Rule 1 let phones keep 13 px and get only the
+keel's door. Rule 6 then asked those same unchanged phones to score 8.8. Iris measured them at 8.4,
+production's own score, so both rules could never hold together. The fallback, "Full voice" alone,
+fails on phones the same way, because its only phone change is the same line.
+
+I don't treat this as a pass that quietly shrank. The promise is now smaller, and the roadmap says
+so:
+- **From 768:** the display line and the lettered keel. Rules 1 to 6 are kept as written.
+- **Phones:** nothing gets worse than production. That means every contact link stays in the
+  window, rule 3 holds, and the score doesn't drop. The keel is drawn in ink, and its door is
+  added. The phone gets no display line in this milestone. Finding room above the links on a phone
+  is for a later plan.
+
+The milestone starts on that basis.
+
+**The margins are thin, so the first sprint's contract re-measures each one in CI. A miss reverts
+that sprint:**
+- the score at 1440: 9.25 against 9.2;
+- the line at 1366 and 1024: 40 px against 39;
+- the keel's clearance at 1024: 5.6 px against 4.
+
+**Where the canvas differs from the proposals, the canvas governs:**
+- The line reads "His AI crew laid plank 130. The keel is his.", and "…is drawing plank 131…"
+  during a run.
+- The keel is a timber below the planking.
+- Its count fits whole only at 1440 and in Off. At 1366 it is short, and at 1024 the keel carries
+  rule 1 only.
+- The open keel is a drawer whose bottom edge is the keel lying flat. Its marks read "129 ×9".
+
+## 5. The direction is the Owner's pick, built as recommended (Atlas)
+
+The direction can be undone, so it goes in the PR's body as an Owner's pick with the canvas link,
+and the build starts on it without waiting. Quill turns it into the milestone in `ROADMAP.md`.

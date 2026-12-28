@@ -1,0 +1,25 @@
+{
+ "title": "The keel is his, lettered with the title (Iris's canvas, sprint 131)",
+ "frames": [
+  { "file": "keel-p-1440-rest.png", "title": "Production at 1440 × 900, at rest", "width": 1440, "height": 900 },
+  { "file": "keel-n-1440-rest.png", "title": "1440 × 900 at rest: “His AI crew laid plank 130. The keel is his.”, the keel in ink lettered with rule 1 and GitHub's count (recommended)", "width": 1440, "height": 900 },
+  { "file": "keel-n-1440-live.png", "title": "1440 × 900 live: “His AI crew is drawing plank 131.”", "width": 1440, "height": 900 },
+  { "file": "keel-n-1440-dark.png", "title": "1440 × 900 dark: the keel in light ink", "width": 1440, "height": 900 },
+  { "file": "keel-n-1440-off.png", "title": "1440 × 900 Off: the 2D sheet with its keel", "width": 1440, "height": 900 },
+  { "file": "keel-p-1366-rest.png", "title": "Production at 1366 × 625, at rest", "width": 1366, "height": 625 },
+  { "file": "keel-n-1366-rest.png", "title": "1366 × 625: the title in the column, rule 1 on the foot's first line", "width": 1366, "height": 625 },
+  { "file": "keel-p-1024-rest.png", "title": "Production at 1024 × 768, at rest", "width": 1024, "height": 768 },
+  { "file": "keel-n-1024-rest.png", "title": "1024 × 768: the title over the stern, the face's words in the column", "width": 1024, "height": 768 },
+  { "file": "keel-p-768-rest.png", "title": "Production at 768 × 1024, at rest", "width": 768, "height": 1024 },
+  { "file": "keel-n-768-rest.png", "title": "768 × 1024: the title in the strip at 32 px", "width": 768, "height": 1024 },
+  { "file": "keel-p-390-rest.png", "title": "Production at 390 × 664, at rest", "width": 390, "height": 664 },
+  { "file": "keel-n-390-rest.png", "title": "390 × 664: phones keep 13 px, the keel in ink and a Rules door", "width": 390, "height": 664 },
+  { "file": "keel-n-390-title.png", "title": "390 × 664 with a 26 px title: fits by 3.1 px (not recommended)", "width": 390, "height": 664 },
+  { "file": "keel-p-320-rest.png", "title": "Production at 320 × 568, at rest", "width": 320, "height": 568 },
+  { "file": "keel-n-320-rest.png", "title": "320 × 568: 13 px kept, the Rules door on the strip's second row", "width": 320, "height": 568 },
+  { "file": "keel-n-320-title.png", "title": "320 × 568 with a 26 px title: the contact links leave the window", "width": 320, "height": 568 },
+  { "file": "keel-n-1440-keel.png", "title": "The open keel at 1440 × 900: six rules, rule 1's record pressed, 13 planks marked", "width": 1440, "height": 900 },
+  { "file": "keel-n-1366-keel.png", "title": "The open keel at 1366 × 625, folded to rule 1", "width": 1366, "height": 625 },
+  { "file": "keel-n-1024-keel.png", "title": "The open keel at 1024 × 768, folded to rule 1", "width": 1024, "height": 768 }
+ ]
+}
