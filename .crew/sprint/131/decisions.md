@@ -97,3 +97,14 @@ that sprint:**
 
 The direction can be undone, so it goes in the PR's body as an Owner's pick with the canvas link,
 and the build starts on it without waiting. Quill turns it into the milestone in `ROADMAP.md`.
+
+## 6. Quill's plan splits the first sprint, and Atlas accepts it (Atlas)
+
+Decision 4 named one "first sprint". Quill counted four mechanisms in it, the case that split Hb and
+Lb, so the title (Va) and the keel (Vb) are separate sprints. Each takes the margins it builds:
+- Va takes the line's 40 px and the 1024 key;
+- Vb takes the keel's clearance, the 1366 bow tip and 1440's 9.25 (`plan.md`).
+
+The cold read's "built by AI" in 16 px or more is read at 1440 only, since phones get no line
+(decision 4). The contact links' budget becomes "doesn't move" at all six windows. The phone's
+Rules door ships with the open keel (Vd), so it never links into nothing.
