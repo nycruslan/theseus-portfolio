@@ -6,7 +6,7 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 2,
-  "minutes": 45,
+  "minutes": 175,
   "agents": [
     {
       "role": "product-owner",
@@ -28,20 +28,16 @@
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 198733,
-    "important": 0,
-    "actedOn": 0,
-    "nits": 0
+    "runs": 4,
+    "tokens": 4043130,
+    "important": 3,
+    "actedOn": 3,
+    "nits": 3
   },
   "wentWrong": [
     {
       "what": "Live on a phone, the newest plank's number is cut off at the band's edge",
       "evidence": "demo.md gap 1: reads 1 at 390 and 12 at 320, on 4 of 4 live loads"
-    },
-    {
-      "what": "Makers' names show on the planks only at the widest window",
-      "evidence": "demo.md gap 3: 10 of 21 at 1440 x 900, one at 1366 and 1024, none at 768"
     },
     {
       "what": "The last two merges were undated until this sprint wrote their records",

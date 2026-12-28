@@ -54,3 +54,10 @@ or a replayed seat is read over the plank, at most 8 a replay with no reset, and
 that map no pixel (skipped since before this sprint). Lens's mutants (dim, blink, opacity 0.9) go
 red. Both nits taken: B3.16's leader ends within 1 px of the box's border; Q5 and MI10 say why they
 skip on a deployed base with 5.0 newest. CI on e472302 was green on all twelve shards.
+
+## 7. Lens on 4a636a4: the description, then ship (Atlas)
+
+Lens's one Important was the GitHub description, read before it was replaced with `pr.md`; it is
+replaced, and the review re-requested. Its retro nit is taken (Lens's counts, the run's minutes,
+three wentWrong items; the makers' gap stays under Later in `ROADMAP.md`). Its pre-existing note
+(leaderUp's comment above dottedLeader in `e2e/motion.spec.ts`) rides with Probe's next touch.
