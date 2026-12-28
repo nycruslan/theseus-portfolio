@@ -108,3 +108,20 @@ Lb, so the title (Va) and the keel (Vb) are separate sprints. Each takes the mar
 The cold read's "built by AI" in 16 px or more is read at 1440 only, since phones get no line
 (decision 4). The contact links' budget becomes "doesn't move" at all six windows. The phone's
 Rules door ships with the open keel (Vd), so it never links into nothing.
+
+## 7. CI red from this sprint's own record (Probe, Atlas)
+
+Seating 131 as the newest plank turned two kept checks red:
+- **T37** (`e2e/log-fold.spec.ts`): at 78 characters the goal wrapped one more line on `/log/131`,
+  and the h2 ended 13 px below a 320 × 568 window. The goal is now 57 characters, and no check
+  changed (`.crew/STATE.md`).
+- **X5's Z6 ring at 320 × 568, in light** (`e2e/laid-open.spec.ts`): 131 sits at seat 3.3, forward,
+  so the phone frame flips from `stern` to `bow` (`lib/phone-frame.ts`). The door ring's left side
+  then runs down a butt seam whose ink is within the read's 48 levels of the ring's own colour.
+  `ringRead` counted those rows as unchanged, so the side read 85%, though the focused shot paints
+  the ring there and a visitor sees it whole. Probe re-aimed `ringRead`: a pixel is ring if focus
+  changed it, or if both shots paint the ring's colour there. No threshold or expected value
+  changed (90% a side, 2 px, 48 levels). It still fails a transparent, clipped or buried ring (4% to
+  50%). Locally X5 passed.
+- **T14** (`e2e/trials-drag.spec.ts`) read 240 ms once on CI at 4× CPU. It passed 4 of 4 locally, at
+  80 to 104 ms, and is left unchanged as runner noise.
