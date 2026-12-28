@@ -3,14 +3,37 @@
   "pr": 219,
   "goal": "The full-size ship, read cold at six windows",
   "goalFrom": "roadmap",
-  "size": "S",
+  "size": "M",
   "outcome": "merged",
-  "fixRounds": 0,
+  "fixRounds": 1,
   "minutes": 45,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 210966, "minutes": 18 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 210966,
+      "minutes": 18
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 327115,
+      "minutes": 55
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 303376,
+      "minutes": 32
+    }
   ],
-  "lens": { "runs": 1, "tokens": 198733, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 198733,
+    "important": 0,
+    "actedOn": 0,
+    "nits": 0
+  },
   "wentWrong": [
     {
       "what": "Live on a phone, the newest plank's number is cut off at the band's edge",
@@ -23,6 +46,10 @@
     {
       "what": "The last two merges were undated until this sprint wrote their records",
       "evidence": "demo.md gap 9; merge-record.mjs wrote 128's and 129's merge.json in this PR"
+    },
+    {
+      "what": "The close-out seated 5.0 newest and nine checks went red on a notes-only PR",
+      "evidence": "CI run 52217729936; decisions.md 5"
     }
   ],
   "proposals": [
@@ -32,8 +59,17 @@
     }
   ],
   "followUps": [
-    { "who": "Pixel", "what": "The live phone's newest number at the band's edge, and the phone's first 5 s mid-replay" },
-    { "who": "Forge", "what": "At 1024 the face clips its goal and the band's top rule; makers at 1366 and 1024" },
-    { "who": "Quill", "what": "Plan the next milestone: His rules, opened, and AI said above 13 px" }
+    {
+      "who": "Pixel",
+      "what": "The live phone's newest number at the band's edge, and the phone's first 5 s mid-replay"
+    },
+    {
+      "who": "Forge",
+      "what": "At 1024 the face clips its goal and the band's top rule; makers at 1366 and 1024"
+    },
+    {
+      "who": "Quill",
+      "what": "Plan the next milestone: His rules, opened, and AI said above 13 px"
+    }
   ]
 }

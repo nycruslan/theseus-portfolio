@@ -33,3 +33,15 @@ wrote both (#216 at 2026-12-27T10:40:46Z, #217 at 2026-12-28T03:10:24Z); no cloc
 between them and GitHub's times. Quill's gap 6 (Atlas's command descriptions read as first-screen
 copy in the live feed) stays open as sprint 122's was: it is the Studio's presentation of this
 session's lines, and the descriptions are already short plain lines.
+
+## 5. Fix round 1: the close-out seats 5.0 newest, and nine checks went red (Atlas, Probe, Pixel)
+
+CI on da155b7 went red in six shards though the PR was notes only: the close-out's retro and the
+two merge records make 5.0, the led-out, edge-on seat, the newest (and shift the washes). Brief:
+`brief-fix-1.md`. Eight were the checks assuming a deep, lettered, pickable newest seat or a pixel
+read finer than the page can show; one, E12, was the page: the key's newest-week swatch read 5.0's
+seam ink and showed near-white in dark (Pixel, `lib/model/mount.ts`, a face point counts only 2.65
+px inside the face). Probe fixed W10, PF2, MI1, MI10, B3.16, Q5, CL1/CL3 and G3 without retiring
+any; the changed assertions are listed in the PR for Lens. The PR is no longer notes only, so its
+size moves to M. Follow-up (Probe, Iris): G3's fill read can't yet tell a flier from a real change
+inside 6 samples.

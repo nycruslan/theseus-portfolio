@@ -173,7 +173,9 @@ Iris's recommendation, and the owner may pick another.
   visit (Hd's gap 3 was sprint 127's clock fix, `first-press.md`). Chunk +523 B.
   - Open: a loft that gives up for the still frame still jumps (decision 9); on every arrival
     from the 2D the plank numbers jump to the turned hull's places on the first frame, as on main; a Back that mounts again, a real GPU and phone are unread.
-- [x] Le (S, Quill, notes only): the demo. (Sprint 130, PR #219.) Cold reads at the six windows,
+- [x] Le (M, Quill; Probe and Pixel in a fix round): the demo. (Sprint 130, PR #219.) Its close-out
+  seated 5.0, the edge-on seat, newest: the key's swatch in dark was fixed and eight checks made to
+  hold there (decision 5). Cold reads at the six windows,
   at rest and live, on a first visit and returns from 128 and 122, on 48 fresh contexts
   (`.crew/sprint/130/demo.md`). The role and employer were in view at 1 s on every load; CLS 0, the
   LCP element text and every contact link in the window at all six windows; no console errors
