@@ -45,3 +45,12 @@ px inside the face). Probe fixed W10, PF2, MI1, MI10, B3.16, Q5, CL1/CL3 and G3 
 any; the changed assertions are listed in the PR for Lens. The PR is no longer notes only, so its
 size moves to M. Follow-up (Probe, Iris): G3's fill read can't yet tell a flier from a real change
 inside 6 samples.
+
+## 6. Fix round 2: G3's exemption reads the flier, not the plank (Probe, on Lens)
+
+Lens on e472302 found G3's round-1 exemption also excused an untouched plank fading by itself, and a
+blink could reset it. Probe's rewrite names a sample only while the replay plays and a flier's paint
+or a replayed seat is read over the plank, at most 8 a replay with no reset, and now reads planks
+that map no pixel (skipped since before this sprint). Lens's mutants (dim, blink, opacity 0.9) go
+red. Both nits taken: B3.16's leader ends within 1 px of the box's border; Q5 and MI10 say why they
+skip on a deployed base with 5.0 newest. CI on e472302 was green on all twelve shards.
