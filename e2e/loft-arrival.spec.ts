@@ -1339,7 +1339,8 @@ let ridesDir: string | undefined;
 
 /** Where the phone's MI10 loads `/`: a kept site on the records up to RIDES, the feed resting. */
 async function ridesBase(crew: Crew) {
-  if (process.env.PLAYWRIGHT_BASE_URL) return { base: "", failed: null };
+  if (process.env.PLAYWRIGHT_BASE_URL)
+    return { base: "", pinned: false, failed: null };
   ridesDir ??= recordsUpTo(RIDES).dir;
   const site = await crew.site(
     "mi10-rides",
@@ -1350,6 +1351,7 @@ async function ridesBase(crew: Crew) {
   const home = await untilHome(site.baseURL, "resting");
   return {
     base: site.baseURL,
+    pinned: true,
     failed:
       home.seen === "resting"
         ? null
@@ -1369,12 +1371,30 @@ test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time 
   ).toBeNull();
   for (const size of [DESK, PHONE]) {
     let lofted = 0;
+    let pocketed = false;
     const base = size === PHONE ? rides.base : "";
     for (let r = 1; r <= RUNS || (lofted === 0 && r <= RUNS + MORE_RUNS); r++) {
       const where = `${at(size)}${base ? ` on the records up to ${RIDES}` : ""}, run ${r}`;
       const run = await open(browser, size, [stampFrames]);
       await run.goto(`${base}/`);
       await run.waitFor([...REST], FIRST);
+      // A deployed base can't be pinned: where its newest is led out to a pocket at 390 (5.0 since
+      // 130), the loft never moves it (Lb2) and there is no ride to read, which is said, not read.
+      if (size === PHONE && !rides.pinned)
+        pocketed = await run.page.evaluate(
+          () =>
+            [...document.querySelectorAll("[data-boxed]")]
+              .find((e) => e.checkVisibility())
+              ?.classList.contains("plan-dot") ?? false,
+        );
+      if (pocketed) {
+        await run.close();
+        testInfo.annotations.push({
+          type: "skip",
+          description: `MI10 at ${at(size)} on the deployed base: its newest is led out to a pocket, which the loft never moves (sprint 126, Lb2), so it has no ride to read; the records up to ${RIDES} are read wherever the suite serves the site`,
+        });
+        break;
+      }
       const log = await run.page.evaluate(
         () =>
           (window as Window & { __stamps?: Stamp[] }).__stamps?.slice() ?? [],
@@ -1431,9 +1451,10 @@ test(`MI10 the first moving frame (check 10, call 3): on ${RUNS} cold real-time 
           .toBe(true);
       }
     }
-    expect
-      .soft(lofted, `runs with a lofting frame at ${at(size)}`)
-      .toBeGreaterThan(0);
+    if (!pocketed)
+      expect
+        .soft(lofted, `runs with a lofting frame at ${at(size)}`)
+        .toBeGreaterThan(0);
   }
 });
 

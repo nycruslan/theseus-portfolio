@@ -439,7 +439,7 @@ function layoutBoxes(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is its band form's rule on [data-plan]'s width W and height H within 0.005 (since sprint 124, La: wide min((W - 290) / 746.3, (H - 127.25) / 190.6), split the least of (W - 225) / 811.2, (H - R - 25.5) / 206.5 with R = 20.93 + 7.86 (W - 225) / 811.2 - 0.007 innerHeight, the keel's room, and decision 9's five chords of the lens's rise in C = H - R - 11.5 and innerHeight, column min((H - 8) / 225.1, (W - 456) / 811.2); until then Iris's strip, min((H - 66.5) / 196, (right - 53 - 269) / 891)), 1.498 at 1440 x 900, 1.074 at 1366 x 625, 0.9339 at 1024 x 768, 1.9004 at 1920 x 950, 1.4285 at 1440 x 790 and 1.2018 at 1280 x 720 (until then 1.237, 0.935 and 0.770 at the first three), and below 768 the narrow drawing is 1.5 --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.875 since sprint 126 (Lb2's crop), x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 on a leader from a dot on the painted hull to the number's drawn box (its outline's outer edge), at most 80 px steep or 100 px flat, its pocket 4 px over the band's foot (since sprint 126, Iris's direction.md 3; until then inclined 45 to 75 degrees under the rule, decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
+test("B3.16 the control: at 320, 390, 768, 1024 and 1440 exactly one of the two [data-motion] slots is shown, from 768 in the bar's nav after the five links and right of Read as page, below 768 in main between the title block and the particulars (since sprint 93), holding a group named Motion with Full, Calm and Off in order, Full alone pressed, each a target of the width's size inside the viewport, the hidden slot's buttons no Tab stops; with scripts off both slots are in the HTML, empty, and the wordmark, bar links, h1, first fact heading and slots sit as with scripts on; no layout shift over load + 2 s with the model loading; no overflow at 320; axe is clean on the bar and the control. E6, at hero scale (Ea, .crew/sprint/100/first-contract.md): WebGL refused, the shown drawing's scale (its svg's px a unit) is its band form's rule on [data-plan]'s width W and height H within 0.005 (since sprint 124, La: wide min((W - 290) / 746.3, (H - 127.25) / 190.6), split the least of (W - 225) / 811.2, (H - R - 25.5) / 206.5 with R = 20.93 + 7.86 (W - 225) / 811.2 - 0.007 innerHeight, the keel's room, and decision 9's five chords of the lens's rise in C = H - R - 11.5 and innerHeight, column min((H - 8) / 225.1, (W - 456) / 811.2); until then Iris's strip, min((H - 66.5) / 196, (right - 53 - 269) / 891)), 1.498 at 1440 x 900, 1.074 at 1366 x 625, 0.9339 at 1024 x 768, 1.9004 at 1920 x 950, 1.4285 at 1440 x 790 and 1.2018 at 1280 x 720 (until then 1.237, 0.935 and 0.770 at the first three), and below 768 the narrow drawing is 1.5 --narrow-w wide at 390 x 664 and 320 x 568, (the band's width - 48) x 1.875 since sprint 126 (Lb2's crop), x 1.25 since Fa (station 0 at x 20, station 10 at the width less 28, the band full bleed: .crew/sprint/106/contract.md, \"The geometry\"; 380 px or the band's width where that is less until then); in Full at rest the hull's painted box (the canvas's coverage at 0.5 or more) is at least 820 x 200 at 1440 x 900, 610 x 150 at 1366 x 625, 530 x 125 at 1024 x 768 and 290 x 68 at 390 x 664. E1 in Full: at rest at 1440 x 900, 1366 x 625 and 390 x 664 every number the 2D letters at that window is shown riding its plank: centred on the hull the canvas draws (coverage 0.5 or more), or off it at the foot of a leader drawn straight up to the hull (Atlas's ruling, .crew/sprint/101/decisions.md, 4), or below 768 on a leader from a dot on the painted hull ending within 1 px of the number's drawn box's border (its outline's outer edge), at most 80 px steep or 100 px flat, its pocket 4 px over the band's foot (since sprint 126, Iris's direction.md 3; until then inclined 45 to 75 degrees under the rule, decision 14); the numbers on the hull on one lift in the 2D's order along it, and no two meeting", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(480_000);
@@ -1050,11 +1050,13 @@ function paintedBox(
  */
 /** A phone number's outline, px out from its span a side: 2 px offset and its 1 px width (app/globals.css, "The phone's numbers"). */
 const PHONE_OUTLINE = 3;
+/** How near the drawn box's border a leader's end must lie, px. */
+const ON_BORDER = 1;
 
 /**
  * The chunk's dotted leader to a number (decision 14, `.model-leaders`: its first path the leaders,
  * its second the dots), when one end meets the number's drawn box (its span and the 1 px outline
- * 2 px out, PHONE_OUTLINE a side, with 1 px of slack) and a dot sits on its other end: its lean from
+ * 2 px out, PHONE_OUTLINE a side), on its border within ON_BORDER px, and a dot sits on its other end: its lean from
  * the horizontal, its length, and whether the dot lies on the painted hull (`alpha`, a row `width`
  * px), viewport px. Null without one. Until sprint 130 the foot had to be the box's top centre
  * (2 px), a steep leader's; a flat one, 5.0's to the counter's pocket at 0.12 (sprint 126,
@@ -1106,12 +1108,24 @@ async function dottedLeader(
       });
     return { segments, dots };
   });
-  const grown = PHONE_OUTLINE + 1;
+  // The drawn box's border (span plus outline); an end "meets" it within ON_BORDER px either side.
+  const [l, t, r, b] = [
+    box.left - PHONE_OUTLINE,
+    box.top - PHONE_OUTLINE,
+    box.right + PHONE_OUTLINE,
+    box.bottom + PHONE_OUTLINE,
+  ];
   const atBox = (x: number, y: number) =>
-    x >= box.left - grown &&
-    x <= box.right + grown &&
-    y >= box.top - grown &&
-    y <= box.bottom + grown;
+    x >= l - ON_BORDER &&
+    x <= r + ON_BORDER &&
+    y >= t - ON_BORDER &&
+    y <= b + ON_BORDER &&
+    Math.min(
+      Math.abs(x - l),
+      Math.abs(x - r),
+      Math.abs(y - t),
+      Math.abs(y - b),
+    ) <= ON_BORDER;
   for (const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] of read.segments) {
     // The end at the box and the dot's end: neither both nor neither at the box.
     if (atBox(x1, y1) === atBox(x2, y2)) continue;

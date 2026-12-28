@@ -331,21 +331,34 @@ type Cover = {
 };
 
 /**
- * A plank under a flier (fix round 1 of sprint 130). Every replayed plank flies by sprint 103's rule
- * (up, toward the viewer, rolled, fading astern) and crosses its neighbours translucently, which the
- * seat map of a frame can't tell from the plank itself changing: on 130's records 2.0 (118) lay
- * under a flier drawn at alpha 0.72 and 0.53 at 3008 and 3072 ms at 1440 and its median went 0.02
- * in L off its settled fill, on the records up to 129 as well, a page Pixel read as designed. So a
- * sample where at least COVERED_SHARE of a plank's pixels (read on a GRID px grid) lie under
- * something drawn at FLIER_ALPHA or more (the alpha read from the map passes, as `coverAlpha` reads
- * it) is named, not read, for at most FLIGHT_SAMPLES samples running: a flier crosses a plank in
- * about four (113 from 2944 to 3136 ms), while a plank the replay itself changes stays changed from
- * its leaving to its refit, 1.5 s and more.
+ * A plank under a flier (sprint 130's fix rounds 1 and 2). Every replayed plank flies by sprint
+ * 103's rule (up, toward the viewer, rolled, fading astern) and crosses its neighbours: on 130's
+ * records 2.0 (118) lay under a flier drawn at alpha 0.72 and 0.53 at 3008 and 3072 ms at 1440 and
+ * its median went 0.02 in L off its settled fill (on the records up to 129 as well), and 5.2 (120)
+ * at 3968 ms at 390 was 89% covered, its median read off the fringe still mapped to it: a page
+ * Pixel read as designed. The seat map of a frame can't tell that from the plank changing, so the
+ * map passes are read a pixel at a time on a GRID px grid: frame = a x over + (1 - a) x under in
+ * every pass, the under its pass's rest, which gives a (`coverAlpha`'s least squares) and then what
+ * is over it, pass by pass. A flier is the pencil, light and the same in every pass (2.0's at 3008
+ * ms: 229, 237, 234 over 0.64), or an arriving plank in its replayed seat's digits, which the
+ * frame's own map gives to that seat where it is opaque. A plank that changes by itself has
+ * something else over it: dimmed or re-washed, a dark or coloured "over"; faded inside the canvas,
+ * the far side's digits, which differ by pass, or the canvas's own alpha, which maps no pixel (read
+ * since fix round 2, never skipped). So a sample is named, not read, only while the replay plays
+ * (data-moment playing), the plank opaque where it maps, and either COVERED_SHARE of its grid
+ * pixels covered with FLIER_SHARE of those under a flier's paint, or COVERED_SHARE of its rest
+ * pixels given a replayed seat by the frame's map; and a plank is named on at most FLIGHT_SAMPLES
+ * samples in the whole replay, never reset by a sample between (Lens on e472302): two crossings of
+ * about four.
  */
 const GRID = 3;
 const FLIER_ALPHA = 0.1;
 const COVERED_SHARE = 0.2;
-const FLIGHT_SAMPLES = 6;
+const FLIER_SHARE = 0.5;
+const FLIGHT_SAMPLES = 8;
+/** The pencil's "over": every channel this light in every pass, and within PENCIL_SPREAD across them. */
+const PENCIL_LEAST = 170;
+const PENCIL_SPREAD = 30;
 
 /** The clip's pixels on a GRID px grid, RGB, so a sampled frame's passes are kept cheaply. */
 function gridOf(image: Image) {
@@ -363,20 +376,38 @@ function gridOf(image: Image) {
 }
 
 /**
- * The share of `seat`'s grid pixels in the rest map drawn under something at FLIER_ALPHA or more on
- * one sampled frame, its passes `at` against their rests: at a pixel, frame = a x over + (1 - a) x
- * under in every pass, so two passes' frames differ by (1 - a) times their unders (`coverAlpha`'s
- * least squares, a pixel at a time); a pixel whose unders differ too little reads nothing.
+ * A lit paint's digit, as e2e/moment.ts paints them (blue 0, red 1, green 2, magenta 3), by each
+ * channel against the brightest: 0.6 of it or more on, 0.35 or less off; else -1 (film, ink, grey).
  */
-function coveredShare(
+function paintDigit(rgb: readonly number[]) {
+  const top = Math.max(...rgb);
+  if (!(top >= 60)) return -1;
+  const bits = rgb.map((v) => (v / top >= 0.6 ? 1 : v / top <= 0.35 ? 0 : -1));
+  if (bits.includes(-1)) return -1;
+  return { "001": 0, "100": 1, "010": 2, "101": 3 }[bits.join("")] ?? -1;
+}
+
+/** A seat's digits in the three map passes: its code (index in PLANK_IDS plus 1) in base 4. */
+const digitsOf = (seat: string) =>
+  [0, 1, 2].map((p) => Math.floor((PLANK_IDS.indexOf(seat) + 1) / 4 ** p) % 4);
+
+/**
+ * On one sampled frame, `seat`'s grid pixels in the rest map: the share drawn under something at
+ * FLIER_ALPHA or more, and of those the share whose "over", pass by pass, is a flier's
+ * paint (the pencil, or a replayed seat's own digits, `flying`). A pixel whose unders differ too
+ * little between passes reads nothing.
+ */
+function underFlier(
   map: SeatMap,
   seat: string,
   at: readonly (Uint8Array | undefined)[],
   rests: readonly (Uint8Array | undefined)[],
+  flying: readonly string[],
 ) {
   const own = PLANK_IDS.indexOf(seat);
   const across = Math.ceil(map.clip.width / GRID);
-  let [read, covered] = [0, 0];
+  const fliers = flying.map((s) => digitsOf(s).join());
+  let [read, covered, flier] = [0, 0, 0];
   for (let y = 0; y < map.clip.height; y += GRID)
     for (let x = 0; x < map.clip.width; x += GRID) {
       if (map.index[y * map.clip.width + x] !== own) continue;
@@ -394,9 +425,29 @@ function coveredShare(
         }
       if (den < 60 * 60) continue;
       read++;
-      if (1 - num / den >= FLIER_ALPHA) covered++;
+      const a = 1 - num / den;
+      if (a < FLIER_ALPHA) continue;
+      covered++;
+      const overs = [0, 1, 2].map((p) => {
+        const [f, c] = [at[p], rests[p]];
+        return [0, 1, 2].map((ch) =>
+          f && c ? ((f[g + ch] ?? 0) - (1 - a) * (c[g + ch] ?? 0)) / a : -1,
+        );
+      });
+      const pencil = [0, 1, 2].every((ch) => {
+        const vs = overs.map((o) => o[ch] ?? -1);
+        return (
+          Math.min(...vs) >= PENCIL_LEAST &&
+          Math.max(...vs) - Math.min(...vs) <= PENCIL_SPREAD
+        );
+      });
+      const digits = overs.map(paintDigit).join();
+      if (pencil || fliers.includes(digits)) flier++;
     }
-  return read ? covered / read : 0;
+  return {
+    covered: read ? covered / read : 0,
+    flier: covered ? flier / covered : 0,
+  };
 }
 
 /**
@@ -717,6 +768,9 @@ async function onlyTheReplayed(
   if (!map) return;
   const clip = map.clip;
   const frameMedians = new Map<number, Map<string, Median>>();
+  /** Per sampled frame, each untouched seat's rest pixels the frame's own map gives a replayed seat. */
+  const replayedOver = new Map<number, Map<string, number>>();
+  const replayedIds = new Set(replay.seats.map((s) => PLANK_IDS.indexOf(s)));
   const covers: Cover[] = [];
   const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
   // Below 768 the band frames one end of the hull, so a seat at the window's edge shows as a
@@ -742,6 +796,18 @@ async function onlyTheReplayed(
       codes.delete(step.k);
       const frameMap = mapOfCodes(raw, clip);
       frameMedians.set(step.k, seatMedians(image, frameMap));
+      const over = new Map<string, number>();
+      for (const seat of untouched) {
+        const own = PLANK_IDS.indexOf(seat);
+        let [all, theirs] = [0, 0];
+        for (let i = 0; i < frameMap.index.length; i++) {
+          if (map?.index[i] !== own) continue;
+          all++;
+          if (replayedIds.has(frameMap.index[i] ?? -1)) theirs++;
+        }
+        over.set(seat, all ? theirs / all : 0);
+      }
+      replayedOver.set(step.k, over);
       // The frame's numbers against its own map (MAP_EVERY is even, so the ink was read here).
       covers.push({
         offset: step.offset,
@@ -812,34 +878,49 @@ async function onlyTheReplayed(
   const settled = beats.rest ? seatMedians(beats.rest, map) : new Map();
   const off: string[] = [];
   const flown: string[] = [];
-  const running = new Map<string, number>();
+  const named = new Map<string, number>();
+  const playing = new Set(
+    beats.steps.filter((st) => st.moment === "playing").map((st) => st.k),
+  );
   let worst = { dE: 0, at: "" };
   for (const [k, medians] of [...frameMedians].sort(([a], [b]) => a - b)) {
     if (beats.ref !== null && k < beats.ref) continue;
     for (const seat of untouched) {
       const [now, rest] = [medians.get(seat), settled.get(seat)];
-      if (!now || !rest || now.n < 12 || rest.n < 12) continue;
-      const dE = deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3));
+      if (!rest || rest.n < 12) continue;
+      // A plank that maps no pixel in a frame was skipped until fix round 2, so a plank the replay
+      // made translucent read nothing (Lens on e472302): it is read as covered or off too.
+      const shown = now !== undefined && now.n >= 12;
+      const dE = shown
+        ? deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3))
+        : Number.NaN;
       if (dE > worst.dE)
         worst = { dE, at: `${seat} at ${offsetOf(beats.steps, k)}` };
-      if (sameFill(now, rest)) {
-        running.set(seat, 0);
-        continue;
-      }
-      const share = coveredShare(map, seat, grids.get(k) ?? [], restGrids);
-      const run = (running.get(seat) ?? 0) + 1;
-      const what = `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}, ${Math.round(share * 100)}% under a flier`;
-      if (share >= COVERED_SHARE && run <= FLIGHT_SAMPLES) {
-        running.set(seat, run);
+      if (shown && sameFill(now, rest)) continue;
+      const under = underFlier(
+        map,
+        seat,
+        grids.get(k) ?? [],
+        restGrids,
+        replay.seats,
+      );
+      const theirs = replayedOver.get(k)?.get(seat) ?? 0;
+      const flier =
+        playing.has(k) &&
+        (!shown || now.rgba[3] >= 250) &&
+        ((under.covered >= COVERED_SHARE && under.flier >= FLIER_SHARE) ||
+          theirs >= COVERED_SHARE);
+      const count = (named.get(seat) ?? 0) + (flier ? 1 : 0);
+      const what = `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ${shown ? `ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}` : `${now?.n ?? 0} pixels mapped`}, ${Math.round(under.covered * 100)}% covered, ${Math.round(under.flier * 100)}% of it a flier's paint, ${Math.round(theirs * 100)}% mapped to a replayed seat, ${playing.has(k) ? "playing" : "not playing"}`;
+      if (flier && count <= FLIGHT_SAMPLES) {
+        named.set(seat, count);
         flown.push(what);
-      } else {
-        running.set(seat, share >= COVERED_SHARE ? run : 0);
+      } else
         off.push(
-          share >= COVERED_SHARE
-            ? `${what}, ${run} samples running (a flier crosses in ${FLIGHT_SAMPLES} at most)`
+          flier
+            ? `${what}, its ${count}th sample under a flier (${FLIGHT_SAMPLES} at most in a replay)`
             : what,
         );
-      }
     }
   }
   note(
@@ -994,7 +1075,7 @@ async function onlyTheReplayed(
   expect.soft(load.errors, `console errors, ${where}`).toEqual([]);
 }
 
-test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at both on the 1-since records (the only ones with untouched planks since 107: one replayed seat, and one more for each merged sprint not yet dated by its merge record), from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank drawn at alpha ${COVER_ALPHA} or more covers on two samples running is hidden while covered (Iris's sprint 103 ruling; the alpha read from the map passes), and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
+test(`G3 only the replayed seats move, in the order: in Full on the clock at 1440 x 900 and 390 x 664 on the default server, and at both on the 1-since records (the only ones with untouched planks since 107: one replayed seat, and one more for each merged sprint not yet dated by its merge record), from the loft's last ${LEAD} ms to done: every plank outside the replayed seats keeps its settled fill (its median within ${PLANK_L} in OKLab L and ${PLANK_DE} ΔE of its own settled median, opaque, read on a seat map of that very frame, every fourth; a plank mapping no pixel read too; a sample where a flier is read over it from the map passes, while the replay plays, named, not read, on at most ${FLIGHT_SAMPLES} samples a replay); each replayed seat's pixels leave the rewound hull (${LEFT_SHARE * 100}% of them more than ${LEAVE_LEVELS} levels off its last frame before playing), the seats leave in the order (each seat's first change no earlier than the one before it less ${LEAVE_SLACK} frames, since a plank passing over a seat reads as it leaving, and from ${SPREAD_FROM} seats the last more than ${LEAVE_SLACK} frames after the first), the hull stands open (a frame unmoved over 4 frames with every replayed seat left and none refitted) before any seat is refitted, and they are refitted in the order (each no earlier than the seat before it less ${ORDER_SLACK} frame); seats mapping fewer than ${TOO_SMALL} pixels are named, not read; the numbers (Iris's 3.1 and 3.5, kept for every seat): at 1440 a number the replay doesn't touch that a moving plank drawn at alpha ${COVER_ALPHA} or more covers on two samples running is hidden while covered (Iris's sprint 103 ruling; the alpha read from the map passes), and one its plank never stops showing round keeps its ink; at 390 every number but the replay's keeps its ink; at both no seat's leaving and new numbers show together from the loft's first frame, and once rewound each leaving number stands in its new number's lettering place until the replay plays`, async ({
   browser,
   crew,
 }, testInfo) => {
