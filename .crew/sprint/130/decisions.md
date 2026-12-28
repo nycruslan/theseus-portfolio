@@ -61,3 +61,11 @@ Lens's one Important was the GitHub description, read before it was replaced wit
 replaced, and the review re-requested. Its retro nit is taken (Lens's counts, the run's minutes,
 three wentWrong items; the makers' gap stays under Later in `ROADMAP.md`). Its pre-existing note
 (leaderUp's comment above dottedLeader in `e2e/motion.spec.ts`) rides with Probe's next touch.
+
+## 8. Lens on fc86fcf: Q5's pinned seat from its own records (Probe, on Lens)
+
+Q5's pinned site found 129's seat through today's `SEATED`, which loses 129 once 2.2 is seated
+again 21 merges on. It now reads `seatsOf(retrosUpTo(129))`, as home-makers does; MI10 reads no
+seat and needed nothing. Nits taken: CL3 reports and caps (3%) the film it drops as leaders' ink
+(0.1 to 1.0% measured); Probe's memory gives G3's cap as 8; leaderUp's comment sits on it. This was
+Lens's second fix round; a third would cut scope.

@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged",
-  "fixRounds": 2,
+  "fixRounds": 3,
   "minutes": 175,
   "agents": [
     {
@@ -28,11 +28,11 @@
     }
   ],
   "lens": {
-    "runs": 4,
-    "tokens": 4043130,
-    "important": 3,
-    "actedOn": 3,
-    "nits": 3
+    "runs": 5,
+    "tokens": 6426226,
+    "important": 4,
+    "actedOn": 4,
+    "nits": 5
   },
   "wentWrong": [
     {
