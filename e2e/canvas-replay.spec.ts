@@ -332,29 +332,30 @@ type Cover = {
 
 /**
  * A plank under a flier (sprint 130's fix rounds 1 and 2). Every replayed plank flies by sprint
- * 103's rule (up, toward the viewer, rolled, fading astern) and crosses its neighbours
- * translucently: on 130's records 2.0 (118) lay under a flier drawn at alpha 0.72 and 0.53 at 3008
- * and 3072 ms at 1440 and its median went 0.02 in L off its settled fill, on the records up to 129
- * as well, a page Pixel read as designed. The seat map of a frame can't tell that from the plank
- * changing, so the map passes are read a pixel at a time on a GRID px grid: frame = a x over +
- * (1 - a) x under in every pass, the under its pass's rest, which gives a (`coverAlpha`'s least
- * squares) and then what is over it, pass by pass. A flier is the pencil, light and the same in
- * every pass (2.0's at 3008 ms: 229, 237, 234 over 0.64, its passes' blue, green and blue under
- * it), or an arriving plank in its replayed seat's digits. A plank that changes by itself has
+ * 103's rule (up, toward the viewer, rolled, fading astern) and crosses its neighbours: on 130's
+ * records 2.0 (118) lay under a flier drawn at alpha 0.72 and 0.53 at 3008 and 3072 ms at 1440 and
+ * its median went 0.02 in L off its settled fill (on the records up to 129 as well), and 5.2 (120)
+ * at 3968 ms at 390 was 89% covered, its median read off the fringe still mapped to it: a page
+ * Pixel read as designed. The seat map of a frame can't tell that from the plank changing, so the
+ * map passes are read a pixel at a time on a GRID px grid: frame = a x over + (1 - a) x under in
+ * every pass, the under its pass's rest, which gives a (`coverAlpha`'s least squares) and then what
+ * is over it, pass by pass. A flier is the pencil, light and the same in every pass (2.0's at 3008
+ * ms: 229, 237, 234 over 0.64), or an arriving plank in its replayed seat's digits, which the
+ * frame's own map gives to that seat where it is opaque. A plank that changes by itself has
  * something else over it: dimmed or re-washed, a dark or coloured "over"; faded inside the canvas,
- * the far side's digits, which differ by pass, or the canvas's own alpha (read opaque only). (A
- * plank turned wholly to pencil maps no pixel in its frame and is skipped, as G3 always has.) Under
- * a near-opaque flier only the plank's fringe still maps to it, so its median moves: 5.2 at 3968
- * ms at 390, 89% covered. So a sample is named, not read, only while the replay plays (data-moment playing), the plank's
- * median opaque, at least COVERED_SHARE of its grid pixels covered and FLIER_SHARE of those under a
- * flier's paint; and a plank is named on at most FLIGHT_SAMPLES samples in the whole replay, never
- * reset by a sample between (Lens on e472302): 2.0 took 2, 5.2 at 390 took 1.
+ * the far side's digits, which differ by pass, or the canvas's own alpha, which maps no pixel (read
+ * since fix round 2, never skipped). So a sample is named, not read, only while the replay plays
+ * (data-moment playing), the plank opaque where it maps, and either COVERED_SHARE of its grid
+ * pixels covered with FLIER_SHARE of those under a flier's paint, or COVERED_SHARE of its rest
+ * pixels given a replayed seat by the frame's map; and a plank is named on at most FLIGHT_SAMPLES
+ * samples in the whole replay, never reset by a sample between (Lens on e472302): two crossings of
+ * about four.
  */
 const GRID = 3;
 const FLIER_ALPHA = 0.1;
 const COVERED_SHARE = 0.2;
 const FLIER_SHARE = 0.5;
-const FLIGHT_SAMPLES = 4;
+const FLIGHT_SAMPLES = 8;
 /** The pencil's "over": every channel this light in every pass, and within PENCIL_SPREAD across them. */
 const PENCIL_LEAST = 170;
 const PENCIL_SPREAD = 30;
@@ -767,6 +768,9 @@ async function onlyTheReplayed(
   if (!map) return;
   const clip = map.clip;
   const frameMedians = new Map<number, Map<string, Median>>();
+  /** Per sampled frame, each untouched seat's rest pixels the frame's own map gives a replayed seat. */
+  const replayedOver = new Map<number, Map<string, number>>();
+  const replayedIds = new Set(replay.seats.map((s) => PLANK_IDS.indexOf(s)));
   const covers: Cover[] = [];
   const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
   // Below 768 the band frames one end of the hull, so a seat at the window's edge shows as a
@@ -792,6 +796,18 @@ async function onlyTheReplayed(
       codes.delete(step.k);
       const frameMap = mapOfCodes(raw, clip);
       frameMedians.set(step.k, seatMedians(image, frameMap));
+      const over = new Map<string, number>();
+      for (const seat of untouched) {
+        const own = PLANK_IDS.indexOf(seat);
+        let [all, theirs] = [0, 0];
+        for (let i = 0; i < frameMap.index.length; i++) {
+          if (map?.index[i] !== own) continue;
+          all++;
+          if (replayedIds.has(frameMap.index[i] ?? -1)) theirs++;
+        }
+        over.set(seat, all ? theirs / all : 0);
+      }
+      replayedOver.set(step.k, over);
       // The frame's numbers against its own map (MAP_EVERY is even, so the ink was read here).
       covers.push({
         offset: step.offset,
@@ -871,11 +887,16 @@ async function onlyTheReplayed(
     if (beats.ref !== null && k < beats.ref) continue;
     for (const seat of untouched) {
       const [now, rest] = [medians.get(seat), settled.get(seat)];
-      if (!now || !rest || now.n < 12 || rest.n < 12) continue;
-      const dE = deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3));
+      if (!rest || rest.n < 12) continue;
+      // A plank that maps no pixel in a frame was skipped until fix round 2, so a plank the replay
+      // made translucent read nothing (Lens on e472302): it is read as covered or off too.
+      const shown = now !== undefined && now.n >= 12;
+      const dE = shown
+        ? deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3))
+        : Number.NaN;
       if (dE > worst.dE)
         worst = { dE, at: `${seat} at ${offsetOf(beats.steps, k)}` };
-      if (sameFill(now, rest)) continue;
+      if (shown && sameFill(now, rest)) continue;
       const under = underFlier(
         map,
         seat,
@@ -883,13 +904,14 @@ async function onlyTheReplayed(
         restGrids,
         replay.seats,
       );
+      const theirs = replayedOver.get(k)?.get(seat) ?? 0;
       const flier =
         playing.has(k) &&
-        now.rgba[3] >= 250 &&
-        under.covered >= COVERED_SHARE &&
-        under.flier >= FLIER_SHARE;
+        (!shown || now.rgba[3] >= 250) &&
+        ((under.covered >= COVERED_SHARE && under.flier >= FLIER_SHARE) ||
+          theirs >= COVERED_SHARE);
       const count = (named.get(seat) ?? 0) + (flier ? 1 : 0);
-      const what = `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}, ${Math.round(under.covered * 100)}% covered, ${Math.round(under.flier * 100)}% of it a flier's paint, ${playing.has(k) ? "playing" : "not playing"}`;
+      const what = `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ${shown ? `ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}` : `${now?.n ?? 0} pixels mapped`}, ${Math.round(under.covered * 100)}% covered, ${Math.round(under.flier * 100)}% of it a flier's paint, ${Math.round(theirs * 100)}% mapped to a replayed seat, ${playing.has(k) ? "playing" : "not playing"}`;
       if (flier && count <= FLIGHT_SAMPLES) {
         named.set(seat, count);
         flown.push(what);
