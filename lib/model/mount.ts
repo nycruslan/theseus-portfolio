@@ -2695,6 +2695,9 @@ function start(
     keep();
   };
 
+  /** The cross-fade's frame while it runs, and a Calm press's settle a frame on (`settle`). */
+  let fadeFrame = 0;
+  let settling = 0;
   /**
    * The kept frame out and the settled one in, 240 ms linear on the page's clock (its rAF stamps,
    * as `glide`'s), summed in the layer (plus-lighter), so the hull is never dimmer than either,
@@ -2702,9 +2705,6 @@ function start(
    * The numbers and leaders come in with it by the sheet's --arriving (app/globals.css) only where
    * they `moved` (a loft cut short): from rest (Calm mid-replay) they stand (decision 10).
    */
-  /** The cross-fade's frame while it runs, and a Calm press's settle a frame on (`settle`). */
-  let fadeFrame = 0;
-  let settling = 0;
   const crossFade = (old: HTMLCanvasElement, from: number, moved: boolean) => {
     const start = performance.now();
     host.style.isolation = "isolate";
