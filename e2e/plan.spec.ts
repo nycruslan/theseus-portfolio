@@ -1334,7 +1334,13 @@ test("B1.8 it needs no script and nothing moves: the same sheet without scripts,
             arrival.properties.includes(a.transitionProperty) &&
             target?.matches(arrival.targets) &&
             timing?.duration === arrival.ms &&
+            // Chromium reports a transition's timing function in its computed timing (an `ease`
+            // one reads "ease" here, its keyframes "linear"); the keyframes are read as well, in
+            // case an engine carries it there instead (sprint 129, Lens's nit).
             timing.easing === "linear" &&
+            (a.effect as KeyframeEffect)
+              .getKeyframes()
+              .every((k) => k.easing === "linear") &&
             !timing.delay
           );
         })

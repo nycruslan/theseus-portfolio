@@ -1764,6 +1764,10 @@ test("J11 it lands in the first window: at 1366 x 625 and 1440 x 900 by mouse an
       const landed = await pressShownNote(page, slug, touch);
       expect.soft(landed, `${where}: lands on /work/${slug}`).toBe(true);
       if (landed) {
+        // The move's animations exist only from its ready, and Chromium can fire the study's load
+        // before that: moveDone alone can pass at once and the read hit the ::view-transition
+        // overlay (sprint 129, .crew/sprint/129/). As J10 does, wait out the ready first.
+        await landingOf(page);
         await moveDone(page);
         await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
         const read = await readLanding(page, lead);
