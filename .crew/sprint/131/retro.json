@@ -5,8 +5,8 @@
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: the next milestone planned, The keel is his, with a canvas that passes from 768 and phones kept at today's frame plus the keel's door",
-  "fixRounds": 0,
-  "minutes": 80,
+  "fixRounds": 1,
+  "minutes": 150,
   "agents": [
     {
       "role": "product-owner",
@@ -19,13 +19,19 @@
       "model": "opus",
       "tokens": 774740,
       "minutes": 84
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 134965,
+      "minutes": 17
     }
   ],
   "lens": {
-    "runs": 0,
-    "tokens": 0,
-    "important": 0,
-    "actedOn": 0,
+    "runs": 2,
+    "tokens": 576483,
+    "important": 1,
+    "actedOn": 1,
     "nits": 0
   },
   "wentWrong": [

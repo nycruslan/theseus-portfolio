@@ -33,13 +33,15 @@ artboard is production beside the change at the same window. Its 20 stills are i
      said plainly in the roadmap, and the thin margins are re-measured in CI.
   5. **The direction is the pick above,** built as recommended without waiting.
   6. **Quill's plan splits the first sprint** into the title (Va) and the keel (Vb).
+  7. **CI red from this sprint's own record:** T37 and X5, fixed as above; T14 left as runner noise.
 - `direction-iris.md` (Iris): the canvas, each stop rule measured, the scores, and points for the
   plan.
 - `plan.md` (Quill): Va to Vf, the kept checks each touches by spec file, budgets, and what Va's
   contract must settle.
 - `ROADMAP.md`: "Next: The keel is his", with sprint 131 ticked. "His rules, opened" moves out of
   Later into it, and the Later riders sit beside the sprints that touch their code.
-- Memory: Quill's and Iris's lines.
+- `e2e/laid-open.spec.ts` (Probe): decision 7. 131 seated forward flips the phone frame to the bow, and X5's ring read counted a seam of the ring's own colour as a gap. `ringRead` is re-aimed; no threshold or expected value changed, and it still fails a transparent, clipped or buried ring. The goal was shortened to 57 characters for T37 at 320.
+- Memory: Quill's, Iris's and Probe's lines.
 
 ## The canvas against the stop rules (Iris, measured in the suite's headless shell)
 
