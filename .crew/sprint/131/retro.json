@@ -5,8 +5,8 @@
   "goalFrom": "roadmap",
   "size": "L",
   "outcome": "merged: the next milestone planned, The keel is his, with a canvas that passes from 768 and phones kept at today's frame plus the keel's door",
-  "fixRounds": 1,
-  "minutes": 150,
+  "fixRounds": 2,
+  "minutes": 220,
   "agents": [
     {
       "role": "product-owner",
@@ -23,16 +23,22 @@
     {
       "role": "qa-engineer",
       "model": "opus",
-      "tokens": 134965,
-      "minutes": 17
+      "tokens": 326749,
+      "minutes": 32
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 189108,
+      "minutes": 32
     }
   ],
   "lens": {
-    "runs": 2,
-    "tokens": 576483,
+    "runs": 3,
+    "tokens": 875285,
     "important": 1,
-    "actedOn": 1,
-    "nits": 0
+    "actedOn": 2,
+    "nits": 1
   },
   "wentWrong": [
     {
@@ -44,8 +50,8 @@
       "evidence": "direction-iris.md: 9.25 against 9.2 at 1440; 40 px against 39 at 1366 and 1024; 5.6 px against 4 at 1024"
     },
     {
-      "what": "A 78-character goal pushed this sprint's own record heading off a 320 px phone",
-      "evidence": "e2e shard 5 on 7b67202: T37, /log/131 h2 at 505 to 581 in a 568 px window; the goal is now 57 characters"
+      "what": "This sprint's own record moved the next pencil and showed a merged number inked 1 px high",
+      "evidence": "decisions.md 7: I1 read 356 px off at three windows; 0 px after Forge's fix"
     }
   ],
   "proposals": [],
@@ -65,6 +71,10 @@
     {
       "who": "Forge",
       "what": "A record whose goal is near the 78-character limit opens with its heading below the fold at 320 x 568 (T37)"
+    },
+    {
+      "who": "Forge",
+      "what": "The tier seats 3.0, 6.0 and 6.1 still ink a merged number about a pixel off the deploy"
     }
   ]
 }
