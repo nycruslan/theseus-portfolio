@@ -40,6 +40,7 @@ import {
   PACE_FILL,
   RIM_NARROW,
   RIM_WIDE,
+  SEAM_PX,
   SHADOW_FLOOR,
   SHADOW_UNDER,
   STILL,
@@ -686,15 +687,26 @@ function readWashes(drawing: Element): Washes {
 
 /**
  * Where the key reads a plank's rendered colour: three points along its body's middle half, each at
- * its band's mid-depth on the near side, so clear of its seams. In the model's frame, by seat.
+ * its band's mid-depth on the near side, so clear of its seams. With each, the points a step along
+ * the plank and a step down it (`along`, `down`, FACE_STEP units off) and how far it lies inside
+ * its plank, in hull units: half the band's depth to its seams, and to the nearer of its ends.
+ * In the model's frame, by seat.
  */
-const faces = new Map<string, Vec3[]>();
-function facePoints(seat: string): Vec3[] {
+type Face = {
+  at: Vec3;
+  along: Vec3;
+  down: Vec3;
+  half: number;
+  ends: number;
+};
+const FACE_STEP = 0.25;
+const faces = new Map<string, Face[]>();
+function facePoints(seat: string): Face[] {
   const found = faces.get(seat);
   if (found) return found;
   const plank = PLANKS.find((each) => each.id === seat);
   const body = plank && plankBody(plank);
-  const points: Vec3[] = [];
+  const points: Face[] = [];
   if (plank && body) {
     const [middle, quarter] = [
       (body[0] + body[1]) / 2,
@@ -702,12 +714,49 @@ function facePoints(seat: string): Vec3[] {
     ];
     for (const x of [middle - quarter, middle, middle + quarter]) {
       const band = bandAt(plank, x);
-      if (band) points.push(nearSide(x, (band[0] + band[1]) / 2));
+      if (!band) continue;
+      const y = (band[0] + band[1]) / 2;
+      points.push({
+        at: nearSide(x, y),
+        along: nearSide(x + FACE_STEP, y),
+        down: nearSide(x, y + FACE_STEP),
+        half: (band[1] - band[0]) / 2,
+        ends: Math.min(x - plank.x0, plank.x1 - x),
+      });
     }
   }
   faces.set(seat, points);
   return points;
 }
+
+/**
+ * How far, CSS px on the frame `loft` draws at rest, a face point stands inside its plank's drawn
+ * face: the nearer of its seams and its ends, each its distance in hull units scaled to the screen
+ * by the parallelogram a step along and a step down the plank span there (its area over the side
+ * that runs parallel to that edge). A plank turned edge-on spans none, so it has no room.
+ */
+function faceRoom(loft: Loft, face: Face) {
+  const [[mx = 0, my = 0] = [], [ax = 0, ay = 0] = [], [dx = 0, dy = 0] = []] =
+    loft.screen([face.at, face.along, face.down], 1);
+  const [alongX, alongY, downX, downY] = [ax - mx, ay - my, dx - mx, dy - my];
+  const span = Math.abs(alongX * downY - alongY * downX) / FACE_STEP;
+  return (
+    span *
+    Math.min(
+      face.half / Math.hypot(alongX, alongY),
+      face.ends / Math.hypot(downX, downY),
+    )
+  );
+}
+
+/**
+ * The least room, CSS px, round a face point for its pixel to be the plank's own face: the top
+ * seam's ink and lit line (SEAM_PX / 2 and the widest lap, 1.2 px) and a px of antialiasing. The
+ * counter's 5.0 stands edge-on in the settled pose, so its points read its seams' ink, light in
+ * dark: as the newest it set the newest week's swatch near white over mid-grey planks (E12,
+ * .crew/sprint/130/).
+ */
+const FACE_ROOM = SEAM_PX / 2 + 1.2 + 1;
 
 type Rgb = readonly [number, number, number];
 /**
@@ -1930,8 +1979,19 @@ function start(
       stage.draw(1, loft);
     }
     const weeks = new Map<number, Rgb[]>();
+    const rest = loft;
     for (const [seat, wash] of washes()) {
-      const read = stage.sample(loft.screen(facePoints(seat), 1));
+      // Only where the frame draws the plank's face round the point: one turned edge-on (5.0 on the
+      // counter) leaves its week's middle, as E11's map of the picture finds no pixel on it.
+      const drawn = facePoints(seat).filter(
+        (face) => faceRoom(rest, face) >= FACE_ROOM,
+      );
+      const read = stage.sample(
+        rest.screen(
+          drawn.map(({ at }) => at),
+          1,
+        ),
+      );
       const plank = middleColour(read.filter((each) => each !== null));
       if (plank) weeks.set(wash, [...(weeks.get(wash) ?? []), plank]);
     }
