@@ -718,6 +718,11 @@ function Drawing({
             // paints after the number, so the span's own text, which the chunk and the checks read,
             // stays the bare number ("The makers").
             {...(letter.mark ? { "data-drawn": letter.mark.text } : {})}
+            // The pencil's top as the deploy after its merge sets it, which the chunk's ink writes
+            // into the style that follows (lib/model/pen-live.ts).
+            {...(letter.merged === undefined
+              ? {}
+              : { "data-merged-top": letter.merged })}
             style={
               {
                 left: `${letter.left}%`,

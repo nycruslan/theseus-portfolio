@@ -125,3 +125,13 @@ Seating 131 as the newest plank turned two kept checks red:
   50%). Locally X5 passed.
 - **T14** (`e2e/trials-drag.spec.ts`) read 240 ms once on CI at 4× CPU. It passed 4 of 4 locally, at
   80 to 104 ms, and is left unchanged as runner noise.
+- **I1** (`e2e/home-merge.spec.ts`), a real 1 px fault and not a stale aim (Probe): with 131
+  seated, the live fixture's pencil moves to seat 0.0. The server centres a merged number for its
+  makers' line, which the pencil lacks. The ink kept the pencil's `top`, so the inked 999 stood
+  1 px above the deploy's in Full (356 px off). Forge's fix: the server writes the merged top as
+  `data-merged-top` where only the top differs (seats 0.0 and 0.2), and the ink applies it. The
+  chunk grows 32 B gzip, and `/` grows 0 B unless a pencil stands on those seats (+14 B gzip
+  while one does). I1 now reads 0 px at all three windows. The tier seats 3.0, 6.0 and 6.1 still
+  ink about a pixel off (a follow-up).
+- **G6** (`e2e/ship-moment.spec.ts`) went red once in CI on 86b4c17. It passed 3 of 3 locally,
+  and in CI on a80d097 with the same product, so it is treated as runner noise.

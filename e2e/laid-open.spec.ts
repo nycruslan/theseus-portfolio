@@ -1938,9 +1938,10 @@ async function ringRead(page: Page) {
   // over ink already that colour (within the same 48 levels): there the ring and the ink it crosses
   // are one line to the eye, and no shot can tell them apart. From sprint 131 the phone frames the
   // bow when the newest plank sits forward (lib/phone-frame.ts), so below 768 the band's left edge
-  // crops the hull and the ring's left side runs down a butt seam: at 320 x 568 in light, 11 of its
-  // 104 rows sat on seam ink within 48 levels of the ring, read as a gap (85%) on a ring the shot
-  // shows unbroken (.crew/sprint/131/).
+  // crops the hull and the ring's left side runs down a butt seam: at 320 x 568 in light, its outer
+  // column (x 2) sat on seam ink within 48 levels of the ring in 16 of its 104 rows (11 on the butt
+  // seam, y 328 to 338, and 5 on strake seams), so 88 of 104 read as changed (85%) on a ring the
+  // shot shows unbroken (.crew/sprint/131/).
   const ringAt = (x: number, y: number) =>
     changed(x, y) || (near(on, x, y) && near(off, x, y));
   const share = (points: [number, number][]) =>
