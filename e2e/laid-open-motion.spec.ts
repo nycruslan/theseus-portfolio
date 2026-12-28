@@ -27,7 +27,7 @@ import {
   wordsLeft,
 } from "./open-face";
 import { decodePng, type Image } from "./pixels";
-import { LEVELS } from "./replay";
+import { LEVELS, TOO_SMALL } from "./replay";
 import { MERGED, PLANK_IDS, SEATED } from "./retros";
 import { recordsUpTo } from "./ship";
 import { type ModelRun, openModel } from "./webgl";
@@ -1770,6 +1770,12 @@ test(`Q5 the open seat (Q4, the proud cue, retired by decision 8; its stillness 
         `Q5's door on the records up to ${OPENS} (href ${href}) opens ${OPENS}`,
       ).toBe(OPENS);
     const seat = Object.entries(SEATED).find(([, n]) => n === d)?.[0] ?? "";
+    // A deployed base can't be pinned: where its door's plank maps too few pixels to read (5.0,
+    // edge-on in the 3D, newest since 130), Q5's seat reads have nothing to read, which is said.
+    test.skip(
+      !opens.pinned && (map.seats[seat]?.pixels ?? 0) < TOO_SMALL,
+      `Q5 on the deployed base: the door opens ${d}, whose seat ${seat} maps ${map.seats[seat]?.pixels ?? 0} pixels in the 3D (under ${TOO_SMALL}: 5.0 is edge-on), so its open seat can't be read; the records up to ${OPENS} are read wherever the suite serves the site`,
+    );
     const clip = map.clip;
     const close6 = seatRegions(map, [seat], 6).get(seat);
     const own = PLANK_IDS.indexOf(seat);
