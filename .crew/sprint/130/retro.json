@@ -10,7 +10,7 @@
   "agents": [
     { "role": "product-owner", "model": "opus", "tokens": 210966, "minutes": 18 }
   ],
-  "lens": { "runs": 1, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": { "runs": 1, "tokens": 198733, "important": 0, "actedOn": 0, "nits": 0 },
   "wentWrong": [
     {
       "what": "Live on a phone, the newest plank's number is cut off at the band's edge",
