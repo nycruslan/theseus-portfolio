@@ -5,7 +5,7 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
-## Next: Full size
+## Finished: Full size
 
 A visitor who lands on `/` finds the ship drawn full size: bigger than the sheet, as a loft floor
 holds a hull, under the same title block.
@@ -173,8 +173,16 @@ Iris's recommendation, and the owner may pick another.
   visit (Hd's gap 3 was sprint 127's clock fix, `first-press.md`). Chunk +523 B.
   - Open: a loft that gives up for the still frame still jumps (decision 9); on every arrival
     from the 2D the plank numbers jump to the turned hull's places on the first frame, as on main; a Back that mounts again, a real GPU and phone are unread.
-- [ ] Le (S, Quill, notes only): the demo. Cold reads at six windows, at rest and live, on a first
-  visit and a return.
+- [x] Le (S, Quill, notes only): the demo. (Sprint 130, PR #219.) Cold reads at the six windows,
+  at rest and live, on a first visit and returns from 128 and 122, on 48 fresh contexts
+  (`.crew/sprint/130/demo.md`). The role and employer were in view at 1 s on every load; CLS 0, the
+  LCP element text and every contact link in the window at all six windows; no console errors
+  live. The whole hull fills the band from 768; on phones the newest seat is in frame at rest and
+  the pencil's during a run. Makers are named on 10 of 21 planks at 1440 × 900 but 1 at 1366 and
+  1024. On software GL the loft played on phones (16 of 16) and gave way to the settled frame from
+  768 (30 of 32). The phone frame follows the newest seat's end, so 14 of 22 merges move it, not
+  every one. The returning-visit seat table is the baseline for the next read.
+  - Open, to Later: the riders below.
 
 ## Finished: Signed on the inside
 
@@ -357,6 +365,20 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
   - a lasting check for the week turning over, and M2 under load (Probe).
 
 ## Later
+
+**Riders from Full size** (`.crew/sprint/130/demo.md`, "The gaps"), for the next sprint that
+touches each piece of code:
+- Live on a phone, the newest plank's boxed number is cut by the band's edge ("1" at 390, "12" at
+  320): the clearance stop rule (Pixel, Iris).
+- A phone's first 5 s are mid-replay, with a number no longer aboard for 3 s (Pixel, Iris).
+- At 1024 × 768 the face clips its goal's last glyph and erases the band's top rule (Forge, Iris).
+- Makers' marks at 1366 and 1024 (one each) and 768 (none) (Iris, Forge).
+- The desktop loft gives up for the still frame on software GL, labels moving up to 118 px; a real
+  GPU first (Pixel). The 3D leaders of 6.0 and 6.1; a tap mid-walk stalls the band; E22's 200 ms
+  close bound at 390; phone fps is reported, not read.
+- Safari, Firefox and a real phone are unread.
+- "AI" is said only at 13 px in the first window: for the next milestone's planning, beside "His
+  rules, opened" (Quill, Iris).
 
 **Next after Full size: "His rules, opened"** (`.crew/sprint/123/proposal-quill.md`; decision 5).
 A press on "Merged on the checks alone", or on the keel, takes the keel out of the ship the way a
