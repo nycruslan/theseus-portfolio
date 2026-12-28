@@ -251,6 +251,12 @@ export type Lettering = {
    * rimmed, null where it never does.
    */
   mark?: { text: string; tier: number | null; rim: number | null };
+  /**
+   * The wide drawing's pencil number, where the deploy after its merge letters it in its plank at
+   * another height alone: that top, in % as `top` is, which the chunk's ink takes, so the inked
+   * number stands where the deploy's will (lib/model/pen-live.ts; .crew/sprint/131/).
+   */
+  merged?: number;
 };
 
 /** Sets one piece of lettering at a point of the drawing, in its viewBox's units. */
@@ -1599,22 +1605,56 @@ function draw(
       : null;
   // The phone's two shown numbers, the pencil's and the newest's, placed together.
   const phone = sheet?.phone ? phonePlaces(seats, sheet.newest, pencil) : null;
+  /**
+   * The pencil's number as the deploy after its merge letters it, a merged plank's: with no chip,
+   * no tally to clear, and centred for a makers' line (sprint 125), which takes no names to place.
+   * Lettered on the stretches taken so far, then taken back off the list.
+   */
+  const mergedOf = (plank: Plank, sprint: number) => {
+    const from = lettering.length;
+    numberSheet(plank, sprint, {
+      s,
+      P,
+      letter,
+      leads: [],
+      taken: [...taken],
+      mark: "",
+    });
+    return lettering.splice(from)[0];
+  };
   const numberOnSheet = (plank: Plank, sprint: number) => {
     if (!sheet) return;
     if (phone) {
       letterPhone(plank, sprint, phone.get(plank.id), letter, leads);
       return;
     }
-    const mark = plank.id === pencil ? undefined : sheet.marks?.get(sprint);
+    const pencilled = plank.id === pencil;
+    const deploy = pencilled ? mergedOf(plank, sprint) : undefined;
+    const from = lettering.length;
+    const mark = pencilled ? undefined : sheet.marks?.get(sprint);
     numberSheet(plank, sprint, {
       s,
       P,
       letter,
       leads,
       taken,
-      ...(plank.id === pencil ? { chip: true } : { slots }),
+      ...(pencilled ? { chip: true } : { slots }),
       ...(mark === undefined ? {} : { mark, dot: dotAt }),
     });
+    // Where both stand in their plank at one left, the merged number's height is all the ink needs:
+    // on 0.0 the pencil's, centred for no line, stood 1 px over the deploy's in Full (I1, sprint
+    // 131). A tier's number differs in its tier too, and inks as it did (lib/model/pen-live.ts).
+    const own = lettering[from];
+    const inPlank = (one: Lettering) => one.align === "middle" && !one.out;
+    if (
+      own &&
+      deploy &&
+      inPlank(own) &&
+      inPlank(deploy) &&
+      own.left === deploy.left &&
+      own.top !== deploy.top
+    )
+      own.merged = deploy.top;
   };
   const planks = drawn.map((plank): PlankShape => {
     // The deck lift's box starts above the hull for the outline to cut. A ship's box hugs the

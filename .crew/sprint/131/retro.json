@@ -1,0 +1,84 @@
+{
+  "sprint": 131,
+  "pr": 220,
+  "goal": "Plan the next change: the ship says his AI crew builds it",
+  "goalFrom": "roadmap",
+  "size": "L",
+  "outcome": "merged: the next milestone planned, The keel is his, with a canvas that passes from 768 and phones kept at today's frame plus the keel's door",
+  "fixRounds": 2,
+  "minutes": 245,
+  "agents": [
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 321398,
+      "minutes": 20
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 774740,
+      "minutes": 84
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 554718,
+      "minutes": 41
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 189108,
+      "minutes": 32
+    }
+  ],
+  "lens": {
+    "runs": 3,
+    "tokens": 875285,
+    "important": 1,
+    "actedOn": 2,
+    "nits": 1
+  },
+  "wentWrong": [
+    {
+      "what": "Two stop rules for phones could never both hold, so the phone half of the change waits",
+      "evidence": "decisions.md 4: rule 1 let phones keep 13 px, rule 6 asked those phones to score 8.8; Iris measured 8.4, production's own"
+    },
+    {
+      "what": "The canvas passed from 768 by thin margins",
+      "evidence": "direction-iris.md: 9.25 against 9.2 at 1440; 40 px against 39 at 1366 and 1024; 5.6 px against 4 at 1024"
+    },
+    {
+      "what": "This sprint's own record moved the next pencil and showed a merged number inked 1 px high",
+      "evidence": "decisions.md 7: I1 read 356 px off at three windows; 0 px after Forge's fix"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Probe",
+      "what": "Va's contract re-measures the line's 40 px against 39 and the 1024 key in CI, and picks a check prefix clear of pen-live's V1 to V5"
+    },
+    {
+      "who": "Forge",
+      "what": "Va carries the font rider: the display face paints on cold loads"
+    },
+    {
+      "who": "Quill",
+      "what": "A later plan finds room for a display line on phones above the contact links"
+    },
+    {
+      "who": "Forge",
+      "what": "A record whose goal is near the 78-character limit opens with its heading below the fold at 320 x 568 (T37)"
+    },
+    {
+      "who": "Forge",
+      "what": "The tier seats 3.0, 6.0 and 6.1 still ink a merged number about a pixel off the deploy"
+    },
+    {
+      "who": "Pixel",
+      "what": "A slow device can end the replay with no marks: playTick checks the end before the stall count (G6)"
+    }
+  ]
+}

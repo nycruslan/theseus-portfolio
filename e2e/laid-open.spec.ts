@@ -1869,8 +1869,8 @@ function groundOf(layers: readonly string[]): Rgb {
  * band or the strip, Iris's direction A to D): the window shot with the focused element focused
  * from the keyboard, against the same shot with it blurred, then focused again with focusVisible.
  * The ring is the changed pixels' outer box; it is whole when each side, 2 px in from that box, is
- * changed along at least 90% of its length (the ink it crosses is the only gap allowed), and in the
- * window when the box is.
+ * the ring's along at least 90% of its length (changed, or the ring's colour painted over ink of
+ * that colour; other ink it crosses is the only gap allowed), and in the window when the box is.
  */
 async function ringRead(page: Page) {
   const shot = async () => decodePng(await page.screenshot());
@@ -1907,12 +1907,48 @@ async function ringRead(page: Page) {
         bottom = Math.max(bottom, y);
       }
   if (right < 0) return { box: null, whole: false, sides: "no ring painted" };
+  // The ring's colour: the one the focused shot paints most often among the changed pixels on the
+  // box's outer edge.
+  const rgb = (img: typeof on, x: number, y: number) => {
+    const i = (y * img.width + x) * 4;
+    return [0, 1, 2].map((c) => img.data[i + c] ?? 0);
+  };
+  const tally = new Map<string, number>();
+  const edge: [number, number][] = [
+    ...Array.from({ length: right - left + 1 }, (_, k) => [
+      [left + k, top] as [number, number],
+      [left + k, bottom] as [number, number],
+    ]).flat(),
+    ...Array.from({ length: bottom - top + 1 }, (_, k) => [
+      [left, top + k] as [number, number],
+      [right, top + k] as [number, number],
+    ]).flat(),
+  ];
+  for (const [x, y] of edge)
+    if (changed(x, y)) {
+      const key = rgb(on, x, y).join(",");
+      tally.set(key, (tally.get(key) ?? 0) + 1);
+    }
+  const colour = ([...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "")
+    .split(",")
+    .map(Number);
+  const near = (img: typeof on, x: number, y: number) =>
+    rgb(img, x, y).every((v, c) => Math.abs(v - (colour[c] ?? -999)) <= 48);
+  // A pixel is the ring's where focus changed it, or where the focused shot paints the ring's colour
+  // over ink already that colour (within the same 48 levels): there the ring and the ink it crosses
+  // are one line to the eye, and no shot can tell them apart. From sprint 131 the phone frames the
+  // bow when the newest plank sits forward (lib/phone-frame.ts), so below 768 the band's left edge
+  // crops the hull and the ring's left side runs down a butt seam: at 320 x 568 in light, its outer
+  // column (x 2) sat on seam ink within 48 levels of the ring in 16 of its 104 rows (11 on the butt
+  // seam, y 328 to 338, and 5 on strake seams), so 88 of 104 read as changed (85%) on a ring the
+  // shot shows unbroken (.crew/sprint/131/).
+  const ringAt = (x: number, y: number) =>
+    changed(x, y) || (near(on, x, y) && near(off, x, y));
   const share = (points: [number, number][]) =>
-    points.filter(([x, y]) => changed(x, y)).length /
-    Math.max(1, points.length);
+    points.filter(([x, y]) => ringAt(x, y)).length / Math.max(1, points.length);
   const span = (a: number, b: number) =>
     Array.from({ length: Math.max(0, b - a + 1) }, (_, k) => a + k);
-  // Each side 2 px thick: both its rows (or columns) changed along the side's length.
+  // Each side 2 px thick: both its rows (or columns) the ring's along the side's length.
   const sides = {
     top: Math.min(
       share(span(left + 4, right - 4).map((x) => [x, top])),

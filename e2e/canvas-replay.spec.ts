@@ -686,6 +686,26 @@ function cutByEdge(map: SeatMap, seat: string) {
 /** G3's sampling of the map passes: every fourth frame (64 ms on the clock). */
 const MAP_EVERY = 4;
 
+/** Three map passes on the clock: each sampled frame's codes and grid by k, and the rests'. */
+type Passes = {
+  codes: Map<number, Int16Array>;
+  grids: Map<number, (Uint8Array | undefined)[]>;
+  restGrids: (Uint8Array | undefined)[];
+  /** The rest map, from the passes' rest frames; null with no canvas. */
+  map: SeatMap | null;
+};
+
+/**
+ * A plain load read for the untouched planks' fills against one set of passes: per sampled frame,
+ * each plank's median on that frame's own map, and each untouched plank's share of its rest pixels
+ * that the frame's map gives a replayed seat.
+ */
+type Fills = {
+  passes: Passes;
+  medians: Map<number, Map<string, Median>>;
+  over: Map<number, Map<string, number>>;
+};
+
 /**
  * G3 at one window on one site: three map passes on the clock (their frames' codes kept by k, their
  * rest frames the rest map), then the plain load read frame by frame against the rest map, with each
@@ -700,36 +720,36 @@ async function onlyTheReplayed(
   const where = `${at(size.width, size.height)} on ${told.where}`;
   const replay = told.replay as Replay;
   const wide = size.width >= 768;
-  const codes = new Map<number, Int16Array>();
   const seats = seatsFor(told.retros);
   const untouched = ORDER.filter((s) => !replay.seats.includes(s));
-  let map: SeatMap | null = null;
   /** Per sampled frame k, each drawing number's round in each pass, by its key (`coverAlpha`). */
   const rounds = new Map<number, Map<number, Round>>();
-  /** Per sampled frame k, each pass's clip on the grid, and each pass's rest (`coveredShare`). */
-  const grids = new Map<number, (Uint8Array | undefined)[]>();
-  const restGrids: (Uint8Array | undefined)[] = [];
-  if (untouched.length === 0) {
-    // Every seat replays (the default server since 107's retro), so no plank is left to keep its
-    // fill and no untouched number to cover: the three clocked map passes, which read only those,
-    // would cost shard 4 about 3 minutes a window for nothing. The rest map is restMap's (the
-    // unmarked settled hull after a played replay, the same frame the passes' rests read).
-    map = await restMap(browser, told.base, size);
-    expect(map, `the seat map at rest, ${where}`).not.toBeNull();
-  } else {
+  /**
+   * The three map passes on the clock, as served or (below 768, `slide`) with the canvas slid to
+   * the end the band doesn't frame. At 1440 the first pass also reads where the numbers stand, so
+   * each pass keeps their rounds.
+   */
+  const passesOf = async (slide: boolean): Promise<Passes> => {
+    const out: Passes = {
+      codes: new Map(),
+      grids: new Map(),
+      restGrids: [],
+      map: null,
+    };
     const rests: Image[] = [];
     const clips: (Box | null)[] = [];
+    const slid = slide ? ", the canvas slid to the other end" : "";
     for (let pass = 0; pass < 3; pass++) {
-      // At 1440 the first pass also reads where the numbers stand, so each pass keeps their rounds.
       const load = await replayLoad(browser, told.base, size, {
         pass,
         every: MAP_EVERY,
         ink: wide && pass === 0,
+        slide,
         shot: (step, image, ink, clip) => {
-          codes.set(step.k, addPass(codes.get(step.k), image, pass));
-          const kept = grids.get(step.k) ?? [];
+          out.codes.set(step.k, addPass(out.codes.get(step.k), image, pass));
+          const kept = out.grids.get(step.k) ?? [];
           kept[pass] = gridOf(image);
-          grids.set(step.k, kept);
+          out.grids.set(step.k, kept);
           if (!wide) return;
           if (pass === 0)
             rounds.set(
@@ -749,7 +769,7 @@ async function onlyTheReplayed(
       });
       clips.push(load.clip);
       if (load.rest) rests.push(load.rest);
-      restGrids[pass] = load.rest ? gridOf(load.rest) : undefined;
+      out.restGrids[pass] = load.rest ? gridOf(load.rest) : undefined;
       const [rest, clip] = [load.rest, load.clip];
       if (rest && clip)
         for (const frame of rounds.values())
@@ -757,20 +777,56 @@ async function onlyTheReplayed(
             round.rest[pass] = roundAt(rest, clip, round.x, round.y);
     }
     const first = clips[0] ?? null;
-    expect(first, `the canvas's clip, ${where}`).not.toBeNull();
+    expect(first, `the canvas's clip${slid}, ${where}`).not.toBeNull();
     if (first) {
       expect
-        .soft(clips, `each pass's canvas clip, the first's, ${where}`)
+        .soft(clips, `each pass's canvas clip, the first's${slid}, ${where}`)
         .toEqual([first, first, first]);
-      map = mapOf(rests, first);
+      out.map = mapOf(rests, first);
     }
-  }
+    return out;
+  };
+  // Every seat replays (the default server since 107's retro), so no plank is left to keep its
+  // fill and no untouched number to cover: the three clocked map passes, which read only those,
+  // would cost shard 4 about 3 minutes a window for nothing. The rest map is restMap's (the
+  // unmarked settled hull after a played replay, the same frame the passes' rests read).
+  const passes = untouched.length === 0 ? null : await passesOf(false);
+  const map = passes ? passes.map : await restMap(browser, told.base, size);
+  if (!passes) expect(map, `the seat map at rest, ${where}`).not.toBeNull();
   if (!map) return;
   const clip = map.clip;
-  const frameMedians = new Map<number, Map<string, Median>>();
-  /** Per sampled frame, each untouched seat's rest pixels the frame's own map gives a replayed seat. */
-  const replayedOver = new Map<number, Map<string, number>>();
   const replayedIds = new Set(replay.seats.map((s) => PLANK_IDS.indexOf(s)));
+  /**
+   * A sampled frame's own map, from its passes' codes, with each plank's median on it and the share
+   * of each untouched plank's rest pixels it gives a replayed seat; null where no pass sampled it.
+   */
+  const fillShot = (fills: Fills | null, step: Step, image: Image) => {
+    const raw = fills?.passes.codes.get(step.k);
+    const rest = fills?.passes.map;
+    if (!fills || !raw || !rest) return null;
+    fills.passes.codes.delete(step.k);
+    const frameMap = mapOfCodes(raw, rest.clip);
+    fills.medians.set(step.k, seatMedians(image, frameMap));
+    const over = new Map<string, number>();
+    for (const seat of untouched) {
+      const own = PLANK_IDS.indexOf(seat);
+      let [all, theirs] = [0, 0];
+      for (let i = 0; i < frameMap.index.length; i++) {
+        if (rest.index[i] !== own) continue;
+        all++;
+        if (replayedIds.has(frameMap.index[i] ?? -1)) theirs++;
+      }
+      over.set(seat, all ? theirs / all : 0);
+    }
+    fills.over.set(step.k, over);
+    return frameMap;
+  };
+  const fillsOf = (from: Passes): Fills => ({
+    passes: from,
+    medians: new Map(),
+    over: new Map(),
+  });
+  const asServed = passes ? fillsOf(passes) : null;
   const covers: Cover[] = [];
   const seatOfText = new Map([...seats].map(([seat, n]) => [String(n), seat]));
   // Below 768 the band frames one end of the hull, so a seat at the window's edge shows as a
@@ -781,9 +837,7 @@ async function onlyTheReplayed(
     ? []
     : replay.seats.filter(
         (seat) =>
-          (map?.seats[seat]?.pixels ?? 0) >= TOO_SMALL &&
-          map !== null &&
-          cutByEdge(map, seat),
+          (map.seats[seat]?.pixels ?? 0) >= TOO_SMALL && cutByEdge(map, seat),
       );
   const served: Replay = cut.length
     ? { ...replay, seats: replay.seats.filter((seat) => !cut.includes(seat)) }
@@ -791,23 +845,8 @@ async function onlyTheReplayed(
   const { beats, load } = await beatsOf(browser, told.base, size, map, served, {
     ink: true,
     shot: (step, image, ink) => {
-      const raw = codes.get(step.k);
-      if (!raw) return;
-      codes.delete(step.k);
-      const frameMap = mapOfCodes(raw, clip);
-      frameMedians.set(step.k, seatMedians(image, frameMap));
-      const over = new Map<string, number>();
-      for (const seat of untouched) {
-        const own = PLANK_IDS.indexOf(seat);
-        let [all, theirs] = [0, 0];
-        for (let i = 0; i < frameMap.index.length; i++) {
-          if (map?.index[i] !== own) continue;
-          all++;
-          if (replayedIds.has(frameMap.index[i] ?? -1)) theirs++;
-        }
-        over.set(seat, all ? theirs / all : 0);
-      }
-      replayedOver.set(step.k, over);
+      const frameMap = fillShot(asServed, step, image);
+      if (!frameMap) return;
       // The frame's numbers against its own map (MAP_EVERY is even, so the ink was read here).
       covers.push({
         offset: step.offset,
@@ -831,98 +870,155 @@ async function onlyTheReplayed(
       `a frame before the replay (data-moment waiting) in the loft's last ${LEAD} ms, ${where}`,
     )
     .not.toBeNull();
-  const cutBoth: string[] = [];
-  if (cut.length) {
-    const other = await restMap(browser, told.base, size, true);
-    expect
-      .soft(
-        other,
-        `the seat map at rest, the canvas slid to the other end, ${where}`,
-      )
-      .not.toBeNull();
+  // An untouched plank the window's edge cuts below 768 is read for its fill where it stands whole,
+  // with the canvas slid, as a cut replayed seat is for the order; one cut at both ends is read as
+  // served. A sliver holds too few pixels to tell a flier from a change: sprint 131's seat 3.3
+  // framed the bow at 390, which cut 4.0 to 70 px (20 x 5) with one GRID row. At 3008 ms a pencil
+  // plank flying over it left 9 pixels on the frame's own map, under the 12 a median needs, and its
+  // grid row lay under the pencil's edge ink (its face over the rows above), so the flier read 0%
+  // where every pixel read 47%; slid, 4.0 stands whole (119 px) and keeps its fill
+  // (.crew/sprint/131/).
+  const edge =
+    wide || !asServed ? [] : untouched.filter((seat) => cutByEdge(map, seat));
+  let edgeWhole: string[] = [];
+  let slidFills: Fills | null = null;
+  let slidBeats: Beats | null = null;
+  if (cut.length || edge.length) {
+    const other = cut.length
+      ? await restMap(browser, told.base, size, true)
+      : null;
+    if (cut.length)
+      expect
+        .soft(
+          other,
+          `the seat map at rest, the canvas slid to the other end, ${where}`,
+        )
+        .not.toBeNull();
     const whole = cut.filter(
       (seat) =>
         other !== null &&
         (other.seats[seat]?.pixels ?? 0) >= TOO_SMALL &&
         !cutByEdge(other, seat),
     );
-    cutBoth.push(...cut.filter((seat) => !whole.includes(seat)));
-    if (other && whole.length) {
+    const cutBoth = cut.filter((seat) => !whole.includes(seat));
+    const slidPasses = edge.length ? await passesOf(true) : null;
+    const slidMap = slidPasses?.map ?? null;
+    edgeWhole = edge.filter(
+      (seat) =>
+        slidMap !== null &&
+        (slidMap.seats[seat]?.pixels ?? 0) > 0 &&
+        !cutByEdge(slidMap, seat),
+    );
+    slidFills = slidPasses && edgeWhole.length ? fillsOf(slidPasses) : null;
+    const on = other && whole.length ? other : slidFills ? slidMap : null;
+    if (on) {
       const slid = await beatsOf(
         browser,
         told.base,
         size,
-        other,
-        { ...replay, seats: whole },
-        { ink: false, slide: true },
+        on,
+        { ...replay, seats: on === other ? whole : [] },
+        {
+          ink: false,
+          slide: true,
+          shot: (step, image) => {
+            fillShot(slidFills, step, image);
+          },
+        },
       );
-      for (const seat of whole) {
+      for (const seat of on === other ? whole : []) {
         beats.left.set(seat, slid.beats.left.get(seat) ?? null);
         beats.home.set(seat, slid.beats.home.get(seat) ?? null);
         beats.most.set(seat, slid.beats.most.get(seat) ?? 0);
       }
-      beats.read = replay.seats.filter(
-        (seat) => beats.read.includes(seat) || whole.includes(seat),
-      );
+      if (on === other)
+        beats.read = replay.seats.filter(
+          (seat) => beats.read.includes(seat) || whole.includes(seat),
+        );
+      slidBeats = slid.beats;
+      if (slidFills)
+        expect
+          .soft(
+            slid.beats.ref,
+            `a frame before the replay (data-moment waiting) in the loft's last ${LEAD} ms, the canvas slid to the other end, ${where}`,
+          )
+          .not.toBeNull();
     }
     note(
       testInfo,
       "G3 cut",
-      `${where}: cut by the window's edge as served ${cut.join(" ")}; read whole with the canvas slid ${whole.join(" ") || "none"}; cut at both ends (not read) ${cutBoth.join(" ") || "none"}`,
+      `${where}: cut by the window's edge as served ${cut.join(" ") || "none"}; read whole with the canvas slid ${whole.join(" ") || "none"}; cut at both ends (not read) ${cutBoth.join(" ") || "none"}; untouched planks cut as served ${edge.join(" ") || "none"}, their fills read whole with the canvas slid ${edgeWhole.join(" ") || "none"} (${edge
+        .filter((seat) => edgeWhole.includes(seat))
+        .map(
+          (seat) =>
+            `${seat} ${map.seats[seat]?.pixels ?? 0} px as served, ${slidMap?.seats[seat]?.pixels ?? 0} slid`,
+        )
+        .join(", ")})`,
     );
   }
   const playingAt =
     beats.steps.find((s) => s.moment === "playing")?.offset ??
     Number.POSITIVE_INFINITY;
   // Every plank the replay doesn't touch keeps its settled fill, on each sampled frame's own map.
-  const settled = beats.rest ? seatMedians(beats.rest, map) : new Map();
   const off: string[] = [];
   const flown: string[] = [];
-  const named = new Map<string, number>();
-  const playing = new Set(
-    beats.steps.filter((st) => st.moment === "playing").map((st) => st.k),
-  );
   let worst = { dE: 0, at: "" };
-  for (const [k, medians] of [...frameMedians].sort(([a], [b]) => a - b)) {
-    if (beats.ref !== null && k < beats.ref) continue;
-    for (const seat of untouched) {
-      const [now, rest] = [medians.get(seat), settled.get(seat)];
-      if (!rest || rest.n < 12) continue;
-      // A plank that maps no pixel in a frame was skipped until fix round 2, so a plank the replay
-      // made translucent read nothing (Lens on e472302): it is read as covered or off too.
-      const shown = now !== undefined && now.n >= 12;
-      const dE = shown
-        ? deltaE(now.rgba.slice(0, 3), rest.rgba.slice(0, 3))
-        : Number.NaN;
-      if (dE > worst.dE)
-        worst = { dE, at: `${seat} at ${offsetOf(beats.steps, k)}` };
-      if (shown && sameFill(now, rest)) continue;
-      const under = underFlier(
-        map,
-        seat,
-        grids.get(k) ?? [],
-        restGrids,
-        replay.seats,
-      );
-      const theirs = replayedOver.get(k)?.get(seat) ?? 0;
-      const flier =
-        playing.has(k) &&
-        (!shown || now.rgba[3] >= 250) &&
-        ((under.covered >= COVERED_SHARE && under.flier >= FLIER_SHARE) ||
-          theirs >= COVERED_SHARE);
-      const count = (named.get(seat) ?? 0) + (flier ? 1 : 0);
-      const what = `${seat} (${seats.get(seat)}) at ${offsetOf(beats.steps, k)}: ${shown ? `ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}` : `${now?.n ?? 0} pixels mapped`}, ${Math.round(under.covered * 100)}% covered, ${Math.round(under.flier * 100)}% of it a flier's paint, ${Math.round(theirs * 100)}% mapped to a replayed seat, ${playing.has(k) ? "playing" : "not playing"}`;
-      if (flier && count <= FLIGHT_SAMPLES) {
-        named.set(seat, count);
-        flown.push(what);
-      } else
-        off.push(
-          flier
-            ? `${what}, its ${count}th sample under a flier (${FLIGHT_SAMPLES} at most in a replay)`
-            : what,
+  const fillRead = (fills: Fills, read: Beats, planks: readonly string[]) => {
+    const rest = fills.passes.map;
+    if (!rest) return;
+    const settled = read.rest ? seatMedians(read.rest, rest) : new Map();
+    const named = new Map<string, number>();
+    const playing = new Set(
+      read.steps.filter((st) => st.moment === "playing").map((st) => st.k),
+    );
+    for (const [k, medians] of [...fills.medians].sort(([a], [b]) => a - b)) {
+      if (read.ref !== null && k < read.ref) continue;
+      for (const seat of planks) {
+        const [now, settledFill] = [medians.get(seat), settled.get(seat)];
+        if (!settledFill || settledFill.n < 12) continue;
+        // A plank that maps no pixel in a frame was skipped until fix round 2, so a plank the replay
+        // made translucent read nothing (Lens on e472302): it is read as covered or off too.
+        const shown = now !== undefined && now.n >= 12;
+        const dE = shown
+          ? deltaE(now.rgba.slice(0, 3), settledFill.rgba.slice(0, 3))
+          : Number.NaN;
+        if (dE > worst.dE)
+          worst = { dE, at: `${seat} at ${offsetOf(read.steps, k)}` };
+        if (shown && sameFill(now, settledFill)) continue;
+        const under = underFlier(
+          rest,
+          seat,
+          fills.passes.grids.get(k) ?? [],
+          fills.passes.restGrids,
+          replay.seats,
         );
+        const theirs = fills.over.get(k)?.get(seat) ?? 0;
+        const flier =
+          playing.has(k) &&
+          (!shown || now.rgba[3] >= 250) &&
+          ((under.covered >= COVERED_SHARE && under.flier >= FLIER_SHARE) ||
+            theirs >= COVERED_SHARE);
+        const count = (named.get(seat) ?? 0) + (flier ? 1 : 0);
+        const what = `${seat} (${seats.get(seat)}) at ${offsetOf(read.steps, k)}${fills === asServed ? "" : ", the canvas slid"}: ${shown ? `ΔE ${dE.toFixed(1)}, alpha ${now.rgba[3]}` : `${now?.n ?? 0} pixels mapped`}, ${Math.round(under.covered * 100)}% covered, ${Math.round(under.flier * 100)}% of it a flier's paint, ${Math.round(theirs * 100)}% mapped to a replayed seat, ${playing.has(k) ? "playing" : "not playing"}`;
+        if (flier && count <= FLIGHT_SAMPLES) {
+          named.set(seat, count);
+          flown.push(what);
+        } else
+          off.push(
+            flier
+              ? `${what}, its ${count}th sample under a flier (${FLIGHT_SAMPLES} at most in a replay)`
+              : what,
+          );
+      }
     }
-  }
+  };
+  if (asServed)
+    fillRead(
+      asServed,
+      beats,
+      untouched.filter((seat) => !edgeWhole.includes(seat)),
+    );
+  if (slidFills && slidBeats) fillRead(slidFills, slidBeats, edgeWhole);
   note(
     testInfo,
     "G3 flown",

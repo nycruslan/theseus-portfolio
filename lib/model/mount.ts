@@ -2622,6 +2622,8 @@ function start(
 
   // The replay's clock: its own first frame, and its last.
   let playFrom = 0;
+  /** The ms the frames `stall` counts have taken, so the end can judge a run cut short. */
+  let stalled = 0;
 
   /** The replay's first frame: the settled frame's next, which starts its clock. */
   const playFirst = (now: number) => {
@@ -2631,6 +2633,7 @@ function start(
     last = now;
     slow = 0;
     stall = 0;
+    stalled = 0;
     setMoment("playing");
     playAt(0);
     draw(1);
@@ -2641,7 +2644,9 @@ function start(
    * A replay frame. It keeps the loft's ladder on its own frames, from the cap (decisions.md 3):
    * three frames in a row above SLOW_MS step the ratio down a rung; at 1x, six above STALL_MS are
    * a replay too slow to play, which ends on the settled frame, marked. It ends on the settled
-   * frame once its last plank has inked.
+   * frame once its last plank has inked: played, unless it got there inside a run of slow frames
+   * as long as six take. Frames far enough apart reach the end before a sixth is counted, and a
+   * loft that gave up then ended with no rim (.crew/sprint/131/decisions.md 7, G6).
    */
   const playTick = (now: number) => {
     raf = 0;
@@ -2649,12 +2654,15 @@ function start(
     const interval = now - last;
     last = now;
     const ms = now - playFrom;
-    if (ms >= replay.schedule.end) return unplay(true);
     slow = interval > SLOW_MS ? slow + 1 : 0;
     stall = interval > STALL_MS ? stall + 1 : 0;
+    stalled = stall ? stalled + interval : 0;
+    // Six frames over STALL_MS last over 6 x STALL_MS: a run the end cuts short reads by its time.
+    if (ms >= replay.schedule.end) return unplay(stalled <= 6 * STALL_MS);
     if (ratio > 1 && slow >= 3) {
       slow = 0;
       stall = 0;
+      stalled = 0;
       step(below(ratio));
     } else if (ratio <= 1 && stall >= 6) {
       return unplay();

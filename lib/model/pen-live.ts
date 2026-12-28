@@ -373,11 +373,14 @@ export function livePen(
           ) ?? null,
         );
       }
+      // Its number takes the top the deploy letters a merged plank's at, where the server wrote one
+      // (data-merged-top): a merged number's line is centred for its makers (sprint 131's I1).
       rewrite("path[data-pencil], .plan-pencil", (html) =>
         html
           .replace(/ data-pencil.*? d=/, " data-wash=0 class=plank-seated d=")
           .replace(/^<path.*/, "<a tabindex=-1>$&</a>")
           .replace(" plan-pencil", "")
+          .replace(/ data-merged-top="(.+?)"(.*?top: ?)[\d.]+/, "$2$1")
           .replace("<span", "<span data-wash=0"),
       );
       // One more in each figure the deploy moves: the foot's merged and its checks alone, the key

@@ -5,6 +5,182 @@ sprints, each one pull request that leaves the site whole. Atlas takes the curre
 sprint, unless the owner set the goal, and at the close-out ticks it with its sprint and PR. Small
 fixes and follow-ups ride along with the sprint that touches the same code.
 
+## Next: The keel is his
+
+A visitor who lands on `/` reads, at a glance and with no press, who builds the ship and what
+holds them. Every plank is replaced by his AI crew; the keel, his rules, stays.
+- **From 768, at rest:**
+  - **A title in the name's face** says it from the record: "His AI crew laid plank 130. The keel
+    is his." During a run it reads "His AI crew is drawing plank 131. The keel is his."
+    - The number is boxed as the hull boxes it: in ink at rest, in a dashed pencil box live.
+    - It is 48 px on one line at 1440 × 900, 40 px on two lines at 1366 × 625 (broken before "The
+      keel is his."), 40 px on one line at 1024 × 768 and 32 px in the strip at 768.
+    - The face's big grey number goes, since the title carries it, and the face's goal and
+      signature stay at text size.
+    - The caption keeps "The Theseus is this site" and the since count at 13 px. Its "His AI crew
+      rebuilds it…" sentence goes, because the title says it.
+    - The crew's command line leaves `/`. Who is at work, and when, stay.
+  - **The keel is drawn as its own timber** below the planking, in ink and with no week wash,
+    because it is the one timber the crew never replaces.
+  - **The keel is lettered with his first rule** at 16 px: "His rules: nothing merges until the
+    tests, his gate and Lens pass."
+  - **Then its record, from GitHub:** "Lens sent back 13 of these 22 planks, 41 times."
+    - At 1440 and in Off it is whole.
+    - At 1366 it is short ("13 of 22 sent back, 41 times.").
+    - At 1024 the keel carries rule 1 only, and the count lives in the open keel.
+  - The count moves with the merges: on 20 Dec it would have read 10 planks and 34 times.
+- **On phones, today's frame plus the keel (decision 4):**
+  - The keel is drawn in ink on the cropped hull, but not lettered there.
+  - A "Rules" door sits left of "Open". It is a 44 px target at 390 × 664; at 320 × 568 it takes
+    the end of the second row at 24 px.
+  - No display line this milestone. A 26 px line costs 11 px, and at 320 the contact links have
+    9.5 px to spare.
+  - Nothing is worse than production: every contact link stays where it is, and the score holds.
+- **On a press** (the keel's words, the Rules door, or "the checks alone" on a face):
+  - `/#keel` opens as a drawer over the band's sky, whose foot is the keel lying flat. It is server
+    HTML, opened by `:target`, so it needs no script. The hull veils.
+  - Each rule gives its sentence (quoted from `lib/keel.ts`), its enforcer and its record:
+    - rule 1: GitHub's count;
+    - rule 2: "14 sprints waited for him, none since 31 Oct.";
+    - rule 3: "His facts changed only in his own pull requests.";
+    - rules 5 and 6 are labelled "Guidance only".
+  - A link goes to `/crew#keel` for the quotes.
+  - **Pressing rule 1's record marks its planks** as "129 ×9": the number in ink over a film chip,
+    never boxed, since a box means the newest. At 1440 the drawer holds all six rules. At 1366 and
+    1024 it folds to the pressed rule, with "All six rules" one press back.
+  - **In Full the keel lifts out and lies flat,** as a plank does. Calm fades it and Off cuts it.
+
+**Today (28 Dec):**
+- **Belief 2's "AI" is only ever 13 px.** At all six windows, every painted line saying the crew is
+  AI is 13 px. Sprint 130's demo found this as gap 4.
+  - From 1024 these are the caption (y 400 at 1440), the live face and the foot's "129 sprints
+    merged by AI agents" (y 836).
+  - At 768 and on phones it is the strip's "his AI crew replaced" (y 586 at 390).
+  - The only larger "AI" is the role, at 18 to 21 px.
+- **13 px carries most of the first window:** 75% of the characters painted in view at 1440 × 900,
+  76% at 1366 × 625, 78% at 1024 × 768 and 67% at 390 × 664. Iris measured 62% to 79% across her
+  windows.
+- **Nothing in view says what stops the agents.** The face and the foot say "on the checks alone",
+  and the first place that says what the checks are is the revisions key, at y 1147 at 1440 and
+  y 1733 at 390.
+  - "Keel: his rules" is a 13 px label, not a link, and has no box below 1024.
+  - The rules start on `/crew` at y 1231 at 1440.
+- **The record**, from GitHub's `lens` check runs counted by title, for the 22 aboard (sprints 109
+  to 130, #191 to #219):
+  - "Lens: changes" on 13 planks, 41 runs;
+  - the 14 "on his own call" are sprints 1 to 36, the last merged 31 Oct, and the 94 since went
+    on the checks alone;
+  - `content/` changed only in the seed, #25 and #98, all the owner's own.
+- **Iris's scores for production:** 9.0 at 1440 × 900, 8.9 at 1366, 8.7 at 1024 and 768, 8.4 at
+  390 and 8.0 at 320.
+
+**What it serves:**
+- **Belief 2 in seconds.** That AI agents build the site is said at a size that is read, not
+  found, and from the record, so it moves with every merge. So does what stops them, the first
+  question a board asks about agentic AI.
+- **His judgment, visible.** His first Note reads "Human checkpoint on irreversible writes, never
+  on reads", and the crew he directs runs on the same line. The page shows both as facts and never
+  writes the parallel as copy.
+- **The brand's idea, finished.** A ship whose every plank is replaced stays itself by its keel.
+- **Belief 3:** the first window gets a hierarchy (name, then the crew's line in the name's face,
+  then the ship, then its rules), and the keel gives the hull a base.
+- **Principles 2 and 3:** every count comes from GitHub or the merge records, not the retros, so
+  none needs an Owner's pick.
+- **Principle 4:** one new moment, the keel coming out.
+- **Belief 1:** no box above the band moves, and every contact link stays where it is.
+
+**Where it came from:** Quill and Iris proposed without reading each other
+(`.crew/sprint/131/decisions.md` 2).
+- **Quill's "The keel is his"** (`proposal-quill.md`) was chosen. It carries Iris's change and adds
+  what nothing on `/` says. It reshapes "His rules, opened" (sprint 123, decision 5), which this
+  milestone absorbs, so that both halves are seen at rest.
+- **From Iris's "Full voice"** (`proposal-iris.md`) come the title taken from the record, her
+  hierarchy and stop rules, and the font rider.
+- **The canvas:** https://claude.ai/artifact/UqyxsEwCqeSPYGvsfuw75y (`direction-iris.md`, frames in
+  `.crew/sprint/131/design/`).
+  - It passes from 768: 9.25 at 1440 × 900, 9.1 at 1366, 9.0 at 1024 and 8.9 at 768.
+  - It governs where it differs from the proposals (decision 4).
+  - Phones got the smaller promise above, because decision 3's phone rules could never hold
+    together (decision 4).
+- **The plan** is `.crew/sprint/131/plan.md`: each sprint's kept checks by spec file, and what
+  Va's contract must settle.
+
+**The stop rules:**
+- **On the canvas (decisions 3 and 4): passed from 768.** Phones are held to "no worse than
+  production".
+- **The thin margins are re-measured in CI by the sprint that builds each one, and a miss reverts
+  that sprint:**
+  - the line's 40 px against 39 at 1366 and 1024 (Va);
+  - 1440's score of 9.25 against 9.2 (Vb, when the frame is whole);
+  - the keel's 5.6 px clearance from 115 at 1024 against Ha's 4 (Vb);
+  - 1024's key at 3.3 px above the band's rule and the title about 9 px over the sheer (Va);
+  - the 1366 bow tip at 4.7 px under the band's top rule (Vb).
+- **Va reverts** unless Quill's cold read finds, on every load:
+  - the role and employer within 2 s, at 1440 and 390;
+  - "built by AI" in type of 16 px or more within 3 s, at 1440 (phones get no line);
+  - the line not read before the role.
+
+  Va also beats production at every window from 768 on Iris's read, since the 9.2 is held when
+  the frame is whole, in Vb.
+- **Each state's form holds one line count at every window,** at the widest digits.
+- **A count prints only if it equals Probe's oracle** from GitHub's check runs. Otherwise the keel
+  carries rule 1's words alone. A guidance-only rule never appears at rest.
+- **Phones:**
+  - the contact links' foot stays at 649.9 at 390 × 664 and 558.5 at 320 × 568;
+  - nothing is added above them at 375 × 548 or 360 × 560 (Iris's point);
+  - the frame scores no less than production.
+- **The marks are cut** if 13 marked planks read as texture, as sprint 117 saw at 15.
+- **The unloft is cut** if it goes over the chunk budget, reads as a flip card, or delays the loft
+  or the replay by a frame. The keel then opens flat, as Vd leaves it.
+
+**Budgets:**
+- 0 B of script on `/` outside the 3D chunk (B2.10).
+- The chunk at most +3 KB gzip across the milestone, for the keel's mesh and its unloft, from its
+  size at Va's start (192,415 B after Ld; cap 250,000), with no override.
+- The keel is one draw, within at most 8 a frame.
+- `/`'s HTML at most +3 KB by E23's gzip across the milestone, for the title, the lettering and the
+  open keel in both forms. E23 is re-recorded with each reason. On 28 Dec the live render served
+  34,069 B brotli.
+- CLS 0, the LCP element still text, INP at most 200 ms on the slow profile, and a visible answer
+  within 100 ms of a press.
+- The contact links' foot doesn't move at any window: 868.2 at 1440 × 900, 598.1 at 1366 × 625,
+  751 at 1024 × 768, 434.3 at 768 × 1024, 649.9 at 390 × 664 and 558.5 at 320 × 568.
+
+No sprint touches an owner path or edits `content/`, or needs an owner answer to start.
+- The rules' words are quoted from his files, which `lib/keel.ts` already reads at build.
+- `merge-record.mjs` and the `merge.json` records are under `.crew/sprint/`, which CODEOWNERS
+  leaves to the crew.
+- The direction itself is the Owner's pick, with the canvas link (decision 5). The build starts on
+  it, and the owner may pick another.
+
+- [x] Sprint 131 (L, #220, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
+  plan.
+- [ ] Va (M, Forge): The title. The crew's line in the name's face from 768, from the record, in
+  each form and in the live swap, in place of the face's number and the caption's sentence. The
+  crew's command line leaves `/`. Probe picks the checks' prefix.
+  - Rider (decision 2): the name and the title paint in the display face on cold loads (2 of 9
+    painted the fallback).
+  - Rider (Later): at 1024 × 768 the face clips its goal's last glyph and erases the band's top
+    rule. The title takes that place.
+- [ ] Vb (M, Forge with Pixel): The keel. The timber is drawn below the planking, as a path in the
+  2D sheet and one mesh in the 3D, and lettered with rule 1 in each form. The hull rises 22 px at
+  1440 and 5 px at 1366 by `top` and `bottom`, never a transform. On phones the timber is drawn but
+  not lettered.
+- [ ] Vc (M, Forge; Probe's oracle): The keel's record.
+  - `merge-record.mjs` records each PR's `lens` run titles, backfilled for the 22 aboard.
+  - The keel letters the count at rest from the committed records, so the build calls no API.
+- [ ] Vd (M, Forge): The keel opens. `/#keel` is the drawer, with its doors: the keel's words, the
+  phone's Rules door and "the checks alone". It shows the rules, their enforcers and their records,
+  and rule 1's marks with `:has(:target)`, folded at 1366 and 1024. If the contract counts more
+  than three mechanisms, the marks become a sprint of their own.
+- [ ] Ve (M, Pixel): The keel comes out. The keel's unloft in the chunk; Calm fades it and Off cuts
+  it. Riders from Later, in the same labels code:
+  - live on a phone, the newest plank's boxed number is cut by the band's edge;
+  - a phone's first 5 s are mid-replay, with a number no longer aboard;
+  - the 3D leaders of 6.0 and 6.1.
+- [ ] Vf (S, Quill): The demo. Cold reads at the six windows, at rest and live, first visits and
+  returns, with and without script, and the count read against GitHub.
+
 ## Finished: Full size
 
 A visitor who lands on `/` finds the ship drawn full size: bigger than the sheet, as a loft floor
@@ -369,40 +545,26 @@ drops. The direction itself is the other pick, with the canvas link, as for any 
 ## Later
 
 **Riders from Full size** (`.crew/sprint/130/demo.md`, "The gaps"), for the next sprint that
-touches each piece of code:
-- Live on a phone, the newest plank's boxed number is cut by the band's edge ("1" at 390, "12" at
-  320): the clearance stop rule (Pixel, Iris).
-- A phone's first 5 s are mid-replay, with a number no longer aboard for 3 s (Pixel, Iris).
-- At 1024 × 768 the face clips its goal's last glyph and erases the band's top rule (Forge, Iris).
-- Makers' marks at 1366 and 1024 (one each) and 768 (none) (Iris, Forge).
+touches each piece of code. The phone's cut boxed number, the phone's first 5 s and the 3D leaders
+of 6.0 and 6.1 ride with Ve, and the face that clips its goal at 1024 × 768 rides with Va. "AI" said
+only at 13 px is "The keel is his"'s own outcome, and "His rules, opened" is absorbed into it
+(`.crew/sprint/131/decisions.md` 2).
+- Makers' marks at 1366 and 1024 (one each) and 768 (none) (Iris, Forge). The keel's lettering
+  takes the room at 1366 and 1024 first, so this waits for that.
 - The desktop loft gives up for the still frame on software GL, labels moving up to 118 px; a real
-  GPU first (Pixel). The 3D leaders of 6.0 and 6.1; a tap mid-walk stalls the band; E22's 200 ms
-  close bound at 390; phone fps is reported, not read.
+  GPU first (Pixel). A tap mid-walk stalls the band; E22's 200 ms close bound at 390; phone fps is
+  reported, not read.
+- **A slow device can miss the week's marks** (Pixel, with the next sprint touching
+  `lib/model/mount.ts`; Ve at the latest). In `playTick` (`lib/model/mount.ts`, about 2646 to
+  2660) the end check runs before the stall count. With frames about 600 ms apart, the replay
+  "plays to its end" in about five frames and `data-marked` is never written. G6 catches it on
+  loaded CI runners: on main fe158c2, and twice on #220. Probe reproduced it at 24x CPU, and his
+  fix is sketched in `.crew/sprint/131/decisions.md` 7.
+- The tier seats 3.0, 6.0 and 6.1 ink a merged number about a pixel off the deploy's (Forge, with
+  the next sprint touching `lib/lines-plan.ts`).
 - Safari, Firefox and a real phone are unread.
-- "AI" is said only at 13 px in the first window: for the next milestone's planning, beside "His
-  rules, opened" (Quill, Iris).
-
-**Next after Full size: "His rules, opened"** (`.crew/sprint/123/proposal-quill.md`; decision 5).
-A press on "Merged on the checks alone", or on the keel, takes the keel out of the ship the way a
-plank comes out. It lies flat on the sheet, lettered with the rules the crew builds under. Each rule
-says what enforces it and what it did to the planks aboard. Pressing a rule marks its planks on the
-hull.
-- **The gap.** Nothing on `/` says what "the checks" are.
-  - "Keel: his rules" is a 13 px label, not a link, and it is hidden below 1024.
-  - The rules sit on `/crew` from y 1204 at 1440, with quotes and one count but not what any rule
-    did.
-- **The record, with no owner's pick.** The counts come from GitHub and the merge records, not the
-  retros (which undercount, and are team-written):
-  - GitHub's `lens` check runs say "changes" on 10 of the 22 planks aboard on 20 Dec, 34 times;
-  - the 14 "on his own call" are sprints 1 to 36, the last merged 31 Oct;
-  - `content/` has changed only in the owner's own PRs.
-- **Its sprints, roughly:**
-  1. the keel opens, still, at `/#keel` without script;
-  2. a rule marks its planks, in CSS `:has(:target)`;
-  3. the keel's unloft;
-  4. the demo.
-- **Under Full size,** the keel's lettering gets the room it lacks at 13 px. Lb's crop must keep the
-  keel's label in frame for this to build on.
+- Phones get no display line in "The keel is his" (decision 4): a later plan finds the room above
+  the contact links first, measured at 375 × 548 and 360 × 560.
 
 ## Finished: Rebuilt since you looked
 
