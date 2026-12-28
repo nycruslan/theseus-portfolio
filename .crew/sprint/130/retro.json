@@ -6,7 +6,7 @@
   "size": "M",
   "outcome": "merged",
   "fixRounds": 3,
-  "minutes": 175,
+  "minutes": 225,
   "agents": [
     {
       "role": "product-owner",
@@ -28,8 +28,8 @@
     }
   ],
   "lens": {
-    "runs": 5,
-    "tokens": 6426226,
+    "runs": 6,
+    "tokens": 11996782,
     "important": 4,
     "actedOn": 4,
     "nits": 5
