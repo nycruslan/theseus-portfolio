@@ -46,27 +46,29 @@ jobs:
       # The team's harness: the gate and lens checks, merge.mjs, the hooks and the broadcast.
       - run: pnpm test:harness
 
-  # The end-to-end checks with axe, split by Playwright into eight shards that run side by side. In
+  # The end-to-end checks with axe, split by Playwright into twelve shards that run side by side. In
   # one job they took 32 of its 35 minutes by sprint 50 (#114), and every spec a sprint adds made
   # the crew wait longer for `check`. Each shard builds the site itself, in seconds, rather than
   # downloading a build from another job.
   e2e:
-    name: e2e (${{ matrix.shard }}/8)
+    name: e2e (${{ matrix.shard }}/12)
     runs-on: ubuntu-latest
     # Shards aren't even: Playwright splits by test count, and the Log's 3D checks land together.
     # By sprint 64 the slowest took 14 minutes on a quick runner and over 20 on a slow one, with
-    # the same tests 43% slower everywhere (#131). 30 leaves room for a slow runner.
+    # the same tests 43% slower everywhere (#131).
     # Four shards stopped fitting by sprint 119: about 94.5 test-minutes on 2 workers is 23.6 a
-    # shard, and a runner 1.35x slower took two of them past 30 with no test failing (#204). By
-    # sprint 120's per-test times, eight take 6 to 15 minutes, at most 20 on that runner; six would
-    # still put one near 26, as the heavy 3D specs bunch together. The suite grew from 496 tests
-    # (sprint 92) to 596 (sprint 120). Actions minutes are free for a public repository.
-    timeout-minutes: 30
+    # shard, and a runner 1.35x slower took two of them past 30 with no test failing (#204).
+    # Eight stopped fitting by sprint 128: 653 tests, about 300 test-minutes, and shards cut off at
+    # 30 again. By the per-test times of sprints 127 and 128, twelve put the slowest at 18 to 25
+    # minutes, where eight put it at 25 to 28. More shards gain nothing: single tests of up to 13
+    # minutes set the floor. 40 leaves room for a slow runner. Actions minutes are free for a public
+    # repository, which runs 20 jobs at once.
+    timeout-minutes: 40
     strategy:
       # Every shard finishes, so one run reports every failing spec, not only the first shard's.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,7 +91,7 @@ jobs:
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
       # Served by `next start` from the build this job just made.
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/8
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/12
         env:
           PLAYWRIGHT_PREBUILT: "1"
       - if: failure()
@@ -108,8 +110,10 @@ jobs:
   # merge.mjs reads as a failure, or a skipped one, which GitHub counts as passing.
   check:
     runs-on: ubuntu-latest
-    # Waits for the slowest shard, whose own cap is 30 minutes.
-    timeout-minutes: 35
+    # Waits for the slowest shard, whose own cap is 40 minutes, and for shards still queued for a
+    # runner: a run takes 14 of the 20 jobs GitHub runs at once, so when two runs overlap, one's
+    # shards wait for the other's. This job only sleeps and asks, so a long cap costs nothing.
+    timeout-minutes: 90
     permissions:
       actions: read
     steps:
