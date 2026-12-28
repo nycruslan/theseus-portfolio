@@ -275,13 +275,18 @@ export function livePen(
     // pencil merged, so the page inks it as the deploy that follows will serve it from the records
     // (the pencil keeps a merged sprint's own seat, sprint 34's rule), from 1024 where the key
     // shows. Only a sprint the records don't hold yet, in the key's newest week: a merge in a new
-    // week re-washes every plank and re-folds the key at the next deploy, so it stays pencil.
+    // week re-washes every plank and re-folds the key at the next deploy, so it stays pencil. So
+    // does a pencil whose number the 2D leads out (`plan-below`, `plan-end`; 5.0's, the stern
+    // wedge): seated, the server letters it anew (5.0's a switching middle, `plan-out-245`), which
+    // only its lettering solver knows, so inked here it would jump at the reload (decision 11).
+    // A tier's number (3.0's, 6.0's, 6.1's) settles about a pixel off, and inks all the same.
     const merge = Date.parse(
       (crew.state === "resting" && crew.run.mergedAt) || "",
     );
     const inks =
       `${sprint}` === drawn &&
       Number(drawn) > Math.max(...merged) &&
+      !plan.querySelector(".plan-pencil:is(.plan-below,.plan-end)") &&
       displayed(key) &&
       merge <
         Date.parse(

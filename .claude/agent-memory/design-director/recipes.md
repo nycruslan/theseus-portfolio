@@ -120,3 +120,11 @@ entry when the toolchain changes.
 - Prototype a corner on production by covering it with a film-coloured div and placing the new block absolutely; an element appended to body misses route-scoped next/font variables, so name the family outright (sprint 86).
 - Before accepting a budget set "from a stand-in", inject the stand-in into the real page and measure it: Ga's 390 budget (+900) was half of what today's boxes cost in `/`'s rows (+1,735), so no plate could meet it (sprint 87, `.crew/sprint/87/calls-iris.md`).
 - Two `next start` processes on one build share its ISR cache: on sprint 126 the feedless server served the live-fed one's regenerated `/` ("Drawing now" with no feed URL). Give each state its own build, or run one server at a time and request `/` until it regenerates. Check the served state before every read (my review of 041d2a9).
+
+## Moved from MEMORY.md (sprint 129)
+
+- Colour: color-mix in oklch can shift hue (pale verdigris lifted pink), so mix in oklab or use relative colour syntax. A bright saturated accent on near-black reads as emitted light; for a filled shape take it toward the ground by about 0.04 to 0.05 L (sprints 7 and 8).
+- An engine that can't parse `calc()` inside `color-mix()` percentages paints black SVG stops: guard with `@supports` testing the calc form, not plain `color-mix` (sprint 8).
+- Canvas against SVG: Chromium dithers SVG gradients and WebGL doesn't, so ask for a ±0.5/255 shader dither; a canvas prints as a screen-resolution bitmap, so the SVG owns print (sprint 10).
+- A pale translucent fill over a dark ground composites darker than light ink can read on (`#cfdcdc` at 0.7 gave 2.15:1); choose dark-scheme fills by contrast (vellum `#3f4d52`, 7.2:1), at or under `--card` (sprint 30, 1.4).
+- Keep a number with its noun by a `white-space: nowrap` span, not an NBSP: the span keeps the textContent's real space, so word checks still pass ("sprint 23", "27 revisions"; sprint 30).

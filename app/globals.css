@@ -2144,8 +2144,9 @@ nav > [data-motion] {
  * drawing's, and takes no layout space; the scene lays its canvas on the box of the drawing shown
  * (.plan-wide from 768 px, .plan-narrow below) in whole buffer pixels. Nothing in it is hit, so a
  * touch drag over it scrolls the page. Nothing here is a CSS animation or transition but the
- * reduced-motion fade, which B1.8 (motion allowed) never sees. The Off page has the layer empty;
- * print and forced colours don't show it.
+ * settled frame's fade where it arrives without the loft (reduced motion's, and since sprint 129
+ * Calm's, a later load's and a cut-short motion's), which a first visit's loft in Full never
+ * sets. The Off page has the layer empty; print and forced colours don't show it.
  */
 [data-model] {
   position: absolute;
@@ -2479,12 +2480,83 @@ main:has(> [data-model]) {
     opacity: 1;
   }
 
+  /* The hull's lines fade to their settled share (--hull-fade) on the same frames: cut, the planks
+     fell to a fifth on the first frame with the canvas still at 0 (Iris, .crew/sprint/129/,
+     decision 7). */
   [data-plan]:has(+ [data-model]) path[data-plank] {
-    transition: fill 240ms linear;
+    transition:
+      fill 240ms linear,
+      opacity 240ms linear;
+  }
+
+  [data-plan]:has(+ [data-model]) .ln-outline {
+    transition: opacity 240ms linear;
   }
 
   [data-plan]:has(+ [data-model]) .plank-erase {
     transition: stroke 240ms linear;
+  }
+}
+
+/* With motion allowed, `/`'s settled frame that arrives without the loft (Calm at open, a visit's
+   later loads, a mount after a Back, a context restored) fades in as reduced motion's does above:
+   240 ms, linear, the canvas in and the drawing's fills, hull lines and leaders out on the same
+   frames (.crew/sprint/129/direction.md, call 2). The chunk sets the sheet's --arrive for that
+   change of state alone (lib/model/mount.ts, `rest`), so the loft's own frame 1 and its hollow
+   switch stay instant, and nothing else at rest ever fades. */
+@media screen and (prefers-reduced-motion: no-preference) and (
+    forced-colors: none
+  ) {
+  .sheet > [data-model] > :is(canvas, .model-leaders) {
+    transition: opacity var(--arrive, 0s) linear;
+  }
+
+  .sheet > [data-model]:not([data-state]) > :is(canvas, .model-leaders) {
+    opacity: 0;
+  }
+
+  .sheet > [data-plan]:has(+ [data-model]) {
+    & path[data-plank] {
+      transition:
+        fill var(--arrive, 0s) linear,
+        opacity var(--arrive, 0s) linear;
+    }
+    & .ln-outline {
+      transition: opacity var(--arrive, 0s) linear;
+    }
+    & .plank-erase {
+      transition: stroke var(--arrive, 0s) linear;
+    }
+    & :is(.ln-leader, .ln-dot, .plank-tip, .plank-marks) {
+      transition:
+        opacity var(--arrive, 0s) linear,
+        visibility var(--arrive, 0s) linear;
+    }
+  }
+
+  .sheet
+    > [data-plan]:has(
+      + [data-model]:is(
+          [data-state="lofting"],
+          [data-state="settled"],
+          [data-state="still"]
+        )
+    )
+    :is(.ln-leader, .ln-dot, .plank-tip, .plank-marks) {
+    opacity: 0;
+  }
+}
+
+/* A settle that cuts a motion short (an input or Calm mid-loft, Calm mid-replay) cross-fades the
+   frame on screen into the settled one, on the page's clock, the two canvases by their own inline
+   opacity (lib/model/mount.ts, `crossFade`; Iris on the build). Where the loft was cut short the
+   hull's numbers and the leaders moved, and come in with the canvas by the sheet's --arriving,
+   written from 0 to 1 each frame for 240 ms; from rest (Calm mid-replay) it stays unset, 1, and
+   they stand (decision 10). */
+@media screen and (forced-colors: none) {
+  .sheet > [data-model][data-state] > :is(.model-leaders, .model-number),
+  .sheet > [data-plan]:has(+ [data-model][data-state]) .plan-plank {
+    opacity: var(--arriving, 1);
   }
 }
 

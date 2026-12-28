@@ -94,7 +94,13 @@ export async function restPlayed(
   const state = await run.waitFor(wanted, timeout);
   for (;;) {
     const moment = await momentNow(run.page);
-    if (moment === null || !UNPLAYED.includes(moment)) return state;
+    // Since sprint 129 (Ld) a load that arrives settled fades the canvas in over 240 ms of real
+    // time: at rest means that fade has run out too (a played tab read the canvas at opacity 0 the
+    // moment data-state turned settled, 4 of 4 on 064be9a). Nothing reads its frames here.
+    if (moment === null || !UNPLAYED.includes(moment)) {
+      await arrived(run.page);
+      return state;
+    }
     if (Date.now() > end)
       throw new Error(
         `[data-model] reached ${state} but its replay never ended in ${timeout} ms: data-moment is ${moment}`,
@@ -123,7 +129,11 @@ export async function untilRestPlayed(
   const state = await run.until(wanted, step, Math.max(1, end - Date.now()));
   for (let stepped = 0; ; stepped++) {
     const moment = await momentNow(run.page);
-    if (moment === null || !UNPLAYED.includes(moment)) return state;
+    if (moment === null || !UNPLAYED.includes(moment)) {
+      // The arrival's fade runs in real time, off the clock (restPlayed's note).
+      await arrived(run.page);
+      return state;
+    }
     if (stepped >= REPLAY_STEPS)
       throw new Error(
         `[data-model] reached ${state} on the clock but its replay never ended in ${REPLAY_STEPS * REPLAY_STEP} ms of the clock: data-moment is ${moment}`,
@@ -603,4 +613,36 @@ export function stats(values: number[]) {
     p95: +q(0.95).toFixed(2),
     max: +(v.at(-1) ?? Number.NaN).toFixed(2),
   };
+}
+
+/**
+ * Waits out the settled frame's arrival: since sprint 129 (Ld, Iris's call 2) a settled open
+ * without the loft (a reload in this visit, Calm) fades the canvas in over 240 ms of CSS, which
+ * runs in real time, off Playwright's clock. Shot the moment `/` rests, the canvas was mid-fade
+ * (opacity 0 at data-marked in Calm, 0.07 four clock frames after a reload's rest, on 422dedd), so
+ * every animation on the canvas and its holders is awaited to its end first (G5, G6, B3.7). No
+ * bound moves where it is used.
+ */
+export async function arrived(page: Page) {
+  await page.evaluate(async () => {
+    const canvas = document.querySelector("[data-model] canvas");
+    if (!canvas) return;
+    const fades: Promise<unknown>[] = [];
+    for (let e: Element | null = canvas; e; e = e.parentElement) {
+      // A style read first, so a transition the state just asked for exists to be awaited.
+      getComputedStyle(e).opacity;
+      for (const a of e.getAnimations())
+        if (a.timeline === document.timeline)
+          fades.push(
+            a.finished.catch((error: unknown) => {
+              // An arrival cut short (a press) cancels its fade: AbortError alone is expected.
+              if (
+                !(error instanceof DOMException && error.name === "AbortError")
+              )
+                throw error;
+            }),
+          );
+    }
+    await Promise.all(fades);
+  });
 }

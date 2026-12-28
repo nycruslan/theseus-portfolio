@@ -2,7 +2,7 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import type { SCHEMES } from "./helpers";
 import { MERGED, REPO, type Retro } from "./retros";
 
-// What log.spec.ts and log-record.spec.ts share (sprint 30, B5a; .crew/sprint/29/b5-first-contract.md):
+// What ships-log.spec.ts (log.spec.ts until sprint 129) and log-record.spec.ts share (sprint 30, B5a; .crew/sprint/29/b5-first-contract.md):
 // the Log's selectors, the records the contract names, and the readers of the table and the record.
 // Spec files can't import each other's helpers without running their tests, so they live here.
 

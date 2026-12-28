@@ -209,14 +209,40 @@ export function recordsWithNext() {
 export function recordsWithMerged(
   n: number,
   patch: Record<string, unknown> = {},
+  /** Undated retros put on record before `n` (`recordsWithUndated`), each moving its seat on one. */
+  before: readonly number[] = [],
 ) {
-  const { dir } = copyRecords(() => true);
+  const { dir } = recordsWithUndated(before);
   const to = join(dir, String(n));
   mkdirSync(to, { recursive: true });
   writeFileSync(
     join(to, "retro.json"),
-    JSON.stringify({ ...mergedTemplate(), sprint: n, pr: nextPr(0), ...patch }),
+    JSON.stringify({
+      ...mergedTemplate(),
+      sprint: n,
+      pr: nextPr(before.length),
+      ...patch,
+    }),
   );
+  return { dir };
+}
+
+/**
+ * Sprint 129 (decision 11): the checkout's records plus `sprints` as merged retros with no
+ * merge.json (copies of `mergedTemplate` under each number), as a closed-out sprint reads before
+ * its merge record lands. Each one walks a sprint on no record (the fixtures' 999) a seat on, so a
+ * check can put that sprint's pencil on the seat it needs.
+ */
+export function recordsWithUndated(sprints: readonly number[]) {
+  const { dir } = copyRecords(() => true);
+  for (const [k, sprint] of sprints.entries()) {
+    const to = join(dir, String(sprint));
+    mkdirSync(to, { recursive: true });
+    writeFileSync(
+      join(to, "retro.json"),
+      JSON.stringify({ ...mergedTemplate(), sprint, pr: nextPr(k) }),
+    );
+  }
   return { dir };
 }
 

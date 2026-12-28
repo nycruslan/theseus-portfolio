@@ -16,7 +16,7 @@ import {
   untilHooks,
 } from "./moment";
 import { decodePng, deltaE, type Image } from "./pixels";
-import { holdRefusal } from "./plan";
+import { ARRIVAL, holdRefusal } from "./plan";
 import {
   DEFAULT_TOLD,
   DESK,
@@ -52,7 +52,7 @@ const BEATS_MS = 2800;
 const FROM_LOAD_MS = 600;
 /** The contract's "slack": Fb's (e2e/moment.ts SLACK_MS). */
 const SLACK_MS = 200;
-/** E20's per-plank tolerance (e2e/replayed-hull.spec.ts G3): its median within this OKLab L and ΔE. */
+/** E20's per-plank tolerance (e2e/canvas-replay.spec.ts G3): its median within this OKLab L and ΔE. */
 const PLANK_L = 0.02;
 const PLANK_DE = 4;
 /** E20's whole-drawing tolerance: all but this share of covered pixels within LEVELS. */
@@ -116,6 +116,8 @@ type PlanWatch = {
   refusedAt: number | null;
   starts: number[];
   t0: number;
+  /** performance.now() at [data-model]'s first data-state (sprint 129, M4's arrival window). */
+  stateAt?: number;
 };
 
 /**
@@ -140,6 +142,18 @@ function watchPlan() {
     )
       plan.refusedAt = performance.now();
   };
+  new MutationObserver(() => {
+    if (
+      plan.stateAt === undefined &&
+      document.querySelector("[data-model]")?.hasAttribute("data-state")
+    )
+      plan.stateAt = performance.now();
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-state"],
+  });
   new MutationObserver(refused).observe(document, {
     subtree: true,
     childList: true,
@@ -1072,7 +1086,7 @@ test(`M3 the marked still: at 1440 x 900 with Off stored, with reduced motion an
   }
 });
 
-test("M4 Full with WebGL is untouched: at 1440 x 900 in Full (to data-moment done) and in Calm stored (to rest), with WebGL, no animation in main > [data-plan] starts or runs from the first frame to 500 ms past done; the model came up in each (the G-checks hold the rest unedited)", async ({
+test("M4 Full with WebGL is untouched: at 1440 x 900 in Full (to data-moment done) and in Calm stored (to rest), with WebGL, no animation in main > [data-plan] starts or runs from the first frame to 500 ms past done, but in Calm the settled frame's arrival (decision 13: transitions of opacity, fill, stroke or visibility on the planks, outline, erase marks, leaders, tips and marks, 240 ms linear, started within 100 ms of the first data-state and finished); the model came up in each (the G-checks hold the rest unedited)", async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -1090,12 +1104,57 @@ test("M4 Full with WebGL is untouched: at 1440 x 900 in Full (to data-moment don
       const hooks = await untilHooks(run.page, (h) => h.moment === "done");
       expect.soft(hooks.moment, `data-moment, ${where}`).toBe("done");
       await pause(500);
-      expect
-        .soft(
-          await planSeen(run.page),
-          `animations in main > [data-plan] under the model, ${where}`,
-        )
-        .toEqual([]);
+      if (mode === "Full")
+        expect
+          .soft(
+            await planSeen(run.page),
+            `animations in main > [data-plan] under the model, ${where}`,
+          )
+          .toEqual([]);
+      else {
+        // Since sprint 129 (Ld, call 2; decision 13) Calm arrives settled with a 240 ms fade from
+        // the 2D: the planks' fill and opacity, the outline's and the leaders' (26 on 804f15c).
+        // That arrival is admitted (e2e/plan.ts ARRIVAL: its targets and properties, 240 ms linear,
+        // started within its window of the first data-state, finished by now), and nothing else.
+        const others = await run.page.evaluate((arrival) => {
+          const plan = (window as Window & { __plan?: PlanWatch }).__plan;
+          const stateAt = plan?.stateAt;
+          return (plan?.anims ?? []).flatMap((a, i) => {
+            const target = (a.effect as KeyframeEffect | null)?.target;
+            const timing = a.effect?.getComputedTiming();
+            const start = a.startTime === null ? null : Number(a.startTime);
+            const admitted =
+              a instanceof CSSTransition &&
+              arrival.properties.includes(a.transitionProperty) &&
+              target?.matches(arrival.targets) &&
+              timing?.duration === arrival.ms &&
+              // Chromium reports a transition's timing function in its computed timing (an `ease`
+              // one reads "ease" here, its keyframes "linear"); the keyframes are read as well, in
+              // case an engine carries it there instead (sprint 129, Lens's nit).
+              timing.easing === "linear" &&
+              (a.effect as KeyframeEffect)
+                .getKeyframes()
+                .every((k) => k.easing === "linear") &&
+              !timing.delay &&
+              stateAt !== undefined &&
+              start !== null &&
+              start >= stateAt - 20 &&
+              start <= stateAt + arrival.startMs &&
+              a.playState === "finished";
+            return admitted
+              ? []
+              : [
+                  `${plan?.seen[i]} (start ${start === null ? "none" : Math.round(start - (stateAt ?? 0))} ms from the first data-state, ${a.playState})`,
+                ];
+          });
+        }, ARRIVAL);
+        expect
+          .soft(
+            others,
+            `animations in main > [data-plan] under the model other than the settled frame's arrival, ${where}`,
+          )
+          .toEqual([]);
+      }
       expect
         .soft((await hooksNow(run.page)).state, `data-state, ${where}`)
         .not.toBeNull();

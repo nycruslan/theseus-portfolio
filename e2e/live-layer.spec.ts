@@ -1815,11 +1815,31 @@ const LB3_SHARE = 191_258 - 190_781;
  * +800 B (Pixel built +627 on bf1eb95), as each took Lb3's.
  */
 const LC_SHARE = 800;
+/**
+ * Sprint 129 (Ld, the settled frame's arrival; .crew/sprint/129/contract.md "Budgets", decision 4,
+ * "B4.23 and G7 take Ld's share"): the loft's first-frame clock and the fade from a frame in motion
+ * live in the chunk by design; both clauses take the contract's +950 B, as each took Lc's.
+ */
+const LD_SHARE = 950;
 const MILESTONE_BUDGET =
-  4096 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE + LC_SHARE;
+  4096 +
+  HB2_SHARE +
+  HC_SHARE +
+  LA_SHARE +
+  LB_SHARE +
+  LB3_SHARE +
+  LC_SHARE +
+  LD_SHARE;
 const GD_BASE_CHUNK = 184_811;
 const GD_BUDGET =
-  239 + HB2_SHARE + HC_SHARE + LA_SHARE + LB_SHARE + LB3_SHARE + LC_SHARE;
+  239 +
+  HB2_SHARE +
+  HC_SHARE +
+  LA_SHARE +
+  LB_SHARE +
+  LB3_SHARE +
+  LC_SHARE +
+  LD_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(

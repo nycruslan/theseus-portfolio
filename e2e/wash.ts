@@ -1,7 +1,7 @@
 import { gzipSync } from "node:zlib";
 import type { Browser, Page } from "@playwright/test";
 import type { Rgb } from "./helpers";
-import { CANVAS, FIRST, REST, whole } from "./model";
+import { arrived, CANVAS, FIRST, REST, whole } from "./model";
 import { playedThisVisit } from "./moment";
 import { decodePng, type Image } from "./pixels";
 import { MERGED, PLANK_IDS, type Retro, SEATED } from "./retros";
@@ -488,6 +488,9 @@ export async function plankMap(
       await run.context.addInitScript(paintPass, { digits, paint: PAINT });
       await run.goto();
       states.push(await run.waitFor(REST, FIRST));
+      // Since sprint 129 (Ld) a played tab arrives with a 240 ms fade: shot at rest it read the
+      // canvas at opacity 0 (4 of 4 on 064be9a), and B1.8's E11 map once skipped all 22 planks.
+      await arrived(run.page);
       clip ??= await canvasClip(run.page);
       if (!clip) return null;
       images.push(await canvasAlone(run.page, clip));

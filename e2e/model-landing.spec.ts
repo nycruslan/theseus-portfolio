@@ -2,6 +2,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { profile as keelAt, LENGTH, sheer } from "../lib/half-model";
 import { MOTION } from "./helpers";
 import {
+  arrived,
   attach,
   BAR,
   type Box,
@@ -856,6 +857,9 @@ test("B3.7 the model shows the record in the drawing's colours, and nothing copp
         await run.until(["settled"], 16, FIRST),
         `a reload opens settled, ${other} at ${size.width}`,
       ).toBe("settled");
+      // Since sprint 129 (Ld) a reload opens settled with the arrival's 240 ms fade, in real time
+      // off the clock: the reference is shot once it has run out (e2e/model.ts arrived), as G5's.
+      await arrived(run.page);
       const reference = await modelCoverage(run.page, clip);
       const d = channelDelta(switched.image, reference.image);
       let covered = 0;

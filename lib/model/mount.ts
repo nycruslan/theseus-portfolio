@@ -196,6 +196,8 @@ const THREE_VIEWS = "(min-width: 48rem)";
 /** Quality during the loft (S6): frames slower than these, in a row, step the DPR down or stop. */
 const SLOW_MS = 22;
 const STALL_MS = 33.4;
+/** A 60 Hz frame, rounded up: a frame 1 that took longer moves the loft's clock (`tick`). */
+const ONE_FRAME = 17;
 
 /**
  * Each level's hull, built once a visit: a resize back across 768 px or a Back reuses it. A page
@@ -1282,6 +1284,11 @@ function start(
   let built = false;
   // The loft's clock and its quality counters.
   let begin = 0;
+  /** The eased share the last frame drew, and that frame kept to fade out (`keep`). */
+  let drawn = 0;
+  let kept: HTMLCanvasElement | null = null;
+  /** The move's length from `begin`: the loft's, less what frame 1's own task cost (`tick`). */
+  let span = DURATION;
   let last = 0;
   let slow = 0;
   let stall = 0;
@@ -2105,9 +2112,12 @@ function start(
   const draw = (e: number) => {
     if (ships) return drawShips(e);
     if (!stage || !loft) return;
+    drawn = e;
     clipFrameOne(e);
     keelAt(e);
-    fadeHull(e);
+    // A cross-fade owns the 2D hull's lines while it runs: the replay's own draws would cut them to
+    // the settled share on its next frame (Lens on 318b4d9).
+    if (!fadeFrame) fadeHull(e);
     const rider = fit ? on?.ride : null;
     if (replay) stage.play(momentFrame);
     if (!crew) lifted();
@@ -2512,6 +2522,13 @@ function start(
    * ship as it stood at the base; any other rest ends it, on the marked still.
    */
   const rest = (kind: Rest) => {
+    // Where the drawing was the page until now (Calm, a later load, a Back's mount, a context
+    // restored), the settled frame fades in over it: the sheet's --arrive times this one change
+    // of state (app/globals.css; .crew/sprint/129/direction.md, call 2).
+    const arrive = state ? null : host.parentElement?.style;
+    arrive?.setProperty("--arrive", "240ms");
+    // The kept frame's share of the move, which its 2D hull lines stood at (`crossFade`).
+    const [from, moved] = [drawn, moving()];
     loftClock = null;
     listen(false);
     cancelAnimationFrame(raf);
@@ -2526,6 +2543,9 @@ function start(
     set(kind);
     if (replays) momentFrame = { rewind: 1 };
     draw(1);
+    if (arrive) setTimeout(() => arrive.removeProperty("--arrive"), 240);
+    if (kept) crossFade(kept, from, moved);
+    kept = null;
     if (replays) raf = requestAnimationFrame(playFirst);
     else release();
   };
@@ -2595,6 +2615,8 @@ function start(
     if (ratio < cap) step(cap);
     endMoment(played);
     draw(1);
+    // A Calm press's kept frame whose settle the tab cut (`shown`) goes, a cut.
+    if (kept) unkeep();
     release();
   };
 
@@ -2603,8 +2625,18 @@ function start(
     if (!alive) return;
     const interval = now - last;
     last = now;
-    const u = (now - begin) / (loft?.duration ?? DURATION);
-    loftClock = [now - begin, loft?.duration ?? DURATION];
+    const length = loft?.duration ?? DURATION;
+    // The move starts a frame in on its first moving frame, whatever frame 1's own task cost (its
+    // first draw, 250 to 780 ms on SwiftShader, had it start 40 to 81% eased): that cost comes off
+    // the move's length, never its start, so it still settles `length` after frame 1 and the replay
+    // starts on the same frame (.crew/sprint/129/direction.md, call 3). However slow frame 1 was,
+    // the move plays where main's did, only shorter (B3.3 on CI); one past the length settles.
+    if (state === "landed" && now - begin > ONE_FRAME && now - begin < length) {
+      span = ((begin + length - now) * length) / (length - ONE_FRAME);
+      begin += length - span;
+    }
+    const u = (now - begin) / span;
+    loftClock = [u * length, length];
     if (skip || u >= 1) return rest("settled");
     // Three frames in a row above 22 ms step the DPR down a rung; at DPR 1, six above 33.4 ms
     // give up the move for the settled frame. Nothing steps up mid-move; rest does.
@@ -2621,7 +2653,7 @@ function start(
     // As the hull leaves the paper, every replayed seat rewinds to the plank that held it at the
     // base, so the replay plays forward from the ship as it stood then.
     if (replay && momentState === "waiting") {
-      momentFrame = { rewind: rewound(now - begin) };
+      momentFrame = { rewind: rewound(u * length) };
     }
     draw(ease(u));
     raf = requestAnimationFrame(tick);
@@ -2651,12 +2683,72 @@ function start(
     draw(0);
     begin = now;
     last = now;
+    span = loft?.duration ?? DURATION;
     listen(true);
     raf = requestAnimationFrame(tick);
   };
 
   const input = () => {
+    // The input ends the loft first, as `settle` does: whatever the kept frame's draw does, the
+    // next tick rests (.crew/sprint/129/decisions.md 15: B3.9 on CI held lofting 30 s).
     skip = true;
+    keep();
+  };
+
+  /** The cross-fade's frame while it runs, and a Calm press's settle a frame on (`settle`). */
+  let fadeFrame = 0;
+  let settling = 0;
+  /**
+   * The kept frame out and the settled one in, 240 ms linear on the page's clock (its rAF stamps,
+   * as `glide`'s), summed in the layer (plus-lighter), so the hull is never dimmer than either,
+   * and the 2D hull's lines from the kept frame's share to the settled one's (Iris on the build).
+   * The numbers and leaders come in with it by the sheet's --arriving (app/globals.css) only where
+   * they `moved` (a loft cut short): from rest (Calm mid-replay) they stand (decision 10).
+   */
+  const crossFade = (old: HTMLCanvasElement, from: number, moved: boolean) => {
+    const start = performance.now();
+    host.style.isolation = "isolate";
+    old.style.mixBlendMode = "plus-lighter";
+    // Each frame's opacity is the clock's: reduced motion's 240 ms transition would chase it.
+    canvas.style.transition = old.style.transition = "none";
+    const frame = (now: number) => {
+      const t = clamp((now - start) / 240);
+      if (moved) host.parentElement?.style.setProperty("--arriving", `${t}`);
+      canvas.style.opacity = `${t}`;
+      old.style.opacity = `${1 - t}`;
+      fadeHull(from + (1 - from) * t);
+      if (t < 1) fadeFrame = requestAnimationFrame(frame);
+      else unkeep();
+    };
+    frame(start);
+  };
+  /** The cross-fade ended, or cut: a lost context, a replay ended by the tab (`unplay`), Off. */
+  const unkeep = () => {
+    cancelAnimationFrame(fadeFrame);
+    cancelAnimationFrame(settling);
+    fadeFrame = settling = 0;
+    kept = null;
+    for (const each of host.querySelectorAll("canvas"))
+      if (each !== canvas) each.remove();
+    canvas.style.opacity = canvas.style.transition = "";
+    host.style.isolation = "";
+    host.parentElement?.style.removeProperty("--arriving");
+  };
+  /**
+   * The frame on screen when a settle cuts a motion short (an input or Calm mid-loft, Calm
+   * mid-replay), drawn again in that task and kept as an image over the canvas, where `rest`
+   * fades it out as the settled frame fades in (.crew/sprint/129/direction.md, call 2).
+   */
+  const keep = () => {
+    // One at a time: a settle during a cross-fade cuts.
+    if (kept || fadeFrame || crew || !stage || !state || blank) return;
+    draw(drawn);
+    kept = document.createElement("canvas");
+    kept.width = canvas.width;
+    kept.height = canvas.height;
+    kept.getContext("2d")?.drawImage(canvas, 0, 0);
+    kept.style.cssText = canvas.style.cssText;
+    canvas.after(kept);
   };
 
   /** A redraw at rest, for a new size or scheme: now if it can be seen soon, or once it can. */
@@ -2757,8 +2849,22 @@ function start(
   const settle = () => {
     open = "settled";
     skip = true;
-    if ((state === "settled" || state === "still") && momentState !== "done") {
-      rest(state);
+    const kind = state;
+    if (kind === "landed" || kind === "lofting") keep();
+    else if (kind && momentState !== "done") {
+      keep();
+      cancelAnimationFrame(raf);
+      raf = 0;
+      // With a frame kept, the next frame, so its draws and the settled frame's are two frames'
+      // (B3.6), on a handle of its own: a refit or a forced-colours change ends the replay on `raf`
+      // and leaves this settle to come, and a lost context or Off cancels it with the kept frame.
+      // With none (a cross-fade already runs, which keeps the hull's lines), at once, as before.
+      if (kept)
+        settling = requestAnimationFrame(() => {
+          settling = 0;
+          rest(kind);
+        });
+      else rest(kind);
     }
   };
 
@@ -2809,6 +2915,7 @@ function start(
    */
   const lost = () => {
     finish(false);
+    unkeep();
     blank = true;
     // A move cut short comes back settled; a still frame stays still.
     if (state) resume = state === "still" ? "still" : "settled";
@@ -4263,6 +4370,7 @@ function start(
     else dispose();
     stage = null;
     ships = null;
+    unkeep();
     canvas.remove();
     leaderLayer?.remove();
     unfirstLeads();

@@ -7,6 +7,12 @@ makes stale.
 
 ## How the crew works, from 2026-10-22
 
+- **A fix round that adds a real-time fade can turn kept checks slow, not red, on CI only**
+  (sprint 129): the arrival's 240 ms CSS fade runs on real time while checks hold Playwright's
+  clock, so G5 crept to its 300 s timeout and shard 8 hit the 30-minute cap three times before a
+  shard move. Local runs on 3 workers never reproduced it. Read each shard's time on CI against
+  main's after every push, and bisect a check that turns red on one head before a third fix round
+  (`.crew/sprint/129/decisions.md` 16).
 - **The team decides, from 2026-10-25.** The owner asked for a crew that acts and rarely asks.
   They're asked only about owner paths, their own facts, money, accounts, secrets and what can't be
   undone, as an Owner's pick (the sprint skill): options with the recommended one built at once, so

@@ -1,0 +1,114 @@
+{
+  "sprint": 129,
+  "pr": 217,
+  "goal": "The ship eases into place on every visit instead of jumping",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: J11's failure was the check's own read racing the note's view transition; Probe's one-line wait fixed it",
+  "fixRounds": 4,
+  "minutes": 540,
+  "agents": [
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 262241,
+      "minutes": 23
+    },
+    {
+      "role": "creative-engineer",
+      "model": "opus",
+      "tokens": 757301,
+      "minutes": 193
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 637660,
+      "minutes": 152
+    }
+  ],
+  "lens": {
+    "runs": 4,
+    "tokens": 28560721,
+    "important": 3,
+    "actedOn": 3,
+    "nits": 9
+  },
+  "wentWrong": [
+    {
+      "what": "The promised move in had nothing left to do once the ship was drawn full size",
+      "evidence": "Iris read the loft holding its length at every frame (1217, 758 and 514 px); a push in and back was the fly-through the stop rule names (.crew/sprint/129/direction.md, decisions.md 5)"
+    },
+    {
+      "what": "On a slow device the lift began most of the way through",
+      "evidence": "Frame 1 took 646 to 783 ms at 1440 on software GL, so the first moving frame showed 75 to 81% of the move; MI10 now reads 0 px of the ride (decisions.md 5)"
+    },
+    {
+      "what": "Ending the lift by scrolling on a first visit cut the fade short",
+      "evidence": "Lens traced the replay's draws overwriting the hull lines' fade on 318b4d9 (0.524, 0.524, then 0.8); MI8's first-visit case now reads the ramp (decisions.md 10, 12)"
+    },
+    {
+      "what": "A kept check failed on this branch only, and two runs went by before its cause was found",
+      "evidence": "J11 read before the move's ready and hit the view-transition overlay: 6 of 104 locally on main, 21 of 92 on the head, 0 of 40 with landingOf first (decisions.md 17)"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    {
+      "who": "Forge",
+      "what": "Serve the merged lettering for the live ink (option A, decision 11) so a merge on a led-out pencil seat inks live; the 1 px switching tiers and tally-driven differences are unproven"
+    },
+    {
+      "who": "Pixel",
+      "what": "A replay that reaches its end on stalled frames ends unmarked (G6 under CI's slowest pacing); mark it, which changes when a replay counts as seen"
+    },
+    {
+      "who": "Probe",
+      "what": "J11 failed once on CI and 2 of 3 locally under load on one head; audit the specs that shoot a played tab after their own rest wait (card-light, moment-since, since-visit, strake-fade, laid-open-motion, pen-live) for the arrival fade"
+    },
+    {
+      "who": "Probe",
+      "what": "Put run.errors in waitFor's timeout message (e2e/webgl.ts): B3.9's one hang on CI left no page errors in the log, and its trace's host is refused in cloud sessions"
+    },
+    {
+      "who": "Pixel",
+      "what": "A loft that gives up for the still frame on slow devices still jumps to it (decisions.md 9)"
+    },
+    {
+      "who": "Pixel",
+      "what": "With reduced motion and Full stored, Calm mid-loft dims the cross-fade slightly (the CSS transition lags the per-frame value)"
+    },
+    {
+      "who": "Iris",
+      "what": "On every settled arrival from the 2D (Calm, a later load, reduced motion), the plank numbers jump to the turned hull's places on the first frame and sit over the fading fills, as on main (Lens's nit on 3e744a0)"
+    },
+    {
+      "who": "Atlas",
+      "what": "A Back that mounts again, a restored WebGL context, a real GPU and phone, Safari and Firefox are unread for the fade"
+    },
+    {
+      "who": "Probe",
+      "what": "E22's close bound at 390 (from sprint 128) is still open"
+    },
+    {
+      "who": "Pixel",
+      "what": "A tap mid-walk still stalls the band; the 3D leaders of 6.0 and 6.1"
+    },
+    {
+      "who": "Pixel",
+      "what": "crossFade's doc comment now sits on fadeFrame (mount.ts:2698): move the two let lines above it (Lens's nit)"
+    },
+    {
+      "who": "Probe",
+      "what": "G5 runs near its 300 s timeout on CI and timed out twice; M2 failed once on seat 5.0 with no script under load"
+    },
+    {
+      "who": "Pixel",
+      "what": "stop() leaves --arrive on the sheet for up to 240 ms: keep rest()'s timer handle and clear it with the property in stop() or unkeep(), so a quick Full press can't fade the loft's frame 1 (Lens's nit on cc8c8a3, lib/model/mount.ts:2529)"
+    },
+    {
+      "who": "Pixel",
+      "what": "Trim .claude/agent-memory/creative-engineer/MEMORY.md (24,484 B, near the 25 KB load limit)"
+    }
+  ]
+}
