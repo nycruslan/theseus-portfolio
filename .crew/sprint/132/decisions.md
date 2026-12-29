@@ -70,3 +70,10 @@
     display face painted 50 of 50 and 40 of 40, but over localhost the files always land inside
     `optional`'s window; the fix's evidence is the file's weight (15,884 B, from 40,520). Vf's
     demo reads it on Vercel's edge.
+15. **VA10's last red was the read, so the fix goes in the check.** On CI's runner, with LCD text,
+    opening a line's clips for VA10's second shot turned the face's glyphs from LCD to grayscale
+    antialiasing, and every glyph edge counted as cut ink; nothing was cut (Forge, reproduced with
+    an RGB fontconfig). Forge's first fix put the face's words on their own layer, which renders
+    visitors' LCD text in grayscale to satisfy a read, so it was reverted. Probe makes both of
+    VA10's shots use the same text rendering. F4's red at 768 was real: the strip's unseen boxed
+    number ran past the strip's foot, fixed in d9b1c94.
