@@ -68,3 +68,10 @@
    - Advice taken as Forge's call: the garboard's numbers 115 and 124 by the keel's aft end, judged
      after the span change.
    Decision 4's property is `--model-lift` (4990ab2).
+8. **In Full the 1440 words ride down only** (a contract change to VB4's 1440 clause, Atlas, on
+   Pixel's options; Iris reads it at her final look). The ride lowers them 33 px under the 3D keel
+   (21 px over the foot rule, VB5 clear). There the 3D leads 115 out 91.8 px left of the words,
+   against the canvas's 100, and the words overhang the 3D keel's fore end by about 36 px. Flush
+   with the 3D fore end would put them 56 px from 115; clearing 100 would overhang more, and
+   costs chunk bytes Vb hasn't got. VB4's 100 px is read in Off and with WebGL refused; in Full it
+   holds 90 px. If Iris finds "115 His rules" reading as a list number, the ride's x is the fix.
