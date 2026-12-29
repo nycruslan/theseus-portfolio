@@ -1,5 +1,7 @@
 # Mutants and scratch copies
+
 Moved from MEMORY.md at sprint 85. Read before proving a check bites.
+
 - Serve a long suite from a scratch copy's own build, never the worktree's `.next`: the stop hook runs `pnpm verify` (a `next build`) in the worktree whenever a turn ends, and a server on that `.next` then serves chunks that are gone (Forge's suite, sprint 55).
 - To prove a check bites, run a mutant from a scratchpad copy of the app: copy every tracked top-level entry (`for f in $(git ls-files | cut -d/ -f1 | sort -u); do cp -a "$f" <copy>/; done`) plus node_modules. A hand-picked list rots: components/keel.tsx imports `.github/CODEOWNERS` and `CLAUDE.md` raw (sprint 55), and by sprint 85 the build also needed tsconfig.build.json, while pages/ and proxy.ts are product code a partial copy silently drops. Each copy on its own `PLAYWRIGHT_PORT`; about 40 s a mutant. Do it only when the check could pass on main without the change (sprints 13 and 21).
 - Before a build exists, run new specs against a scratchpad mock of the contract's data rules (copied as for mutants): it caught a lookup by name that broke on the repeated "Earth Designs" and station figures read as plank numbers (.crew/sprint/23/).

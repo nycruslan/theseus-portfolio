@@ -1,5 +1,7 @@
 # Reading text as a visitor sees it
+
 Moved from MEMORY.md at sprint 97, when that file neared 25 KB. Read before a check on shown, clipped or hidden text.
+
 - Read truncation and overflow as painted: computed `text-overflow: ellipsis` is inert where `overflow-x` is visible (the Log keeps the sheet's rule), and a visually hidden table head's cells report boxes past 320 px inside their clipped 1 px box; cut each box by its clipping ancestors (.crew/sprint/30/).
 - A word check over an element's whole `textContent` misses words in adjacent links: the bar reads "WorkCrewLog", so `/\bcrew\b/` never matched and B5.1's "no Crew in the bar" passed with Crew in it; count per text node with a TreeWalker (.crew/sprint/31/, the merge with #77).
 - Find a line with no hook by its fixed words, innermost element, skipping script, style and template: Next's flight scripts carry the page's text too, so a body-wide count doubles it (.crew/sprint/32/, B5.14).

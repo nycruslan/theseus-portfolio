@@ -1,5 +1,7 @@
 # Feed and clock lessons (Probe)
+
 Moved from MEMORY.md at sprint 64. Read before writing a check on /crew's feed, the live layer or anything that polls.
+
 - A feed-backed static page (cacheLife 30 s / 5 min) on a build without the feed serves the build's prerender until it is 30 s old from the build, then one stale answer: poll to the expected state, never assert a first response; give each fixture variant a site of its own (a copied `.next`, since two servers on one `.next` share its route cache on disk), and prove a down variant by showing live first, then switching the feed (.crew/sprint/31/).
 - `e2e/crew-feed.ts` is the reusable harness: an https fixture server (openssl per run, NODE_EXTRA_CA_CERTS on the site, since the Studio link needs https on the feed's origin) and `startSite`, a temp dir with `.next` copied without its cache and with its timestamps (15 MB, 80 ms; fresh mtimes make the prerender look new, a 30 s wait) and every other top-level entry symlinked (`.crew` holds the retros a regeneration reads), spawned detached and killed by process group (.crew/sprint/31/).
 - Since the owner's measurement on #78 a failed read (non-200, past 2 s, not JSON) keeps the last good answer while its asOf is within 10 minutes, in module memory: prove a keep by waiting for the fixture feed to count a read past the switch, then 4 s, then reading /crew five times (#78's head read down seven times); a failed-read down variant starts from live at asOf 9 min 50 s (.crew/sprint/31/).
