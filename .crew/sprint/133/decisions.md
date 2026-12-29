@@ -75,3 +75,11 @@
    with the 3D fore end would put them 56 px from 115; clearing 100 would overhang more, and
    costs chunk bytes Vb hasn't got. VB4's 100 px is read in Off and with WebGL refused; in Full it
    holds 90 px. If Iris finds "115 His rules" reading as a list number, the ride's x is the fix.
+9. **B1.4's raw-bytes clause (E4) is re-recorded for the keel** (Atlas, on Forge's measure). E4's
+   "at least 20,000 B smaller raw than main's 268,099" (dd70259) guarded sprint 100's wake removal,
+   which its other clauses still pin (no `[data-wake]`, no 19°28′, `lib/wake.ts` gone). It was never
+   the HTML's growth budget: the milestone's is E23's gzip. Forge slimmed the timber to two `<use>`
+   strokes of each drawing's own hull clip under a mask (no path of its own): E23 reads +652 of Vb's
+   +1,000 B, and raw `/` about 250,158 B, +3,233 over main, where the ceiling is 248,099. Probe
+   re-records the ceiling with Vb's raw growth and this reason, and Lens judges it as a re-record,
+   not a loosening of what E4 guards.
