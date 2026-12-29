@@ -4249,8 +4249,19 @@ main:has(> [data-model]) {
       padding-top: calc(0.92 * var(--step-title-sm) + 4px);
     }
 
+    /* Read, not shown, at the strip's top (its padding box, not a grid area), so its unseen
+       glyphs' box (24 px digits, S5's size) keeps inside the strip's: at the words' line it ran
+       14 px past the strip's foot, over the since line, which Probe's F4 reads as the strip's
+       words. */
+    main > .title-block [data-plank-strip] {
+      position: relative;
+    }
+
     main > .title-block [data-strip-n] {
       position: absolute;
+      top: 0;
+      left: 0;
+      grid-area: auto;
       width: 1px;
       height: 1px;
       overflow: hidden;
