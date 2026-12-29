@@ -3,7 +3,7 @@
 // numbers riding their planks. The drawing is the record: the seats, their numbers, the record's
 // own seat and the leaders all come from it, so the 3D can't disagree with the 2D. No three.js.
 
-import { LENGTH, profile, sheer } from "@/lib/half-model";
+import { halfBreadth, LENGTH, profile, sheer } from "@/lib/half-model";
 import {
   depths,
   GHOST,
@@ -110,6 +110,8 @@ type Via = {
   at: Vec3;
   /** Its top is a dot on the plank's face, its leader inclined (a phone's case b). */
   dotted?: boolean;
+  /** Led out over the hull, its leader rising to the number's foot (`over`, sprint 132). */
+  over?: boolean;
 };
 
 /**
@@ -262,6 +264,12 @@ export function riderLabel(
 export type GhostPage = ReturnType<typeof readGhost>;
 
 /**
+ * One straight run of a drawing's path, "M x y H x" or "M x y V y": the 2D's leaders, and its
+ * reference lines (the stations, waterlines, DWL and base), each path a list of them.
+ */
+const RUN = /M(-?[\d.]+)[ ,](-?[\d.]+)([HV])(-?[\d.]+)/g;
+
+/**
  * The ghost as the server drew it, read off `drawing` (`.plan-ghost`); or any drawing whose
  * numbers ride its planks, on `layout`: the Log's Theseus, and since Ea the sheet's
  * (.crew/sprint/100/first-contract.md, E1), whose every plank is lettered. `ledOut`, the seats the
@@ -335,11 +343,10 @@ export function readGhost(
   // and "M x y V y" below, where the leader's second end is the leader's into its plank. On `/`
   // each is a path of its own naming its seat (data-lead, .crew/sprint/101/interface.md); on the
   // Log one path holds them all, and an aft leader's y, its number's, names the number.
-  const LEADER = /M(-?[\d.]+)[ ,](-?[\d.]+)([HV])(-?[\d.]+)/g;
   for (const path of drawing.querySelectorAll(".ln-leader")) {
     const seat = path.getAttribute("data-lead");
     for (const [, x0, y0, axis, to] of (path.getAttribute("d") ?? "").matchAll(
-      LEADER,
+      RUN,
     )) {
       const into =
         axis === "V"
@@ -496,6 +503,13 @@ const FIGURE_CLEAR = 4;
 
 /** How far a number's box keeps off another's leader, in CSS px (ruling 7; Iris's E9 read, M3). */
 const LEADER_CLEAR = 4;
+
+/**
+ * What a number led out aft or over the sheer keeps, in CSS px (Iris, .crew/sprint/132/): its box
+ * off the band's edges and the reference lines, and its leader off the pencil's chip and pen and
+ * the drawing's upright lines.
+ */
+const EDGE = 4;
 
 /**
  * A phone's box on its plank keeps its outer edge, the chip's outline CHIP_OUT px round its box
@@ -658,6 +672,24 @@ export function soleOf(loft: Loft, e: number) {
     );
   }
   return sole;
+}
+
+/**
+ * The hull's topmost ink on the canvas at eased progress e, by whole CSS px column: the near sheer
+ * and the far one every 2 units, the far gunwale wherever the pose shows the deck.
+ */
+function crownOf(loft: Loft, e: number) {
+  const crown = new Map<number, number>();
+  const points: Vec3[] = [];
+  for (let at = 0; at <= LENGTH; at += 2) {
+    const y = sheer(at);
+    points.push(nearSide(at, y), nearSide(at, y, -2 * halfBreadth(at, y)));
+  }
+  for (const [px, py] of loft.screen(points, e)) {
+    const column = Math.round(px);
+    crown.set(column, Math.min(crown.get(column) ?? py, py));
+  }
+  return crown;
 }
 
 /**
@@ -1350,13 +1382,24 @@ export function riders(
       ) {
         // No underside (the sheer plank): aft of the hull, the 2D's own "end" form, its leader
         // into the plank's stern end (Iris's ruling on seat 1.0). Only there: one with an
-        // underside but no room under it stays, as ruling 7 has it (Lens on Gc).
+        // underside but no room under it stays, as ruling 7 has it (Lens on Gc). A sheer strake's
+        // whose aft box would come within EDGE px of the band's edge goes over the sheer instead
+        // (`over`), or with no place there stays.
         const [x0, y0] = [planks[i]?.x0 ?? 0, label.anchor[1]];
-        Object.assign(label, {
-          lead: "3d",
-          out: [x0 - LEAD_OUT, y0],
-          into: [x0 + 2, y0],
-        });
+        const out: [number, number] = [x0 - LEAD_OUT, y0];
+        const [ox = 0] = loft.screen([nearSide(...out)], 1)[0] ?? [];
+        const [pen = cx] =
+          (labels[p]?.pen && loft.screen([labels[p].pen], 1)[0]) || [];
+        const dot = PENCIL.tip.dot / 2;
+        if (ox - w >= EDGE || (planks[i]?.yTop ?? 0) > 0)
+          Object.assign(label, { lead: "3d", out, into: [x0 + 2, y0] });
+        else if (
+          !over(i, loft, w, h, [
+            Math.min(cx - cw / 2, pen - dot),
+            Math.max(cx + cw / 2, pen + dot),
+          ])
+        )
+          stays.add(i);
       }
     });
     ({ xs, scores } = solve(loft, drawn, spots, sizes));
@@ -1554,6 +1597,75 @@ export function riders(
     label.vias = vias;
     label.via = vias[0];
     return true;
+  };
+
+  /**
+   * Leads the sheer strake's number i out over the hull (Iris, .crew/sprint/132/), where the third
+   * must leads it out and its aft place would leave the drawing: 0.0's over the pencil on 1.0, as
+   * La's full-size hull (sprint 124) stands the stern about 22 px inside the band. Its leader rises
+   * straight up the screen from its plank's mid-depth, its aft end first, across the deck to DROP
+   * px over the hull's topmost ink, the far gunwale, and the number stands on it in the film, under
+   * the title and the face's words (VA7 reads them 4 px apart at every row from 1024). Each place
+   * keeps EDGE px: its leader off the pencil's columns (`pencil`, its chip's and pen's); its box
+   * inside the band, risen past each level reference line it would meet, and with its leader off
+   * every upright one (the stations). Whether it led the number out.
+   */
+  const over = (
+    i: number,
+    loft: Loft,
+    w: number,
+    h: number,
+    pencil: readonly [number, number],
+  ) => {
+    const [label, plank] = [labels[i], planks[i]];
+    const view = label?.span.parentElement;
+    const at = view?.getBoundingClientRect();
+    if (!label || !plank || !view || !at) return false;
+    // The drawing's reference lines on the canvas, as `ruled` reads the base: each upright's x and
+    // each level's y, the lowest first, as a box rises past them in turn.
+    const ups: number[] = [];
+    const levels: number[] = [];
+    for (const path of view.querySelectorAll<SVGPathElement>(
+      ".ln-construction,.ln-waterline,.ln-centreline,.ln-base",
+    )) {
+      const m = path.getScreenCTM();
+      for (const [, x, y, axis] of (path.getAttribute("d") ?? "").matchAll(RUN))
+        if (m)
+          axis === "V"
+            ? ups.push(m.a * Number(x) + m.e + corner[0] - at.left)
+            : levels.push(m.d * Number(y) + m.f + corner[1] - at.top);
+    }
+    levels.sort((a, b) => b - a);
+    const crown = crownOf(loft, 1);
+    for (let x = plank.x0 + 1; x < plank.x1; x++) {
+      const band = bandAt(plank, x);
+      if (!band) continue;
+      const top = nearSide(x, (band[0] + band[1]) / 2);
+      const [px = 0] = loft.screen([top], 1)[0] ?? [];
+      // The box stands 0 to 1 px over the leader's foot, as one below hangs under it.
+      let foot = Number.POSITIVE_INFINITY;
+      for (let c = Math.floor(px - w / 2 - 2); c <= px + w / 2 + 2; c++)
+        foot = Math.min(foot, crown.get(c) ?? foot);
+      foot -= DROP;
+      for (const y of levels)
+        if (foot > y - EDGE && foot - h < y + EDGE + 2) foot = y - EDGE;
+      if (
+        (px > pencil[0] - EDGE && px < pencil[1] + EDGE) ||
+        px - w / 2 < EDGE ||
+        foot - 1 - h < EDGE ||
+        ups.some((u) => Math.abs(u - px) < w / 2 + EDGE + 1)
+      )
+        continue;
+      const via: Via = {
+        top,
+        foot: loft.unproject([px, foot], top, 1),
+        at: loft.unproject([px, foot - 1 - h / 2], top, 1),
+        over: true,
+      };
+      Object.assign(label, { lead: "below", via, vias: [via] });
+      return true;
+    }
+    return false;
   };
 
   /**
@@ -2046,8 +2158,10 @@ export function riders(
         });
         firsts = [];
       }
-      // The hull's lowest edge at this frame, read once and only for a number crossing it (data-led).
+      // The hull's lowest edge at this frame and its topmost ink, read once and only for a number
+      // crossing it (data-led).
       let sole: Map<number, number> | undefined;
+      let crown: Map<number, number> | undefined;
       labels.forEach((label, i) => {
         const [ax] = label.anchor;
         // A span the 2D hangs below that stays on its plank (no place under the hull) is centred
@@ -2143,12 +2257,16 @@ export function riders(
             const [w, h] = [widths[i] ?? 0, heights[i] ?? 0];
             const cx = Math.round(x0 + gx - (label.end ? w / 2 : 0));
             const cy = y0 + gy + (label.below ? h / 2 : 0);
-            sole ??= soleOf(loft, e);
-            let low = Number.NEGATIVE_INFINITY;
+            // One led out over the sheer is on the film while over the hull's topmost ink.
+            const up = label.via?.over;
+            if (up) crown ??= crownOf(loft, e);
+            else sole ??= soleOf(loft, e);
+            const edge = (up ? crown : sole) ?? new Map<number, number>();
+            let y = up ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
             for (let column = cx - CROSS; column <= cx + CROSS; column++) {
-              low = Math.max(low, sole.get(column) ?? low);
+              y = (up ? Math.min : Math.max)(y, edge.get(column) ?? y);
             }
-            led = cy > low;
+            led = up ? cy < y : cy > y;
           }
           label.span.toggleAttribute("data-led", e > 0 && led);
         }
