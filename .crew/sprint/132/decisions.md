@@ -92,3 +92,8 @@
     reference lines or the loft's crossing would break Iris's conditions 3 and 5. CL1's read 5
     learned to tell seam light from the face's diffuse turn (Probe), and W9 reads a plank as the
     hull's clip paints it.
+18. **Iris: ship on the stern's lead** (from Pixel's light and dark contact sheets). She took all
+    four of Pixel's differences: no explicit title test (VA7(b) holds it), live and open alike, the
+    leaving plank in the over place during the replay, and the faint sheer at 1024 at 4 clear rows.
+    Her one piece of advice, moving 132's leader about 6 px right at 1024 so it aligns with the
+    title's left edge at x 39, rides with Vb, which reworks the stern.
