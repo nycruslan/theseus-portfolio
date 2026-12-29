@@ -56,9 +56,29 @@ test.describe("without scripts", () => {
 });
 
 test.describe("the game plays the same", () => {
-  test("with reduced motion", async ({ page }) => {
+  test("with reduced motion, and the 3D holds still", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      // Test browsers have no graphics chip, which alone keeps the 3D still. Claim one.
+      const gl = WebGL2RenderingContext.prototype;
+      gl.getParameter = new Proxy(gl.getParameter, {
+        apply: (read, context, [name]) =>
+          name === 0x9246
+            ? "A graphics chip"
+            : Reflect.apply(read, context, [name]),
+      });
+      const draw = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => {
+        const { dataset } = document.documentElement;
+        dataset.frames = String(Number(dataset.frames ?? 0) + 1);
+        return draw(callback);
+      };
+    });
     await winMo(page);
+    // Long enough for the 3D to load and start. With motion allowed it asks for more, even without a chip.
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 3000)));
+    const frames = await page.locator("html").getAttribute("data-frames");
+    expect(Number(frames ?? 0)).toBeLessThan(3);
   });
 
   test("without WebGL", async ({ page }) => {
@@ -304,6 +324,31 @@ test("search engines and link previews find what they need", async ({
   expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap:");
   expect((await request.get("/sitemap.xml")).ok()).toBe(true);
 });
+
+for (const size of [20, 24]) {
+  test(`every page fits a narrow phone with ${size} px default text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const browser = await page.context().newCDPSession(page);
+    await browser.send("Page.setFontSizes", { fontSizes: { standard: size } });
+    for (const path of paths) {
+      await page.goto(path);
+      const wide = await page.evaluate(() => ({
+        text: getComputedStyle(document.documentElement).fontSize,
+        page: document.documentElement.scrollWidth - innerWidth,
+        headings: [...document.querySelectorAll("h1, h2")]
+          .filter((heading) => heading.scrollWidth > heading.clientWidth + 1)
+          .map((heading) => heading.textContent),
+      }));
+      expect(wide, path).toEqual({
+        text: `${size * 1.0625}px`,
+        page: 0,
+        headings: [],
+      });
+    }
+  });
+}
 
 test("a missing page says so and claims no other address", async ({ page }) => {
   expect((await page.goto("/work/no-such-study"))?.status()).toBe(404);

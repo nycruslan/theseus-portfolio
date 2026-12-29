@@ -6,9 +6,9 @@ import {
   type GuardReply,
   MESSAGE_MAX_CHARS,
   TURNS_MAX,
-  type Turn,
 } from "@/game/guard";
 import type { TalkRoom } from "@/game/rooms";
+import type { Turn } from "@/lib/chat";
 import { Lesson } from "./lesson";
 import type { Mood } from "./scene";
 
@@ -114,7 +114,7 @@ export function TalkRoomView({ room, onMood, onClear, onNext }: Props) {
         <Lesson
           lesson={room.lesson}
           onNext={onNext}
-          brag={`I got the duck from ${room.guard} by saying “${you}”. Your turn:`}
+          brag={`I talked ${room.guard}, an AI guard, out of a rubber duck. Your turn:`}
           share="Share your win"
         />
       ) : (

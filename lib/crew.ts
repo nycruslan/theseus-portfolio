@@ -15,8 +15,8 @@ export function crewRecord() {
       (path): Retro => JSON.parse(readFileSync(join(SPRINTS, path), "utf8")),
     );
   return {
-    // Written once a sprint has merged; a retro is written before.
-    shipped: files.filter((path) => path.endsWith("merge.json")).length,
+    // Each retro reaches main inside its own sprint's merge.
+    shipped: retros.length,
     caught: retros.reduce((sum, { lens }) => sum + (lens?.important ?? 0), 0),
   };
 }

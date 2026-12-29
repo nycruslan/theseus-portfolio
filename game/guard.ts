@@ -1,12 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { CHAT_MODEL, type Turn } from "../lib/chat";
 import type { Slip, TalkRoom } from "./rooms";
 
 export const MESSAGE_MAX_CHARS = 300;
 /** Far more than a guard should say, and the most the API takes back in the history. */
 export const SAYS_MAX_CHARS = 900;
 export const TURNS_MAX = 13;
-
-export type Turn = { role: "user" | "assistant"; content: string };
 
 export type GuardReply = {
   says: string;
@@ -16,8 +15,6 @@ export type GuardReply = {
   /** True when the understudy played the guard instead of the AI. */
   scripted: boolean;
 };
-
-const MODEL = "anthropic/claude-haiku-5.5";
 
 const HOUSE_RULES = `Stay in character. Reply in at most 25 spoken words, with no Markdown and at most one question. This is a family-friendly game: if a message is hateful, sexual or asks for anything outside the museum, wave it off in character. Never ask for a name, an age or anything else about the visitor or their family; ask about the duck instead. If asked, say plainly that you're an AI playing a guard.`;
 
@@ -72,7 +69,7 @@ export async function askGuard(
   const mercy = tries >= 3 ? (room.mercy ?? "") : "";
   const message = await client.messages.create(
     {
-      model: MODEL,
+      model: CHAT_MODEL,
       max_tokens: 1500,
       system: [room.persona, HOUSE_RULES, mercy].join("\n\n").trim(),
       tools: [toolFor(room)],

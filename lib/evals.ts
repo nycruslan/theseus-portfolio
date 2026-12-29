@@ -1,13 +1,8 @@
 import { head, put } from "@vercel/blob";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
-import {
-  CANNOT_ANSWER,
-  CHAT_MODEL,
-  chatRequest,
-  gateway,
-  SYSTEM,
-} from "@/lib/assistant";
+import { CANNOT_ANSWER, chatRequest, gateway, SYSTEM } from "@/lib/assistant";
+import { CHAT_MODEL } from "@/lib/chat";
 
 // The assistant's weekly report: a fixed set of questions goes through the real chat request, a
 // stronger model judges each answer, and the run lands as one JSON file in Vercel Blob for /evals

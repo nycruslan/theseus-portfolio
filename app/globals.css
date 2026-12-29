@@ -31,6 +31,7 @@ h2,
   font-weight: 400;
   line-height: 1.05;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 h3 {
@@ -361,7 +362,7 @@ button {
 .career h2,
 .contact h2 {
   margin-bottom: 2rem;
-  font-size: clamp(2rem, 4.5vw, 3.5rem);
+  font-size: clamp(min(2rem, 10vw), 4.5vw, 3.5rem);
 }
 
 .work li a {
@@ -395,7 +396,7 @@ button {
 
 .crew h2 {
   margin-bottom: 2rem;
-  font-size: clamp(2rem, 4.5vw, 3.5rem);
+  font-size: clamp(min(2rem, 10vw), 4.5vw, 3.5rem);
 }
 
 .crew > div {
@@ -491,7 +492,7 @@ button {
 
 .page h1 {
   margin-bottom: 1.25rem;
-  font-size: clamp(2rem, 6vw, 4rem);
+  font-size: clamp(min(2rem, 10vw), 6vw, 4rem);
 }
 
 .page h2 {
@@ -579,8 +580,9 @@ button {
 .page .next a {
   display: block;
   font:
-    400 clamp(1.75rem, 5vw, 3rem) / 1.1 var(--display),
+    400 clamp(min(1.75rem, 9vw), 5vw, 3rem) / 1.1 var(--display),
     sans-serif;
+  overflow-wrap: break-word;
 }
 
 /* On a phone the museum sits between the introduction and the talking */
@@ -634,6 +636,7 @@ button {
   .pitch h1 {
     margin-block: 0 0.5rem;
     font-size: min(10vw, 3.5rem);
+    white-space: normal;
   }
 
   .play {
