@@ -83,3 +83,11 @@
     read). The settled model's led-out number for 0.0 lands at the band's left edge in Full and
     Calm, and SwiftShader lights 0.0's lap edges under the sheer (CL1): both are the chunk's and
     would ship with the merge, so Pixel fixes them in this sprint rather than as follow-ups.
+17. **The stern's lead over the sheer** (Pixel, Iris's five conditions): where 0.0's number has no
+    room aft of the hull while the pencil sits on 1.0, it stands over the far gunwale with a
+    straight leader down, clear of the chip, the reference lines and the title. It costs the chunk
+    about +620 B gzip, over Va's +300 share. I took it from the milestone's 3 KB, leaving about
+    2.4 KB for Vb's keel and Ve's unloft, because the fault ships with this merge and dropping the
+    reference lines or the loft's crossing would break Iris's conditions 3 and 5. CL1's read 5
+    learned to tell seam light from the face's diffuse turn (Probe), and W9 reads a plank as the
+    hull's clip paints it.
