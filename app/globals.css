@@ -552,6 +552,38 @@ nav > [data-motion] {
   stroke-linejoin: round;
 }
 
+/*
+ * The keel (lib/keel-timber.ts; .crew/sprint/133/contract.md, VB1; Iris's canvas,
+ * .crew/sprint/131/direction-iris.md 3): on `/`'s drawings, the one timber in ink under the hull's
+ * bottom run, from the transom's foot to the forefoot. A stroke on the outline's own path, clipped
+ * to the run under it and plumb at both ends, so the outline paints over its upper half and it
+ * hangs `--keel-depth` under the hull's lowest ink, the outline's 0.8 px half-stroke: 6 px in the
+ * band's wide form, 5 in column, 4.5 in split and from 768 to 1023, 3.5 on phones (set by those
+ * forms below). Its lit edge, the film at 45% over its first pixel. No wash: the crew never lays it.
+ */
+.ln-keel,
+.ln-keel-lit {
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+
+.ln-keel {
+  stroke: var(--foreground);
+  stroke-width: calc(2 * (0.8px + var(--keel-depth, 3.5px)));
+}
+
+.ln-keel-lit {
+  stroke: var(--background);
+  stroke-opacity: 0.45;
+  stroke-width: calc(2 * (0.8px + 1px));
+}
+
+@media (width >= 48rem) {
+  .plan-wide {
+    --keel-depth: 4.5px;
+  }
+}
+
 .plank-seated,
 .plank-original {
   stroke: var(--foreground);
@@ -3932,6 +3964,7 @@ main:has(> [data-model]) {
 @container band (aspect-ratio < 17 / 5) {
   :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
     --band-form: wide;
+    --keel-depth: 6px;
     --band-s: min(
       (var(--band-w) - 290px) /
       746.3,
@@ -3968,6 +4001,7 @@ main:has(> [data-model]) {
   @container band (17 / 5 <= aspect-ratio < 23 / 5) {
     :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
       --band-form: split;
+      --keel-depth: 4.5px;
       --keel-room: calc(
         20.93px +
         7.86 *
@@ -4085,6 +4119,7 @@ main:has(> [data-model]) {
 @container band (aspect-ratio >= 23 / 5) {
   :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
     --band-form: column;
+    --keel-depth: 5px;
     --band-s: min(
       (var(--band-h) - 8px) /
       225.1,

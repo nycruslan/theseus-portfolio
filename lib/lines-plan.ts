@@ -44,6 +44,7 @@ import {
   tallyOf,
   WIDE,
 } from "./hull-layouts";
+import { KEEL_TIMBER, keelRun, keelTop } from "./keel-timber";
 import { KEEL_AT } from "./model/calls";
 
 type Point = readonly [number, number];
@@ -330,6 +331,14 @@ export type LinesPlan = {
    * newest; null without one.
    */
   marks: string[] | null;
+  /**
+   * `/`'s keel (lib/keel-timber.ts; .crew/sprint/133/contract.md, VB1): its run, the outline's
+   * bottom from the transom's foot to the forefoot, which the stylesheet strokes in ink as deep as
+   * the window's form asks, and its clip, the run then plumb down at both ends, which keeps the
+   * stroke under the outline and squares its ends. Null off the sheet: /crew's, /read's and the
+   * Log's hulls carry none.
+   */
+  keel: { run: string; clip: string } | null;
 };
 
 /** The tip's run, and its dot at the run's forward end: a zero-length stroke, drawn by its round cap. */
@@ -1702,7 +1711,27 @@ function draw(
     leads,
     tip: pencil ? tipOf(inPencil, P, s) : null,
     marks: inPencil && tally ? marksOf(inPencil, tally, P) : null,
+    keel: sheet ? keelOf(layout) : null,
   };
+}
+
+/**
+ * The keel on the sheet (lib/keel-timber.ts): its run through the profile as the outline's own
+ * spline draws it, closer together toward both ends, where the bottom bends; and its clip, the same
+ * run, then plumb down past the deepest timber and back along under it. The stroke's upper half
+ * lies over the planks and the clip cuts it at the outline's path, which paints over its own
+ * lower half, so the timber starts at the hull's lowest ink.
+ */
+function keelOf(layout: Layout) {
+  const { ox, oy, s } = layout;
+  const run = curve(
+    spaced(KEEL_TIMBER.aft, KEEL_TIMBER.fore, 20).map(
+      (x): Point => [ox + x * s, keelTop(layout, x)],
+    ),
+  );
+  const [aft] = keelRun(layout);
+  const foot = num(oy + (HEIGHT + 24) * s);
+  return { run, clip: `${run}V${foot}H${num(aft)}Z` };
 }
 
 /**

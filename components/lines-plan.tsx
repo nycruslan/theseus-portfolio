@@ -577,6 +577,11 @@ function Drawing({
             <path d={plan.hull} />
           </clipPath>
           {laidHere ? <Rim id={id} /> : null}
+          {plan.keel ? (
+            <clipPath id={`${id}-keel`}>
+              <path d={plan.keel.clip} />
+            </clipPath>
+          ) : null}
           {pencil ? (
             // The pencil's hatch (PENCIL.hatch, shared with the 3D hull): a line through the
             // origin of user space and one every `period` across, rising to the bow, on the film.
@@ -641,6 +646,14 @@ function Drawing({
             d={lead.d}
           />
         ))}
+        {/* `/`'s keel (lib/keel-timber.ts): in ink, its lit edge over it, both strokes on the
+          outline's path clipped under it, before the outline, which paints over their top. */}
+        {plan.keel ? (
+          <g data-keel-timber="" clipPath={`url(#${id}-keel)`}>
+            <path className="ln-keel" d={plan.keel.run} />
+            <path className="ln-keel-lit" d={plan.keel.run} />
+          </g>
+        ) : null}
         <path className="ln-outline" d={lines.outline} />
         {/* On the phone, a leader that starts on its plank's face starts at a dot, over the lines. */}
         {plan.leads.map(({ seat, dot }) =>
