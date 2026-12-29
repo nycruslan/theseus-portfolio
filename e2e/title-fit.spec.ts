@@ -35,6 +35,8 @@ test.skip(
 );
 
 const CLEAR = 4;
+/** VA10: the fewest differing pixels that read as ink a clip cut. */
+const CUT_FLOOR = 3;
 const WIDE_N = 888;
 const LONGEST_GOAL =
   [...MERGED].map((r) => r.goal).sort((a, b) => b.length - a.length)[0] ?? "";
@@ -715,6 +717,7 @@ async function cutLines(page: Page) {
     const found: {
       k: number;
       what: string;
+      hidden: boolean;
       truncated: boolean;
       ellipsis: boolean;
       box: { x: number; y: number; width: number; height: number };
@@ -754,9 +757,22 @@ async function cutLines(page: Page) {
       // Its own clip opens too unless its ellipsis cuts it, where only the ancestors' open.
       for (const c of truncated ? ancestors : [el, ...ancestors])
         c.setAttribute("data-va10-clip", "");
+      // Hidden whole: its box and its clipping ancestors' boxes share no area, so none of it can
+      // paint (a whole line a clip drops, as Iris accepted at 1280 x 800).
+      let [vl, vt, vr, vb] = [r.left, r.top, r.right, r.bottom];
+      for (const a of ancestors) {
+        const c = a.getBoundingClientRect();
+        [vl, vt, vr, vb] = [
+          Math.max(vl, c.left),
+          Math.max(vt, c.top),
+          Math.min(vr, c.right),
+          Math.min(vb, c.bottom),
+        ];
+      }
       found.push({
         k,
         what: `${el.tagName.toLowerCase()}.${String(el.className).trim().split(/\s+/).join(".")} "${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 30)}"`,
+        hidden: vr - vl < 1 || vb - vt < 1,
         truncated,
         ellipsis: s.textOverflow === "ellipsis" || clamped,
         box: { x: r.left, y: r.top, width: r.width, height: r.height },
@@ -859,11 +875,16 @@ async function cutLines(page: Page) {
           px.set(line.k, (px.get(line.k) ?? 0) + 1);
     }
   // A line hidden whole (none of its ink painted) is "not at all" and passes (Forge's ruling,
-  // Atlas's relay): only a line partly painted and partly cut fails.
+  // Atlas's relay): only a line partly painted and partly cut fails. Hidden whole is read from the
+  // boxes, since a neighbour's descender inside the grown box reads as paint (7 to 11 px on the
+  // dropped 1280 x 800 line, 153c70c).
   for (const line of lines) {
     const n = px.get(line.k) ?? 0;
     const painted = inked.get(line.k) ?? 0;
-    if (n > 0 && painted > 0)
+    // Fewer than CUT_FLOOR pixels is the shot's own noise: re-rasterizing an opened layer moves a
+    // pixel or two of antialiasing (1 px against thousands painted on CI, 153c70c), where a cut
+    // descender or side at 13 px is several (Iris's 1280 x 800 goal: tens).
+    if (n >= CUT_FLOOR && painted > 0 && !line.hidden)
       cut.push(
         `${line.what}: ${n} px of ink a clip cuts, ${painted} px painted`,
       );
