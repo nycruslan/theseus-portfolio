@@ -51,6 +51,8 @@
     clip, the strip's door at 27 px); the rest are checks Va retires or moves (Probe). G3 was red on
     main's CI too. The local full run had been stopped at 12 of 673 tests (load 18), so CI was the
     first whole read.
-12. **FS5 and FS6 at 1366 change with the design, not the page:** the open face keeps the place it
-    held before Va, with the title hidden (Iris's first answer), and the column shows the goal alone
-    at rest (her must-fix 3), its date carried by the foot's newest line.
+12. **FS5 changes with the design, not the page:** the open face keeps the place it held before
+    Va, with the title hidden (Iris's first answer). FS6 does not: I first ruled its 1366 clause
+    moved to the foot's newest line, but Probe found that line gives no date, and 1024's split had
+    dropped "· Laid" too. "When the newest plank was laid" stays in the face at 1440, 1366 and 1024,
+    and Forge puts it back as a whole clause.
