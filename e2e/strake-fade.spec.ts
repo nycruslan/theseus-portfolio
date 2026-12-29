@@ -30,8 +30,8 @@ const LEVELS = 8;
 /**
  * The landed strake's number as painted in a frame: the band shot as it stands, then with that
  * number alone hidden (face `n`'s ::before or ::after where its text holds n, and any shown
- * element outside the drawing, the closed face, the door and the face's own headline whose own
- * text is n), the pixels apart. Its box from the last read that found it, for the report.
+ * element outside the drawing, the closed face, the door, the title (since Va) and the face's own
+ * headline whose own text is n), the pixels apart. Its box from the last read that found it, for the report.
  */
 async function numberPaint(page: Page, n: string) {
   const clip = await page.evaluate(() => {
@@ -75,7 +75,9 @@ async function numberPaint(page: Page, n: string) {
     for (const el of document.querySelectorAll("main *")) {
       if (
         el.closest(
-          "[data-plan], a.face-door, [data-plank-strip], style, script",
+          // Sprint 132 (Va): the title's boxed N is the title's, not the strake's; it hides while
+          // the face is open (FS5), so both never paint at once.
+          "[data-plan], a.face-door, [data-plank-strip], [data-title], style, script",
         ) ||
         el.matches(`[data-open-face="${n}"] > span:first-child`)
       )

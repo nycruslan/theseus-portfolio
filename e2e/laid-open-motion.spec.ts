@@ -2056,7 +2056,7 @@ async function untilMoment(run: ModelRun, value: string, limit = 30_000) {
   return false;
 }
 
-test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, the door pressed 10 frames into the week's replay opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift; and on a first visit at 1024 x 768, (fix round 1, Lens's Important 3) a face opened by the address during the loft and closed by Back in it leaves no face shown, inert or fading and no data-unloft once the replay plays, (fix round 2) a plank pressed at Q8's aim from Q8's scroll during the replay brings its face wholly into view under the bar once the replay is done, the page going only up, after which the door opens its face and Escape closes it`, async ({
+test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright's clock at 1440 x 900 on a first visit, a press 10 frames into the week's replay (since Va, sprint 132, the mouse on a plank with a face where the 3D picks it and Enter on the focused door, each its own visit; the door took the mouse until then) opens no face before data-moment is done, data-unloft is first set at or after done, and face N is shown, opaque and focused within ${OPEN_BY} ms of done; the replay's playing and done fall on the same frames as on an unpressed first visit (one frame); and at 1024 x 768 scrolled so the band's top is above the window, a press on a plank with a face (where the 3D picks it) brings that face wholly into the window below the 52 px bar after the open, the page going only up, with no layout shift; and on a first visit at 1024 x 768, (fix round 1, Lens's Important 3) a face opened by the address during the loft and closed by Back in it leaves no face shown, inert or fading and no data-unloft once the replay plays, (fix round 2) a plank pressed at Q8's aim from Q8's scroll during the replay brings its face wholly into view under the bar once the replay is done, the page going only up, after which the door opens its face and Escape closes it`, async ({
   browser,
 }) => {
   test.setTimeout(400_000);
@@ -2075,87 +2075,107 @@ test(`Q6 the moment first and Q8 a face above the window: in Full on Playwright'
   } finally {
     await plain.close();
   }
-  const run = await fullAtRest(browser, 1440, 900, {}, false);
+  // Sprint 132 (Va): from 1024 the door takes no pointer (Iris's call: the keyboard's), so the press
+  // during the replay is made the two ways a visitor has: the mouse on a plank with a face where the
+  // 3D picks it (aimed on a tab at rest, as Q8's press is), and Enter on the focused door. Until Va,
+  // a mouse click on the door.
+  const aimed = await fullAtRest(browser, 1440, 900);
+  let point: { x: number; y: number; n: number } | null = null;
   try {
-    expect
-      .soft(await untilMoment(run, "playing"), "Q6 the replay plays, pressed")
-      .toBe(true);
-    await run.step(10 * CLOCK_FRAME);
-    const door = await run.page.evaluate(() => {
-      const a = [...document.querySelectorAll("a.face-door")].find((x) =>
-        x.checkVisibility(),
-      );
-      const r = a?.getBoundingClientRect();
-      return a && r
-        ? {
-            href: a.getAttribute("href") ?? "",
-            x: r.left + r.width / 2,
-            y: r.top + r.height / 2,
-          }
-        : null;
-    });
-    expect.soft(door, "Q6 a shown door at 1440 x 900").not.toBeNull();
-    if (door) {
-      const n = door.href.slice(1);
-      await run.page.mouse.click(door.x, door.y);
-      const early: string[] = [];
-      let doneSeen = false;
-      for (let t = 0; t < 8000 && !doneSeen; t += CLOCK_FRAME) {
-        await run.step(CLOCK_FRAME);
-        const hooks = await hooksNow(run.page);
-        doneSeen = hooks.moment === "done";
-        if (!doneSeen) {
-          const s = await stateRead(run.page);
-          if (s.faces.length)
-            early.push(`${hooks.moment} ${s.faces.map((f) => f.n)}`);
-        }
-      }
-      const after = await framesAfter(run, OPEN_BY, null, null);
-      const end = after.states.at(-1);
-      const times = await momentTimes(run);
-      const log = await unloftLog(run.page);
-      const firstSet = log.find(
-        (e) => e.name === "data-unloft" && e.value !== null,
-      );
+    await toRest(aimed);
+    const { faced } = await facedHere(aimed.page);
+    point = await aimAt(aimed.page, faced);
+  } finally {
+    await aimed.close();
+  }
+  expect
+    .soft(
+      point,
+      "Q6 a point where the 3D picks a plank with a face, 1440 x 900",
+    )
+    .not.toBeNull();
+  for (const how of ["the mouse on a plank", "Enter on the door"] as const) {
+    const run = await fullAtRest(browser, 1440, 900, {}, false);
+    try {
       expect
         .soft(
-          {
-            early: early.slice(0, 3),
-            unloftAfterDone:
-              (firstSet?.t ?? Number.NaN) - times.landed >= times.done,
-            shown: end?.faces.map((f) => f.n) ?? [],
-            opaque: (end?.faces[0]?.opacity ?? 0) >= 0.999,
-            focus: end?.focus,
-          },
-          `Q6 a press during the replay is held: no face before done, the unloft from done, face ${n} shown, opaque and focused within ${OPEN_BY} ms of it`,
+          await untilMoment(run, "playing"),
+          `Q6 the replay plays, pressed by ${how}`,
         )
-        .toEqual({
-          early: [],
-          unloftAfterDone: true,
-          shown: [n],
-          opaque: true,
-          focus: `face ${n}`,
-        });
-      if (reference)
+        .toBe(true);
+      await run.step(10 * CLOCK_FRAME);
+      const door =
+        how === "Enter on the door"
+          ? await focusDoor(run.page).then((href) => (href ? { href } : null))
+          : point
+            ? { href: `#${point.n}` }
+            : null;
+      expect
+        .soft(door, `Q6 a press to make, ${how}, at 1440 x 900`)
+        .not.toBeNull();
+      if (door) {
+        const n = door.href.slice(1);
+        if (how === "Enter on the door") await run.page.keyboard.press("Enter");
+        else if (point) await run.page.mouse.click(point.x, point.y);
+        const early: string[] = [];
+        let doneSeen = false;
+        for (let t = 0; t < 8000 && !doneSeen; t += CLOCK_FRAME) {
+          await run.step(CLOCK_FRAME);
+          const hooks = await hooksNow(run.page);
+          doneSeen = hooks.moment === "done";
+          if (!doneSeen) {
+            const s = await stateRead(run.page);
+            if (s.faces.length)
+              early.push(`${hooks.moment} ${s.faces.map((f) => f.n)}`);
+          }
+        }
+        const after = await framesAfter(run, OPEN_BY, null, null);
+        const end = after.states.at(-1);
+        const times = await momentTimes(run);
+        const log = await unloftLog(run.page);
+        const firstSet = log.find(
+          (e) => e.name === "data-unloft" && e.value !== null,
+        );
         expect
           .soft(
             {
-              playing:
-                Math.abs(times.playing - reference.playing) <= CLOCK_FRAME,
-              done: Math.abs(times.done - reference.done) <= CLOCK_FRAME,
+              early: early.slice(0, 3),
+              unloftAfterDone:
+                (firstSet?.t ?? Number.NaN) - times.landed >= times.done,
+              shown: end?.faces.map((f) => f.n) ?? [],
+              opaque: (end?.faces[0]?.opacity ?? 0) >= 0.999,
+              focus: end?.focus,
             },
-            `Q6 the replay starts and ends on the same frames pressed (${times.playing.toFixed(0)}, ${times.done.toFixed(0)} ms after landed) as unpressed (${reference.playing.toFixed(0)}, ${reference.done.toFixed(0)})`,
+            `Q6 a press during the replay (${how}) is held: no face before done, the unloft from done, face ${n} shown, opaque and focused within ${OPEN_BY} ms of it`,
           )
-          .toEqual({ playing: true, done: true });
-      note(
-        test.info(),
-        "Q6",
-        `pressed ${JSON.stringify(times)}; unpressed ${JSON.stringify(reference)}; early ${JSON.stringify(early.slice(0, 5))}; unloft ${JSON.stringify(log)}`,
-      );
+          .toEqual({
+            early: [],
+            unloftAfterDone: true,
+            shown: [n],
+            opaque: true,
+            focus: `face ${n}`,
+          });
+        if (reference)
+          expect
+            .soft(
+              {
+                playing:
+                  Math.abs(times.playing - reference.playing) <= CLOCK_FRAME,
+                done: Math.abs(times.done - reference.done) <= CLOCK_FRAME,
+              },
+              `Q6 the replay starts and ends on the same frames pressed by ${how} (${times.playing.toFixed(0)}, ${times.done.toFixed(0)} ms after landed) as unpressed (${reference.playing.toFixed(0)}, ${reference.done.toFixed(0)})`,
+            )
+            .toEqual({ playing: true, done: true });
+        note(
+          test.info(),
+          "Q6",
+          `pressed by ${how} ${JSON.stringify(times)}; unpressed ${JSON.stringify(reference)}; early ${JSON.stringify(early.slice(0, 5))}; unloft ${JSON.stringify(log)}`,
+        );
+      }
+      expect.soft(run.errors, `console errors, Q6, ${how}`).toEqual([]);
+    } finally {
+      await run.close();
     }
-    expect.soft(run.errors, "console errors, Q6").toEqual([]);
-  } finally {
-    await run.close();
   }
   // Q8: a press that opens a face above the window; its aim and scroll serve fix round 2's press
   // during the replay on a first visit (backInTheLoft).
