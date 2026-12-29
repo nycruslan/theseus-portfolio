@@ -10,8 +10,15 @@ import { Sofia_Sans_Extra_Condensed } from "next/font/google";
 // full size, the wordmark 35 px wider and the bar overflowing at 320 (.crew/sprint/27/notes-iris.md,
 // section 8). The face in app/globals.css ("The display face's fallback") carries next/font's
 // metrics over Arial and its metric twins, Liberation Sans and Arimo.
+//
+// One weight, 700, the only one the face is set in (sprint 132's font rider, .crew/sprint/132/
+// contract.md, R2): the static instance's latin file is 15,836 B where the variable one was 40,520,
+// so it lands sooner inside `optional`'s first-paint window, which on 2 of 40 cold loads it missed,
+// and the name, now with the title in its face, painted in the fallback. Same glyphs and advances
+// at 700, so nothing moves.
 export const sofiaCondensed = Sofia_Sans_Extra_Condensed({
   subsets: ["latin"],
+  weight: "700",
   display: "optional",
   variable: "--font-sofia-cond",
   adjustFontFallback: false,
