@@ -1527,8 +1527,10 @@ export async function withCss<T>(
   }
 }
 
+// A clip path's or mask's contents hidden would hide what they clip or mask (memory, sprint 36):
+// the timber is masked since dc615b3, its strokes `<use>` of the hull's clip path.
 const HIDE_ALL = `html, body, body * { visibility: hidden !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
-svg clipPath, svg clipPath * { visibility: visible !important; }`;
+svg clipPath, svg clipPath *, svg mask, svg mask * { visibility: visible !important; }`;
 
 export const lum = (r: number, g: number, b: number) =>
   0.2126 * r + 0.7152 * g + 0.0722 * b;

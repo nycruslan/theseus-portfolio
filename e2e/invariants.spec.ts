@@ -342,7 +342,9 @@ test("app/ and components/ use the tokens: no color literal or palette utility",
   // joined to a name by "-" or called as a function (tan()), with quoted strings left out; in a TSX
   // file, the value of a colour prop or style key. The one record is the trials ring's mask, whose
   // white and black are luminance, shown and hidden, not colours, so no token or forced palette may
-  // change them (app/globals.css, .crew/sprint/79/decisions.md, 6).
+  // change them (app/globals.css, .crew/sprint/79/decisions.md, 6). Sprint 133 adds the keel's mask
+  // on /'s drawings, its box white (shown) and the hull's inside black (hidden), as luminance the same
+  // way (components/lines-plan.tsx; .crew/sprint/133/, Forge's dc615b3).
   const NAMED_COLOURS =
     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(
       " ",
@@ -354,6 +356,8 @@ test("app/ and components/ use the tokens: no color literal or palette utility",
   const MASK_LUMINANCE = [
     "app/globals.css: .trials-ring-reach { stroke: white }",
     "app/globals.css: .trials-ring-hole { stroke: black }",
+    "app/globals.css: .plan mask > rect { fill: white }",
+    "app/globals.css: .plan mask > use { fill: black }",
   ];
   const colourProp =
     /\b(?:fill|stroke|color|stopColor|floodColor|lightingColor|background|backgroundColor|border\w*Color|outlineColor|caretColor|accentColor)\s*[:=]\s*\{?\s*["'`]([^"'`]*)/g;

@@ -40,6 +40,7 @@ since each changed what a check admits.
 | Host test | Pin | Before | Since Vb | Why |
 |---|---|---|---|---|
 | `ship-moment.spec.ts` G7 (E23) | `BASE.earlyHtmlGzip`, `HTML_BUDGET` | 37,841 B (Lb3's, sprint 127), +256 B | 38,089 B, +1,000 B | The contract's budget: "`/`'s HTML: by E23's gzip, at most +1,000 B for Vb; Probe re-records E23 with the reason". On main 9d4f03b the early site's `/` reads 38,089 B gzip (G7, 29 Dec): sprints 128 to 132 took +248 B of the old 256 B, the last of it Va's title and the stern's lead. Vb's words in their three forms, with their RSC copies, can't fit the 8 B left. The base is main's, and the budget is the contract's |
+| `plan.spec.ts` B1.4 (E4) | `/`'s raw HTML on the default server | At most 248,099 B (20,000 under main's 268,099 at dd70259) | At most 250,181 B (249,925 on dc615b3, read by Probe, and 256) | Atlas's decision 9: the keel and rule 1 in three forms. E4 guarded sprint 100's wake removal, which its other clauses still pin (no `data-wake`, no 19°28′, `lib/wake.ts` gone); it was never the HTML's growth budget, which is E23's gzip (+652 of Vb's +1,000 on dc615b3). The contract mutant found it red (253,674 on 001458b); Forge's slimmed timber, two `<use>` strokes of each drawing's hull clip under a mask, cut it to 249,925, still 1,826 over the old ceiling |
 | `ship-moment.spec.ts` G7, `live-layer.spec.ts` B4.23 | The chunk's per-sprint shares | Va's 475 B the newest | Vb's +1,200 B, the contract's share, over Va's 193,136 B (G7 on main 9d4f03b), taken into every older clause as each took Va's. New clause: at most +1,200 B over 193,136 B | The keel's mesh is in the chunk by design. It is re-recorded as built when Pixel's mesh lands, as Va's was |
 
 ## Kept unedited, as guards
@@ -48,6 +49,12 @@ since each changed what a check admits.
   nothing. If the build makes rule 1's wide words ride the 3D keel in Full (the old label did),
   W7 reads them as moved between Off and Full, and `RIDES` takes `[data-keel-words]` with that
   reason. Until a red shows it, the words are held to Off's place.
+- `invariants.spec.ts`'s token check ("app/ and components/ use the tokens") takes the keel's mask
+  among its luminance records, `.plan mask > rect { fill: white }` and `.plan mask > use { fill:
+  black }`: shown and hidden, not colours, as the trials ring's mask (sprint 79). Without the second
+  record the check is red on dc615b3 ("app/globals.css: .plan mask > use { fill: black }"). And
+  `--keel-ink` joins the colour tokens' declarations (0c7dabc), a literal because the 3D chunk reads
+  it and can't parse color-mix.
 - K2, `home-merge.spec.ts` I2 and `window.spec.ts`'s `footRecord` reads hold the foot's count line
   and box, which Vb keeps (decision 5: the second line stays until Vc). Any red among them on the
   build is read against that before a clause moves here.

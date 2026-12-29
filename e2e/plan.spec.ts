@@ -79,8 +79,17 @@ const AXE_TAGS = [
  */
 const GONE_FROM_HOME = ["Profile", "Half-breadth plan", "Body plan"];
 const READ_KEEPS = ["Profile", "Half-breadth plan"];
-/** /'s HTML on main's build (dd70259, the default server), raw bytes: E4 wants 20,000 fewer. */
+/** /'s HTML on main's build (dd70259, the default server), raw bytes: E4 wanted 20,000 fewer. */
 const MAIN_HOME_BYTES = 268_099;
+/**
+ * Sprint 133 (Vb, Atlas's decision 9) re-records E4's raw ceiling: the keel's timber and rule 1 in
+ * three forms bring the default server's / to 249,925 B raw on dc615b3 (Forge's slimmed timber, two
+ * `<use>` strokes under a mask; Probe's read, 29 Dec), over the old 248,099 (20,000 under main's
+ * 268,099). E4 guarded sprint 100's wake removal, which its other clauses still pin (no data-wake,
+ * no 19°28′, lib/wake.ts gone); E23's gzip holds the HTML's growth budget (+652 of Vb's +1,000). The
+ * ceiling is Vb's measure and 256 B.
+ */
+const HOME_CEILING = 249_925 + 256;
 /** E4's windows on /. */
 const E4_WINDOWS = [
   [1440, 900],
@@ -604,7 +613,7 @@ function medianRgb(
 
 // ---------------------------------------------------------------------------------------------
 
-test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped (from 768 since sprint 126, Lb2, where the phone's band crops by design), legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters no station figure below 768 (since sprint 126, Lb2: from Fa, sprint 106, it lettered 0, 5 and 10 there; from 768 DWL and the stations' figures left the band in sprint 124, La, FS4's); /'s HTML has no data-wake and is at least 20,000 B smaller raw than main's on the default server; /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 36 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
+test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press links, tabindex -1, which a plank's centre may hit and no count of focusables takes, sprint 103), 22 planks seated by the retros, uncropped (from 768 since sprint 126, Lb2, where the phone's band crops by design), legible lettering and an HTML legend keying Seated by a sprint, and Original only while an original plank is drawn. E4, the wake leaves and the drawing simplifies (Ea, .crew/sprint/100/first-contract.md): on / at 1440 x 900, 1366 x 625, 1024 x 768, 768 x 1024, 390 x 664 and 320 x 568, WebGL refused, no [data-wake] and 19°28′ in no text; the shown drawing draws nothing of the half-breadth plan (no ink further below the hull than its base line), no Profile or Half-breadth plan caption and no minor station figure, and letters no station figure below 768 (since sprint 126, Lb2: from Fa, sprint 106, it lettered 0, 5 and 10 there; from 768 DWL and the stations' figures left the band in sprint 124, La, FS4's); /'s HTML has no data-wake and is at most Vb's raw size and 256 B on the default server (since sprint 133, decision 9: until then at least 20,000 B smaller raw than main's); /read's drawing keeps its Profile and Half-breadth plan; lib/wake.ts and components/wake.tsx are gone. E10, every plank carries its week (Eb, .crew/sprint/102/contract.md): at 1440 x 900 in Off, with WebGL refused and in print (E15's print half), light and dark, every seated plank carries its wash and its computed fill is its wash's colour by the merge records (light and print: --card, --card-old, then --card-old with 18 % and 36 % --foreground mixed in linear light; dark: the gate's four values, decision 4, each older darker, or the dark --card alone had the gate ruled dark out); E13's Off half: the numbers read on their planks' fills above stand on planks of every wash the hull holds", async ({
   browser,
   request,
 }) => {
@@ -963,9 +972,9 @@ test("B1.4 the lines plan: one inert drawing in the HTML (but for Ec's press lin
     expect
       .soft(
         Buffer.byteLength(html),
-        `/'s HTML in raw bytes, at least 20,000 under main's ${MAIN_HOME_BYTES}`,
+        `/'s HTML in raw bytes, at most ${HOME_CEILING} (Vb's 249,925 and 256; 20,000 under main's ${MAIN_HOME_BYTES} until sprint 133)`,
       )
-      .toBeLessThanOrEqual(MAIN_HOME_BYTES - 20_000);
+      .toBeLessThanOrEqual(HOME_CEILING);
     const read = await (await request.get("/read")).text();
     const drawing = read.slice(read.indexOf("data-plan"));
     for (const caption of READ_KEEPS)
