@@ -7,7 +7,12 @@ import {
 } from "./crew-feed";
 import { DESK_WINDOWS } from "./face";
 import { doorRead, homeAt, openMode, openShown } from "./makers";
+import { MERGED } from "./retros";
 import { NEXT_SPRINT } from "./ship";
+
+/** The newest merged sprint: in pencil, the run's own plank aboard (pen-live's LAG_N). */
+const ABOARD = MERGED.at(-1)?.sprint ?? 0;
+
 import { at } from "./window";
 
 // Sprint 125, MK6 (.crew/sprint/125/contract.md, check 6; direction.md 4, Iris's side): during a
@@ -175,7 +180,7 @@ test.describe("during a run", () => {
     "PLAYWRIGHT_BASE_URL is set: the live fixture needs this checkout's build",
   );
 
-  test(`MK6 the live door (check 6; Iris's side, the door changes): during a run (the feed's live fixture, and the same with the next sprint, ${NEXT_SPRINT}, in pencil on the next seat), at ${DOOR_AT.map(([w, h]) => at(w, h)).join(", ")} with WebGL refused and at 1440 x 900 in Full at rest: from ${DOOR_FROM} the door takes no pointer (at its middle, over the pencil's number, the topmost element is not the door and shows no pointer cursor, and a click there opens no face), and focused from the keyboard the title's box shows its whole name, Open N, in ink on the film, at least the box's size, centred on it, the ring round it (since Va, sprint 132, Iris's ruling: its own number on the film until then); at every window its name is "Open N" and Enter opens face N (.crew/sprint/122/demo.md, gap 4)`, async ({
+  test(`MK6 the live door (check 6; Iris's side, the door changes): during a run (the feed's live fixture, the same with the next sprint, ${NEXT_SPRINT}, in pencil on the next seat, and since Va with the newest merged, ${ABOARD}, in pencil on its own seat, its plank aboard), at ${DOOR_AT.map(([w, h]) => at(w, h)).join(", ")} with WebGL refused and at 1440 x 900 in Full at rest: from ${DOOR_FROM} the door takes no pointer (at its middle, over the pencil's number, the topmost element is not the door and shows no pointer cursor, and a click there opens no face), and focused from the keyboard the title's box shows its whole name, Open N, in ink on the film, at least the box's size, centred on it, the ring round it (since Va, sprint 132, Iris's ruling: its own number on the film until then); at every window its name is "Open N" and Enter opens face N (.crew/sprint/122/demo.md, gap 4)`, async ({
     browser,
     crew,
   }) => {
@@ -188,12 +193,27 @@ test.describe("during a run", () => {
     };
     const site = await crew.site("mk6-next", next, true);
     await untilHome(site.baseURL, "live", STATE_WAIT);
+    // Sprint 132 (Lens on 09c45c9): the run's own plank aboard, the newest merged sprint in pencil
+    // on its own seat (pen-live's Z5 site, which a preview shows for minutes after each merge). The
+    // door then opens the plank the title names live, so no strip is marked other; focused it still
+    // shows the chip on the title's box, not a ring over the title's words.
+    const lag = await crew.site(
+      "pen-live-lag",
+      { fixture: "live", patch: { current: { sprint: ABOARD } } },
+      true,
+    );
+    await untilHome(lag.baseURL, "live", STATE_WAIT);
     const out = [
       ...(await doorBreaks(browser, live.base, live.where)),
       ...(await doorBreaks(
         browser,
         site.baseURL,
         `live with ${NEXT_SPRINT} in pencil`,
+      )),
+      ...(await doorBreaks(
+        browser,
+        lag.baseURL,
+        `live with ${ABOARD}, aboard, in pencil on its own seat`,
       )),
     ];
     expect(out, "MK6 the door names what it opens").toEqual([]);
