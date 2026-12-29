@@ -1029,7 +1029,7 @@ main [data-ship-key] .since-swatch { visibility: hidden !important; }`,
   return { ...boxes, right, foot, faceTop };
 }
 
-test(`FS3 the caption in the column form (check 3, Iris's guards): at every pinned window the band takes the column form (${COLUMN_AT.map(([w, h]) => at(w, h)).join(", ")}), with WebGL refused (the flat face) and settled in Calm (the full face), as served and with the since sentence set to its widest form (the widest date of the year and the widest count, measured in its own font), the caption's sentence keeps two lines, its second line's painted glyphs end ${RULE_CLEAR} px or more clear of the band's right ink rule, and the caption's painted foot stands ${FACE_CLEAR} px or more over the face's painted top (Iris's read, on the glyphs, the face's box carrying its top padding)`, async ({
+test(`FS3 the caption in the column form (check 3, Iris's guards): at every pinned window the band takes the column form (${COLUMN_AT.map(([w, h]) => at(w, h)).join(", ")}), with WebGL refused (the flat face) and settled in Calm (the full face), as served and with the since sentence set to its widest form (the widest date of the year and the widest count, measured in its own font), the caption's sentence keeps one line (since Va, sprint 132: two until its first sentence left), its last line's painted glyphs end ${RULE_CLEAR} px or more clear of the band's right ink rule, and the caption's painted foot stands ${FACE_CLEAR} px or more over the face's painted top (Iris's read, on the glyphs, the face's box carrying its top padding)`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -1059,9 +1059,12 @@ test(`FS3 the caption in the column form (check 3, Iris's guards): at every pinn
           lines.push(
             `${where}: ${read.lines} lines, second line's ink ends ${(rule - read.right).toFixed(1)} px from the rule, caption's foot ${(read.faceTop - read.foot).toFixed(1)} px over the ${read.form} face`,
           );
+          // Sprint 132 (Va): the caption's first sentence leaves (VA8), so in the column form its
+          // sentence is "The Theseus is this site." and the since sentence on one line, at its
+          // widest too (read on 153c70c: 1 line, 11 px or more from the rule). Two until then.
           expect
             .soft(read.lines, `the caption's sentence's lines at ${where}`)
-            .toBe(2);
+            .toBe(1);
           expect
             .soft(
               rule - read.right,
@@ -1436,7 +1439,20 @@ function noteRead(page: Page, n: number) {
   }, n);
 }
 
-test("FS5 the faces still work, in their form's place (check 5): at 1440 x 900 (wide), 1366 x 625 (column), 1024 x 768 (split) and 768 x 1024, with WebGL refused on the default server: the closed face's strake is hidden at rest; the newest's face opened by /#N lies wholly in the window, where the closed face stood (1 px, from 1024), the caption and week key hidden where they stand (from 1024); its note stands on its form's foot (wide: from the week key's head (2 px) to the band's content edge, its foot on the band's foot less 14 px; column: its foot 9 px over the band's foot; split: 62 px over it, 1 px each); and a step to the face before it (‹ N−1) lands the steps' links where they were (1 px) with that face open and whole. Opening by a press and the door, putting back and moving nothing are X1 to X7's, the unloft's landing the Q-series'", async ({
+/**
+ * FS5's place for an opened face from 1024: the closed face's top-left on e02fe96, Va's base (the
+ * default server, WebGL refused), which the opened face keeps since Va moved the closed face under
+ * the title (153c70c opens it there to 0.2 px).
+ */
+const CLOSED_BEFORE_VA: Readonly<
+  Record<string, { left: number; top: number }>
+> = {
+  "1440 x 900": { left: 41, top: 419.2 },
+  "1366 x 625": { left: 928, top: 363.3 },
+  "1024 x 768": { left: 41, top: 458.2 },
+};
+
+test("FS5 the faces still work, in their form's place (check 5): at 1440 x 900 (wide), 1366 x 625 (column), 1024 x 768 (split) and 768 x 1024, with WebGL refused on the default server: the closed face's strake is hidden at rest; the newest's face opened by /#N lies wholly in the window, where the closed face stood (1 px, from 1024; since Va, sprint 132, where it stood before the title moved it, and the title hidden while it is open), the caption and week key hidden where they stand (from 1024); its note stands on its form's foot (wide: from the week key's head (2 px) to the band's content edge, its foot on the band's foot less 14 px; column: its foot 9 px over the band's foot; split: 62 px over it, 1 px each); and a step to the face before it (‹ N−1) lands the steps' links where they were (1 px) with that face open and whole. Opening by a press and the door, putting back and moving nothing are X1 to X7's, the unloft's landing the Q-series'", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(400_000);
@@ -1488,7 +1504,10 @@ test("FS5 the faces still work, in their form's place (check 5): at 1440 x 900 (
         )
         .toBe(true);
       if (width >= 1024) {
-        const c = rest.closed;
+        // Sprint 132 (Va; Atlas's ruling, Forge's call with Iris's OK, "the open face keeps
+        // today's place"): the closed face moved under the title, so the opened face holds the
+        // place the closed face held before Va (e02fe96), and the title hides while it is open.
+        const c = CLOSED_BEFORE_VA[where];
         expect
           .soft(
             Boolean(
@@ -1497,9 +1516,25 @@ test("FS5 the faces still work, in their form's place (check 5): at 1440 x 900 (
                 Math.abs(c.left - f.left) <= 1 &&
                 Math.abs(c.top - f.top) <= 1,
             ),
-            `face ${newest} ${JSON.stringify(f)} opens where the closed face ${JSON.stringify(c)} stands at ${where}`,
+            `face ${newest} ${JSON.stringify(f)} opens where the closed face stood before Va ${JSON.stringify(c)} at ${where} (closed now ${JSON.stringify(rest.closed)})`,
           )
           .toBe(true);
+        expect
+          .soft(
+            await run.page.evaluate(() => {
+              const t = document.querySelector("main [data-title]");
+              return Boolean(
+                t &&
+                  t.getClientRects().length > 0 &&
+                  t.checkVisibility({
+                    visibilityProperty: true,
+                    opacityProperty: true,
+                  }),
+              );
+            }),
+            `the title shown while face ${newest} is open at ${where}`,
+          )
+          .toBe(false);
         expect
           .soft(
             open.captionHidden,

@@ -38,12 +38,17 @@ export const EVERY_NUMBER_FROM = 768;
 
 export const CAPTION_TITLE = "The Theseus is this site.";
 /**
- * The caption's body until Fa (sprint 106): N is the foot's count, K the planks seated by merged
- * sprints. Fa's caption is `captionOf` (below), its second sentence the dated one.
+ * Sprint 132 (Va, .crew/sprint/132/contract.md, VA8): the caption's words by the band's form, as
+ * Iris's frames have them. In the wide form "The Theseus is this site, each plank numbered for its
+ * sprint."; in the column and split forms "The Theseus is this site." alone. The first sentence
+ * ("His AI crew rebuilds it…") leaves, since the title says it.
  */
-const captionBody = (laid: number, aboard: number) =>
-  `His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`;
-/** Fa's caption's first sentence, muted as the old one (.crew/sprint/106/contract.md, "The words"). */
+export const CAPTION_TITLE_WIDE = "The Theseus is this site,";
+export const CAPTION_WIDE = "each plank numbered for its sprint.";
+/**
+ * Fa's caption's first sentence, muted as the old one (.crew/sprint/106/contract.md, "The words"),
+ * until Va: now no window shows it (VA8), and the wide form's clause takes its muted place.
+ */
 export const CAPTION_FIRST =
   "His AI crew rebuilds it a plank a sprint, each numbered for its sprint.";
 export const KEY_HEAD = "Aboard, by the week laid:";
@@ -417,7 +422,8 @@ export type Ship = {
   aboard: Map<string, number>;
   /** The foot's count of merged sprints: the caption's N. */
   laid: number;
-  caption: [string, string];
+  /** The caption's title and body as the band's form shows them (Va): `--band-form`'s value. */
+  captionAt: (form: string | null) => [string, string];
   /** The key's week rows, newest first. */
   rows: KeyRow[];
   /** The pencil's row, live only. */
@@ -543,12 +549,15 @@ export function shipOf(
     lettered,
     aboard,
     laid: retros.length,
-    caption: [
-      CAPTION_TITLE,
-      since === null
-        ? captionBody(retros.length, aboard.size)
-        : `${CAPTION_FIRST} ${since.desk}`,
-    ],
+    captionAt: (form: string | null) => {
+      const body =
+        since === null
+          ? `Of ${retros.length} laid, the newest ${aboard.size} are aboard.`
+          : since.desk;
+      return form === "wide"
+        ? [CAPTION_TITLE_WIDE, `${CAPTION_WIDE} ${body}`]
+        : [CAPTION_TITLE, body];
+    },
     rows,
     pencil: pencil?.live ? drawingNow(pencil.sprint) : null,
     undated,
@@ -638,6 +647,18 @@ export function shipKeyRead(
       const shown = (el: Element) =>
         el.getClientRects().length > 0 &&
         el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      // An element's words as a visitor gets them: its text whose element shows, so a clause or a
+      // stop set display: none for another form drops out (Va's caption, VA8).
+      const said = (el: Element) => {
+        let text = "";
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const parent = node.parentElement;
+          if (!parent || parent.getClientRects().length > 0)
+            text += node.textContent ?? "";
+        }
+        return squashed(text);
+      };
       const all = [...document.querySelectorAll(selector)];
       const key = all.find(shown) ?? all[0] ?? null;
       const read = (el: Element | null | undefined) => {
@@ -652,7 +673,7 @@ export function shipKeyRead(
         );
         const cs = getComputedStyle(el);
         return {
-          text: squashed(el.textContent ?? ""),
+          text: said(el),
           shown: shown(el),
           box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
           fontSize: Number.parseFloat(cs.fontSize),
@@ -666,7 +687,7 @@ export function shipKeyRead(
       const deepest = (root: Element | null, text: string) => {
         if (!root) return null;
         const hits = [root, ...root.querySelectorAll("*")].filter(
-          (el) => squashed(el.textContent ?? "") === text,
+          (el) => said(el) === text,
         );
         return hits.at(-1) ?? null;
       };
@@ -701,6 +722,8 @@ export function shipKeyRead(
         text: squashed(key?.textContent ?? ""),
         title: read(titleEl),
         body: read(bodyEl),
+        // Sprint 132 (Va): the body's paragraph, whose own colour the muted words take.
+        bodyParagraph: read(bodyEl?.closest("p")),
         head: read(headEl),
         keel: read(keelEl),
         rows,
