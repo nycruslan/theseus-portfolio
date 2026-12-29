@@ -1507,7 +1507,7 @@ const leadPartsOf = (layer: Layer) =>
   leadParts(layer.home, layer.rows[0] ?? ["(no row)"], layer.rest ?? "");
 
 /** Everything in the foot's record painted in `accent` (copperOnHome's properties), as text. */
-function footCopper(page: Page, accent: number[]) {
+function footCopper(page: Page, accent: number[], selector = FOOT_RECORD) {
   return page.evaluate(
     ({ selector, target }) => {
       const rgba = (
@@ -1526,6 +1526,14 @@ function footCopper(page: Page, accent: number[]) {
         ? [record, ...record.querySelectorAll("*")]
         : []) {
         if (el.getClientRects().length === 0) continue;
+        // Since sprint 133 a hidden but laid-out element (the face's other form) paints nothing.
+        if (
+          !el.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          })
+        )
+          continue;
         for (const pseudo of [null, "::before", "::after"] as const) {
           const s = getComputedStyle(el, pseudo);
           if (pseudo && ["none", "normal"].includes(s.content)) continue;
@@ -1562,8 +1570,45 @@ function footCopper(page: Page, accent: number[]) {
       }
       return hits;
     },
-    { selector: FOOT_RECORD, target: accent },
+    { selector, target: accent },
   );
+}
+
+/** The face on `/`, whose shown form carries live's copper in the column and split forms since Vb. */
+const FACE = "main > [data-plan] [data-plank-face]";
+
+/**
+ * Sprint 133 (Vb, decision 5): in the band's column and split forms the foot's lead line leaves in
+ * every state and rule 1 is the foot's first line. The form as the page computes it (FS3's
+ * --band-form, 1280 x 680 being a column too); whether the lead line shows; and the foot's lines as
+ * seen, each marked when it is rule 1's foot form.
+ */
+function footForm(page: Page) {
+  return page.evaluate(() => {
+    const shown = (el: Element) =>
+      el.getClientRects().length > 0 &&
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    const wide = document.querySelector("main > [data-plan] > .plan-wide");
+    const form = wide
+      ? getComputedStyle(wide).getPropertyValue("--band-form").trim()
+      : "";
+    const record = document.querySelector("[data-foot-record]");
+    const lines = [...(record?.querySelectorAll("p") ?? [])]
+      .filter(shown)
+      .map((p) => ({
+        top: p.getBoundingClientRect().top,
+        keel: p.matches('[data-keel-words][data-keel-form="foot"]'),
+        count: p.matches("[data-foot-count]"),
+      }))
+      .sort((a, b) => a.top - b.top);
+    return {
+      form,
+      leadShown: [...document.querySelectorAll("[data-foot-lead]")].some(shown),
+      lines: lines.map((l) =>
+        l.keel ? "rule 1" : l.count ? "count" : "other",
+      ),
+    };
+  });
 }
 
 /** The foot's record's text with scripts off, from a fresh context at 1440 x 900. */
@@ -1594,7 +1639,7 @@ const FOOT_WINDOWS = [
   [1024, 768],
 ] as const;
 
-test("B4.22 the first screen in every state (U4, the crew's record one line at the foot): B1.1's assertions on the live, open and resting fixtures at 1440 x 900 (with the foot's record) and 390 x 844, both schemes; the resting fixture's contact links inside at 1024 x 768; at 1440 x 900 the foot's lead line in that state (the pencil row in live and open, the rest line in resting) wholly inside the viewport; on the default server and the three fixtures at 1440 x 900, 1366 x 625, 1280 x 680 and 1024 x 768, one [data-foot-record] wholly inside, holding N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call. (N the Log's count, G and O its Gate and Owner), one link to /log and the lead revision line (the newest merged row when down) with its head, goal, names and how it merged in plain words, in order, copper in it only while live, and the same text with scripts off", async ({
+test("B4.22 the first screen in every state (U4, the crew's record one line at the foot): B1.1's assertions on the live, open and resting fixtures at 1440 x 900 (with the foot's record) and 390 x 844, both schemes; the resting fixture's contact links inside at 1024 x 768; at 1440 x 900 the foot's lead line in that state (the pencil row in live and open, the rest line in resting) wholly inside the viewport; on the default server and the three fixtures at 1440 x 900, 1366 x 625, 1280 x 680 and 1024 x 768, one [data-foot-record] wholly inside, holding N sprints merged by AI agents Ruslan directs: G on the checks alone, O on his own call. (N the Log's count, G and O its Gate and Owner), one link to /log and the lead revision line (the newest merged row when down) with its head, goal, names and how it merged in plain words, in order, copper in it only while live, and the same text with scripts off; since Vb (sprint 133, decision 5) in the band's column and split forms (--band-form: 1366 x 625, 1280 x 680 and 1024 x 768) the lead line shows nowhere, the foot's lines are rule 1 ([data-keel-words][data-keel-form=foot]) then the count, the foot has no copper, and live's copper is in the face's shown form", async ({
   page,
   crew,
   browser,
@@ -1681,8 +1726,27 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
       await openHome(page, shown, width, height);
       const where = `${shown.where} at ${width} x ${height}`;
       const foot = await footRecord(page, countLine(MERGED), parts);
+      // Sprint 133 (Vb, decision 5): in the column and split forms the lead line leaves the foot
+      // in every state, rule 1 is its first line and the count its second, and the face carries
+      // live's copper ("drawing now"'s place); the wide form's clauses are unchanged.
+      const layout = await footForm(page);
+      const narrow = layout.form === "column" || layout.form === "split";
       on = foot.text;
       expect.soft(foot.records, `${FOOT_RECORD}s on ${where}`).toBe(1);
+      if (narrow) {
+        expect
+          .soft(
+            layout.leadShown,
+            `the lead line shown in the ${layout.form} form on ${where}`,
+          )
+          .toBe(false);
+        expect
+          .soft(
+            layout.lines.slice(0, 2),
+            `the foot's lines in the ${layout.form} form on ${where}`,
+          )
+          .toEqual(["rule 1", "count"]);
+      }
       expect
         .soft(
           [
@@ -1691,10 +1755,14 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
               what: `its count line, "${countLine(MERGED)}"`,
               box: foot.count?.box ?? null,
             },
-            {
-              what: `its lead line, ${JSON.stringify(parts)}`,
-              box: foot.lead?.box ?? null,
-            },
+            ...(narrow
+              ? []
+              : [
+                  {
+                    what: `its lead line, ${JSON.stringify(parts)}`,
+                    box: foot.lead?.box ?? null,
+                  },
+                ]),
           ]
             .filter(({ box }) => !insideViewport(box, foot.viewport))
             .map(({ what, box }) => `${what}: ${JSON.stringify(box)}`),
@@ -1707,8 +1775,23 @@ test("B4.22 the first screen in every state (U4, the crew's record one line at t
           `links to /log in ${FOOT_RECORD} on ${where}`,
         )
         .toBe(1);
-      const copper = await footCopper(page, await accentOf(page));
-      if (shown.layer.home === "live")
+      const accent = await accentOf(page);
+      const copper = await footCopper(page, accent);
+      if (narrow) {
+        expect.soft(copper, `copper in ${FOOT_RECORD} on ${where}`).toEqual([]);
+        const face = await footCopper(page, accent, FACE);
+        if (shown.layer.home === "live")
+          expect
+            .soft(
+              face.length,
+              `copper in the face's shown form on ${where} (${layout.form})`,
+            )
+            .toBeGreaterThan(0);
+        else
+          expect
+            .soft(face, `copper in the face on ${where} (${layout.form})`)
+            .toEqual([]);
+      } else if (shown.layer.home === "live")
         expect
           .soft(copper.length, `copper in the foot's lead line on ${where}`)
           .toBeGreaterThan(0);
