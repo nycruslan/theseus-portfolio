@@ -93,27 +93,26 @@ const WIDE_CLAUSE = "each plank numbered for its sprint. ";
 /**
  * The keel's (.crew/sprint/133/contract.md, VB4; Iris's canvas, .crew/sprint/131/direction-iris.md
  * 4): in wide, rule 1's words on two lines under the timber toward its fore end; in column and
- * split, a leader up from the timber's low point to the foot, whose first line the words take
- * (`foot`). The element is the one the chunk rides onto the 3D timber in Full (`--keel-x`,
- * `--keel-y`, "The model"): its words in wide, its leader in column and split. Each form's words
- * are shown in that form alone, so they are read once, after the caption; not yet a link (the open
- * keel is Vd's).
+ * split, a leader up from the timber's low point to the foot's first line, which the words take
+ * there (components/foot-record.tsx). The box is the one the chunk rides onto the 3D timber in Full
+ * (`--keel-x`, `--keel-y`, `--keel-cut`; app/globals.css, "The model"): its words in wide, its
+ * leader in column and split, each shown in its form alone, so the words are read once, after the
+ * caption. Not yet a link: the open keel is Vd's.
  */
 const keel = (
-  <>
-    <p data-keel="" className="band-keel">
-      <KeelWords form="wide" />
-    </p>
-    <KeelWords form="foot" />
-  </>
+  <p data-keel-ride="" className="band-keel">
+    <KeelWords form="wide" />
+    <span data-keel-leader="" aria-hidden="true" className="band-leader" />
+  </p>
 );
 
 /** Rule 1's words as the keel letters them at rest (the contract's, Quill's). */
 const RULE = " nothing merges until the tests, his gate and Lens pass.";
 
 /**
- * Rule 1's words in one of the keel's forms (`data-keel-form`): `wide` under the timber, `foot` on
- * the foot's first line, `since` after the since line from 768 to 1023 (components/sheet.tsx).
+ * Rule 1's words in one of the keel's forms (`data-keel-form`): `wide` under the timber (above),
+ * `foot` the foot's first line (components/foot-record.tsx), `since` after the since line from 768
+ * to 1023 (components/sheet.tsx).
  * Its head in ink at 600, as the caption's title is; the sentence one string after it, so its
  * text is the rule's whole.
  */

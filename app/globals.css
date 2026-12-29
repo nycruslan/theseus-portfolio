@@ -2399,11 +2399,11 @@ main:has(> [data-model]) {
     opacity: calc(1 - var(--hull-fade, 0));
   }
 
-  /* The words ride up by --keel-cut from the keel's point, so they keep 6 px over the band's foot
-     rule (Iris's E9 read, M1), and the L's drop is cut from its top to match: its top stays on the
-     hull's lowest point. A translate and a clip, not padding and height, so nothing shifts in
-     layout (B1.8). */
-  .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel] {
+  /* The keel's box rides onto the 3D timber (components/ship-key.tsx, `[data-keel-ride]`): in wide
+     its words, under the timber; in column and split its leader, whose foot stays on the foot's
+     first line as the chunk cuts its top by --keel-cut, so its top stays on the timber's foot. A
+     translate and a clip, not padding and height, so nothing shifts in layout (B1.8). */
+  .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel-ride] {
     transform: translate(
       var(--keel-x, 0px),
       calc(var(--keel-y, 0px) - var(--keel-cut, 0px))
@@ -2413,7 +2413,8 @@ main:has(> [data-model]) {
   .sheet
     > [data-model][data-state]
     ~ [data-ship-key]
-    [data-keel][data-cut]::before {
+    [data-keel-ride][data-cut]
+    > [data-keel-leader] {
     clip-path: inset(var(--keel-cut) 0 0 0);
   }
 
@@ -3898,16 +3899,28 @@ main:has(> [data-model]) {
   }
 }
 
-/* In column and split the foot's first line is rule 1's (the ship's key's `foot` words), the count
-   moves to the second, where the lead line stood, and the lead line goes: the face says how the
-   newest plank merged (.crew/sprint/133/contract.md, VB4). */
+/* In column and split the foot's first line is rule 1's (components/foot-record.tsx), the count the
+   second, where the lead line stood, and the lead line goes in every state (decision 5): the face
+   says how the newest plank merged, and the live and open faces who is at work (.crew/sprint/133/
+   contract.md, VB4). Elsewhere the words aren't shown. */
+.foot-lines > [data-keel-words] {
+  display: none;
+}
+
 @container band (aspect-ratio >= 17 / 5) {
   .foot-lines > [data-foot-lead] {
     display: none;
   }
 
-  .foot-lines > [data-foot-count] {
-    margin-top: 1lh;
+  /* At 16 px on the record's line, its film 2 px past the glyphs, as the key's words have. */
+  .foot-lines > [data-keel-words] {
+    display: block;
+    width: max-content;
+    max-width: calc(100% + 4px);
+    margin-left: -2px;
+    padding: 0 2px;
+    background: var(--background);
+    line-height: var(--foot-lh);
   }
 }
 
@@ -4513,9 +4526,7 @@ main:has(> [data-model]) {
     border-block: 1px solid var(--foreground);
   }
 
-  .band-caption,
-  .band-key > [data-keel-words],
-  .band-keel > [data-keel-words] {
+  .band-caption {
     pointer-events: auto;
   }
 
@@ -4619,32 +4630,34 @@ main:has(> [data-model]) {
     color: var(--accent);
   }
 
-  /* The keel's words (components/ship-key.tsx, `KeelWords`) on the film, in ink at 16 px, their
-     head at 600, each form's alone shown. */
-  .band-key [data-keel-words] {
-    display: none;
-    color: var(--foreground);
-    font-size: var(--step-plank);
-    background: var(--background);
-    white-space: nowrap;
-  }
-
-  /* The keel's element, which the chunk rides onto the 3D timber in Full ("The model"): from the
-     2D timber's foot at its low point, 0.53 of the length (lib/lines-plan.ts, KEEL_AT: 429.94 units
-     from the hull's stern end and 153.26 under its bow tip), under the outline's half-stroke and
-     the timber's depth. */
+  /* The keel's box (components/ship-key.tsx), which the chunk rides onto the 3D timber in Full
+     ("The model"): from the 2D timber's foot at the hull's low point, midships, 0.5 of the length
+     (405.6 units from the hull's stern end and 153.4 under its bow tip), under the outline's
+     half-stroke and the timber's depth. Its words and its leader each show in their form alone. */
   .band-keel {
-    --keel-foot: calc(
+    position: absolute;
+    top: calc(
       var(--band-y) +
-      153.26 *
+      153.4 *
       var(--band-s) +
       0.8px +
       var(--keel-depth)
     );
-    position: absolute;
-    top: var(--keel-foot);
-    left: calc(var(--band-x) + 429.94 * var(--band-s));
+    left: calc(var(--band-x) + 405.6 * var(--band-s));
   }
+
+  .band-keel > :is([data-keel-words], [data-keel-leader]) {
+    display: none;
+  }
+}
+
+/* The keel's words (components/ship-key.tsx, `KeelWords`) on the film, in ink at 16 px, their head
+   at 600, wherever they show: in the ship's key in wide, the foot's first line in column and
+   split ("The record"). */
+[data-keel-words] {
+  color: var(--foreground);
+  font-size: var(--step-plank);
+  white-space: nowrap;
 }
 
 .keel-head {
@@ -4652,50 +4665,41 @@ main:has(> [data-model]) {
 }
 
 /* Wide (1440 x 900; Iris's canvas, .crew/sprint/131/direction-iris.md 4): rule 1's words on two
-   16 px lines under the timber toward its fore end, from midships, 0.5 of the length (405.6 units
-   from the stern end, 24.34 aft of the low point), the first line's box 2 px under the timber.
-   Broken after "the tests,": the first line is 17.1em in Playwright's Chromium, 18.4em with "his",
-   and Chrome sets glyphs up to 5% narrower, so 17.45em holds it in both. Its fill reaches 2 px past the glyphs, so their LCD text keeps
-   when the canvas comes under them. */
+   16 px lines under the timber toward its fore end, from midships, the first line's box 2 px under
+   the timber. Broken after "the tests,": the first line is 17.1em in Playwright's Chromium and
+   18.4em with "his", and Chrome sets glyphs up to 5% narrower, so 17.45em holds the break in both.
+   Its film reaches 2 px past the glyphs, so their LCD text keeps when the canvas comes under them. */
 @container band (aspect-ratio < 17 / 5) {
   .sheet > .band-key > .band-keel {
-    left: calc(var(--band-x) + 405.6 * var(--band-s) - 2px);
     padding-top: 2px;
   }
 
   .band-keel > [data-keel-form="wide"] {
     display: block;
     width: calc(17.45em + 4px);
+    margin-left: -2px;
     padding: 0 2px;
+    background: var(--background);
     line-height: 19px;
     white-space: normal;
+    pointer-events: auto;
   }
 }
 
 /* Column and split (1366 x 625, 1024 x 768): the leader, 1 px of graphite from the timber's foot at
-   its low point down to the band's foot rule, over the foot's first line, which rule 1's words take
-   at 16 px (`foot`), 2 px of film past their glyphs. The foot's own two lines give it that line
-   ("The record"). */
+   the hull's low point down across the band's foot rule to the foot's first line, which rule 1's
+   words take at 16 px ("The record"). */
 @container band (aspect-ratio >= 17 / 5) {
   .sheet > .band-key > .band-keel {
-    bottom: 0;
+    bottom: calc(-1 * var(--foot-top));
     width: 1px;
   }
 
-  .sheet > .band-key > .band-keel::before {
-    content: "";
+  .band-keel > [data-keel-leader] {
+    display: block;
     position: absolute;
     inset: 0;
     background: var(--muted);
-  }
-
-  .sheet > .band-key > [data-keel-form="foot"] {
-    display: block;
-    position: absolute;
-    top: calc(100% + var(--foot-top));
-    left: 23px;
-    padding: 0 2px;
-    line-height: var(--foot-lh);
   }
 }
 
@@ -5398,9 +5402,11 @@ main:has(> [data-model]) {
 }
 
 /* Column (sprint 132; Iris on b665ba1): the face's words under the title in the column, as wide
-   as it. At rest the goal, whole on two lines at most, then when the plank was laid on a short line
-   of its own ("Laid 28 Dec, 20:08 UTC"; FS6, Atlas's call), or how it merged where the record has
-   no time for it, since the foot's newest line says who signed it and how it merged. While the crew
+   as it. At rest the goal, whole on two lines at most, then how it merged and when the plank was
+   laid on a line of their own ("Merged on the checks alone · Laid 28 Dec, 20:08 UTC"; FS6, Atlas's
+   call), since the foot's first line is rule 1's from sprint 133 and its newest line, which said
+   how it merged, is gone (.crew/sprint/133/contract.md, VB4); the laid clause wraps out of sight
+   where the column can't hold both, as the line's clauses do in wide. While the crew
    works the goal on one line, then who is at work; while a run waits, the goal, then its health
    line. Where the band is too short for two lines over the key (1366 x 595), one: at rest the
    goal's first, at work or waiting the second line alone. The open faces keep their number's
@@ -5417,9 +5423,7 @@ main:has(> [data-model]) {
   [data-plank-face="rest"]
     > *
     > .face-words
-    > :not(.face-goal, [data-face-merged]),
-  [data-plank-face="rest"] [data-face-merged]:has(> .face-laid) > .face-how,
-  [data-plank-face="rest"] .face-laid > .face-dot {
+    > :not(.face-goal, [data-face-merged]) {
     display: none;
   }
 

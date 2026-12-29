@@ -180,12 +180,14 @@ export function Sheet({
           systems' fifth note and before the record's link to the Log, so the Tab after the door
           lands in the face it opened (.crew/sprint/119/contract.md, X5). */}
         <OpenFaces faces={faces} door={door} />
-        <FootRecord entries={entries} layer={layer} />
-        {/* Whose ship it is, at the band's left from 1024 (components/ship-key.tsx): read after the
-          record. After everything that sets the band's place and before the revisions, whose
-          heading the first paint waits for, so it is in the first paint; after the model's layer,
-          whose state moves the keel's lettering onto the 3D keel. */}
+        {/* Whose ship it is, at the band's left from 1024 (components/ship-key.tsx), then the
+          crew's record, whose first line is rule 1's in the band's column and split forms, so the
+          rule is read after the caption (.crew/sprint/133/contract.md, VB8). After everything that
+          sets the band's place and before the revisions, whose heading the first paint waits for,
+          so both are in the first paint; after the model's layer, whose state moves the keel's
+          lettering onto the 3D keel. */}
         <ShipKey shipKey={key} />
+        <FootRecord entries={entries} layer={layer} />
         <Revisions
           entries={entries}
           caption={splitBio(profile.bio).rest}

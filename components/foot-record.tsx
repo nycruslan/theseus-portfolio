@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { RestSentence, signatures } from "@/components/revisions";
+import { KeelWords } from "@/components/ship-key";
 import { approvals, crewCount } from "@/lib/crew-key";
 import type { Layer } from "@/lib/live-layer";
 import type { SprintEntry } from "@/lib/sprint-log";
@@ -85,15 +86,17 @@ export function FootRecord({
   layer: Layer;
 }) {
   const count = crewCount(approvals(entries));
-  // From 1024 the two lines lie in a box of the band's size, so they take the band's form, as the
-  // ship's key does: in column and split rule 1's words take the first line (components/
-  // ship-key.tsx, `KeelWords`), the count the second, and the lead line goes, while the record's
-  // own box keeps its two lines' height (app/globals.css, "The record"; .crew/sprint/133/
-  // contract.md, VB4). Below 1024 both boxes are only their children.
+  // From 1024 the lines lie in a box of the band's size, so they take the band's form, as the ship's
+  // key does: in column and split rule 1's words are the first line (components/ship-key.tsx,
+  // `KeelWords`), the count the second, and the lead line goes in every state (decision 5), while
+  // the record's own box keeps its two lines' height (app/globals.css, "The record";
+  // .crew/sprint/133/contract.md, VB4). Read after the ship's caption, which the sheet sets before
+  // the record. Below 1024 the words aren't shown and both boxes are only their children.
   return (
     <div data-foot-record="" className="foot-record">
       <div className="foot-band">
         <div className="foot-lines">
+          <KeelWords form="foot" />
           <p data-foot-count="" className="foot-count">
             <span className="foot-claim">
               {count.claim}
