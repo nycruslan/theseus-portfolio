@@ -4490,14 +4490,11 @@ main:has(> [data-model]) {
  * the pencil's its hatch. Each sits 4 px down its 21 px line, so no row grows. In forced colours
  * the wash drops, as the planks' does: every swatch the system's ground in its frame.
  *
- * The keel's lettering stands on its L leader from the drawing's keel at 0.53 of its length
- * (lib/lines-plan.ts, KEEL_AT: 505.94 by 249.26 of WIDE's units, so 429.94 units from the hull's
- * stern end and 153.26 under the drawing's top), 13.14 units down, to words 5 px clear of it. In
- * Full the chunk moves it onto the 3D keel (--keel-x, --keel-y, "The model"). In column, where the
- * band leaves no room under the keel, the words hang forward at 0.84 of the length, 6 px over the
- * band's foot, where the underside has risen 22.9 units in the 2D and more in the 3D, and their L
- * drops from the underside of the drawing that shows (Iris, .crew/sprint/124/direction.md): the
- * chunk cuts the L's top to the settled model's, and the words stay put.
+ * The keel's box (sprint 133) stands at the 2D timber's foot at the hull's low point, midships: in
+ * wide it holds rule 1's words on two lines under the timber; in column and split, where the band
+ * leaves no room under the keel, it is the leader down to the foot's first line, which the words
+ * take ("The record"). In Full the chunk moves it onto the 3D timber (--keel-x, --keel-y, and
+ * --keel-cut, which cuts the leader's top so its foot stays put; "The model").
  *
  * Its box is the band's, a size container as [data-plan] is, so it reads the band's form and
  * sizes. It paints over the model's layer, as the numbers do, so the 3D's shadow never greys a

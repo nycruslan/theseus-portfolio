@@ -494,10 +494,11 @@ const LEAD_WIDE = { ...LEAD, box: 16, ink: 1.5 + INK_WIDE.height + AIR };
 /** A number led out left of its plank ends this far aft of the plank's stern end, viewBox units. */
 const LEAD_LEFT = 4;
 /**
- * The keel's lettering stands at the keel here, 0.1 units over its lowest point, and its L leader
- * 18.7 units clear of station 5's line and figure (components/ship-key.tsx; app/globals.css, "The
- * ship's key"). Its words run under the base line, about 110 px at 1024 (a px a unit). The share
- * is the 3D's own (lib/model/calls.ts), so the keel's ride starts where its L stands.
+ * The keel's lettering stood here until sprint 133, 0.1 units over the keel's lowest point (the 3D's
+ * share, lib/model/calls.ts). Since then its box stands at midships, 0.5 of the length, and in wide
+ * its words run forward from it about 145 units at 1440 (components/ship-key.tsx; app/globals.css,
+ * "The ship's key"), mostly inside the stretch the led-out numbers keep off (KEEP_OFF), which stays
+ * as it was so no number moves; Probe's VB5 holds the words clear of them.
  */
 const KEEL_X = KEEL_AT * LENGTH;
 /**

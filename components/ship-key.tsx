@@ -7,10 +7,11 @@ import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
  * first-contract.md, E2 and E3; Iris's call 1, direction-iris.md): the caption, its counts from the
  * records (lib/ship-key.ts), the key's rows, one a week, newest first, each led by a swatch of the
  * wash its planks hold (.crew/sprint/102/contract.md, E12; a dashed one for a week that merged
- * nothing), the drawing's pencil row while the crew is live, and the keel's lettering on its L
- * leader at the hull's lowest point, which follows the 3D keel in Full (.crew/sprint/101/
- * interface.md). Plain text, no link or Tab stop, read after the foot's record; the swatches are
- * marks, hidden from assistive tech. Laid on the band by the stylesheet (app/globals.css, "The
+ * nothing), the drawing's pencil row while the crew is live, and the keel's box at the hull's low
+ * point, rule 1's words in wide or the leader to the foot's in column and split, which follows the
+ * 3D keel in Full (.crew/sprint/133/contract.md, VB4). Plain text, no link or Tab stop, read before
+ * the foot's record, whose first line is rule 1's in column and split; the swatches are marks,
+ * hidden from assistive tech. Laid on the band by the stylesheet (app/globals.css, "The
  * ship's key"), and display: none below 1024, where the title block's crew line says it. Server
  * HTML, no script.
  *
