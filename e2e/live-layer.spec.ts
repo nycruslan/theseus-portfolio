@@ -1821,6 +1821,12 @@ const LC_SHARE = 800;
  * live in the chunk by design; both clauses take the contract's +950 B, as each took Lc's.
  */
 const LD_SHARE = 950;
+/**
+ * Sprint 132 (Va, the title; decision 17): the title's swap and Pixel's stern lead over the sheer
+ * live in the chunk by design; both clauses take Va's share as built, G7's VA_CHUNK_SHARE (193,136 B
+ * on 59589bc over Va's base's 192,661 B in CI), as each took Ld's.
+ */
+const VA_SHARE = 193_136 - 192_661;
 const MILESTONE_BUDGET =
   4096 +
   HB2_SHARE +
@@ -1829,7 +1835,8 @@ const MILESTONE_BUDGET =
   LB_SHARE +
   LB3_SHARE +
   LC_SHARE +
-  LD_SHARE;
+  LD_SHARE +
+  VA_SHARE;
 const GD_BASE_CHUNK = 184_811;
 const GD_BUDGET =
   239 +
@@ -1839,7 +1846,8 @@ const GD_BUDGET =
   LB_SHARE +
   LB3_SHARE +
   LC_SHARE +
-  LD_SHARE;
+  LD_SHARE +
+  VA_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(
