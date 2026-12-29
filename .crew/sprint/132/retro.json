@@ -1,0 +1,37 @@
+{
+  "sprint": 132,
+  "pr": 221,
+  "goal": "The first window says his AI crew builds the ship",
+  "goalFrom": "roadmap",
+  "size": "M",
+  "outcome": "merged: the title in the name's face from 768, from the record, with the command line gone and the display face at one weight",
+  "fixRounds": 3,
+  "minutes": 435,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 247382, "minutes": 35 },
+    { "role": "design-director", "model": "opus", "tokens": 325102, "minutes": 54 },
+    { "role": "qa-engineer", "model": "opus", "tokens": 687770, "minutes": 340 },
+    { "role": "engineer", "model": "opus", "tokens": 597069, "minutes": 370 }
+  ],
+  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "wentWrong": [
+    {
+      "what": "The first full run of the tests came from CI, hours into the build",
+      "evidence": "decisions.md 11: the local run reached 12 of 673 tests in 21 minutes at load 18, and CI's first run on the build found nine faults in the page"
+    },
+    {
+      "what": "The title's backdrop hid the hull's edge, seen only with 3D on",
+      "evidence": "decisions.md 6 and 7: 91 columns of the sheer covered at 1024 x 768 live, while frames with WebGL refused cleared it by 15 px"
+    },
+    {
+      "what": "A check's own screenshots changed the text's smoothing and read it as cut",
+      "evidence": "decision 15: 1100 of 1302 px of the signature counted cut on CI's LCD text; the first fix changed the page and was reverted"
+    }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Quill", "what": "Vf: read the display face on Vercel's edge, cold, at the six windows (the local read can't test a display: optional fix), and weigh the served brotli" },
+    { "who": "Quill", "what": "On one cold local load the bar showed no Full, Calm or Off control at 2 s; read it on the preview" },
+    { "who": "Forge", "what": "Vb: when the foot's newest line leaves, the column and split faces need their own room for how it merged (Iris)" }
+  ]
+}
