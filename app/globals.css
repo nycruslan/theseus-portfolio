@@ -3954,6 +3954,28 @@ main:has(> [data-model]) {
   }
 }
 
+/* On paper every fact prints once, whatever form the page lays out (B2.7): the record's lines in
+   its own flow, rule 1's words first, then the count and the lead line, and the key's and the
+   since line's copies of the rule left out. */
+@media print {
+  .foot-band,
+  .foot-band > .foot-lines {
+    display: contents;
+  }
+
+  .sheet > [data-foot-record]::before {
+    content: none;
+  }
+
+  .foot-lines > :is([data-keel-words], [data-foot-lead]) {
+    display: block;
+  }
+
+  .sheet > .band-key [data-keel-words] {
+    display: none;
+  }
+}
+
 /*
  * The band, from 1024 (.crew/sprint/124/contract.md; Iris, .crew/sprint/123/direction-iris.md and
  * .crew/sprint/124/direction.md): the whole hull at full size, its words placed by the band's own
@@ -4463,6 +4485,13 @@ main:has(> [data-model]) {
         top: anchor(--since top);
         left: calc(anchor(--since right) + 0.25em);
         margin-top: 0;
+      }
+    }
+
+    /* On paper the record's first line says it (above, "The record"). */
+    @media print {
+      main > .title-block > .title-sky > [data-keel-form="since"] {
+        display: none;
       }
     }
 
