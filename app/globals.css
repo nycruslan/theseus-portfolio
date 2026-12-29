@@ -6297,9 +6297,10 @@ main:has(> [data-model]) {
    * title's box (keyboard's Tab and X5 read it on the link).
    *
    * The words before the digits are always the rest's ("laid plank"), so the door never moves as
-   * the chunk swaps the title (CLS 0): its digits name the title's plank only at rest, since a
-   * run's pencil has no face, and wherever they name another the title's box shows the door's name
-   * instead (below).
+   * the chunk swaps the title (CLS 0): its digits stand on the title's only at rest. While the title
+   * is live ("is drawing plank N"), and wherever the door names another plank, the title's box shows
+   * the door's name instead (below), even where the pencilled sprint keeps a face (its retro in the
+   * build, lib/open-faces.ts) and the door opens the title's own plank (Lens on 09c45c9).
    */
   .sheet > .open-faces > .door-line {
     position: absolute;
@@ -6350,12 +6351,13 @@ main:has(> [data-model]) {
 
   /* Where the door opens another plank than the title names (a run's pencil, an open run, or the
      plank the page has just inked; the strip's `data-strip-other`, which the server and the swap
-     write alike), its own digits there would read falsely ("is drawing plank 131"): focused, the
-     title's box shows the door's whole name, "Open 131", in the band's type on the film, centred
-     on the box and at least its size whatever its digits ("888" is wider than "131"), the ring
-     round it, not round the door's own digits. Unfocused, nothing shows (Iris). Generated and
-     unread: the door's name is its own words. */
-  .sheet:has(> .title-block [data-strip-other])
+     write alike), or the title is live, whose words before the box aren't the door's unseen rest
+     words, its own digits would stand off the box or read falsely ("is drawing plank 131"):
+     focused, the title's box shows the door's whole name, "Open 131", in the band's type on the
+     film, centred on the box and at least its size whatever its digits ("888" is wider than
+     "131"), the ring round it, not round the door's own digits. Unfocused, nothing shows (Iris).
+     Generated and unread: the door's name is its own words. */
+  .sheet:has(> .title-block :is([data-strip-other], [data-title="live"]))
     > .open-faces
     > .door-line
     > .face-door:focus-visible {
@@ -6363,14 +6365,14 @@ main:has(> [data-model]) {
   }
 
   .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
-      > .title-block [data-strip-other]
+      > .title-block :is([data-strip-other], [data-title="live"])
     )
     .title-n {
     position: relative;
   }
 
   .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
-      > .title-block [data-strip-other]
+      > .title-block :is([data-strip-other], [data-title="live"])
     )
     .title-n::after {
     content: "Open " var(--d) / "";
@@ -6416,7 +6418,7 @@ main:has(> [data-model]) {
     }
 
     .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
-        > .title-block [data-strip-other]
+        > .title-block :is([data-strip-other], [data-title="live"])
       )
       .title-n::after {
       outline-color: CanvasText;
