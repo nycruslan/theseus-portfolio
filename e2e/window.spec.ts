@@ -1204,9 +1204,12 @@ async function keeps(page: Page) {
  * lofting frame drops the 2D's led-out move and chip and stands on its plank on the chunk's offsets
  * (.crew/sprint/101/decisions.md, 4), and the keel's lettering, which follows the 3D keel. Their
  * places are the 3D's, not the sheet's layout, so like `[data-model]` they're set aside: each still
- * has to show in every mode, in order, but its box isn't compared. Every other box is.
+ * has to show in every mode, in order, but its box isn't compared. Every other box is. Since Vb (sprint
+ * 133) the keel's rider is `[data-keel-ride]`: the wide words at 1440 and the leader in column and
+ * split, as "Keel: his rules" (`[data-keel]`) was before.
  */
-const RIDES = ".sheet > [data-plan] .plan-plank, [data-ship-key] [data-keel]";
+const RIDES =
+  ".sheet > [data-plan] .plan-plank, [data-ship-key] [data-keel-ride]";
 
 /**
  * Every shown element's box outside `[data-model]`, in document order, as the page lays it out; a
