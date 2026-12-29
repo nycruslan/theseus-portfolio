@@ -573,6 +573,16 @@ nav > [data-motion] {
   stroke-linejoin: round;
 }
 
+/* The keel's mask (components/lines-plan.tsx): white lets the box through, black takes the hull's
+   inside out. Luminance, shown and hidden, not colours, as the trials ring's mask is. */
+.plan mask > rect {
+  fill: white;
+}
+
+.plan mask > use {
+  fill: black;
+}
+
 .ln-keel {
   stroke: var(--keel-ink);
   stroke-width: calc(2 * (0.8px + var(--keel-depth)));
@@ -3918,7 +3928,7 @@ main:has(> [data-model]) {
   white-space: nowrap;
 }
 
-.keel-head {
+[data-keel-words] > b {
   font-weight: 600;
 }
 
@@ -4650,7 +4660,7 @@ main:has(> [data-model]) {
      ("The model"): from the 2D timber's foot at the hull's low point, midships, 0.5 of the length
      (405.6 units from the hull's stern end and 153.4 under its bow tip), under the outline's
      half-stroke and the timber's depth. Its words and its leader each show in their form alone. */
-  .band-keel {
+  [data-keel-ride] {
     position: absolute;
     top: calc(
       var(--band-y) +
@@ -4662,7 +4672,7 @@ main:has(> [data-model]) {
     left: calc(var(--band-x) + 405.6 * var(--band-s));
   }
 
-  .band-keel > :is([data-keel-words], [data-keel-leader]) {
+  [data-keel-ride] > :is([data-keel-words], [data-keel-leader]) {
     display: none;
   }
 }
@@ -4675,13 +4685,13 @@ main:has(> [data-model]) {
    the film, 2 px past their glyphs, so the drawing's lines don't cross them; once the model shows
    they ride its keel bare, since a film box would cut the hull's shadow. */
 @container band (aspect-ratio < 17 / 5) {
-  .sheet > .band-key > .band-keel {
+  .sheet > .band-key > [data-keel-ride] {
     left: auto;
     right: calc(var(--band-w) - var(--band-x) - 669.06 * var(--band-s) - 2px);
     padding-top: 2px;
   }
 
-  .band-keel > [data-keel-form="wide"] {
+  [data-keel-ride] > [data-keel-form="wide"] {
     display: block;
     padding: 0 2px;
     background: var(--background);
@@ -4692,7 +4702,7 @@ main:has(> [data-model]) {
   .sheet
     > [data-model][data-state]
     ~ [data-ship-key]
-    > .band-keel
+    > [data-keel-ride]
     > [data-keel-form="wide"] {
     background: none;
   }
@@ -4702,12 +4712,12 @@ main:has(> [data-model]) {
    the hull's low point down across the band's foot rule to the foot's first line, which rule 1's
    words take at 16 px ("The record"). */
 @container band (aspect-ratio >= 17 / 5) {
-  .sheet > .band-key > .band-keel {
+  .sheet > .band-key > [data-keel-ride] {
     bottom: calc(-1 * var(--foot-top));
     width: 1px;
   }
 
-  .band-keel > [data-keel-leader] {
+  [data-keel-ride] > [data-keel-leader] {
     display: block;
     position: absolute;
     inset: 0;

@@ -574,13 +574,24 @@ function Drawing({
       <svg viewBox={plan.viewBox} aria-hidden="true" focusable="false">
         <defs>
           <clipPath id={`${id}-hull`}>
-            <path d={plan.hull} />
+            {/* Named on `/`, where the keel strokes this same outline (below), its line weight
+              set here, since the stylesheet's reaches no copy a `use` makes. */}
+            <path
+              {...(plan.keel
+                ? { id: `${id}-o`, vectorEffect: "non-scaling-stroke" }
+                : {})}
+              d={plan.hull}
+            />
           </clipPath>
           {laidHere ? <Rim id={id} /> : null}
           {plan.keel ? (
-            <clipPath id={`${id}-keel`}>
-              <path d={plan.keel.clip} />
-            </clipPath>
+            // The keel's mask: its box, plumb at both ends, less the hull's inside, so of the
+            // outline's stroke only what hangs under the garboard's run shows (its luminance is
+            // the stylesheet's, "The keel").
+            <mask id={`${id}-k`}>
+              <rect {...plan.keel} />
+              <use href={`#${id}-o`} />
+            </mask>
           ) : null}
           {pencil ? (
             // The pencil's hatch (PENCIL.hatch, shared with the 3D hull): a line through the
@@ -634,14 +645,14 @@ function Drawing({
             <path className="ln-deck" d={lines.deck} />
           </>
         )}
-        {/* `/`'s keel (lib/keel-timber.ts): in ink, its lit edge over it, both strokes on the
-          outline's path clipped under it, before the leaders, so a number led out under the hull
-          keeps its line to its plank across the timber (Iris, .crew/sprint/133/decisions.md 7), and
-          before the outline, which paints over their top. */}
+        {/* `/`'s keel (lib/keel-timber.ts): the outline stroked again, in ink and then its lit edge,
+          under the keel's mask, before the leaders, so a number led out under the hull keeps its
+          line to its plank across the timber (Iris, .crew/sprint/133/decisions.md 7), and before
+          the outline, which paints over their top. */}
         {plan.keel ? (
-          <g data-keel-timber="" clipPath={`url(#${id}-keel)`}>
-            <path className="ln-keel" d={plan.keel.run} />
-            <path className="ln-keel-lit" d={plan.keel.run} />
+          <g data-keel-timber="" mask={`url(#${id}-k)`}>
+            <use href={`#${id}-o`} className="ln-keel" />
+            <use href={`#${id}-o`} className="ln-keel-lit" />
           </g>
         ) : null}
         {sheet ? null : <path className="ln-leader" d={lines.leaders} />}

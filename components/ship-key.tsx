@@ -101,27 +101,28 @@ const WIDE_CLAUSE = "each plank numbered for its sprint. ";
  * caption. Not yet a link: the open keel is Vd's.
  */
 const keel = (
-  <p data-keel-ride="" className="band-keel">
+  <p data-keel-ride="">
     <KeelWords form="wide" />
-    <span data-keel-leader="" aria-hidden="true" className="band-leader" />
+    <span data-keel-leader="" />
   </p>
 );
 
-/** Rule 1's words as the keel letters them at rest (the contract's, Quill's). */
+/** Rule 1's words as the keel letters them at rest (the contract's, Quill's), after its head. */
 const RULE = " nothing merges until the tests, his gate and Lens pass.";
 
 /**
  * Rule 1's words in one of the keel's forms (`data-keel-form`): `wide` under the timber (above),
  * `foot` the foot's first line (components/foot-record.tsx), `since` after the since line from 768
  * to 1023 (components/sheet.tsx).
- * Its head in ink at 600, as the caption's title is; the sentence one string after it, so its
- * text is the rule's whole.
+ * Its head in ink at 600, as the caption's title is, a `b`, which names itself to the stylesheet;
+ * the sentence one string after it, so its text is the rule's whole. No class: every byte here is
+ * in `/`'s HTML six times (B1.4).
  */
 export function KeelWords({ form }: { form: "wide" | "foot" | "since" }) {
   const Tag = form === "wide" ? "span" : "p";
   return (
-    <Tag data-keel-words="" data-keel-form={form} className="keel-words">
-      <span className="keel-head">His rules:</span>
+    <Tag data-keel-words="" data-keel-form={form}>
+      <b>His rules:</b>
       {RULE}
     </Tag>
   );

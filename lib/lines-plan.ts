@@ -332,13 +332,12 @@ export type LinesPlan = {
    */
   marks: string[] | null;
   /**
-   * `/`'s keel (lib/keel-timber.ts; .crew/sprint/133/contract.md, VB1): its run, the outline's
-   * bottom from the transom's foot to the forefoot, which the stylesheet strokes in ink as deep as
-   * the window's form asks, and its clip, the run then plumb down at both ends, which keeps the
-   * stroke under the outline and squares its ends. Null off the sheet: /crew's, /read's and the
-   * Log's hulls carry none.
+   * `/`'s keel (lib/keel-timber.ts; .crew/sprint/133/contract.md, VB1): the box under the
+   * garboard's run, plumb at both ends, through which the drawing strokes the hull's outline in ink
+   * as deep as the window's form asks, the hull's inside masked out. Null off the sheet: /crew's,
+   * /read's and the Log's hulls carry none.
    */
-  keel: { run: string; clip: string } | null;
+  keel: { x: string; y: string; width: string; height: string } | null;
 };
 
 /** The tip's run, and its dot at the run's forward end: a zero-length stroke, drawn by its round cap. */
@@ -1717,22 +1716,20 @@ function draw(
 }
 
 /**
- * The keel on the sheet (lib/keel-timber.ts): its run through the profile as the outline's own
- * spline draws it, closer together toward both ends, where the bottom bends; and its clip, the same
- * run, then plumb down past the deepest timber and back along under it. The stroke's upper half
- * lies over the planks and the clip cuts it at the outline's path, which paints over its own
- * lower half, so the timber starts at the hull's lowest ink.
+ * The keel on the sheet (lib/keel-timber.ts): the box its mask lets through, in the layout's viewBox
+ * units, from the garboard's seam, where the run's ends meet the outline, down past the deepest
+ * timber, plumb at both ends. The drawing strokes the hull's own outline under that mask, less the
+ * hull's inside, so the timber needs no path of its own (B1.4's bytes).
  */
 function keelOf(layout: Layout) {
-  const { ox, oy, s } = layout;
-  const run = curve(
-    spaced(KEEL_TIMBER.aft, KEEL_TIMBER.fore, 20).map(
-      (x): Point => [ox + x * s, keelTop(layout, x)],
-    ),
-  );
-  const [aft] = keelRun(layout);
-  const foot = num(oy + (HEIGHT + 24) * s);
-  return { run, clip: `${run}V${foot}H${num(aft)}Z` };
+  const [aft, fore] = keelRun(layout);
+  const top = keelTop(layout, KEEL_TIMBER.aft);
+  return {
+    x: num(aft),
+    y: num(top),
+    width: num(fore - aft),
+    height: num(layout.oy + (HEIGHT + 12) * layout.s - top),
+  };
 }
 
 /**
