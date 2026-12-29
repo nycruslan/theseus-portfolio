@@ -63,9 +63,19 @@ keeps its pre-Va place, the title hidden), `restFace`'s words per form, B1.6's h
 chip), MK7 (the title isn't the strake's number) and Q6 (mouse on a plank, Enter on the door).
 Re-recorded: W11's two rows and F5's line counts.
 
+## Lens's first review
+
+Changes on e7b597b: S2 no longer reached the line caps open's health line uses, and VA2's
+layout-shift read could never fail. Probe fixed both, each proved against a mutant, and narrowed
+B1.6's skip to the door. The fixed S2 found the column dropping open's health line at 1366; the
+column now shows the goal, who is at work, then the health line (decision 20). The figures above
+are corrected from G7 and Probe's measure of the font files.
+
 ## Not verified
 
 - Vercel's preview and edge: this session's network refuses `*-git-sprint-132-*`. The font
   rider's real test and the served brotli weight are Vf's.
 - A real GPU: the title's 6 px over the 3D sheer at 1024 × 768 live is read in SwiftShader.
+- An open health line of 69 to 72 characters measures past the 1366 column; S2's 60 and 80
+  don't meet it (follow-up for Forge).
 - Quill saw no Full/Calm/Off control in the bar at 2 s on one cold load; not looked into.

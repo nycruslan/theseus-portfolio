@@ -8,12 +8,38 @@
   "fixRounds": 3,
   "minutes": 435,
   "agents": [
-    { "role": "product-owner", "model": "opus", "tokens": 247382, "minutes": 35 },
-    { "role": "design-director", "model": "opus", "tokens": 325102, "minutes": 54 },
-    { "role": "qa-engineer", "model": "opus", "tokens": 687770, "minutes": 340 },
-    { "role": "engineer", "model": "opus", "tokens": 597069, "minutes": 370 }
+    {
+      "role": "product-owner",
+      "model": "opus",
+      "tokens": 247382,
+      "minutes": 35
+    },
+    {
+      "role": "design-director",
+      "model": "opus",
+      "tokens": 325102,
+      "minutes": 54
+    },
+    {
+      "role": "qa-engineer",
+      "model": "opus",
+      "tokens": 687770,
+      "minutes": 340
+    },
+    {
+      "role": "engineer",
+      "model": "opus",
+      "tokens": 597069,
+      "minutes": 370
+    }
   ],
-  "lens": { "runs": 0, "tokens": 0, "important": 0, "actedOn": 0, "nits": 0 },
+  "lens": {
+    "runs": 1,
+    "tokens": 9612263,
+    "important": 2,
+    "actedOn": 4,
+    "nits": 2
+  },
   "wentWrong": [
     {
       "what": "The first full run of the tests came from CI, hours into the build",
@@ -30,8 +56,21 @@
   ],
   "proposals": [],
   "followUps": [
-    { "who": "Quill", "what": "Vf: read the display face on Vercel's edge, cold, at the six windows (the local read can't test a display: optional fix), and weigh the served brotli" },
-    { "who": "Quill", "what": "On one cold local load the bar showed no Full, Calm or Off control at 2 s; read it on the preview" },
-    { "who": "Forge", "what": "Vb: when the foot's newest line leaves, the column and split faces need their own room for how it merged (Iris)" }
+    {
+      "who": "Quill",
+      "what": "Vf: read the display face on Vercel's edge, cold, at the six windows (the local read can't test a display: optional fix), and weigh the served brotli"
+    },
+    {
+      "who": "Quill",
+      "what": "On one cold local load the bar showed no Full, Calm or Off control at 2 s; read it on the preview"
+    },
+    {
+      "who": "Forge",
+      "what": "Vb: when the foot's newest line leaves, the column and split faces need their own room for how it merged (Iris)"
+    },
+    {
+      "who": "Forge",
+      "what": "An open health line of 69 to 72 characters measures past the 1366 column (416 px against 397), so the wide cap should know the band's form"
+    }
   ]
 }
