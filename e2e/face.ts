@@ -937,3 +937,50 @@ export async function paintedInk(page: Page): Promise<Ink> {
   const [w, h] = [x1 - x0 + 1, y1 - y0 + 1];
   return { box: [x0, y0, w, h], area: w * h, pixels };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Sprint 132, Va: the title (.crew/sprint/132/contract.md, "The title's rule", word for word). It
+// names the plank the face lays out, so the title, the face's data-plank-n, the strip's number and
+// the hull's one boxed number never disagree. This oracle reads the feed's answer and the records
+// as this suite does (e2e/live-layer.ts's layerFor, e2e/retros.ts's MERGED), never the page.
+
+export type TitleWords = {
+  /** data-title's value: "live" while the crew is told at work on a numbered run, else "rest". */
+  state: "rest" | "live";
+  /** N, its digits alone, in the box. */
+  n: string;
+  /** The sentence, exactly, with single spaces. */
+  text: string;
+};
+
+/** The title's sentence for a state and N (rule 4: the full stop follows the box). */
+export const titleText = (state: "rest" | "live", n: number | string) =>
+  state === "live"
+    ? `His AI crew is drawing plank ${n}. The keel is his.`
+    : `His AI crew laid plank ${n}. The keel is his.`;
+
+/**
+ * The title / shows for the feed answer `feed` from `origin`, with `newest` the highest sprint with
+ * a retro.json in the build (rule 2; the checkout's by default): live while the answer tells a
+ * live or open run with a whole sprint over 0 (rule 1), else rest; none without a retro (rule 3).
+ */
+export function titleFor(
+  feed: unknown,
+  origin: string | null,
+  newest: number | undefined = NEWEST?.sprint,
+): TitleWords | null {
+  const layer = layerFor(feed, origin);
+  if (
+    (layer.home === "live" || layer.home === "open") &&
+    layer.n !== null &&
+    Number.isInteger(layer.n) &&
+    layer.n > 0
+  )
+    return {
+      state: "live",
+      n: String(layer.n),
+      text: titleText("live", layer.n),
+    };
+  if (newest === undefined) return null;
+  return { state: "rest", n: String(newest), text: titleText("rest", newest) };
+}
