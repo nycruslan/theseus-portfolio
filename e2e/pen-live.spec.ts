@@ -307,11 +307,12 @@ async function wordsTrue(
       )
       .toBe(face.goal ?? "");
     if (face.state === "rest") {
-      expect.soft(seen("signed"), `the signature ${where}`).toBe(face.signed);
+      expect
+        .soft(seen("signed") || "", `the signature ${where}`)
+        .toBe(face.signedAt(width, read.bandForm));
       expect
         .soft(seen("merged"), `how it merged ${where}`)
-        // Sprint 124 (La): the column band form hides "signed by his AI crew" (Iris's call,
-        // .crew/sprint/124/interface.md), so the oracle reads the band's form (e2e/face.ts).
+        // Sprint 124 (La) and Va (sprint 132): the band's form decides what shows (e2e/face.ts).
         .toBe(face.mergedAt(width, read.bandForm));
     } else {
       if (t !== null)

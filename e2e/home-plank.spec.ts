@@ -348,8 +348,8 @@ function wordsHold(
     .toBe(face.goal ?? "");
   if (face.state === "rest") {
     expect
-      .soft(visibleText(read, "signed"), `the signature ${w}`)
-      .toBe(face.signed);
+      .soft(visibleText(read, "signed") || "", `the signature ${w}`)
+      .toBe(face.signedAt(width, read.bandForm));
     expect
       .soft(visibleText(read, "merged"), `how it merged ${w}`)
       .toBe(face.mergedAt(width, read.bandForm));
