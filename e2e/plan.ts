@@ -290,11 +290,13 @@ export function holdRefusal() {
  * leaders fade in while the 2D's planks, outline, erase marks, leaders, tips and marks fade out:
  * CSS transitions of opacity, fill, stroke and visibility only, 240 ms, linear, no delay, started
  * within `startMs` of the first data-state (MI6's start allowance), so none runs past 240 ms and a
- * frame of that. "Nothing moves" checks admit these on such a load and nothing else.
+ * frame of that. "Nothing moves" checks admit these on such a load and nothing else. Since sprint
+ * 133 the keel's 2D timber fades with the hull's lines on the same transition (Atlas's decision 1,
+ * .crew/sprint/133/contract.md VB2), so it is one of the targets, held to the same timing.
  */
 export const ARRIVAL = {
   targets:
-    "[data-model] > :is(canvas, .model-leaders), main > [data-plan] :is(path[data-plank], .ln-outline, .plank-erase, .ln-leader, .ln-dot, .plank-tip, .plank-marks)",
+    "[data-model] > :is(canvas, .model-leaders), main > [data-plan] :is(path[data-plank], .ln-outline, .plank-erase, .ln-leader, .ln-dot, .plank-tip, .plank-marks, [data-keel-timber])",
   properties: ["opacity", "fill", "stroke", "visibility"],
   ms: 240,
   startMs: 100,
