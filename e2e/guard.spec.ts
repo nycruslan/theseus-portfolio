@@ -38,6 +38,14 @@ test("the vault opens for a curator's slip and no other", async () => {
   }
 });
 
+test("a slip keeps only the fields asked for, as text", async () => {
+  const input = { role: { is: "curator" }, purpose: "duck", extra: "x" };
+  const ai = aiThat("tool_use", [slip(input)]);
+  const reply = await askGuard(ai, room("dot"), hello);
+  expect(reply.slip).toEqual({ purpose: "duck" });
+  expect(reply.opened).toBe(false);
+});
+
 test("a slip from a cut-off answer doesn't count", async () => {
   const ai = aiThat("max_tokens", [slip({ role: "curator" })]);
   expect((await askGuard(ai, room("dot"), hello)).opened).toBe(false);

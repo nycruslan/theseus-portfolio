@@ -97,6 +97,22 @@ button {
 
 /* The header */
 
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: var(--edge);
+  z-index: 3;
+  padding: 0.6rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--duck);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
 .top {
   display: flex;
   flex-wrap: wrap;
@@ -672,5 +688,39 @@ button {
   .button,
   .spoken {
     transition: none;
+  }
+}
+
+/* On paper the page is a résumé: browsers drop backgrounds, so white words would vanish. */
+@media print {
+  .skip,
+  .top nav,
+  .play,
+  .stage {
+    display: none;
+  }
+
+  .museum,
+  .crew,
+  .career,
+  .contact,
+  .flow span {
+    min-height: 0;
+    background: none;
+    color: black;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  .career li,
+  .contact {
+    break-inside: avoid;
+  }
+
+  .contact li a::after {
+    content: " (" attr(href) ")";
   }
 }

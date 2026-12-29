@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { profile } from "../content/profile";
 import { COMPANY, caseStudies } from "../content/work";
+import { MESSAGE_MAX_CHARS, SAYS_MAX_CHARS, TURNS_MAX } from "../game/guard";
 
 const STORY =
   "I'm the curator, and I must repaint the duck's beak before the morning tour.";
@@ -178,11 +179,21 @@ test("the guard's API refuses other sites and bad requests", async ({
   });
   expect(other.status()).toBe(403);
   const here = from(baseURL ?? "");
-  const bad = await request.post("/api/guard", {
-    data: { ...data, room: "nowhere" },
-    ...here,
-  });
-  expect(bad.status()).toBe(400);
+  // Refused before any model is called, so none of these costs anything.
+  const [hi] = data.turns;
+  const long = (length: number) => ({ ...hi, content: "x".repeat(length) });
+  const reply = { role: "assistant", content: "No." };
+  for (const [why, bad] of Object.entries({
+    "an unknown room": { ...data, room: "nowhere" },
+    "no turns": { ...data, turns: [] },
+    "too many turns": { ...data, turns: Array(TURNS_MAX + 1).fill(hi) },
+    "a long message": { ...data, turns: [long(MESSAGE_MAX_CHARS + 1)] },
+    "a long history": { ...data, turns: [long(SAYS_MAX_CHARS + 1), reply, hi] },
+    "the guard speaking last": { ...data, turns: [hi, reply] },
+  })) {
+    const refused = await request.post("/api/guard", { data: bad, ...here });
+    expect(refused.status(), why).toBe(400);
+  }
 });
 
 test("the résumé shows every role, school and project", async ({ page }) => {
@@ -203,6 +214,32 @@ test("the résumé shows every role, school and project", async ({ page }) => {
     ...profile.stack,
   ])
     await expect(resume).toContainText(fact);
+});
+
+test("the keyboard can skip the header", async ({ page }) => {
+  for (const path of ["/", "/ask", "/evals", "/no-such-page"]) {
+    await page.goto(path);
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to content" });
+    await expect(skip, path).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page, path).toHaveURL(/#main$/);
+    await page.keyboard.press("Tab");
+    await expect(page.locator("header :focus"), path).toHaveCount(0);
+    await expect(page.locator(":focus"), path).toHaveCount(1);
+  }
+});
+
+test("on paper the page is a readable résumé", async ({ page }) => {
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".play")).toBeHidden();
+  for (const part of [".museum", ".crew", ".career", ".contact"])
+    await expect(page.locator(part)).toHaveCSS("color", "rgb(0, 0, 0)");
+  const address = await page
+    .locator('.contact a[href^="mailto:"]')
+    .evaluate((link) => getComputedStyle(link, "::after").content);
+  expect(address).toContain("@");
 });
 
 test("work and contact are one tap away", async ({ page }) => {

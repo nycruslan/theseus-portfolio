@@ -6,6 +6,9 @@ import { REPO_URL } from "@/lib/site";
 export function Header() {
   return (
     <header className="top">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <Link className="name" href="/">
         {profile.name}
       </Link>
@@ -41,7 +44,9 @@ export function Page({ children }: { children: ReactNode }) {
   return (
     <>
       <Header />
-      <main className="page">{children}</main>
+      <main id="main" className="page">
+        {children}
+      </main>
       <Footer />
     </>
   );

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   type APIRequestContext,
   expect,
@@ -360,6 +362,58 @@ test("a missing page says so and claims no other address", async ({ page }) => {
   await expect(
     page.locator('link[rel="canonical"], meta[property="og:url"]'),
   ).toHaveCount(0);
+});
+
+const MARKER = "TODO(owner)";
+
+// The owner marks each stand-in value in content/ with a `// TODO(owner)` comment on the line
+// above it. This collects the strings each marker covers: the property or array item that
+// follows it, up to the comma that ends it, including a whole array or object it opens.
+// content/drafts/ is skipped: drafts never render.
+function markedPlaceholders(contentDir: string): string[] {
+  const files = readdirSync(contentDir, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !file.startsWith("drafts/"))
+    .map((file) => readFileSync(join(contentDir, file), "utf8"));
+  const values: string[] = [];
+  for (const source of files) {
+    const lines = source.split("\n");
+    lines.forEach((line, index) => {
+      if (!line.includes(MARKER)) return;
+      let depth = 0;
+      for (const next of lines.slice(index + 1)) {
+        const strings = [...next.matchAll(/"((?:[^"\\]|\\.)*)"/g)];
+        values.push(...strings.map((match) => match[1] ?? ""));
+        const code = next.replace(/"(?:[^"\\]|\\.)*"/g, "");
+        depth += (code.match(/[[{(]/g) ?? []).length;
+        depth -= (code.match(/[\]})]/g) ?? []).length;
+        if (depth <= 0 && /[,;]\s*$/.test(code)) break;
+      }
+    });
+  }
+  return values.filter((value) => value.trim() !== "");
+}
+
+test("no stand-in for the owner's facts reaches a page", async ({
+  page,
+}, testInfo) => {
+  const content = join(testInfo.project.testDir, "..", "content");
+  const standIns = [MARKER, ...markedPlaceholders(content)];
+  for (const path of [...paths, "/no-such-page"]) {
+    await page.goto(path);
+    const facts = await page.evaluate(() =>
+      [
+        document.body.innerText,
+        document.title,
+        document.querySelector<HTMLMetaElement>('meta[name="description"]')
+          ?.content,
+        ...[...document.links].map((link) => link.getAttribute("href")),
+      ].join("\n"),
+    );
+    expect(
+      standIns.filter((value) => facts.includes(value)),
+      path,
+    ).toEqual([]);
+  }
 });
 
 test("the security headers are set and block nothing the pages need", async ({

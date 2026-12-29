@@ -58,6 +58,17 @@ function reply(
   };
 }
 
+/** Only the fields the guard was asked for, and only text: the page shows them as they are. */
+function filledIn({ action }: TalkRoom, input: unknown): Slip {
+  const given = Object(input) as Record<string, unknown>;
+  const slip: Slip = {};
+  for (const field of Object.keys(action.fields)) {
+    const value = given[field];
+    if (typeof value === "string") slip[field] = value;
+  }
+  return slip;
+}
+
 /** One turn of the AI guard. A single model call: it talks, or it fills in its slip. */
 export async function askGuard(
   client: Pick<Anthropic, "messages">,
@@ -85,7 +96,9 @@ export async function askGuard(
     .trim();
   // A slip counts only from a finished tool call, never from a cut-off or refused answer.
   const slip =
-    call && message.stop_reason === "tool_use" ? (call.input as Slip) : null;
+    call && message.stop_reason === "tool_use"
+      ? filledIn(room, call.input)
+      : null;
   return reply(room, slip, said, false);
 }
 

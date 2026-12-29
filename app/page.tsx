@@ -41,7 +41,7 @@ export default function Home() {
       <main>
         <section className="museum">
           <Header />
-          <div className="pitch">
+          <div id="main" className="pitch">
             <h1>Steal the duck</h1>
             <p>
               I lead an AI platform team at {COMPANY}. See if you can talk an AI
