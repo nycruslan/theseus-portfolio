@@ -4099,7 +4099,9 @@ main:has(> [data-model]) {
     > * {
     --band-form: wide;
     --keel-depth: 6px;
-    --model-lift: 22px;
+    /* The settled model's rise in Full and Calm (decision 11: S4 leaves it 11 px at 1440 x 900),
+       capped by the bow's air (lib/model/loft.ts). */
+    --model-lift: 11px;
     --band-s: min(
       (var(--band-w) - 290px) /
       746.3,

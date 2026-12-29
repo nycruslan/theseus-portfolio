@@ -140,8 +140,8 @@ export type Frame = {
   rule?: number;
   /**
    * On `/`, how much higher than its drawing's own settle the model comes to rest, CSS px: the
-   * shown drawing's `--model-lift` (22 in the band's wide form, 5 in column; .crew/sprint/133/
-   * decisions.md 4). Frame 1 stays on the unmoved 2D, and the loft makes the rise.
+   * shown drawing's `--model-lift` (11 in the band's wide form, 5 in column; .crew/sprint/133/
+   * decisions.md 4 and 11). Frame 1 stays on the unmoved 2D, and the loft makes the rise.
    */
   lift?: number;
 };
@@ -195,7 +195,7 @@ const settleOn = (layout: Layout): Settle =>
  * both scaled by the drawing's width (call 7). The lens is 30° over the viewport.
  */
 function poses(
-  { drawing, viewport, box: on, lift = 0 }: Frame,
+  { drawing, viewport, box: on }: Frame,
   layout: Layout,
   settle: Settle,
 ) {
@@ -211,7 +211,7 @@ function poses(
   };
   const to: Screen = {
     cx: from.cx + settle.dx * k,
-    cy: from.cy + settle.dy * k - lift,
+    cy: from.cy + settle.dy * k,
     lift: from.lift + settle.lift * scale,
     yaw: settle.yaw,
     pitch: settle.pitch,
@@ -258,11 +258,11 @@ export function makeLoft(
   const { from, to, scale, lens } = poses(frame, layout, settle);
   const lerp = (a: number, b: number, e: number) => a + (b - a) * e;
 
-  // Where the camera looks from at eased progress e: where the band lifts the model (`Frame.lift`)
-  // it rises with it, so the settled hull, its shadow included, is the unlifted one moved up whole,
-  // every depth alike, while the sheet at z = 0 stays put. Moved alone, the bow, nearer the lens,
-  // rose 1.32 times the lift at 1440 x 900.
-  const lift = frame.lift ?? 0;
+  // Where the camera looks from at eased progress e: where the band lifts the model (`Frame.lift`,
+  // `lift` once solved below) it rises with it, so the settled hull, its shadow included, is the
+  // unlifted one moved up whole, every depth alike, while the sheet at z = 0 stays put. Moved
+  // alone, the bow, nearer the lens, rose 1.32 times the lift at 1440 x 900.
+  let lift = 0;
   const rise = (e: number) => cy - lift * Math.min(1, Math.max(0, e));
   // Unproject the wanted screen centre at the model's lift, so it appears where it was asked to.
   const worldPose = (screen: Screen, s: number, invD: number, y = cy): Pose => {
@@ -285,12 +285,12 @@ export function makeLoft(
   /** How high the wide drawing's settled bow may stand on the canvas (`Frame.rule`); none elsewhere. */
   const roof =
     layout === WIDE && frame.rule !== undefined
-      ? frame.rule + Math.max(BOW_CLEAR - lift, BOW_LIFTED) + margin
+      ? frame.rule + BOW_CLEAR + margin
       : null;
   const solve = (e: number) => {
     const screen: Screen = {
       cx: lerp(from.cx, to.cx, e),
-      cy: lerp(from.cy, to.cy, e),
+      cy: lerp(from.cy, to.cy, e) - lift * e,
       lift: lerp(from.lift, to.lift, e),
       yaw: lerp(from.yaw, to.yaw, e),
       pitch: lerp(from.pitch, to.pitch, e),
@@ -324,18 +324,32 @@ export function makeLoft(
     // stern end where the length held them, so the keel's room and the words' edge keep, and the
     // bow draws back from the caption's column. Its factor is 1 where it starts to bind, so the loft
     // stays continuous in e; frame 1, the drawing's place, lies well under the rule.
+    // A lifted hull keeps the unlifted one's roof, risen with it: it never binds anew.
+    const bound = roof === null ? null : roof - lift * e;
     const held = framed(points, worldPose(screen, s, invD, y), cx, y, invD);
-    if (roof !== null && held.top < roof) {
+    if (bound !== null && held.top < bound) {
       const [foot, stern] = [held.bottom, held.left];
       for (let i = 0; i < 12; i++) {
         const now = framed(points, worldPose(screen, s, invD, y), cx, y, invD);
-        s *= (foot - roof) / now.height;
+        s *= (foot - bound) / now.height;
         screen.cx += stern - now.left;
         screen.cy += foot - now.bottom;
       }
     }
     return worldPose(screen, s, invD, y);
   };
+  // The band's lift (VB3), as much of the shown drawing's as the unlifted bow's air over the rule
+  // leaves BOW_LIFTED of: the hull keeps its size and its roof at every window, and where the roof
+  // binds unlifted (1920 x 950) the lift is 5 px at most.
+  if (frame.lift) {
+    const air =
+      roof === null
+        ? frame.lift
+        : framed(points, solve(1), cx, cy, 1 / lens).top -
+          (roof - BOW_CLEAR) -
+          BOW_LIFTED;
+    lift = Math.min(frame.lift, Math.max(0, air));
+  }
 
   // /crew's detail (.crew/sprint/36/contract.md, "Full"; notes-iris.md): the model turns and lifts
   // about the focus point, which keeps its frame-1 screen point through the move, so the plank being

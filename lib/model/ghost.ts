@@ -910,6 +910,39 @@ export function riders(
   let widths: number[] = [];
   /** Each "in" number's height, read with its place: a hanging one's top goes on its point. */
   const heights: number[] = [];
+  /**
+   * `/`'s keel at rest (Vb): its foot by canvas column along its run, the shown drawing's depth
+   * under the keel line's ink, read once a loft. A number led out below under it hangs from the
+   * timber's foot, not the planking's, so its leader keeps its length (B3.16's 8 px).
+   */
+  let keelOn: Loft | null = null;
+  let feet = new Map<number, number>();
+  const keelFoot = (loft: Loft, from: number, to: number) => {
+    if (!own) return Number.NEGATIVE_INFINITY;
+    if (keelOn !== loft) {
+      keelOn = loft;
+      const view = labels[0]?.span.parentElement;
+      const depth =
+        (view &&
+          Number.parseFloat(
+            getComputedStyle(view).getPropertyValue("--keel-depth"),
+          )) ||
+        3.5;
+      const [[aft = 0] = [], [fore = 0] = []] = loft.screen(
+        [KEEL_TIMBER.aft, KEEL_TIMBER.fore].map((x) => nearSide(x, profile(x))),
+        1,
+      );
+      feet = new Map(
+        [...keelSole(loft)]
+          .filter(([c]) => c >= aft && c <= fore)
+          .map(([c, y]) => [c, y + depth]),
+      );
+    }
+    let low = Number.NEGATIVE_INFINITY;
+    for (let c = Math.floor(from); c <= to; c++)
+      low = Math.max(low, feet.get(c) ?? low);
+    return low;
+  };
   /** How low a number may reach on the canvas at rest (`place`'s `bottom`). */
   let floor = Number.POSITIVE_INFINITY;
   /** The drawing's top left in the canvas (`place`'s `origin`). */
@@ -1555,7 +1588,11 @@ export function riders(
       return {
         top,
         px,
-        low: Math.max(py, lowestUnder(loft, px, w / 2 + 2, x)),
+        low: Math.max(
+          py,
+          lowestUnder(loft, px, w / 2 + 2, x),
+          keelFoot(loft, px - w / 2 - 2, px + w / 2 + 2),
+        ),
       };
     });
     const { base, marks } = ruled();
