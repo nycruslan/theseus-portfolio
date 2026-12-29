@@ -100,3 +100,13 @@
     5. Led-out numbers under the keel's run drop from the timber's foot, not the sole (B3.16's 5 px
     leader). B3.2's yaw fit at 390 fits a silhouette with no keel, which is the read's, for Probe.
     Iris's 9.25 named the 22 px lift's 21 px over the foot rule; she re-reads 1440 at 11.
+12. **Iris's re-read at the 11 px lift (8dc538f): 1440 holds at 9.25 (9.1 dark), but one
+    must-fix she missed at 525bbdb.** In Full at wide-form windows under 1440 the 3D's led-out 115
+    closes on the words' row: 11.3 px at 1280 × 800 (VA7's window) and 14.7 at 1300 × 900, so it
+    reads "115 His rules: nothing merges…". The gap passes 90 only at about 1437 wide. Decision 8
+    named the fix: **in Full the ride also moves the words right**, to start at least 90 px past any
+    led-out number on their row (about x 548 to 979 at 1280 × 800, 80 px clear of the key), at the
+    cost of a longer overhang past the 3D keel's fore end. Pixel builds it inside Vb's chunk share
+    (+451 B left). If it doesn't fit, the fallback is the foot form below the 1440 band, which takes
+    a decision on where how the plank merged goes. Probe sweeps VB4's 90 px across the wide form's
+    windows in Full, not at 1440 alone.
