@@ -870,7 +870,7 @@ async function servedTitle(browser: Browser, base: string) {
   }
 }
 
-test("VA2 the swap writes the server's markup (sprint 132, Va): in Full at 1440 x 900 and 768 x 1024, through V1's sequence (served A on the live site, answered B, then open, then resting, then the next run, 999) and V2's (served live, answered resting; answered down; failing with 500 until the served answer is 10 minutes old), after each answer the title's markup ([data-title], comments aside) equals what the server renders for that state (the live site's for A, B and open, the pen-live-next site's for 999, the resting site's for resting, down and stale) and its words are e2e/face.ts titleFor's for the answer; and each swap shifts nothing (CLS 0). A swap's frames are V5's to read", async ({
+test("VA2 the swap writes the server's markup (sprint 132, Va): in Full at 1440 x 900 and 768 x 1024, through V1's sequence (served A on the live site, answered B, then open, then the next run, 999, then resting) and V2's (served live, answered resting; answered down; failing with 500 until the served answer is 10 minutes old), after each answer the title's markup ([data-title], comments aside) equals what the server renders for that state (the live site's for A, B and open, the pen-live-next site's for 999, the resting site's for resting, down and stale) and its words are e2e/face.ts titleFor's for the answer; and each swap shifts nothing (CLS 0). A swap's frames are V5's to read", async ({
   browser,
   crew,
 }) => {
@@ -926,10 +926,12 @@ test("VA2 the swap writes the server's markup (sprint 132, Va): in Full at 1440 
         await holds(page.page, A(), served.live, `served A, ${where}`);
         await shiftsFrom(page.page);
         for (const [name, feed, want] of [
+          // The next run before resting: a resting answer ends the poll (V2), so nothing after it
+          // is asked (CI on 153c70c).
           ["B", B(), served.live],
           ["open", OPEN(), served.live],
-          ["resting", RESTING(), served.resting],
           ["the next run", LIVE_NEXT(), served.next],
+          ["resting", RESTING(), served.resting],
         ] as const) {
           page.answer(routed(feed));
           await page.tickToAsk();

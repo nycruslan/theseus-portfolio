@@ -173,7 +173,7 @@ function restHtml(
 ) {
   const dot = span("face-g", " · ");
   const form = (name: "full" | "flat") =>
-    `<div data-face-form="${name}" class="face-${name}"><span class="face-words">${span("face-goal", goal, ' data-face-goal=""')}${dot}<span data-face-signed="" class="face-signed">${cellsOf(cells)}</span>${dot}<span data-face-merged="" class="face-merged">${esc(merged)}${laid === null ? "" : span("face-g face-laid", ` · Laid ${laid}`)}${span("face-g face-by", " · signed by his AI crew")}</span></span></div>`;
+    `<div data-face-form="${name}" class="face-${name}"><span class="face-words">${span("face-goal", goal, ' data-face-goal=""')}${dot}<span data-face-signed="" class="face-signed">${cellsOf(cells)}</span>${dot}<span data-face-merged="" class="face-merged">${span("face-how", merged)}${laid === null ? "" : `<span class="face-g face-laid">${span("face-dot", " · ")}${esc(`Laid ${laid}`)}</span>`}${span("face-g face-by", " · signed by his AI crew")}</span></span></div>`;
   return {
     face: form("full") + form("flat"),
     strip: `<p data-plank-strip="rest"${other ? ' data-strip-other=""' : ""} class="plank-strip">${stripN(n)}<span data-strip-line="" class="plank-strip-line">${cellsOf(cells.slice(0, 2))}</span>${read(". ")}<span data-strip-line="" class="plank-strip-line">${esc(merged)}${day === null ? "" : span("face-g", `, ${day}`)}</span></p>`,

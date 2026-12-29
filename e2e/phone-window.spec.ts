@@ -72,6 +72,7 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
+import { bandForm, TITLE_FROM } from "./title";
 import { homeWashes, washesOf, washMarkup } from "./wash";
 import { openModel, refuseWebGl } from "./webgl";
 import {
@@ -716,7 +717,7 @@ function drawingReads(page: Page, shown: string, seat: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown lettering span and the frame's seat's plank (the newest record's) lie inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, every other shown [data-plan] [data-plank] is cut by [data-plan]'s own clip and nothing else, and with the band scrolled to each end in turn every plank is wholly inside at one of them (since sprint 126, Lb2: the crop cuts planks by design, so \"whole\" moves from the frame to the hull's two ends), and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41 (since sprint 124, La, in the wide band form, and on the week key's column in the column and split forms, the keel's words under the keel in each), reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the band's box (0.5 px) at every width below 1024 (below 768 since Fa, sprint 106, where the ship stands between them; from 768 since Hb2, sprint 120, until then 6 px under the shown notes), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown lettering span and the frame's seat's plank (the newest record's) lie inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, every other shown [data-plan] [data-plank] is cut by [data-plan]'s own clip and nothing else, and with the band scrolled to each end in turn every plank is wholly inside at one of them (since sprint 126, Lb2: the crop cuts planks by design, so \"whole\" moves from the frame to the hull's two ends), and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41 (since sprint 124, La, in the wide band form, and on the week key's column in the column and split forms, the keel's words under the keel in each), reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the band's box (0.5 px) at every width below 1024, from 768 with the title between them since Va, sprint 132 (below 768 since Fa, sprint 106, where the ship stands between them; from 768 since Hb2, sprint 120, until then 6 px under the shown notes), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
@@ -838,16 +839,18 @@ const CAPTION_WINDOWS = [
 async function saysWhatItIs(page: Page, browser: Browser) {
   await page.setViewportSize({ width: 1440, height: 900 });
   const ship = shipOf();
-  const words = {
-    title: ship.caption[0],
-    body: ship.caption[1],
-    head: KEY_HEAD,
-    keel: KEEL_WORDS,
-  };
   for (const [width, height] of CAPTION_WINDOWS) {
     const where = `at ${at(width, height)}, WebGL refused`;
     await openHome(page, width, height);
-    const key = await shipKeyRead(page, words);
+    // Sprint 132 (Va): the caption's words by the band's form, as shown (VA8).
+    const form = await bandForm(page);
+    const [title, body] = ship.captionAt(form);
+    const key = await shipKeyRead(page, {
+      title,
+      body,
+      head: KEY_HEAD,
+      keel: KEEL_WORDS,
+    });
     expect.soft(key.count, `${SHIP_KEY} elements ${where}`).toBe(1);
     expect.soft(key.inPlan, `${SHIP_KEY} inside ${PLAN} ${where}`).toBe(false);
     expect.soft(key.shown, `${SHIP_KEY} shown ${where}`).toBe(true);
@@ -912,8 +915,11 @@ async function saysWhatItIs(page: Page, browser: Browser) {
     expect
       .soft(key.title?.color, `the title in ink ${where}`)
       .toBe(key.tokens.ink);
+    // Sprint 132 (Va): the body's muted words are the wide form's clause; in the column and split
+    // forms the body is the since sentence alone, in ink (F5 reads its colour), so this reads the
+    // paragraph's own colour, which the clause takes.
     expect
-      .soft(key.body?.color, `the body in --muted ${where}`)
+      .soft(key.bodyParagraph?.color, `the body in --muted ${where} (${form})`)
       .toBe(key.tokens.muted);
     expect
       .soft(key.order.bodyAfterTitle, `the body after the title ${where}`)
@@ -985,12 +991,25 @@ async function saysWhatItIs(page: Page, browser: Browser) {
         document.querySelector("main > [data-plan]")?.getBoundingClientRect()
           .bottom ?? null,
     );
+    // Sprint 132 (Va, VA6): from 768 the title stands there, 6 px under the band's box, and the
+    // strip under the title (no overlap, no gap past 6 px); below 768 the title is display: none.
+    const title = await page.evaluate(() => {
+      const el = document.querySelector("main [data-title]");
+      if (!el || el.getClientRects().length === 0) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom };
+    });
+    const over = width >= TITLE_FROM ? title : null;
     expect
       .soft(
         band !== null &&
           line.box !== null &&
-          Math.abs(line.box.top - band - 6) <= 0.5,
-        `${STRIP} 6 px under the band's box ${where} (top ${line.box?.top}, band's foot ${band}; notes' foot ${notesBottom})`,
+          (over
+            ? Math.abs(over.top - band - 6) <= 0.5 &&
+              line.box.top >= over.bottom - 0.5 &&
+              line.box.top - over.bottom <= 6.5
+            : Math.abs(line.box.top - band - 6) <= 0.5),
+        `${STRIP} 6 px under the band's box ${where}${over ? `, the title between (title ${over.top} to ${over.bottom})` : ""} (top ${line.box?.top}, band's foot ${band}; notes' foot ${notesBottom})`,
       )
       .toBe(true);
     // Sprint 120 (Hb2, Z2; Iris's direction B): under the band at 792 x 575 (and 800 x 600) the
@@ -3130,8 +3149,11 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
  * unchanged. Re-read on the sprint's head before the merge.
  */
 const FA_HEIGHTS: Record<string, readonly [number, number]> = {
-  "792 x 575": [558.9, 229],
-  "768 x 1024": [682.1, 223.8],
+  // Sprint 132 (Va): from 768 to 1023 the title's line joins main > header's rows, under the band
+  // and over the strip (VA6's place), so the header grows 16.4 px there (read on 153c70c, the
+  // build); the band and the foot hold, and below 768 the title is display: none.
+  "792 x 575": [575.3, 229],
+  "768 x 1024": [698.5, 223.8],
   "430 x 746": [604.8, 139.4],
   "412 x 780": [599.0, 133.7],
   "393 x 659": [611.9, 127.6],

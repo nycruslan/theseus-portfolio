@@ -325,3 +325,12 @@ export const shiftsSince = (page: Page) =>
     })[];
     return entries.reduce((sum, e) => sum + (e.value ?? 0), 0);
   });
+
+/** The band's form as the page computes it (FS3's --band-form on .plan-wide), or null below 1024. */
+export const bandForm = (page: Page) =>
+  page.evaluate(() => {
+    const wide = document.querySelector("main > [data-plan] > .plan-wide");
+    return wide
+      ? getComputedStyle(wide).getPropertyValue("--band-form").trim() || null
+      : null;
+  });

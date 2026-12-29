@@ -75,7 +75,7 @@ export type FaceWords = {
   merged: string | null;
   /** How it merged as laid out at a window, in its band form (sprint 124: column hides the signing). */
   mergedAt: (width: number, form?: string) => string | null;
-  /** [data-face-line] as shown at a width (live), null where it is absent or hidden. */
+  /** [data-face-line] as shown at a width (open's health line), null where it is absent or hidden; live, none since Va. */
   lineAt: (width: number) => string | null;
   /** The longest line in the DOM: the role form within the wide cap. */
   line: string | null;
@@ -158,10 +158,9 @@ export function faceFor(feed: unknown, origin: string | null): FaceWords {
     const parts = [goal, line].filter((p): p is string => p !== null);
     strip = parts.length > 0 ? parts : ["His AI crew"];
   } else {
-    const now = typeof run.now === "string" ? run.now : "";
-    const agent =
-      atWork.find((r) => now.startsWith(`${NAMES[r.role]} `)) ?? atWork[0];
-    line = agent?.line ? `${NAMES[agent.role]}: ${agent.line}` : null;
+    // Sprint 132 (Va, sprint 130's gap 6): the crew's command line leaves /, so live the face
+    // letters no agent's line; who is at work and when stay (.crew/sprint/132/contract.md, VA8).
+    line = null;
     signed =
       names === null
         ? `Drawing now: his AI crew · ${CLOCK} UTC`
@@ -616,7 +615,13 @@ export function stripRead(page: Page) {
     const said = (nodes: Node[]) =>
       nodes.map((k) => k.textContent ?? "").join("");
     const header = el.closest("main > header");
-    const prev = el.previousElementSibling;
+    // Sprint 132 (Va, VA6): the title (in a box of its own on 153c70c) stands between the notes and
+    // the strip; the strip's place is read past it.
+    const beside = el.previousElementSibling;
+    const prev =
+      beside?.matches("[data-title]") || beside?.querySelector("[data-title]")
+        ? beside.previousElementSibling
+        : beside;
     const next = el.nextElementSibling;
     return {
       count: all.length,

@@ -32,8 +32,8 @@ import {
 } from "./helpers";
 import { bioParts, MERGED, type Retro, ROWS, STEPS } from "./retros";
 import {
-  CAPTION_FIRST,
   CAPTION_FROM,
+  CAPTION_WIDE,
   KEEL_WORDS,
   KEY_HEAD,
   keyFoot,
@@ -56,6 +56,7 @@ import {
   shipOf,
   strokesOf,
 } from "./ship";
+import { bandForm } from "./title";
 import {
   keySwatches,
   near,
@@ -808,7 +809,8 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
           expect
             .soft(read.body?.text, `the caption's counts on ${state.where}`)
             .toBe(
-              `${CAPTION_FIRST} Since 16 Nov it has replaced 21 of the 22.`,
+              // Since Va (sprint 132) the wide form's clause leads it (VA8), at 1440 x 900.
+              `${CAPTION_WIDE} Since 16 Nov it has replaced 21 of the 22.`,
             );
         }
         if (state.name === "fourth") {
@@ -1155,9 +1157,11 @@ async function keyTrue(
   ship: Ship,
   swatches: RowSwatches[],
 ) {
+  // Sprint 132 (Va): the caption's words by the band's form, as shown (VA8).
+  const caption = ship.captionAt(await bandForm(page));
   const read = await shipKeyRead(page, {
-    title: ship.caption[0],
-    body: ship.caption[1],
+    title: caption[0],
+    body: caption[1],
     head: KEY_HEAD,
     keel: KEEL_WORDS,
   });
@@ -1233,7 +1237,7 @@ async function keyTrue(
   }
   expect
     .soft(read.body?.text, `the caption's counts ${where}`)
-    .toBe(ship.caption[1]);
+    .toBe(caption[1]);
   return read;
 }
 
