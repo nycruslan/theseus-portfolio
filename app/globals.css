@@ -4069,10 +4069,11 @@ main:has(> [data-model]) {
       --title-size: var(--step-title);
       --title-lh: calc(0.92 * var(--title-size) + 2px);
       /* Over the stern the title is the sheer's neighbour: no film, which would cover the settled
-         hull's ink (Iris on b665ba1), and a tighter set, which pulls "his." 27 px off the rise. */
+         hull's ink (Iris on b665ba1), and a tighter set, which pulls "his." about 36 px off the
+         rise at 40 px. */
       --title-film: transparent;
-      --title-ls: -0.01em;
-      --title-ws: -0.03em;
+      --title-ls: -0.012em;
+      --title-ws: -0.05em;
       --words-t: calc(var(--cap-t) + 4px + 3 * 19px + 4px);
     }
   }
@@ -4626,8 +4627,9 @@ main:has(> [data-model]) {
     white-space: nowrap;
   }
 
-  /* The digits in their box, as the hull boxes them: proportional lining figures, as Iris's canvas
-     draws them (tabular, "131" read "1 3 1"), 0.08 em of box over and under them. An inline box
+  /* The digits in their box, as the hull boxes them: the face's own figures, proportional and
+     lining, as Iris's canvas draws them (tabular, "131" read "1 3 1"), 0.08 em of box over and under
+     them. An inline box
      trimmed to the figures' height (cap to baseline), so the sentence reads as one run ("plank 131.",
      where an inline-block reads "131 ." in the accessibility tree) and no line grows. Where text-box
      is missing (Chrome before 133, Firefox), an inline-block centred down the line on the face's own
@@ -4637,7 +4639,6 @@ main:has(> [data-model]) {
     padding: 0.125em 0.12em 0.0625em;
     border: 1px solid var(--foreground);
     line-height: 0.667em;
-    font-variant-numeric: lining-nums proportional-nums;
   }
 
   @supports (text-box: trim-both cap alphabetic) {
@@ -5028,13 +5029,16 @@ main:has(> [data-model]) {
     flex: 0 0 100%;
   }
 
-  /* Each clause on its own film, 4 px past its line and 2 px past its ends, as the hull's numbers
-     stand on their chips; never a box's worth past the words, which in wide would cover the bow. */
+  /* Each clause on its own film, its line's height and 2 px past its ends, as the hull's numbers
+     stand on their chips; never a box's worth past the words, which in wide would cover the bow,
+     and never past its line, where an unseen clause's film would cover the line above's
+     descenders (Iris on 0c172d3, 1280 x 800). The forms' own layers keep their text one way
+     through the canvas's arrival. */
   .face > * > .face-words > * {
     flex: none;
     order: 2;
-    margin: -4px -2px;
-    padding: 4px 2px;
+    margin: 0 -2px;
+    padding: 0 2px;
     overflow: visible;
     background: var(--background);
   }
@@ -5088,6 +5092,12 @@ main:has(> [data-model]) {
       clamp(0px, (var(--band-y) - 120px) * 1000, var(--face-lh))
     );
   }
+
+  /* While the crew works, the one line is who is at work, as at 1366 x 595 (Iris): the goal folds
+     to nothing by the same switch. */
+  [data-plank-face="live"] > * > .face-words > .face-goal {
+    max-height: clamp(0px, (var(--band-y) - 120px) * 1000, 100px);
+  }
 }
 
 /* Split (sprint 132): the title stands over the stern where the face stood, and the face's words
@@ -5106,8 +5116,11 @@ main:has(> [data-model]) {
     white-space: normal;
   }
 
-  /* Five lines at most on the band's 13/15, the goal's two, then the rest's, each run ending in
-     its ellipsis. */
+  /* Five lines at most on the band's 13/15: the goal's two, ending in its ellipsis after a whole
+     word, then who signed it and how it merged, each its own block wrapping in the column, so no
+     two boxes share a line (VA7) and each clause is whole: "Drawn Forge, Pixel · Checked Lens ·
+     Tested Probe" takes two lines at most there and "Merged on his own call" one. When it was
+     laid is the foot's to say, and who signed it the title's, as in column. */
   .face-flat {
     line-height: 15px;
   }
@@ -5128,7 +5141,14 @@ main:has(> [data-model]) {
     -webkit-line-clamp: 2;
   }
 
-  .face .face-laid {
+  .face-flat
+    > .face-words
+    > :is([data-face-signed], [data-face-merged], [data-face-line]) {
+    display: block;
+  }
+
+  .face-flat > .face-words > .face-g,
+  .face :is(.face-laid, .face-by) {
     display: none;
   }
 }
@@ -6206,7 +6226,6 @@ main:has(> [data-model]) {
     padding: 0.125em 0.12em 0.0625em;
     border: 1px solid transparent;
     line-height: 0.667em;
-    font-variant-numeric: lining-nums proportional-nums;
     visibility: hidden;
   }
 
@@ -6233,28 +6252,52 @@ main:has(> [data-model]) {
 
   /* Where the door opens another plank than the title names (a run's pencil, an open run, or the
      plank the page has just inked; the strip's `data-strip-other`, which the server and the swap
-     write alike), its own digits there would read falsely ("is drawing plank 131"): focused, it
-     shows its whole name, "Open 131", in the band's type on the film, centred on the title's box
-     and covering it, the ring round it. Unfocused, nothing shows (Iris). */
+     write alike), its own digits there would read falsely ("is drawing plank 131"): focused, the
+     title's box shows the door's whole name, "Open 131", in the band's type on the film, centred
+     on the box and at least its size whatever its digits ("888" is wider than "131"), the ring
+     round it, not round the door's own digits. Unfocused, nothing shows (Iris). Generated and
+     unread: the door's name is its own words. */
   .sheet:has(> .title-block [data-strip-other])
     > .open-faces
     > .face-door:focus-visible
-    > span:last-child::after {
+    > span:last-child {
+    outline: none;
+  }
+
+  .sheet:has(> .open-faces > .face-door:focus-visible):has(
+      > .title-block [data-strip-other]
+    )
+    .title-n {
+    position: relative;
+  }
+
+  .sheet:has(> .open-faces > .face-door:focus-visible):has(
+      > .title-block [data-strip-other]
+    )
+    .title-n::after {
     content: "Open " var(--d) / "";
     position: absolute;
-    inset: -1px;
+    top: -1px;
+    bottom: -1px;
+    left: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: max-content;
+    min-width: calc(100% + 2px);
     padding: 0 4px;
+    outline: 2px solid var(--foreground);
+    outline-offset: min(2px, var(--title-t) - 4px);
+    color: var(--foreground);
     background: var(--background);
     font-family: var(--font-sofia), sans-serif;
     font-size: var(--step-sm);
     font-weight: 400;
     line-height: 15px;
-    font-variant-numeric: normal;
-    -webkit-text-fill-color: currentColor;
+    letter-spacing: normal;
+    word-spacing: normal;
+    white-space: nowrap;
+    translate: -50% 0;
+    forced-color-adjust: none;
   }
 
   .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
@@ -6274,10 +6317,12 @@ main:has(> [data-model]) {
       outline-color: CanvasText;
     }
 
-    .sheet:has(> .title-block [data-strip-other])
-      > .open-faces
-      > .face-door:focus-visible
-      > span:last-child::after {
+    .sheet:has(> .open-faces > .face-door:focus-visible):has(
+        > .title-block [data-strip-other]
+      )
+      .title-n::after {
+      outline-color: CanvasText;
+      color: CanvasText;
       background: Canvas;
     }
   }
@@ -6559,12 +6604,11 @@ main:has(> [data-model]) {
    (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"). From 1280 to 1365 nothing here
    acts: the narrow form's sizes hold there, and sprint 124 moved the caption's width out to the
    band's forms. From 1366 the band is the column form but in its tallest rows, split at 1366 x 685
-   to 711, 1400 x 697 to 711 and 1440 x 710 to 711. Over the turned model in the column, the full
-   form stands 4 px higher on 19 and 21 px lines, 8 px shorter. The flat form, in Off and in split,
-   stands 2 px higher on its own line pitch, and in split the room it gains under the bow lets its
-   second line run further (23 px at 1366 x 700). Both set their words 2 px nearer the number. A
-   query the trials quote (fit 2, whose words in lib/trials-fits.ts say this), whose 11 px plank
-   numbers left with E1's 13 px rule. */
+   to 711, 1400 x 697 to 711 and 1440 x 710 to 711. In the column the face, over the turned model
+   and (since sprint 132, in one look) over the 2D alike, stands 4 px higher on 19 and 21 px lines,
+   8 px shorter; in split, in the column there, 2 px higher. A query the trials quote (fit 2, whose words in
+   lib/trials-fits.ts say this; since sprint 132 the face's number is the title's, so nothing here
+   sets words nearer it), whose 11 px plank numbers left with E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     @media (width >= 85.375rem) {

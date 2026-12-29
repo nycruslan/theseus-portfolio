@@ -3492,8 +3492,8 @@ function start(
   };
   /**
    * Runs `o`'s clock up or down from now, with its hook and the page's layers held at it: the
-   * closed face's form, its door (and the door's ring) and the caption go as the open face, or its
-   * note, comes (direction.md 1 and 6). In Full the shown plank's words hold, and since sprint 124
+   * closed face's form, its door (and the door's ring), the caption and the title go as the open
+   * face, or its note, comes (direction.md 1 and 6). In Full the shown plank's words hold, and since sprint 124
    * its face shows no strake to go. Below 1024, the face alone.
    */
   const run = (o: Out, dir: number) => {
@@ -3517,6 +3517,8 @@ function start(
           [own ? null : closed?.querySelector(".face-full"), 1],
           [page?.querySelector(":scope > .open-faces > .face-door"), 1],
           [page?.querySelector(":scope > .band-key > .band-caption"), 1],
+          // The title, whose place the open face takes from 1024 (sprint 132), goes with them.
+          [page?.querySelector(":scope > .title-block .title-line"), 1],
           [own ? o.face.lastElementChild : o.face, 0],
           // The landed strake's number, the face's ::after, by its --strake-n on the face, which
           // is there from the press, where the ::after isn't yet: it comes in with the words, on
