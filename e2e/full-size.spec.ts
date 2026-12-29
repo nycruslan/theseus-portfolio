@@ -1229,9 +1229,24 @@ test.describe("on the feed's live fixture", () => {
             const face = document.querySelector(
               "main > [data-plan] > [data-plank-face]",
             );
+            // The face's shown form's merged line: its two forms switch by visibility, so the hidden
+            // one is laid out too and has client rects (Forge's read of CI on 80640f7).
             const merged = [
               ...(face?.querySelectorAll("[data-face-merged]") ?? []),
-            ].find((el) => el.getClientRects().length > 0);
+            ].find(
+              (el) =>
+                el.getClientRects().length > 0 &&
+                el.checkVisibility({
+                  visibilityProperty: true,
+                  opacityProperty: true,
+                }),
+            );
+            const forms = [
+              ...(face?.querySelectorAll("[data-face-form]") ?? []),
+            ].map(
+              (f) =>
+                `${f.getAttribute("data-face-form")}: ${f.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? "shown" : "hidden"}, ${f.querySelector("[data-face-merged]")?.textContent ?? "no merged line"}`,
+            );
             const strip = document.querySelector(
               'main [data-plank-strip="rest"]',
             );
@@ -1242,6 +1257,7 @@ test.describe("on the feed's live fixture", () => {
             const laidEl = merged?.querySelector(".face-laid");
             return {
               n: face?.getAttribute("data-plank-n") ?? null,
+              forms,
               merged: merged?.textContent ?? null,
               mergedShown: merged ? (merged as HTMLElement).innerText : null,
               laidShown: Boolean(
@@ -1259,6 +1275,7 @@ test.describe("on the feed's live fixture", () => {
             };
           });
           const w = `${where}, ${at(width, height)}`;
+          note(test.info(), "FS6 forms", `${w}: ${read.forms.join("; ")}`);
           if (width === 1024) {
             // Sprint 133 (Vb, Atlas's decision 7): the split form keeps how the plank merged and
             // drops "· Laid …", the foot giving its first line to rule 1 (.crew/sprint/133/retired.md).
