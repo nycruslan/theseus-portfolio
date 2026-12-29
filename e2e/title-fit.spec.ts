@@ -813,9 +813,14 @@ async function cutLines(page: Page) {
       ) - y,
   };
   if (clip.width <= 0 || clip.height <= 0) return { lines: lines.length, cut };
+  // Both shots in one text rendering: at opacity 0.99 Chromium smooths text in grayscale, so
+  // opening a clip can't flip a line from LCD to grayscale between them (on CI's LCD runner, and
+  // here under an rgba=rgb fontconfig, opening the face's clips did, and every glyph edge differed:
+  // 1,100 of 1,302 px on the signature, 2,397 of 2,817 on the goal, none of it cut; Forge's read).
   const alone = await page.addStyleTag({
     content: `body * { visibility: hidden !important; transition: none !important; }
-      [data-va10], [data-va10] * { visibility: visible !important; }`,
+      [data-va10], [data-va10] * { visibility: visible !important; }
+      [data-va10] { opacity: 0.99 !important; }`,
   });
   const served = decodePng(await page.screenshot({ clip }));
   const open = await page.addStyleTag({
