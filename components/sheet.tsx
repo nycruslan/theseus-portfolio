@@ -10,6 +10,7 @@ import { Model, MotionControl } from "@/components/model";
 import { FaceDoor, type OpenFace, OpenFaces } from "@/components/open-faces";
 import { Particulars } from "@/components/particulars";
 import { type Face, PlankStrip } from "@/components/plank-face";
+import { PlankTitle, type Title } from "@/components/plank-title";
 import { Revisions, signatures } from "@/components/revisions";
 import { ShipKey } from "@/components/ship-key";
 import { SkipLink } from "@/components/skip-link";
@@ -85,6 +86,7 @@ export function Sheet({
           at: atWork,
         }
       : rest;
+  const title = titleOf(entries, pencil);
   // What every door opens (.crew/sprint/120/contract.md, rule 2): the plank the closed face and the
   // strip show where it has a face, else the newest with one. Rule 1 keeps it through the chunk's
   // swaps between live and rest, so no door is ever rewritten.
@@ -149,6 +151,7 @@ export function Sheet({
         <Model seated={[...seats.keys()]} />
         <TitleBlock
           since={key.since}
+          title={title ? <PlankTitle title={title} /> : null}
           strip={face ? <PlankStrip face={face} door={door} /> : null}
           door={door}
         />
@@ -197,6 +200,24 @@ export function Sheet({
       </main>
     </>
   );
+}
+
+/**
+ * The title's plank (.crew/sprint/132/contract.md, "The title's rule"): while the crew is told at
+ * work on a numbered run, the layer's pencil, the run's sprint, "is drawing"; in every other state
+ * the newest plank the hull seats, the highest sprint with a retro in the build whether or not its
+ * merge record is written yet (`entries[0]`, the rest face's plank), "laid". No retro, no title. The
+ * 3D chunk keeps the same rule through the crew's answers (lib/model/pen-live.ts).
+ */
+function titleOf(
+  entries: readonly SprintEntry[],
+  pencil: { sprint: number } | null,
+): Title | null {
+  const newest = entries[0];
+  if (!newest) return null;
+  return pencil
+    ? { state: "live", n: pencil.sprint }
+    : { state: "rest", n: newest.sprint };
 }
 
 /**

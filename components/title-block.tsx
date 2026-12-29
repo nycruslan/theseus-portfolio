@@ -16,17 +16,22 @@ const LINK =
 // paint (B1.9). Its name, role and lead are the sheet's sky, read first at every width; from 1024
 // the contact links stand at the sheet's foot, on the right, and below it they follow the lead, and
 // below 768 the ship between his notes and its caption, by the grid alone (app/globals.css, "The
-// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, `strip`
-// the phone strip, the plank laid out below 1024 (components/plank-face.tsx), and `door` the plank
+// sheet" and "The sheet on a phone window"). `since` is the ship's key's, for the caption, `title`
+// the crew's line in the name's face, read after his notes and before the strip (components/
+// plank-title.tsx; .crew/sprint/132/contract.md, VA6), `strip` the phone strip, the plank laid out
+// below 1024 (components/plank-face.tsx), and `door` the plank
 // the doors open (.crew/sprint/120/contract.md, rule 2). The phone's door is laid over the ship and
 // the strip where the ship stands over them, read last in the sky so Tab meets it just before the
 // contact links (rule 4).
 export function TitleBlock({
   since,
+  title = null,
   strip = null,
   door,
 }: {
   since: Since | null;
+  /** The title, none before any retro. */
+  title?: ReactNode;
   /** The phone strip, in the crew line's place (components/crew-line.tsx). */
   strip?: ReactNode;
   /** The plank the doors open, none before any merge. */
@@ -46,6 +51,7 @@ export function TitleBlock({
           {splitBio(profile.bio).lead}
         </p>
         <Notes />
+        {title}
         <CrewLine since={since} strip={strip} />
         {/* The band's scroller below 768 (.crew/sprint/126/interface.md): the phone's door inside
           it, so a swipe that starts on the ship and the arrow keys on the focused door scroll it

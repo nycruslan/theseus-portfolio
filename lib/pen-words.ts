@@ -24,10 +24,12 @@ export const isRole = (role: unknown): role is RosterRole =>
   typeof role === "string" && Object.hasOwn(NAMES, role);
 
 /**
- * The longest agent's line in characters, as it is shown ("Atlas: " included), by window (Iris's
- * call, .crew/sprint/111/decisions.md 4 and 7, kept for the face, .crew/sprint/116/direction-iris.md,
- * answer 3): from 1366 (85.375rem) 72, which the face's measure holds there; from 1024 to 1365 51.
- * Past a width's cap the line drops there; it never falls back.
+ * The longest line the face letters, in characters, by window (Iris's call, .crew/sprint/111/
+ * decisions.md 4 and 7, kept for the face, .crew/sprint/116/direction-iris.md, answer 3): from 1366
+ * (85.375rem) 72, which the face's measure holds there; from 1024 to 1365 51. Past a width's cap
+ * the line drops there; it never falls back. Since sprint 132 the only such line is open's health
+ * line: the agent's own line, a Bash description, left `/` (.crew/sprint/132/contract.md, VA8;
+ * sprint 130's gap 6).
  */
 const PEN_CAP = 51;
 const PEN_CAP_WIDE = 72;
@@ -38,7 +40,7 @@ export type AtWork = {
   live: boolean;
   /** Who is at work, in the names form ("Atlas, Forge and Probe"); null when nobody is. */
   names: string | null;
-  /** The face's third line: live, the agent's own line in the role form; open, the run's health line. */
+  /** The face's third line: open, the run's health line; live, none (VA8). */
   line: string | null;
   /** The line is past PEN_CAP, within PEN_CAP_WIDE: shown from 1366 only. */
   wide: boolean;
@@ -65,6 +67,22 @@ export type RestWords = {
   day: string | null;
 };
 
+/**
+ * The title's words (.crew/sprint/132/contract.md, "The title's rule", briefed word for word to
+ * Forge and Probe, whose oracle implements it apart): "His AI crew laid plank N. The keel is his.",
+ * or while the crew is told at work on a numbered run "His AI crew is drawing plank N. The keel is
+ * his.". N, its digits alone in a box, follows the verb's words, and the full stop follows the box.
+ * The server renders it (components/plank-title.tsx) and the 3D chunk writes the same markup as the
+ * crew's answers change (lib/model/pen-live.ts).
+ */
+export const TITLE = {
+  rest: "His AI crew laid plank ",
+  live: "His AI crew is drawing plank ",
+} as const;
+
+/** The title's close, after the number's full stop: what holds the crew (the keel, Vb). */
+export const TITLE_CLOSE = "The keel is his.";
+
 /** The crew line below 1024 on /read (components/crew-line.tsx): today's words. */
 export const REST_LINE = "Rebuilt in public by his AI crew, a plank a sprint.";
 
@@ -90,25 +108,17 @@ const isLine = (line: string | null): line is string =>
   line !== null && line.trim() !== "";
 
 /**
- * The crew as the words read it: its state, and while told the run's `now`, roles and health
- * line, with the answer's clock. The server passes its read (`Crew`); the chunk, the parts of an
+ * The crew as the words read it: its state, and while told the run's roles and health line, with
+ * the answer's clock. The server passes its read (`Crew`); the chunk, the parts of an
  * answer it reads (lib/model/pen-live.ts).
  */
 type Told =
   | {
       state: Exclude<Crew["state"], "down">;
-      run: Pick<Run, "now" | "roles"> & { health: Pick<Run["health"], "line"> };
+      run: Pick<Run, "roles"> & { health: Pick<Run["health"], "line"> };
       feed?: Pick<Feed, "asOf">;
     }
   | { state: "down" };
-
-/** The role whose line the face carries: the one `now` names first, or else the first at work. */
-function agentOf(run: Pick<Run, "now">, working: Run["roles"]) {
-  const now = run.now ?? "";
-  return (
-    working.find((role) => now.startsWith(`${NAMES[role.role]} `)) ?? working[0]
-  );
-}
 
 /** A line within the caps, or none past the wide one. */
 const capped = (line: string | null) =>
@@ -135,14 +145,13 @@ export function atWorkOf(crew: Told, layer: Drawn): AtWork | null {
       asOf,
     };
   const working = run.roles.filter((role) => role.state === "working");
-  const agent = agentOf(run, working);
   const names = working.length
     ? namesForm(working.map((role) => NAMES[role.role]))
     : null;
-  // The role form as it is shown, counted whole against the caps.
-  const role =
-    agent && isLine(agent.line) ? `${NAMES[agent.role]}: ${agent.line}` : null;
-  return { live: true, names, ...capped(role), clock, asOf };
+  // Who is at work and when, never what an agent is typing: the role form lettered the crew's own
+  // command descriptions in a jury's first window (sprint 130's gap 6; .crew/sprint/132/
+  // contract.md, VA8).
+  return { live: true, names, line: null, wide: false, clock, asOf };
 }
 
 /** The face's signed line: [the copper words, or null in open; the rest in ink; the clock]. */

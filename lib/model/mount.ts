@@ -3505,8 +3505,8 @@ function start(
     hook(o.fade ? "fade" : dir > 0 ? "out" : "home", o.n);
     const page = host.parentElement;
     const closed = page?.querySelector(":scope > [data-plan] > .face");
-    const own =
-      !o.fade && closed?.querySelector(".face-n")?.textContent === o.n;
+    // The face's own plank by its hook: its number left it for the title (sprint 132, VA8).
+    const own = !o.fade && closed?.getAttribute("data-plank-n") === o.n;
     const [gone, come] = o.fade ? [0.4, 0.6] : [0.171, 0.771];
     o.under ??= on ? underAt(on.labels) : [];
     // Laid afresh at the clock's `u` in this task, so a reversal's layers take the new `fade` too.

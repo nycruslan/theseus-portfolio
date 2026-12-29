@@ -16,7 +16,12 @@ import { type ShipKey as Key, sinceHooks } from "@/lib/ship-key";
  *
  * The caption's second sentence says what the crew replaced since the key's oldest week, in ink
  * (.crew/sprint/106/contract.md, "The words"): it takes the place of the old one's "of N laid",
- * which the foot still says, so the caption keeps its lines.
+ * which the foot still says, so the caption keeps its lines. Since sprint 132 the title says who
+ * rebuilds it (components/plank-title.tsx), so "His AI crew rebuilds it…" left the caption, which is
+ * worded by the band's form (Iris; .crew/sprint/132/contract.md, VA8): in wide "The Theseus is this
+ * site, each plank numbered for its sprint.", in column and split "The Theseus is this site.", then
+ * the since sentence on the same run. The form's words not shown are `display: none`, never
+ * clipped (app/globals.css, "The ship's key").
  *
  * While the crew is at work its words lie on the pencil plank's face (components/plank-face.tsx,
  * .crew/sprint/118/), no longer beside the caption.
@@ -26,18 +31,20 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
   return (
     <div data-ship-key="" className="band-key">
       <div className="band-caption">
-        <p className="band-title">The Theseus is this site.</p>
-        {since === null ? (
-          <p>{`His AI crew rebuilds it a plank a sprint. Each plank is numbered for its sprint; of ${laid} laid, the newest ${aboard} are aboard.`}</p>
-        ) : (
-          <p>
-            His AI crew rebuilds it a plank a sprint, each numbered for its
-            sprint.{" "}
+        <p className="band-title">
+          The Theseus is this site<span className="band-wide">,</span>
+          <span className="band-narrow">.</span>
+        </p>
+        <p>
+          <span className="band-wide">{WIDE_CLAUSE}</span>
+          {since === null ? (
+            `Of ${laid} laid, the newest ${aboard} are aboard.`
+          ) : (
             <span {...sinceHooks(since)} className="band-since">
               <SinceSentence since={since} who="it" />
             </span>
-          </p>
-        )}
+          )}
+        </p>
         <p className="band-head">Aboard, by the week laid:</p>
         <ul className="band-weeks">
           {weeks.map((week) => (
@@ -79,6 +86,9 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
     </div>
   );
 }
+
+/** The caption's clause in the wide form alone, one string, so React splits nothing. */
+const WIDE_CLAUSE = "each plank numbered for its sprint. ";
 
 /* The words in a span of their own, which carries their film fill over the canvas. */
 const keel = (
