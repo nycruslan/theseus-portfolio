@@ -71,6 +71,14 @@ B1.6's skip to the door. The fixed S2 found the column dropping open's health li
 column now shows the goal, who is at work, then the health line (decision 20). The figures above
 are corrected from G7 and Probe's measure of the font files.
 
+## Lens's second review
+
+Changes on 09c45c9: when the run's own plank is aboard (every preview, production for minutes
+after each merge), the door's ring from 1024 landed over the title's words. The chip now keys on a
+live title too (Forge), and MK6 reads that state on the lag site (Probe), red before the fix. A
+finding that predates this PR (after an in-place ink that follows a down answer, the face and the
+title keep the previous plank) is a follow-up; CL1's read 5 is listed as loosened, with its proof.
+
 ## Not verified
 
 - Vercel's preview and edge: this session's network refuses `*-git-sprint-132-*`. The font
