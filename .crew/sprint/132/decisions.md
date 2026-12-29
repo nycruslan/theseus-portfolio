@@ -97,3 +97,8 @@
     leaving plank in the over place during the replay, and the faint sheer at 1024 at 4 clear rows.
     Her one piece of advice, moving 132's leader about 6 px right at 1024 so it aligns with the
     title's left edge at x 39, rides with Vb, which reworks the stern.
+19. **Lens's first review (e7b597b): changes.** Two weakened checks: S2 no longer reached the line
+    caps open's health line still uses, and VA2's layout-shift read could never fail (its observer
+    emptied before the read). Both go back to Probe, with B1.6's hover skip narrowed to the door.
+    The PR's chunk and font figures predated the stern lead and are corrected from G7 and a fresh
+    measure.
