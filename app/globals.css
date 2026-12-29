@@ -5042,11 +5042,6 @@ main:has(> [data-model]) {
     overflow: hidden;
     text-overflow: clip;
     background: none;
-    /* A layer of its own whose text Chromium sets one way, its clips shut or open: on a runner
-       with LCD text (CI's) the goal's and the signature's glyphs went from LCD to grayscale when
-       their clips opened, and VA10 read the change as ink a clip cut (1,100 px of the signature's
-       1,302 at 1440 x 900; reproduced here with an RGB fontconfig). */
-    will-change: transform;
   }
 
   .face > * > .face-words::before {
