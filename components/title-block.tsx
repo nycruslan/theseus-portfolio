@@ -27,6 +27,7 @@ export function TitleBlock({
   since,
   title = null,
   strip = null,
+  rule = null,
   door,
 }: {
   since: Since | null;
@@ -34,6 +35,11 @@ export function TitleBlock({
   title?: ReactNode;
   /** The phone strip, in the crew line's place (components/crew-line.tsx). */
   strip?: ReactNode;
+  /**
+   * Rule 1's words after the since line, shown from 768 to 1023 alone (components/ship-key.tsx,
+   * `KeelWords`; .crew/sprint/133/contract.md, VB4).
+   */
+  rule?: ReactNode;
   /** The plank the doors open, none before any merge. */
   door?: number;
 }) {
@@ -53,6 +59,7 @@ export function TitleBlock({
         <Notes />
         {title}
         <CrewLine since={since} strip={strip} />
+        {rule}
         {/* The band's scroller below 768 (.crew/sprint/126/interface.md): the phone's door inside
           it, so a swipe that starts on the ship and the arrow keys on the focused door scroll it
           with no script, while the door keeps its place in Tab and reading order. The drawing and

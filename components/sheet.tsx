@@ -12,7 +12,7 @@ import { Particulars } from "@/components/particulars";
 import { type Face, PlankStrip } from "@/components/plank-face";
 import { PlankTitle, type Title } from "@/components/plank-title";
 import { Revisions, signatures } from "@/components/revisions";
-import { ShipKey } from "@/components/ship-key";
+import { KeelWords, ShipKey } from "@/components/ship-key";
 import { SkipLink } from "@/components/skip-link";
 import { TitleBlock } from "@/components/title-block";
 import { profile } from "@/content/profile";
@@ -153,6 +153,7 @@ export function Sheet({
           since={key.since}
           title={title ? <PlankTitle title={title} /> : null}
           strip={face ? <PlankStrip face={face} door={door} /> : null}
+          rule={<KeelWords form="since" />}
           door={door}
         />
         {/* The door below 768 where the ship follows the contact links, and from 768 to 1023 the

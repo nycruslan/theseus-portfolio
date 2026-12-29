@@ -90,12 +90,42 @@ export function ShipKey({ shipKey }: { shipKey: Key }) {
 /** The caption's clause in the wide form alone, one string, so React splits nothing. */
 const WIDE_CLAUSE = "each plank numbered for its sprint. ";
 
-/* The words in a span of their own, which carries their film fill over the canvas. */
+/**
+ * The keel's (.crew/sprint/133/contract.md, VB4; Iris's canvas, .crew/sprint/131/direction-iris.md
+ * 4): in wide, rule 1's words on two lines under the timber toward its fore end; in column and
+ * split, a leader up from the timber's low point to the foot, whose first line the words take
+ * (`foot`). The element is the one the chunk rides onto the 3D timber in Full (`--keel-x`,
+ * `--keel-y`, "The model"): its words in wide, its leader in column and split. Each form's words
+ * are shown in that form alone, so they are read once, after the caption; not yet a link (the open
+ * keel is Vd's).
+ */
 const keel = (
-  <p data-keel="" className="band-keel">
-    <span>Keel: his rules</span>
-  </p>
+  <>
+    <p data-keel="" className="band-keel">
+      <KeelWords form="wide" />
+    </p>
+    <KeelWords form="foot" />
+  </>
 );
+
+/** Rule 1's words as the keel letters them at rest (the contract's, Quill's). */
+const RULE = " nothing merges until the tests, his gate and Lens pass.";
+
+/**
+ * Rule 1's words in one of the keel's forms (`data-keel-form`): `wide` under the timber, `foot` on
+ * the foot's first line, `since` after the since line from 768 to 1023 (components/sheet.tsx).
+ * Its head in ink at 600, as the caption's title is; the sentence one string after it, so its
+ * text is the rule's whole.
+ */
+export function KeelWords({ form }: { form: "wide" | "foot" | "since" }) {
+  const Tag = form === "wide" ? "span" : "p";
+  return (
+    <Tag data-keel-words="" data-keel-form={form} className="keel-words">
+      <span className="keel-head">His rules:</span>
+      {RULE}
+    </Tag>
+  );
+}
 
 /**
  * A row's mark, then its two columns, its dates and its count, with the dot between them read and

@@ -569,13 +569,17 @@ nav > [data-motion] {
 
 .ln-keel {
   stroke: var(--foreground);
-  stroke-width: calc(2 * (0.8px + var(--keel-depth, 3.5px)));
+  stroke-width: calc(2 * (0.8px + var(--keel-depth)));
 }
 
 .ln-keel-lit {
   stroke: var(--background);
   stroke-opacity: 0.45;
   stroke-width: calc(2 * (0.8px + 1px));
+}
+
+.plan-view {
+  --keel-depth: 3.5px;
 }
 
 @media (width >= 48rem) {
@@ -2391,7 +2395,7 @@ main:has(> [data-model]) {
   .sheet
     > [data-plan]:has(+ [data-model][data-state])
     .plan-view
-    :is(.ln-outline, path[data-plank]) {
+    :is(.ln-outline, path[data-plank], [data-keel-timber]) {
     opacity: calc(1 - var(--hull-fade, 0));
   }
 
@@ -2526,7 +2530,7 @@ main:has(> [data-model]) {
       opacity 240ms linear;
   }
 
-  [data-plan]:has(+ [data-model]) .ln-outline {
+  [data-plan]:has(+ [data-model]) :is(.ln-outline, [data-keel-timber]) {
     transition: opacity 240ms linear;
   }
 
@@ -2558,7 +2562,7 @@ main:has(> [data-model]) {
         fill var(--arrive, 0s) linear,
         opacity var(--arrive, 0s) linear;
     }
-    & .ln-outline {
+    & :is(.ln-outline, [data-keel-timber]) {
       transition: opacity var(--arrive, 0s) linear;
     }
     & .plank-erase {
@@ -3759,6 +3763,8 @@ main:has(> [data-model]) {
     --air: clamp(12px, 5.09svh - 19.8px, 26px);
     --air-foot: clamp(14px, 5.09svh - 17.8px, 28px);
     --foot-pad: clamp(4px, 1.82svh - 7.4px, 9px);
+    --foot-top: var(--foot-pad);
+    --foot-lh: calc(1.5 * var(--step-sm));
     --corner-min: 27.5rem;
     position: relative;
     grid-template:
@@ -3771,6 +3777,15 @@ main:has(> [data-model]) {
       / 25px minmax(calc(4.1 * var(--step-name)), 37.5rem) 24px
       minmax(var(--corner-min), 1fr) 25px;
     padding-inline: 16px;
+  }
+
+  /* From 1024 to 1247 the record's lines take the link rows' pitch, with 2 px of air over them
+     ("1024 to 1247" above): the record's and its lines' box's, and the keel's words on its first. */
+  @media (width < 78rem) {
+    .sheet {
+      --foot-top: 2px;
+      --foot-lh: calc(1.55 * var(--step-base));
+    }
   }
 
   /* The frame: the bar's rule is its top edge. */
@@ -3827,12 +3842,39 @@ main:has(> [data-model]) {
     background: var(--background) padding-box;
   }
 
-  /* A size container, which its fixed track sizes, never its words: the fold reads its width. */
   .sheet > [data-foot-record] {
-    container: foot / inline-size;
     align-self: center;
     min-width: 0;
     padding-block: var(--foot-pad) calc(var(--foot-pad) + 1px);
+  }
+
+  /* The record's two lines lie in a box of the band's size (components/foot-record.tsx), a band
+     container as the ship's key is, so they take its form ("The band"), under it at the record's
+     own place: 25 px in, the record's padding down, as wide as its track, which the sheet's grid
+     gives it (the least of 37.5rem and what the corner leaves, never under 4.1 names). The
+     record's own box keeps their two lines' height, which sets the foot's, so the links stay put.
+     The lines' box is the fold's size container, as wide as the record. */
+  .sheet > [data-foot-record]::before {
+    content: "";
+    display: block;
+    height: 2lh;
+  }
+
+  .foot-band {
+    pointer-events: none;
+  }
+
+  .foot-band > .foot-lines {
+    container: foot / inline-size;
+    position: absolute;
+    top: calc(100% + var(--foot-top));
+    left: 25px;
+    width: max(
+      4.1 *
+      var(--step-name),
+      min(37.5rem, var(--band-w) - 74px - var(--corner-min))
+    );
+    pointer-events: auto;
   }
 
   .foot-rev {
@@ -3853,6 +3895,19 @@ main:has(> [data-model]) {
 
   .sheet > .revisions {
     margin-top: 16px;
+  }
+}
+
+/* In column and split the foot's first line is rule 1's (the ship's key's `foot` words), the count
+   moves to the second, where the lead line stood, and the lead line goes: the face says how the
+   newest plank merged (.crew/sprint/133/contract.md, VB4). */
+@container band (aspect-ratio >= 17 / 5) {
+  .foot-lines > [data-foot-lead] {
+    display: none;
+  }
+
+  .foot-lines > [data-foot-count] {
+    margin-top: 1lh;
   }
 }
 
@@ -3937,14 +3992,23 @@ main:has(> [data-model]) {
 }
 
 @media (width >= 64rem) {
-  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) {
+  :is(
+    .sheet > :is([data-plan], .band-key, .open-faces),
+    .title-band,
+    .foot-band
+  ) {
     position: absolute;
     inset: 0;
     grid-area: band;
     container: band / size;
   }
 
-  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
+  :is(
+      .sheet > :is([data-plan], .band-key, .open-faces),
+      .title-band,
+      .foot-band
+    )
+    > * {
     --band-w: 100cqw;
     --band-h: 100cqh;
   }
@@ -3962,9 +4026,15 @@ main:has(> [data-model]) {
 }
 
 @container band (aspect-ratio < 17 / 5) {
-  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
+  :is(
+      .sheet > :is([data-plan], .band-key, .open-faces),
+      .title-band,
+      .foot-band
+    )
+    > * {
     --band-form: wide;
     --keel-depth: 6px;
+    --lift: 22px;
     --band-s: min(
       (var(--band-w) - 290px) /
       746.3,
@@ -3999,7 +4069,12 @@ main:has(> [data-model]) {
    never meets them. */
 @media (width >= 64rem) {
   @container band (17 / 5 <= aspect-ratio < 23 / 5) {
-    :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
+    :is(
+        .sheet > :is([data-plan], .band-key, .open-faces),
+        .title-band,
+        .foot-band
+      )
+      > * {
       --band-form: split;
       --keel-depth: 4.5px;
       --keel-room: calc(
@@ -4117,9 +4192,15 @@ main:has(> [data-model]) {
 }
 
 @container band (aspect-ratio >= 23 / 5) {
-  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
+  :is(
+      .sheet > :is([data-plan], .band-key, .open-faces),
+      .title-band,
+      .foot-band
+    )
+    > * {
     --band-form: column;
     --keel-depth: 5px;
+    --lift: 5px;
     --band-s: min(
       (var(--band-h) - 8px) /
       225.1,
@@ -4313,6 +4394,35 @@ main:has(> [data-model]) {
       margin-top: 5px;
     }
 
+    /* Rule 1's words follow the since line on its line, 13 px in its ink, their head at 600
+       (Iris's canvas, .crew/sprint/131/design/keel-n-768-rest.webp; .crew/sprint/133/contract.md,
+       VB4): the since line's box hugs its words, and the rule's stands a word space after it, out
+       of the flow, so the row keeps its one line. Where anchors are missing, the rule takes a line
+       of its own under it. */
+    main > .title-block > .title-sky > [data-keel-form="since"] {
+      display: block;
+      grid-row: since;
+      margin-top: 5px;
+      color: var(--foreground);
+      font-size: var(--step-sm);
+      line-height: 18px;
+      white-space: nowrap;
+    }
+
+    @supports (anchor-name: --since) {
+      main > .title-block [data-since] {
+        justify-self: start;
+        anchor-name: --since;
+      }
+
+      main > .title-block > .title-sky > [data-keel-form="since"] {
+        position: absolute;
+        top: anchor(--since top);
+        left: calc(anchor(--since right) + 0.25em);
+        margin-top: 0;
+      }
+    }
+
     .sheet > .key-plan {
       margin-top: 11px;
     }
@@ -4404,7 +4514,8 @@ main:has(> [data-model]) {
   }
 
   .band-caption,
-  .band-keel {
+  .band-key > [data-keel-words],
+  .band-keel > [data-keel-words] {
     pointer-events: auto;
   }
 
@@ -4428,13 +4539,11 @@ main:has(> [data-model]) {
 
   .band-title,
   .band-since,
-  .band-weeks,
-  .band-keel {
+  .band-weeks {
     color: var(--foreground);
   }
 
-  .band-title,
-  .band-keel {
+  .band-title {
     font-weight: 600;
   }
 
@@ -4510,30 +4619,83 @@ main:has(> [data-model]) {
     color: var(--accent);
   }
 
-  .band-keel {
-    position: absolute;
-    top: calc(var(--band-y) + 153.26 * var(--band-s));
-    left: calc(var(--band-x) + 429.94 * var(--band-s));
-    padding: calc(13.14 * var(--band-s) + 5px) 0 0 22px;
-    line-height: 16.25px;
+  /* The keel's words (components/ship-key.tsx, `KeelWords`) on the film, in ink at 16 px, their
+     head at 600, each form's alone shown. */
+  .band-key [data-keel-words] {
+    display: none;
+    color: var(--foreground);
+    font-size: var(--step-plank);
+    background: var(--background);
     white-space: nowrap;
   }
 
-  .band-keel > span {
-    margin: 0 -2px;
-    padding: 0 2px;
-    background: var(--background);
+  /* The keel's element, which the chunk rides onto the 3D timber in Full ("The model"): from the
+     2D timber's foot at its low point, 0.53 of the length (lib/lines-plan.ts, KEEL_AT: 429.94 units
+     from the hull's stern end and 153.26 under its bow tip), under the outline's half-stroke and
+     the timber's depth. */
+  .band-keel {
+    --keel-foot: calc(
+      var(--band-y) +
+      153.26 *
+      var(--band-s) +
+      0.8px +
+      var(--keel-depth)
+    );
+    position: absolute;
+    top: var(--keel-foot);
+    left: calc(var(--band-x) + 429.94 * var(--band-s));
+  }
+}
+
+.keel-head {
+  font-weight: 600;
+}
+
+/* Wide (1440 x 900; Iris's canvas, .crew/sprint/131/direction-iris.md 4): rule 1's words on two
+   16 px lines under the timber toward its fore end, from midships, 0.5 of the length (405.6 units
+   from the stern end, 24.34 aft of the low point), the first line's box 2 px under the timber.
+   Broken after "the tests,": the first line is 17.1em in Playwright's Chromium, 18.4em with "his",
+   and Chrome sets glyphs up to 5% narrower, so 17.45em holds it in both. Its fill reaches 2 px past the glyphs, so their LCD text keeps
+   when the canvas comes under them. */
+@container band (aspect-ratio < 17 / 5) {
+  .sheet > .band-key > .band-keel {
+    left: calc(var(--band-x) + 405.6 * var(--band-s) - 2px);
+    padding-top: 2px;
   }
 
-  .band-keel::before {
+  .band-keel > [data-keel-form="wide"] {
+    display: block;
+    width: calc(17.45em + 4px);
+    padding: 0 2px;
+    line-height: 19px;
+    white-space: normal;
+  }
+}
+
+/* Column and split (1366 x 625, 1024 x 768): the leader, 1 px of graphite from the timber's foot at
+   its low point down to the band's foot rule, over the foot's first line, which rule 1's words take
+   at 16 px (`foot`), 2 px of film past their glyphs. The foot's own two lines give it that line
+   ("The record"). */
+@container band (aspect-ratio >= 17 / 5) {
+  .sheet > .band-key > .band-keel {
+    bottom: 0;
+    width: 1px;
+  }
+
+  .sheet > .band-key > .band-keel::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: -0.5px;
-    width: 15px;
-    height: calc(13.14 * var(--band-s) + 13px);
-    border-bottom: 1px solid var(--muted);
-    border-left: 1px solid var(--muted);
+    inset: 0;
+    background: var(--muted);
+  }
+
+  .sheet > .band-key > [data-keel-form="foot"] {
+    display: block;
+    position: absolute;
+    top: calc(100% + var(--foot-top));
+    left: 23px;
+    padding: 0 2px;
+    line-height: var(--foot-lh);
   }
 }
 
@@ -4606,23 +4768,6 @@ main:has(> [data-model]) {
     top: calc(var(--key-t) - var(--cap-t));
     left: calc(var(--key-l) - var(--cap-l) + 168px);
   }
-
-  .sheet > .band-key > .band-keel {
-    --drop: calc(
-      var(--band-h) -
-      22.25px -
-      var(--band-y) -
-      130.52 *
-      var(--band-s)
-    );
-    top: calc(var(--band-y) + 130.52 * var(--band-s));
-    left: calc(var(--band-x) + 681.4 * var(--band-s));
-    padding-top: var(--drop);
-  }
-
-  .sheet > .band-key > .band-keel::before {
-    height: calc(var(--drop) + 8px);
-  }
 }
 
 /*
@@ -4653,6 +4798,11 @@ main:has(> [data-model]) {
  */
 .title-band {
   display: contents;
+}
+
+/* Rule 1's words after the since line show from 768 to 1023 alone ("From 768 to 1023 the strip"). */
+[data-keel-form="since"] {
+  display: none;
 }
 
 .title-line {

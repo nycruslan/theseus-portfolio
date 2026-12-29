@@ -85,21 +85,30 @@ export function FootRecord({
   layer: Layer;
 }) {
   const count = crewCount(approvals(entries));
+  // From 1024 the two lines lie in a box of the band's size, so they take the band's form, as the
+  // ship's key does: in column and split rule 1's words take the first line (components/
+  // ship-key.tsx, `KeelWords`), the count the second, and the lead line goes, while the record's
+  // own box keeps its two lines' height (app/globals.css, "The record"; .crew/sprint/133/
+  // contract.md, VB4). Below 1024 both boxes are only their children.
   return (
     <div data-foot-record="" className="foot-record">
-      <p data-foot-count="" className="foot-count">
-        <span className="foot-claim">
-          {count.claim}
-          {/* Folds out of sight, never out of the accessibility tree or print, where the foot's
-            column can't hold the line (app/globals.css, "The record"). */}
-          <span className="foot-checks">{count.checks}</span>
-          {count.owner}
-        </span>{" "}
-        <a href="/log" className={LOG_LINK}>
-          All in the Log
-        </a>
-      </p>
-      <LeadLine entries={entries} layer={layer} />
+      <div className="foot-band">
+        <div className="foot-lines">
+          <p data-foot-count="" className="foot-count">
+            <span className="foot-claim">
+              {count.claim}
+              {/* Folds out of sight, never out of the accessibility tree or print, where the
+                foot's column can't hold the line (app/globals.css, "The record"). */}
+              <span className="foot-checks">{count.checks}</span>
+              {count.owner}
+            </span>{" "}
+            <a href="/log" className={LOG_LINK}>
+              All in the Log
+            </a>
+          </p>
+          <LeadLine entries={entries} layer={layer} />
+        </div>
+      </div>
     </div>
   );
 }
