@@ -115,7 +115,9 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
    tests, his gate and Lens pass.":
    - **1440:** two 16 px lines under the keel toward its fore end, 100 px clear of any led-out
      plank number. **Contract change (Atlas, decision 7):** one 16 px line, ending at the keel's
-     fore end (± 2 px).
+     fore end (± 2 px). **Decision 8:** the 100 px is read in Off and with WebGL refused; in Full,
+     where the words ride down only under the 3D keel and the 3D leads 115 out at 91.8 px, it holds
+     90 px.
    - **1366 and 1024:** the foot's first line at 16 px, with a leader up from the keel's low point.
      The foot's "Newest" line goes; the foot keeps its box heights (48 and 53.5 px, Probe's
      "Today"),

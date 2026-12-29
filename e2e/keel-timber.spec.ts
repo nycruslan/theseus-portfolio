@@ -197,6 +197,11 @@ const DARK_TIMBER = "#bec7c6";
 const DARK_TIMBER_L = lum(0xbe, 0xc7, 0xc6);
 /** VB4: the words at 1440 from any led-out number, px. */
 const LED_OUT_CLEAR = 100;
+/**
+ * In Full the 1440 words ride down only, under the 3D keel, and the 3D leads 115 out 91.8 px from
+ * them: Atlas's decision 8 holds 90 px there (Iris's final look reads "115 His rules").
+ */
+const LED_OUT_CLEAR_FULL = 90;
 /** VB5: the words' glyphs from the numbers', the title's and the key's, px. */
 const GLYPH_CLEAR = 4;
 
@@ -842,7 +847,7 @@ const gapOf = (a: Rect, b: Rect) =>
     Math.max(0, a.top - b.bottom, b.top - a.bottom),
   );
 
-test(`VB4 the words per form: at each window, with WebGL refused, with scripts off and in Full at rest, rule 1 reads exactly "${RULE_ONE}" in one shown ${KEEL_LETTERS}, not a link and no Tab stop, and "Keel: his rules" is gone from / (its old hook, [data-keel], may carry the foot form's leader: Atlas's decision 5): at 1440 x 900 data-keel-form wide, one 16 px line under the 2D timber toward its fore end (its middle forward of the timber's), ending at the timber's fore end (${FORE_END} px; Atlas's decision 7), ${LED_OUT_CLEAR} px or more from any led-out plank number (the 2D's by the hull's fill, the 3D's by its leaders); at 1366 x 625 and 1024 x 768 foot, one 16 px line, the foot's first as seen (inside the foot's box, no other foot line above it), with a shown ${KEEL_LEADER} from the keel's low point (its top within 2 px of the timber's bottom, within 12 px of the hull's lowest point across) down to the words (4 px), the foot's "Newest" line gone, the foot's box ${Object.entries(
+test(`VB4 the words per form: at each window, with WebGL refused, with scripts off and in Full at rest, rule 1 reads exactly "${RULE_ONE}" in one shown ${KEEL_LETTERS}, not a link and no Tab stop, and "Keel: his rules" is gone from / (its old hook, [data-keel], may carry the foot form's leader: Atlas's decision 5): at 1440 x 900 data-keel-form wide, one 16 px line under the 2D timber toward its fore end (its middle forward of the timber's), ending at the timber's fore end (${FORE_END} px; Atlas's decision 7), ${LED_OUT_CLEAR} px or more from any led-out plank number in the 2D (by the hull's fill) and ${LED_OUT_CLEAR_FULL} px in Full (the 3D's, by its leaders; decision 8: the words ride down only); at 1366 x 625 and 1024 x 768 foot, one 16 px line, the foot's first as seen (inside the foot's box, no other foot line above it), with a shown ${KEEL_LEADER} from the keel's low point (its top within 2 px of the timber's bottom, within 12 px of the hull's lowest point across) down to the words (4 px), the foot's "Newest" line gone, the foot's box ${Object.entries(
   FOOT_HEIGHT,
 )
   .map(([w, h]) => `${h} px at ${w}`)
@@ -939,6 +944,8 @@ test(`VB4 the words per form: at each window, with WebGL refused, with scripts o
               } else if (flat)
                 expect.soft(span, `the timber, ${ctx}`).not.toBeNull();
               const runs = await runsRead(run.page, seatedNow());
+              const clear =
+                mode.name === "Full" ? LED_OUT_CLEAR_FULL : LED_OUT_CLEAR;
               if (runs) {
                 const inPlank = await inPlankOf(
                   run.page,
@@ -951,11 +958,11 @@ test(`VB4 the words per form: at each window, with WebGL refused, with scripts o
                     n: r.n,
                     d: Math.min(...w.lines.map((l) => gapOf(l, r.digits))),
                   }))
-                  .filter((r) => r.d < LED_OUT_CLEAR);
+                  .filter((r) => r.d < clear);
                 expect
                   .soft(
                     near.map((r) => `${r.n} at ${r.d.toFixed(1)} px`),
-                    `led-out numbers within ${LED_OUT_CLEAR} px of the words, ${ctx}`,
+                    `led-out numbers within ${clear} px of the words, ${ctx}`,
                   )
                   .toEqual([]);
               }
