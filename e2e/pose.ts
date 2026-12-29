@@ -1,4 +1,6 @@
-import { buildHull, type Level } from "../lib/model/hull";
+import { profile } from "../lib/half-model";
+import { KEEL_TIMBER } from "../lib/keel-timber";
+import { buildHull, type Level, nearSide } from "../lib/model/hull";
 import { extent } from "./pixels";
 
 // B3.2's pose read back from a frame (.crew/sprint/26/contract.md; Iris's tolerance of ±2° in
@@ -102,26 +104,51 @@ function silhouette(
   const mask = new Uint8Array(w * h);
   for (let t = 0; t < index.length; t += 3) {
     const [a, b, c] = [index[t] ?? 0, index[t + 1] ?? 0, index[t + 2] ?? 0];
-    const [ax, ay] = [points[a * 2] ?? 0, points[a * 2 + 1] ?? 0];
-    const [bx, by] = [points[b * 2] ?? 0, points[b * 2 + 1] ?? 0];
-    const [cx, cy] = [points[c * 2] ?? 0, points[c * 2 + 1] ?? 0];
-    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    if (Math.abs(area) < 1e-9) continue;
-    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx)));
-    const x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx, cx)));
-    const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy)));
-    const y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by, cy)));
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        const [px, py] = [x + 0.5, y + 0.5];
-        const e0 = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
-        const e1 = (cx - bx) * (py - by) - (cy - by) * (px - bx);
-        const e2 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);
-        if ((e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0))
-          mask[y * w + x] = 1;
-      }
+    fill(
+      mask,
+      w,
+      h,
+      [points[a * 2] ?? 0, points[a * 2 + 1] ?? 0],
+      [points[b * 2] ?? 0, points[b * 2 + 1] ?? 0],
+      [points[c * 2] ?? 0, points[c * 2 + 1] ?? 0],
+    );
   }
   return mask;
+}
+
+/** One triangle filled into a w × h mask, at each pixel's centre. */
+function fill(
+  mask: Uint8Array,
+  w: number,
+  h: number,
+  [ax, ay]: [number, number],
+  [bx, by]: [number, number],
+  [cx, cy]: [number, number],
+) {
+  const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  if (Math.abs(area) < 1e-9) return;
+  const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx)));
+  const x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx, cx)));
+  const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy)));
+  const y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by, cy)));
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const [px, py] = [x + 0.5, y + 0.5];
+      const e0 = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+      const e1 = (cx - bx) * (py - by) - (cy - by) * (px - bx);
+      const e2 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);
+      if ((e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0))
+        mask[y * w + x] = 1;
+    }
+}
+
+/** The keel's run along the hull's bottom (lib/keel-timber.ts), points in the model's frame. */
+function keelLine() {
+  const out: number[] = [];
+  for (let x = KEEL_TIMBER.aft; x <= KEEL_TIMBER.fore; x += 4)
+    out.push(...nearSide(x, profile(x)));
+  out.push(...nearSide(KEEL_TIMBER.fore, profile(KEEL_TIMBER.fore)));
+  return new Float32Array(out);
 }
 
 /** A mask shrunk by `r` pixels: a pixel stays if the disc around it is wholly covered. */
@@ -165,8 +192,20 @@ export function readPose(
   lifts: number[],
   stroke: number,
   span = 6,
+  /**
+   * Since sprint 133 (Vb) `/`'s settled hull hangs its keel `keel` frame px under its bottom along
+   * the keel's run, a band the hull's mesh doesn't hold (the chunk lowers the keel's lower row in
+   * screen space): the predicted silhouette takes that band, and the hull's own box leaves it out,
+   * so the keel neither tilts the fit nor scales the hull (decision 11; Pixel's diagnosis of B3.2).
+   */
+  keel = 0,
 ) {
   const hull = buildHull(level);
+  const line = keel > 0 ? keelLine() : new Float32Array(0);
+  const all = new Float32Array(hull.position.length + line.length);
+  all.set(hull.position);
+  all.set(line, hull.position.length);
+  const first = hull.position.length / 3;
   // The hull's own coverage: the frame's, less the outline's half-stroke along its edge.
   const shown = shrunk(
     Uint8Array.from(alpha, (a) => (a >= 0.5 ? 1 : 0)),
@@ -180,15 +219,21 @@ export function readPose(
     left: outer.left + stroke,
     top: outer.top + stroke,
     width: outer.width - 2 * stroke,
-    height: outer.height - 2 * stroke,
+    height: outer.height - 2 * stroke - keel,
   };
   const match = (turn: Turn, lift: number) => {
-    const mask = silhouette(
-      projected(turned(hull.position, turn), box, lift, camera),
-      hull.index,
-      w,
-      h,
-    );
+    const points = projected(turned(all, turn), box, lift, camera);
+    const mask = silhouette(points, hull.index, w, h);
+    // The keel's band: each step of its run, the bottom's two points and the same lowered `keel`.
+    for (let i = first; i < all.length / 3 - 1; i++) {
+      const a: [number, number] = [points[i * 2] ?? 0, points[i * 2 + 1] ?? 0];
+      const b: [number, number] = [
+        points[(i + 1) * 2] ?? 0,
+        points[(i + 1) * 2 + 1] ?? 0,
+      ];
+      fill(mask, w, h, a, b, [b[0], b[1] + keel]);
+      fill(mask, w, h, a, [b[0], b[1] + keel], [a[0], a[1] + keel]);
+    }
     let [both, either] = [0, 0];
     for (let i = 0; i < mask.length; i++) {
       if (mask[i] && shown[i]) both++;

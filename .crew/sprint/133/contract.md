@@ -111,13 +111,21 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
      production's 9.7 is), and the settled hull's size doesn't shrink. Lifting the 2D 22 px at 1440
      left the stern's sheer 3 px under the face's signature (FS3 and S4's 4 px), and Iris's canvas
      never lifted Off.
+   - **Contract change (Atlas, decision 11):** the 1440 lift is 11 px (± 1, whole rows), not 22;
+     1366 keeps 5. At 22, S4 (the face's ink within 4 px of the settled hull at 1440) and VA7 (the
+     title over hull ink at 1280 × 800) went red on 2f40e03. Pixel caps the lift by the unlifted
+     bow's air, so at roof-bound wide windows it falls to about 5.
 4. **VB4, the words per form.** Rule 1's words are exactly "His rules: nothing merges until the
    tests, his gate and Lens pass.":
    - **1440:** two 16 px lines under the keel toward its fore end, 100 px clear of any led-out
      plank number. **Contract change (Atlas, decision 7):** one 16 px line, ending at the keel's
      fore end (± 2 px). **Decision 8:** the 100 px is read in Off and with WebGL refused; in Full,
      where the words ride down only under the 3D keel and the 3D leads 115 out at 91.8 px, it holds
-     90 px.
+     90 px. **Decision 12:** in Full and Calm at rest the wide words are swept over the wide form's
+     windows (1920 × 1080, 1440 × 900, 1280 × 800, 1300 × 900, 1600 × 1000 and 1680 × 1050, each read
+     where the band takes the wide form): 90 px or more from every led-out number whose digits share
+     their rows, and VB5's 4 px from the key and every number. Iris found "115 His rules" at
+     1280 × 800, 11.3 px apart, which the 1440 read missed.
    - **1366 and 1024:** the foot's first line at 16 px, with a leader up from the keel's low point.
      The foot's "Newest" line goes; the foot keeps its box heights (48 and 53.5 px, Probe's
      "Today"),

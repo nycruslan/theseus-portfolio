@@ -144,6 +144,12 @@ async function cameraOf(page: Page, clip: Box, height: number, dpr: number) {
   };
 }
 
+/**
+ * The phone keel's depth under the settled hull, CSS px (.crew/sprint/133/contract.md VB1: 3.5 on
+ * phones): B3.2's pose read takes it into the predicted silhouette (e2e/pose.ts readPose's `keel`).
+ */
+const KEEL_PHONE = 3.5;
+
 type Loft = {
   width: number;
   height: number;
@@ -362,6 +368,9 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
         camera,
         LIFTS.map((l) => l * dpr),
         HALF_STROKE * dpr,
+        undefined,
+        // Since Vb (sprint 133) the settled phone hull hangs a 3.5 px keel along its bottom.
+        KEEL_PHONE * dpr,
       );
       const settledBox = extent(whole1, w, h);
       note(
@@ -459,6 +468,8 @@ test("B3.2 the loft holds the hull's size and ends settled: at u = 0, 0.25, 0.5,
       await cameraOf(small.page, whole(smallCanvas), 568, 2),
       LIFTS.map((l) => l * 2),
       HALF_STROKE * 2,
+      undefined,
+      KEEL_PHONE * 2,
     );
     note(
       testInfo,

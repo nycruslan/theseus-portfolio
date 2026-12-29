@@ -87,9 +87,12 @@ const LIT_RANGE: readonly [number, number] = [0.3, 0.6];
 /** "Ink": the body within this share of the ink-to-film distance from the ink. */
 const INK_SHARE = 0.1;
 
-/** The settled 3D hull's lifts (VB3, Atlas's decision 4), px; nothing else moves. */
+/**
+ * The settled 3D hull's lifts (VB3, Atlas's decision 4), px; nothing else moves. Decision 11: 11 px
+ * at 1440, not 22 (S4 and VA7 red at 22 on 2f40e03), and capped by the unlifted bow's air.
+ */
 const LIFT: Readonly<Record<string, number>> = {
-  "1440 x 900": 22,
+  "1440 x 900": 11,
   "1366 x 625": 5,
 };
 /** The 2D boxes, held to today's, px. */
@@ -1194,6 +1197,107 @@ test(`VB5 the clearances: at 1440 x 900, 1366 x 625, 1024 x 768 and 768 x 1024, 
       );
     }
   note(testInfo, "VB5", lines.join("; "));
+  expect(errors, "windows that couldn't be read").toEqual([]);
+});
+
+/**
+ * Decision 12 (Iris's "115 His rules" at 1280 x 800): VB4's wide words in the 3D, swept over the wide
+ * form's windows, VA7's and S4's wide rows and four more.
+ */
+const WIDE_SWEEP = [
+  [1920, 1080],
+  [1440, 900],
+  [1280, 800],
+  [1300, 900],
+  [1600, 1000],
+  [1680, 1050],
+] as const;
+
+test(`VB4 the wide words across the wide form (Atlas's decision 12): in Full and in Calm at rest at ${WIDE_SWEEP.map(([w, h]) => at(w, h)).join(", ")}, where the band takes the wide form, rule 1's wide words stand ${LED_OUT_CLEAR_FULL} px or more from every led-out plank number (the 3D's, by its leaders) whose digits share their rows, and their glyphs ${GLYPH_CLEAR} px or more from every number's, the title's and the key's (VB5's read)`, async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(600_000);
+  const errors: string[] = [];
+  const lines: string[] = [];
+  for (const [width, height] of WIDE_SWEEP)
+    for (const [name, options, mode] of [
+      ["Full", {}, "Full at rest"],
+      ["Calm", { stored: "calm" }, "Calm settled"],
+    ] as const) {
+      const where = `${at(width, height)}, ${name}`;
+      await guarded(
+        where,
+        async () => {
+          const run = await openModel(browser, { width, height, ...options });
+          try {
+            await run.goto("/");
+            if (name === "Full") await restPlayed(run, REST);
+            else await run.waitFor(REST);
+            await arrived(run.page);
+            const read = await keelWordsRead(run.page);
+            const w = read.words.find((x) => x.shown);
+            const form = await run.page.evaluate(() => {
+              const wide = document.querySelector(
+                "main > [data-plan] > .plan-wide",
+              );
+              return wide
+                ? getComputedStyle(wide).getPropertyValue("--band-form").trim()
+                : "";
+            });
+            if (form !== "wide") {
+              lines.push(`${where}: the ${form || "no"} form, not read`);
+              return;
+            }
+            expect
+              .soft(w?.form, `the shown words' form, ${where}`)
+              .toBe("wide");
+            if (!w) return;
+            const runs = await runsRead(run.page, seatedNow());
+            const inPlank = runs
+              ? await inPlankOf(run.page, runs, mode)
+              : new Map<string, boolean>();
+            const near = (runs?.runs ?? [])
+              .filter((r) => inPlank.get(r.n) === false)
+              .filter((r) =>
+                w.lines.some(
+                  (l) => r.digits.top < l.bottom && r.digits.bottom > l.top,
+                ),
+              )
+              .map((r) => ({
+                n: r.n,
+                d: Math.min(...w.lines.map((l) => gapOf(l, r.digits))),
+              }));
+            const gaps = await glyphGaps(run.page);
+            lines.push(
+              `${where}: led out on the words' rows ${near.map((r) => `${r.n} at ${r.d.toFixed(1)}`).join(", ") || "none"}; glyphs ${Object.entries(
+                gaps ?? {},
+              )
+                .map(
+                  ([k, v]) =>
+                    `${k} ${Number.isFinite(v) ? v.toFixed(1) : "clear"}`,
+                )
+                .join(", ")}`,
+            );
+            expect
+              .soft(
+                near
+                  .filter((r) => r.d < LED_OUT_CLEAR_FULL)
+                  .map((r) => `${r.n} at ${r.d.toFixed(1)} px`),
+                `led-out numbers on the words' rows within ${LED_OUT_CLEAR_FULL} px, ${where}`,
+              )
+              .toEqual([]);
+            for (const [k, gap] of Object.entries(gaps ?? {}))
+              expect
+                .soft(gap, `px from the words' glyphs to the ${k}', ${where}`)
+                .toBeGreaterThanOrEqual(GLYPH_CLEAR);
+          } finally {
+            await run.close();
+          }
+        },
+        errors,
+      );
+    }
+  note(testInfo, "VB4 sweep", lines.join("; "));
   expect(errors, "windows that couldn't be read").toEqual([]);
 });
 
