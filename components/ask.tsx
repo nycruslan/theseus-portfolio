@@ -76,7 +76,7 @@ export function Ask({ fallback }: { fallback: string }) {
           // Turns only ever append, so the index is stable.
           // biome-ignore lint/suspicious/noArrayIndexKey: an append-only list
           <div key={index} className="ask-turn" aria-busy={!exchange.done}>
-            <h3>{exchange.question}</h3>
+            <h2>{exchange.question}</h2>
             <p>
               {exchange.answer ||
                 (exchange.done ? null : "Reading the record…")}

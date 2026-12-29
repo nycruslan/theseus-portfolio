@@ -27,14 +27,21 @@ export default async function EvalsPage() {
         <>
           <p>
             {report.passed} of {report.total} passed, scoring {report.overall}{" "}
-            out of 10.
+            out of 10, on{" "}
+            {new Date(report.ranAt).toLocaleDateString("en-US", {
+              dateStyle: "long",
+              timeZone: "UTC",
+            })}
+            . A question passes at 7.
           </p>
           {report.categories.map((category) => (
             <section key={category.label}>
               <h2>{category.label}</h2>
               {category.cases.map((item) => (
                 <p key={item.prompt}>
-                  <strong>{item.prompt}</strong> {item.score} of 10. {item.note}
+                  <strong>{item.prompt}</strong>{" "}
+                  {item.passed ? "Passed" : "Failed"}, {item.score} of 10.{" "}
+                  {item.note}
                 </p>
               ))}
             </section>

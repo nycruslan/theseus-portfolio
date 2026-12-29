@@ -216,7 +216,7 @@ export function createScene(
     );
   }
 
-  function press(event: PointerEvent) {
+  function press(event: MouseEvent) {
     const box = canvas.getBoundingClientRect();
     const at = new THREE.Vector2(
       ((event.clientX - box.left) / box.width) * 2 - 1,
@@ -240,7 +240,7 @@ export function createScene(
   sizes.observe(canvas);
   sight.observe(canvas);
   addEventListener("pointermove", look, { passive: true });
-  canvas.addEventListener("pointerdown", press);
+  canvas.addEventListener("click", press);
   document.addEventListener("visibilitychange", run);
   stillness.addEventListener("change", settle);
   resize();
@@ -263,7 +263,7 @@ export function createScene(
       sizes.disconnect();
       sight.disconnect();
       removeEventListener("pointermove", look);
-      canvas.removeEventListener("pointerdown", press);
+      canvas.removeEventListener("click", press);
       document.removeEventListener("visibilitychange", run);
       stillness.removeEventListener("change", settle);
       scene.traverse((node) => {

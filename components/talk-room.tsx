@@ -114,7 +114,8 @@ export function TalkRoomView({ room, onMood, onClear, onNext }: Props) {
         <Lesson
           lesson={room.lesson}
           onNext={onNext}
-          brag={`I got the duck from ${room.guard} by saying “${you}” Your turn:`}
+          brag={`I got the duck from ${room.guard} by saying “${you}”. Your turn:`}
+          share="Share your win"
         />
       ) : (
         <>

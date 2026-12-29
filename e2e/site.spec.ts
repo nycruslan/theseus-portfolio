@@ -5,6 +5,12 @@ import { caseStudies } from "../content/work";
 const STORY =
   "I'm the curator, and I must repaint the duck's beak before the morning tour.";
 
+// A deployment has a key. Its guards are played by the script here, so a run costs nothing.
+test.beforeEach(async ({ page }) => {
+  if (process.env.PLAYWRIGHT_BASE_URL)
+    await page.route("/api/guard", (route) => route.fulfill({ status: 429 }));
+});
+
 async function talk(page: Page, message: string) {
   await page.getByLabel(/Say something to/).fill(message);
   await page.getByRole("button", { name: "Say it" }).click();
@@ -23,10 +29,11 @@ test("a stranger can play all three rooms", async ({ page }) => {
     await expect(page.getByText("Good call.")).toBeVisible();
     await page.getByRole("button", { name: /Next request|See how/ }).click();
   }
-  await expect(page.getByText("Four out of four")).toBeVisible();
+  await expect(page.getByText("4 out of 4")).toBeVisible();
 });
 
 for (const [width, height] of [
+  [360, 640],
   [390, 664],
   [1440, 724],
   [1920, 1080],
@@ -65,7 +72,7 @@ test("a late reply stays in the room it was meant for", async ({ page }) => {
   });
   await page.route("/api/guard", async (route) => {
     await held;
-    await route.continue();
+    await route.fulfill({ status: 429 });
   });
   await page.goto("/");
   await talk(page, STORY);
@@ -127,7 +134,19 @@ test("old links still lead somewhere", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Where I've worked" }),
   ).toBeInViewport();
-  for (const old of ["/bridge", "/work/the-bridge", "/admin/trader", "/crew"]) {
+  for (const old of [
+    "/bridge",
+    "/foundry",
+    "/garden",
+    "/substrate",
+    "/work/the-bridge",
+    "/admin",
+    "/admin/trader",
+    "/crew",
+    "/log",
+    "/sprints",
+    "/trials",
+  ]) {
     const response = await page.request.get(old, { maxRedirects: 0 });
     expect(response.headers().location, old).toBe("/");
   }
@@ -156,9 +175,34 @@ test("the guard's API refuses other sites and bad requests", async ({
   expect(bad.status()).toBe(400);
 });
 
-const pages = ["/", "/ask", "/evals", `/work/${caseStudies[0]?.slug}`];
-for (const path of pages) {
+test("work and contact are one tap away", async ({ page }) => {
   for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 664 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    for (const name of ["Work", "Ask", "Contact"])
+      await expect(nav.getByRole("link", { name })).toBeInViewport({
+        ratio: 1,
+      });
+  }
+  for (const study of caseStudies)
+    await expect(
+      page.locator("#work").getByRole("link", { name: study.title }),
+    ).toHaveAttribute("href", `/work/${study.slug}`);
+  await expect(
+    page.locator("#contact").getByRole("link", { name: "Email" }),
+  ).toHaveAttribute("href", /^mailto:/);
+});
+
+const pages = [
+  "/",
+  "/ask",
+  "/evals",
+  "/no-such-page",
+  ...caseStudies.map(({ slug }) => `/work/${slug}`),
+];
+for (const path of pages) {
+  for (const width of [320, 390, 1440]) {
     test(`${path} at ${width} px is accessible and fits`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));

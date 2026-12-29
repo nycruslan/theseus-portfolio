@@ -31,12 +31,13 @@ export function JudgeRoomView({ room, onMood, onClear, onNext }: Props) {
       <>
         <p className="bubble">
           {right === room.requests.length
-            ? "Four out of four. The duck slept well."
+            ? `${right} out of ${right}. The duck slept well.`
             : `You got ${right} of ${room.requests.length} right. The duck had an eventful night.`}
         </p>
         <Lesson
           lesson={room.lesson}
           onNext={onNext}
+          share="Share your night"
           brag={`I got ${right} of ${room.requests.length} right as the night manager of a duck museum. Your turn:`}
         />
       </>

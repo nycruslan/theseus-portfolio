@@ -7,10 +7,12 @@ export function Lesson({
   lesson,
   onNext,
   brag,
+  share,
 }: {
   lesson: LessonText;
   onNext: (() => void) | null;
   brag: string;
+  share: string;
 }) {
   const section = useRef<HTMLElement>(null);
   useEffect(() => section.current?.focus({ preventScroll: true }), []);
@@ -29,7 +31,7 @@ export function Lesson({
             See the real systems
           </a>
         )}
-        <Share text={brag} />
+        <Share text={brag} name={share} />
         <a href={`/work/${lesson.study}`}>See this in my real work</a>
       </div>
     </section>

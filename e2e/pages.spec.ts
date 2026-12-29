@@ -7,6 +7,7 @@ import {
 import { profile } from "../content/profile";
 import { caseStudies } from "../content/work";
 import { HISTORY_TURNS, QUESTION_MAX_CHARS, TURN_MAX_CHARS } from "../lib/chat";
+import { STUDIO_URL } from "../lib/site";
 
 // Everything around the game: the case studies, the assistant and what machines read. No model is
 // called: the assistant is mocked in the browser, and a local build has no key.
@@ -60,6 +61,8 @@ test.describe("the game plays the same", () => {
   });
 
   async function winMo(page: Page) {
+    if (process.env.PLAYWRIGHT_BASE_URL)
+      await page.route("/api/guard", (route) => route.fulfill({ status: 429 }));
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
@@ -225,6 +228,26 @@ test("machines get the owner's facts", async ({ request }) => {
   expect(await call("search_portfolio", { query: "AI" })).not.toContain(
     "No matches",
   );
+});
+
+test("agents can find every one of the owner's links", async ({ request }) => {
+  // The assistant once told visitors he had none: its record had left them out.
+  const shown = profile.links.map(({ href }) => href.replace(/^mailto:/, ""));
+  const projects = profile.projects.flatMap(({ href }) => href ?? []);
+  const call = (name: string, args: object) =>
+    mcp(request, "tools/call", { name, arguments: args });
+
+  const resume = await call("get_resume", {});
+  for (const link of [...shown, ...projects]) expect(resume).toContain(link);
+
+  const found = await call("search_portfolio", { query: "linkedin github" });
+  for (const link of shown.filter((href) => /linkedin|github/.test(href)))
+    expect(found).toContain(link);
+
+  const llms = await (await request.get("/llms.txt")).text();
+  const contact = llms.split("## Contact")[1] ?? "";
+  for (const link of shown) expect(contact).toContain(link);
+  expect(llms).toContain(STUDIO_URL);
 });
 
 test("search engines and link previews find what they need", async ({

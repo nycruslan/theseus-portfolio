@@ -479,7 +479,7 @@ button {
 
 .page h1 {
   margin-bottom: 1.25rem;
-  font-size: clamp(2.25rem, 6vw, 4rem);
+  font-size: clamp(2rem, 6vw, 4rem);
 }
 
 .page h2 {
@@ -551,6 +551,13 @@ button {
   margin-bottom: 1.5rem;
 }
 
+.ask-turn h2 {
+  margin-block: 0 0.25rem;
+  font:
+    700 1.35rem / 1.25 var(--text),
+    sans-serif;
+}
+
 .page .next {
   margin-top: 4rem;
   padding-top: 1.5rem;
@@ -567,16 +574,22 @@ button {
 /* On a phone the museum sits between the introduction and the talking */
 
 @media (width <= 860px) {
+  .top {
+    column-gap: 0.75rem;
+  }
+
   .top nav {
-    gap: 0.9rem;
+    gap: 0.75rem;
+    font-size: 0.9375rem;
   }
 
   .name {
-    font-size: 1.05rem;
+    font-size: 0.95rem;
   }
 
   /* The floor carries on below the picture, so the museum fills the screen. */
   .museum {
+    --stage: 26svh;
     grid-template-rows: auto auto auto 1fr;
     background: linear-gradient(var(--cobalt) 14rem, var(--deep) 0);
   }
@@ -584,7 +597,20 @@ button {
   .stage {
     z-index: 1;
     grid-area: 3 / 1;
-    height: 28svh;
+    height: var(--stage);
+  }
+
+  .pitch p {
+    line-height: 1.4;
+  }
+
+  .rooms {
+    gap: 0.9rem;
+    font-size: 0.9375rem;
+  }
+
+  .goal {
+    font-size: 1.0625rem;
   }
 
   .pitch,
@@ -604,12 +630,12 @@ button {
   }
 
   .bubble {
-    scroll-margin-top: calc(28svh + 1.5rem);
+    scroll-margin-top: calc(var(--stage) + 1.5rem);
   }
 
   /* The stage stays on top, so whatever the keyboard reaches has to stop below it. */
   .play :is(a, button, input, .goal) {
-    scroll-margin-top: calc(28svh + 1rem);
+    scroll-margin-top: calc(var(--stage) + 1rem);
   }
 
   .bubble::after {

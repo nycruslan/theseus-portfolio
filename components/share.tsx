@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 /** The device's share sheet where there is one, the clipboard elsewhere. */
-export function Share({ text }: { text: string }) {
-  const [label, setLabel] = useState("Share your win");
+export function Share({ text, name }: { text: string; name: string }) {
+  const [label, setLabel] = useState(name);
 
   async function share() {
     const url = location.origin;
