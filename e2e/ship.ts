@@ -2049,7 +2049,8 @@ export function keelWordsRead(page: Page) {
  * 1): `rows` top to bottom (alpha 0 to 1, luminance 0 to 255), `low` the index of its lowest ink
  * row, `depth` the window's keel depth in CSS px. Reads the lit edge as VB1 does, as the lifts of
  * the rows toward the film summed (an edge split across two rows reads whole, Pixel's x 511 and 512
- * at 1440), over the rows depth - 2 to depth px above the keel's bottom edge, with their centre;
+ * at 1440), over the rows whose centres stand depth - 2 to depth px (half a row either way) above the
+ * keel's bottom edge, read to the sub-pixel, with their centre;
  * and the first row of film (alpha under 0.5) from the bottom up to 2 px over the keel's depth, or
  * null where the keel and the hull's ink above it leave none.
  */
@@ -2062,17 +2063,19 @@ export function hangColumn(
 ) {
   const body =
     ((rows[low]?.l ?? 0) + (rows[low - 1]?.l ?? rows[low]?.l ?? 0)) / 2;
-  const [k0, k1] = [
-    Math.max(1, Math.floor((depth - 2) * dpr)),
-    Math.ceil(depth * dpr) - 1,
-  ];
+  // The keel's bottom edge to the sub-pixel: its lowest ink row's own cover (a soft foot row is part
+  // of a pixel), so a row's height over the edge is its centre's, and an edge one row off by the
+  // foot's antialiasing reads where it is (Pixel's x 511 at 1440, after be46889).
+  const edge = low + Math.min(1, rows[low]?.a ?? 1);
   let [lit, moment] = [0, 0];
-  for (let k = k0; k <= k1; k++) {
+  for (let k = 1; k <= Math.ceil((depth + 1) * dpr); k++) {
     const p = rows[low - k];
+    const over = edge - (low - k + 0.5);
     if (!p || p.a < 0.5) continue;
+    if (over < (depth - 2) * dpr - 0.5 || over > depth * dpr + 0.5) continue;
     const lift = Math.max(0, (p.l - body) / (filmL - body));
     lit += lift;
-    moment += lift * (k + 0.5);
+    moment += lift * over;
   }
   let film: number | null = null;
   for (let k = 0; k <= Math.ceil((depth + 2) * dpr); k++)
