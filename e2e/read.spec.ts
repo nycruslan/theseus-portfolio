@@ -15,7 +15,7 @@ import { notesOf } from "./notes";
 import { calloutsOf } from "./particulars";
 import { decodePng } from "./pixels";
 import { PLANK_IDS } from "./retros";
-import { CREW_LINE_WORDS, shipOf } from "./ship";
+import { CREW_LINE_WORDS, RULE_ONE, shipOf } from "./ship";
 import { refuseWebGl } from "./webgl";
 
 // Sprint 23, B2: /read, the record as one plain, printable column (.crew/sprint/23/contract.md,
@@ -864,6 +864,10 @@ function printView(page: Page) {
             // Sprint 106 (Fa, F4): its second line, the dated sentence ([data-since]), is shown
             // below 1024 only, as the crew line is; from 1024 the key's caption says it.
             !el.matches("[data-since]") &&
+            // Sprint 133 (Vb): rule 1 prints once, as the record's first line; its 768 form's copy
+            // after the since line is hidden on paper, as the since line is from 1024. `keel`
+            // below holds the words shown exactly once.
+            !el.matches('[data-keel-form="since"]') &&
             !seen(el),
         )
         .map(
@@ -879,6 +883,14 @@ function printView(page: Page) {
       address: [...(strip?.querySelectorAll("*") ?? [])].some(
         (el) => squashed(el) === address && seen(el),
       ),
+      // Sprint 133 (Vb): rule 1's shown copies on paper, each with its words and whether it lies
+      // in the record ([data-foot-record]).
+      keel: [...document.querySelectorAll("main [data-keel-words]")]
+        .filter(seen)
+        .map((el) => ({
+          text: squashed(el),
+          inRecord: el.closest("[data-foot-record]") !== null,
+        })),
     };
   }, ADDRESS);
 }
@@ -942,7 +954,7 @@ function printedSystems(page: Page) {
   });
 }
 
-test("B2.7 it prints as a document: on /read and /, light and dark, body text 7:1 on white, every fact and the drawing shown, the strip's link and Print and the bar hidden, the address shown; entries don't break; the PDF page count reported. G29: in print, light, each Case studies entry's silhouette shown, its [data-stage] lines at 7:1 on white and its other lines at 3:1, its pixels holding ink, and every callout shown", async ({
+test("B2.7 it prints as a document: on /read and /, light and dark, body text 7:1 on white, every fact and the drawing shown (on /, since Vb, rule 1's words shown exactly once, in the record), the strip's link and Print and the bar hidden, the address shown; entries don't break; the PDF page count reported. G29: in print, light, each Case studies entry's silhouette shown, its [data-stage] lines at 7:1 on white and its other lines at 3:1, its pixels holding ink, and every callout shown", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -1014,7 +1026,13 @@ test("B2.7 it prints as a document: on /read and /, light and dark, body text 7:
         expect
           .soft(view.address, `the strip's address shown (${where})`)
           .toBe(true);
-      }
+      } else
+        expect
+          .soft(
+            view.keel,
+            `rule 1 shown once on paper, the record's first line (${where})`,
+          )
+          .toEqual([{ text: RULE_ONE, inRecord: true }]);
     }
   }
 

@@ -38,6 +38,9 @@ since each changed what a check admits.
 | The keel reads' shots (`HIDE_ALL` in `e2e/ship.ts`) | Clip paths' contents kept visible | Masks' contents too | Since dc615b3 the timber is masked; hiding the mask's rect and `use` blanked it, and VB1 read "the timber paints nothing" at every window. With them visible VB1 passes there |
 | VB1's span | Decision 2's literal run | Decision 7's garboard, ends within 1 px | Atlas's contract change. On main the garboard reads 393.2 to 1043.4 at 1440; c919bc2's timber 393.5 to 1043.5 |
 
+| `read.spec.ts` B2.7 (`printView`'s hidden facts) | Every `p`, `li`, heading, row and figure in main outside the drawing, the notes, the crew line, the strip, the open faces and `[data-since]` shows on paper | Also outside `p[data-keel-form="since"]`, the 768 form's copy of rule 1, hidden on paper, as `[data-since]` is; and B2.7 gains a clause: on `/` in print, light and dark, rule 1's shown copies are exactly one, its words `RULE_ONE`, in `[data-foot-record]` | Rule 1 prints once, as the record's first line (Forge's print fix; Atlas). The skip can't hide the rule: the new clause holds it shown once. With the record's copy hidden in print (a CSS mutant on 80640f7) B2.7 is red twice, "facts hidden" naming "His rules: nothing merge…" and the clause reading no shown copy |
+| `phone-ship.spec.ts` F7 `MAIN_CHILDREN` | main's children with `div[data-foot-record]` before `div[data-ship-key]` | `div[data-ship-key]` before `div[data-foot-record]`, the rest unchanged | Forge's 83008bf swaps the two, so rule 1, the record's first line in the column and split forms, is read after the ship's caption (VB8); it is the only change to main's children. F7's Tab stops and reading order hold unedited |
+
 ## Re-recorded
 
 | Host test | Pin | Before | Since Vb | Why |

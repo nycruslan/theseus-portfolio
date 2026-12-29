@@ -139,8 +139,10 @@ const MAIN_CHILDREN = [
   "div[data-key-plan]",
   // Sprint 119 (Hb1): the open faces' wrapper, .open-faces, outside aria-hidden (rule 5).
   "div",
-  "div[data-foot-record]",
+  // Sprint 133 (Vb, Forge's 83008bf): the ship's key comes before the record, so rule 1, the
+  // record's first line in the column and split forms, is read after the ship's caption (VB8).
   "div[data-ship-key]",
+  "div[data-foot-record]",
   "section",
   "div",
 ];
