@@ -1929,8 +1929,8 @@ for (const scheme of SCHEMES) {
         const href = (await link.getAttribute("href")) ?? "";
         // The skip link is a 1 px box until focused; the Tab walk below covers it. Off's press
         // links (sprint 103) take no pointer while the model has a state, so a hover on one waits
-        // out the test; the plank under the mouse is E22's (e2e/ship-moment.spec.ts). Any link
-        // whose pointer-events is none (the face's door from 1024 since Va) is skipped alike.
+        // out the test; the plank under the mouse is E22's (e2e/ship-moment.spec.ts). The face's door
+        // on the title's line (from 1024 since Va) is skipped alike.
         if (
           href === "#main" ||
           (await link.evaluate(
@@ -1938,10 +1938,11 @@ for (const scheme of SCHEMES) {
               (a.matches('a[tabindex="-1"]') &&
                 a.closest('[aria-hidden="true"]') !== null &&
                 /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? "")) ||
-              // Sprint 132 (Va; Iris's call): from 1024 the face's door takes no pointer, the
-              // keyboard's alone, so a hover on it waits out the test as on a press link; its
-              // ring is the Tab walk's below.
-              getComputedStyle(a).pointerEvents === "none",
+              // Sprint 132 (Va; Iris's call): from 1024 the face's door, on the title's line,
+              // takes no pointer, the keyboard's alone, so a hover on it waits out the test as on
+              // a press link; its ring is the Tab walk's below. That door only (Lens on e7b597b):
+              // any other link that can't take the pointer still fails here.
+              a.matches(".door-line > a.face-door"),
           )) ||
           !(await link.isVisible())
         )

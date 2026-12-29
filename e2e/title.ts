@@ -305,25 +305,43 @@ export function titleMarkup(page: Page) {
   }, TITLE);
 }
 
-/** Starts counting layout shifts on the page from now (the buffer drained). */
+type ShiftEntry = PerformanceEntry & { value: number; hadRecentInput: boolean };
+
+/**
+ * Starts counting layout shifts on the page from now: the buffer drained, then each shift without
+ * recent input summed in the observer's callback, as e2e/webgl.ts's __cls is. A shift is delivered
+ * to the callback a task after it happens, which empties the observer's buffer, so a sum read only
+ * by `takeRecords()` later is always 0 (Lens on e7b597b).
+ */
 export const shiftsFrom = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __vaShifts?: PerformanceObserver };
+    const w = window as unknown as {
+      __vaShifts?: PerformanceObserver;
+      __vaShift?: number;
+    };
     w.__vaShifts?.disconnect();
-    const observer = new PerformanceObserver(() => undefined);
+    w.__vaShift = 0;
+    const observer = new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as ShiftEntry[])
+        if (!e.hadRecentInput) w.__vaShift = (w.__vaShift ?? 0) + e.value;
+    });
     observer.observe({ type: "layout-shift", buffered: true });
     observer.takeRecords();
     w.__vaShifts = observer;
   });
 
-/** The layout shift since `shiftsFrom`, summed, and drained. */
+/** The layout shift since `shiftsFrom` (or the last read): the callback's sum and any still pending, reset. */
 export const shiftsSince = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __vaShifts?: PerformanceObserver };
-    const entries = (w.__vaShifts?.takeRecords() ?? []) as (PerformanceEntry & {
-      value?: number;
-    })[];
-    return entries.reduce((sum, e) => sum + (e.value ?? 0), 0);
+    const w = window as unknown as {
+      __vaShifts?: PerformanceObserver;
+      __vaShift?: number;
+    };
+    let sum = w.__vaShift ?? 0;
+    for (const e of (w.__vaShifts?.takeRecords() ?? []) as ShiftEntry[])
+      if (!e.hadRecentInput) sum += e.value;
+    w.__vaShift = 0;
+    return sum;
   });
 
 /** The band's form as the page computes it (FS3's --band-form on .plan-wide), or null below 1024. */
