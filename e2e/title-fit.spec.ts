@@ -697,10 +697,10 @@ async function ruleGaps(page: Page) {
  * Every shown text line in the band, its column and the title that some box clips (its own
  * overflow, or any ancestor's up to main: Iris found the goal's descenders cut by .face-words,
  * 18 px tall round a 26 px line, on 0c172d3 at 1280 x 800). One past its own box must end in its
- * ellipsis. Then each is shot alone (everything else hidden), its box grown 3 px every way, as
+ * ellipsis. Then they are shot alone (everything else hidden), their boxes grown 3 px every way, as
  * served and with every clipping ancestor's overflow visible (and its own, where it isn't cut by
  * its ellipsis): any pixel that differs is ink a clip cut, a descender, an ascender or a glyph's
- * side. Asserts nothing.
+ * side. One pair of shots a window holds every such line. Asserts nothing.
  */
 async function cutLines(page: Page) {
   const lines = await page.evaluate(() => {
@@ -752,10 +752,8 @@ async function cutLines(page: Page) {
         clamped;
       el.setAttribute("data-va10", String(k));
       // Its own clip opens too unless its ellipsis cuts it, where only the ancestors' open.
-      for (const a of truncated ? ancestors : [el, ...ancestors]) {
-        const was = a.getAttribute("data-va10-clip");
-        a.setAttribute("data-va10-clip", was ? `${was} ${k}` : String(k));
-      }
+      for (const c of truncated ? ancestors : [el, ...ancestors])
+        c.setAttribute("data-va10-clip", "");
       found.push({
         k,
         what: `${el.tagName.toLowerCase()}.${String(el.className).trim().split(/\s+/).join(".")} "${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 30)}"`,
@@ -767,51 +765,108 @@ async function cutLines(page: Page) {
     }
     return found;
   });
-  const cut: string[] = [];
+  const cut = lines
+    .filter((line) => line.truncated && !line.ellipsis)
+    .map((line) => `${line.what}: past its box with no ellipsis`);
+  // All the clipped lines in one pair of shots, everything else hidden: their union grown 3 px,
+  // clipped, then with every clip open; a pixel that differs counts against each line whose
+  // grown box holds it.
+  const pad = 3;
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-  for (const line of lines) {
-    if (line.truncated && !line.ellipsis) {
-      cut.push(`${line.what}: past its box with no ellipsis`);
-      continue;
-    }
-    const pad = 3;
-    const x = Math.max(0, Math.floor(line.box.x) - pad);
-    const y = Math.max(0, Math.floor(line.box.y) - pad);
-    const clip = {
-      x,
-      y,
-      width:
-        Math.min(viewport.width, Math.ceil(line.box.x + line.box.width) + pad) -
-        x,
-      height:
-        Math.min(
-          viewport.height,
-          Math.ceil(line.box.y + line.box.height) + pad,
-        ) - y,
-    };
-    if (clip.width <= 0 || clip.height <= 0) continue;
-    const alone = await page.addStyleTag({
-      content: `body * { visibility: hidden !important; transition: none !important; }
-        [data-va10="${line.k}"], [data-va10="${line.k}"] * { visibility: visible !important; }`,
-    });
-    const served = decodePng(await page.screenshot({ clip }));
-    const open = await page.addStyleTag({
-      content: `[data-va10-clip~="${line.k}"] { overflow: visible !important; text-overflow: clip !important; }`,
-    });
-    const opened = decodePng(await page.screenshot({ clip }));
-    await open.evaluate((node) => (node as Element).remove());
-    await alone.evaluate((node) => (node as Element).remove());
-    let px = 0;
-    for (let i = 0; i < served.data.length; i += 4)
+  if (lines.length === 0) return { lines: 0, cut };
+  const x = Math.max(
+    0,
+    Math.floor(Math.min(...lines.map((l) => l.box.x))) - pad,
+  );
+  const y = Math.max(
+    0,
+    Math.floor(Math.min(...lines.map((l) => l.box.y))) - pad,
+  );
+  const clip = {
+    x,
+    y,
+    width:
+      Math.min(
+        viewport.width,
+        Math.ceil(Math.max(...lines.map((l) => l.box.x + l.box.width))) + pad,
+      ) - x,
+    height:
+      Math.min(
+        viewport.height,
+        Math.ceil(Math.max(...lines.map((l) => l.box.y + l.box.height))) + pad,
+      ) - y,
+  };
+  if (clip.width <= 0 || clip.height <= 0) return { lines: lines.length, cut };
+  const alone = await page.addStyleTag({
+    content: `body * { visibility: hidden !important; transition: none !important; }
+      [data-va10], [data-va10] * { visibility: visible !important; }`,
+  });
+  const served = decodePng(await page.screenshot({ clip }));
+  const open = await page.addStyleTag({
+    content:
+      "[data-va10-clip] { overflow: visible !important; text-overflow: clip !important; }",
+  });
+  const opened = decodePng(await page.screenshot({ clip }));
+  await open.evaluate((node) => (node as Element).remove());
+  await alone.evaluate((node) => (node as Element).remove());
+  const sx = clip.width / served.width;
+  const sy = clip.height / served.height;
+  // The ground the lines stand on alone (body's background), to count each line's painted ink.
+  const ground = (
+    (
+      await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    ).match(/[\d.]+/g) ?? []
+  )
+    .slice(0, 3)
+    .map(Number);
+  const holds = (line: (typeof lines)[number], gx: number, gy: number) =>
+    gx >= line.box.x - pad &&
+    gx <= line.box.x + line.box.width + pad &&
+    gy >= line.box.y - pad &&
+    gy <= line.box.y + line.box.height + pad;
+  const px = new Map<number, number>();
+  const inked = new Map<number, number>();
+  for (let j = 0; j < served.height; j++)
+    for (let i = 0; i < served.width; i++) {
+      const at = (j * served.width + i) * 4;
+      const gx0 = clip.x + (i + 0.5) * sx;
+      const gy0 = clip.y + (j + 0.5) * sy;
       if (
         [0, 1, 2].some(
+          (c) => Math.abs((served.data[at + c] ?? 0) - (ground[c] ?? 0)) > 24,
+        )
+      )
+        for (const line of lines)
+          if (holds(line, gx0, gy0))
+            inked.set(line.k, (inked.get(line.k) ?? 0) + 1);
+      if (
+        ![0, 1, 2].some(
           (c) =>
-            Math.abs((served.data[i + c] ?? 0) - (opened.data[i + c] ?? 0)) >
+            Math.abs((served.data[at + c] ?? 0) - (opened.data[at + c] ?? 0)) >
             24,
         )
       )
-        px++;
-    if (px > 0) cut.push(`${line.what}: ${px} px of ink a clip cuts`);
+        continue;
+      const gx = clip.x + (i + 0.5) * sx;
+      const gy = clip.y + (j + 0.5) * sy;
+      for (const line of lines)
+        if (
+          gx >= line.box.x - pad &&
+          gx <= line.box.x + line.box.width + pad &&
+          gy >= line.box.y - pad &&
+          gy <= line.box.y + line.box.height + pad
+        )
+          px.set(line.k, (px.get(line.k) ?? 0) + 1);
+    }
+  // A line hidden whole (none of its ink painted) is "not at all" and passes (Forge's ruling,
+  // Atlas's relay): only a line partly painted and partly cut fails.
+  for (const line of lines) {
+    const n = px.get(line.k) ?? 0;
+    const painted = inked.get(line.k) ?? 0;
+    if (n > 0 && painted > 0)
+      cut.push(
+        `${line.what}: ${n} px of ink a clip cuts, ${painted} px painted`,
+      );
   }
   return { lines: lines.length, cut };
 }
