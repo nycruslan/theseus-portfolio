@@ -4069,13 +4069,14 @@ main:has(> [data-model]) {
       --title-size: var(--step-title);
       --title-lh: calc(0.92 * var(--title-size) + 2px);
       /* Over the stern the title is the sheer's neighbour: no film, which would cover the settled
-         hull's ink (Iris on b665ba1), and a tighter set: Iris's word spacing, and letters 0.018 em
-         closer, not her 0.01, so the live title at its widest ("is drawing plank 888") ends 16 px
-         sooner and its period clears the rise by VA7's 4 px at 1024 x 768. Tighter word spacing
-         ran the words together ("crewisdrawing"). */
+         hull's ink (Iris on b665ba1), and its letters set 0.026 em closer with its word spaces
+         given that back, so the spaces keep the face's own 5 px at 40 px and only the letters
+         tighten (Iris's final look: narrower spaces read "HisAIcrewlaidplank"). The live title at
+         its widest ("is drawing plank 888") then ends clear of the rise at 1024 x 768 by VA7's
+         4 px. The door's digits take the same set, so they stand on the title's. */
       --title-film: transparent;
-      --title-ls: -0.018em;
-      --title-ws: -0.03em;
+      --title-ls: -0.026em;
+      --title-ws: 0.026em;
       --words-t: calc(var(--cap-t) + 4px + 3 * 19px + 4px);
     }
   }
