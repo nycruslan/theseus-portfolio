@@ -1160,7 +1160,7 @@ test.describe("on the feed's live fixture", () => {
         }
   });
 
-  test(`FS6 the newest plank says when it was laid (check 6): on a site whose records hold sprint ${NEXT_SPRINT} merged with no merge.json, while the feed rests on it (last.sprint ${NEXT_SPRINT}, last.mergedAt at 21 Dec, 09:07 UTC), its face's [data-face-merged] ends " · Laid 21 Dec, 09:07 UTC" (in .face-laid) at 1440 x 900, 1366 x 625 and 1024 x 768 and the strip's second line ", 21 Dec" (in .face-g) at 768 x 1024; while the feed's last names another sprint it says nothing about when (no .face-laid, no placeholder, the strip's line ending at how it merged); and on the default server the newest plank's own merge.json dates it, as before`, async ({
+  test(`FS6 the newest plank says when it was laid (check 6): on a site whose records hold sprint ${NEXT_SPRINT} merged with no merge.json, while the feed rests on it (last.sprint ${NEXT_SPRINT}, last.mergedAt at 21 Dec, 09:07 UTC), its face's [data-face-merged] ends " · Laid 21 Dec, 09:07 UTC" (in .face-laid) at 1440 x 900 and 1366 x 625 (and at 1024 x 768 until Vb, where since sprint 133 the split face shows how it merged and no "· Laid …") and the strip's second line ", 21 Dec" (in .face-g) at 768 x 1024; while the feed's last names another sprint it says nothing about when (no .face-laid, no placeholder, the strip's line ending at how it merged); and on the default server the newest plank's own merge.json dates it, as before`, async ({
     browser,
     crew,
   }) => {
@@ -1239,9 +1239,19 @@ test.describe("on the feed's live fixture", () => {
               ...(strip?.querySelectorAll("[data-strip-line]") ?? []),
             ];
             const second = lines[1];
+            const laidEl = merged?.querySelector(".face-laid");
             return {
               n: face?.getAttribute("data-plank-n") ?? null,
               merged: merged?.textContent ?? null,
+              mergedShown: merged ? (merged as HTMLElement).innerText : null,
+              laidShown: Boolean(
+                laidEl &&
+                  laidEl.getClientRects().length > 0 &&
+                  laidEl.checkVisibility({
+                    visibilityProperty: true,
+                    opacityProperty: true,
+                  }),
+              ),
               laid: merged?.querySelector(".face-laid")?.textContent ?? null,
               strip: second?.textContent ?? null,
               stripDay: second?.querySelector(".face-g")?.textContent ?? null,
@@ -1249,7 +1259,20 @@ test.describe("on the feed's live fixture", () => {
             };
           });
           const w = `${where}, ${at(width, height)}`;
-          if (width >= 1024) {
+          if (width === 1024) {
+            // Sprint 133 (Vb, Atlas's decision 7): the split form keeps how the plank merged and
+            // drops "· Laid …", the foot giving its first line to rule 1 (.crew/sprint/133/retired.md).
+            expect.soft(read.n, `the face's plank on ${w}`).toBe(String(n));
+            expect
+              .soft(read.laidShown, `.face-laid shown on ${w} (split)`)
+              .toBe(false);
+            expect
+              .soft(
+                (read.mergedShown ?? "").replace(/\s+/g, " ").trim(),
+                `the merged line shown on ${w} (split)`,
+              )
+              .toMatch(/^Merged on (the checks alone|his own call)/);
+          } else if (width >= 1024) {
             expect.soft(read.n, `the face's plank on ${w}`).toBe(String(n));
             expect
               .soft(read.laid, `.face-laid on ${w}`)

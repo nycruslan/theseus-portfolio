@@ -1579,6 +1579,22 @@ export async function keelRead(page: Page) {
             bottom: m.d * (hb.y + hb.height) + m.f,
           }
         : null;
+    // The garboard, the lowest lift (seats 6.j): its planks' boxes run from where its top seam
+    // meets the outline aft to where it meets it fore (lib/hull-layouts.ts cuts each lift at the
+    // profile's ends at its top seam), so their union's ends are the keel's (Atlas's decision 7).
+    const garboards = view
+      ? [
+          ...view.querySelectorAll<SVGGraphicsElement>(
+            'svg path[data-plank^="6."]',
+          ),
+        ]
+      : [];
+    const xs = garboards.flatMap((g) => {
+      const b = g.getBBox();
+      return m ? [m.a * b.x + m.e, m.a * (b.x + b.width) + m.e] : [];
+    });
+    const garboard =
+      xs.length > 0 ? { from: Math.min(...xs), to: Math.max(...xs) } : null;
     const inView = view ? [...view.querySelectorAll(timber)] : [];
     const el = inView.find(shown) ?? inView[0] ?? null;
     const cs = el ? getComputedStyle(el) : null;
@@ -1610,6 +1626,7 @@ export async function keelRead(page: Page) {
       view: view ? name : null,
       clip,
       hullBox,
+      garboard,
       timbers: document.querySelectorAll(timber).length,
       shownTimbers: [...(plan?.querySelectorAll(timber) ?? [])].filter(shown)
         .length,

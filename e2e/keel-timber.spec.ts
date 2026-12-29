@@ -77,8 +77,10 @@ const DEPTH_TOLERANCE = 0.5;
 const EDGE_READ = 0.35;
 /** "Nor more than 1 px below it." */
 const BELOW_MOST = 1;
-/** The timber's ends against the run's (Atlas's decision 2), px. */
-const END_SLACK = 6;
+/** The timber's ends against the garboard's (Atlas's decision 7), px. */
+const END_SLACK = 1;
+/** A plumb end: its end column at least this share of the depth 3 px in (a round or sloped cut reads less). */
+const PLUMB = 0.8;
 /** The lit edge: the film at 45% over the ink, 1 px, read as its rows' lifts from the body to the film, summed. */
 const LIT_RANGE: readonly [number, number] = [0.3, 0.6];
 /** "Ink": the body within this share of the ink-to-film distance from the ink. */
@@ -189,6 +191,9 @@ const ABOVE: Readonly<Record<string, Record<string, number[] | null>>> =
 const TODAY_DRAWS = { lofting: 4, rest: 4, calm: 4 };
 /** VB2: the 3D keel against the 2D timber on the first lofting frame, px. */
 const REGISTER = 2;
+/** VB7: the timber in dark (Atlas's decision 7), and its luminance as the reads take it. */
+const DARK_TIMBER = "#bec7c6";
+const DARK_TIMBER_L = lum(0xbe, 0xc7, 0xc6);
 /** VB4: the words at 1440 from any led-out number, px. */
 const LED_OUT_CLEAR = 100;
 /** VB5: the words' glyphs from the numbers', the title's and the key's, px. */
@@ -278,21 +283,40 @@ function timberBreaks(read: KeelRead, where: string) {
     out.push(
       `top more than ${BELOW_MOST} px under the hull's lowest ink in ${below.length} columns, the worst ${Math.max(...below.map((g) => g.d)).toFixed(2)} px at x ${below.reduce((a, b) => (b.d > a.d ? b : a)).x}`,
     );
-  const run = bottomRun(
-    read.columns,
-    read.clip ? { left: read.clip.left, right: read.clip.right } : null,
-  );
+  // Its run (Atlas's decision 7): the garboard's length, from where its top seam meets the
+  // outline aft to where it meets it fore, each end plumb. An end the window cuts (a phone's crop)
+  // ends at the window's edge instead.
   const span = timberSpan(read);
-  if (run && span) {
-    if (Math.abs(span.from - run.from) > END_SLACK)
+  const g = read.garboard;
+  const edge = read.clip;
+  if (g && span && edge) {
+    const aft = Math.max(g.from, edge.left);
+    const fore = Math.min(g.to, edge.right);
+    if (Math.abs(span.from - aft) > END_SLACK)
       out.push(
-        `aft end at x ${span.from.toFixed(1)}, the run's ${run.cutAft ? "(cut by the window) " : ""}at ${run.from.toFixed(1)}`,
+        `aft end at x ${span.from.toFixed(1)}, the garboard's ${g.from < edge.left ? "(cut by the window) " : ""}at ${aft.toFixed(1)}`,
       );
-    if (Math.abs(span.to - run.to) > END_SLACK)
+    if (Math.abs(span.to - fore) > END_SLACK)
       out.push(
-        `fore end at x ${span.to.toFixed(1)}, the run's ${run.cutFore ? "(cut by the window) " : ""}at ${run.to.toFixed(1)}`,
+        `fore end at x ${span.to.toFixed(1)}, the garboard's ${g.to > edge.right ? "(cut by the window) " : ""}at ${fore.toFixed(1)}`,
       );
-  } else out.push("no bottom run read");
+    const painted = read.columns.filter(
+      (c) => c.top !== null && c.bottom !== null,
+    );
+    for (const [name, end, inside, cut] of [
+      ["aft", painted[0], painted[3], g.from < edge.left],
+      ["fore", painted.at(-1), painted.at(-4), g.to > edge.right],
+    ] as const) {
+      if (cut || !end || !inside) continue;
+      const ratio =
+        ((end.bottom ?? 0) - (end.top ?? 0)) /
+        ((inside.bottom ?? 0) - (inside.top ?? 0));
+      if (!(ratio >= PLUMB))
+        out.push(
+          `its ${name} end isn't plumb: ${(100 * ratio).toFixed(0)}% of its depth 3 px in`,
+        );
+    }
+  } else out.push("no garboard read");
   const body = median(inner.flatMap((c) => (c.body === null ? [] : [c.body])));
   if (
     !(
@@ -315,7 +339,7 @@ function timberBreaks(read: KeelRead, where: string) {
   return out;
 }
 
-test(`VB1 the timber: at ${SIX.map(([w, h]) => at(w, h)).join(", ")}, with WebGL refused and with scripts off, light, one ${KEEL_TIMBER} is shown in [data-plan] (one in the shown drawing) and paints under the hull's bottom run, its ends within ${END_SLACK} px of the run's (from the stern's turn to the forefoot, where the hull's lowest ink rises at most 0.55 px a px over a 12 px chord; Atlas's decision 2), its top in every column it spans never above the hull's lowest ink (the profile's outline filled, read to the sub-pixel, ${EDGE_READ} px for the read) nor more than ${BELOW_MOST} px under it; its depth (its median column) is ${Object.entries(
+test(`VB1 the timber: at ${SIX.map(([w, h]) => at(w, h)).join(", ")}, with WebGL refused and with scripts off, light, one ${KEEL_TIMBER} is shown in [data-plan] (one in the shown drawing) and paints under the garboard's length, its ends within ${END_SLACK} px of where the garboard's top seam meets the outline (the 6.j planks' boxes; Atlas's decision 7, retiring decision 2's literal run) and plumb (its end column ${PLUMB * 100}% or more of its depth 3 px in), the window's edge where a phone's crop cuts it, its top in every column it spans never above the hull's lowest ink (the profile's outline filled, read to the sub-pixel, ${EDGE_READ} px for the read) nor more than ${BELOW_MOST} px under it; its depth (its median column) is ${Object.entries(
   DEPTH,
 )
   .map(([w, d]) => `${d} px at ${w}`)
@@ -336,15 +360,9 @@ test(`VB1 the timber: at ${SIX.map(([w, h]) => at(w, h)).join(", ")}, with WebGL
           const run = await openAt(browser, width, height, mode.options);
           try {
             const read = await keelRead(run.page);
-            const run2 = bottomRun(
-              read.columns,
-              read.clip
-                ? { left: read.clip.left, right: read.clip.right }
-                : null,
-            );
             const span = timberSpan(read);
             lines.push(
-              `${where} ${mode.name}: run ${run2?.from.toFixed(1)} to ${run2?.to.toFixed(1)} (lowest ${run2?.lowest.toFixed(2)} at ${run2?.lowestAt}), timber ${span ? `${span.from.toFixed(1)} to ${span.to.toFixed(1)}` : "none"}`,
+              `${where} ${mode.name}: the garboard ${read.garboard?.from.toFixed(1)} to ${read.garboard?.to.toFixed(1)}, timber ${span ? `${span.from.toFixed(1)} to ${span.to.toFixed(1)}` : "none"}`,
             );
             expect
               .soft(
@@ -410,7 +428,7 @@ const bandClip = (read: KeelRead): Clip | null =>
 
 /**
  * At rest (Atlas's decision 1): the keel hangs under the settled hull. In the canvas alone, down each
- * column of the settled bottom run's middle 60%, the lowest ink's band reads as the timber: its lit
+ * column of the garboard's middle 80% (its span on the 2D), the lowest ink's band reads as the timber: its lit
  * edge (the first row up from the bottom lifted a quarter of the way to the film) lies under its top
  * at the window's depth (its lit row 2 px or less under the keel's top: depth - 2 to depth px over the
  * bottom, in whole rows; today the outline's own edge reads 2 px over it), and every row from the bottom
@@ -421,25 +439,18 @@ async function hangBreaks(
   clip: Clip,
   depth: number,
   filmL: number,
+  garboard: { from: number; to: number } | null,
 ) {
   const { columns, dpr } = await canvasColumns(page, clip);
-  const profile = columns.map((c) => ({
-    x: c.x,
-    hull: c.low,
-    top: null,
-    bottom: null,
-    body: null,
-    lift: null,
-  }));
-  const run = bottomRun(profile);
-  if (!run)
-    return { breaks: ["no settled bottom run in the canvas"], read: "" };
-  const length = run.to - run.from;
+  // The settled model is as long as the drawing and centred over it across (lib/model/loft.ts), so
+  // the garboard's span on the 2D is the keel's on the 3D; its middle 80% is read.
+  if (!garboard) return { breaks: ["no garboard read on the 2D"], read: "" };
+  const length = garboard.to - garboard.from;
   const middle = columns.filter(
     (c) =>
       c.low !== null &&
-      c.x >= run.from + 0.2 * length &&
-      c.x <= run.to - 0.2 * length,
+      c.x >= garboard.from + 0.1 * length &&
+      c.x <= garboard.to - 0.1 * length,
   );
   const bad: string[] = [];
   const lits: number[] = [];
@@ -477,7 +488,7 @@ async function hangBreaks(
         : [];
   return {
     breaks,
-    read: `the settled run ${run.from.toFixed(0)} to ${run.to.toFixed(0)}, the lit row's median ${median(lits).toFixed(1)} px over the bottom`,
+    read: `the garboard ${garboard.from.toFixed(0)} to ${garboard.to.toFixed(0)}, the lit row's median ${median(lits).toFixed(1)} px over the bottom`,
   };
 }
 
@@ -566,7 +577,13 @@ test(`VB2 the timber in 3D: in Full at 1440 x 900, 1366 x 625 and 1024 x 768, on
                 `the most draws in a frame, ${name}, ${where}`,
               )
               .toBeLessThanOrEqual(8);
-            const hang = await hangBreaks(rest.page, clip, depth, timber.filmL);
+            const hang = await hangBreaks(
+              rest.page,
+              clip,
+              depth,
+              timber.filmL,
+              timber.garboard,
+            );
             lines.push(`${where} ${name}: ${hang.read}`);
             expect
               .soft(
@@ -819,7 +836,10 @@ const SIZE: Readonly<Record<string, number>> = {
   foot: 16,
   since: 13,
 };
-const LINES: Readonly<Record<string, number>> = { wide: 2, foot: 1 };
+/** Lines a form holds (decision 7: 1440's words on one line). */
+const LINES: Readonly<Record<string, number>> = { wide: 1, foot: 1 };
+/** 1440's line ends at the keel's fore end (decision 7), px. */
+const FORE_END = 2;
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 const gapOf = (a: Rect, b: Rect) =>
@@ -828,7 +848,7 @@ const gapOf = (a: Rect, b: Rect) =>
     Math.max(0, a.top - b.bottom, b.top - a.bottom),
   );
 
-test(`VB4 the words per form: at each window, with WebGL refused, with scripts off and in Full at rest, rule 1 reads exactly "${RULE_ONE}" in one shown ${KEEL_LETTERS}, not a link and no Tab stop, and "Keel: his rules" is gone from / (its old hook, [data-keel], may carry the foot form's leader: Atlas's decision 5): at 1440 x 900 data-keel-form wide, two 16 px lines under the 2D timber toward its fore end (its middle forward of the timber's), ${LED_OUT_CLEAR} px or more from any led-out plank number (the 2D's by the hull's fill, the 3D's by its leaders); at 1366 x 625 and 1024 x 768 foot, one 16 px line, the foot's first as seen (inside the foot's box, no other foot line above it), with a shown ${KEEL_LEADER} from the keel's low point (its top within 2 px of the timber's bottom, within 12 px of the hull's lowest point across) down to the words (4 px), the foot's "Newest" line gone, the foot's box ${Object.entries(
+test(`VB4 the words per form: at each window, with WebGL refused, with scripts off and in Full at rest, rule 1 reads exactly "${RULE_ONE}" in one shown ${KEEL_LETTERS}, not a link and no Tab stop, and "Keel: his rules" is gone from / (its old hook, [data-keel], may carry the foot form's leader: Atlas's decision 5): at 1440 x 900 data-keel-form wide, one 16 px line under the 2D timber toward its fore end (its middle forward of the timber's), ending at the timber's fore end (${FORE_END} px; Atlas's decision 7), ${LED_OUT_CLEAR} px or more from any led-out plank number (the 2D's by the hull's fill, the 3D's by its leaders); at 1366 x 625 and 1024 x 768 foot, one 16 px line, the foot's first as seen (inside the foot's box, no other foot line above it), with a shown ${KEEL_LEADER} from the keel's low point (its top within 2 px of the timber's bottom, within 12 px of the hull's lowest point across) down to the words (4 px), the foot's "Newest" line gone, the foot's box ${Object.entries(
   FOOT_HEIGHT,
 )
   .map(([w, h]) => `${h} px at ${w}`)
@@ -916,6 +936,12 @@ test(`VB4 the words per form: at each window, with WebGL refused, with scripts o
                     `the words' middle against the timber's (${((span.from + span.to) / 2).toFixed(1)}), ${ctx}`,
                   )
                   .toBeGreaterThan((span.from + span.to) / 2);
+                expect
+                  .soft(
+                    Math.abs((w.lines.at(-1)?.right ?? 0) - span.to),
+                    `the line's end (${w.lines.at(-1)?.right.toFixed(1)}) from the keel's fore end (${span.to.toFixed(1)}), ${ctx}`,
+                  )
+                  .toBeLessThanOrEqual(FORE_END);
               } else if (flat)
                 expect.soft(span, `the timber, ${ctx}`).not.toBeNull();
               const runs = await runsRead(run.page, seatedNow());
@@ -1369,7 +1395,7 @@ async function wordsContrast(page: Page) {
   return contrast(ink, ground);
 }
 
-test("VB7 ink and contrast: at 1440 x 900, 1366 x 625, 1024 x 768 and 768 x 1024, light and dark, with WebGL refused and in Full at rest, the keel's words meet 4.5:1 against the pixels under them; in dark, with WebGL refused at the six windows, the 2D timber's body is no lighter than the outline's light ink (one step darker, if Iris keeps that, or the same) and stands 3:1 or more from the film", async ({
+test(`VB7 ink and contrast: at 1440 x 900, 1366 x 625, 1024 x 768 and 768 x 1024, light and dark, with WebGL refused and in Full at rest (over the hull's shadow, where the words have no film), the keel's words meet 4.5:1 against the pixels under them; in dark, with WebGL refused at the six windows, the 2D timber's body is ${DARK_TIMBER} (color-mix in oklab, the foreground 85% with the background; Atlas's decision 7) within 3 levels of luminance and stands 3:1 or more from the film (light is the outline's ink, VB1)`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(420_000);
@@ -1422,10 +1448,10 @@ test("VB7 ink and contrast: at 1440 x 900, 1366 x 625, 1024 x 768 and 768 x 1024
                 );
                 expect
                   .soft(
-                    body,
-                    `the timber's body against the outline's ink (${outlineL.toFixed(1)}), ${ctx}`,
+                    Math.abs(body - DARK_TIMBER_L),
+                    `the timber's body (${body.toFixed(1)}) against ${DARK_TIMBER}'s ${DARK_TIMBER_L.toFixed(1)} (the outline's ink ${outlineL.toFixed(1)}), ${ctx}`,
                   )
-                  .toBeLessThanOrEqual(outlineL + 2);
+                  .toBeLessThanOrEqual(3);
                 expect
                   .soft(
                     greyRatio(body, read.filmL),

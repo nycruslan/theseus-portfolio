@@ -22,7 +22,7 @@ Main at 9d4f03b (this branch's base), a local `next start`, the feed down, read 
 (`e2e/ship.ts` `keelRead` and `bottomRun`, Iris's painted-ink metric `e2e/face.ts` `paintedInk`,
 and G7). The 2D reads are with WebGL refused; the 3D reads are Full at rest.
 
-- **The hull's bottom run (2D)**, by the literal reading (Atlas's decision 2: |Δy| at most 0.55 px a
+- **The hull's bottom run (2D)**, superseded by decision 7's garboard (see VB1), by the literal reading (Atlas's decision 2: |Δy| at most 0.55 px a
   px over the 12 px chord centred on each column): 1440 × 900 from x 40.5 to 1133.5, lowest
   y 743.5 at x 648.5; 1366 × 625 from 40.5 to 823.5, lowest 517.75 at 483.5; 1024 × 768 from 28.5 to
   710.5, lowest 641.75 at 407.5; 768 × 1024 from 16.5 to 677.5, lowest 616.0 at 379.5. On phones
@@ -77,6 +77,12 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
    Its depth is 6 px at 1440, 5 at 1366, 4.5 at 1024 and 768, and 3.5 on phones (± 0.5). It is ink
    with no week wash, square-ended, with a lit edge (the film at 45%) under its top. It covers no
    plank number.
+   - **Contract change (Atlas, decision 7, replacing decision 2's literal run):** the keel runs the
+     garboard's length, `ends(seamDepth(6))` in `lib/half-model.ts` (hull x 180.83 to 514.66): each
+     end within 1 px of where the garboard's top seam meets the outline, and plumb. Probe reads the
+     ends off the garboard's planks (seats 6.j) on the page; on main they are x 393.2 to 1043.4 at
+     1440, 293.5 to 759.5 at 1366, 247.6 to 652.9 at 1024, 229.3 to 623.1 at 768, 168.6 to 443.1 at
+     390 and 138.2 to 356.5 at 320 (where the crop cuts an end, the window's edge is the end).
 2. **VB2, the timber in 3D.** In Full and Calm the keel is one mesh, one draw, and a frame stays at
    8 draws or fewer. Along the bottom it lies within 2 px of where the 2D sheet draws it, at 1440,
    1366 and 1024. Off cuts to the 2D sheet as today.
@@ -108,11 +114,15 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
 4. **VB4, the words per form.** Rule 1's words are exactly "His rules: nothing merges until the
    tests, his gate and Lens pass.":
    - **1440:** two 16 px lines under the keel toward its fore end, 100 px clear of any led-out
-     plank number.
+     plank number. **Contract change (Atlas, decision 7):** one 16 px line, ending at the keel's
+     fore end (± 2 px).
    - **1366 and 1024:** the foot's first line at 16 px, with a leader up from the keel's low point.
      The foot's "Newest" line goes; the foot keeps its box heights (48 and 53.5 px, Probe's
      "Today"),
      and how the newest plank merged keeps a place in the face (sprint 132's follow-up, Iris).
+     **Decision 5:** the foot's lead line leaves in every state at these two windows. **Decision
+     7:** in split (1024) the face keeps "Merged on the checks alone" and drops "· Laid …" (FS6's
+     1024 clause is retired; VB4 and FS6 pin how it merged there).
    - **768:** after the since line, at 13 px.
    - **Phones:** not lettered.
    - Each form holds one line count at its window. The words are not a link (the open keel is Vd's),
@@ -125,7 +135,9 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
    `/crew`'s hull grows no keel.
 7. **VB7, ink and contrast.** The words pass WCAG AA in light and dark. In dark the timber is one
    step darker than the outline's light ink, if Iris keeps that on the branch; otherwise the
-   outline's ink.
+   outline's ink. **Contract change (Atlas, decision 7):** in dark the timber is #bec7c6
+   (`color-mix(in oklab, foreground 85%, background)`); in light it is the outline's ink. The words'
+   contrast is read in Full over the hull's shadow, where they now have no film box.
 8. **VB8, readers.** The words are read once, in reading order after the ship's caption; the timber
    is `aria-hidden` and adds no stop for the keyboard. axe stays clean at every window.
 
