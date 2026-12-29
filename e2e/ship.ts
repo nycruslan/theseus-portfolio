@@ -1495,6 +1495,9 @@ export type KeelColumn = {
   bottom: number | null;
   /** Its ink's luminance, the median of its lower half's whole pixels. */
   body: number | null;
+  /** Its cover summed down the column (px of rows at whole cover) and its most cover in a row, as seen. */
+  cover: number;
+  peak: number;
   /** Its lit edge as seen: its upper half's lift from its body toward the film, summed over its rows (a 1 px edge of the film at 45% reads 0.45). */
   lift: number | null;
 };
@@ -1729,6 +1732,12 @@ ${v} > .plan-plank::before, ${v} > .plan-plank::after { visibility: hidden !impo
     let bottom: number | null = null;
     let [t0, t1] = [-1, -1];
     let lead = 0;
+    let [cover, peak] = [0, 0];
+    for (let y = 0; y < timberShot.height; y++) {
+      const { a } = seen(x, y);
+      cover += a;
+      peak = Math.max(peak, a);
+    }
     for (let y = 0; y < timberShot.height; y++) {
       const { a } = seen(x, y);
       if (a <= 0.02) continue;
@@ -1790,7 +1799,16 @@ ${v} > .plan-plank::before, ${v} > .plan-plank::after { visibility: hidden !impo
           );
       }
     }
-    columns.push({ x: px, hull, top, bottom, body, lift });
+    columns.push({
+      x: px,
+      hull,
+      top,
+      bottom,
+      cover: cover / dpr,
+      peak,
+      body,
+      lift,
+    });
   }
   return {
     ...meta,
@@ -2022,4 +2040,47 @@ export function keelWordsRead(page: Page) {
     },
     { letters: KEEL_LETTERS, rule: RULE_ONE, leaderHook: KEEL_LEADER },
   );
+}
+
+/**
+ * One canvas column at rest against the keel hanging under the settled hull (VB2, Atlas's decision
+ * 1): `rows` top to bottom (alpha 0 to 1, luminance 0 to 255), `low` the index of its lowest ink
+ * row, `depth` the window's keel depth in CSS px. Reads the lit edge as VB1 does, as the lifts of
+ * the rows toward the film summed (an edge split across two rows reads whole, Pixel's x 511 and 512
+ * at 1440), over the rows depth - 2 to depth px above the keel's bottom edge, with their centre;
+ * and the first row of film (alpha under 0.5) from the bottom up to 2 px over the keel's depth, or
+ * null where the keel and the hull's ink above it leave none.
+ */
+export function hangColumn(
+  rows: readonly { a: number; l: number }[],
+  low: number,
+  depth: number,
+  dpr: number,
+  filmL: number,
+) {
+  const body =
+    ((rows[low]?.l ?? 0) + (rows[low - 1]?.l ?? rows[low]?.l ?? 0)) / 2;
+  const [k0, k1] = [
+    Math.max(1, Math.floor((depth - 2) * dpr)),
+    Math.ceil(depth * dpr) - 1,
+  ];
+  let [lit, moment] = [0, 0];
+  for (let k = k0; k <= k1; k++) {
+    const p = rows[low - k];
+    if (!p || p.a < 0.5) continue;
+    const lift = Math.max(0, (p.l - body) / (filmL - body));
+    lit += lift;
+    moment += lift * (k + 0.5);
+  }
+  let film: number | null = null;
+  for (let k = 0; k <= Math.ceil((depth + 2) * dpr); k++)
+    if ((rows[low - k]?.a ?? 0) < 0.5) {
+      film = k / dpr;
+      break;
+    }
+  return {
+    lit: lit / dpr,
+    at: lit > 0 ? moment / lit / dpr : Number.NaN,
+    film,
+  };
 }

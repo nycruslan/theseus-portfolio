@@ -164,4 +164,42 @@ Probe builds a bare keel on a scratch tree (the timber only, no lifts, no words 
 unedited suite against it. Every red is named below by spec and test, as kept-and-updated, retired
 with a reason (in `retired.md`), or a fault of the mutant.
 
-_(Probe fills this in.)_
+**The mutant.** Forge's first commit, 001458b: the 2D timber alone, two strokes on the outline's
+path clipped under it, in both drawings, with no lifts, no words moved and no 3D. That is the bare
+keel this section asks for, so Probe ran the unedited suite (001458b's `e2e/`, which is main's)
+against its build rather than a second scratch tree. It was a scratch copy with its own build, on
+port 3352 with fixture sites, 3 workers, 29 Dec, load 13 to 23 with Forge's and Pixel's runs beside
+it.
+
+**Run.**
+- **Batch 1, the plan's kept-check table:** `plan`, `full-size`, `sheet-foot`, `home-merge`,
+  `phone-window`, `window`, `card-light`, `makers`, `home-makers`, `laid-open`, `model-cost`,
+  `crew-hull`, `crew-model`, `phone-ship`, `sheet`, `keel`, `keel-ways`, `title` and `title-fit`.
+  126 tests: 123 passed and 3 failed, in 42 min.
+- **Batch 2, the other 82 spec files:** stopped after 19 tests (all green: `agent-record`,
+  `band-walk`, `bar-landing`). At load 23 it would have taken about four hours beside the builders.
+  CI's twelve shards on the build read the rest.
+
+**The reds, by spec and test:**
+
+| Spec › test | What failed | Label |
+|---|---|---|
+| `plan.spec.ts` › B1.4 (E4) | `/`'s HTML in raw bytes, at most 248,099 (20,000 under the pre-Ea 268,099): 253,674 on the mutant, 254,684 on 5baebc5; main reads 246,925 | **Kept, the change's to fix.** The timber's markup costs about 6.7 KB raw: two `path`s carrying the outline's whole `d` in each drawing, a clip path, and their RSC copies. Forge's to slim (one path drawn twice, or a `<use>`). Re-recording E4 would loosen a kept budget, so it waits for Atlas's call, not Probe's |
+| `makers.spec.ts` › MK1/MK2/MK4 | "a read inside the replay, WebGL refused, the beats, 1440 x 900 (5 loads)" false | **Load, not the change:** green when re-run alone on the same mutant (9.5 min) and on 5baebc5 |
+| `laid-open.spec.ts` › X4 (Z1's short window) | "face 132 shown 125 ms after the tap", scripts off, 752 × 460, the live fixture | **Load, unconfirmed:** it needs the fixture sites, and under `PLAYWRIGHT_BASE_URL` it skips. The timber moves no door or face box (VB6, FS2 and K7 green). CI's run on the build reads it |
+
+**Green, the guards:** FS1 to FS7 (the hull's box and area, the title block, the forms and the 2D),
+K1 to K12, W6, W7, W9 and W11, B1.5, B1.8, B2.3, CL1 to CL7, B3.6, MK5 and MK6, the crew hull and
+model, F2 to F6, and the title's VA checks. They all held against the bare timber.
+
+**What the mutant can't show.** A bare timber moves no words, so the reds from the words' forms
+and the label's leaving came from the contract and Forge's build instead. They are in
+`retired.md`:
+- W9's E2, B1.8, FS3, FS6 at 1024 and K3 in column and split, plus `makers.ts` and `card-light.ts`;
+- W7's rider;
+- E23's re-record, and G7's and B4.23's chunk share.
+
+On 0c7dabc (Forge's c919bc2 with these checks) VB1, VB7 and VB8 pass, and VB4's and VB5's 2D
+halves pass, the leader included. The 3D halves wait for Pixel. At 1440 in Full on 0c7dabc, the 3D leads 115 out 98.1 px from the
+words, and its glyphs touch them (VB4 and VB5 red). Pixel's lift and ride are expected to clear
+this.

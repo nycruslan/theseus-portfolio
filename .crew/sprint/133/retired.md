@@ -24,6 +24,17 @@ the contract mutant's reds are in `contract.md`, "The contract mutant".
 | `e2e/makers.ts` `bandWordsRead` (MK's clearances from the band's words) | `main [data-keel]` | The shown `main [data-keel-words]`, wherever its form stands |
 | `e2e/card-light.ts` `shoot` (CL3's masked chips) | `main [data-keel]` and its children, the keel's chip, masked out of the shadow's cover read | `main [data-keel-words]` and its children. If its film is opaque over the canvas, it is masked; if it has none, the mask is empty there and changes nothing |
 
+## Corrected reads in the new checks (before merge, with their proof)
+
+VB1 to VB8 are new, so nothing here was kept on main; Lens sees each correction with its proof,
+since each changed what a check admits.
+
+| Check | Before | Now | Proof |
+|---|---|---|---|
+| VB2 at rest (`hangBreaks`, `e2e/ship.ts` `hangColumn`) | The lit edge was the first row up from the keel's bottom lifted a quarter of the way to the film, and it had to lie depth - 2 to depth px up | The lifts of the rows depth - 2 to depth px up are summed, as VB1 sums them; the sum must lie in LIT_RANGE (0.3 to 0.6), its centre in that band, and no film from the bottom to 2 px over the depth (unchanged) | Pixel's report (Atlas, after decision 7): where the curved bottom carries the 1 px edge across a row boundary, each row lifts about 0.22 (R 17, 42, 91, 17 at x 512, 1440) and the old read climbed to the plank face ("lit row 7 or 8 px"), in 81 of 364 columns at 1440. Probe's scratch proof on main's settled hull at 1440 × 900, a 2D canvas laid over the model's painting a 6 px keel under its lowest ink in the garboard's middle 80% (520 columns): with a 0.44 edge whole on even columns and split 0.22 + 0.22 on odd ones, 0 bad; with no lit edge, 520 of 520 bad (lit 0.00); with the keel 3 px off the hull, 520 of 520 bad (film 6 px over the bottom); main with no keel, 520 of 520 bad (the plank wash over the outline lifts 1.46) |
+| VB1's plumb ends (`timberBreaks`) | The end column's depth (its top and bottom edges) at least 80% of the depth 3 px in | The end column (the first with a quarter cover) has its cover summed down the rows over its peak cover, at least 80% of the depth 3 px in | A sub-pixel end covers every row by the same share, which the edge read took as a short column: Forge's c919bc2 read 21% to 71% at five windows with square ends. On 0c7dabc the ends now read 0.88 to 1.04 at 1440, 1366, 1024 and 390; a round-ended mutant (`[data-keel-timber] { clip-path: inset(0 round 3px) }`) reads 0.13 to 0.35 at 1440, 1366 and 1024 |
+| VB1's span | Decision 2's literal run | Decision 7's garboard, ends within 1 px | Atlas's contract change. On main the garboard reads 393.2 to 1043.4 at 1440; c919bc2's timber 393.5 to 1043.5 |
+
 ## Re-recorded
 
 | Host test | Pin | Before | Since Vb | Why |

@@ -12,6 +12,7 @@ import { landed } from "./replay";
 import {
   bottomRun,
   boxesAbove,
+  hangColumn,
   KEEL_LEADER,
   KEEL_LETTERS,
   KEEL_TIMBER,
@@ -300,17 +301,17 @@ function timberBreaks(read: KeelRead, where: string) {
       out.push(
         `fore end at x ${span.to.toFixed(1)}, the garboard's ${g.to > edge.right ? "(cut by the window) " : ""}at ${fore.toFixed(1)}`,
       );
-    const painted = read.columns.filter(
-      (c) => c.top !== null && c.bottom !== null,
-    );
+    // Plumb: an end column's rows each covered alike (a sub-pixel end covers every row by the same
+    // share), so its cover over its peak is the depth 3 px in; a round or sloped end covers its
+    // middle rows more than its top and bottom and reads short. The end column is the first with a
+    // quarter cover, the sliver before it being the antialiasing's.
+    const painted = read.columns.filter((c) => c.peak >= 0.25);
     for (const [name, end, inside, cut] of [
       ["aft", painted[0], painted[3], g.from < edge.left],
       ["fore", painted.at(-1), painted.at(-4), g.to > edge.right],
     ] as const) {
       if (cut || !end || !inside) continue;
-      const ratio =
-        ((end.bottom ?? 0) - (end.top ?? 0)) /
-        ((inside.bottom ?? 0) - (inside.top ?? 0));
+      const ratio = end.cover / end.peak / inside.cover;
       if (!(ratio >= PLUMB))
         out.push(
           `its ${name} end isn't plumb: ${(100 * ratio).toFixed(0)}% of its depth 3 px in`,
@@ -339,7 +340,7 @@ function timberBreaks(read: KeelRead, where: string) {
   return out;
 }
 
-test(`VB1 the timber: at ${SIX.map(([w, h]) => at(w, h)).join(", ")}, with WebGL refused and with scripts off, light, one ${KEEL_TIMBER} is shown in [data-plan] (one in the shown drawing) and paints under the garboard's length, its ends within ${END_SLACK} px of where the garboard's top seam meets the outline (the 6.j planks' boxes; Atlas's decision 7, retiring decision 2's literal run) and plumb (its end column ${PLUMB * 100}% or more of its depth 3 px in), the window's edge where a phone's crop cuts it, its top in every column it spans never above the hull's lowest ink (the profile's outline filled, read to the sub-pixel, ${EDGE_READ} px for the read) nor more than ${BELOW_MOST} px under it; its depth (its median column) is ${Object.entries(
+test(`VB1 the timber: at ${SIX.map(([w, h]) => at(w, h)).join(", ")}, with WebGL refused and with scripts off, light, one ${KEEL_TIMBER} is shown in [data-plan] (one in the shown drawing) and paints under the garboard's length, its ends within ${END_SLACK} px of where the garboard's top seam meets the outline (the 6.j planks' boxes; Atlas's decision 7, retiring decision 2's literal run) and plumb (its end column's cover over its peak ${PLUMB * 100}% or more of its depth 3 px in), the window's edge where a phone's crop cuts it, its top in every column it spans never above the hull's lowest ink (the profile's outline filled, read to the sub-pixel, ${EDGE_READ} px for the read) nor more than ${BELOW_MOST} px under it; its depth (its median column) is ${Object.entries(
   DEPTH,
 )
   .map(([w, d]) => `${d} px at ${w}`)
@@ -428,11 +429,13 @@ const bandClip = (read: KeelRead): Clip | null =>
 
 /**
  * At rest (Atlas's decision 1): the keel hangs under the settled hull. In the canvas alone, down each
- * column of the garboard's middle 80% (its span on the 2D), the lowest ink's band reads as the timber: its lit
- * edge (the first row up from the bottom lifted a quarter of the way to the film) lies under its top
- * at the window's depth (its lit row 2 px or less under the keel's top: depth - 2 to depth px over the
- * bottom, in whole rows; today the outline's own edge reads 2 px over it), and every row from the bottom
- * to 2 px above that edge is painted (no film between the keel and the hull's ink).
+ * column of the garboard's middle 80% (its span on the 2D), the lowest ink's band reads as the
+ * timber (e2e/ship.ts hangColumn): its lit edge, summed as VB1 sums it, lifts LIT_RANGE toward the
+ * film over the rows depth - 2 to depth px above its bottom, centred there, and no film lies between
+ * the bottom and 2 px over its depth (the hull's ink meets its top). Today the rows over the outline
+ * are the planks' wash, which lifts 2 and more there. Until Pixel's report (Atlas, after decision 7)
+ * the read took the first row lifted a quarter of the way, which missed an edge split across two rows
+ * (retired.md, "Corrected").
  */
 async function hangBreaks(
   page: Page,
@@ -455,28 +458,19 @@ async function hangBreaks(
   const bad: string[] = [];
   const lits: number[] = [];
   for (const c of middle) {
-    const yb = Math.round(((c.low ?? 0) - clip.y) * dpr) - 1;
-    const body = c.rows[yb]?.l ?? 0;
-    let lit = -1;
-    for (let k = 1; k <= Math.ceil((depth + 3) * dpr); k++) {
-      const p = c.rows[yb - k];
-      if (!p || p.a < 0.5) break;
-      if (p.l - body >= 0.25 * (filmL - body)) {
-        lit = k;
-        break;
-      }
-    }
-    lits.push(lit / dpr);
-    const want = [depth - 2, depth].map((v) => v * dpr);
-    if (lit < 0 || lit < (want[0] ?? 0) || lit > (want[1] ?? 0)) {
-      bad.push(`x ${c.x.toFixed(0)}: lit row ${lit / dpr} px over the bottom`);
-      continue;
-    }
-    for (let k = 0; k <= lit + 2 * dpr; k++)
-      if ((c.rows[yb - k]?.a ?? 0) < 0.5) {
-        bad.push(`x ${c.x.toFixed(0)}: film ${k / dpr} px over the bottom`);
-        break;
-      }
+    const low = Math.round(((c.low ?? 0) - clip.y) * dpr) - 1;
+    const read = hangColumn(c.rows, low, depth, dpr, filmL);
+    lits.push(read.lit);
+    if (!(read.lit >= LIT_RANGE[0] && read.lit <= LIT_RANGE[1]))
+      bad.push(
+        `x ${c.x.toFixed(0)}: lit ${read.lit.toFixed(2)} over ${depth - 2} to ${depth} px`,
+      );
+    else if (!(read.at >= depth - 2 && read.at <= depth))
+      bad.push(
+        `x ${c.x.toFixed(0)}: the lit edge ${read.at.toFixed(2)} px over the bottom`,
+      );
+    else if (read.film !== null)
+      bad.push(`x ${c.x.toFixed(0)}: film ${read.film} px over the bottom`);
   }
   const breaks =
     middle.length === 0
@@ -488,7 +482,7 @@ async function hangBreaks(
         : [];
   return {
     breaks,
-    read: `the garboard ${garboard.from.toFixed(0)} to ${garboard.to.toFixed(0)}, the lit row's median ${median(lits).toFixed(1)} px over the bottom`,
+    read: `the garboard ${garboard.from.toFixed(0)} to ${garboard.to.toFixed(0)}, the lit edge's median ${median(lits).toFixed(2)}`,
   };
 }
 
