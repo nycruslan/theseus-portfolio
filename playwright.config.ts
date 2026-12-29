@@ -26,6 +26,8 @@ export default defineConfig({
         // A fresh production build, never the dev server or a stale one: test what ships.
         command: `${build}pnpm start --port ${port}`,
         url: `http://localhost:${port}`,
+        // No key, whatever .env.local holds: the script plays the guards, so a run is free and repeats.
+        env: { AI_GATEWAY_API_KEY: "" },
         reuseExistingServer: false,
         timeout: 180_000,
       },

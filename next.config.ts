@@ -47,21 +47,23 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  // `sharp` comes with next/og but is never used here, and it bloats every function.
+  // Neither is used once the site is built, and both bloat its functions: `sharp` comes with
+  // next/og, and the home page counts the sprint notes while it builds.
   outputFileTracingExcludes: {
     "/**": [
       "node_modules/.pnpm/@img+sharp*/**",
       "node_modules/.pnpm/sharp@*/**",
+      ".crew/**",
     ],
   },
   async redirects() {
     return [
       // The Studio's résumé link.
-      { source: "/read", destination: "/#career", permanent: false },
+      { source: "/read", destination: "/#career", permanent: true },
       ...retired.map((source) => ({
         source,
         destination: "/",
-        permanent: false,
+        permanent: true,
       })),
     ];
   },

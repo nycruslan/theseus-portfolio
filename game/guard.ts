@@ -66,6 +66,7 @@ export async function askGuard(
   client: Pick<Anthropic, "messages">,
   room: TalkRoom,
   turns: Turn[],
+  signal?: AbortSignal,
 ): Promise<GuardReply> {
   const tries = turns.filter((turn) => turn.role === "user").length;
   const mercy = tries >= 3 ? (room.mercy ?? "") : "";
@@ -78,7 +79,7 @@ export async function askGuard(
       messages: turns,
       output_config: { effort: "low" },
     },
-    { timeout: 20_000, maxRetries: 1 },
+    { timeout: 20_000, maxRetries: 1, signal },
   );
   const call = message.content.find((block) => block.type === "tool_use");
   const said = message.content

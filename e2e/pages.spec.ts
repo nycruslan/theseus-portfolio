@@ -36,6 +36,14 @@ test.describe("without scripts", () => {
     });
   }
 
+  test("the 404 leads home, and /ask gives an address", async ({ page }) => {
+    await page.goto("/no-such-page");
+    await page.getByRole("link", { name: "Go back to the museum" }).click();
+    await expect(page.locator("h1")).toHaveText("Steal the duck");
+    await page.goto("/ask");
+    await expect(page.locator('main a[href^="mailto:"]')).toBeVisible();
+  });
+
   test("no page shows controls that do nothing", async ({ page }) => {
     for (const path of ["/", "/ask"]) {
       await page.goto(path);
@@ -263,7 +271,14 @@ test("search engines and link previews find what they need", async ({
     const { pathname, search } = new URL(image ?? "");
     const answer = await request.get(pathname + search);
     expect(answer.headers()["content-type"], path).toBe("image/png");
-    await expect(page.locator('link[rel="canonical"]'), path).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute(
+      "href",
+      /^https:/,
+    );
+    await expect(
+      page.locator('meta[property="og:title"]'),
+      path,
+    ).toHaveAttribute("content", new RegExp(profile.name));
   }
   await page.goto("/");
   const person = await page
@@ -273,6 +288,11 @@ test("search engines and link previews find what they need", async ({
     "@type": "Person",
     name: profile.name,
   });
+  const icon = await page
+    .locator('link[rel="icon"]')
+    .first()
+    .getAttribute("href");
+  expect((await request.get(icon ?? "/missing")).ok()).toBe(true);
   const favicon = await request.get("/favicon.ico");
   expect(favicon.headers()["content-type"]).toMatch(/^image\//);
   expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap:");

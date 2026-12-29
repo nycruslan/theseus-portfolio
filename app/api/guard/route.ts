@@ -36,10 +36,13 @@ export async function POST(request: Request) {
   if (!room) return new Response(null, { status: 400 });
 
   try {
-    return Response.json(await askGuard(gateway(), room, parsed.data.turns));
+    return Response.json(
+      await askGuard(gateway(), room, parsed.data.turns, request.signal),
+    );
   } catch (error) {
     // The game goes on without the AI. Only the error's name is logged, never what a visitor typed.
-    console.error("guard failed:", (error as Error).name);
+    if (!request.signal.aborted)
+      console.error("guard failed:", (error as Error).name);
     return Response.json(askUnderstudy(room, parsed.data.turns));
   }
 }

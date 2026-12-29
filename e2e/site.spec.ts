@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { profile } from "../content/profile";
 import { caseStudies } from "../content/work";
 
 const STORY =
@@ -148,6 +149,7 @@ test("old links still lead somewhere", async ({ page }) => {
     "/trials",
   ]) {
     const response = await page.request.get(old, { maxRedirects: 0 });
+    expect(response.status(), old).toBe(308);
     expect(response.headers().location, old).toBe("/");
   }
   await page.goto("/log/12");
@@ -173,6 +175,16 @@ test("the guard's API refuses other sites and bad requests", async ({
     ...here,
   });
   expect(bad.status()).toBe(400);
+});
+
+test("the career lists every role", async ({ page }) => {
+  await page.goto("/");
+  for (const { company, title, period } of profile.experience) {
+    const role = page.locator("#career li").filter({ hasText: company });
+    await expect(role.filter({ hasText: `${title}, ${period}` })).toHaveCount(
+      1,
+    );
+  }
 });
 
 test("work and contact are one tap away", async ({ page }) => {
@@ -209,7 +221,16 @@ for (const path of pages) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const { violations } = await new AxeBuilder({ page }).analyze();
+      const { violations } = await new AxeBuilder({ page })
+        .withTags([
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa",
+          "wcag22aa",
+          "best-practice",
+        ])
+        .analyze();
       expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual(
         [],
       );
