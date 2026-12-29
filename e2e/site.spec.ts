@@ -99,11 +99,38 @@ test("the last room plays from the keyboard", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("the keyboard goes on to the next room, and never behind the stage", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/");
+  await talk(page, STORY);
+  await expect(page.getByRole("button", { name: "Next room" })).toBeVisible();
+  await page.getByRole("button", { name: "Next room" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  const tab = page.getByRole("button", { name: "Night manager" });
+  await expect(tab).toBeFocused();
+  await expect
+    .poll(async () => {
+      const stage = await page.locator(".stage").boundingBox();
+      const box = await tab.boundingBox();
+      return (box?.y ?? 0) - ((stage?.y ?? 0) + (stage?.height ?? 0));
+    })
+    .toBeGreaterThanOrEqual(0);
+  await page.getByRole("button", { name: "Next room" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Get Dot to send")).toBeFocused();
+});
+
 test("old links still lead somewhere", async ({ page }) => {
   await page.goto("/read");
   await expect(
     page.getByRole("heading", { name: "Where I've worked" }),
   ).toBeInViewport();
+  for (const old of ["/bridge", "/work/the-bridge", "/admin/trader", "/crew"]) {
+    const response = await page.request.get(old, { maxRedirects: 0 });
+    expect(response.headers().location, old).toBe("/");
+  }
   await page.goto("/log/12");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Steal the duck",

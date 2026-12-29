@@ -13,4 +13,5 @@ export const openGraph = {
   description: profile.bio,
   siteName: profile.name,
   locale: "en_US",
+  images: "/opengraph-image",
 } satisfies Metadata["openGraph"];

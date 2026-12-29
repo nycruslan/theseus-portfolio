@@ -40,8 +40,7 @@ jobs:
           require-lockfile: true
       # The gate builders run before they finish: lint (biome ci) -> typecheck -> knip -> build,
       # stopping at the first failure. Biome annotates the diff when it runs in Actions. No
-      # .next/cache is restored: a restored Turbopack cache once served a stale globals.css, so
-      # next.config.ts turns that cache off and each build starts clean, in seconds.
+      # .next/cache is restored: a cold build takes seconds.
       - run: pnpm verify
       # The team's harness: the gate and lens checks, merge.mjs, the hooks and the broadcast.
       - run: pnpm test:harness

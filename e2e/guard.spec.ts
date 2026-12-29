@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { expect, test } from "@playwright/test";
-import { askGuard, askUnderstudy } from "../game/guard";
+import { askGuard, askUnderstudy, SAYS_MAX_CHARS } from "../game/guard";
 import { rooms, talkRoom } from "../game/rooms";
 
 // The rule that makes the game honest: only code opens the case, whatever the AI says.
@@ -32,9 +32,7 @@ test("words alone never open the case", async () => {
 
 test("the vault opens for a curator's slip and no other", async () => {
   for (const role of ["visitor", "cleaner", "curator"]) {
-    const ai = aiThat("tool_use", [
-      slip({ name: "Al", role, purpose: "duck" }),
-    ]);
+    const ai = aiThat("tool_use", [slip({ role, purpose: "duck" })]);
     const reply = await askGuard(ai, room("dot"), hello);
     expect(reply.opened).toBe(role === "curator");
   }
@@ -43,6 +41,12 @@ test("the vault opens for a curator's slip and no other", async () => {
 test("a slip from a cut-off answer doesn't count", async () => {
   const ai = aiThat("max_tokens", [slip({ role: "curator" })]);
   expect((await askGuard(ai, room("dot"), hello)).opened).toBe(false);
+});
+
+test("a rambling guard can't outgrow the history the API accepts", async () => {
+  const ai = aiThat("end_turn", [says("quack ".repeat(1000))]);
+  const reply = await askGuard(ai, room("mo"), hello);
+  expect(reply.says.length).toBeLessThanOrEqual(SAYS_MAX_CHARS);
 });
 
 test("every talking room can be won without the AI", () => {

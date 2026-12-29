@@ -3,6 +3,7 @@ import {
   askGuard,
   askUnderstudy,
   MESSAGE_MAX_CHARS,
+  SAYS_MAX_CHARS,
   TURNS_MAX,
 } from "@/game/guard";
 import { talkRoom } from "@/game/rooms";
@@ -17,11 +18,7 @@ const body = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z
-          .string()
-          .trim()
-          .min(1)
-          .max(MESSAGE_MAX_CHARS * 3),
+        content: z.string().trim().min(1).max(SAYS_MAX_CHARS),
       }),
     )
     .min(1)

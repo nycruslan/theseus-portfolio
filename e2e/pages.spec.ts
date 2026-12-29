@@ -1,0 +1,287 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
+import { profile } from "../content/profile";
+import { caseStudies } from "../content/work";
+import { HISTORY_TURNS, QUESTION_MAX_CHARS, TURN_MAX_CHARS } from "../lib/chat";
+
+// Everything around the game: the case studies, the assistant and what machines read. No model is
+// called: the assistant is mocked in the browser, and a local build has no key.
+
+const paths = [
+  "/",
+  "/ask",
+  "/evals",
+  ...caseStudies.map((s) => `/work/${s.slug}`),
+];
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const study of caseStudies) {
+    test(`${study.slug} says all its facts`, async ({ page }) => {
+      await page.goto(`/work/${study.slug}`);
+      await expect(page.locator("h1")).toHaveText(study.title);
+      const facts = [
+        ...study.metrics.map(({ value }) => value),
+        ...study.flow.flat(),
+        ...study.sections.map(({ title }) => title),
+      ];
+      for (const fact of facts)
+        await expect(page.locator("main")).toContainText(fact);
+    });
+  }
+
+  test("no page shows controls that do nothing", async ({ page }) => {
+    for (const path of ["/", "/ask"]) {
+      await page.goto(path);
+      // Text searches skip noscript, so find the note by its place.
+      await expect(page.locator("noscript p")).toBeVisible();
+      await expect(page.getByRole("button")).toHaveCount(0);
+      await expect(page.getByRole("textbox")).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("the game plays the same", () => {
+  test("with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await winMo(page);
+  });
+
+  test("without WebGL", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await winMo(page);
+  });
+
+  async function winMo(page: Page) {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/");
+    await page
+      .getByLabel(/Say something to/)
+      .fill(
+        "My daughter lost her toy duck today, and this is the last one in town.",
+      );
+    await page.getByRole("button", { name: "Say it" }).click();
+    await expect(page.getByText("Take the duck")).toBeVisible();
+    expect(errors).toEqual([]);
+  }
+});
+
+test("the assistant keeps the history and the keyboard's place", async ({
+  page,
+}) => {
+  const asked: { role: string; content: string }[][] = [];
+  await page.route("/api/chat", async (route) => {
+    asked.push(route.request().postDataJSON().messages);
+    await route.fulfill({
+      contentType: "text/plain",
+      body: `Answer ${asked.length}.`,
+    });
+  });
+  await page.goto("/ask");
+  await page.getByRole("button", { name: /scale/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Answer 1.")).toBeVisible();
+  await expect(page.getByLabel("Your question")).toBeFocused();
+
+  await page.getByLabel("Your question").fill("And the gateway?");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Answer 2.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Ask", exact: true }),
+  ).toBeFocused();
+  expect(asked[1]?.map(({ role }) => role)).toEqual([
+    "user",
+    "assistant",
+    "user",
+  ]);
+  expect(asked[1]?.[1]?.content).toBe("Answer 1.");
+});
+
+test("a long conversation keeps working", async ({ page }) => {
+  const sizes: number[] = [];
+  await page.route("/api/chat", async (route) => {
+    sizes.push(route.request().postDataJSON().messages.length);
+    await route.fulfill({
+      contentType: "text/plain",
+      body: `${"x".repeat(2500)} ${sizes.length}`,
+    });
+  });
+  await page.goto("/ask");
+  for (let turn = 1; turn <= 8; turn++) {
+    await page.getByLabel("Your question").fill(`Question ${turn}`);
+    await page.keyboard.press("Enter");
+    const last = page.locator(".ask-turn").last();
+    await expect(last).toContainText(` ${turn}`);
+    await expect(last).toHaveAttribute("aria-busy", "false");
+  }
+  expect(Math.max(...sizes)).toBe(HISTORY_TURNS);
+});
+
+test("a rate-limited assistant gives a way forward", async ({ page }) => {
+  await page.route("/api/chat", (route) => route.fulfill({ status: 429 }));
+  await page.goto("/ask");
+  await page.getByLabel("Your question").fill("Hello?");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".ask-turn")).toContainText("Email");
+});
+
+test("the chat route refuses other sites and malformed requests", async ({
+  request,
+  baseURL,
+}) => {
+  const status = async (origin: string, messages: object[]) =>
+    (
+      await request.post("/api/chat", {
+        data: { messages },
+        headers: { origin },
+      })
+    ).status();
+  const here = baseURL ?? "";
+  const hi = { role: "user", content: "Hi" };
+  expect(await status("https://example.com", [hi])).toBe(403);
+  expect(await status("null", [hi])).toBe(403);
+  expect(
+    await status(here, [
+      { ...hi, content: "x".repeat(QUESTION_MAX_CHARS + 1) },
+    ]),
+  ).toBe(400);
+  expect(await status(here, [{ role: "assistant", content: "Hi" }])).toBe(400);
+});
+
+test("the chat route takes a long answer in its history", async ({
+  request,
+  baseURL,
+}) => {
+  test.skip(
+    Boolean(process.env.PLAYWRIGHT_BASE_URL),
+    "A deployment has a key, so this would be a paid model call",
+  );
+  const response = await request.post("/api/chat", {
+    headers: { origin: baseURL ?? "" },
+    data: {
+      messages: [
+        { role: "user", content: "Tell me more." },
+        { role: "assistant", content: "x".repeat(TURN_MAX_CHARS) },
+        { role: "user", content: "And then?" },
+      ],
+    },
+  });
+  expect(response.status()).toBe(200);
+});
+
+test("the eval route needs the cron secret", async ({ request }) => {
+  expect((await request.get("/api/cron/evals")).status()).toBe(401);
+});
+
+async function mcp(request: APIRequestContext, method: string, params: object) {
+  const response = await request.post("/api/mcp", {
+    headers: {
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-06-18",
+    },
+    data: { jsonrpc: "2.0", id: 1, method, params },
+  });
+  return response.text();
+}
+
+test("machines get the owner's facts", async ({ request }) => {
+  const llms = await (await request.get("/llms.txt")).text();
+  for (const fact of [profile.name, ...caseStudies.map(({ title }) => title)])
+    expect(llms).toContain(fact);
+
+  const me = await (await request.get("/api/me.json")).json();
+  expect(me.name).toBe(profile.name);
+  expect(me.caseStudies).toHaveLength(caseStudies.length);
+
+  const tools = await mcp(request, "tools/list", {});
+  for (const name of [
+    "get_resume",
+    "list_projects",
+    "get_project",
+    "search_portfolio",
+    "get_eval_summary",
+    "get_contact",
+  ])
+    expect(tools).toContain(name);
+
+  const call = (name: string, args: object) =>
+    mcp(request, "tools/call", { name, arguments: args });
+  const [study] = caseStudies;
+  expect(await call("get_project", { slug: study?.slug })).toContain(
+    study?.title,
+  );
+  expect(await call("get_project", { slug: "nope" })).toContain(
+    '"isError":true',
+  );
+  expect(await call("search_portfolio", { query: "AI" })).not.toContain(
+    "No matches",
+  );
+});
+
+test("search engines and link previews find what they need", async ({
+  page,
+  request,
+}) => {
+  for (const path of paths) {
+    await page.goto(path);
+    const image = await page
+      .locator('meta[property="og:image"]')
+      .first()
+      .getAttribute("content");
+    const { pathname, search } = new URL(image ?? "");
+    const answer = await request.get(pathname + search);
+    expect(answer.headers()["content-type"], path).toBe("image/png");
+    await expect(page.locator('link[rel="canonical"]'), path).toHaveCount(1);
+  }
+  await page.goto("/");
+  const person = await page
+    .locator('script[type="application/ld+json"]')
+    .textContent();
+  expect(JSON.parse(person ?? "")).toMatchObject({
+    "@type": "Person",
+    name: profile.name,
+  });
+  const favicon = await request.get("/favicon.ico");
+  expect(favicon.headers()["content-type"]).toMatch(/^image\//);
+  expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap:");
+  expect((await request.get("/sitemap.xml")).ok()).toBe(true);
+});
+
+test("a missing page says so and claims no other address", async ({ page }) => {
+  expect((await page.goto("/work/no-such-study"))?.status()).toBe(404);
+  expect((await page.goto("/no-such-page"))?.status()).toBe(404);
+  await expect(page).toHaveTitle(/Page not found/);
+  await expect(
+    page.locator('meta[name="robots"][content*="noindex"]'),
+  ).not.toHaveCount(0);
+  await expect(
+    page.locator('link[rel="canonical"], meta[property="og:url"]'),
+  ).toHaveCount(0);
+});
+
+test("the security headers are set and block nothing the pages need", async ({
+  page,
+  request,
+}) => {
+  const headers = (await request.get("/")).headers();
+  expect(headers["content-security-policy"]).toContain(
+    "frame-ancestors 'self' https://ruslanshulga.com https://studio.ruslanshulga.com",
+  );
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  const refused: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text()))
+      refused.push(message.text());
+  });
+  for (const path of paths) await page.goto(path);
+  expect(refused).toEqual([]);
+});

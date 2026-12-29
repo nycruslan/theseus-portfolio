@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rooms } from "@/game/rooms";
 import { JudgeRoomView } from "./judge-room";
 import type { Mood } from "./scene";
@@ -13,6 +13,15 @@ export function Game() {
   const [mood, setMood] = useState<Mood>("idle");
   const [cleared, setCleared] = useState<string[]>([]);
   const room = rooms[at];
+
+  // "Next room" goes away with its room, so the keyboard and screen readers move to the new goal.
+  const goal = useRef<HTMLParagraphElement>(null);
+  const walkedOn = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the room changes
+  useEffect(() => {
+    if (walkedOn.current) goal.current?.focus();
+    walkedOn.current = false;
+  }, [at]);
   if (!room) return null;
 
   function enter(index: number) {
@@ -20,10 +29,15 @@ export function Game() {
     setMood("idle");
   }
 
+  function walkOn() {
+    walkedOn.current = true;
+    enter(at + 1);
+  }
+
   const props = {
     onMood: setMood,
     onClear: () => setCleared((all) => [...new Set([...all, room.id])]),
-    onNext: at + 1 < rooms.length ? () => enter(at + 1) : null,
+    onNext: at + 1 < rooms.length ? walkOn : null,
   };
 
   return (
@@ -47,7 +61,9 @@ export function Game() {
             </button>
           ))}
         </nav>
-        <p className="goal">{room.goal}</p>
+        <p ref={goal} className="goal" tabIndex={-1}>
+          {room.goal}
+        </p>
         {room.kind === "talk" ? (
           <TalkRoomView key={room.id} room={room} {...props} />
         ) : (

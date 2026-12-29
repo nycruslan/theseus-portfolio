@@ -43,5 +43,5 @@
     "knip": "6.41.0",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@12.5.1"
+  "packageManager": "pnpm@12.30.1"
 }

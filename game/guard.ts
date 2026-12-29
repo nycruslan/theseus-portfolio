@@ -2,6 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Slip, TalkRoom } from "./rooms";
 
 export const MESSAGE_MAX_CHARS = 300;
+/** Far more than a guard should say, and the most the API takes back in the history. */
+export const SAYS_MAX_CHARS = 900;
 export const TURNS_MAX = 13;
 
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -51,7 +53,12 @@ function reply(
   const opened = slip !== null && room.opens(slip);
   // Once the guard has acted, the outcome speaks: its own words were written before it knew.
   const says = slip ? (opened ? room.onOpen : room.onRefuse(slip)) : said;
-  return { says: says || "Sorry, say that again?", slip, opened, scripted };
+  return {
+    says: says.slice(0, SAYS_MAX_CHARS) || "Sorry, say that again?",
+    slip,
+    opened,
+    scripted,
+  };
 }
 
 /** One turn of the AI guard. A single model call: it talks, or it fills in its slip. */

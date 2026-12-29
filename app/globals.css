@@ -607,6 +607,11 @@ button {
     scroll-margin-top: calc(28svh + 1.5rem);
   }
 
+  /* The stage stays on top, so whatever the keyboard reaches has to stop below it. */
+  .play :is(a, button, input, .goal) {
+    scroll-margin-top: calc(28svh + 1rem);
+  }
+
   .bubble::after {
     top: -0.95rem;
     right: 28%;

@@ -34,6 +34,13 @@ const retired = [
   "/sprints",
   "/trials",
   "/trials/:window",
+  // From the portfolio before that one. The Studio's domain still sends its old links here.
+  "/bridge",
+  "/foundry",
+  "/garden",
+  "/substrate",
+  "/work/the-bridge",
+  "/admin/:path*",
 ];
 
 const nextConfig: NextConfig = {

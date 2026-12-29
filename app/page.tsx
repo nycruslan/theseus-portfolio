@@ -6,16 +6,38 @@ import { Footer, Header } from "@/components/site";
 import { profile } from "@/content/profile";
 import { caseStudies } from "@/content/work";
 import { openGraph } from "@/lib/metadata";
-import { studyPath } from "@/lib/portfolio";
+import { OWNER_EMAIL, studyPath } from "@/lib/portfolio";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { ...openGraph, url: "/" },
 };
 
+/** Who this page is about, for search engines. */
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  jobTitle: profile.headline,
+  description: profile.bio,
+  url: SITE_URL,
+  email: OWNER_EMAIL,
+  sameAs: profile.links
+    .map(({ href }) => href)
+    .filter((href) => !href.startsWith("mailto:")),
+};
+
 export default function Home() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD has to be raw text, and escaping "<" keeps the data from closing the tag.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(person).replace(/</g, "\\u003c"),
+        }}
+      />
       <main>
         <section className="museum">
           <Header />
@@ -25,6 +47,14 @@ export default function Home() {
               I lead an AI platform team at JPMorgan Chase. See if you can talk
               an AI guard out of its duck.
             </p>
+            <noscript>
+              <style>
+                {
+                  ".play, .stage { display: none; } .museum { min-height: 0; padding-bottom: 3rem; }"
+                }
+              </style>
+              <p>The game needs JavaScript. Everything else is below.</p>
+            </noscript>
           </div>
           <Game />
         </section>
