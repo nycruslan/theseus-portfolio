@@ -43,14 +43,8 @@ export const CAPTION_TITLE = "The Theseus is this site.";
  * sprint."; in the column and split forms "The Theseus is this site." alone. The first sentence
  * ("His AI crew rebuilds it…") leaves, since the title says it.
  */
-export const CAPTION_TITLE_WIDE = "The Theseus is this site,";
+const CAPTION_TITLE_WIDE = "The Theseus is this site,";
 export const CAPTION_WIDE = "each plank numbered for its sprint.";
-/**
- * Fa's caption's first sentence, muted as the old one (.crew/sprint/106/contract.md, "The words"),
- * until Va: now no window shows it (VA8), and the wide form's clause takes its muted place.
- */
-export const CAPTION_FIRST =
-  "His AI crew rebuilds it a plank a sprint, each numbered for its sprint.";
 export const KEY_HEAD = "Aboard, by the week laid:";
 export const KEEL_WORDS = "Keel: his rules";
 export const CREW_LINE_WORDS =
