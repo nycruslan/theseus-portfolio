@@ -123,8 +123,9 @@ const seatRules = (faces: readonly OpenFace[]) =>
  * name (WCAG 2.5.3; decisions.md 9). The page has three, one shown at each width, each where Tab
  * meets it as the eye does (app/globals.css, "The doors below 1024" and "From 1024"): the phone's
  * over the ship and the strip, before the contact links; the strip's from 768 to 1023 (and the
- * band's in a short phone window), after them; and from 1024 the one laid over the closed face's
- * number, whose unfilled number is the box it takes. Every one opens the same plank (rule 2), so the
+ * band's in a short phone window), after them; and from 1024 the one laid over the title's boxed
+ * number (since sprint 132, when the closed face's number left for the title), whose unfilled
+ * number, in a span of its own, is the box it takes. Every one opens the same plank (rule 2), so the
  * chunk's walk returns focus to whichever is shown.
  *
  * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
@@ -142,7 +143,7 @@ export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
       ) : (
         <>
           <span className="sr-only">Open </span>
-          {n}
+          <span>{n}</span>
         </>
       )}
     </a>

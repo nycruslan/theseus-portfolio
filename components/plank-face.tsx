@@ -88,9 +88,12 @@ function Merged({ merged, laid }: { merged: string; laid: Date | null }) {
   );
 }
 
-/** The face's words in one form: the goal, who signed it or is at work, then how it merged or the line. */
-function Words({ face, flat }: { face: Face; flat: boolean }) {
-  const dot = flat ? <span className="face-g"> · </span> : null;
+/**
+ * The face's words, the same in both forms: the goal, who signed it or is at work, then how it
+ * merged or open's line, a dot between each, which the stylesheet shows where two share a line.
+ */
+function Words({ face }: { face: Face }) {
+  const dot = <span className="face-g"> · </span>;
   const goal =
     face.goal === null ? null : (
       <span data-face-goal="" className="face-goal">
@@ -204,7 +207,9 @@ function restWords(face: Face): RestWords | null {
  * The face from 1024, inside `[data-plan]` and so hidden from assistive tech with the drawing: at
  * rest the foot's lead line and the revision block say the same in words, and while the crew works
  * the live strip, clipped from sight, says all of it (`PlankStrip`; .crew/sprint/118/contract.md,
- * settled question 1: lettering, with no link and no Tab stop; decisions.md 13). Two forms in one held box, one shown
+ * settled question 1: lettering, with no link and no Tab stop; decisions.md 13). Its number left it
+ * for the title, which says it in the name's face (components/plank-title.tsx; .crew/sprint/132/
+ * contract.md, VA8); `data-plank-n` still names the plank. Two forms in one held box, one shown
  * (app/globals.css, "The plank laid out"): the full form with its strake once the model has settled,
  * the flat form on the 2D sheet (Off, no WebGL, no script, and until the loft settles).
  *
@@ -232,17 +237,11 @@ export function PlankFace({
       className="face"
     >
       <div data-face-form="full" className="face-full">
-        <span data-face-n="" className="face-n">
-          {face.n}
-        </span>
-        <Words face={face} flat={false} />
+        <Words face={face} />
         <Strake face={face} />
       </div>
       <div data-face-form="flat" className="face-flat">
-        <span data-face-n="" className="face-n">
-          {face.n}
-        </span>
-        <Words face={face} flat />
+        <Words face={face} />
       </div>
     </div>
   );

@@ -79,6 +79,11 @@ export const STEP_TOKENS = [
   // Sprint 125 (Lb, .crew/sprint/125/contract.md, check 1): the plank numbers' 16 px from 768, a
   // fixed 1rem the fluid steps don't hit (--step-base is 16.4 px at 768 and 17 at 1440; Forge's).
   "--step-plank",
+  // Sprint 132 (Va, .crew/sprint/132/contract.md, VA3): the title's three sizes, 48 px in the wide
+  // form, 40 in the column and split forms and 32 from 768 to 1023, fixed rems (Forge's names).
+  "--step-title-lg",
+  "--step-title",
+  "--step-title-sm",
 ] as const;
 export const SCHEMES = ["light", "dark"] as const;
 

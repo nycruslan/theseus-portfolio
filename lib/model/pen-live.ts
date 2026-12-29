@@ -1,8 +1,9 @@
 // The pen's words live while you look (.crew/sprint/112/contract.md, "The rule"; decisions.md;
 // since sprint 118 on the plank laid out, .crew/sprint/118/interface.md): on `/` in Full, the
 // chunk asks /api/crew about every 30 s while the crew is at work and the tab is shown, and swaps
-// the face from 1024 and the phone strip below it to what the server would render for each answer,
-// by the server's own rules (lib/pen-words.ts; components/plank-face.tsx). A swap writes the page
+// the face from 1024, the phone strip below it and the title (since sprint 132) to what the server
+// would render for each answer, by the server's own rules (lib/pen-words.ts; components/
+// plank-face.tsx and plank-title.tsx). A swap writes the page
 // layer only, never the drawing or the canvas, so it draws no WebGL frame, and the face lies on
 // the band and the strip keeps its box, so nothing moves (CLS 0). The face's strake and its boxed
 // hull number stay only while the face lays out the plank the server drew; an answer that ends the
@@ -18,6 +19,8 @@ import {
   type RestWords,
   signedOf,
   stripOf,
+  TITLE,
+  TITLE_CLOSE,
 } from "@/lib/pen-words";
 import { shown as displayed } from "./crew";
 
@@ -45,7 +48,7 @@ type Said =
   | { state: "down" }
   | {
       state: "live" | "open" | "resting";
-      run: Pick<Run, "sprint" | "goal" | "now" | "roles"> & {
+      run: Pick<Run, "sprint" | "goal" | "roles"> & {
         health: Pick<Run["health"], "line">;
         /** The moments it keeps (the route's, at most 10): the run's ticks (Gc). */
         marks: number;
@@ -60,7 +63,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : null);
 
 /**
  * An /api/crew answer, or null where the poll failed: `crewOfAnswer`'s acceptance, and of the run
- * the four fields the words read, the roles they can name. A run of the wrong shape throws here,
+ * the fields the words read, the roles they can name. A run of the wrong shape throws here,
  * which the request's catch reads as a failed poll. The route sends `runOf`'s run (one entry a
  * role, known states), so that is the server's read. Written here, not imported from
  * lib/crew-run.ts: that module is /crew's client code too, and sharing it splits it into a second
@@ -71,7 +74,7 @@ function said(answer: unknown, at: number): Said | null {
   if (version !== 1) return null;
   if (state === "down") return run === null ? { state } : null;
   if (state !== "live" && state !== "open" && state !== "resting") return null;
-  const { sprint, goal, now, roles, health, moments, mergedAt } = run as Json;
+  const { sprint, goal, roles, health, moments, mergedAt } = run as Json;
   return {
     state,
     run: {
@@ -81,7 +84,6 @@ function said(answer: unknown, at: number): Said | null {
           : null,
       // Blank is none, as lib/crew-run.ts reads it (B4.32).
       goal: str(goal)?.trim() ? (goal as string) : null,
-      now: str(now),
       roles: (roles as Json[]).flatMap((entry) =>
         isRole(entry?.role)
           ? [{ ...entry, line: str(entry.line) } as RoleLine]
@@ -106,13 +108,13 @@ const span = (cls: string, text: string, hooks = "") =>
   `<span${hooks} class="${cls}">${esc(text)}</span>`;
 
 /**
- * The live or open face's words in one form, as components/plank-face.tsx renders them: the goal,
- * the signed line ("Drawing now" in copper while live) and the agent's or the run's line; on the
- * flat form, dots between them.
+ * The live or open face's words, the same in both forms, as components/plank-face.tsx renders them:
+ * the goal, the signed line ("Drawing now" in copper while live) and, open, the run's line, dots
+ * between them.
  */
-function wordsOf(goal: string | null, at: AtWork, flat: boolean) {
+function wordsOf(goal: string | null, at: AtWork) {
   const { copper, who, clock } = signedOf(at);
-  const dot = flat ? span("face-g", " · ") : "";
+  const dot = span("face-g", " · ");
   return `<span class="face-words">${
     goal === null
       ? ""
@@ -162,17 +164,19 @@ const cellsOf = (cells: RestWords["cells"]) =>
 
 /**
  * The newest merged plank's face forms and strip, as components/plank-face.tsx renders them at
- * rest, from the words a pencil's face keeps (`data-face-rest`). No strake: only the shown plank's
- * is in the HTML.
+ * rest, from the words a pencil's face keeps (`data-face-rest`), the strip marked where it shows
+ * another plank than the doors' (`other`). No strake: only the shown plank's is in the HTML.
  */
-function restHtml({ n, goal, cells, merged, laid, day }: RestWords) {
-  const form = (name: "full" | "flat") => {
-    const dot = name === "flat" ? span("face-g", " · ") : "";
-    return `<div data-face-form="${name}" class="face-${name}"><span data-face-n="" class="face-n">${n}</span><span class="face-words">${span("face-goal", goal, ' data-face-goal=""')}${dot}<span data-face-signed="" class="face-signed">${cellsOf(cells)}</span>${dot}<span data-face-merged="" class="face-merged">${esc(merged)}${laid === null ? "" : span("face-g face-laid", ` · Laid ${laid}`)}${span("face-g face-by", " · signed by his AI crew")}</span></span></div>`;
-  };
+function restHtml(
+  { n, goal, cells, merged, laid, day }: RestWords,
+  other: boolean,
+) {
+  const dot = span("face-g", " · ");
+  const form = (name: "full" | "flat") =>
+    `<div data-face-form="${name}" class="face-${name}"><span class="face-words">${span("face-goal", goal, ' data-face-goal=""')}${dot}<span data-face-signed="" class="face-signed">${cellsOf(cells)}</span>${dot}<span data-face-merged="" class="face-merged">${esc(merged)}${laid === null ? "" : span("face-g face-laid", ` · Laid ${laid}`)}${span("face-g face-by", " · signed by his AI crew")}</span></span></div>`;
   return {
     face: form("full") + form("flat"),
-    strip: `<p data-plank-strip="rest" class="plank-strip">${stripN(n)}<span data-strip-line="" class="plank-strip-line">${cellsOf(cells.slice(0, 2))}</span>${read(". ")}<span data-strip-line="" class="plank-strip-line">${esc(merged)}${day === null ? "" : span("face-g", `, ${day}`)}</span></p>`,
+    strip: `<p data-plank-strip="rest"${other ? ' data-strip-other=""' : ""} class="plank-strip">${stripN(n)}<span data-strip-line="" class="plank-strip-line">${cellsOf(cells.slice(0, 2))}</span>${read(". ")}<span data-strip-line="" class="plank-strip-line">${esc(merged)}${day === null ? "" : span("face-g", `, ${day}`)}</span></p>`,
   };
 }
 
@@ -189,6 +193,7 @@ function restOf(
   plan: Element,
   face: HTMLElement,
   boxed: readonly Element[],
+  door: string | undefined,
 ) {
   if (face.dataset.plankFace === "rest")
     return {
@@ -202,7 +207,7 @@ function restOf(
   const n = `${words.n}`;
   return {
     n,
-    ...restHtml(words),
+    ...restHtml(words, door !== undefined && n !== door),
     boxed: [
       ...plan.querySelectorAll(
         ":scope > .plan-view > .plan-plank:not(.plan-quiet)",
@@ -241,7 +246,7 @@ export function livePen(
     ?.slice(1);
   const strake = face.querySelector(".face-strake")?.outerHTML ?? "";
   const boxed = [...plan.querySelectorAll("[data-boxed]")];
-  const rest = restOf(sheet, plan, face, boxed);
+  const rest = restOf(sheet, plan, face, boxed, door);
   /**
    * The newest told clock: the served words' asOf, then each answer's ask. A render that
    * draws a pencil with no words counts from the mount, so one failed ask doesn't read it as stale
@@ -441,13 +446,25 @@ export function livePen(
   };
 
   /**
-   * The resting site's face and strip, its plank's hull number boxed, each written once (V2);
-   * whether the model must place the planks again (`boxNow`).
+   * The title as components/plank-title.tsx renders it, "laid" or "is drawing" plank `n`, written
+   * whole where it changed (.crew/sprint/132/contract.md, "The title's rule", rules 1 and 2): its
+   * box is held in both, so a swap moves nothing (CLS 0) and draws no frame. None before any retro.
+   */
+  const title = (state: keyof typeof TITLE, n: number | string = "") => {
+    const node = sheet.querySelector("[data-title]");
+    const html = `<p data-title="${state}" class="title-line">${TITLE[state]}<span data-title-n="" class="title-n">${n}</span>. <span class="title-close">${TITLE_CLOSE}</span></p>`;
+    if (node && node.outerHTML !== html) node.outerHTML = html;
+  };
+
+  /**
+   * The resting site's face, strip and title, its plank's hull number boxed, each written once
+   * (V2); whether the model must place the planks again (`boxNow`).
    */
   const toRest = (
     strip: Element | null,
     { n, face: forms, strip: line, boxed: spans }: NonNullable<typeof rest>,
   ) => {
+    title("rest", n);
     if (face.dataset.plankFace === "rest" && face.dataset.plankN === n) {
       return false;
     }
@@ -462,11 +479,12 @@ export function livePen(
   };
 
   /**
-   * The face and the strip as the server renders `told` (the run's number, goal and words), each
-   * written whole and only where it changed. Told nothing (resting, down, a run with no number,
-   * or words gone stale), the page takes the resting site's (`toRest`). Where the pencil just
-   * inked, it is the newest plank and its record isn't served yet: the face and the strip keep its
-   * number and goal, and its words of the run go, until the next render. Whether the model must
+   * The face, the strip and the title as the server renders `told` (the run's number, goal and
+   * words), each written whole and only where it changed. Told nothing (resting, down, a run with
+   * no number, or words gone stale), the page takes the resting site's (`toRest`). Where the pencil
+   * just inked, it is the newest plank and its record isn't served yet: the face and the strip keep
+   * its number and goal, and its words of the run go, until the next render, and the title says it
+   * laid that plank (rule 2). Whether the model must
    * place the planks again, a box having moved (`boxNow`).
    */
   const words = (
@@ -477,6 +495,7 @@ export function livePen(
     if (!told && rest && !inked) return toRest(strip, rest);
     if (!told) {
       if (face.dataset.plankFace !== "live") return false;
+      title("rest", face.dataset.plankN);
       // The strip's line of who is at work, with the stop before it and the words it reads only
       // after it; the goal's stays, the number's read words too ("Sprint 118. "), and the number's
       // box holds the strip's height. On the flat form the dots before them go too.
@@ -493,8 +512,9 @@ export function livePen(
     }
     const { n, goal, at } = told;
     const same = `${n}` === servedN;
-    const number = `<span data-face-n="" class="face-n">${n}</span>`;
-    const html = `<div data-face-form="full" class="face-full">${number}${wordsOf(goal, at, false)}${same ? strake : ""}</div><div data-face-form="flat" class="face-flat">${number}${wordsOf(goal, at, true)}</div>`;
+    title("live", n);
+    const said = wordsOf(goal, at);
+    const html = `<div data-face-form="full" class="face-full">${said}${same ? strake : ""}</div><div data-face-form="flat" class="face-flat">${said}</div>`;
     if (face.innerHTML !== html) face.innerHTML = html;
     face.dataset.plankFace = "live";
     face.dataset.plankN = `${n}`;
