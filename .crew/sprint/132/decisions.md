@@ -85,9 +85,10 @@
     would ship with the merge, so Pixel fixes them in this sprint rather than as follow-ups.
 17. **The stern's lead over the sheer** (Pixel, Iris's five conditions): where 0.0's number has no
     room aft of the hull while the pencil sits on 1.0, it stands over the far gunwale with a
-    straight leader down, clear of the chip, the reference lines and the title. It costs the chunk
-    about +620 B gzip, over Va's +300 share. I took it from the milestone's 3 KB, leaving about
-    2.4 KB for Vb's keel and Ve's unloft, because the fault ships with this merge and dropping the
+    straight leader down, clear of the chip, the reference lines and the title. Pixel weighed it at
+    about +620 B gzip over Va's +300 share, and I took it from the milestone's 3 KB. G7's read in
+    CI puts all of Va's chunk at +475 B gzip -9 (192,661 at Va's base to 193,136), the title's
+    swap included, leaving 2,597 B for Vb to Ve (Probe's re-record), because the fault ships with this merge and dropping the
     reference lines or the loft's crossing would break Iris's conditions 3 and 5. CL1's read 5
     learned to tell seam light from the face's diffuse turn (Probe), and W9 reads a plank as the
     hull's clip paints it.
