@@ -23,3 +23,14 @@
    caption's words are keyed to the band's form (the wide form keeps "each plank numbered for its
    sprint."); `/trials` fit 2 loses "nearer its number", since the face's number leaves `/`. The
    canvas had no comments.
+6. **Iris's early look at b665ba1: changes** (better than production at 1440, 1280, 1024 × 640 and
+   768; marginal at 1366; failing VA7(b) at 1024 × 768 live). Sent to Forge as four must-fixes:
+   the title's film may cover no hull ink, tighter title setting in split; a clause shows whole or
+   not at all, the ellipsis is the goal's alone; the column's face shows the goal alone at rest;
+   proportional lining figures in the title's number. Forge's split-fit call (pencil row and
+   "· Laid" hidden, 19 px key rows) taken and extended to the column form.
+7. **VA7(b) measures the glyphs and the number's frame**, 4 px or more, in settled Full, and the
+   title's film covers no hull ink at all. With WebGL refused the 2D sheet cleared by 15 px, which
+   hid the fault from Forge's frames.
+8. **The contact links' foot at 1024 × 768 is 751.0** on main and the build. Forge's 725.3 was
+   the first of two rows; no link moved at any window Iris, Probe or Forge read.
