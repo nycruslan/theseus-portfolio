@@ -26,9 +26,10 @@ import { decodePng } from "./pixels";
 import { ARRIVAL, beatsDone, PLAN, readPlan } from "./plan";
 import { ORIGINAL, PLANK_IDS, REPLACED, SEATED } from "./retros";
 import {
-  KEEL_WORDS,
+  KEEL_LETTERS,
   KEY_HEAD,
   letteringRead,
+  RULE_ONE,
   shipKeyRead,
   shipOf,
 } from "./ship";
@@ -244,7 +245,7 @@ async function readers(browser: Browser) {
   // Sprint 132 (Va): the caption's words by the band's form, as the page shows it (VA8).
   const words = async (page: Page) => {
     const [title, body] = ship.captionAt(await bandForm(page));
-    return { title, body, head: KEY_HEAD, keel: KEEL_WORDS };
+    return { title, body, head: KEY_HEAD, keel: RULE_ONE };
   };
   // axe, strict, light and dark.
   for (const scheme of SCHEMES)
@@ -325,20 +326,30 @@ async function readers(browser: Browser) {
               };
             });
         });
-        const keel = (await shipKeyRead(run.page, await words(run.page))).keel;
-        const keelInk = await run.page.evaluate(() => {
+        // Sprint 133 (Vb): "Keel: his rules" left /; rule 1's words, the shown [data-keel-words]
+        // (.crew/sprint/133/contract.md, VB4), are read in its place, on the same pixels.
+        const { keel, keelInk } = await run.page.evaluate((letters) => {
           const rgba = (
             window as Window & { __rgba?: (c: string) => number[] | null }
           ).__rgba;
-          const el = [
-            ...document.querySelectorAll("[data-ship-key] *"),
-          ].findLast(
-            (e) =>
-              (e.textContent ?? "").replace(/\s+/g, " ").trim() ===
-              "Keel: his rules",
+          const el = [...document.querySelectorAll(letters)].find(
+            (e) => e.getClientRects().length > 0,
           );
-          return el ? (rgba?.(getComputedStyle(el).color) ?? null) : null;
-        });
+          const r = el?.getBoundingClientRect();
+          return {
+            keel: r
+              ? {
+                  box: {
+                    left: r.left,
+                    top: r.top,
+                    right: r.right,
+                    bottom: r.bottom,
+                  },
+                }
+              : null,
+            keelInk: el ? (rgba?.(getComputedStyle(el).color) ?? null) : null,
+          };
+        }, KEEL_LETTERS);
         const swatches = await swatchesRead(run.page);
         const hooks = new Map(
           (await planksRead(run.page))
@@ -347,7 +358,7 @@ async function readers(browser: Browser) {
         );
         const hide = await run.page.addStyleTag({
           content:
-            "main > [data-plan] .plan-view > span, [data-ship-key] { visibility: hidden !important; }",
+            "main > [data-plan] .plan-view > span, [data-ship-key], [data-keel-words] { visibility: hidden !important; }",
         });
         const shot = decodePng(await run.page.screenshot());
         await hide.evaluate((el) => (el as Element).remove());
@@ -418,9 +429,9 @@ async function readers(browser: Browser) {
           const ratio = contrast(over(keelInk, ground), ground);
           if (!(ratio >= 4.5))
             low.push(
-              `Keel: his rules: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
+              `rule 1's words: ${ratio.toFixed(2)} on ${ground.map(Math.round).join(",")}`,
             );
-        } else low.push("Keel: his rules not found");
+        } else low.push("rule 1's words ([data-keel-words]) not found");
         expect
           .soft(numbers.numbers.length, `numbers shown in Full, ${scheme}`)
           .toBeGreaterThan(0);
@@ -1215,7 +1226,7 @@ async function withoutScripts(browser: Browser, width: number) {
   return seen;
 }
 
-test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift (since sprint 129 a load that arrives settled runs the settled frame's arrival fade alone, decision 13), print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and Keel: his rules reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams, and since Lc (sprint 128) deeper than lap + shade + 1 px under its top seam and 2 px from its other edges (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
+test("B1.8 it needs no script and nothing moves: the same sheet without scripts, no animation or layout shift (since sprint 129 a load that arrives settled runs the settled frame's arrival fade alone, decision 13), print and forced colors keep the drawing (hero C4). E8, for every reader (Ea, .crew/sprint/100/first-contract.md): axe with the strict tags clean on / at 1440 x 900, 1366 x 625, 390 x 664 and 320 x 568, light and dark; in Full at rest at 1440 x 900 and 1024 x 768 every shown plank number and rule 1's words ([data-keel-words], since Vb; Keel: his rules before) reach 4.5:1 on the pixels under them (the canvas, with the lettering hidden) or a number's own chip, light and dark; in forced colours the numbers and every part of [data-ship-key] draw as CanvasText; Off, WebGL refused, scripts off and print each show the 22 lettered planks, the caption and the key's rows at 1440 x 900; reduced motion shows them too, and nothing scrolls sideways at 320 x 568. Eb (.crew/sprint/102/contract.md): E11, the wash reads from the picture: in Full at rest at 1440 x 900 and 390 x 664, light (and dark unless the gate ruled it out), each plank's OKLab L the median of its own pixels 1 px in from its seams, and since Lc (sprint 128) deeper than lap + shade + 1 px under its top seam and 2 px from its other edges (a plank map from three loads with each plank's data-wash painted as its code), each wash's swatch the median of its planks: each wash's spread under the gap to its neighbour's swatch, every plank within 0.03 of its swatch, the newest the lightest; E12 in Full at 1440 x 900: each key swatch within 0.03 in L of its wash's measured swatch; E13's Full half: the numbers above stand on every wash; E14: in dark the newest week's planks' median relative luminance at least 0.15; E15: in forced colours every seated plank, carrying its data-wash, takes one system fill", async ({
   page,
   browser,
 }) => {

@@ -62,11 +62,12 @@ import {
   CREW_LINE_WORDS,
   crewLineRead,
   EVERY_NUMBER_FROM,
-  KEEL_WORDS,
   KEY_HEAD,
+  keelWordsRead,
   keyFoot,
   letteringBreaks,
   letteringRead,
+  RULE_ONE,
   SHIP_KEY,
   seatsOf,
   shipKeyRead,
@@ -758,7 +759,7 @@ function drawingReads(page: Page, shown: string, seat: string) {
   );
 }
 
-test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown lettering span and the frame's seat's plank (the newest record's) lie inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, every other shown [data-plan] [data-plank] is cut by [data-plan]'s own clip and nothing else, and with the band scrolled to each end in turn every plank is wholly inside at one of them (since sprint 126, Lb2: the crop cuts planks by design, so \"whole\" moves from the frame to the hull's two ends), and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41 (since sprint 124, La, in the wide band form, and on the week key's column in the column and split forms, the keel's words under the keel in each), reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and Keel: his rules (13 px, 600, plain text, no link); at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the band's box (0.5 px) at every width below 1024 (below 768 since Fa, sprint 106, where the ship stands between them; from 768 since Hb2, sprint 120, until then 6 px under the shown notes), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
+test("W9 the narrow drawing is whole: at every window below 768 the contract names, WebGL refused, every shown lettering span and the frame's seat's plank (the newest record's) lie inside [data-plan]'s box and the viewport (at 320 x 568 with the strip scrolled into view, since sprint 92), clipped by no overflow, every other shown [data-plan] [data-plank] is cut by [data-plan]'s own clip and nothing else, and with the band scrolled to each end in turn every plank is wholly inside at one of them (since sprint 126, Lb2: the crop cuts planks by design, so \"whole\" moves from the frame to the hull's two ends), and the shown drawing is at least Iris's floor tall (reported per window); on Full at 390 x 664, DPR 1 and 3, frame 1 registers on .plan-narrow within B3.1's bounds (1.5 CSS px at DPR 1, 1.0 with the canvas at its 1.5 cap). E2, it says what it is (Ea, .crew/sprint/100/first-contract.md): at 1440 x 900, 1366 x 625 and 1024 x 768 one [data-ship-key], outside [data-plan], wholly in the first window, its column at x 41 (since sprint 124, La, in the wide band form, and on the week key's column in the column and split forms, the keel's words under the keel in each until Vb), reading The Theseus is this site. (13 px, 600, ink), then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (13 px, --muted; since Fa, sprint 106, the dated sentence by the oracle's rule, where until then it read Each plank is numbered for its sprint; of N laid, the newest K are aboard.), and, since Vb (sprint 133), rule 1's words ([data-keel-words], 16 px, plain text, no link) where Keel: his rules (13 px, 600) stood before; at every pinned window below 1024, no p[data-crew-line] on / since Ha (sprint 118) but one p[data-plank-strip] in its place in main > header after [data-notes] (S5 reads its words and sizes), 6 px under the band's box (0.5 px) at every width below 1024 (below 768 since Fa, sprint 106, where the ship stands between them; from 768 since Hb2, sprint 120, until then 6 px under the shown notes), wholly in the first window, and [data-ship-key] not on the strip (the strip carries no caption); from 1024 the plank's strip hidden; on /read one p[data-crew-line], reading Rebuilt in public by his AI crew, a plank a sprint., after its [data-notes], with scripts on and off and in print; and /crew's td.crew-line keeps main's padding, size, line height and colour at 1440 x 900 and 390 x 844 (Atlas's decision 6: the class clash)", async ({
   page,
   browser,
 }) => {
@@ -876,7 +877,7 @@ const CAPTION_WINDOWS = [
   [1024, 768],
 ] as const;
 
-/** E2 on /: the caption and keel from 1024, the crew line at every pinned window; then /read's line. */
+/** E2 on /: the caption and, since Vb, rule 1's words from 1024, the crew line at every pinned window; then /read's line. */
 async function saysWhatItIs(page: Page, browser: Browser) {
   await page.setViewportSize({ width: 1440, height: 900 });
   const ship = shipOf();
@@ -890,7 +891,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
       title,
       body,
       head: KEY_HEAD,
-      keel: KEEL_WORDS,
+      keel: RULE_ONE,
     });
     expect.soft(key.count, `${SHIP_KEY} elements ${where}`).toBe(1);
     expect.soft(key.inPlan, `${SHIP_KEY} inside ${PLAN} ${where}`).toBe(false);
@@ -916,7 +917,7 @@ async function saysWhatItIs(page: Page, browser: Browser) {
         `the key's last week row ends above the band's foot ${where}: ${JSON.stringify(foot)}`,
       )
       .toBe(true);
-    const parts = { title: key.title, body: key.body, keel: key.keel };
+    const parts = { title: key.title, body: key.body };
     for (const [name, part] of Object.entries(parts)) {
       expect.soft(part, `the caption's ${name} ${where}`).not.toBeNull();
       if (!part) continue;
@@ -965,10 +966,12 @@ async function saysWhatItIs(page: Page, browser: Browser) {
     expect
       .soft(key.order.bodyAfterTitle, `the body after the title ${where}`)
       .toBe(true);
-    expect.soft(key.keel?.fontWeight, `the keel's weight ${where}`).toBe(600);
-    expect
-      .soft(key.keel?.link, `the keel's words in a link ${where}`)
-      .toBe(false);
+    // Sprint 133 (Vb, .crew/sprint/133/contract.md VB4): "Keel: his rules" (13 px, 600) left /;
+    // from 1024 rule 1's words say what the keel is, 16 px in its wide and foot forms, plain text.
+    const rule = (await keelWordsRead(page)).words.find((w) => w.shown);
+    expect.soft(rule?.text, `rule 1's words shown ${where}`).toBe(RULE_ONE);
+    expect.soft(rule?.size, `rule 1's size ${where}`).toBe(16);
+    expect.soft(rule?.link, `rule 1's words in a link ${where}`).toBe(false);
   }
 
   // Since Ha (sprint 118, .crew/sprint/118/interface.md) / has no crew line: below 1024 the plank's

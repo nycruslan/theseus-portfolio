@@ -1827,6 +1827,11 @@ const LD_SHARE = 950;
  * on 59589bc over Va's base's 192,661 B in CI), as each took Ld's.
  */
 const VA_SHARE = 193_136 - 192_661;
+/**
+ * Sprint 133 (Vb, the keel; .crew/sprint/133/contract.md "Budgets"): the keel's mesh lives in the
+ * chunk by design; both clauses take the contract's +1,200 B, as each took Va's (G7's VB_CHUNK_SHARE).
+ */
+const VB_SHARE = 1200;
 const MILESTONE_BUDGET =
   4096 +
   HB2_SHARE +
@@ -1836,7 +1841,8 @@ const MILESTONE_BUDGET =
   LB3_SHARE +
   LC_SHARE +
   LD_SHARE +
-  VA_SHARE;
+  VA_SHARE +
+  VB_SHARE;
 const GD_BASE_CHUNK = 184_811;
 const GD_BUDGET =
   239 +
@@ -1847,7 +1853,8 @@ const GD_BUDGET =
   LB3_SHARE +
   LC_SHARE +
   LD_SHARE +
-  VA_SHARE;
+  VA_SHARE +
+  VB_SHARE;
 
 /** B4.23's chunk: the scripts `on` fetched beyond the paths fetched with WebGL refused, gzip -9. */
 function chunkWithin(

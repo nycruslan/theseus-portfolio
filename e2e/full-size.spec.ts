@@ -609,16 +609,33 @@ function wordsRead(page: Page) {
           return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
         }),
       ],
-      keel: rectsOf(document.querySelector("main [data-keel] span")),
       face: rectsOf(form),
     };
+    // Sprint 133 (Vb): rule 1's words lie in the band in the wide form alone (VB4), where "Keel:
+    // his rules" stood in every form; in the column and split forms they are the foot's first line,
+    // outside [data-plan], and VB4 and VB5 hold them there.
+    const wide = document.querySelector("main > [data-plan] > .plan-wide");
+    if (
+      wide &&
+      getComputedStyle(wide).getPropertyValue("--band-form").trim() === "wide"
+    )
+      Object.assign(groups, {
+        keel: rectsOf(
+          document.querySelector(
+            'main [data-keel-words][data-keel-form="wide"]',
+          ),
+        ),
+      });
     // The caption, the week key and the keel's words are the ship's key's, outside the drawing; the
     // face lies inside [data-plan], aria-hidden as on main since Ha (sprint 118), its words the
     // revision block's and the strip's, so it is held to being there, not to the tree.
     const hidden = [
       ["the caption", key?.querySelector(".band-caption")],
       ["the week key", key?.querySelector(".band-weeks")],
-      ["the keel's words", document.querySelector("main [data-keel]")],
+      [
+        "the keel's words",
+        [...document.querySelectorAll("main [data-keel-words]")].find(shown),
+      ],
     ]
       .filter(
         ([, el]) => !el || (el as Element).closest('[aria-hidden="true"]'),
@@ -627,7 +644,7 @@ function wordsRead(page: Page) {
     const order = [
       key?.querySelector(".band-title"),
       key?.querySelector(".band-head"),
-      document.querySelector("main [data-keel]"),
+      document.querySelector("main [data-keel-words]"),
       face,
     ].map((el) => el ?? null);
     const before = (a: Element | null, b: Element | null) =>
@@ -740,7 +757,7 @@ const PAINTED: Readonly<Record<string, string>> = {
   caption:
     "main [data-ship-key] .band-title, main [data-ship-key] .band-title + p",
   key: "main [data-ship-key] .band-head, main [data-ship-key] .band-weeks",
-  keel: "main [data-keel] span",
+  keel: 'main [data-keel-words][data-keel-form="wide"]',
 };
 
 /**

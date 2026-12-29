@@ -34,7 +34,6 @@ import { bioParts, MERGED, type Retro, ROWS, STEPS } from "./retros";
 import {
   CAPTION_FROM,
   CAPTION_WIDE,
-  KEEL_WORDS,
   KEY_HEAD,
   keyFoot,
   type Last,
@@ -44,6 +43,7 @@ import {
   NEXT_WEEKS,
   newestTime,
   type Pencil,
+  RULE_ONE,
   recordsUpTo,
   recordsWithNext,
   recordsWithout,
@@ -1163,7 +1163,7 @@ async function keyTrue(
     title: caption[0],
     body: caption[1],
     head: KEY_HEAD,
-    keel: KEEL_WORDS,
+    keel: RULE_ONE,
   });
   expect.soft(read.count, `${SHIP_KEY} elements ${where}`).toBe(1);
   expect.soft(read.head?.shown, `the key's head shown ${where}`).toBe(true);

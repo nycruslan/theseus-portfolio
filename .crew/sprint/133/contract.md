@@ -16,6 +16,55 @@ it is lettered "His rules: nothing merges until the tests, his gate and Lens pas
 words follow the since line, and on phones the timber is drawn but not lettered. Nothing a visitor
 already uses moves: no contact link, no box above the band.
 
+## Today
+
+Main at 9d4f03b (this branch's base), a local `next start`, the feed down, read by Probe on 29 Dec
+(`e2e/ship.ts` `keelRead` and `bottomRun`, Iris's painted-ink metric `e2e/face.ts` `paintedInk`,
+and G7). The 2D reads are with WebGL refused; the 3D reads are Full at rest.
+
+- **The hull's bottom run (2D)**, by the literal reading (Atlas's decision 2: |Δy| at most 0.55 px a
+  px over the 12 px chord centred on each column): 1440 × 900 from x 40.5 to 1133.5, lowest
+  y 743.5 at x 648.5; 1366 × 625 from 40.5 to 823.5, lowest 517.75 at 483.5; 1024 × 768 from 28.5 to
+  710.5, lowest 641.75 at 407.5; 768 × 1024 from 16.5 to 677.5, lowest 616.0 at 379.5. On phones
+  the run reaches the window's right edge (the crop): 390 × 664 from 19.5, lowest 532.25 at 276.5;
+  320 × 568 from 19.5, lowest 398.0 at 223.5. Aft the run is the transom's foot: the stern's
+  bottom never rises past 0.55.
+- **The band's drawing and model** (`[data-plan]`, `[data-model]`; [left, top, width, height]):
+  1440 × 900 [16, 387.19, 1408, 438.88], the canvas [16.16, 387.48, 1407, 438]; 1366 × 625
+  [16, 311.3, 1334, 249.7], the canvas [16.41, 312.16, 1333, 248]. The 2D hull as drawn (its clip
+  path's box) starts at y 513.3 at 1440 and 352.23 at 1366; the settled 3D hull's painted box is
+  [40, 467, 1217, 331] at 1440, [39, 321, 860, 236] at 1366 and [27, 483, 760, 191] at 1024.
+- **The foot at 1366 × 625 and 1024 × 768:** `[data-foot-record]` is 48 and 53.47 px tall (the
+  contract's "48 and 53.5" are the foot's box, not each line's): its two lines, the count and the
+  "Newest, 132: …" lead, are 19.5 and 19.5 px at 1366, 25.73 and 25.73 px at 1024. At 1440 it is
+  57.94 px (two 19.5 px lines).
+- **The contact links' foot:** 868.2, 598.1, 751, 434.3, 649.9 and 558.5 at the six windows, 519.4
+  at 375 × 548 and 514.6 at 360 × 560, as the contract says.
+- **The 1366 bow tip:** the settled hull's painted top is row 321, 9.7 px under the band's top rule
+  read from the rule's top (`.band-key`'s top, 311.3; 8.7 from its foot). That is Iris's
+  production figure, so VB3's 4 px (design 4.7) is read from the rule's top.
+- **Draws a frame (the harness's count) at 1440, 1366 and 1024:** 3 on the landed frame, 4 lofting,
+  5 while the replay plays, 4 at rest; Calm draws 4.
+- **E23:** the pin was 37,841 B gzip (Lb3's) with a 256 B budget. The early site's `/` reads
+  38,089 B gzip on main (+248 B), so Vb's +1,000 B can't fit the old pin: Probe re-records the base
+  at 38,089 B and the budget at Vb's +1,000 B (`e2e/ship-moment.spec.ts`, `BASE` and
+  `HTML_BUDGET`). The default server's `/` reads 38,521 B gzip (246,925 B raw); the script bytes
+  over a 404's are 2,039 B, as pinned.
+- **The chunk (G7):** 193,136 B gzip -9, Va's close, as the contract says; Vb's +1,200 B is taken
+  into G7's older clauses and B4.23's as each sprint's was.
+
+Nothing on main contradicts a number in this contract, apart from the foot heights' wording above.
+
+## The hooks (Probe's, declared before the build)
+
+- `[data-keel-timber]`: the 2D timber in the shown drawing of `main > [data-plan]`, one per view.
+- `[data-keel-words]`: rule 1's words, with `data-keel-form` set to `wide` (1440), `foot` (1366 and
+  1024) or `since` (768).
+- `[data-keel-leader]`: the foot form's leader, any element whose box runs from the keel's low point
+  down to the words.
+- The 3D keel is read as the suite reads the model: the harness's draws a frame and the canvas's
+  own pixels, shot alone.
+
 ## The checks
 
 Every check runs in the 2D sheet (WebGL refused, and without script) and in Full, unless named. The
@@ -31,17 +80,34 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
 2. **VB2, the timber in 3D.** In Full and Calm the keel is one mesh, one draw, and a frame stays at
    8 draws or fewer. Along the bottom it lies within 2 px of where the 2D sheet draws it, at 1440,
    1366 and 1024. Off cuts to the 2D sheet as today.
+   - **Contract change (Atlas, decision 1):** the 2 px is read on the first lofting frame,
+     registered as B3.1 is, not at rest (at rest the turned hull's bottom sits 20 to 30 px under
+     the flat 2D's at 1440). At rest the 3D keel hangs under the settled hull's lowest ink in each
+     column it spans (its top not above that ink, and within 1 px of it), one draw, at most 8
+     draws a frame. The 3D keel starts at the first lofting frame and the 2D timber shows through
+     frame 1, so B3.1 is unchanged (against `.ln-outline` alone); the 2D timber fades with the
+     hull's lines on `--hull-fade` and `--arrive`.
 3. **VB3, the lifts.** The band's drawing and model sit 22 px higher at 1440 × 900 and 5 px higher
    at 1366 × 625 (± 0.5), together, set by `top` and `bottom`: no transform on the canvas, the sheet
    or any ancestor in the band. Their boxes keep their sizes (FS1's area floor holds). Nothing moves
    at 1024, 768 or on phones. The 1366 bow tip stays at least 4 px under the band's top rule
    (design: 4.7).
+   - **Contract change (Atlas, decision 4, replacing decision 3):** (a) the 2D sheet and frame 1
+     don't move at any window: `.plan-wide`, `[data-plan]`, `[data-model]` and the canvas keep
+     their boxes; (b) in Full and Calm the settled 3D hull stands 22 px higher at 1440 × 900 and
+     5 px higher at 1366 × 625 than on main's settle (± 0.5; Probe reads its painted top in whole
+     rows, so ± 1); (c) no transform on the canvas, the sheet or any band ancestor; (d) the 1366
+     settled bow tip stays at least 4 px under the band's top rule (read from the rule's top, as
+     production's 9.7 is), and the settled hull's size doesn't shrink. Lifting the 2D 22 px at 1440
+     left the stern's sheer 3 px under the face's signature (FS3 and S4's 4 px), and Iris's canvas
+     never lifted Off.
 4. **VB4, the words per form.** Rule 1's words are exactly "His rules: nothing merges until the
    tests, his gate and Lens pass.":
    - **1440:** two 16 px lines under the keel toward its fore end, 100 px clear of any led-out
      plank number.
    - **1366 and 1024:** the foot's first line at 16 px, with a leader up from the keel's low point.
-     The foot's "Newest" line goes; the foot's two lines keep their box heights (48 and 53.5 px),
+     The foot's "Newest" line goes; the foot keeps its box heights (48 and 53.5 px, Probe's
+     "Today"),
      and how the newest plank merged keeps a place in the face (sprint 132's follow-up, Iris).
    - **768:** after the since line, at 13 px.
    - **Phones:** not lettered.

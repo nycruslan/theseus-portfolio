@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { decodePng, type Image } from "./pixels";
 import { MERGED, ORDER, type Retro } from "./retros";
 
 // The oracle for Ea, the ship takes the band (.crew/sprint/100/first-contract.md, E1 to E8; Iris's
@@ -46,7 +47,6 @@ export const CAPTION_TITLE = "The Theseus is this site.";
 const CAPTION_TITLE_WIDE = "The Theseus is this site,";
 export const CAPTION_WIDE = "each plank numbered for its sprint.";
 export const KEY_HEAD = "Aboard, by the week laid:";
-export const KEEL_WORDS = "Keel: his rules";
 export const CREW_LINE_WORDS =
   "Rebuilt in public by his AI crew, a plank a sprint.";
 /** The pencil's row, live only. */
@@ -1462,4 +1462,507 @@ export async function addedMarkup(page: Page, html: string) {
       rscSwitching: rscSwitching.length,
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vb, the keel (.crew/sprint/133/contract.md, VB1 to VB8). The hooks the build adds, declared by
+// Probe before it: `[data-keel-timber]`, the 2D timber in the shown drawing (one per view, the
+// shown view's alone painted), and `[data-keel-words]`, rule 1's words, with `data-keel-form` set
+// to "wide" (1440's two lines under the keel), "foot" (the foot's first line at 1366 and 1024) or
+// "since" (after the since line at 768), and `[data-keel-leader]`, the foot form's leader up from
+// the keel's low point (any element whose box runs from the keel to the words). The reads return what they find and assert nothing; the
+// specs assert (e2e/keel-timber.spec.ts).
+
+export const KEEL_TIMBER = "[data-keel-timber]";
+export const KEEL_LETTERS = "[data-keel-words]";
+/** The foot form's leader, up from the keel's low point to its words (1366 and 1024). */
+export const KEEL_LEADER = "[data-keel-leader]";
+/** Rule 1's words at rest (Iris's direction 5, Quill's words), exactly. */
+export const RULE_ONE =
+  "His rules: nothing merges until the tests, his gate and Lens pass.";
+/** The bottom run's level (Iris's direction 3): within 0.55 px a px of level over a 12 px chord. */
+const RUN_SLOPE = 0.55;
+const RUN_SPAN = 12;
+
+/** One column of the shown drawing, page px: the hull's lowest ink and the timber's edges. */
+export type KeelColumn = {
+  /** The column's centre. */
+  x: number;
+  /** The hull's lowest ink (the profile's outline filled, its lowest edge), or null. */
+  hull: number | null;
+  /** The timber's top and bottom edges as painted, or null where it paints nothing. */
+  top: number | null;
+  bottom: number | null;
+  /** Its ink's luminance, the median of its lower half's whole pixels. */
+  body: number | null;
+  /** Its lit edge as seen: its upper half's lift from its body toward the film, summed over its rows (a 1 px edge of the film at 45% reads 0.45). */
+  lift: number | null;
+};
+
+/**
+ * CSS for a shot, put in and taken out by `page.evaluate`, which works with scripts off, where
+ * `addStyleTag` hangs (memory, sprint 9).
+ */
+export async function withCss<T>(
+  page: Page,
+  css: string,
+  read: () => Promise<T>,
+) {
+  await page.evaluate((css) => {
+    const style = document.createElement("style");
+    style.setAttribute("data-probe-css", "");
+    style.textContent = css;
+    document.head.append(style);
+  }, css);
+  try {
+    return await read();
+  } finally {
+    await page.evaluate(() => {
+      for (const s of document.querySelectorAll("style[data-probe-css]"))
+        s.remove();
+    });
+  }
+}
+
+const HIDE_ALL = `html, body, body * { visibility: hidden !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+svg clipPath, svg clipPath * { visibility: visible !important; }`;
+
+export const lum = (r: number, g: number, b: number) =>
+  0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+/** An `rgb()` string's luminance, or NaN. */
+export const lumOf = (rgb: string) => {
+  const c = /(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)/.exec(rgb);
+  return c ? lum(Number(c[1]), Number(c[2]), Number(c[3])) : Number.NaN;
+};
+
+/**
+ * The keel in the shown drawing on `/` (VB1): the shown view, its box in the window (`clip`), the
+ * timbers in the document and in it, the timber's paint (stroke-linecap, wash, opacity), the film's
+ * and the ink's colours, the shown plank numbers' boxes, and per column of `clip` the hull's lowest
+ * ink (the profile's own `.ln-outline` filled, shot alone, its lowest covered edge to the
+ * sub-pixel) and the timber's top and bottom edges, body and lit edge as seen (the timber shot
+ * alone, less what the outline paints over it).
+ * Columns past the hull's clip box (the body plan's) are left out. Read with WebGL refused or
+ * scripts off, where the 2D is the drawing a visitor sees.
+ */
+export async function keelRead(page: Page) {
+  const meta = await page.evaluate((timber) => {
+    const shown = (el: Element) =>
+      el.getClientRects().length > 0 &&
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    const plan = document.querySelector("main > [data-plan]");
+    const views = [...(plan?.querySelectorAll(":scope > .plan-view") ?? [])];
+    const view = views.find(shown) ?? null;
+    const name = view?.classList.contains("plan-narrow")
+      ? ".plan-narrow"
+      : ".plan-wide";
+    const pr = plan?.getBoundingClientRect();
+    const clip = pr
+      ? {
+          left: Math.max(0, pr.left),
+          top: Math.max(0, pr.top),
+          right: Math.min(innerWidth, pr.right),
+          bottom: Math.min(innerHeight, pr.bottom),
+        }
+      : null;
+    const svg = view?.querySelector("svg") ?? null;
+    const m = svg?.getScreenCTM();
+    const hull = view?.querySelector<SVGGraphicsElement>("svg clipPath path");
+    const hb = hull?.getBBox();
+    const hullBox =
+      hb && m
+        ? {
+            left: m.a * hb.x + m.e,
+            right: m.a * (hb.x + hb.width) + m.e,
+            top: m.d * hb.y + m.f,
+            bottom: m.d * (hb.y + hb.height) + m.f,
+          }
+        : null;
+    const inView = view ? [...view.querySelectorAll(timber)] : [];
+    const el = inView.find(shown) ?? inView[0] ?? null;
+    const cs = el ? getComputedStyle(el) : null;
+    const probe = document.createElement("span");
+    probe.style.cssText =
+      "position:absolute;visibility:hidden;color:var(--foreground);background:var(--background)";
+    document.body.append(probe);
+    const tokens = getComputedStyle(probe);
+    const [ink, film] = [tokens.color, tokens.backgroundColor];
+    probe.remove();
+    const numbers = view
+      ? [...view.querySelectorAll(":scope > .plan-plank")]
+          .filter((s) => shown(s) && !s.classList.contains("plan-quiet"))
+          .map((s) => {
+            // The digits' own box, the text's range, which names the digits painted in it.
+            const range = document.createRange();
+            range.selectNodeContents(s);
+            const r = range.getBoundingClientRect();
+            return {
+              text: (s.textContent ?? "").trim(),
+              left: r.left,
+              top: r.top,
+              right: r.right,
+              bottom: r.bottom,
+            };
+          })
+      : [];
+    return {
+      view: view ? name : null,
+      clip,
+      hullBox,
+      timbers: document.querySelectorAll(timber).length,
+      shownTimbers: [...(plan?.querySelectorAll(timber) ?? [])].filter(shown)
+        .length,
+      inView: inView.length,
+      linecap: cs?.strokeLinecap ?? null,
+      washed: el ? el.closest("[data-wash]") !== null : false,
+      ariaHidden: el ? el.closest('[aria-hidden="true"]') !== null : false,
+      focusable: el
+        ? el.closest("a[href], [tabindex]:not([tabindex='-1'])") !== null
+        : false,
+      ink,
+      film,
+      numbers,
+    };
+  }, KEEL_TIMBER);
+  const empty = {
+    ...meta,
+    columns: [] as KeelColumn[],
+    dpr: 1,
+    filmL: lumOf(meta.film),
+    inkL: lumOf(meta.ink),
+    covered: [] as string[],
+  };
+  if (!meta.clip || !meta.view) return empty;
+  const clip = {
+    x: Math.floor(meta.clip.left),
+    y: Math.floor(meta.clip.top),
+    width: Math.ceil(meta.clip.right) - Math.floor(meta.clip.left),
+    height: Math.ceil(meta.clip.bottom) - Math.floor(meta.clip.top),
+  };
+  if (clip.width <= 0 || clip.height <= 0) return empty;
+  const v = `main > [data-plan] > ${meta.view}`;
+  const hullShot = await withCss(
+    page,
+    `${HIDE_ALL}
+${v} > svg > path.ln-outline:not(${KEEL_TIMBER}) { visibility: visible !important; fill: #000 !important; stroke: #000 !important; opacity: 1 !important; }`,
+    async () =>
+      decodePng(await page.screenshot({ clip, omitBackground: true })),
+  );
+  const timberShot = await withCss(
+    page,
+    `${HIDE_ALL}
+${v} ${KEEL_TIMBER}, ${v} ${KEEL_TIMBER} * { visibility: visible !important; }`,
+    async () =>
+      decodePng(await page.screenshot({ clip, omitBackground: true })),
+  );
+  // The timber as a visitor sees it: whatever the drawing paints over it (the outline, where it
+  // comes after) hides its pixels. The outline is shot over the timber twice, in magenta and in
+  // green, in its own paint order: where the two shots differ in red, the outline covers.
+  const over = (colour: string) =>
+    withCss(
+      page,
+      `${HIDE_ALL}
+${v} ${KEEL_TIMBER}, ${v} ${KEEL_TIMBER} * { visibility: visible !important; }
+${v} > svg > path.ln-outline:not(${KEEL_TIMBER}) { visibility: visible !important; stroke: ${colour} !important; fill: none !important; opacity: 1 !important; }`,
+      async () =>
+        decodePng(await page.screenshot({ clip, omitBackground: true })),
+    );
+  const [magenta, green] = [await over("#ff00ff"), await over("#00ff00")];
+  // The numbers' digits as painted, alone: their chips, boxes and marks aside.
+  const digits = await withCss(
+    page,
+    `${HIDE_ALL}
+${v} > .plan-plank:not(.plan-quiet) { visibility: visible !important; outline-color: transparent !important; border-color: transparent !important; }
+${v} > .plan-plank::before, ${v} > .plan-plank::after { visibility: hidden !important; }`,
+    async () =>
+      decodePng(await page.screenshot({ clip, omitBackground: true })),
+  );
+  const filmL = lumOf(meta.film);
+  const dpr = hullShot.width / clip.width;
+  const columns: KeelColumn[] = [];
+  const covered = new Set<string>();
+  const alpha = (img: Image, x: number, y: number) =>
+    (img.data[(y * img.width + x) * 4 + 3] ?? 0) / 255;
+  /** The timber's coverage as seen: its own, less the share the outline paints over it. */
+  const seen = (x: number, y: number) => {
+    const i = (y * magenta.width + x) * 4;
+    const m = Math.min(
+      1,
+      Math.abs((magenta.data[i] ?? 0) - (green.data[i] ?? 0)) / 255,
+    );
+    return { a: alpha(timberShot, x, y) * (1 - m), m };
+  };
+  for (let x = 0; x < hullShot.width; x++) {
+    const px = clip.x + (x + 0.5) / dpr;
+    if (meta.hullBox && px > meta.hullBox.right + 2) continue;
+    // An antialiased edge, read to the sub-pixel: from the far side, the coverage summed up to
+    // the first nearly whole pixel, so a stroke's soft interior pixels add no more than they cover.
+    let hull: number | null = null;
+    let tail = 0;
+    for (let y = hullShot.height - 1; y >= 0; y--) {
+      const a = alpha(hullShot, x, y);
+      if (a >= 0.9) {
+        hull = clip.y + (y + 1 + tail) / dpr;
+        break;
+      }
+      tail += a;
+    }
+    let top: number | null = null;
+    let bottom: number | null = null;
+    let [t0, t1] = [-1, -1];
+    let lead = 0;
+    for (let y = 0; y < timberShot.height; y++) {
+      const { a } = seen(x, y);
+      if (a <= 0.02) continue;
+      if (t0 < 0) {
+        t0 = y;
+        // Its top: the soft pixels over its first nearly whole one, summed (two rows at most).
+        let full = y;
+        while (
+          full < timberShot.height &&
+          seen(x, full).a < 0.9 &&
+          full - y < 2
+        )
+          full++;
+        for (let k = y; k < full; k++) lead += seen(x, k).a;
+        top = clip.y + (full - lead) / dpr;
+      }
+      t1 = y;
+      bottom = clip.y + (y + Math.min(1, a)) / dpr;
+      if (a >= 0.5 && alpha(digits, x, y) >= 0.5) {
+        const py = clip.y + (y + 0.5) / dpr;
+        for (const n of meta.numbers)
+          if (px >= n.left && px <= n.right && py >= n.top && py <= n.bottom)
+            covered.add(n.text);
+      }
+    }
+    let body: number | null = null;
+    let lift: number | null = null;
+    if (t0 >= 0) {
+      const whole: { y: number; l: number; m: number }[] = [];
+      for (let y = t0; y <= t1; y++) {
+        const { m } = seen(x, y);
+        if (alpha(timberShot, x, y) < 0.95) continue;
+        const i = (y * timberShot.width + x) * 4;
+        whole.push({
+          y,
+          m,
+          l: lum(
+            timberShot.data[i] ?? 0,
+            timberShot.data[i + 1] ?? 0,
+            timberShot.data[i + 2] ?? 0,
+          ),
+        });
+      }
+      const mid = (t0 + t1) / 2;
+      const lower = whole
+        .filter((p) => p.y > mid && p.m < 0.05)
+        .map((p) => p.l)
+        .sort((a, b) => a - b);
+      const b = lower[Math.floor(lower.length / 2)];
+      if (b !== undefined) {
+        body = b;
+        // The lit edge as seen: each upper pixel's lift toward the film, times its share the
+        // outline leaves showing, summed, so a 1 px edge at 45% reads 0.45 wherever it falls.
+        const upper = whole.filter((p) => p.y <= mid);
+        if (upper.length > 0 && filmL !== b)
+          lift = upper.reduce(
+            (n, p) => n + Math.max(0, (p.l - b) / (filmL - b)) * (1 - p.m),
+            0,
+          );
+      }
+    }
+    columns.push({ x: px, hull, top, bottom, body, lift });
+  }
+  return {
+    ...meta,
+    columns,
+    dpr,
+    filmL,
+    inkL: lumOf(meta.ink),
+    covered: [...covered],
+  };
+}
+
+export type KeelRead = Awaited<ReturnType<typeof keelRead>>;
+
+/**
+ * The hull's bottom run (VB1, Iris's direction 3; Atlas's decision 2): from the stern's turn to
+ * the forefoot, the columns round the hull's lowest point where the bottom rises no more than
+ * RUN_SLOPE a px over the RUN_SPAN px chord centred on them, as page x of its ends; `cutAft` and `cutFore` where it reaches `clip`'s edge
+ * (the shown drawing's box in the window: a phone's crop), so that end isn't the run's. Null with
+ * no hull read.
+ */
+export function bottomRun(
+  columns: readonly KeelColumn[],
+  clip: { left: number; right: number } | null = null,
+) {
+  const hull = columns.filter(
+    (c): c is KeelColumn & { hull: number } => c.hull !== null,
+  );
+  const step = (hull[1]?.x ?? 0) - (hull[0]?.x ?? 0) || 1;
+  const half = Math.max(1, Math.round(RUN_SPAN / 2 / step));
+  if (hull.length < 2 * half + 1) return null;
+  let low = 0;
+  hull.forEach((c, i) => {
+    if (c.hull > (hull[low]?.hull ?? 0)) low = i;
+  });
+  // A column is level where the chord centred on it, RUN_SPAN px, rises at most RUN_SLOPE a px;
+  // within half a chord of the hull's end the chord is the one from the end.
+  const level = (i: number) => {
+    if (i < 0 || i >= hull.length) return false;
+    const a = Math.max(0, Math.min(i - half, hull.length - 1 - 2 * half));
+    return (
+      Math.abs((hull[a + 2 * half]?.hull ?? 0) - (hull[a]?.hull ?? 0)) <=
+      RUN_SLOPE * RUN_SPAN
+    );
+  };
+  if (!level(low)) return null;
+  let [a, b] = [low, low];
+  while (level(a - 1)) a--;
+  while (level(b + 1)) b++;
+  const from = hull[a];
+  const to = hull[b];
+  if (!from || !to) return null;
+  return {
+    from: from.x,
+    to: to.x,
+    lowest: hull[low]?.hull ?? Number.NaN,
+    lowestAt: hull[low]?.x ?? Number.NaN,
+    cutAft: clip !== null && from.x <= clip.left + 1,
+    cutFore: clip !== null && to.x >= clip.right - 1,
+  };
+}
+
+/** The timber's span, page x of its first and last painted columns, from a keelRead. */
+export function timberSpan(read: KeelRead) {
+  const painted = read.columns.filter((c) => c.top !== null);
+  const [first, last] = [painted[0], painted.at(-1)];
+  return first && last ? { from: first.x, to: last.x } : null;
+}
+
+/**
+ * Rule 1's words on `/` (VB4, VB7, VB8): every `[data-keel-words]`, shown or not, with its form,
+ * words as shown (squashed), size, lines (its characters' boxes grouped by their middles), its link,
+ * Tab stops, aria-hidden and live-region ancestors and where it stands; and what the old label
+ * leaves behind ("Keel: his rules" and `[data-keel]`).
+ */
+export function keelWordsRead(page: Page) {
+  return page.evaluate(
+    ({ letters, rule, leaderHook }) => {
+      const shown = (el: Element) =>
+        el.getClientRects().length > 0 &&
+        el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+      type R = { left: number; top: number; right: number; bottom: number };
+      const words = [...document.querySelectorAll(letters)].map((el) => {
+        const lines: R[] = [];
+        const range = document.createRange();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const parent = n.parentElement;
+          if (!parent || !shown(parent)) continue;
+          const text = n.textContent ?? "";
+          for (let i = 0; i < text.length; i++) {
+            if (!text[i]?.trim()) continue;
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            const r = range.getBoundingClientRect();
+            if (r.width === 0) continue;
+            const middle = (r.top + r.bottom) / 2;
+            const line = lines.find(
+              (l) => Math.abs((l.top + l.bottom) / 2 - middle) < r.height / 2,
+            );
+            if (line) {
+              line.left = Math.min(line.left, r.left);
+              line.right = Math.max(line.right, r.right);
+              line.top = Math.min(line.top, r.top);
+              line.bottom = Math.max(line.bottom, r.bottom);
+            } else
+              lines.push({
+                left: r.left,
+                top: r.top,
+                right: r.right,
+                bottom: r.bottom,
+              });
+          }
+        }
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return {
+          form: el.getAttribute("data-keel-form"),
+          shown: shown(el),
+          text: squash(el.textContent ?? ""),
+          size: Number.parseFloat(cs.fontSize),
+          color: cs.color,
+          lines: lines.sort((a, b) => a.top - b.top),
+          box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+          link: el.closest("a") !== null || el.querySelector("a") !== null,
+          tabStops: [
+            ...el.querySelectorAll(
+              "a[href], button, input, select, textarea, [tabindex]",
+            ),
+          ].filter((t) => t.getAttribute("tabindex") !== "-1").length,
+          ariaHidden: el.closest('[aria-hidden="true"]') !== null,
+          live:
+            el.closest('[aria-live], [role="status"], [role="alert"]') !== null,
+          inPlan: el.closest("main > [data-plan]") !== null,
+          inFoot: el.closest("[data-foot-record]") !== null,
+        };
+      });
+      const text = squash(document.querySelector("main")?.textContent ?? "");
+      const foot = document.querySelector("[data-foot-record]");
+      const footLines = [...(foot?.children ?? [])]
+        .filter(shown)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            text: squash((el as HTMLElement).innerText ?? ""),
+            keel: el.matches(letters) || el.querySelector(letters) !== null,
+            top: r.top,
+            height: r.height,
+          };
+        })
+        .sort((a, b) => a.top - b.top);
+      const fr = foot?.getBoundingClientRect();
+      const leader = [...document.querySelectorAll(leaderHook)].find(shown);
+      const lr = leader?.getBoundingClientRect();
+      const face = document.querySelector(
+        "main > [data-plan] [data-plank-face]",
+      );
+      const faceForm = face
+        ? [...face.querySelectorAll("[data-face-form]")].find(shown)
+        : undefined;
+      const since = [...document.querySelectorAll("main [data-since]")].find(
+        shown,
+      );
+      const sr = since?.getBoundingClientRect();
+      return {
+        foot: fr ? { top: fr.top, height: fr.height, lines: footLines } : null,
+        leader: lr
+          ? { left: lr.left, top: lr.top, right: lr.right, bottom: lr.bottom }
+          : null,
+        faceWords: squash(
+          (faceForm as HTMLElement | undefined)?.innerText ?? "",
+        ),
+        since: sr
+          ? {
+              top: sr.top,
+              bottom: sr.bottom,
+              before: [...document.querySelectorAll(letters)].some(
+                (w) =>
+                  (since?.compareDocumentPosition(w) ?? 0) &
+                  Node.DOCUMENT_POSITION_FOLLOWING,
+              ),
+            }
+          : null,
+        words,
+        oldLabel: document.querySelectorAll("main [data-keel]").length,
+        oldWords: text.includes("Keel: his rules"),
+        ruleCount: text.split(rule).length - 1,
+      };
+    },
+    { letters: KEEL_LETTERS, rule: RULE_ONE, leaderHook: KEEL_LEADER },
+  );
 }

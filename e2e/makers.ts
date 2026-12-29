@@ -678,7 +678,10 @@ function bandWordsRead(page: Page) {
         ...rectsOf(key?.querySelector(".band-head")),
         ...rectsOf(key?.querySelector(".band-weeks")),
       ],
-      keel: rectsOf(document.querySelector("main [data-keel]")),
+      // Since Vb (sprint 133) rule 1's words, the shown [data-keel-words], where "Keel: his rules" stood.
+      keel: rectsOf(
+        [...document.querySelectorAll("main [data-keel-words]")].find(shown),
+      ),
       face: rectsOf(form ?? face),
     };
   });

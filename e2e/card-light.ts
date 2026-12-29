@@ -161,12 +161,12 @@ export async function shoot(page: Page): Promise<Shots> {
       return box ? [box] : [];
     });
     // Every shown box over the drawing that paints its own fill (the numbers' chips, the makers,
-    // the keel's chip, which Iris keeps as a label on the paper):
+    // the keel's chip, which Iris keeps as a label on the paper; since Vb, rule 1's words):
     // a fill over the film is no shadow, so the cover's steps are read around them.
     const plan = document.querySelector("main > [data-plan]");
     const lettering = [
       ...document.querySelectorAll(
-        "main > [data-plan] *, main [data-keel], main [data-keel] *",
+        "main > [data-plan] *, main [data-keel-words], main [data-keel-words] *",
       ),
     ].flatMap((el) => {
       const cs = getComputedStyle(el);

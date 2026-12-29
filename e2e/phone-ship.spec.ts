@@ -22,10 +22,10 @@ import {
   CAPTION_WIDE,
   CREW_LINE,
   CREW_LINE_WORDS,
-  KEEL_WORDS,
   KEY_HEAD,
   keyFoot,
   NEXT_SPRINT,
+  RULE_ONE,
   recordsSince,
   SHIP_KEY,
   type Ship,
@@ -776,7 +776,7 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
       title: caption[0],
       body: caption[1],
       head: KEY_HEAD,
-      keel: KEEL_WORDS,
+      keel: RULE_ONE,
     });
     const parts = await page.evaluate(
       ({ selector, first, phone, hook }) => {
@@ -975,7 +975,7 @@ test.describe("on records shaped for the base", () => {
           title: caption[0],
           body: caption[1],
           head: KEY_HEAD,
-          keel: KEEL_WORDS,
+          keel: RULE_ONE,
         });
         const second = await page.evaluate((selector) => {
           const p = [
