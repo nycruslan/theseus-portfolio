@@ -45,3 +45,12 @@
     for the longest goal in every form. The goal is cut only by its own ellipsis, never by a clip;
     every other clause still shows whole or not at all, as Iris ruled. Iris reads it at the final
     look.
+11. **CI's first full run on the build (153c70c): 9 of 12 shards red.** Probe sorted them: nine
+    faults are the page's (Forge: a link the title covers, the door's ring, the live door, the
+    strake fade, a press during the replay, the face's clearance at 1440 and 1280, the goal's
+    clip, the strip's door at 27 px); the rest are checks Va retires or moves (Probe). G3 was red on
+    main's CI too. The local full run had been stopped at 12 of 673 tests (load 18), so CI was the
+    first whole read.
+12. **FS5 and FS6 at 1366 change with the design, not the page:** the open face keeps the place it
+    held before Va, with the title hidden (Iris's first answer), and the column shows the goal alone
+    at rest (her must-fix 3), its date carried by the foot's newest line.
