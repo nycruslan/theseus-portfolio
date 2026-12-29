@@ -83,3 +83,9 @@
    +1,000 B, and raw `/` about 250,158 B, +3,233 over main, where the ceiling is 248,099. Probe
    re-records the ceiling with Vb's raw growth and this reason, and Lens judges it as a re-record,
    not a loosening of what E4 guards.
+10. **Iris's final look (525bbdb): ship.** 9.25 at 1440 × 900 in Full (the 9.2 bar holds), 9.3 in
+    Off, 9.1 dark; better than main at 1366 (9.0), 1024 (9.1) and 768 (9.0), the same on phones
+    (8.5, 8.0). axe clean in 24 runs, CLS 0, the 1440 words 6.74:1 over the hull's shadow at worst.
+    Decision 8 holds: at 91.8 px 115 reads as the stern's cascade, not a list number. One
+    follow-up: at 1366 in Full, 115 sits on the keel's aft end (the keel under its glyphs' lower
+    half); lead it out below as 1440 and 1024 do. It rides with Ve, which reworks the labels code.

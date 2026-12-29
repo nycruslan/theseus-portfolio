@@ -72,3 +72,5 @@ the sprint that set each.
 - Dark: a 6 px stroke of the outline's light ink reads as a rim light; one step down is 85% foreground in oklab (#bec7c6), 1.41:1 from the outline and 1.61:1 from wash 0 (75% fell to 1.25:1).
 - When a canvas's second line moves to a later sprint, restate the line count: "two 16 px lines" (rule and count) became the rule broken after "the tests,", 4.3 px over the foot rule in Full.
 - A key's head is what separates it from the face above: without "Aboard, by the week laid:" its rows read as the newest plank's lines and "13 of 122" loses its noun; trade a face clause first.
+- Words lettered under a 2D timber ride down with the loft onto the 3D's lower bottom (33 px at 1440) with x held, so read led-out numbers in Full: at 91.8 px 115 read as the stern's cascade, not a list number, since its leader tick and 13 px figures tie it up (final look, sprint 133).
+- A thin garboard's on-plank number in 3D already crosses the outline, and a keel under it takes the glyphs' lower half (1366's 115, both schemes): read every number near the keel in Full, not only the led-out ones (sprint 133).
