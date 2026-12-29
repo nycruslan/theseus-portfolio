@@ -2420,10 +2420,9 @@ main:has(> [data-model]) {
      first line as the chunk cuts its top by --keel-cut, so its top stays on the timber's foot. A
      translate and a clip, not padding and height, so nothing shifts in layout (B1.8). */
   .sheet > [data-model][data-state] ~ [data-ship-key] [data-keel-ride] {
-    transform: translate(
-      var(--keel-x, 0px),
-      calc(var(--keel-y, 0px) - var(--keel-cut, 0px))
-    );
+    /* No fallbacks: until the chunk sets all three, the transform is invalid and computes to none,
+       so frame 1 leaves the words' raster as it was (B3.1); a translate(0, 0) re-rasters them. */
+    transform: translate(var(--keel-x), calc(var(--keel-y) - var(--keel-cut)));
   }
 
   .sheet
@@ -4682,8 +4681,8 @@ main:has(> [data-model]) {
    flush with its fore end, 0.8248 of the length (669.06 units from the hull's stern end,
    lib/keel-timber.ts), the line's box 2 px under the timber's foot at midships, its deepest, which
    leaves the line under it for the keel's record (Vc). In Off and with no WebGL the words stand on
-   the film, 2 px past their glyphs, so the drawing's lines don't cross them; once the model shows
-   they ride its keel bare, since a film box would cut the hull's shadow. */
+   the film, 2 px past their glyphs, so the drawing's lines don't cross them; once the model has
+   settled they ride its keel bare, since a film box would cut the hull's shadow. */
 @container band (aspect-ratio < 17 / 5) {
   .sheet > .band-key > [data-keel-ride] {
     left: auto;
@@ -4699,8 +4698,10 @@ main:has(> [data-model]) {
     pointer-events: auto;
   }
 
+  /* Bare once the model has settled, not from its first frame, which B3.1 holds to the drawing's
+     pixels: the base line under the words would show through on the loft's first frame. */
   .sheet
-    > [data-model][data-state]
+    > [data-model]:is([data-state="settled"], [data-state="still"])
     ~ [data-ship-key]
     > [data-keel-ride]
     > [data-keel-form="wide"] {
