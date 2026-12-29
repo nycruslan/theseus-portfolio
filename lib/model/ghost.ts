@@ -17,6 +17,7 @@ import {
   PENCIL,
   PLANKS,
 } from "@/lib/hull-layouts";
+import { KEEL_TIMBER } from "@/lib/keel-timber";
 import { LEAD_GAP, LEAD_OUT, LED_OUT } from "./calls";
 import { bandAt, type Ghost, nearSide, plankBody, type Vec3 } from "./hull";
 import type { Loft } from "./loft";
@@ -662,7 +663,7 @@ function outlineOf(loft: Loft) {
  * The hull's lowest edge on the canvas at eased progress e, by whole CSS px column: its near side's
  * sections every 2 units, as `lowestUnder` reads the settled hull's.
  */
-export function soleOf(loft: Loft, e: number) {
+function soleOf(loft: Loft, e: number) {
   const sole = new Map<number, number>();
   for (const [px, py] of loft.screen(sections(0, LENGTH), e)) {
     const column = Math.round(px);
@@ -671,6 +672,29 @@ export function soleOf(loft: Loft, e: number) {
       Math.max(sole.get(column) ?? Number.NEGATIVE_INFINITY, py),
     );
   }
+  return sole;
+}
+
+/**
+ * `/`'s keel at rest (Vb, .crew/sprint/133/contract.md, VB4): the settled hull's lowest ink by
+ * whole CSS px column under its keel line, the outline's half stroke under it, each station joined
+ * to the next as the outline draws it. Along the keel's run that is the hull's lowest ink
+ * (hull.ts, `keelMesh`), where the keel's lettering rides to the timber's foot.
+ */
+export function keelSole(loft: Loft) {
+  const sole = new Map<number, number>();
+  const flat = loft.screen(
+    Array.from({ length: LENGTH + 1 }, (_, x) => nearSide(x, profile(x))),
+    1,
+  );
+  flat.forEach(([bx = 0, by = 0], i) => {
+    const [ax = bx, ay = by] = flat[i - 1] ?? [];
+    for (let c = Math.ceil(Math.min(ax, bx)); c <= Math.max(ax, bx); c++)
+      sole.set(
+        c,
+        ay + ((by - ay) * (c - ax)) / (bx - ax || 1) + KEEL_TIMBER.ink,
+      );
+  });
   return sole;
 }
 
@@ -697,23 +721,6 @@ function crownOf(loft: Loft, e: number) {
  * middle column (the sections are 2 units apart, 2.5 px at 1440 and closer toward the stern).
  */
 const CROSS = 2;
-
-/**
- * The near side's lowest point on the canvas at rest, in the model's frame: where the keel's
- * lettering's leader starts in Full (.crew/sprint/101/interface.md, `[data-keel]`).
- */
-export function lowestPoint(loft: Loft): Vec3 {
-  const points = sections(0, LENGTH);
-  let best: Vec3 = points[0] ?? [0, 0, 0];
-  let low = Number.NEGATIVE_INFINITY;
-  loft.screen(points, 1).forEach(([, py], i) => {
-    if (py > low) {
-      best = points[i] ?? best;
-      low = py;
-    }
-  });
-  return best;
-}
 
 /** The distance from a point to a box, 0 inside it. */
 const apartFrom = (box: Box, [x, y]: Point) =>
@@ -1636,6 +1643,15 @@ export function riders(
             : levels.push(m.d * Number(y) + m.f + corner[1] - at.top);
     }
     levels.sort((a, b) => b - a);
+    // The title's left edge on the canvas: a box under it stands flush with it or clear of it,
+    // never across it (Iris, .crew/sprint/132/decisions.md 18: 6 px right at 1024 x 768).
+    const title = view
+      .closest(".sheet")
+      ?.querySelector("[data-title]")
+      ?.getBoundingClientRect();
+    const flush = title
+      ? title.left + corner[0] - at.left
+      : Number.NEGATIVE_INFINITY;
     const crown = crownOf(loft, 1);
     for (let x = plank.x0 + 1; x < plank.x1; x++) {
       const band = bandAt(plank, x);
@@ -1653,6 +1669,7 @@ export function riders(
         (px > pencil[0] - EDGE && px < pencil[1] + EDGE) ||
         px - w / 2 < EDGE ||
         foot - 1 - h < EDGE ||
+        Math.abs(px - flush) < w / 2 ||
         ups.some((u) => Math.abs(u - px) < w / 2 + EDGE + 1)
       )
         continue;

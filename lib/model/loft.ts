@@ -14,6 +14,7 @@ import { HEIGHT, LENGTH } from "@/lib/half-model";
 import { GHOST, type Layout, NARROW, WIDE } from "@/lib/hull-layouts";
 import {
   BOW_CLEAR,
+  BOW_LIFTED,
   CREW_DURATION,
   DURATION,
   GHOST_DURATION,
@@ -137,6 +138,12 @@ export type Frame = {
    * settled bow keeps BOW_CLEAR under it, its outline's ink and half a buffer row besides (`edge`).
    */
   rule?: number;
+  /**
+   * On `/`, how much higher than its drawing's own settle the model comes to rest, CSS px: the
+   * shown drawing's `--model-lift` (22 in the band's wide form, 5 in column; .crew/sprint/133/
+   * decisions.md 4). Frame 1 stays on the unmoved 2D, and the loft makes the rise.
+   */
+  lift?: number;
 };
 
 /** Where the model settles on one drawing: its offset in the drawing's units, its turn in
@@ -188,7 +195,7 @@ const settleOn = (layout: Layout): Settle =>
  * both scaled by the drawing's width (call 7). The lens is 30° over the viewport.
  */
 function poses(
-  { drawing, viewport, box: on }: Frame,
+  { drawing, viewport, box: on, lift = 0 }: Frame,
   layout: Layout,
   settle: Settle,
 ) {
@@ -204,7 +211,7 @@ function poses(
   };
   const to: Screen = {
     cx: from.cx + settle.dx * k,
-    cy: from.cy + settle.dy * k,
+    cy: from.cy + settle.dy * k - lift,
     lift: from.lift + settle.lift * scale,
     yaw: settle.yaw,
     pitch: settle.pitch,
@@ -251,12 +258,18 @@ export function makeLoft(
   const { from, to, scale, lens } = poses(frame, layout, settle);
   const lerp = (a: number, b: number, e: number) => a + (b - a) * e;
 
+  // Where the camera looks from at eased progress e: where the band lifts the model (`Frame.lift`)
+  // it rises with it, so the settled hull, its shadow included, is the unlifted one moved up whole,
+  // every depth alike, while the sheet at z = 0 stays put. Moved alone, the bow, nearer the lens,
+  // rose 1.32 times the lift at 1440 x 900.
+  const lift = frame.lift ?? 0;
+  const rise = (e: number) => cy - lift * Math.min(1, Math.max(0, e));
   // Unproject the wanted screen centre at the model's lift, so it appears where it was asked to.
-  const worldPose = (screen: Screen, s: number, invD: number): Pose => {
+  const worldPose = (screen: Screen, s: number, invD: number, y = cy): Pose => {
     const k = 1 - screen.lift * invD;
     return {
       x: cx + (screen.cx - cx) * k,
-      y: -(cy + (screen.cy - cy) * k),
+      y: -(y + (screen.cy - y) * k),
       z: screen.lift,
       yaw: screen.yaw,
       pitch: screen.pitch,
@@ -272,7 +285,7 @@ export function makeLoft(
   /** How high the wide drawing's settled bow may stand on the canvas (`Frame.rule`); none elsewhere. */
   const roof =
     layout === WIDE && frame.rule !== undefined
-      ? frame.rule + BOW_CLEAR + margin
+      ? frame.rule + Math.max(BOW_CLEAR - lift, BOW_LIFTED) + margin
       : null;
   const solve = (e: number) => {
     const screen: Screen = {
@@ -283,11 +296,12 @@ export function makeLoft(
       pitch: lerp(from.pitch, to.pitch, e),
     };
     const invD = e / lens;
+    const y = rise(e);
     let s = scale;
     // Moving the hull across moves it in the lens, so the sheet's centred length takes more rounds
     // to hold to a hundredth of a px.
     for (let i = 0; i < (across ? 12 : 4); i++) {
-      const box = framed(points, worldPose(screen, s, invD), cx, cy, invD);
+      const box = framed(points, worldPose(screen, s, invD, y), cx, y, invD);
       s *= target / box[settle.hold];
       // The ghost turns in place inside the box its canvas lies on: never taller than the canvas
       // less a margin on each side, so the outline's ink covers no edge row (0.9% of its length at
@@ -310,17 +324,17 @@ export function makeLoft(
     // stern end where the length held them, so the keel's room and the words' edge keep, and the
     // bow draws back from the caption's column. Its factor is 1 where it starts to bind, so the loft
     // stays continuous in e; frame 1, the drawing's place, lies well under the rule.
-    const held = framed(points, worldPose(screen, s, invD), cx, cy, invD);
+    const held = framed(points, worldPose(screen, s, invD, y), cx, y, invD);
     if (roof !== null && held.top < roof) {
       const [foot, stern] = [held.bottom, held.left];
       for (let i = 0; i < 12; i++) {
-        const now = framed(points, worldPose(screen, s, invD), cx, cy, invD);
+        const now = framed(points, worldPose(screen, s, invD, y), cx, y, invD);
         s *= (foot - roof) / now.height;
         screen.cx += stern - now.left;
         screen.cy += foot - now.bottom;
       }
     }
-    return worldPose(screen, s, invD);
+    return worldPose(screen, s, invD, y);
   };
 
   // /crew's detail (.crew/sprint/36/contract.md, "Full"; notes-iris.md): the model turns and lifts
@@ -405,7 +419,7 @@ export function makeLoft(
      * left: the frame stage.ts draws, without reading the GPU. */
     screen: (points: readonly Vec3[], e: number) => {
       const { pose, invD } = at(e);
-      return points.map((p) => project(place(p, pose), cx, cy, invD));
+      return points.map((p) => project(place(p, pose), cx, rise(e), invD));
     },
     /**
      * The point in the model's frame that lies at `[sx, sy]` on the canvas at eased progress e, at
@@ -420,12 +434,15 @@ export function makeLoft(
       const { pose, invD } = at(e);
       const z = place(beside, pose)[2];
       const k = 1 / (1 - z * invD);
-      return unplace([cx + (sx - cx) / k, (cy - sy) / k - cy, z], pose);
+      const y = rise(e);
+      return unplace([cx + (sx - cx) / k, (y - sy) / k - y, z], pose);
     },
     /** The move's length in ms. */
     duration: crew ? CREW_DURATION : settle.duration,
-    /** Where the camera looks from, CSS px from the canvas's top left. */
+    /** Where the camera looks from, CSS px from the canvas's top left, unlifted. */
     centre: [cx, cy] as const,
+    /** The camera's look-from y at eased progress e, risen with the model by its lift. */
+    rise,
     /** The scale of the drawing: what the shadow's texels follow. */
     scale,
     /** The camera's nearest distance D (1/D peaks at 1/lens): the depth range must stay in

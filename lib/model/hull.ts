@@ -18,6 +18,7 @@ import {
   sheer,
 } from "@/lib/half-model";
 import { PLANKS, type Plank } from "@/lib/hull-layouts";
+import { KEEL_TIMBER } from "@/lib/keel-timber";
 
 export type Vec3 = [number, number, number];
 
@@ -261,6 +262,43 @@ function deckMesh(card: Card, stations: number[], rows: number) {
   card.index.push(centre, centre + 1, centre + ring.length);
 }
 
+/**
+ * `/`'s keel (Vb, .crew/sprint/133/contract.md, VB2; decision 7): the near side from the sheer to
+ * the keel line along the keel's run (lib/keel-timber.ts) and 20 units past each end, twice, into
+ * the card's vertices, its triangles returned apart, so /crew's card, which shares the hull, never
+ * draws them. The card's shader moves each copy's keel line down the screen, square to it, the
+ * ink's by the timber's depth and the lit edge's by its 1 px, both by the outline's half stroke
+ * besides, its sheer staying put, and lays the copies behind all the card and the lines draw, the
+ * lit edge's in front of the ink's: what shows is the timber hanging under the hull's lowest ink,
+ * which along the run is the keel line from frame 1 to rest (0.06 px off the card's at 1440),
+ * its first px lit (stage.ts). Each vertex's edge is -2, its copy, 1 on the keel line, and the
+ * keel line's rise, the tangent the shader turns square. A hair inboard, so a press picks the
+ * plank in front.
+ */
+function keelMesh(card: Card, stations: number[]) {
+  const index: number[] = [];
+  const xs = stations.filter(
+    (x) => x > KEEL_TIMBER.aft - 20 && x < KEEL_TIMBER.fore + 20,
+  );
+  for (const copy of [0, 1]) {
+    const base = card.count;
+    xs.forEach((x, i) => {
+      for (const row of [0, 1]) {
+        card.vertex(
+          nearSide(x, row ? profile(x) : sheer(x), -0.05),
+          [0, 0, 1],
+          DECK,
+          [-2, copy, row, profile(x - 0.5) - profile(x + 0.5)],
+        );
+      }
+      // Wound as the near side's planks are, so its front faces are theirs.
+      const a = base + 2 * i;
+      if (i) index.push(a - 2, a - 1, a, a - 1, a + 1, a);
+    });
+  }
+  return new Uint16Array(index);
+}
+
 /** A polyline as segment pairs, for one batch of fat lines. */
 const segments = (points: Vec3[], out: number[]) => {
   for (let i = 0; i < points.length - 1; i++) {
@@ -497,6 +535,7 @@ export function buildHull({ stations: count, rows }: Level, ghost?: Ghost) {
   // sides, with no deck or transom face. The far side's triangles come first, so the scene draws
   // each side's range once, the far side and then the near (spike-pixel.md, section 2).
   let far = 0;
+  let keel = new Uint16Array(0);
   if (ghost) {
     for (const side of [-1, 1]) {
       if (side === 1) far = card.index.length;
@@ -511,6 +550,7 @@ export function buildHull({ stations: count, rows }: Level, ghost?: Ghost) {
       plankMesh(card, plank, slot, stations, rows, [1, -1]);
     });
     deckMesh(card, stations, rows);
+    keel = keelMesh(card, stations);
   }
   return {
     position: new Float32Array(card.position),
@@ -518,6 +558,8 @@ export function buildHull({ stations: count, rows }: Level, ghost?: Ghost) {
     slot: new Float32Array(card.slot),
     edge: new Float32Array(card.edge),
     index: new Uint16Array(card.index),
+    /** `/`'s keel's triangles, over the card's own vertices (`keelMesh`): none on the ghost. */
+    keel,
     /** Where the near side's triangles start in `index`: the ghost's far range is before it. */
     far,
     seams: seamLines(stations, rows, ghost?.seats),

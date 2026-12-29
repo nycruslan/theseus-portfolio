@@ -5,7 +5,7 @@
 // and moves to the other one, settled, when a resize crosses 768 px. Its one hook for tests and CSS
 // is `[data-model]`'s data-state; nothing is put on window.
 
-import { LENGTH, profile } from "@/lib/half-model";
+import { LENGTH } from "@/lib/half-model";
 import {
   CREW_NARROW,
   CREW_WIDE,
@@ -27,9 +27,6 @@ import {
   FADE_HULL,
   GHOST_OUTLINE_PX,
   HURRY,
-  KEEL_AT,
-  KEEL_DROP,
-  KEEL_FOOT,
   KNOCK_DRIVE,
   KNOCK_PACE,
   MOMENT_DRIFT,
@@ -60,13 +57,12 @@ import {
 } from "./crew";
 import {
   type GhostPage,
-  lowestPoint,
+  keelSole,
   near as nearLine,
   pencilLabel,
   readGhost,
   riderLabel,
   riders,
-  soleOf,
 } from "./ghost";
 import {
   bandAt,
@@ -657,6 +653,7 @@ function palette(): Palette {
     card: token("--card"),
     old: token("--card-old"),
     ink: token("--foreground"),
+    keel: token("--keel-ink"),
     ground: token("--background"),
     pencil: token("--pencil"),
     copper: token("--accent"),
@@ -1533,6 +1530,13 @@ function start(
             },
             rule: h.top - p.top + 1,
             edge: EDGE + (OUTLINE_PX - GHOST_OUTLINE_PX) / 2,
+            // The settled model's rise over the band (VB3), the shown drawing's.
+            lift:
+              Number.parseFloat(
+                getComputedStyle(sheet.drawing).getPropertyValue(
+                  "--model-lift",
+                ),
+              ) || 0,
           }
         : {}),
     };
@@ -1601,6 +1605,16 @@ function start(
     }
     stage.fit(next.buffer, [next.width, next.height]);
     loft = makeLoft(next, hull.points, sheet.layout, move);
+    // `/`'s keel (Vb): its depth as the shown drawing's form sets it (`--keel-depth`, the phone's
+    // 3.5 px where none is set, as `.ln-keel` falls back), and the settled hull's sole it hangs from.
+    if (!crew && !ghost) {
+      keeled = keelSole(loft);
+      keelDepth =
+        Number.parseFloat(
+          getComputedStyle(sheet.drawing).getPropertyValue("--keel-depth"),
+        ) || 3.5;
+      stage.keel(keelDepth);
+    }
     if (replay) {
       // The replay's lengths in the model's units at the settled scale, by the hull's own scale
       // (calls.ts, `byScale`), and the view's direction at the settled pose.
@@ -1632,9 +1646,7 @@ function start(
     );
     tally();
     led = "";
-    lowest = null;
-    keelRoom = null;
-    forward = undefined;
+    keelRide = undefined;
     frameOne = null;
     unfirstLeads();
     foot = footOf(next);
@@ -1841,106 +1853,66 @@ function start(
   };
 
   /**
-   * The keel's lettering on `/` (.crew/sprint/101/interface.md, `[data-keel]`): its L leader starts
-   * at the hull's lowest point, the 2D's at frame 1, and rides with the model to the settled hull's
-   * own lowest point, which on the turned hull is on the near side's bilge, not the keel. Its
-   * offsets are whole device pixels, as the numbers' are; on the narrow drawing, none.
+   * The keel's lettering on `/` (.crew/sprint/133/contract.md, VB4; `[data-keel-ride]`): in the band's
+   * column and split forms a bare leader up from the foot rule to the timber's foot, in the wide
+   * form the words under it. In Full each rides from the 2D's timber to the settled hull's
+   * (`keelSole`) as the model lofts: the leader's top by its cut, its foot staying on the rule, and
+   * the words whole. Whole device pixels, as the numbers' are; on the narrow drawing, none.
    */
   const keel =
     crew || ghost
       ? null
       : (host.parentElement?.querySelector<HTMLElement>(
-          "[data-ship-key] [data-keel]",
+          "[data-ship-key] [data-keel-ride]",
         ) ?? null);
-  /** The settled hull's lowest point in the model's frame, found once a loft. */
-  let lowest: Vec3 | null = null;
+  /** The settled hull's sole (ghost.ts, `keelSole`) and the keel's depth, CSS px: read once a fit. */
+  let keeled: ReturnType<typeof keelSole> | null = null;
+  let keelDepth = 0;
   /**
-   * How far the keel's words may ride down before they come within KEEL_FOOT px of the band's
-   * foot rule, and how much of the L's drop can go while it stays KEEL_DROP long, in CSS px: read
-   * once a fit, with the ride taken out of the words' box.
+   * How far the lettering rides down at rest, and whether by its cut (the leader) or whole (the
+   * words): read once a fit, with the ride taken out of its box. Forge's anchors (app/globals.css,
+   * `[data-keel-ride]`): the leader's top reaches the settled timber's foot at its own column, and
+   * the words' top keeps 2 px under the timber's lowest foot over their columns. Neither moves
+   * across, so the words keep their air from the led-out numbers (VB4).
    */
-  let keelRoom: { room: number; most: number } | null = null;
-  const roomOfKeel = () => {
-    const words = keel?.querySelector("span")?.getBoundingClientRect();
-    const band = plan?.getBoundingClientRect();
-    if (!keel || !words || !band) return null;
-    // The words' box as laid out: the ride's translate (and any cut in it) taken back out.
+  let keelRide: readonly [number, boolean] | null | undefined;
+  const keelRideOf = () => {
+    const form =
+      keel && getComputedStyle(keel).getPropertyValue("--band-form").trim();
+    if (!keel || !keeled || !form || !keel.getClientRects().length) return null;
     const shown = getComputedStyle(keel).transform;
-    const ride = shown === "none" ? 0 : new DOMMatrixReadOnly(shown).f;
-    const drop = Number.parseFloat(getComputedStyle(keel, "::before").height);
-    return {
-      room: band.bottom - KEEL_FOOT - (words.bottom - ride),
-      most: Math.max(0, (Number.isFinite(drop) ? drop : 0) - KEEL_DROP),
-    };
-  };
-  /**
-   * In the band's column form the words hang forward of the keel and stay put, and only their L's
-   * top follows the drawing that shows (Iris, .crew/sprint/124/direction.md): its cut, read once a
-   * fit, is how far under the 2D's underside the settled hull's lies at the L's column, which the
-   * loft runs to by e. None in the other forms.
-   */
-  let forward: number | null | undefined;
-  const forwardOf = () => {
-    if (!keel || !loft) return null;
-    const style = getComputedStyle(keel);
-    if (style.getPropertyValue("--band-form").trim() !== "column") return null;
-    const ride =
-      style.transform === "none"
-        ? null
-        : new DOMMatrixReadOnly(style.transform);
-    const box = keel.getBoundingClientRect();
+    const moved = shown === "none" ? 0 : new DOMMatrixReadOnly(shown).f;
+    const wide = form === "wide";
+    const box = (
+      wide ? keel.querySelector("[data-keel-words]") : keel
+    )?.getBoundingClientRect();
     const at = canvas.getBoundingClientRect();
-    // The sole's columns are whole px, and a section's near side slants on the turned hull, so a
-    // column can hold only a point above the underside: the lowest within 2 px of the L's (Iris on
-    // 2edfdb1: one column read 33 px short at 1536 x 730).
-    const column = Math.round(box.left - (ride?.e ?? 0) - at.left);
-    const soles = soleOf(loft, 1);
-    let sole = Number.NEGATIVE_INFINITY;
-    for (let dx = -2; dx <= 2; dx++) {
-      sole = Math.max(sole, soles.get(column + dx) ?? sole);
-    }
-    if (!Number.isFinite(sole)) return null;
-    return Math.max(0, sole + at.top - (box.top - (ride?.f ?? 0)));
+    if (!box) return null;
+    let low = Number.NEGATIVE_INFINITY;
+    for (let c = box.left; c <= (wide ? box.right : box.left); c++)
+      low = Math.max(low, keeled.get(Math.round(c - at.left)) ?? low);
+    return [
+      low + keelDepth + (wide ? 2 : 0) - (box.top - moved - at.top),
+      !wide,
+    ] as const;
   };
   const keelAt = (e: number) => {
     if (!keel || !loft) return;
     if (on !== sheets.wide) return unkeel();
-    if (forward === undefined) forward = forwardOf();
-    if (forward !== null) {
-      const step = 1 / devicePixelRatio;
-      const reach = Math.floor((forward * e) / step) * step;
-      keel.style.setProperty("--keel-x", "0px");
-      keel.style.setProperty("--keel-y", `${reach}px`);
-      keel.style.setProperty("--keel-cut", `${reach}px`);
-      keel.toggleAttribute("data-cut", reach > 0);
-      return;
-    }
-    lowest ??= lowestPoint(loft);
-    const x = KEEL_AT * LENGTH;
-    const from = nearSide(x, profile(x));
-    const to = lowest;
-    const point = from.map((v, k) => v + ((to[k] ?? v) - v) * e) as Vec3;
-    const [ax = 0, ay = 0] = loft.screen([from], 0)[0] ?? [];
-    const [bx = 0, by = 0] = loft.screen([point], e)[0] ?? [];
+    if (keelRide === undefined) keelRide = keelRideOf();
+    if (!keelRide) return unkeel();
     const step = 1 / devicePixelRatio;
-    const snap = (n: number) => Math.round(n / step) * step;
-    const y = snap(by - ay);
-    keelRoom ??= roomOfKeel();
-    // The L's top stays on the hull's lowest point and its drop shortens, so the words stand clear
-    // of the band's foot rule (Iris's E9 read, M1: they crossed it by up to 11.7 px at 1440 x 900).
-    // Whole device pixels, up for the room and down for the drop, so neither falls short.
-    const cut = keelRoom
-      ? Math.min(
-          Math.floor(keelRoom.most / step),
-          Math.ceil(Math.max(0, y - keelRoom.room) / step),
-        ) * step
-      : 0;
-    keel.style.setProperty("--keel-x", `${snap(bx - ax)}px`);
+    const [down, cut] = keelRide;
+    // The leader can't reach up past its 2D top (Forge's markup); the words go either way.
+    const y = Math.round(((cut ? Math.max(0, down) : down) * e) / step) * step;
+    // Unmoved, no transform at all: translate(0, 0) alone re-rasters the words at frame 1, 828 px
+    // of the drawing changed at the hand-off at 1440 x 900 (B3.1).
+    if (!y) return unkeel();
+    keel.style.setProperty("--keel-x", "0px");
     keel.style.setProperty("--keel-y", `${y}px`);
-    keel.style.setProperty("--keel-cut", `${cut}px`);
-    // The clip only where there's a cut: on at frame 1, a 0 px inset alone re-inked the L (B3.1's
-    // hand-off at 1440 x 900, 26 px).
-    keel.toggleAttribute("data-cut", cut > 0);
+    keel.style.setProperty("--keel-cut", `${cut ? y : 0}px`);
+    // The clip only where there's a cut: a 0 px inset alone re-inked the L (B3.1, 26 px).
+    keel.toggleAttribute("data-cut", cut);
   };
   function unkeel() {
     keel?.style.removeProperty("--keel-x");

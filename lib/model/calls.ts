@@ -56,6 +56,13 @@ export const SETTLE = { dx: 0, dy: 24, yaw: -30, pitch: 15 };
  * its lowest point and stern end held (lib/model/loft.ts).
  */
 export const BOW_CLEAR = 8;
+/**
+ * Where the band lifts the settled model (`Frame.lift`), the bow's air shrinks by the lift, so the
+ * hull keeps its size (VB3, .crew/sprint/133/contract.md), but never under this, which with the
+ * outline's ink and half a row (`margin` in loft.ts) keeps its painted tip 4.5 px or more under
+ * the rule's top: at 1366 x 625, 8 less the 5 px lift, the unlifted hull's own 4.7 (Iris's design).
+ */
+export const BOW_LIFTED = 3;
 
 /**
  * The phone's settled turn (Iris, .crew/sprint/126/direction.md): yaw −32°, pitch 16°. Since sprint
@@ -395,13 +402,6 @@ export const FADE_FROM = 0.75;
  * 0.53 of the length. At 0.52 the L settled 6.24 units forward of the hull's lowest point (Lens).
  */
 export const KEEL_AT = 0.53;
-/**
- * In Full the keel's words ride down with the turned hull's lowest point: they keep KEEL_FOOT CSS
- * px over the band's foot rule, its L's drop shortening for them, but never under KEEL_DROP px of
- * leader (Iris's E9 read of sprint 101, M1; app/globals.css, `--keel-cut`).
- */
-export const KEEL_FOOT = 6;
-export const KEEL_DROP = 8;
 
 // The replay (.crew/sprint/107/contract.md, "The beats"; Ec's moment, .crew/sprint/103/, its case
 // of one): every plank laid since the base out, the hull open, the new planks in, once a loft and

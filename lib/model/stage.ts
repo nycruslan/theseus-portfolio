@@ -5,7 +5,8 @@
 // (.crew/sprint/34/notes-iris.md, 4.3). On /crew, one more while a tick is shown: the tally's ticks
 // in the marks batch (.crew/sprint/36/), so 7 while live. On `/`, one more while the replay plays,
 // every plank off its seat in one mesh with its own edges (.crew/sprint/107/): 5, or 7 while live;
-// its open seats, the inside and the marked still's rims are the card's own draw. Since Gc `/`'s
+// its open seats, the inside, the marked still's rims and, since Vb, the keel (.crew/sprint/133/,
+// decision 6) are the card's own draw. Since Gc `/`'s
 // ticks are /crew's marks batch, drawn only once the replay has ended (.crew/sprint/113/): 7 while
 // live, never with the replay's. Nothing loops here: `draw` draws one frame. The Log's two ships
 // are lib/model/ships.ts's (.crew/sprint/55/contract.md).
@@ -42,8 +43,9 @@ import {
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
-import { HEIGHT, LENGTH, seamDepth } from "@/lib/half-model";
+import { HEIGHT, LENGTH, profile, seamDepth } from "@/lib/half-model";
 import { MARKS, PENCIL, PLANKS } from "@/lib/hull-layouts";
+import { KEEL_TIMBER } from "@/lib/keel-timber";
 import {
   DARK_GAIN,
   DARK_LIGHT,
@@ -69,6 +71,7 @@ import {
   buildHull,
   DECK,
   type Hull,
+  nearSide,
   PICK,
   type seatPiece,
   type Vec3,
@@ -83,6 +86,8 @@ export type Palette = {
   card: string;
   old: string;
   ink: string;
+  /** `/`'s keel (Vb, decision 7): the outline's ink in light, a step darker in dark (`--keel-ink`). */
+  keel: string;
   ground: string;
   pencil: string;
   /** Live now (.crew/sprint/34/): the copper tip on the pencil plank, and nothing else. */
@@ -158,6 +163,15 @@ const cardUniforms = () => ({
    */
   uSeam: { value: new Vector4(0, 0, 1, 0) },
   uLamp: { value: new Color() },
+  /**
+   * `/`'s keel (Vb, hull.ts `keelMesh`): its copies' moves down the screen, the ink's and the lit
+   * edge's, and the outline's half stroke, in buffer px; its run's middle and half width on the
+   * buffer, a negative half hiding it, and the buffer's half size; its ink and its lit edge.
+   */
+  uKeel: { value: new Vector3() },
+  uCut: { value: new Vector4(0, -1, 1, 1) },
+  uKeelInk: { value: new Color() },
+  uKeelLit: { value: new Color() },
 });
 
 function cardMaterial(uniforms = cardUniforms()) {
@@ -175,16 +189,28 @@ function cardMaterial(uniforms = cardUniforms()) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        `attribute float slot;\nattribute vec4 edge;\nuniform vec4 uStates[${SLOTS}];\nuniform vec4 uLooks[${SLOTS}];\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {`,
+        `attribute float slot;\nattribute vec4 edge;\nuniform vec4 uStates[${SLOTS}];\nuniform vec4 uLooks[${SLOTS}];\nuniform vec3 uKeel;\nuniform vec4 uCut;\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {`,
       )
       .replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\nvState = uStates[int(slot + 0.5)];\nvLook = uLooks[int(slot + 0.5)];\nvHull = position.xy;\nvEdge = edge;",
+      )
+      // The keel's copies (hull.ts, `keelMesh`): square to the keel line on screen, by its tangent's
+      // image, and behind everything the card and the lines draw.
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+if (edge.x < -1.5) {
+vec4 q = projectionMatrix * modelViewMatrix * vec4(transformed + vec3(1, edge.w, 0), 1);
+vec2 t = normalize((q.xy / q.w - gl_Position.xy / gl_Position.w) * uCut.zw);
+gl_Position.xy += vec2(t.y, -t.x) * edge.z * (mix(uKeel.x, uKeel.y, edge.y) + uKeel.z) / uCut.zw * gl_Position.w;
+gl_Position.z = (.999 - 1e-4 * edge.y) * gl_Position.w;
+}`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nuniform vec4 uOpen;\nuniform vec4 uRib;\nuniform vec4 uSeam;\nuniform vec3 uLamp;\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
+        "uniform float uLit;\nuniform vec3 uPencil;\nuniform vec3 uGround;\nuniform vec3 uInside;\nuniform vec3 uHatch;\nuniform vec4 uRim;\nuniform vec4 uOpen;\nuniform vec4 uRib;\nuniform vec4 uSeam;\nuniform vec3 uLamp;\nuniform vec4 uCut;\nuniform vec3 uKeelInk;\nuniform vec3 uKeelLit;\nvarying vec4 vState;\nvarying vec4 vLook;\nvarying vec2 vHull;\nvarying vec4 vEdge;\nvoid main() {",
       )
       // The shaders' notes stand here, out of their text, which the chunk ships to every visitor,
       // and that text is set flush left (.crew/sprint/114/decisions.md). A plank's near side carries its distances to its edges;
@@ -195,7 +221,7 @@ function cardMaterial(uniforms = cardUniforms()) {
         "#include <color_fragment>",
         `#include <color_fragment>
 float near = step(0.0, vEdge.x);
-if (vLook.x * near > 0.5) discard;
+if (vLook.x * near > 0.5 || vEdge.x < -1.5 && abs(gl_FragCoord.x - uCut.x) > uCut.y) discard;
 float d = (vHull.x - vHull.y) * uHatch.x + uHatch.y;
 float w = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
 float off = abs(fract(d + 0.5) - 0.5);
@@ -220,6 +246,9 @@ vec3 flatColor = diffuseColor.rgb;`,
       // its cover; the shadow under them darkens by uSeam.w and eases out over uSeam.z px, or
       // SEAM_ROOM of the plank's face depth there where that is less. The run is never under
       // 1e-3 px, where smoothstep is undefined (a far side's negative depth included).
+      //
+      // `/`'s keel (vEdge.x -2, hull.ts `keelMesh`): cut plumb outside its run on the buffer
+      // (uCut), and in its ink or, on its lit copy, the lit edge, under the film as the lines are.
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight = mix(flatColor, outgoingLight, uLit);
@@ -244,6 +273,7 @@ float fit = min(1.0, room / (uRim.y + uRim.z));
 float rim = clamp(inner - uRim.x * fit + 0.5, 0.0, 1.0) * clamp(uRim.y * fit - inner + 0.5, 0.0, 1.0);
 outgoingLight = mix(outgoingLight, uPencil, rim * vLook.y * near);
 }
+if (vEdge.x < -1.5) outgoingLight = mix(uKeelInk, uKeelLit, vEdge.y);
 outgoingLight = sRGBTransferEOTF(mix(sRGBTransferOETF(vec4(outgoingLight, 1.0)), sRGBTransferOETF(vec4(uGround, 1.0)), uRib.w * (1.0 - seat))).rgb;
 #include <opaque_fragment>`,
       );
@@ -253,12 +283,14 @@ outgoingLight = sRGBTransferEOTF(mix(sRGBTransferOETF(vec4(outgoingLight, 1.0)),
 
 /**
  * The card's buffers at one level: every plank, the deck and the transom, with their slots, and on
- * the sheet each vertex's distances to its plank's edges.
+ * the sheet each vertex's distances to its plank's edges; on `/`, `keel`'s triangles after its own,
+ * so the lit edge's copy draws over the ink's.
  */
 export function cardGeometry(
   hull: Pick<Hull, "position" | "normal" | "slot" | "index"> & {
     edge?: Float32Array;
   },
+  keel?: Uint16Array,
 ) {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(hull.position, 3));
@@ -266,7 +298,10 @@ export function cardGeometry(
   geometry.setAttribute("slot", new BufferAttribute(hull.slot, 1));
   if (hull.edge)
     geometry.setAttribute("edge", new BufferAttribute(hull.edge, 4));
-  geometry.setIndex(new BufferAttribute(hull.index, 1));
+  const index = new Uint16Array(hull.index.length + (keel?.length ?? 0));
+  index.set(hull.index);
+  if (keel) index.set(keel, hull.index.length);
+  geometry.setIndex(new BufferAttribute(index, 1));
   return geometry;
 }
 
@@ -629,7 +664,10 @@ export function createStage(
   scene.add(model);
 
   const card = cardMaterial(cardUniforms());
-  const mesh = new Mesh(cardGeometry(hull), card.material);
+  const mesh = new Mesh(
+    cardGeometry(hull, numbered ? hull.keel : undefined),
+    card.material,
+  );
   mesh.frustumCulled = false;
 
   const seams = lines(hull.seams, true);
@@ -707,6 +745,17 @@ export function createStage(
     const shown = card.uniforms.uRim.value;
     shown.set(rim[0] * scale, rim[1] * scale, rim[2] * scale, shown.w);
   };
+  /** `/`'s keel: its depth in CSS px (`keel`), and its run's ends on the keel line, aft and fore. */
+  let keelDepth = 0;
+  const ends = numbered
+    ? [KEEL_TIMBER.aft, KEEL_TIMBER.fore].map((x) => nearSide(x, profile(x)))
+    : null;
+  const keelPx = () =>
+    card.uniforms.uKeel.value.set(
+      keelDepth * scale,
+      KEEL_TIMBER.lit.depth * scale,
+      KEEL_TIMBER.ink * scale,
+    );
   /** `/`'s press picks against a coarse hull, built at the first pick (`pick`). */
   let proxy: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
   const ray = new Raycaster();
@@ -996,6 +1045,8 @@ for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(m
       card.uniforms.uOpen.value.w = 1.5 * ratio;
       scale = ratio;
       rimAt();
+      card.uniforms.uCut.value.setZ(buffer[0] / 2).setW(buffer[1] / 2);
+      keelPx();
       outline.material.linewidth = OUTLINE_PX * ratio;
       marks.material.linewidth = MARKS.width * ratio;
     },
@@ -1006,7 +1057,7 @@ for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(m
      */
     load(next: Hull) {
       const old = mesh.geometry;
-      mesh.geometry = cardGeometry(next);
+      mesh.geometry = cardGeometry(next, numbered ? next.keel : undefined);
       old.dispose();
       for (const [part, positions, quads] of [
         [seams, next.seams, true],
@@ -1027,6 +1078,16 @@ for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(m
       end = at;
       keyed = boxes;
       lay();
+    },
+
+    /**
+     * `/`'s keel (Vb, .crew/sprint/133/contract.md, VB2): its depth in CSS px, as the shown
+     * drawing's form sets it. Its run is lib/keel-timber.ts's, cut plumb on the buffer where its
+     * ends' keel line lies, as the 2D cuts them. Frame 1 draws none: the 2D's timber shows through.
+     */
+    keel(depth: number) {
+      keelDepth = depth;
+      keelPx();
     },
 
     /** Lays the baked shadow on the sheet. */
@@ -1061,6 +1122,16 @@ for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(m
       seatColours();
       fillStates();
       card.uniforms.uPencil.value.set(palette.pencil);
+      // The keel in ink, with no wash, its lit edge the film at 45% over it, in sRGB as the 2D's.
+      card.uniforms.uKeelInk.value.set(palette.keel);
+      card.uniforms.uKeelLit.value
+        .set(palette.keel)
+        .convertLinearToSRGB()
+        .lerp(
+          old.set(palette.ground).convertLinearToSRGB(),
+          KEEL_TIMBER.lit.alpha,
+        )
+        .convertSRGBToLinear();
       inked();
       flyer.uniforms.uInk.value.set(palette.ink);
       // An open seat's edge in ink, its frames in graphite, or pencil in dark (Fc's).
@@ -1220,6 +1291,13 @@ for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(m
       model.rotation.set(rad(pose.pitch), rad(pose.yaw), 0, "YXZ");
       model.scale.setScalar(pose.s);
       lightAt(e, loft);
+      // The keel's run at e; none at frame 1.
+      const [[aft = 0] = [], [fore = 0] = []] = ends
+        ? loft.screen(ends, e)
+        : [];
+      card.uniforms.uCut.value
+        .setX(((aft + fore) * scale) / 2)
+        .setY(ends && e > 0 ? ((fore - aft) * scale) / 2 : -1);
       shadowMaterial.opacity = darkness * Math.min(1, e * 1.4) * (1 - film);
       shadow.visible = e > 0;
       flyers.visible = Boolean(flown);
@@ -1389,7 +1467,8 @@ for (int i = 0; i < 3; i++) diffuseColor.a *= smoothstep(0.0, uBelow.w, length(m
     // orthographic frame at 1/D = 0. z maps zHi to −1 and −zHi to 1. The lens looks from the
     // loft's centre, the drawing's middle, which on `/` from 768 px stands off the canvas's middle
     // once the canvas is clipped to the band: the z terms move the vanishing point there.
-    const [cx, cy] = loft.centre;
+    const [cx] = loft.centre;
+    const cy = loft.rise(e);
     camera.projectionMatrix.set(
       2 / width,
       0,
