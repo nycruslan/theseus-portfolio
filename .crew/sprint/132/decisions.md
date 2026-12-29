@@ -34,3 +34,9 @@
    hid the fault from Forge's frames.
 8. **The contact links' foot at 1024 × 768 is 751.0** on main and the build. Forge's 725.3 was
    the first of two rows; no link moved at any window Iris, Probe or Forge read.
+9. **Iris's second look at 0c172d3: changes, three small ones** (better than production at every
+   window from 768; 1440 at rest 9.3 against 9.0). The 1280 × 800 goal's descenders were clipped
+   by its parent; live at one line the face shows who and when, not the goal; the live door's chip
+   covers its dashed box. Her yes to Forge's 1280 call and to the display face at one weight, 700
+   (Detail A from 600 to 700; the latin file 40,336 to 15,884 B). VA10 learns to see a parent's
+   clip.
