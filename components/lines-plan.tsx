@@ -634,6 +634,16 @@ function Drawing({
             <path className="ln-deck" d={lines.deck} />
           </>
         )}
+        {/* `/`'s keel (lib/keel-timber.ts): in ink, its lit edge over it, both strokes on the
+          outline's path clipped under it, before the leaders, so a number led out under the hull
+          keeps its line to its plank across the timber (Iris, .crew/sprint/133/decisions.md 7), and
+          before the outline, which paints over their top. */}
+        {plan.keel ? (
+          <g data-keel-timber="" clipPath={`url(#${id}-keel)`}>
+            <path className="ln-keel" d={plan.keel.run} />
+            <path className="ln-keel-lit" d={plan.keel.run} />
+          </g>
+        ) : null}
         {sheet ? null : <path className="ln-leader" d={lines.leaders} />}
         {/* The sheet's leaders, each with its number: a tier's shows only while its number is led
           out (app/globals.css, "The lettering's tiers"). */}
@@ -646,14 +656,6 @@ function Drawing({
             d={lead.d}
           />
         ))}
-        {/* `/`'s keel (lib/keel-timber.ts): in ink, its lit edge over it, both strokes on the
-          outline's path clipped under it, before the outline, which paints over their top. */}
-        {plan.keel ? (
-          <g data-keel-timber="" clipPath={`url(#${id}-keel)`}>
-            <path className="ln-keel" d={plan.keel.run} />
-            <path className="ln-keel-lit" d={plan.keel.run} />
-          </g>
-        ) : null}
         <path className="ln-outline" d={lines.outline} />
         {/* On the phone, a leader that starts on its plank's face starts at a dot, over the lines. */}
         {plan.leads.map(({ seat, dot }) =>

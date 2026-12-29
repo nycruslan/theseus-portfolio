@@ -9,36 +9,19 @@
 // tip. A layout (lib/hull-layouts.ts) maps them onto its drawing's viewBox, `ox + x * s` and
 // `oy + y * s`: the sheet's wide drawing is WIDE, the phone's NARROW.
 
-import { LENGTH, profile } from "./half-model";
+import { ends, profile, seamDepth } from "./half-model";
 import type { Layout } from "./hull-layouts";
 
-/** How steep the bottom may be and still carry the keel: its slope, rise over run (Iris's 0.55). */
-const LEVEL = 0.55;
-
-/** The bottom's slope at x, down positive, by a central difference a hundredth of a unit wide. */
-const slope = (x: number) => (profile(x + 0.005) - profile(x - 0.005)) / 0.01;
-
-/**
- * The forefoot: the first x forward of midships where the stem rises past LEVEL, by bisection (the
- * profile's rise only steepens from there to the bow, lib/half-model.ts).
- */
-function forefoot() {
-  let [a, b] = [LENGTH / 2, LENGTH];
-  for (let i = 0; i < 40; i++) {
-    const mid = (a + b) / 2;
-    if (-slope(mid) <= LEVEL) a = mid;
-    else b = mid;
-  }
-  return (a + b) / 2;
-}
+/** The garboard's top seam meets the outline here, aft and forward, in hull x. */
+const [AFT, FORE] = ends(seamDepth(6));
 
 /**
  * The keel, as the 2D draws it and the 3D matches it. Only what code reads is here, since the chunk
  * ships it whole; the rest is the stylesheet's (app/globals.css, "The keel"):
- * - `aft` and `fore`, its run in hull x, square-ended (cut plumb) at both: from the stern's turn,
- *   the transom's foot (x 0), where the counter is never steeper than LEVEL (0.48 at its
- *   steepest), to the forefoot, where the stem rises past LEVEL (559.85 of 624, 0.897 of the
- *   length). Between them its top follows the profile (`keelTop`).
+ * - `aft` and `fore`, its run in hull x, square-ended (cut plumb) at both: the garboard's length,
+ *   where its top seam (lift 6's) meets the outline, so the seam, the outline and the timber's end
+ *   meet at one point (Iris's early read, .crew/sprint/133/decisions.md 7): 180.83 to 514.66 of
+ *   624, 0.2898 to 0.8248 of the length. Between them its top follows the profile (`keelTop`).
  * - `ink`, how far under the outline's path its top lies, in CSS px, measured square to the path:
  *   the outline's half-stroke (`.ln-outline`, 1.6 px), so the timber starts at the hull's lowest
  *   ink. The 2D draws it as a stroke `2 * (ink + depth)` px wide on the outline's path, clipped to
@@ -49,11 +32,12 @@ function forefoot() {
  *
  * In the stylesheet: its depth under that top, in CSS px, `--keel-depth` on the shown drawing (6 in
  * the band's wide form, 1440 x 900; 5 in column, 1366 x 625; 4.5 in split, 1024 x 768, and from 768
- * to 1023; 3.5 under 768), and its ink, the outline's `--foreground` (#111c22 light, #e2eae9 dark).
+ * to 1023; 3.5 under 768), and its ink, `--keel-ink` on :root (#111c22 light, the outline's; #bec7c6
+ * dark, one step under the outline's light ink).
  */
 export const KEEL_TIMBER = {
-  aft: 0,
-  fore: forefoot(),
+  aft: AFT,
+  fore: FORE,
   ink: 0.8,
   lit: { alpha: 0.45, depth: 1 },
 } as const;

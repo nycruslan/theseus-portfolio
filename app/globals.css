@@ -34,6 +34,10 @@
   --wash-1: #d9e0dc;
   --wash-2: #c7cdca;
   --wash-3: #b2b8b5;
+  /* The keel's ink (lib/keel-timber.ts; .crew/sprint/133/decisions.md 7): the outline's in light;
+     in dark one step under the outline's light ink, so it doesn't read as a rim light. A literal,
+     not color-mix(), since the 3D chunk reads it off :root as a string and three.js parses hex. */
+  --keel-ink: #111c22;
 
   /* Both schemes are supported, so native scrollbars and form controls follow the system. It sits
      here, not in the dark block, so that block stays the color tokens. */
@@ -186,6 +190,8 @@
     --wash-1: #58646a;
     --wash-2: #434e53;
     --wash-3: #222d31;
+    /* color-mix(in oklab, var(--foreground) 85%, var(--background)), as a literal (above). */
+    --keel-ink: #bec7c6;
   }
 }
 
@@ -568,7 +574,7 @@ nav > [data-motion] {
 }
 
 .ln-keel {
-  stroke: var(--foreground);
+  stroke: var(--keel-ink);
   stroke-width: calc(2 * (0.8px + var(--keel-depth)));
 }
 
@@ -3903,6 +3909,19 @@ main:has(> [data-model]) {
    second, where the lead line stood, and the lead line goes in every state (decision 5): the face
    says how the newest plank merged, and the live and open faces who is at work (.crew/sprint/133/
    contract.md, VB4). Elsewhere the words aren't shown. */
+/* The keel's words (components/ship-key.tsx, `KeelWords`) on the film, in ink at 16 px, their head
+   at 600, wherever they show: in the ship's key in wide, the foot's first line in column and
+   split ("The record"). */
+[data-keel-words] {
+  color: var(--foreground);
+  font-size: var(--step-plank);
+  white-space: nowrap;
+}
+
+.keel-head {
+  font-weight: 600;
+}
+
 .foot-lines > [data-keel-words] {
   display: none;
 }
@@ -4648,38 +4667,34 @@ main:has(> [data-model]) {
   }
 }
 
-/* The keel's words (components/ship-key.tsx, `KeelWords`) on the film, in ink at 16 px, their head
-   at 600, wherever they show: in the ship's key in wide, the foot's first line in column and
-   split ("The record"). */
-[data-keel-words] {
-  color: var(--foreground);
-  font-size: var(--step-plank);
-  white-space: nowrap;
-}
-
-.keel-head {
-  font-weight: 600;
-}
-
-/* Wide (1440 x 900; Iris's canvas, .crew/sprint/131/direction-iris.md 4): rule 1's words on two
-   16 px lines under the timber toward its fore end, from midships, the first line's box 2 px under
-   the timber. Broken after "the tests,": the first line is 17.1em in Playwright's Chromium and
-   18.4em with "his", and Chrome sets glyphs up to 5% narrower, so 17.45em holds the break in both.
-   Its film reaches 2 px past the glyphs, so their LCD text keeps when the canvas comes under them. */
+/* Wide (1440 x 900; Iris's canvas, .crew/sprint/131/direction-iris.md 4, and her early read,
+   .crew/sprint/133/decisions.md 7): rule 1's words on one 16 px line under the timber, ending
+   flush with its fore end, 0.8248 of the length (669.06 units from the hull's stern end,
+   lib/keel-timber.ts), the line's box 2 px under the timber's foot at midships, its deepest, which
+   leaves the line under it for the keel's record (Vc). In Off and with no WebGL the words stand on
+   the film, 2 px past their glyphs, so the drawing's lines don't cross them; once the model shows
+   they ride its keel bare, since a film box would cut the hull's shadow. */
 @container band (aspect-ratio < 17 / 5) {
   .sheet > .band-key > .band-keel {
+    left: auto;
+    right: calc(var(--band-w) - var(--band-x) - 669.06 * var(--band-s) - 2px);
     padding-top: 2px;
   }
 
   .band-keel > [data-keel-form="wide"] {
     display: block;
-    width: calc(17.45em + 4px);
-    margin-left: -2px;
     padding: 0 2px;
     background: var(--background);
     line-height: 19px;
-    white-space: normal;
     pointer-events: auto;
+  }
+
+  .sheet
+    > [data-model][data-state]
+    ~ [data-ship-key]
+    > .band-keel
+    > [data-keel-form="wide"] {
+    background: none;
   }
 }
 
@@ -5359,12 +5374,13 @@ main:has(> [data-model]) {
   }
 
   /* Five lines at most on the band's 13/15: the goal's two, ending in its ellipsis after a whole
-     word, then who signed it and when it was laid, each its own block wrapping in the column, so
-     no two boxes share a line (VA7) and each clause is whole: "Drawn Forge, Pixel · Checked Lens ·
-     Tested Probe" takes two lines at most there and "Laid 28 Dec, 20:08 UTC" one (FS6, Atlas's
-     call). The column has no sixth line over the key's head at 1024 x 768, so how it merged is the
-     foot's newest line's to say ("By Forge, Lens and Probe; merged on the checks alone.") but where
-     the record has no time for the plank, and "signed by his AI crew" the title's, as in column. */
+     word, then who signed it and how it merged, each its own block wrapping in the column, so no
+     two boxes share a line (VA7) and each clause is whole: "Drawn Forge, Pixel · Checked Lens ·
+     Tested Probe" takes two lines at most there and "Merged on the checks alone" one. The column
+     has no sixth line over the key's head at 1024 x 768, so since the foot's newest line left
+     (sprint 133) the face says how the plank merged and not when it was laid, which the title's
+     "laid plank N" and the key's week say (Iris, .crew/sprint/133/decisions.md 7); "signed by his
+     AI crew" is the title's, as in column. */
   .face-flat {
     line-height: 15px;
   }
@@ -5392,8 +5408,7 @@ main:has(> [data-model]) {
   }
 
   .face-flat > .face-words > .face-g,
-  .face [data-face-merged]:has(> .face-laid) > .face-how,
-  .face :is(.face-by, .face-laid > .face-dot) {
+  .face :is(.face-by, .face-laid) {
     display: none;
   }
 }
@@ -10377,6 +10392,7 @@ a[data-replay]:not([data-ready]) {
     --wash-1: #d9e0dc;
     --wash-2: #c7cdca;
     --wash-3: #b2b8b5;
+    --keel-ink: #111c22;
   }
 
   .entry,
