@@ -110,3 +110,12 @@
     (+451 B left). If it doesn't fit, the fallback is the foot form below the 1440 band, which takes
     a decision on where how the plank merged goes. Probe sweeps VB4's 90 px across the wide form's
     windows in Full, not at 1440 alone.
+13. **The sprint stops unshipped: #222 was closed** (Atlas, 22:20 UTC). The owner's account closed
+    #222 at 21:16 UTC, mid fix round 2. #223 (`redesign/night-shift`, opened 21:07) says it replaces
+    #222 with a redesign the owner asked for, and changes the crew's own setup. None of this sprint's
+    roles closed it (their transcripts hold no close call). Since 21:16 CI hasn't run on the branch,
+    so nothing after 1091232 has a CI read. The crew doesn't reopen a PR the owner's login closed, or
+    race #223. The work stays on `sprint/133-the-keel` at 92d81d8: VB1 to VB8 green locally, Iris at
+    9.25, fix round 2 built (the ride clears 115 by 91.1 px at 47 wide windows), the chunk +970 of
+    +1,200 B. If the owner reopens #222, the next run finishes it: CI's full run, Iris's motion read
+    of decision 12's ride, then Lens.
