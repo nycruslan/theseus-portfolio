@@ -5847,15 +5847,16 @@ main:has(> [data-model]) {
   @supports (grid-template-rows: subgrid) {
     @media (48rem <= width) {
       /* The strip's box, since sprint 132 the title and the strip's one line, so the door is 44 px
-         tall or more; 5 px under it, and over it into the band's empty foot, below every plank
-         (55 px or more over the foot from 768 to 1023), so its middle stays where it was, in the
-         first window at 792 x 575 (Z2). The ring 2 px out of the strip's box (Z6), the cue on the
+         tall or more, and 6 px over it into the band's foot, so its middle stays in the first
+         window at 792 x 575 with scripts off (573.1 px; Z2). No plank reaches there: the 2D's end
+         55 px or more over the foot from 768 to 1023, and the 3D's press on its stern plank at
+         768 x 1024 lies 14 px over it. The ring 2 px out of the strip's box (Z6), the cue on the
          strip's line. */
       .sheet > .face-door {
-        --cue-foot: 5px;
-        --ring: 16px 12px 1px;
+        --cue-foot: 0px;
+        --ring: 8px 12px -4px;
         grid-area: crew;
-        margin: -14px 0 -5px;
+        margin-top: -6px;
       }
 
       .sheet > .face-door > span {
