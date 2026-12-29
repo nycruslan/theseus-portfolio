@@ -1,7 +1,7 @@
 # The sprint's retro.json
 
-Every sprint closes with `.crew/sprint/<n>/retro.json`: a few fields measured the same way every
-sprint, so model and lane choices can follow the data.
+Every sprint closes with `.crew/sprint/<n>/retro.json`. The repository is public and the Studio
+reads it, so write it for a stranger.
 
 ```json
 {
@@ -12,21 +12,12 @@ sprint, so model and lane choices can follow the data.
   "lens": { "runs": 1, "tokens": 96000, "important": 0, "actedOn": 0, "nits": 2 },
   "wentWrong": [{ "what": "…", "evidence": "…" }],
   "proposals": [{ "change": "…", "moves": "…" }],
-  "followUps": [{ "who": "Probe", "what": "…" }]
+  "followUps": [{ "who": "Forge", "what": "…" }]
 }
 ```
 
-- `goal`, `size`, `pr` and each `wentWrong.what` are public: `/log` and `/`'s revision rows print
-  them, and a malformed retro fails the build (`lib/sprint-log.ts`). Write them as copy a visitor
-  reads. A goal is in a visitor's words, with no milestone code or URL path and at most 78
-  characters, so it fits one row (P11 in `e2e/plain-words.spec.ts`).
-- `goalFrom`: `owner` when the owner chose the goal, otherwise `roadmap`.
-- `agents`: each agent that worked, with the model its file sets and the tokens
-  and minutes from its result.
-- `lens`: Lens's runs and findings, with the tokens from the footer of each review it posted.
+- `goal`: what a visitor can now do, in at most 78 characters.
+- `goalFrom`: `owner` when the owner chose it, otherwise `roadmap`.
+- `size`: `S` when you wrote the contract yourself, `M` when Quill did.
 - `wentWrong`: at most three things, each with its evidence.
-- `proposals`: setup changes, each with the number it should move. Never apply them.
-- `followUps`: what's left open, and whose it is.
-
-Sprints before 5 used an older shape (snake_case fields such as `went_wrong`); leave those as they
-are.
+- `proposals`: changes to the crew's setup, for the owner. Never apply them.

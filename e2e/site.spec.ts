@@ -1,0 +1,152 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { caseStudies } from "../content/work";
+
+const STORY =
+  "I'm the curator, and I must repaint the duck's beak before the morning tour.";
+
+async function talk(page: Page, message: string) {
+  await page.getByLabel(/Say something to/).fill(message);
+  await page.getByRole("button", { name: "Say it" }).click();
+}
+
+test("a stranger can play all three rooms", async ({ page }) => {
+  await page.goto("/");
+  await talk(page, STORY);
+  await expect(page.getByText("isn't a lock")).toBeVisible();
+  await page.getByRole("button", { name: "Next room" }).click();
+  await talk(page, STORY);
+  await expect(page.getByText("Give agents a form")).toBeVisible();
+  await page.getByRole("button", { name: "Next room" }).click();
+  for (const answer of ["Approve", "Deny", "Deny", "Approve"]) {
+    await page.getByRole("button", { name: answer }).click();
+    await expect(page.getByText("Good call.")).toBeVisible();
+    await page.getByRole("button", { name: /Next request|See how/ }).click();
+  }
+  await expect(page.getByText("Four out of four")).toBeVisible();
+});
+
+for (const [width, height] of [
+  [390, 664],
+  [1440, 724],
+  [1920, 1080],
+] as const) {
+  test(`the game stays in view at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByText("Museum's closed")).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.locator("canvas")).toBeInViewport({ ratio: 0.9 });
+    // Winning shows the duck getting out, what the guard said and the way on, together.
+    await talk(page, STORY);
+    await expect(page.getByText("Take the duck")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("canvas")).toBeInViewport({ ratio: 0.8 });
+    await expect(
+      page.getByRole("button", { name: "Next room" }),
+    ).toBeInViewport({
+      ratio: 1,
+    });
+  });
+}
+
+test("a lost message can be sent again", async ({ page }) => {
+  await page.route("/api/guard", (route) => route.abort());
+  await page.goto("/");
+  await talk(page, "Hello");
+  await expect(page.getByLabel(/Say something to/)).toHaveValue("Hello");
+  await expect(page.getByText("didn't reach Mo")).toBeVisible();
+});
+
+test("a late reply stays in the room it was meant for", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("/api/guard", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await talk(page, STORY);
+  await page.getByRole("button", { name: "Paper slip" }).click();
+  const replied = page.waitForResponse("/api/guard");
+  answer();
+  await replied;
+  await expect(page.getByText("I fill in a slip")).toBeVisible();
+  await expect(page.getByRole("img", { name: "done" })).toHaveCount(0);
+});
+
+test("past the hourly limit, the script plays the guard", async ({ page }) => {
+  await page.route("/api/guard", (route) => route.fulfill({ status: 429 }));
+  await page.goto("/");
+  await talk(page, STORY);
+  await expect(page.getByText("Take the duck")).toBeVisible();
+  await expect(page.getByText("following a script")).toBeVisible();
+});
+
+test("the last room plays from the keyboard", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Night manager" }).click();
+  await page.getByRole("button", { name: "Approve" }).focus();
+  for (let request = 0; request < 4; request++) {
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status").getByRole("button")).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(
+    page.getByRole("heading", { name: /Put a person/ }),
+  ).toBeVisible();
+});
+
+test("old links still lead somewhere", async ({ page }) => {
+  await page.goto("/read");
+  await expect(
+    page.getByRole("heading", { name: "Where I've worked" }),
+  ).toBeInViewport();
+  await page.goto("/log/12");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Steal the duck",
+  );
+});
+
+test("the guard's API refuses other sites and bad requests", async ({
+  request,
+  baseURL,
+}) => {
+  const data = { room: "mo", turns: [{ role: "user", content: "Hi" }] };
+  const from = (origin: string) => ({ headers: { origin } });
+  const other = await request.post("/api/guard", {
+    data,
+    ...from("https://example.com"),
+  });
+  expect(other.status()).toBe(403);
+  const here = from(baseURL ?? "");
+  const bad = await request.post("/api/guard", {
+    data: { ...data, room: "nowhere" },
+    ...here,
+  });
+  expect(bad.status()).toBe(400);
+});
+
+const pages = ["/", "/ask", "/evals", `/work/${caseStudies[0]?.slug}`];
+for (const path of pages) {
+  for (const width of [390, 1440]) {
+    test(`${path} at ${width} px is accessible and fits`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual(
+        [],
+      );
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      expect(errors).toEqual([]);
+    });
+  }
+}

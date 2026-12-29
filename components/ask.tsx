@@ -70,30 +70,27 @@ export function Ask({ fallback }: { fallback: string }) {
   }
 
   return (
-    <div className="sched-body">
+    <div className="ask">
       <div aria-live="polite">
         {exchanges.map((exchange, index) => (
           // Turns only ever append, so the index is stable.
           // biome-ignore lint/suspicious/noArrayIndexKey: an append-only list
           <div key={index} className="ask-turn" aria-busy={!exchange.done}>
             <h3>{exchange.question}</h3>
-            <p className="ask-answer">
+            <p>
               {exchange.answer ||
-                (exchange.done ? null : (
-                  <span className="ask-wait">Reading the record</span>
-                ))}
+                (exchange.done ? null : "Reading the record…")}
             </p>
           </div>
         ))}
       </div>
 
       {exchanges.length === 0 ? (
-        <div className="ask-starters">
+        <div className="openers">
           {STARTERS.map((starter) => (
             <button
               key={starter}
               type="button"
-              className="ask-starter"
               onClick={(event) => {
                 // From the keyboard (detail 0), focus would fall to the body when the starters go.
                 // Not on touch, where focusing the field would cover the answer with a keyboard.
@@ -107,7 +104,7 @@ export function Ask({ fallback }: { fallback: string }) {
         </div>
       ) : null}
 
-      <form className="ask-form" onSubmit={submit}>
+      <form className="say" onSubmit={submit}>
         <label htmlFor="ask-question">Your question</label>
         <input
           id="ask-question"
@@ -119,7 +116,7 @@ export function Ask({ fallback }: { fallback: string }) {
         />
         <button
           type="submit"
-          className="ask-submit"
+          className="button"
           // Not disabled: that would drop keyboard focus from it on every send. submit() guards.
           aria-disabled={busy || !draft.trim()}
         >

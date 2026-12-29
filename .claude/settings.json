@@ -201,7 +201,7 @@
         ]
       },
       {
-        "matcher": "product-owner|design-director|engineer|creative-engineer|code-reviewer|qa-engineer",
+        "matcher": "product-owner|engineer|code-reviewer",
         "hooks": [
           {
             "type": "command",
@@ -224,7 +224,7 @@
         ]
       },
       {
-        "matcher": "engineer|creative-engineer",
+        "matcher": "engineer",
         "hooks": [
           {
             "type": "command",

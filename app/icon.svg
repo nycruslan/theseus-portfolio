@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <title>Ruslan</title>
-  <!-- The owner's initial (content/profile.ts) in ink on the drafting-film ground, square-cornered
-       like the sheet, following the system's scheme. Ink, not copper: copper is for what is live
-       (.crew/sprint/23/notes-iris.md, section 10). The colors repeat the tokens in app/globals.css
-       (an SVG file can't read them); change them together. -->
-  <style>
-    .ground { fill: #eaf1ee; }
-    .mark { stroke: #111c22; }
-    @media (prefers-color-scheme: dark) {
-      .ground { fill: #10191c; }
-      .mark { stroke: #e2eae9; }
-    }
-  </style>
-  <rect class="ground" width="32" height="32"/>
-  <path class="mark" d="M11 25V7h6.5a5.5 5.5 0 0 1 0 11H11m6 0 5.5 7" fill="none" stroke-width="3.5" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>A rubber duck</title><rect width="32" height="32" rx="7" fill="#3550e8"/><ellipse cx="18" cy="21" rx="10" ry="7" fill="#ffc629"/><circle cx="12" cy="12" r="6" fill="#ffc629"/><ellipse cx="5.500" cy="13" rx="3" ry="1.600" fill="#ff7a2f"/><circle cx="10" cy="11" r="1.100" fill="#0d1445"/></svg>

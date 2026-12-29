@@ -1,35 +1,70 @@
 import type { Metadata } from "next";
-import { Sheet } from "@/components/sheet";
-import { readCrew } from "@/lib/crew-feed";
-import { layerOf } from "@/lib/live-layer";
+import Link from "next/link";
+import { Crew } from "@/components/crew";
+import { Game } from "@/components/game";
+import { Footer, Header } from "@/components/site";
+import { profile } from "@/content/profile";
+import { caseStudies } from "@/content/work";
 import { openGraph } from "@/lib/metadata";
-import { atWorkOf } from "@/lib/pen-words";
-import { readSprintLog } from "@/lib/sprint-log";
+import { studyPath } from "@/lib/portfolio";
 
-// This page's own address, for search engines and link previews (see app/layout.tsx).
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { ...openGraph, url: "/" },
 };
 
-export default async function Home() {
-  // Read when the page is rendered, like the Log and /crew, so the sheet and the Log agree. Newest
-  // first. The crew's state is the feed's cached read, the one /crew makes: the page stays static
-  // and regenerates in the background as the read expires (lib/crew-feed.ts), with no script.
-  const entries = readSprintLog();
-  const merged = entries.map((entry) => entry.sprint).reverse();
-  const crew = await readCrew();
-  const layer = layerOf(crew, merged);
-  // The ship's key reads the feed only while the layer is told; while it is down, the records
-  // alone.
-  const feed =
-    layer.state !== "down" && crew.state !== "down" ? crew.feed : null;
+export default function Home() {
   return (
-    <Sheet
-      entries={entries}
-      layer={layer}
-      feed={feed}
-      atWork={atWorkOf(crew, layer)}
-    />
+    <>
+      <main>
+        <section className="museum">
+          <Header />
+          <div className="pitch">
+            <h1>Steal the duck</h1>
+            <p>
+              I lead an AI platform team at JPMorgan Chase. See if you can talk
+              an AI guard out of its duck.
+            </p>
+          </div>
+          <Game />
+        </section>
+
+        <section id="work" className="work">
+          <h2>The real systems</h2>
+          <ul>
+            {caseStudies.map((study) => (
+              <li key={study.slug}>
+                <Link href={studyPath(study)}>
+                  <h3>{study.title}</h3>
+                  <p>{study.blurb}</p>
+                  <p className="result">
+                    <strong>{study.metrics[0]?.value}</strong>{" "}
+                    {study.metrics[0]?.label}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <Crew />
+
+        <section id="career" className="career">
+          <h2>Where I've worked</h2>
+          <ol>
+            {profile.experience.map((role) => (
+              <li key={role.period}>
+                <h3>{role.company}</h3>
+                <p className="when">
+                  {role.title}, {role.period}
+                </p>
+                <p>{role.summary}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </main>
+      <Footer />
+    </>
   );
 }

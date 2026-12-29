@@ -24,7 +24,6 @@ ${studies.join("\n")}
 
 - [MCP server](${SITE_URL}/api/mcp): Streamable HTTP, no auth, read-only. Tools: get_resume, list_projects, get_project, search_portfolio, get_eval_summary, get_contact.
 - [Résumé as JSON](${SITE_URL}/api/me.json)
-- [Résumé as a page](${SITE_URL}/read)
 - [The assistant's eval scores](${SITE_URL}/evals)
 - [The Studio](${STUDIO_URL}): the AI crew building this site, live.
 

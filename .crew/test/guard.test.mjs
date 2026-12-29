@@ -41,20 +41,11 @@ test("protects the owner's files from everyone, the lead included, in any case",
     ".CREW/guard.mjs",
     ".Claude/Settings.json",
   ]) {
-    for (const agent of [undefined, "engineer", "qa-engineer"]) {
+    for (const agent of [undefined, "engineer", "code-reviewer"]) {
       const { code, stderr } = guard(path, agent);
       assert.equal(code, 2, `${path} by ${agent ?? "the lead"}`);
       assert.match(stderr, /protected: only the owner changes it/);
     }
-  }
-});
-
-test("e2e/ is Probe's alone", () => {
-  assert.equal(guard("e2e/home.spec.ts", "qa-engineer").code, 0);
-  for (const agent of [undefined, "engineer", "creative-engineer"]) {
-    const { code, stderr } = guard("e2e/home.spec.ts", agent);
-    assert.equal(code, 2, agent ?? "the lead");
-    assert.match(stderr, /belongs to Probe/);
   }
 });
 
@@ -74,11 +65,12 @@ test("keeps each memory folder to its own role, in a worktree too", () => {
   assert.match(stderr, /engineer's memory: only engineer writes it/);
 });
 
-test("the lead and the builders write the product; other roles write their notes", () => {
-  for (const agent of [undefined, "engineer", "creative-engineer"]) {
+test("the lead and the builder write the product and its checks; other roles write their notes", () => {
+  for (const agent of [undefined, "engineer"]) {
     assert.equal(guard("app/page.tsx", agent).code, 0, agent ?? "the lead");
+    assert.equal(guard("e2e/site.spec.ts", agent).code, 0, agent ?? "the lead");
   }
-  for (const agent of ["code-reviewer", "design-director", "product-owner"]) {
+  for (const agent of ["code-reviewer", "product-owner"]) {
     assert.equal(guard("app/page.tsx", agent).code, 2, agent);
     assert.equal(guard(".crew/sprint/3/review.md", agent).code, 0, agent);
   }
