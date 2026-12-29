@@ -1869,32 +1869,67 @@ function start(
   let keeled: ReturnType<typeof keelSole> | null = null;
   let keelDepth = 0;
   /**
-   * How far the lettering rides down at rest, and whether by its cut (the leader) or whole (the
-   * words): read once a fit, with the ride taken out of its box. Forge's anchors (app/globals.css,
-   * `[data-keel-ride]`): the leader's top reaches the settled timber's foot at its own column, and
-   * the words' top keeps 2 px under the timber's lowest foot over their columns. Neither moves
-   * across, so the words keep their air from the led-out numbers (VB4).
+   * How far the lettering rides down and across at rest, and whether by its cut (the leader) or
+   * whole (the words): read once the numbers' places are solved, with the ride taken out of its
+   * box. Forge's anchors (app/globals.css, `[data-keel-ride]`): the leader's top reaches the settled
+   * timber's foot at its own column, and the words' top keeps 2 px under the timber's lowest foot
+   * over their columns. The words also go forward until they start 90 px past each led-out number
+   * aft of them, as VB4 reads it in Full (decision 12: below the 1440 band's width 115 closed on
+   * them to 5 px), and stop 4 px short of the key (VB5).
    */
-  let keelRide: readonly [number, boolean] | null | undefined;
+  let keelRide: readonly [number, number, boolean] | null | undefined;
   const keelRideOf = () => {
     const form =
       keel && getComputedStyle(keel).getPropertyValue("--band-form").trim();
-    if (!keel || !keeled || !form || !keel.getClientRects().length) return null;
-    const shown = getComputedStyle(keel).transform;
-    const moved = shown === "none" ? 0 : new DOMMatrixReadOnly(shown).f;
+    if (!keel || !keeled || !loft || !form || !keel.getClientRects().length)
+      return null;
+    const { e: mx, f: my } = new DOMMatrixReadOnly(
+      getComputedStyle(keel).transform,
+    );
     const wide = form === "wide";
     const box = (
       wide ? keel.querySelector("[data-keel-words]") : keel
     )?.getBoundingClientRect();
     const at = canvas.getBoundingClientRect();
     if (!box) return null;
-    let low = Number.NEGATIVE_INFINITY;
-    for (let c = box.left; c <= (wide ? box.right : box.left); c++)
-      low = Math.max(low, keeled.get(Math.round(c - at.left)) ?? low);
-    return [
-      low + keelDepth + (wide ? 2 : 0) - (box.top - moved - at.top),
-      !wide,
-    ] as const;
+    // The box unmoved, in the canvas's px.
+    const [l, t, r] = [
+      box.left - mx - at.left,
+      box.top - my - at.top,
+      box.right - mx - at.left,
+    ];
+    const down = (dx: number) => {
+      let low = Number.NEGATIVE_INFINITY;
+      for (let c = l + dx; c <= (wide ? r + dx : l); c++)
+        low = Math.max(low, keeled?.get(Math.round(c)) ?? low);
+      return low + keelDepth + (wide ? 2 : 0) - t;
+    };
+    let dx = 0;
+    if (wide) {
+      // Each led-out number's box at rest: hung under its leader's foot, or set off its far end.
+      const top = t + down(0);
+      for (const { seat, points } of on?.ride?.leaders(1, true) ?? []) {
+        const s = on?.labels
+          .find((label) => label.seat === seat)
+          ?.span.getBoundingClientRect();
+        const [w, h] = [s?.width ?? 0, s?.height ?? 0];
+        const [x = 0, y = 0] =
+          loft.screen([points[points.length > 2 ? 0 : 1] ?? [0, 0, 0]], 1)[0] ??
+          [];
+        const dy = Math.max(0, y - h / 2 - top - box.height, top - y - h - 1);
+        if (x < (l + r) / 2)
+          dx = Math.max(
+            dx,
+            x + w / 2 + Math.sqrt(Math.max(0, 8100 - dy * dy)) - l,
+          );
+      }
+      // The key's head, the left of its lines (the caption's box is the title's row).
+      const key = keel.parentElement
+        ?.querySelector(".band-head")
+        ?.getBoundingClientRect();
+      if (key?.width) dx = Math.min(dx, key.left - at.left - 4 - r);
+    }
+    return [down(dx), dx, !wide] as const;
   };
   const keelAt = (e: number) => {
     if (!keel || !loft) return;
@@ -1902,13 +1937,14 @@ function start(
     if (keelRide === undefined) keelRide = keelRideOf();
     if (!keelRide) return unkeel();
     const step = 1 / devicePixelRatio;
-    const [down, cut] = keelRide;
+    const [down, across, cut] = keelRide;
+    const px = (v: number) => Math.round((v * e) / step) * step;
     // The leader can't reach up past its 2D top (Forge's markup); the words go either way.
-    const y = Math.round(((cut ? Math.max(0, down) : down) * e) / step) * step;
+    const [x, y] = [px(across), px(cut ? Math.max(0, down) : down)];
     // Unmoved, no transform at all: translate(0, 0) alone re-rasters the words at frame 1, 828 px
     // of the drawing changed at the hand-off at 1440 x 900 (B3.1).
-    if (!y) return unkeel();
-    keel.style.setProperty("--keel-x", "0px");
+    if (!x && !y) return unkeel();
+    keel.style.setProperty("--keel-x", `${x}px`);
     keel.style.setProperty("--keel-y", `${y}px`);
     keel.style.setProperty("--keel-cut", `${cut ? y : 0}px`);
     // The clip only where there's a cut: a 0 px inset alone re-inked the L (B3.1, 26 px).
@@ -2146,7 +2182,6 @@ function start(
     if (!stage || !loft) return;
     drawn = e;
     clipFrameOne(e);
-    keelAt(e);
     // A cross-fade owns the 2D hull's lines while it runs: the replay's own draws would cut them to
     // the settled share on its next frame (Lens on 318b4d9).
     if (!fadeFrame) fadeHull(e);
@@ -2177,6 +2212,8 @@ function start(
         facing,
       );
     }
+    // After the places are solved: the words clear the led-out numbers' rest.
+    keelAt(e);
     numberReplay(e);
     // The sheet's leaders follow their numbers out, once the places are solved (none at frame 1,
     // where the 2D draws its own, and frame 1's own svg copies what of it the canvas covers).
@@ -4486,6 +4523,7 @@ function start(
     marks() {
       tally();
       sheet.ride?.reset();
+      keelRide = undefined;
       redraw();
     },
     /**
