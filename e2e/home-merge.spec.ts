@@ -9,6 +9,7 @@ import {
 } from "./crew-feed";
 import { FIXTURE_STUDIO, feedOf, toAnswer } from "./crew-live";
 import { canvasOnly, pressMode } from "./crew-model";
+import { titleText } from "./face";
 import { LED_OUT_2D, pencilSeat } from "./live-layer";
 import { type Box, note, pause, REST, restPlayed, whole } from "./model";
 import { playedThisVisit } from "./moment";
@@ -30,6 +31,7 @@ import {
   recordsWithMerged,
   recordsWithUndated,
 } from "./ship";
+import { titleMarkup } from "./title";
 import { openModel } from "./webgl";
 import { at } from "./window";
 
@@ -483,6 +485,8 @@ type Oracle = {
   record: RecordRead;
   state: string | null;
   errors: string[];
+  /** Sprint 132 (VA2): the title's markup as the next deploy serves it, at rest. */
+  title: string | null;
 };
 
 /** The next deploy's / in Full at rest (a played tab), then in Off: what I1 to I4 compare to. */
@@ -499,6 +503,7 @@ function oracleAt(crew: Crew, width: number, height: number) {
       const canvas = (await canvasOnly(run.page, clip)).image;
       const numberFull = (await alone(run.page, clip, "number")).image;
       const record = await recordRead(run.page);
+      const title = await titleMarkup(run.page);
       await pressMode(run.page, "Off");
       await beatsOver(run.page);
       const drawing = (await alone(run.page, clip, "drawing")).image;
@@ -514,6 +519,7 @@ function oracleAt(crew: Crew, width: number, height: number) {
         record,
         state,
         errors: [...run.errors],
+        title,
       };
     } finally {
       await run.close();
@@ -576,6 +582,8 @@ type Inked = {
   /** 1440 only: Full pressed again after Off, at rest. */
   again: { state: string | null; canvas: ReturnType<typeof differ> } | null;
   errors: string[];
+  /** Sprint 132 (VA2): the title's markup once the ink has settled. */
+  title: string | null;
 };
 
 /** The live page at a window: the pencil, the merge's answer, the ink, then Off. Asserts nothing. */
@@ -601,6 +609,7 @@ function inkedAt(crew: Crew, width: number, height: number) {
       const canvasNow = (await canvasOnly(page, clip)).image;
       const number = await alone(page, clip, "number");
       const record = await recordRead(page);
+      const title = await titleMarkup(page);
       const after = await stillRead(page);
       let later: Inked["later"] = null;
       if (width === WIDE[0]?.[0]) {
@@ -663,6 +672,7 @@ function inkedAt(crew: Crew, width: number, height: number) {
         },
         again,
         errors: [...live.run.errors],
+        title,
       };
     } finally {
       await live.close();
@@ -755,7 +765,7 @@ test.beforeEach(({ browser }) => {
 
 // ---------------------------------------------------------------------------------------------
 
-test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (its pencil on the next seat, walked one on by an undated retro where that seat is led out, decision 11) in Full on Playwright's clock, a played tab at rest, at 1440 x 900, 1366 x 625 and 1024 x 768, one poll answered resting with run.sprint ${N} merged in the newest row's week inks the plank: within ${SETTLE_BY} ms of the answer the drawing settles (${QUIET} ms with no frame), drawing at most 8 draws a frame, then 0 frames in 2 s; the canvas then equals the next deploy's (the default server on the records with ${N} merged, resting on it, at rest in a played tab) to ${LEVELS} levels but for at most ${CANVAS_SLACK} px, where the pencil differed from it; ${N}'s shown number paints as the deploy's does; pressed Off, the 2D's svgs within ${N}'s plank (grown 6 px), seated, not pencil, and its number alone paint as the deploy's in Off; and (decision 11) at 1440 x 900 on a site whose records put ${N}'s pencil on a led-out seat (${LED_OUT_2D.join(", ")}), the merge's answer leaves it pencil until the deploy: the same seat, the pencil hook, its number's lettering as served and the canvas unchanged`, async ({
+test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (its pencil on the next seat, walked one on by an undated retro where that seat is led out, decision 11) in Full on Playwright's clock, a played tab at rest, at 1440 x 900, 1366 x 625 and 1024 x 768, one poll answered resting with run.sprint ${N} merged in the newest row's week inks the plank: within ${SETTLE_BY} ms of the answer the drawing settles (${QUIET} ms with no frame), drawing at most 8 draws a frame, then 0 frames in 2 s; the canvas then equals the next deploy's (the default server on the records with ${N} merged, resting on it, at rest in a played tab) to ${LEVELS} levels but for at most ${CANVAS_SLACK} px, where the pencil differed from it; ${N}'s shown number paints as the deploy's does; pressed Off, the 2D's svgs within ${N}'s plank (grown 6 px), seated, not pencil, and its number alone paint as the deploy's in Off; the title (VA2, sprint 132) takes the rest form with the inked ${N}, the markup the next deploy serves; and (decision 11) at 1440 x 900 on a site whose records put ${N}'s pencil on a led-out seat (${LED_OUT_2D.join(", ")}), the merge's answer leaves it pencil until the deploy: the same seat, the pencil hook, its number's lettering as served and the canvas unchanged`, async ({
   crew,
 }) => {
   test.setTimeout(900_000);
@@ -823,6 +833,20 @@ test(`I1 it inks in its seat (checks 1 and 5): on the live site drawing ${N} (it
         numbers: 1,
         number: 0,
       });
+    // Sprint 132 (VA2, .crew/sprint/132/contract.md): on Gd's ink the title takes the rest form with
+    // the inked N, the markup the next deploy serves.
+    expect
+      .soft(
+        oracle.title?.replace(/<[^>]+>/g, "") ?? null,
+        `the next deploy's title's words, ${where} (VA2)`,
+      )
+      .toBe(titleText("rest", N));
+    expect
+      .soft(
+        live.title,
+        `the title after the ink against the next deploy's, ${where} (VA2)`,
+      )
+      .toBe(oracle.title);
     expect
       .soft([...oracle.errors, ...live.errors], `console errors, ${where}`)
       .toEqual([]);
