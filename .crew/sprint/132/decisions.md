@@ -56,3 +56,9 @@
     moved to the foot's newest line, but Probe found that line gives no date, and 1024's split had
     dropped "· Laid" too. "When the newest plank was laid" stays in the face at 1440, 1366 and 1024,
     and Forge puts it back as a whole clause.
+13. **Iris's final look at e35d667: one must-fix**, the split title's word spaces (3.1 px against
+    the face's 5), set back by tightening the letters alone (−0.026em, word spaces kept). Otherwise
+    better than production at every window from 768, 1440 × 900 at 9.25 (the 9.2 bar holds), axe
+    clean. She took Forge's later calls: the door's ring on the title's box, the title as the
+    strip's first line from 768 to 1023, "Laid" back in the column and split, and "· signed by his
+    AI crew" leaving the wide face because the title says it.
