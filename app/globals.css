@@ -4597,8 +4597,9 @@ main:has(> [data-model]) {
  * Its glyphs stand on the film, 2 px past their ends and over the font's box, so the drawing's
  * faint lines don't cross them and, over the model's canvas, Chromium keeps the page's text: a
  * layer from the first paint, the face's way (.claude/agent-memory/engineer/lcd-text.md). It
- * takes no pointer but its own words', which lie clear of the hull (VA7), so every plank keeps its
- * press.
+ * takes no pointer, so a press on it is what lies under it: from 1024 the drawing and its links
+ * (Probe's B1.6), from 768 to 1023 the strip's door, whose box holds it (Z2). Va's title is no
+ * door (the contract's Vd).
  */
 .title-band {
   display: contents;
@@ -4625,6 +4626,7 @@ main:has(> [data-model]) {
     font-weight: 700;
     line-height: var(--title-lh);
     white-space: nowrap;
+    pointer-events: none;
   }
 
   /* The digits in their box, as the hull boxes them: the face's own figures, proportional and
@@ -4671,7 +4673,6 @@ main:has(> [data-model]) {
     background: var(--title-film, var(--background));
     letter-spacing: var(--title-ls, normal);
     word-spacing: var(--title-ws, normal);
-    pointer-events: auto;
     will-change: opacity;
   }
 }
