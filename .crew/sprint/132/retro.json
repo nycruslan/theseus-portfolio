@@ -6,7 +6,7 @@
   "size": "M",
   "outcome": "merged: the title in the name's face from 768, from the record, with the command line gone and the display face at one weight",
   "fixRounds": 4,
-  "minutes": 435,
+  "minutes": 677,
   "agents": [
     {
       "role": "product-owner",
@@ -34,11 +34,11 @@
     }
   ],
   "lens": {
-    "runs": 2,
-    "tokens": 17796286,
+    "runs": 3,
+    "tokens": 28230380,
     "important": 3,
     "actedOn": 6,
-    "nits": 3
+    "nits": 4
   },
   "wentWrong": [
     {
@@ -74,7 +74,7 @@
     },
     {
       "who": "Forge",
-      "what": "After an in-place ink that follows a down or stale answer, the face and the title keep the previous plank; write both from the drawn plank whenever inks holds (Lens, pen-live.ts:497)"
+      "what": "After a numberless live or open answer sends the face to rest, a later in-place ink leaves the face and the title on the previous plank; write both from the drawn plank whenever inks holds (Lens, pen-live.ts:497)"
     }
   ]
 }

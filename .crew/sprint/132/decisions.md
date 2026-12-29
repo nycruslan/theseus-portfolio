@@ -115,3 +115,6 @@
     to MK6. Lens's pre-existing finding (after an in-place ink that follows a down answer, the face
     and the title keep the previous plank) goes to the follow-ups, and CL1's read 5 is listed as
     loosened, with its proof, in `retired.md`.
+22. **Lens: ship on f3e4889.** Its nit (a 69 to 72 character open line clipped in the column) and
+    the pre-existing ink path, whose trigger Lens corrected to a numberless live or open answer,
+    are follow-ups in `retro.json`.
