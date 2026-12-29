@@ -5468,8 +5468,9 @@ main:has(> [data-model]) {
   white-space: nowrap;
 }
 
-/* The door, from 1024 only ("From 1024" below). */
-.face-door {
+/* The door, from 1024 only ("From 1024" below), and the title's line it stands in there. */
+.face-door,
+.door-line {
   display: none;
 }
 
@@ -6183,14 +6184,20 @@ main:has(> [data-model]) {
   /*
    * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, the
    * keyboard's way to the shown plank's face (rule 2's plank, .crew/sprint/120/). Since sprint 132
-   * the face's number is the title's, so the door lies over the title's boxed digits (Iris's call):
-   * its box set as the title's line by the same places and sizes (`--title-*`, "The band"), the
-   * title's words before the digits laid out unseen and unread (`::before`), and its digits in
-   * the title's face, weight, figures and size inside a box of the title's own, unfilled, so
-   * nothing doubles, forced colours included. No pointer and no hover box, so the title is no door
-   * (Vd's); focused, the site's ring round the title's box. It goes while a face is open.
+   * the face's number is the title's, so the door lies over the title's boxed digits (Iris's call).
+   * Its line (`.door-line`) is set as the title's by the same places and sizes (`--title-*`, "The
+   * band"), the title's words before the digits laid out unseen and unread (`::before`); the door
+   * is the digits, in the title's face, weight, figures and size, unfilled, in a box of the title's
+   * own, so its box is the title's box and nothing doubles, forced colours included. No pointer and
+   * no hover box, so the title is no door (Vd's); focused, its own ring, the site's, round the
+   * title's box (keyboard's Tab and X5 read it on the link).
+   *
+   * The words before the digits are always the rest's ("laid plank"), so the door never moves as
+   * the chunk swaps the title (CLS 0): its digits name the title's plank only at rest, since a
+   * run's pencil has no face, and wherever they name another the title's box shows the door's name
+   * instead (below).
    */
-  .sheet > .open-faces > .face-door {
+  .sheet > .open-faces > .door-line {
     position: absolute;
     top: var(--title-t);
     left: var(--title-l);
@@ -6203,35 +6210,26 @@ main:has(> [data-model]) {
     letter-spacing: var(--title-ls, normal);
     word-spacing: var(--title-ws, normal);
     white-space: nowrap;
-    text-decoration: none;
     -webkit-text-fill-color: transparent;
     pointer-events: none;
   }
 
-  .sheet > .open-faces > .face-door::before {
+  .sheet > .open-faces > .door-line::before {
     content: "His AI crew laid plank " / "";
     visibility: hidden;
   }
 
-  .sheet:has(> .title-block [data-title="live"])
-    > .open-faces
-    > .face-door::before {
-    content: "His AI crew is drawing plank " / "";
-  }
-
-  /* Unseen until focused: the title's verb sets where the digits stand, so a swap between "laid"
-     and "is drawing" moves them, and a box that is seen and moves is a layout shift (CLS 0). */
-  .sheet > .open-faces > .face-door > span:last-child {
-    position: relative;
+  .sheet > .open-faces > .door-line > .face-door {
     display: inline-block;
     padding: 0.125em 0.12em 0.0625em;
     border: 1px solid transparent;
+    color: inherit;
     line-height: 0.667em;
-    visibility: hidden;
+    text-decoration: none;
   }
 
   @supports (text-box: trim-both cap alphabetic) {
-    .sheet > .open-faces > .face-door > span:last-child {
+    .sheet > .open-faces > .door-line > .face-door {
       display: inline;
       padding: 0.08em 0.12em;
       line-height: inherit;
@@ -6239,14 +6237,9 @@ main:has(> [data-model]) {
     }
   }
 
-  /* The ring round the title's box, clear of the band's top rule: in split the title stands 2 px
-     under it, where the site's 2 px offset would lay the ring's top on the rule (Probe's X5, Z3). */
-  .sheet > .open-faces > .face-door:focus-visible {
-    outline: none;
-  }
-
-  .sheet > .open-faces > .face-door:focus-visible > span:last-child {
-    visibility: visible;
+  /* Clear of the band's top rule: in split the title stands 4 px under it, where the site's 2 px
+     offset would lay the ring's top on the rule (Probe's X5, Z3). */
+  .sheet > .open-faces > .door-line > .face-door:focus-visible {
     outline: 2px solid var(--foreground);
     outline-offset: min(2px, var(--title-t) - 4px);
   }
@@ -6260,19 +6253,19 @@ main:has(> [data-model]) {
      unread: the door's name is its own words. */
   .sheet:has(> .title-block [data-strip-other])
     > .open-faces
-    > .face-door:focus-visible
-    > span:last-child {
+    > .door-line
+    > .face-door:focus-visible {
     outline: none;
   }
 
-  .sheet:has(> .open-faces > .face-door:focus-visible):has(
+  .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
       > .title-block [data-strip-other]
     )
     .title-n {
     position: relative;
   }
 
-  .sheet:has(> .open-faces > .face-door:focus-visible):has(
+  .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
       > .title-block [data-strip-other]
     )
     .title-n::after {
@@ -6301,7 +6294,7 @@ main:has(> [data-model]) {
     forced-color-adjust: none;
   }
 
-  .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
+  .sheet:has(> .open-faces > :target) > .open-faces > .door-line {
     display: none;
   }
 
@@ -6309,16 +6302,16 @@ main:has(> [data-model]) {
      own: the door keeps its own colours there, its glyphs unfilled, and draws its ring and its
      name in the system's (Lens on 26325a1). */
   @media (forced-colors: active) {
-    .sheet > .open-faces > .face-door {
+    .sheet > .open-faces > .door-line {
       forced-color-adjust: none;
       color: CanvasText;
     }
 
-    .sheet > .open-faces > .face-door:focus-visible > span:last-child {
+    .sheet > .open-faces > .door-line > .face-door:focus-visible {
       outline-color: CanvasText;
     }
 
-    .sheet:has(> .open-faces > .face-door:focus-visible):has(
+    .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
         > .title-block [data-strip-other]
       )
       .title-n::after {

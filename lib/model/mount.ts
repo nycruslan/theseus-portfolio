@@ -3515,7 +3515,7 @@ function start(
     const layers: Layer[] = desk.matches
       ? [
           [own ? null : closed?.querySelector(".face-full"), 1],
-          [page?.querySelector(":scope > .open-faces > .face-door"), 1],
+          [page?.querySelector(":scope > .open-faces > .door-line"), 1],
           [page?.querySelector(":scope > .band-key > .band-caption"), 1],
           // The title, whose place the open face takes from 1024 (sprint 132), goes with them.
           [page?.querySelector(":scope > .title-block .title-line"), 1],
