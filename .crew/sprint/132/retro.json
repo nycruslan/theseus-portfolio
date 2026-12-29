@@ -5,7 +5,7 @@
   "goalFrom": "roadmap",
   "size": "M",
   "outcome": "merged: the title in the name's face from 768, from the record, with the command line gone and the display face at one weight",
-  "fixRounds": 3,
+  "fixRounds": 4,
   "minutes": 435,
   "agents": [
     {
@@ -34,11 +34,11 @@
     }
   ],
   "lens": {
-    "runs": 1,
-    "tokens": 9612263,
-    "important": 2,
-    "actedOn": 4,
-    "nits": 2
+    "runs": 2,
+    "tokens": 17796286,
+    "important": 3,
+    "actedOn": 6,
+    "nits": 3
   },
   "wentWrong": [
     {
@@ -71,6 +71,10 @@
     {
       "who": "Forge",
       "what": "An open health line of 69 to 72 characters measures past the 1366 column (416 px against 397), so the wide cap should know the band's form"
+    },
+    {
+      "who": "Forge",
+      "what": "After an in-place ink that follows a down or stale answer, the face and the title keep the previous plank; write both from the drawn plank whenever inks holds (Lens, pen-live.ts:497)"
     }
   ]
 }

@@ -31,6 +31,16 @@ a pinned number was read again on the build, with the reason given.
 | `live-door.spec.ts` MK6 | Focused from 1024, the door shows its own number on the film | Focused from 1024 during a run, the title's box shows the door's whole name "Open N": in ink on the film, at least the box's size, centred on it, the ring round it (Iris's ruling; the title names another plank while live) |
 | `laid-open-motion.spec.ts` Q6 | The door clicked by the mouse 10 frames into the replay | From 1024 the door takes no pointer, so the press is made the two ways a visitor has, each on its own first visit: the mouse on a plank with a face where the 3D picks it (aimed on a tab at rest, as Q8's press is), and Enter on the focused door. Every clause after the press is unchanged |
 | `phone-window.spec.ts` W9 (`drawingReads`) | A plank's box is its path's own rectangle | A plank is read as painted: its box cut by the box of the hull's clip-path on it or an ancestor (`plan-narrow-hull`). On 87ba1b4 the close-out seats 132 on 0.0, the stern's top strake, for the first time the frame's held seat in the top row. That plank's rectangle (M20 30H104.2V54H20Z) runs 1.7 px above the band's top at 390 × 844 (417.6 against 419.3; 292.8 against 293.4 at 360 × 560), while the hull's clip paints it from 434.1 (307.8). Every top-row rectangle does this. Still red when the hull truly paints outside: with the clipped `g` moved 40 px up, plank 0.0 reads as outside [data-plan] and clipped at every phone window. Forge's diagnosis, verified on 87ba1b4 |
+
+## Loosened, with its proof (Lens's nit on 09c45c9)
+
+A lit step of up to the run's median step plus 4 levels on a steeply shaded run now passes, so
+read 5 is looser than before. The proof that it still holds what it is for: with the seam light
+off (lap = 0) the stern face's columns are pixel-identical (Pixel), and a mutant that lights the
+lap under the sheer stays red at all four windows (Probe).
+
+| Host test | Before | Since Va |
+|---|---|---|
 | `card-light.spec.ts` CL1 read 5 (`e2e/card-light.ts` `untouched`) | Any step of more than 4 levels over 4 px, down a plank's run outside the lit band, reads as light | A step counts as light only when it exceeds the run's median step by more than 4 levels. On 87ba1b4 the phone frames the newest plank, 132 on 0.0 (the stern's top strake), which main never framed. There the face's own diffuse turn on the lightest wash, where the counter turns, steps 5 levels per 4 px (Pixel's read: 245 to 236 over 9 px). Pixel showed it is not seam light: with the seam light off, the columns are pixel-identical. A smooth turn steps evenly all down the run, while a lit line or its shade steps sharply in a few rows and the rest of the run holds. Proof: green at all four windows on 87ba1b4. With the lap lit under the sheer too (a scratch mutant of `lib/model/stage.ts` that drops the lift gate), read 5 is red at all four windows in both schemes, e.g. "0.0 under the sheer at (99.5, 464.0): 16 levels (the run steps 8 at its median)" at 390 × 664 |
 
 ## Re-recorded

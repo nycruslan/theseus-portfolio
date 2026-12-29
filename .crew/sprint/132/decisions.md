@@ -109,3 +109,9 @@
     the room rest uses; 1366 × 595 shows the health line alone). The caps govern it, and who and
     when stay, as VA8 asks.
     Forge fixes the column, and the fonts comment takes Probe's measure (40,336 to 15,884 B).
+21. **Lens's second review (09c45c9): changes, fix round 2.** One Important: when the run's own
+    plank is aboard (every preview, and production for minutes after a merge), the door's ring from
+    1024 lands over the title's words. Forge keys the chip on a live title; Probe adds the lag site
+    to MK6. Lens's pre-existing finding (after an in-place ink that follows a down answer, the face
+    and the title keep the previous plank) goes to the follow-ups, and CL1's read 5 is listed as
+    loosened, with its proof, in `retired.md`.
