@@ -123,9 +123,10 @@ const seatRules = (faces: readonly OpenFace[]) =>
  * name (WCAG 2.5.3; decisions.md 9). The page has three, one shown at each width, each where Tab
  * meets it as the eye does (app/globals.css, "The doors below 1024" and "From 1024"): the phone's
  * over the ship and the strip, before the contact links; the strip's from 768 to 1023 (and the
- * band's in a short phone window), after them; and from 1024 the one laid over the closed face's
- * number, whose unfilled number is the box it takes. Every one opens the same plank (rule 2), so the
- * chunk's walk returns focus to whichever is shown.
+ * band's in a short phone window), after them; and from 1024 the one laid over the title's boxed
+ * number (since sprint 132, when the closed face's number left for the title), its unfilled
+ * digits the box it takes, so its own ring is the title's box's. Every one opens the same plank
+ * (rule 2), so the chunk's walk returns focus to whichever is shown.
  *
  * Below 1024 a door's words are its cue (Iris, .crew/sprint/120/direction.md A), "Open" on the
  * strip's first line, the number read only. While the strip shows another plank the stylesheet
@@ -142,7 +143,7 @@ export function FaceDoor({ n, cue = false }: { n: number; cue?: boolean }) {
       ) : (
         <>
           <span className="sr-only">Open </span>
-          {n}
+          <span>{n}</span>
         </>
       )}
     </a>
@@ -169,7 +170,12 @@ export function OpenFaces({
   return (
     <div className="open-faces">
       <style>{seatRules(faces)}</style>
-      {door === undefined ? null : <FaceDoor n={door} />}
+      {door === undefined ? null : (
+        // From 1024 the title's line laid out unseen, so the door's digits stand on the title's.
+        <span className="door-line">
+          <FaceDoor n={door} />
+        </span>
+      )}
       {faces.map((face) => (
         <Face key={face.n} face={face} />
       ))}

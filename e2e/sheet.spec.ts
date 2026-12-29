@@ -32,8 +32,8 @@ import {
 } from "./helpers";
 import { bioParts, MERGED, type Retro, ROWS, STEPS } from "./retros";
 import {
-  CAPTION_FIRST,
   CAPTION_FROM,
+  CAPTION_WIDE,
   KEEL_WORDS,
   KEY_HEAD,
   keyFoot,
@@ -56,6 +56,7 @@ import {
   shipOf,
   strokesOf,
 } from "./ship";
+import { bandForm } from "./title";
 import {
   keySwatches,
   near,
@@ -808,7 +809,8 @@ test("B2.3 the labelled bar (B1.3, sprints 27 and 31): the wordmark, then Work, 
           expect
             .soft(read.body?.text, `the caption's counts on ${state.where}`)
             .toBe(
-              `${CAPTION_FIRST} Since 16 Nov it has replaced 21 of the 22.`,
+              // Since Va (sprint 132) the wide form's clause leads it (VA8), at 1440 x 900.
+              `${CAPTION_WIDE} Since 16 Nov it has replaced 21 of the 22.`,
             );
         }
         if (state.name === "fourth") {
@@ -1155,9 +1157,11 @@ async function keyTrue(
   ship: Ship,
   swatches: RowSwatches[],
 ) {
+  // Sprint 132 (Va): the caption's words by the band's form, as shown (VA8).
+  const caption = ship.captionAt(await bandForm(page));
   const read = await shipKeyRead(page, {
-    title: ship.caption[0],
-    body: ship.caption[1],
+    title: caption[0],
+    body: caption[1],
     head: KEY_HEAD,
     keel: KEEL_WORDS,
   });
@@ -1233,7 +1237,7 @@ async function keyTrue(
   }
   expect
     .soft(read.body?.text, `the caption's counts ${where}`)
-    .toBe(ship.caption[1]);
+    .toBe(caption[1]);
   return read;
 }
 
@@ -1925,14 +1929,20 @@ for (const scheme of SCHEMES) {
         const href = (await link.getAttribute("href")) ?? "";
         // The skip link is a 1 px box until focused; the Tab walk below covers it. Off's press
         // links (sprint 103) take no pointer while the model has a state, so a hover on one waits
-        // out the test; the plank under the mouse is E22's (e2e/ship-moment.spec.ts).
+        // out the test; the plank under the mouse is E22's (e2e/ship-moment.spec.ts). The face's door
+        // on the title's line (from 1024 since Va) is skipped alike.
         if (
           href === "#main" ||
           (await link.evaluate(
             (a) =>
-              a.matches('a[tabindex="-1"]') &&
-              a.closest('[aria-hidden="true"]') !== null &&
-              /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? ""),
+              (a.matches('a[tabindex="-1"]') &&
+                a.closest('[aria-hidden="true"]') !== null &&
+                /^(?:#|\/log\/)\d+$/.test(a.getAttribute("href") ?? "")) ||
+              // Sprint 132 (Va; Iris's call): from 1024 the face's door, on the title's line,
+              // takes no pointer, the keyboard's alone, so a hover on it waits out the test as on
+              // a press link; its ring is the Tab walk's below. That door only (Lens on e7b597b):
+              // any other link that can't take the pointer still fails here.
+              a.matches(".door-line > a.face-door"),
           )) ||
           !(await link.isVisible())
         )

@@ -67,11 +67,13 @@ export const FITS: readonly Fit[] = [
     // what the fit does under 712 tall is the newest plank's words on tighter lines (Forge's words,
     // lib/trials-fits.ts); its query and range hold, its covers recounted on the sweep c440053.
     // Lens found it acts only from 1366 (its declarations sit under width >= 85.375rem), so its
-    // words say so (forge-3's, 51805db, from his measure in decisions.md).
+    // words say so (forge-3's, 51805db, from his measure in decisions.md). Sprint 132 (Va): the
+    // face's number leaves the title's way, so "and nearer its number" goes (Iris's wording, Forge's
+    // 34f76b4).
     stamp:
-      "From 1366 px wide, his newest plank's words stand a few pixels higher and nearer its number, and on tighter lines once the ship has turned beside them.",
+      "From 1366 px wide, his newest plank's words stand a few pixels higher, and on tighter lines once the ship has turned beside them.",
     where: "From 1280 px wide, under 712 tall.",
-    said: "Found a fit from sprint 43: from 1366 px wide, his newest plank's words stand a few pixels higher and nearer its number, and on tighter lines once the ship has turned beside them.",
+    said: "Found a fit from sprint 43: from 1366 px wide, his newest plank's words stand a few pixels higher, and on tighter lines once the ship has turned beside them.",
     query: "(width >= 80rem) and (height < 44.5rem)",
     lineAtContract: 1528,
     covers: "1280 and up, under 712 tall (2,091; 542)",

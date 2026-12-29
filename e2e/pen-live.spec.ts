@@ -19,6 +19,7 @@ import {
   inkNear,
   stripRead,
   stripSpeaks,
+  titleFor,
 } from "./face";
 import { layerFor } from "./live-layer";
 import { note, pause } from "./model";
@@ -44,6 +45,7 @@ import {
   stillRead,
 } from "./pen-live";
 import { MERGED } from "./retros";
+import { shiftsFrom, shiftsSince, TITLE, titleMarkup } from "./title";
 import { openModel, refuseWebGl } from "./webgl";
 import { at } from "./window";
 
@@ -305,11 +307,12 @@ async function wordsTrue(
       )
       .toBe(face.goal ?? "");
     if (face.state === "rest") {
-      expect.soft(seen("signed"), `the signature ${where}`).toBe(face.signed);
+      expect
+        .soft(seen("signed") || "", `the signature ${where}`)
+        .toBe(face.signedAt(width, read.bandForm));
       expect
         .soft(seen("merged"), `how it merged ${where}`)
-        // Sprint 124 (La): the column band form hides "signed by his AI crew" (Iris's call,
-        // .crew/sprint/124/interface.md), so the oracle reads the band's form (e2e/face.ts).
+        // Sprint 124 (La) and Va (sprint 132): the band's form decides what shows (e2e/face.ts).
         .toBe(face.mergedAt(width, read.bandForm));
     } else {
       if (t !== null)
@@ -853,6 +856,126 @@ test("V2 the ends: on the live site in Full at 1440 x 900, answered resting, the
       .toBe(0);
   } finally {
     await page.close();
+  }
+});
+
+/** A site's title markup as the server renders it: scripts off, so nothing rewrites it. */
+async function servedTitle(browser: Browser, base: string) {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${base}/`);
+    return await titleMarkup(page);
+  } finally {
+    await context.close();
+  }
+}
+
+test("VA2 the swap writes the server's markup (sprint 132, Va): in Full at 1440 x 900 and 768 x 1024, through V1's sequence (served A on the live site, answered B, then open, then the next run, 999, then resting) and V2's (served live, answered resting; answered down; failing with 500 until the served answer is 10 minutes old), after each answer the title's markup ([data-title], comments aside) equals what the server renders for that state (the live site's for A, B and open, the pen-live-next site's for 999, the resting site's for resting, down and stale) and its words are e2e/face.ts titleFor's for the answer; and each swap shifts nothing (CLS 0). A swap's frames are V5's to read", async ({
+  browser,
+  crew,
+}) => {
+  test.setTimeout(600_000);
+  const live = await siteOn(crew, "home-live");
+  const resting = await siteOn(crew, "home-resting");
+  const next = await siteOn(crew, "pen-live-next");
+  const served = {
+    live: await servedTitle(browser, live.base),
+    resting: await servedTitle(browser, resting.base),
+    next: await servedTitle(browser, next.base),
+  };
+  expect
+    .soft(served.live, `the title as ${live.where} serves it`)
+    .not.toBeNull();
+  expect
+    .soft(served.resting, `the title as ${resting.where} serves it`)
+    .not.toBeNull();
+  expect
+    .soft(served.next, `the title as ${next.where} serves it`)
+    .not.toBeNull();
+  const words = (page: Page) =>
+    page.evaluate(
+      (sel) =>
+        (document.querySelector(sel)?.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim() || null,
+      TITLE,
+    );
+  const holds = async (
+    page: Page,
+    feed: unknown,
+    want: string | null,
+    where: string,
+  ) => {
+    expect
+      .soft(await titleMarkup(page), `the title's markup ${where}`)
+      .toBe(want);
+    expect
+      .soft(await words(page), `the title's words ${where}`)
+      .toBe(titleFor(feed, FIXTURE_STUDIO)?.text ?? null);
+    expect.soft(await shiftsSince(page), `layout shift ${where}`).toBe(0);
+  };
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+  ] as const) {
+    // V1's sequence.
+    {
+      const where = `at ${at(width, height)} in Full on ${live.where}`;
+      const page = await openAged(browser, live.base, TICK, { width, height });
+      try {
+        await holds(page.page, A(), served.live, `served A, ${where}`);
+        await shiftsFrom(page.page);
+        for (const [name, feed, want] of [
+          // The next run before resting: a resting answer ends the poll (V2), so nothing after it
+          // is asked (CI on 153c70c).
+          ["B", B(), served.live],
+          ["open", OPEN(), served.live],
+          ["the next run", LIVE_NEXT(), served.next],
+          ["resting", RESTING(), served.resting],
+        ] as const) {
+          page.answer(routed(feed));
+          await page.tickToAsk();
+          await page.settle(1000);
+          await holds(page.page, feed, want, `answered ${name}, ${where}`);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+    // V2's ends.
+    for (const [name, reply, feed] of [
+      ["resting", routed(RESTING()), RESTING()],
+      ["down", DOWN, null],
+    ] as const) {
+      const where = `answered ${name}, at ${at(width, height)} in Full on ${live.where}`;
+      const page = await openAged(browser, live.base, TICK, { width, height });
+      try {
+        await shiftsFrom(page.page);
+        await swapTo(page, reply);
+        await page.settle(1000);
+        await holds(page.page, feed, served.resting, where);
+      } finally {
+        await page.close();
+      }
+    }
+    const where = `failing until stale, at ${at(width, height)} in Full on ${live.where}`;
+    const page = await openAged(browser, live.base, TICK, {
+      width,
+      height,
+      first: FAILING,
+    });
+    try {
+      await shiftsFrom(page.page);
+      for (let i = 0; i < TEN_MINUTES + 4; i++) {
+        await page.tick(TICK);
+        if ((await faceRead(page.page)).state !== "live") break;
+      }
+      await page.settle(1000);
+      await holds(page.page, null, served.resting, where);
+    } finally {
+      await page.close();
+    }
   }
 });
 

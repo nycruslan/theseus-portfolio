@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import {
@@ -40,6 +42,7 @@ import { layerFor } from "./live-layer";
 import { note, pause, REST, restPlayed } from "./model";
 import { CAP_NARROW, CAP_WIDE, lineAtCap } from "./pen";
 import { beatsDone } from "./plan";
+import { TITLE_FROM, titleRead } from "./title";
 import { type ModelRun, openModel } from "./webgl";
 import { at } from "./window";
 
@@ -98,42 +101,40 @@ const productionRoles = [
  * - home-resting: the rest face, the newest merged plank's.
  * - face-production: production's shape, now naming Quill, her 25-character role form; four at
  *   work ("Atlas and 3 others"); answered 5 minutes old, so the clock is the answer's.
- * - face-long: now naming Iris, a role form past both caps: the line drops, nothing falls back.
- * - face-mid: now naming Atlas, a 60-character role form: shown from 1366, dropped at 1024.
+ * - face-long: open, a health line past both caps: the line drops, nothing falls back (since Va;
+ *   until then a live role form past both caps).
+ * - face-mid: open, a 60-character health line: shown from 1366, dropped at 1024 (since Va; until
+ *   then a live role form of 60).
  * - face-null: live with a blank goal (B4.32) and one at work with no line.
  * - face-idle: live with no one at work.
  */
+/** The open fixture's health, and a health line `n` characters long (lineAtCap less "Atlas: "). */
+const openHealth = (
+  JSON.parse(
+    readFileSync(
+      join(process.cwd(), "e2e", "fixtures", "crew", "open.json"),
+      "utf8",
+    ),
+  ) as { current: { health: Record<string, unknown> } }
+).current.health;
+const healthOf = (n: number) => lineAtCap("Atlas", n + "Atlas: ".length);
+
 const ANSWERS: Record<string, Partial<Answer>> = {
   "home-live": { fixture: "live" },
   "home-open": { fixture: "open" },
   "home-resting": { fixture: "resting" },
   "face-production": { fixture: "production", ageMs: PRODUCTION_AGE },
+  // Since Va (sprint 132, gap 6) no live answer letters a line, so the caps are read on open's
+  // health line, which still takes them (lib/pen-words.ts `capped`; Lens on e7b597b): one past both
+  // caps, which drops, and one of 60 characters, shown and marked data-face-wide from 1366 and
+  // dropped at 1024. A role form of `cap` less "Atlas: " is a line of `cap` characters.
   "face-long": {
-    fixture: "production",
-    patch: {
-      current: {
-        now: "Iris is cropping the frames. Three others are at work too.",
-        roles: productionRoles.map((r) =>
-          r.role === "design-director"
-            ? {
-                ...r,
-                line: "Crop the 1440 frame around the plank, then the 1366 and 1024 frames, then the phones",
-              }
-            : r,
-        ),
-      },
-    },
+    fixture: "open",
+    patch: { current: { health: { ...openHealth, line: healthOf(80) } } },
   },
   "face-mid": {
-    fixture: "production",
-    patch: {
-      current: {
-        now: "Atlas is reading the contract. Three others are at work too.",
-        roles: productionRoles.map((r) =>
-          r.role === "lead" ? { ...r, line: lineAtCap("Atlas", 60) } : r,
-        ),
-      },
-    },
+    fixture: "open",
+    patch: { current: { health: { ...openHealth, line: healthOf(60) } } },
   },
   "face-null": {
     fixture: "production",
@@ -271,6 +272,8 @@ function wordsHold(
   where: string,
   readAt: number,
   ageMs: number,
+  /** Sprint 132 (Va): N as the title shows it, the face's number since (e2e/title.ts). */
+  titleN: string | null | undefined,
 ) {
   expect.soft(read.count, `one ${FACE} ${where}`).toBe(1);
   expect
@@ -290,7 +293,10 @@ function wordsHold(
     expect.soft(form?.count, `one [data-face-form="${name}"] ${where}`).toBe(1);
     if (!form) continue;
     const w = `in the ${name} form's HTML ${where}`;
-    expect.soft(form.dom.n, `[data-face-n] ${w}`).toBe(face.n);
+    // Sprint 132 (Va): the face's number leaves both forms; the title carries N (VA8).
+    expect
+      .soft(form.dom.n, `[data-face-n] ${w} (none since Va: the title says N)`)
+      .toBe(null);
     expect.soft(form.dom.goal, `[data-face-goal] ${w}`).toBe(face.goal);
     if (face.state === "rest") {
       expect.soft(form.dom.signed, `[data-face-signed] ${w}`).toBe(face.signed);
@@ -330,7 +336,10 @@ function wordsHold(
       `one form shown ${where} (${read.shownForm ?? "none"})`,
     )
     .toBe(true);
-  expect.soft(visibleText(read, "n"), `the number ${w}`).toBe(face.n);
+  // Sprint 132 (Va): the number as laid out is the title's (.crew/sprint/132/contract.md, S1 and S3).
+  expect
+    .soft(titleN, `the number, as the title lays it out, ${where}`)
+    .toBe(face.n);
   expect
     .soft(
       goalSeen(visibleText(read, "goal"), face.goal),
@@ -339,8 +348,8 @@ function wordsHold(
     .toBe(face.goal ?? "");
   if (face.state === "rest") {
     expect
-      .soft(visibleText(read, "signed"), `the signature ${w}`)
-      .toBe(face.signed);
+      .soft(visibleText(read, "signed") || "", `the signature ${w}`)
+      .toBe(face.signedAt(width, read.bandForm));
     expect
       .soft(visibleText(read, "merged"), `how it merged ${w}`)
       .toBe(face.mergedAt(width, read.bandForm));
@@ -491,7 +500,7 @@ async function boxPaints(page: Page) {
 
 // ---------------------------------------------------------------------------------------------
 
-test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused), in Full at rest (the full form; the flat form in the split band form since sprint 124) and with scripts off, one [data-plank-face=rest] inside main > [data-plan] lays out the newest merged plank (data-plank-n its sprint): in both forms' HTML and as the shown form lays them out its number, its goal, Drawn <who> · Checked <who> · Tested <who or —> and Merged on the checks alone (or on his own call, the Approved cell in words), then · Laid <day>, <HH:MM> UTC only when the record has a merge.json, then · signed by his AI crew, shown from 1366 and hidden at 1024 and, since sprint 124 (La), in the column band form at 1366 x 625 (still in the HTML), each the records' own (e2e/retros.ts, the revision cells' rule); the shown form wholly inside [data-plan]; no link or Tab stop in it; [data-pen] and its leader gone; and the hull's number for that plank is the only one carrying data-boxed, shown in every mode and painting a box on the 2D sheet", async ({
+test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 1366 x 625 and 1024 x 768, in Off (WebGL refused), in Full at rest (the full form; the flat form in the split band form since sprint 124) and with scripts off, one [data-plank-face=rest] inside main > [data-plan] lays out the newest merged plank (data-plank-n its sprint): in both forms' HTML and as the shown form lays them out its goal (its number the title's since Va: no [data-face-n], N in the title), Drawn <who> · Checked <who> · Tested <who or —> and Merged on the checks alone (or on his own call, the Approved cell in words), then · Laid <day>, <HH:MM> UTC only when the record has a merge.json, then · signed by his AI crew, shown from 1366 and hidden at 1024 and, since sprint 124 (La), in the column band form at 1366 x 625 (still in the HTML), each the records' own (e2e/retros.ts, the revision cells' rule); the shown form wholly inside [data-plan]; no link or Tab stop in it; [data-pen] and its leader gone; and the hull's number for that plank is the only one carrying data-boxed, shown in every mode and painting a box on the 2D sheet", async ({
   browser,
 }) => {
   test.setTimeout(600_000);
@@ -509,7 +518,15 @@ test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 
       const run = await openFace(browser, shown.base, width, height, mode);
       try {
         const read = await faceRead(run.page);
-        wordsHold(read, face, width, where, Date.now(), 0);
+        wordsHold(
+          read,
+          face,
+          width,
+          where,
+          Date.now(),
+          0,
+          (await titleRead(run.page)).title?.n,
+        );
         // Sprint 124 (La): in the split band form the closed face keeps its flat form over the
         // settled model too (Iris's call, .crew/sprint/124/direction.md).
         expect
@@ -531,7 +548,7 @@ test("S1 signed at rest, from 1024: on the default server (down) at 1440 x 900, 
     }
 });
 
-test("S2 signed while live: on the live and open fixtures and live answers shaped for the rule (production's, a role form past both caps, one of 60 characters, a blank goal with one at work and no line, nobody at work), at 1440 x 900, 1366 x 625 and 1024 x 768 in Off (WebGL refused) and at 1440 x 900 with scripts off, the face is the pencil plank's ([data-plank-face=live], data-plank-n the run's sprint, its seat's hull number the one boxed): the run's goal (absent when blank); [data-face-signed] Drawing now: <the at-work names form>, his AI crew · HH:MM UTC at the answer's clock (Drawing now: his AI crew · … with nobody at work; His AI crew · HH:MM UTC on open, never copper), only Drawing now in copper, in a [data-face-copper] span; the agent's own line in its role form shown within 72 characters from 1366 and 51 at 1024, a line of 52 to 72 marked data-face-wide, and past its cap or with no line no shown line at all (never a fallback), open's health line by the same caps; no [data-pen] or [data-pen-leader] on /; on the resting fixture the face is the newest merged plank's at rest; and in Off at each of the three windows, on every one of these answers, every contact link, every shown box above the band (the bar, h1, role, lead, notes, key plan and motion control) and [data-plan]'s own box are the default server's to 0.5 px, and CLS over load plus 2 s is 0 (L3's, kept)", async ({
+test("S2 signed while live: on the live and open fixtures and live answers shaped for the rule (production's, a role form past both caps, one of 60 characters, a blank goal with one at work and no line, nobody at work), at 1440 x 900, 1366 x 625 and 1024 x 768 in Off (WebGL refused) and at 1440 x 900 with scripts off, the face is the pencil plank's ([data-plank-face=live], data-plank-n the run's sprint, its seat's hull number the one boxed): the run's goal (absent when blank); [data-face-signed] Drawing now: <the at-work names form>, his AI crew · HH:MM UTC at the answer's clock (Drawing now: his AI crew · … with nobody at work; His AI crew · HH:MM UTC on open, never copper), only Drawing now in copper, in a [data-face-copper] span; live, no agent's line at all, on any answer shaped for the old caps (since Va, sprint 130's gap 6: no [data-face-line], none marked data-face-wide, none shown; .crew/sprint/132/retired.md), and open's health line shown within 72 characters from 1366 and 51 at 1024, one of 52 to 72 marked data-face-wide; no [data-pen] or [data-pen-leader] on /; on the resting fixture the face is the newest merged plank's at rest; and in Off at each of the three windows, on every one of these answers, every contact link, every shown box above the band (the bar, h1, role, lead, notes, key plan and motion control) and [data-plan]'s own box are the default server's to 0.5 px, and CLS over load plus 2 s is 0 (L3's, kept)", async ({
   browser,
   crew,
 }) => {
@@ -585,7 +602,15 @@ test("S2 signed while live: on the live and open fixtures and live answers shape
       );
       try {
         const read = await faceRead(run.page);
-        wordsHold(read, shown.face, width, where, Date.now(), shown.ageMs);
+        wordsHold(
+          read,
+          shown.face,
+          width,
+          where,
+          Date.now(),
+          shown.ageMs,
+          (await titleRead(run.page)).title?.n,
+        );
         boxedHolds(read, shown.face, where);
         if (width === 1440)
           await stripSpeaksHolds(run.page, read, shown.face, where);
@@ -611,6 +636,7 @@ test("S2 signed while live: on the live and open fixtures and live answers shape
         where,
         Date.now(),
         shown.ageMs,
+        (await titleRead(run.page)).title?.n,
       );
     } finally {
       await run.close();
@@ -785,7 +811,7 @@ test("S3 two forms, one held box: on the default server at 1440 x 900, the face'
 
 // ---------------------------------------------------------------------------------------------
 
-test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper, painted --accent; open: the goal and health's line, no copper; the labels painted --muted, Drawn and Checked among them at rest), each 13 px on a 17 px line and laid out on one line; no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; at each of those windows and 792 x 575, on every state but the default server, every contact link, every shown box above the band (the bar, h1, role, lead, notes, key plan and motion control) and [data-plan]'s own box are the default server's to 0.5 px,, and on every state CLS over load plus 2 s is 0 (L3's, kept); and from 1024 the strip does not show", async ({
+test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1024, 390 x 664, 393 x 659, 412 x 780, 430 x 746, 375 x 548, 360 x 560, 360 x 640, 390 x 844 and 320 x 568), WebGL refused, on the default server (rest) and the live, open, production-shaped and blank-goal fixtures, one p[data-plank-strip] shows in main > header where p[data-crew-line] stood (after the notes, the title between them from 768 since Va, before the since line; no p[data-crew-line] on /): its [data-strip-n] the face's number in 24 px in a 1 px box, and its [data-strip-line]s the oracle's (rest: Drawn <who> · Checked <who>, then Merged on the checks alone[, <day>]; live: the goal, then Drawing now: <names> with only Drawing now in copper, painted --accent; open: the goal and health's line, no copper; the labels painted --muted, Drawn and Checked among them at rest), each 13 px on a 17 px line and laid out on one line (since Va, sprint 132, from 768 to 1023 both on one row, the title carrying the number); no link or Tab stop in it; the since line under it is one line; every contact link is wholly inside the window; at each of those windows and 792 x 575, on every state but the default server, every contact link, every shown box above the band (the bar, h1, role, lead, notes, key plan and motion control) and [data-plan]'s own box are the default server's to 0.5 px,, and on every state CLS over load plus 2 s is 0 (L3's, kept); and from 1024 the strip does not show", async ({
   browser,
   crew,
 }) => {
@@ -846,12 +872,15 @@ test("S5 the phone strip: at every pinned window below 1024 (1023 x 768, 768 x 1
             expect.soft(got, `strip line ${k + 1} ${where}`).toBe(w);
           else expect.soft(got, `strip line ${k + 1} ${where}`).toMatch(w);
         }
+        // Sprint 132 (Va, the contract's S5): from 768 to 1023 the title carries the strip's boxed
+        // number, so the strip's lines run on in one row, a dot drawn between them (153c70c);
+        // below 768 one laid-out line per [data-strip-line], as before.
         expect
           .soft(
             strip.laid.map((l) => l.text),
-            `the strip's laid-out lines, one per [data-strip-line] ${where}`,
+            `the strip's laid-out lines, one per [data-strip-line] (one row from ${TITLE_FROM}) ${where}`,
           )
-          .toEqual(strip.lines);
+          .toEqual(width >= TITLE_FROM ? [strip.lines.join("")] : strip.lines);
         expect
           .soft(strip.lineStyle, `the lines' size and line height ${where}`)
           .toEqual(want.map(() => ({ size: 13, height: 17 })));

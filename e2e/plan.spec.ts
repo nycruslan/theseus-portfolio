@@ -32,6 +32,7 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
+import { bandForm } from "./title";
 import {
   DARK,
   DARK_WASHES,
@@ -240,11 +241,10 @@ function simplified(page: Page) {
 async function readers(browser: Browser) {
   const ship = shipOf();
   const seats = Object.fromEntries(ship.lettered) as Record<string, number>;
-  const words = {
-    title: ship.caption[0],
-    body: ship.caption[1],
-    head: KEY_HEAD,
-    keel: KEEL_WORDS,
+  // Sprint 132 (Va): the caption's words by the band's form, as the page shows it (VA8).
+  const words = async (page: Page) => {
+    const [title, body] = ship.captionAt(await bandForm(page));
+    return { title, body, head: KEY_HEAD, keel: KEEL_WORDS };
   };
   // axe, strict, light and dark.
   for (const scheme of SCHEMES)
@@ -325,7 +325,7 @@ async function readers(browser: Browser) {
               };
             });
         });
-        const keel = (await shipKeyRead(run.page, words)).keel;
+        const keel = (await shipKeyRead(run.page, await words(run.page))).keel;
         const keelInk = await run.page.evaluate(() => {
           const rgba = (
             window as Window & { __rgba?: (c: string) => number[] | null }
@@ -549,7 +549,7 @@ async function readers(browser: Browser) {
         await run.waitFor(REST, FIRST).catch(() => undefined);
       const where = `at 1440 x 900, ${how}`;
       const numbers = await letteringRead(run.page, seats);
-      const key = await shipKeyRead(run.page, words);
+      const key = await shipKeyRead(run.page, await words(run.page));
       expect
         .soft(numbers.numbers.length, `plank numbers shown ${where}`)
         .toBe(22);

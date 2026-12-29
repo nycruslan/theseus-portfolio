@@ -155,13 +155,16 @@ No sprint touches an owner path or edits `content/`, or needs an owner answer to
 
 - [x] Sprint 131 (L, #220, notes only): the two proposals and Atlas's choice; Iris's canvas; Quill's
   plan.
-- [ ] Va (M, Forge): The title. The crew's line in the name's face from 768, from the record, in
+- [x] Va (M, Forge; sprint 132, #221): The title. The crew's line in the name's face from 768, from the record, in
   each form and in the live swap, in place of the face's number and the caption's sentence. The
   crew's command line leaves `/`. Probe picks the checks' prefix.
   - Rider (decision 2): the name and the title paint in the display face on cold loads (2 of 9
     painted the fallback).
   - Rider (Later): at 1024 × 768 the face clips its goal's last glyph and erases the band's top
     rule. The title takes that place.
+  - Left open: the display face's cold loads on Vercel's edge (Vf; the local read passed 50 of 50
+    but can't test `display: optional`). Split's face says when the plank was laid, and the foot
+    carries how it merged until Vb (`.crew/sprint/132/decisions.md` 12, 13).
 - [ ] Vb (M, Forge with Pixel): The keel. The timber is drawn below the planking, as a path in the
   2D sheet and one mesh in the 3D, and lettered with rule 1 in each form. The hull rises 22 px at
   1440 and 5 px at 1366 by `top` and `bottom`, never a transform. On phones the timber is drawn but

@@ -450,6 +450,7 @@ export function untouched(
     y: number;
     off: number;
     edge: string;
+    median: number;
   }[] = [];
   let runs = 0;
   for (let cx = 3; cx < mw - 3; cx += step) {
@@ -520,29 +521,37 @@ export function untouched(
       };
       let worst = 0;
       let at = start;
-      let read = false;
+      const offs: number[] = [];
       for (let r = start; r + gap <= end; r++) {
         if (!holds(r) || !holds(r + gap)) continue;
-        read = true;
         const a = rgbAt(image, X, r);
         const b = rgbAt(image, X, r + gap);
         const off = Math.max(
           ...[0, 1, 2].map((c) => Math.abs((a[c] ?? 0) - (b[c] ?? 0))),
         );
+        offs.push(off);
         if (off > worst) {
           worst = off;
           at = r;
         }
       }
-      if (!read) continue;
+      if (offs.length === 0) continue;
       runs++;
-      if (worst > levels)
+      // Light is a step the face's own turn doesn't carry: the worst step past the run's median
+      // step by more than `levels`. A face's diffuse turn steps alike down its run (sprint 132,
+      // Pixel's read: 0.0's stern counter, 245 to 236 over 9 px on the lightest wash at 390 x 664,
+      // DPR 2, 5 levels per 4 px, pixel-identical with the seam light off), where a lit line or its
+      // shade steps in a few rows and the rest of the run holds.
+      const median =
+        [...offs].sort((p, q) => p - q)[Math.floor(offs.length / 2)] ?? 0;
+      if (worst > levels && worst - median > levels)
         strays.push({
           seat,
           x: map.clip.x + cx + 0.5,
           y: at / dpr,
           off: worst,
           edge,
+          median,
         });
     }
   }

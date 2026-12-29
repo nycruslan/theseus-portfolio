@@ -19,7 +19,7 @@ import { FIRST, modelCoverage, note, REST, restPlayed } from "./model";
 import { frameOf, NEWEST_SEAT } from "./phone-frame";
 import { coverage, decodePng, extent } from "./pixels";
 import {
-  CAPTION_FIRST,
+  CAPTION_WIDE,
   CREW_LINE,
   CREW_LINE_WORDS,
   KEEL_WORDS,
@@ -32,6 +32,7 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
+import { bandForm } from "./title";
 import { openModel, refuseWebGl } from "./webgl";
 import { at, FIXTURES_NEED_BUILD, openHome } from "./window";
 
@@ -109,8 +110,11 @@ const CAPTION_WINDOWS = [
  */
 const CAPTION_LINES: Record<string, number> = {
   "1440 x 900": 1,
-  "1366 x 625": 2,
-  "1024 x 768": 5,
+  // Sprint 132 (Va): the caption's first sentence leaves (VA8), so the column form's paragraph is
+  // the since sentence alone, on one line, and the split form's 3 lines in its 182 px column (read
+  // on 153c70c, the build: 1, 1 and 3).
+  "1366 x 625": 1,
+  "1024 x 768": 3,
 };
 /**
  * F7's pins, read on the sprint's base (520656c) as above: main's children in order (tag and data
@@ -752,7 +756,7 @@ test("F4 the phone caption: below 1024 on / (320 x 568, 390 x 664 and 768 x 1024
   }
 });
 
-test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads The Theseus is this site., then His AI crew rebuilds it a plank a sprint, each numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the first sentence in --muted and the second in ink, the paragraph keeping its line count (1, 2 and 5 in the wide, column and split forms since sprint 124; 4, 3 and 4 on the base until then), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
+test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL refused) the key's caption reads, as shown, The Theseus is this site, each plank numbered for its sprint. Since <date> it has replaced <count> of the <total>. (or all <total>) in the wide form and The Theseus is this site. Since … in the column and split forms (since Va, sprint 132: the first sentence His AI crew rebuilds it… leaves), with the oracle's date and count, the second sentence decision 2's [data-since] with the oracle's data-base, data-count and data-total and the only one shown, the wide form's clause in --muted and the since sentence in ink, the paragraph keeping its line count (1, 1 and 3 in the wide, column and split forms since Va; 1, 2 and 5 from sprint 124; 4, 3 and 4 before), the key's last row ending above the band's foot, and the phone's sentence shown nowhere; CLS 0 over load plus 2 s with the model loading by B1.8's read. E5's boxes above the band hold in window.spec.ts as written", async ({
   page,
   browser,
 }) => {
@@ -765,9 +769,12 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
     const k = at(width, height);
     const where = `at ${k}, WebGL refused`;
     await openHome(page, width, height);
+    // Sprint 132 (Va): the caption's words by the band's form (VA8), read as shown.
+    const form = await bandForm(page);
+    const caption = ship.captionAt(form);
     const key = await shipKeyRead(page, {
-      title: ship.caption[0],
-      body: ship.caption[1],
+      title: caption[0],
+      body: caption[1],
       head: KEY_HEAD,
       keel: KEEL_WORDS,
     });
@@ -781,9 +788,18 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
             visibilityProperty: true,
           });
         const key = document.querySelector(selector);
+        // Its words as shown: a clause set display: none for another form drops out (Va).
+        const said = (el: Element) => {
+          let text = "";
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode())
+            if ((node.parentElement?.getClientRects().length ?? 1) > 0)
+              text += node.textContent ?? "";
+          return squashed(text);
+        };
         const deepest = (text: string) =>
           [...(key?.querySelectorAll("*") ?? [])]
-            .filter((el) => squashed(el.textContent ?? "") === text)
+            .filter((el) => said(el) === text)
             .at(-1) ?? null;
         const paragraph = [...(key?.querySelectorAll("p") ?? [])][1] ?? null;
         const colour = (el: Element | null) =>
@@ -793,7 +809,7 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
         const range = document.createRange();
         if (paragraph) range.selectNodeContents(paragraph);
         return {
-          second: paragraph ? squashed(paragraph.textContent ?? "") : null,
+          second: paragraph ? said(paragraph) : null,
           lines: paragraph
             ? new Set(
                 [...range.getClientRects()]
@@ -809,7 +825,8 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
             .filter(shown).length,
         };
       },
-      { selector: SHIP_KEY, first: CAPTION_FIRST, phone, hook: SINCE },
+      // Since Va the muted words before the since sentence are the wide form's clause alone.
+      { selector: SHIP_KEY, first: CAPTION_WIDE, phone, hook: SINCE },
     );
     if (ship.since)
       oneSinceShown(
@@ -820,14 +837,16 @@ test("F5 the desktop caption: at 1440 x 900, 1366 x 625 and 1024 x 768 (WebGL re
         where,
       );
     expect
-      .soft(key.title?.text, `the caption's title ${where}`)
-      .toBe(ship.caption[0]);
+      .soft(key.title?.text, `the caption's title ${where} (${form})`)
+      .toBe(caption[0]);
     expect
-      .soft(parts.second, `the caption's second paragraph ${where}`)
-      .toBe(ship.caption[1]);
-    expect
-      .soft(parts.firstColour, `the first sentence in --muted ${where}`)
-      .toBe(key.tokens.muted);
+      .soft(parts.second, `the caption's second paragraph ${where} (${form})`)
+      .toBe(caption[1]);
+    // Sprint 132 (Va): only the wide form keeps muted words before the since sentence.
+    if (form === "wide")
+      expect
+        .soft(parts.firstColour, `the wide form's clause in --muted ${where}`)
+        .toBe(key.tokens.muted);
     expect
       .soft(parts.deskColour, `"${desk}" in ink ${where}`)
       .toBe(key.tokens.ink);
@@ -950,9 +969,11 @@ test.describe("on records shaped for the base", () => {
       const page = await context.newPage();
       try {
         await openHome(page, 1440, 900, site.baseURL);
+        // Sprint 132 (Va): the caption's words by the band's form (VA8).
+        const caption = ship.captionAt(await bandForm(page));
         const key = await shipKeyRead(page, {
-          title: ship.caption[0],
-          body: ship.caption[1],
+          title: caption[0],
+          body: caption[1],
           head: KEY_HEAD,
           keel: KEEL_WORDS,
         });
@@ -964,7 +985,7 @@ test.describe("on records shaped for the base", () => {
         }, SHIP_KEY);
         expect
           .soft(second, `the caption's second paragraph ${where} at 1440 x 900`)
-          .toBe(ship.caption[1]);
+          .toBe(caption[1]);
         expect
           .soft(
             key.rows.map((r) => r.text),

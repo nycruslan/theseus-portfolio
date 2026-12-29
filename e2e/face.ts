@@ -16,14 +16,17 @@ export const FACE = "main > [data-plan] [data-plank-face]";
 export const STRIP = "main p[data-plank-strip]";
 /** The face lies in the band's sky from this width; the strip shows below it. */
 export const FACE_FROM = 1024;
-/** "· signed by his AI crew" shows from this width. */
-const SIGNED_FROM = 1366;
 /**
- * Whether "· signed by his AI crew" shows: from SIGNED_FROM, but never in the column form (sprint
- * 124, La: Iris's call on 2edfdb1, .crew/sprint/124/interface.md, "Column": `.face-by` hidden there).
+ * The face's rest words by the band's form since Va (sprint 132; Iris's rulings, relayed by Atlas
+ * with Forge's 5dff107): "· signed by his AI crew" shows nowhere (the title says whose it is, still
+ * in the HTML); in the wide form how it merged and when it was laid; in the column and split forms
+ * when it was laid alone; and the column form at rest shows no signature. Without a laid time, how
+ * it merged in every form. Until Va "· signed by his AI crew" showed from 1366 outside the column
+ * form (sprint 124).
  */
-const signedShows = (width: number, form = "") =>
-  width >= SIGNED_FROM && form !== "column";
+const laidAlone = (form = "") => form === "column" || form === "split";
+/** The wide cap on a shown line (open's health line) holds from this width. */
+const SIGNED_FROM = 1366;
 /**
  * The closed face's form over a model at rest: the full form, but in the split band form the flat
  * form over both drawings (sprint 124, La: Iris's call, .crew/sprint/124/direction.md, "The rule";
@@ -73,9 +76,11 @@ export type FaceWords = {
   copper: string | null;
   /** [data-face-merged] in the DOM (rest), and as shown at a width. */
   merged: string | null;
-  /** How it merged as laid out at a window, in its band form (sprint 124: column hides the signing). */
+  /** How it merged as laid out at a window, in its band form (since Va: laidAlone, above). */
   mergedAt: (width: number, form?: string) => string | null;
-  /** [data-face-line] as shown at a width (live), null where it is absent or hidden. */
+  /** [data-face-signed] as shown at a window, in its band form (rest; since Va none in column). */
+  signedAt: (width: number, form?: string) => string;
+  /** [data-face-line] as shown at a width (open's health line), null where it is absent or hidden; live, none since Va. */
   lineAt: (width: number) => string | null;
   /** The longest line in the DOM: the role form within the wide cap. */
   line: string | null;
@@ -103,8 +108,12 @@ export function restFace(retro: Retro): FaceWords {
     signed: `Drawn ${cells.drawn} · Checked ${cells.checked} · Tested ${cells.tested}`,
     copper: null,
     merged: [...clauses, signed].join(" · "),
-    mergedAt: (width, form = "") =>
-      (signedShows(width, form) ? [...clauses, signed] : clauses).join(" · "),
+    mergedAt: (_width, form = "") =>
+      laid === null ? how : laidAlone(form) ? laid : clauses.join(" · "),
+    signedAt: (_width, form = "") =>
+      form === "column"
+        ? ""
+        : `Drawn ${cells.drawn} · Checked ${cells.checked} · Tested ${cells.tested}`,
     lineAt: () => null,
     line: null,
     strip: [
@@ -158,10 +167,9 @@ export function faceFor(feed: unknown, origin: string | null): FaceWords {
     const parts = [goal, line].filter((p): p is string => p !== null);
     strip = parts.length > 0 ? parts : ["His AI crew"];
   } else {
-    const now = typeof run.now === "string" ? run.now : "";
-    const agent =
-      atWork.find((r) => now.startsWith(`${NAMES[r.role]} `)) ?? atWork[0];
-    line = agent?.line ? `${NAMES[agent.role]}: ${agent.line}` : null;
+    // Sprint 132 (Va, sprint 130's gap 6): the crew's command line leaves /, so live the face
+    // letters no agent's line; who is at work and when stay (.crew/sprint/132/contract.md, VA8).
+    line = null;
     signed =
       names === null
         ? `Drawing now: his AI crew · ${CLOCK} UTC`
@@ -181,6 +189,7 @@ export function faceFor(feed: unknown, origin: string | null): FaceWords {
     copper,
     merged: null,
     mergedAt: () => null,
+    signedAt: () => signed,
     lineAt: (width) =>
       capped !== null &&
       capped.length <= (width >= SIGNED_FROM ? CAP_WIDE : CAP_NARROW)
@@ -616,7 +625,13 @@ export function stripRead(page: Page) {
     const said = (nodes: Node[]) =>
       nodes.map((k) => k.textContent ?? "").join("");
     const header = el.closest("main > header");
-    const prev = el.previousElementSibling;
+    // Sprint 132 (Va, VA6): the title (in a box of its own on 153c70c) stands between the notes and
+    // the strip; the strip's place is read past it.
+    const beside = el.previousElementSibling;
+    const prev =
+      beside?.matches("[data-title]") || beside?.querySelector("[data-title]")
+        ? beside.previousElementSibling
+        : beside;
     const next = el.nextElementSibling;
     return {
       count: all.length,
@@ -936,4 +951,51 @@ export async function paintedInk(page: Page): Promise<Ink> {
   if (pixels === 0) return { box: [0, 0, 0, 0], area: 0, pixels };
   const [w, h] = [x1 - x0 + 1, y1 - y0 + 1];
   return { box: [x0, y0, w, h], area: w * h, pixels };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sprint 132, Va: the title (.crew/sprint/132/contract.md, "The title's rule", word for word). It
+// names the plank the face lays out, so the title, the face's data-plank-n, the strip's number and
+// the hull's one boxed number never disagree. This oracle reads the feed's answer and the records
+// as this suite does (e2e/live-layer.ts's layerFor, e2e/retros.ts's MERGED), never the page.
+
+export type TitleWords = {
+  /** data-title's value: "live" while the crew is told at work on a numbered run, else "rest". */
+  state: "rest" | "live";
+  /** N, its digits alone, in the box. */
+  n: string;
+  /** The sentence, exactly, with single spaces. */
+  text: string;
+};
+
+/** The title's sentence for a state and N (rule 4: the full stop follows the box). */
+export const titleText = (state: "rest" | "live", n: number | string) =>
+  state === "live"
+    ? `His AI crew is drawing plank ${n}. The keel is his.`
+    : `His AI crew laid plank ${n}. The keel is his.`;
+
+/**
+ * The title / shows for the feed answer `feed` from `origin`, with `newest` the highest sprint with
+ * a retro.json in the build (rule 2; the checkout's by default): live while the answer tells a
+ * live or open run with a whole sprint over 0 (rule 1), else rest; none without a retro (rule 3).
+ */
+export function titleFor(
+  feed: unknown,
+  origin: string | null,
+  newest: number | undefined = NEWEST?.sprint,
+): TitleWords | null {
+  const layer = layerFor(feed, origin);
+  if (
+    (layer.home === "live" || layer.home === "open") &&
+    layer.n !== null &&
+    Number.isInteger(layer.n) &&
+    layer.n > 0
+  )
+    return {
+      state: "live",
+      n: String(layer.n),
+      text: titleText("live", layer.n),
+    };
+  if (newest === undefined) return null;
+  return { state: "rest", n: String(newest), text: titleText("rest", newest) };
 }

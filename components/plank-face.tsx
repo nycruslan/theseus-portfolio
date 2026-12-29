@@ -75,22 +75,32 @@ function Cell({ head, who }: { head: string; who: string }) {
   );
 }
 
-/** "Merged on the checks alone · Laid 13 Dec, 16:11 UTC · signed by his AI crew" (rest only). */
+/**
+ * "Merged on the checks alone · Laid 13 Dec, 16:11 UTC · signed by his AI crew" (rest only), each
+ * clause its own span and the laid clause's dot too, so where the face has room for one short line
+ * only it can say when the plank was laid alone (app/globals.css, the column and split forms).
+ */
 function Merged({ merged, laid }: { merged: string; laid: Date | null }) {
   return (
     <span data-face-merged="" className="face-merged">
-      {merged}
+      <span className="face-how">{merged}</span>
       {laid === null ? null : (
-        <span className="face-g face-laid">{` · Laid ${utcDay(laid)}, ${utcTime(laid)} UTC`}</span>
+        <span className="face-g face-laid">
+          <span className="face-dot"> · </span>
+          {`Laid ${utcDay(laid)}, ${utcTime(laid)} UTC`}
+        </span>
       )}
       <span className="face-g face-by"> · signed by his AI crew</span>
     </span>
   );
 }
 
-/** The face's words in one form: the goal, who signed it or is at work, then how it merged or the line. */
-function Words({ face, flat }: { face: Face; flat: boolean }) {
-  const dot = flat ? <span className="face-g"> · </span> : null;
+/**
+ * The face's words, the same in both forms: the goal, who signed it or is at work, then how it
+ * merged or open's line, a dot between each, which the stylesheet shows where two share a line.
+ */
+function Words({ face }: { face: Face }) {
+  const dot = <span className="face-g"> · </span>;
   const goal =
     face.goal === null ? null : (
       <span data-face-goal="" className="face-goal">
@@ -204,7 +214,9 @@ function restWords(face: Face): RestWords | null {
  * The face from 1024, inside `[data-plan]` and so hidden from assistive tech with the drawing: at
  * rest the foot's lead line and the revision block say the same in words, and while the crew works
  * the live strip, clipped from sight, says all of it (`PlankStrip`; .crew/sprint/118/contract.md,
- * settled question 1: lettering, with no link and no Tab stop; decisions.md 13). Two forms in one held box, one shown
+ * settled question 1: lettering, with no link and no Tab stop; decisions.md 13). Its number left it
+ * for the title, which says it in the name's face (components/plank-title.tsx; .crew/sprint/132/
+ * contract.md, VA8); `data-plank-n` still names the plank. Two forms in one held box, one shown
  * (app/globals.css, "The plank laid out"): the full form with its strake once the model has settled,
  * the flat form on the 2D sheet (Off, no WebGL, no script, and until the loft settles).
  *
@@ -232,17 +244,11 @@ export function PlankFace({
       className="face"
     >
       <div data-face-form="full" className="face-full">
-        <span data-face-n="" className="face-n">
-          {face.n}
-        </span>
-        <Words face={face} flat={false} />
+        <Words face={face} />
         <Strake face={face} />
       </div>
       <div data-face-form="flat" className="face-flat">
-        <span data-face-n="" className="face-n">
-          {face.n}
-        </span>
-        <Words face={face} flat />
+        <Words face={face} />
       </div>
     </div>
   );

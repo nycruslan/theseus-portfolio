@@ -183,7 +183,7 @@ async function cardInLight(
           .slice(0, 8)
           .map(
             (s) =>
-              `${s.seat} ${s.edge} at (${s.x.toFixed(1)}, ${s.y.toFixed(1)}): ${s.off} levels`,
+              `${s.seat} ${s.edge} at (${s.x.toFixed(1)}, ${s.y.toFixed(1)}): ${s.off} levels (the run steps ${s.median} at its median)`,
           ),
         `CL1 read 5 every plank untouched outside lap + shade + 2 px under a top seam (the sheer, butts and open edges get no light), ${at}`,
       )

@@ -72,6 +72,7 @@ import {
   shipKeyRead,
   shipOf,
 } from "./ship";
+import { bandForm } from "./title";
 import { homeWashes, washesOf, washMarkup } from "./wash";
 import { openModel, refuseWebGl } from "./webgl";
 import {
@@ -631,6 +632,7 @@ function dotPoints(
  * 1.5x hull by design: the lettering and the frame's seat (`seat`) are held whole as every plank
  * was, every other plank may be cut by [data-plan]'s own clip and nothing else, and `whole` lists the
  * planks wholly inside [data-plan] and the viewport, clipped by nothing, for the two ends' read.
+ * Since sprint 132 a plank is read as painted: its box cut by its hull clip-path's box (`painted`).
  */
 function drawingReads(page: Page, shown: string, seat: string) {
   return page.evaluate(
@@ -644,6 +646,46 @@ function drawingReads(page: Page, shown: string, seat: string) {
         return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
       };
       type E = ReturnType<typeof edgesOf>;
+      // A plank as painted: its box cut by the box of the hull's clip-path on it or an ancestor
+      // (Forge's read on 87ba1b4, sprint 132: plank 0.0's rectangle, "M20 30H104.2V54H20Z", runs
+      // 1.7 px above the band's top at 390 x 844, but the hull's clip, plan-narrow-hull on its g,
+      // paints it from 434.1, 15 px under it; every top-row plank's rectangle does, and W9 met it
+      // once the newest seat was 0.0). The clip's shapes are read in the referencing element's user
+      // space (clipPathUnits userSpaceOnUse) and taken to the window by its screen matrix.
+      const painted = (el: Element): E => {
+        const e = edgesOf(el);
+        for (let a: Element | null = el; a && a !== host; a = a.parentElement) {
+          const ref =
+            a.getAttribute("clip-path") ?? getComputedStyle(a).clipPath;
+          const id = /url\(\s*["']?#([^)"']+)/.exec(ref ?? "")?.[1];
+          const clip = id ? document.getElementById(id) : null;
+          if (!clip || !(a instanceof SVGGraphicsElement)) continue;
+          const m = a.getScreenCTM();
+          if (!m) continue;
+          const xs: number[] = [];
+          const ys: number[] = [];
+          for (const c of clip.children) {
+            if (!(c instanceof SVGGraphicsElement)) continue;
+            const b = c.getBBox();
+            for (const [x, y] of [
+              [b.x, b.y],
+              [b.x + b.width, b.y],
+              [b.x, b.y + b.height],
+              [b.x + b.width, b.y + b.height],
+            ] as const) {
+              const q = new DOMPoint(x, y).matrixTransform(m);
+              xs.push(q.x);
+              ys.push(q.y);
+            }
+          }
+          if (xs.length === 0) continue;
+          e.left = Math.max(e.left, Math.min(...xs));
+          e.top = Math.max(e.top, Math.min(...ys));
+          e.right = Math.min(e.right, Math.max(...xs));
+          e.bottom = Math.min(e.bottom, Math.max(...ys));
+        }
+        return e;
+      };
       const inside = (a: E, b: E) =>
         a.left >= b.left - 0.5 &&
         a.top >= b.top - 0.5 &&
@@ -668,7 +710,7 @@ function drawingReads(page: Page, shown: string, seat: string) {
       const cut: string[] = [];
       const whole: string[] = [];
       for (const el of [...planks, ...texts]) {
-        const e = edgesOf(el);
+        const e = el.hasAttribute("data-plank") ? painted(el) : edgesOf(el);
         // Held whole: the lettering and the frame's seat. Any other plank the band may crop.
         const held =
           !el.hasAttribute("data-plank") ||
@@ -838,16 +880,18 @@ const CAPTION_WINDOWS = [
 async function saysWhatItIs(page: Page, browser: Browser) {
   await page.setViewportSize({ width: 1440, height: 900 });
   const ship = shipOf();
-  const words = {
-    title: ship.caption[0],
-    body: ship.caption[1],
-    head: KEY_HEAD,
-    keel: KEEL_WORDS,
-  };
   for (const [width, height] of CAPTION_WINDOWS) {
     const where = `at ${at(width, height)}, WebGL refused`;
     await openHome(page, width, height);
-    const key = await shipKeyRead(page, words);
+    // Sprint 132 (Va): the caption's words by the band's form, as shown (VA8).
+    const form = await bandForm(page);
+    const [title, body] = ship.captionAt(form);
+    const key = await shipKeyRead(page, {
+      title,
+      body,
+      head: KEY_HEAD,
+      keel: KEEL_WORDS,
+    });
     expect.soft(key.count, `${SHIP_KEY} elements ${where}`).toBe(1);
     expect.soft(key.inPlan, `${SHIP_KEY} inside ${PLAN} ${where}`).toBe(false);
     expect.soft(key.shown, `${SHIP_KEY} shown ${where}`).toBe(true);
@@ -912,8 +956,11 @@ async function saysWhatItIs(page: Page, browser: Browser) {
     expect
       .soft(key.title?.color, `the title in ink ${where}`)
       .toBe(key.tokens.ink);
+    // Sprint 132 (Va): the body's muted words are the wide form's clause; in the column and split
+    // forms the body is the since sentence alone, in ink (F5 reads its colour), so this reads the
+    // paragraph's own colour, which the clause takes.
     expect
-      .soft(key.body?.color, `the body in --muted ${where}`)
+      .soft(key.bodyParagraph?.color, `the body in --muted ${where} (${form})`)
       .toBe(key.tokens.muted);
     expect
       .soft(key.order.bodyAfterTitle, `the body after the title ${where}`)
@@ -3130,8 +3177,11 @@ test("W11 still: by B1.8's read, CLS 0 over load plus 2 s at 390 x 664 and 375 x
  * unchanged. Re-read on the sprint's head before the merge.
  */
 const FA_HEIGHTS: Record<string, readonly [number, number]> = {
-  "792 x 575": [558.9, 229],
-  "768 x 1024": [682.1, 223.8],
+  // Sprint 132 (Va): from 768 to 1023 the title's line joins main > header's rows, under the band
+  // and over the strip (VA6's place), so the header grows 16.4 px there (read on 153c70c, the
+  // build); the band and the foot hold, and below 768 the title is display: none.
+  "792 x 575": [575.3, 229],
+  "768 x 1024": [698.5, 223.8],
   "430 x 746": [604.8, 139.4],
   "412 x 780": [599.0, 133.7],
   "393 x 659": [611.9, 127.6],

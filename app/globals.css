@@ -61,6 +61,11 @@
   /* The plank numbers on /'s drawing from 768 (.crew/sprint/125/direction.md 1): 16 px, which no
      fluid step holds at every width (base is 16.4 at 768 and 17 at 1440). */
   --step-plank: 1rem;
+  /* The title on / (.crew/sprint/132/contract.md, VA3): the name's face at 48 px in the band's wide
+     form, 40 in its column and split forms and 32 from 768 to 1023, where no fluid step holds it. */
+  --step-title-lg: 3rem;
+  --step-title: 2.5rem;
+  --step-title-sm: 2rem;
 }
 
 @media (width < 48rem) {
@@ -3900,14 +3905,14 @@ main:has(> [data-model]) {
 }
 
 @media (width >= 64rem) {
-  .sheet > :is([data-plan], .band-key, .open-faces) {
+  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) {
     position: absolute;
     inset: 0;
     grid-area: band;
     container: band / size;
   }
 
-  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
     --band-w: 100cqw;
     --band-h: 100cqh;
   }
@@ -3925,7 +3930,7 @@ main:has(> [data-model]) {
 }
 
 @container band (aspect-ratio < 17 / 5) {
-  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
     --band-form: wide;
     --band-s: min(
       (var(--band-w) - 290px) /
@@ -3949,6 +3954,10 @@ main:has(> [data-model]) {
     --land-l: calc(120px + var(--measure));
     --land-w: calc(283.9 * var(--band-s) - 30px);
     --land-c: calc(27.4 * var(--band-s));
+    --title-l: 25px;
+    --title-t: 36px;
+    --title-size: var(--step-title-lg);
+    --title-lh: calc(0.92 * var(--title-size) + 2px);
   }
 }
 
@@ -3957,7 +3966,7 @@ main:has(> [data-model]) {
    never meets them. */
 @media (width >= 64rem) {
   @container band (17 / 5 <= aspect-ratio < 23 / 5) {
-    .sheet > :is([data-plan], .band-key, .open-faces) > * {
+    :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
       --band-form: split;
       --keel-room: calc(
         20.93px +
@@ -4048,19 +4057,33 @@ main:has(> [data-model]) {
         var(--bow-1)
       );
       --key-l: var(--col-l);
-      --key-t: calc(var(--band-h) - 119px);
+      --key-t: calc(var(--band-h) - 85px);
       --note-l: var(--col-l);
       --note-w: 178px;
       --note-foot: calc(var(--band-h) - 62px);
       --land-l: calc(var(--band-w) - 293px);
       --land-w: 238px;
       --land-c: calc(var(--band-h) - 28px);
+      --title-l: 25px;
+      --title-t: 4px;
+      --title-size: var(--step-title);
+      --title-lh: calc(0.92 * var(--title-size) + 2px);
+      /* Over the stern the title is the sheer's neighbour: no film, which would cover the settled
+         hull's ink (Iris on b665ba1), and its letters set 0.026 em closer with its word spaces
+         given that back, so the spaces keep the face's own 5 px at 40 px and only the letters
+         tighten (Iris's final look: narrower spaces read "HisAIcrewlaidplank"). The live title at
+         its widest ("is drawing plank 888") then ends clear of the rise at 1024 x 768 by VA7's
+         4 px. The door's digits take the same set, so they stand on the title's. */
+      --title-film: transparent;
+      --title-ls: -0.026em;
+      --title-ws: 0.026em;
+      --words-t: calc(var(--cap-t) + 4px + 3 * 19px + 4px);
     }
   }
 }
 
 @container band (aspect-ratio >= 23 / 5) {
-  .sheet > :is([data-plan], .band-key, .open-faces) > * {
+  :is(.sheet > :is([data-plan], .band-key, .open-faces), .title-band) > * {
     --band-form: column;
     --band-s: min(
       (var(--band-h) - 8px) /
@@ -4084,13 +4107,17 @@ main:has(> [data-model]) {
     --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
-    --key-t: calc(var(--band-h) - 5px - 21px * var(--rows, 4));
+    --key-t: calc(var(--band-h) - 6px - 21px * (var(--rows, 4) - 1));
     --note-l: var(--col-l);
     --note-w: var(--col-w);
     --note-foot: calc(var(--band-h) - 9px);
     --land-l: calc(var(--col-l) + 58px);
     --land-w: min(var(--col-w) - 88px, 7.5 * (var(--face-t) - 26px));
     --land-c: calc(var(--face-t) / 2);
+    --title-l: var(--col-l);
+    --title-t: 31px;
+    --title-size: var(--step-title);
+    --title-lh: calc(0.92 * var(--title-size) + 2px);
   }
 }
 
@@ -4204,6 +4231,45 @@ main:has(> [data-model]) {
       grid-row: crew;
     }
 
+    /* The title is the strip's first line, in its boxed number's place, 6 px under the band as the
+       strip stood (Iris's canvas, .crew/sprint/131/design/keel-n-768-rest.webp): 32 px on one line,
+       the door's cue at its right. The strip's words follow it on one line, the strip's number read
+       and not shown. The title lies in the strip's row over the room the strip's box keeps for it,
+       so the strip's box, which the door holds (rules 2 and 3, Probe's Z2), runs from 6 px under
+       the band to the words' foot, the title in it. */
+    main > .title-block .title-line {
+      grid-area: crew / 1;
+      align-self: start;
+      margin-top: 6px;
+    }
+
+    main > .title-block [data-plank-strip] {
+      grid-column: 1;
+      grid-template-rows: 17px;
+      padding-top: calc(0.92 * var(--step-title-sm) + 4px);
+    }
+
+    /* Read, not shown, raised from its place at the words' line into the strip's room for the
+       title, so its unseen glyphs' box (24 px digits, S5's size) keeps inside the strip's: at the
+       words' line it ran 14 px past the strip's foot, over the since line, which Probe's F4 reads
+       as the strip's words. By a margin, not by positioning the strip: a positioned strip sets its
+       text apart from the canvas's layer, and on LCD text it paints differently with the canvas
+       shown and hidden (FS1 read the title and the strip as hull ink at 768 x 1024). */
+    main > .title-block [data-strip-n] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin-top: calc(-1 * (0.92 * var(--step-title-sm) + 4px));
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    main > .title-block [data-strip-line] ~ [data-strip-line]::before {
+      content: "\a0· ";
+      color: var(--muted);
+    }
+
     /* 5 px under the strip, so the strip door's ring, 2 to 4 px under it, never cuts its ascenders
        (Iris, .crew/sprint/120/direction.md B); the key plan comes 5 px closer, so nothing under the
        since line moves. */
@@ -4222,27 +4288,23 @@ main:has(> [data-model]) {
       margin-bottom: 13px;
     }
 
-    /* The strip's door's cue ("The doors below 1024") stands on its first line, as on a phone. */
+    /* The strip's door's cue ("The doors below 1024") stands at the line's right, in a column
+       the strip keeps for it; the first line takes the room the second leaves, which keeps its
+       own words whole ("Drawing now" and its names, or how it merged). */
     main > .title-block [data-plank-strip] {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, max-content) auto 1fr auto;
+      column-gap: 0;
     }
 
     main > .title-block [data-plank-strip]::after {
       content: "Open" / "";
-      grid-area: 1 / 3;
+      grid-column: -2;
+      margin-left: 10px;
       visibility: hidden;
     }
 
     main > .title-block [data-strip-other]::after {
       content: "Open " var(--d) / "";
-    }
-
-    main > .title-block [data-strip-line] {
-      grid-column: 2 / -1;
-    }
-
-    main > .title-block [data-strip-line]:not([data-strip-line] ~ *) {
-      grid-column: 2;
     }
   }
 }
@@ -4440,6 +4502,50 @@ main:has(> [data-model]) {
   }
 }
 
+/* In split the column holds the caption, the face's words (sprint 132) and the key, so the key's
+   rows close from 21 to 19 px, 6 px under its head, as Iris's canvas sets them at 1024 x 768, and
+   stand on the band's foot less 3 px: their last line ends a pixel over the foot rule (VA7). The
+   pencil's row isn't shown there: the face's words just above it say "Drawing now" in copper. */
+@media (width >= 64rem) {
+  @container band (17 / 5 <= aspect-ratio < 23 / 5) {
+    .band-caption > .band-weeks {
+      top: calc(var(--key-t) - var(--cap-t) + 25px);
+      line-height: 19px;
+    }
+
+    .band-weeks .swatch {
+      margin-top: 3px;
+    }
+
+    .band-weeks > .band-drawing {
+      display: none;
+    }
+  }
+}
+
+/* Nor in column, where the face's words say it over the key too (Iris on b665ba1). */
+@container band (aspect-ratio >= 23 / 5) {
+  .band-weeks > .band-drawing {
+    display: none;
+  }
+}
+
+/* The caption's words by the band's form (Iris, sprint 132; .crew/sprint/132/contract.md, VA8):
+   in wide "The Theseus is this site, each plank numbered for its sprint.", the comma in the title's
+   ink and the clause in graphite; in column and split "The Theseus is this site.". The other
+   form's words aren't laid out at all, never clipped, so a reader hears what is shown. */
+@container band (aspect-ratio < 17 / 5) {
+  .band-caption .band-narrow {
+    display: none;
+  }
+}
+
+@container band (aspect-ratio >= 17 / 5) {
+  .band-caption .band-wide {
+    display: none;
+  }
+}
+
 /* In column the band is short and its column wide: the key's head beside its rows, and the keel's
    words forward of the keel, 6 px over the band's foot. The key's slots, its weeks and the pencil's
    row under them, stand on the band's foot less 5 px, 4 px under the note's foot (Iris on 86cbcb9:
@@ -4448,8 +4554,10 @@ main:has(> [data-model]) {
    in sprint 125's fix round 2). The pencil's slot is kept at rest too, as in wide and split, since
    the poll takes the pencil's row away when the run merges: counted with it, the head and the weeks
    dropped 21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/).
-   The weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes
-   one. */
+   Since sprint 132 the pencil's row isn't shown in column at all (below), so no slot is kept for it
+   there and the weeks end 6 px over the foot themselves (VA7's column room): the key 20 px lower,
+   which leaves the face at rest its line for when the plank was laid (FS6). The weeks are counted, at most three
+   (lib/ship-key.ts ROWS), and a visit never adds or takes one. */
 .band-caption:not(:has(> .band-weeks > li[data-week]:nth-child(3))) {
   --rows: 3;
 }
@@ -4479,6 +4587,131 @@ main:has(> [data-model]) {
 
   .sheet > .band-key > .band-keel::before {
     height: calc(var(--drop) + 8px);
+  }
+}
+
+/*
+ * The title (components/plank-title.tsx; .crew/sprint/132/contract.md, "The title's rule" and its
+ * forms; Iris's canvas, .crew/sprint/131/direction-iris.md, and her placement call in sprint 132):
+ * "His AI crew laid plank N. The keel is his." in the name's face at 700, its number boxed as the
+ * hull boxes the plank laid out, a 1 px ink box, and while the crew is told at work a 1 px dashed
+ * graphite one round graphite digits, the pencil's. The box is the same size in both, so a swap
+ * moves nothing.
+ *
+ * It is read in the title block after his notes, and placed from there by its box (`.title-band`),
+ * never by its place in the DOM: from 1024 the box is the band's, a size container as the drawing
+ * is, so the title takes the band's form and sizes ("The band"); from 768 to 1023 it is the strip's
+ * first line ("From 768 to 1023 the strip"); below 768 it is neither shown nor read.
+ * - Wide (1440 x 900): 48 px on one line at the band's top-left, under the caption, the face's
+ *   goal and signature under it.
+ * - Column (1366 x 625): 40 px in the column under the caption, on two lines broken before "The
+ *   keel is his.", the face's words under it.
+ * - Split (1024 x 768): 40 px on one line over the stern, where the face stood; the face's words
+ *   go to the column under the caption, so the band's top rule paints whole (gap 5).
+ *
+ * Its glyphs stand on the film, 2 px past their ends and over the font's box, so the drawing's
+ * faint lines don't cross them and, over the model's canvas, Chromium keeps the page's text: a
+ * layer from the first paint, the face's way (.claude/agent-memory/engineer/lcd-text.md). It
+ * takes no pointer, so a press on it is what lies under it: from 1024 the drawing and its links
+ * (Probe's B1.6), from 768 to 1023 the strip's door, whose box holds it (Z2). Va's title is no
+ * door (the contract's Vd).
+ */
+.title-band {
+  display: contents;
+}
+
+.title-line {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  /* The line holds the box with no growth: its baseline 0.302 em under the line's middle, the box
+     0.761 em and 1 px over it and 0.094 em and 1 px under it. */
+  .title-band > * {
+    --title-lh: calc(0.92 * var(--title-size, var(--step-title-sm)) + 2px);
+  }
+
+  .title-line {
+    display: block;
+    width: max-content;
+    margin: 0;
+    color: var(--foreground);
+    font-family: var(--font-sofia-cond), sans-serif;
+    font-size: var(--title-size, var(--step-title-sm));
+    font-weight: 700;
+    line-height: var(--title-lh);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* The digits in their box, as the hull boxes them: the face's own figures, proportional and
+     lining, as Iris's canvas draws them (tabular, "131" read "1 3 1"), 0.08 em of box over and under
+     them. An inline box
+     trimmed to the figures' height (cap to baseline), so the sentence reads as one run ("plank 131.",
+     where an inline-block reads "131 ." in the accessibility tree) and no line grows. Where text-box
+     is missing (Chrome before 133, Firefox), an inline-block centred down the line on the face's own
+     metrics (ascent 0.896 em, descent 0.29, the figures 0.667 tall) holds the same box. */
+  .title-n {
+    display: inline-block;
+    padding: 0.125em 0.12em 0.0625em;
+    border: 1px solid var(--foreground);
+    line-height: 0.667em;
+  }
+
+  @supports (text-box: trim-both cap alphabetic) {
+    .title-n {
+      display: inline;
+      padding: 0.08em 0.12em;
+      line-height: inherit;
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
+  [data-title="live"] > .title-n {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+}
+
+@media (width >= 64rem) {
+  .title-band {
+    display: block;
+    pointer-events: none;
+  }
+
+  .title-band > .title-line {
+    position: absolute;
+    top: var(--title-t);
+    left: calc(var(--title-l) - 2px);
+    padding: 0 2px;
+    background: var(--title-film, var(--background));
+    letter-spacing: var(--title-ls, normal);
+    word-spacing: var(--title-ws, normal);
+    will-change: opacity;
+  }
+}
+
+/* In column the close takes the second line. */
+@container band (aspect-ratio >= 23 / 5) {
+  .title-close {
+    display: block;
+  }
+}
+
+/* While a face is open it takes the title's place (from 1024 the closed face's, from 768 to 1023
+   the band's, the strip's and the since line's), so the title goes where it stands, as the closed
+   face and the caption do ("The open faces"). */
+@media (width >= 48rem) {
+  .sheet:has(> .open-faces > :target) > .title-block .title-line {
+    visibility: hidden;
+  }
+}
+
+@media (forced-colors: active) {
+  .title-n,
+  [data-title="live"] > .title-n {
+    border-color: CanvasText;
   }
 }
 
@@ -4607,22 +4840,9 @@ main:has(> [data-model]) {
     align-items: flex-start;
   }
 
-  .face-n {
-    flex: none;
-    margin-right: var(--face-gap);
-    font-family: var(--font-sofia-cond), sans-serif;
-    font-weight: 700;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
   .face-words > * {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  [data-plank-face="live"] .face-n {
-    color: var(--muted);
   }
 
   /* The full form: the number, three lines in the measure, then the strake's column. It shows only
@@ -4639,31 +4859,35 @@ main:has(> [data-model]) {
     will-change: opacity;
   }
 
-  .face-full > .face-n {
-    margin-top: calc(var(--face-goal-lh) / 2 - 0.36 * var(--face-n));
-    font-size: var(--face-n);
-  }
-
+  /* Two lines since sprint 132, as Iris's canvas sets them: the goal, then who signed it and how
+     it merged (or who is at work, and open's line) on one line with a dot between, which ends in
+     its ellipsis at the measure. */
   .face-full > .face-words {
-    display: flex;
+    display: block;
     flex: none;
-    flex-direction: column;
     width: var(--col-measure, var(--measure));
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Each line knocks the drawing out under its own words, as the hull's numbers stand on their
      chips: the plan's faint lines run through the sky behind it (Iris, must-fix 3). The line keeps
      its words' width, up to the measure, so a long one still ends in its ellipsis. */
   .face-full > .face-words > * {
-    align-self: flex-start;
-    max-width: 100%;
     background: var(--background);
   }
 
   .face-full .face-goal {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
     font-size: var(--face-goal);
     font-weight: 500;
     line-height: var(--face-goal-lh);
+  }
+
+  .face-full [data-face-goal] + .face-g {
+    display: none;
   }
 
   /* The strake, hidden, where an opened plank lands: its left edge on the landing's, its middle on
@@ -4713,12 +4937,6 @@ main:has(> [data-model]) {
     will-change: opacity;
   }
 
-  /* The number spans both lines, centred on them, so the lines start at the form's top. */
-  .face-flat > .face-n {
-    font-size: var(--flat-n);
-    line-height: calc(2 * var(--flat-lh));
-  }
-
   .face-flat [data-face-goal] + .face-g {
     display: none;
   }
@@ -4741,13 +4959,9 @@ main:has(> [data-model]) {
      (`will-change: opacity`, the key plan's way in sprint 88, which unlike a transform keeps LCD
      text on an opaque fill): the hand-off re-rasterizes none of its text, clip or no clip (0 px
      of its text at 1024 to 1920, DPR 1 and 2, .crew/sprint/118/). */
-  .face-flat > :is(.face-n, .face-words) {
+  .face-flat > .face-words {
     padding: 4px 2px;
     background: var(--background);
-  }
-
-  .face-flat > .face-n {
-    margin: -4px calc(var(--face-gap) - 2px) -4px -2px;
   }
 
   .face-flat > .face-words > * {
@@ -4785,85 +4999,204 @@ main:has(> [data-model]) {
   }
 }
 
-/* Split's flat form, over the 2D and the settled model alike: the goal and who signed it on the
-   first line, cut where the face's box ends, how it merged and when it was laid on the second, so
-   that line ends over the stern, under the settled bow's rise (Iris, .crew/sprint/124/
-   direction.md). */
-@container band (17 / 5 <= aspect-ratio < 23 / 5) {
-  /* As wide as the face, so the second line's limit is the face's, never the first line's length. */
-  .face-flat > .face-words {
-    flex-grow: 1;
-    overflow: hidden;
-    background: none;
-    text-overflow: ellipsis;
-  }
-
-  /* The film under each line's own words, so the second line's, which ends over the stern, never
-     lays its box over the bow's sheer. */
-  .face-flat > .face-words > * {
-    margin: 0 -2px;
-    padding: 4px 2px;
-    background: var(--background);
-  }
-
-  /* Inline, the goal clips nothing: the line's own box cuts it, with the line's ellipsis. */
-  .face-flat > .face-words > .face-goal {
-    display: inline;
-    overflow: visible;
-  }
-
-  .face-flat [data-face-goal] + .face-g {
-    display: inline;
-  }
-
-  .face-flat [data-face-signed] + .face-g {
-    display: none;
-  }
-
-  /* The second line ends at its own bow-clear edge (--bow-2), short of the first's. */
-  .face-flat :is([data-face-merged], [data-face-line]) {
-    display: block;
-    width: fit-content;
-    max-width: calc(
-      100% +
-      4px -
-      max(0px, var(--band-w) - var(--face-r) - var(--bow-2))
-    );
-    margin: -4px -2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+/* Wide and column (sprint 132): the face's words under the title, its number gone to the title's
+   box, both forms in the same type, the goal over who signed it and how it merged on one line, as
+   Iris's canvas has them in Full and in Off alike (.crew/sprint/131/design/keel-n-1440-rest.webp
+   and keel-n-1440-off.webp). */
+@container band (aspect-ratio < 17 / 5) {
+  .sheet > [data-plan] > .face {
+    --face-t: calc(var(--title-t) + var(--title-lh) - 6px);
   }
 }
 
-/* Column: the face stands beside the drawing, not over a sheer, so it is never cut (Iris on
-   2edfdb1): its measure is its column's less the number's room, its goal takes two balanced lines
-   at most and its other lines wrap, and its flat form, over the 2D, takes the full form's lines
-   (the goal, who signed it, how it merged and when it was laid, or the agent's line). Its signed
-   clause drops, as from 1024 to 1365. */
 @container band (aspect-ratio >= 23 / 5) {
-  .sheet > [data-plan] > .face,
-  .sheet > .open-faces > * {
-    --col-measure: calc(var(--col-w) - 60px);
+  .sheet > [data-plan] > .face {
+    --face-t: calc(var(--title-t) + 2 * var(--title-lh) - 6px);
+  }
+}
+
+@container band ((aspect-ratio < 17 / 5) or (aspect-ratio >= 23 / 5)) {
+  .face-flat {
+    padding-top: var(--face-top);
+    line-height: var(--face-lh);
+  }
+
+  /* No fact is cut (Iris on b665ba1): the goal alone may end in an ellipsis, after a whole word,
+     where the face's width ends it; on the line under it each clause, who signed it, how it merged,
+     when it was laid and "signed by his AI crew" (or who is at work, and open's line), shows whole
+     or not at all: one the line can't hold wraps, with those after it, onto a third line, which
+     isn't shown. The dots between clauses are the clauses' own, so none is left at a line's end. */
+  .face > * > .face-words {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    width: auto;
+    max-height: calc(var(--face-goal-lh) + var(--face-lh));
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: clip;
+    background: none;
+  }
+
+  .face > * > .face-words::before {
+    content: "";
+    order: 1;
+    flex: 0 0 100%;
+  }
+
+  /* Each clause on its own film, its line's height and 2 px past its ends, as the hull's numbers
+     stand on their chips; never a box's worth past the words, which in wide would cover the bow,
+     and never past its line, where an unseen clause's film would cover the line above's
+     descenders (Iris on 0c172d3, 1280 x 800). The forms' own layers keep their text one way
+     through the canvas's arrival. */
+  .face > * > .face-words > * {
+    flex: none;
+    order: 2;
+    margin: 0 -2px;
+    padding: 0 2px;
+    overflow: visible;
+    background: var(--background);
+  }
+
+  .face > * > .face-words > .face-g {
+    display: none;
+  }
+
+  .face > * > .face-words > .face-goal {
+    display: -webkit-box;
+    order: 0;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: var(--face-goal);
+    font-weight: 500;
+    line-height: var(--face-goal-lh);
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .face > * > .face-words > :is([data-face-merged], [data-face-line]) {
+    white-space: pre;
+  }
+
+  .face > * > .face-words > :is([data-face-merged], [data-face-line])::before {
+    content: " · ";
+    color: var(--muted);
+  }
+
+  /* Its clauses that don't fit wrap upward, into the goal's line, where its own clip hides them:
+     laid out under it they would stand by the sheer, whose neighbour FS3 reads every glyph laid
+     out, seen or not. */
+  .face > * > .face-words > [data-face-merged] {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap-reverse;
+    min-width: min-content;
+    max-width: max-content;
+    height: var(--face-lh);
+    overflow: hidden;
+  }
+}
+
+/* In wide the face's two lines need the hull to stand clear under them: where the band's height
+   binds the hull's scale its drawing's top is 100 px down the band, and the stern's sheer 4 px under
+   the signature line only once the drawing's top is 120 px down or more (1440 x 900: 126; 1280 x
+   800: 100, where the line came 1.4 px from the 2D's sheer). Under that, the goal alone, its line
+   under the title, and the key's pencil row and the foot's line say who is at work. The switch is
+   `--face-two`, 0 or 1 px by the drawing's top, since CSS can't branch on a computed length; a
+   registered length, so a style query reads it and the line's clauses go from the layout, not
+   only from sight (FS3 and S4 read every glyph laid out, clipped or not). Where style queries are
+   missing, the words' height clips the line instead.
+
+   The goal keeps to a 600 px measure and the line under it to 680, so they end clear of the sheer
+   where it rises to the bow (in Calm, 7 px over the goal's line at 1280 x 800 and 6 px under the
+   second at 1440 x 900: S4), and the second holds who signed it, how it merged and when the plank
+   was laid (FS6; 131's take 556 px). "Signed by his AI crew" is the title's to say, as in column
+   and split. */
+@property --face-two {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+@container band (aspect-ratio < 17 / 5) {
+  .sheet > [data-plan] > .face {
+    --face-two: clamp(0px, (var(--band-y) - 120px) * 1000, 1px);
   }
 
   .face .face-by {
     display: none;
   }
 
+  .face > * > .face-words {
+    max-width: 680px;
+    max-height: calc(
+      var(--face-goal-lh) +
+      clamp(0px, (var(--band-y) - 120px) * 1000, var(--face-lh))
+    );
+  }
+
+  .face > * > .face-words > .face-goal {
+    max-width: min(100%, 600px);
+  }
+
+  /* While the crew works, the one line is who is at work, as at 1366 x 595 (Iris): the goal folds
+     to nothing by the same switch. */
+  [data-plank-face="live"] > * > .face-words > .face-goal {
+    max-height: clamp(0px, (var(--band-y) - 120px) * 1000, 100px);
+  }
+}
+
+@container style(--face-two: 0px) {
+  [data-plank-face="rest"] > * > .face-words > :not(.face-goal),
+  [data-plank-face="live"] > * > .face-words > :not([data-face-signed]) {
+    display: none;
+  }
+}
+
+/* Split (sprint 132): the title stands over the stern where the face stood, and the face's words
+   are the column's, under the caption, as Iris's canvas has them (.crew/sprint/131/design/
+   keel-n-1024-rest.webp), so no box covers the band's top rule (gap 5, VA10): the goal on two
+   balanced lines at most, then who signed it and how it merged, wrapping in the column's measure,
+   never cut. The flat form shows over the 2D and the settled model alike. */
+@container band (17 / 5 <= aspect-ratio < 23 / 5) {
+  .sheet > [data-plan] > .face {
+    --face-l: var(--col-l);
+    --face-t: var(--words-t);
+    --face-r: 25px;
+  }
+
   .face .face-words > * {
     white-space: normal;
   }
 
-  .face .face-words > .face-goal {
+  /* Five lines at most on the band's 13/15: the goal's two, ending in its ellipsis after a whole
+     word, then who signed it and when it was laid, each its own block wrapping in the column, so
+     no two boxes share a line (VA7) and each clause is whole: "Drawn Forge, Pixel · Checked Lens ·
+     Tested Probe" takes two lines at most there and "Laid 28 Dec, 20:08 UTC" one (FS6, Atlas's
+     call). The column has no sixth line over the key's head at 1024 x 768, so how it merged is the
+     foot's newest line's to say ("By Forge, Lens and Probe; merged on the checks alone.") but where
+     the record has no time for the plank, and "signed by his AI crew" the title's, as in column. */
+  .face-flat {
+    line-height: 15px;
+  }
+
+  .face-flat > .face-words {
+    display: -webkit-box;
+    flex-grow: 1;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+  }
+
+  .face-flat > .face-words > .face-goal {
     display: -webkit-box;
     overflow: hidden;
     text-wrap: balance;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-  }
-
-  .face-flat > .face-words {
-    width: var(--col-measure);
   }
 
   .face-flat
@@ -4872,8 +5205,92 @@ main:has(> [data-model]) {
     display: block;
   }
 
-  .face-flat > .face-words > .face-g {
+  .face-flat > .face-words > .face-g,
+  .face [data-face-merged]:has(> .face-laid) > .face-how,
+  .face :is(.face-by, .face-laid > .face-dot) {
     display: none;
+  }
+}
+
+/* Column (sprint 132; Iris on b665ba1): the face's words under the title in the column, as wide
+   as it. At rest the goal, whole on two lines at most, then when the plank was laid on a short line
+   of its own ("Laid 28 Dec, 20:08 UTC"; FS6, Atlas's call), or how it merged where the record has
+   no time for it, since the foot's newest line says who signed it and how it merged. While the crew
+   works the goal on one line, then who is at work; while a run waits, the goal, then its health
+   line. Where the band is too short for two lines over the key (1366 x 595), one: at rest the
+   goal's first, at work or waiting the second line alone. The open faces keep their number's
+   room. */
+@container band (aspect-ratio >= 23 / 5) {
+  .sheet > .open-faces > * {
+    --col-measure: calc(var(--col-w) - 60px);
+  }
+
+  .face .face-by {
+    display: none;
+  }
+
+  [data-plank-face="rest"]
+    > *
+    > .face-words
+    > :not(.face-goal, [data-face-merged]),
+  [data-plank-face="rest"] [data-face-merged]:has(> .face-laid) > .face-how,
+  [data-plank-face="rest"] .face-laid > .face-dot {
+    display: none;
+  }
+
+  [data-plank-face="rest"] > * > .face-words > [data-face-merged]::before {
+    content: none;
+  }
+
+  [data-plank-face="rest"] > * > .face-words > .face-goal {
+    text-wrap: balance;
+    -webkit-line-clamp: 2;
+  }
+
+  [data-plank-face="rest"] > * > .face-words {
+    max-height: calc(2 * var(--face-goal-lh) + var(--face-lh));
+  }
+
+  /* A run that waits (open): three lines, the goal, who is at work and when, then its health
+     line, which says what the run waits for, the reason the open face is there (Atlas's ruling on
+     Lens's S2 finding); in rest's room, the goal's second line and the laid line's (11 px over
+     the key's head at 1366 x 625). The health line is shown whole by its caps (from 1366 one
+     marked wide) or not at all. */
+  [data-plank-face="live"]:has([data-face-line]) > * > .face-words {
+    max-height: calc(var(--face-goal-lh) + 2 * var(--face-lh));
+  }
+
+  [data-plank-face="live"]:has([data-face-line])
+    > *
+    > .face-words
+    > [data-face-signed] {
+    flex-basis: 100%;
+  }
+
+  [data-plank-face="live"] > * > .face-words > [data-face-line]::before {
+    content: none;
+  }
+}
+
+@container band (aspect-ratio >= 23 / 5) and (height < 242px) {
+  [data-plank-face="rest"] > * > .face-words > .face-goal {
+    -webkit-line-clamp: 1;
+  }
+
+  [data-plank-face="rest"] > * > .face-words > [data-face-merged] {
+    display: none;
+  }
+
+  [data-plank-face="live"] .face-words > .face-goal,
+  [data-plank-face="live"]:has([data-face-line])
+    > *
+    > .face-words
+    > [data-face-signed] {
+    display: none;
+  }
+
+  [data-plank-face="live"]:has([data-face-line]) > * > .face-words {
+    max-height: var(--face-lh);
   }
 }
 
@@ -5153,8 +5570,9 @@ main:has(> [data-model]) {
   white-space: nowrap;
 }
 
-/* The door, from 1024 only ("From 1024" below). */
-.face-door {
+/* The door, from 1024 only ("From 1024" below), and the title's line it stands in there. */
+.face-door,
+.door-line {
   display: none;
 }
 
@@ -5466,13 +5884,17 @@ main:has(> [data-model]) {
 
   @supports (grid-template-rows: subgrid) {
     @media (48rem <= width) {
+      /* The strip's box, since sprint 132 the title and the strip's one line, so the door is 44 px
+         tall or more, and 6 px over it into the band's foot, so its middle stays in the first
+         window at 792 x 575 with scripts off (573.1 px; Z2). No plank reaches there: the 2D's end
+         55 px or more over the foot from 768 to 1023, and the 3D's press on its stern plank at
+         768 x 1024 lies 14 px over it. The ring 2 px out of the strip's box (Z6), the cue on the
+         strip's line. */
       .sheet > .face-door {
-        --cue-foot: 22px;
-        --ring: 1px 12px;
+        --cue-foot: 0px;
+        --ring: 8px 12px -4px;
         grid-area: crew;
-        align-self: end;
-        height: 44px;
-        margin: 0 0 -5px;
+        margin-top: -6px;
       }
 
       .sheet > .face-door > span {
@@ -5864,82 +6286,143 @@ main:has(> [data-model]) {
   }
 
   /*
-   * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, laid
-   * over the closed face's number, with no underline and no ink of its own (the number under it is
-   * the face's: its colour is the ink token and its glyphs are unfilled, so the page's text stays in
-   * tokens), the hull number's box on hover and the site's ring on focus. One box for both of the
-   * face's forms, the flat number's line and the full number's size, which the two numbers fill to
-   * a px or two at every width, so the settle moves nothing (a box that followed the form shifted
-   * at every settle). It opens rule 2's plank (.crew/sprint/120/), and goes while a face is open.
+   * The door (decisions.md 4; Iris, direction.md 1): its own link, outside the inert drawing, the
+   * keyboard's way to the shown plank's face (rule 2's plank, .crew/sprint/120/). Since sprint 132
+   * the face's number is the title's, so the door lies over the title's boxed digits (Iris's call).
+   * Its line (`.door-line`) is set as the title's by the same places and sizes (`--title-*`, "The
+   * band"), the title's words before the digits laid out unseen and unread (`::before`); the door
+   * is the digits, in the title's face, weight, figures and size, unfilled, in a box of the title's
+   * own, so its box is the title's box and nothing doubles, forced colours included. No pointer and
+   * no hover box, so the title is no door (Vd's); focused, its own ring, the site's, round the
+   * title's box (keyboard's Tab and X5 read it on the link).
+   *
+   * The words before the digits are always the rest's ("laid plank"), so the door never moves as
+   * the chunk swaps the title (CLS 0): its digits stand on the title's only at rest. While the title
+   * is live ("is drawing plank N"), and wherever the door names another plank, the title's box shows
+   * the door's name instead (below), even where the pencilled sprint keeps a face (its retro in the
+   * build, lib/open-faces.ts) and the door opens the title's own plank (Lens on 09c45c9).
    */
-  .sheet > .open-faces > .face-door {
+  .sheet > .open-faces > .door-line {
     position: absolute;
-    top: calc(var(--face-t) + var(--flat-top));
-    left: var(--face-l);
+    top: var(--title-t);
+    left: var(--title-l);
     display: block;
-    min-width: 24px;
     color: var(--foreground);
     font-family: var(--font-sofia-cond), sans-serif;
-    font-size: var(--face-n);
+    font-size: var(--title-size);
     font-weight: 700;
-    line-height: calc(2 * var(--flat-lh));
-    font-variant-numeric: tabular-nums;
-    text-decoration: none;
+    line-height: var(--title-lh);
+    letter-spacing: var(--title-ls, normal);
+    word-spacing: var(--title-ws, normal);
+    white-space: nowrap;
     -webkit-text-fill-color: transparent;
-    pointer-events: auto;
-  }
-
-  @media (hover: hover) {
-    .sheet > .open-faces > .face-door:hover {
-      outline: 1px solid var(--foreground);
-      outline-offset: 2px;
-    }
-  }
-
-  /* Its ring clear of the band's top rule: in split the door stands 4 px under it, where the
-     site's 2 px offset laid the ring's top on the rule, and only one of its 2 px showed (Probe's
-     X5, Z3). */
-  .sheet > .open-faces > .face-door:focus-visible {
-    outline-offset: min(2px, var(--face-t) + var(--flat-top) - 4px);
-  }
-
-  /* While the crew works the closed face is the pencil's, and the number it lies over is the
-     pencil's, which a press opens nothing for: the door takes no pointer, so a click there opens
-     nothing and no box or hand says otherwise (.crew/sprint/125/direction.md 4; .crew/sprint/122/
-     demo.md, gap 4). It stays the keyboard's: focused, it says its own number on the film over the
-     pencil's, so its ring never stands on a number it doesn't open, and Enter opens that. */
-  .sheet:has(> [data-plan] > [data-plank-face="live"])
-    > .open-faces
-    > .face-door {
     pointer-events: none;
+  }
 
-    &:focus-visible {
-      background: var(--background);
-      -webkit-text-fill-color: currentColor;
+  .sheet > .open-faces > .door-line::before {
+    content: "His AI crew laid plank " / "";
+    visibility: hidden;
+  }
+
+  .sheet > .open-faces > .door-line > .face-door {
+    display: inline-block;
+    padding: 0.125em 0.12em 0.0625em;
+    border: 1px solid transparent;
+    color: inherit;
+    line-height: 0.667em;
+    text-decoration: none;
+  }
+
+  @supports (text-box: trim-both cap alphabetic) {
+    .sheet > .open-faces > .door-line > .face-door {
+      display: inline;
+      padding: 0.08em 0.12em;
+      line-height: inherit;
+      text-box: trim-both cap alphabetic;
     }
   }
 
-  .sheet:has(> .open-faces > :target) > .open-faces > .face-door {
+  /* Clear of the band's top rule: in split the title stands 4 px under it, where the site's 2 px
+     offset would lay the ring's top on the rule (Probe's X5, Z3). */
+  .sheet > .open-faces > .door-line > .face-door:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: min(2px, var(--title-t) - 4px);
+  }
+
+  /* Where the door opens another plank than the title names (a run's pencil, an open run, or the
+     plank the page has just inked; the strip's `data-strip-other`, which the server and the swap
+     write alike), or the title is live, whose words before the box aren't the door's unseen rest
+     words, its own digits would stand off the box or read falsely ("is drawing plank 131"):
+     focused, the title's box shows the door's whole name, "Open 131", in the band's type on the
+     film, centred on the box and at least its size whatever its digits ("888" is wider than
+     "131"), the ring round it, not round the door's own digits. Unfocused, nothing shows (Iris).
+     Generated and unread: the door's name is its own words. */
+  .sheet:has(> .title-block :is([data-strip-other], [data-title="live"]))
+    > .open-faces
+    > .door-line
+    > .face-door:focus-visible {
+    outline: none;
+  }
+
+  .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
+      > .title-block :is([data-strip-other], [data-title="live"])
+    )
+    .title-n {
+    position: relative;
+  }
+
+  .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
+      > .title-block :is([data-strip-other], [data-title="live"])
+    )
+    .title-n::after {
+    content: "Open " var(--d) / "";
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(100% + 2px);
+    padding: 0 4px;
+    outline: 2px solid var(--foreground);
+    outline-offset: min(2px, var(--title-t) - 4px);
+    color: var(--foreground);
+    background: var(--background);
+    font-family: var(--font-sofia), sans-serif;
+    font-size: var(--step-sm);
+    font-weight: 400;
+    line-height: 15px;
+    letter-spacing: normal;
+    word-spacing: normal;
+    white-space: nowrap;
+    translate: -50% 0;
+    forced-color-adjust: none;
+  }
+
+  .sheet:has(> .open-faces > :target) > .open-faces > .door-line {
     display: none;
   }
 
-  /* In forced colours the system would fill the door's glyphs, a second number over the face's
-     own (or "118" over the pencil's "119"): the door keeps its own colours there, its glyphs
-     unfilled, and draws its box, ring and live number in the system's (Lens on 26325a1). */
+  /* In forced colours the system would fill the door's glyphs, a second number over the title's
+     own: the door keeps its own colours there, its glyphs unfilled, and draws its ring and its
+     name in the system's (Lens on 26325a1). */
   @media (forced-colors: active) {
-    .sheet > .open-faces > .face-door {
+    .sheet > .open-faces > .door-line {
       forced-color-adjust: none;
       color: CanvasText;
-
-      &:hover,
-      &:focus-visible {
-        outline-color: CanvasText;
-      }
     }
 
-    .sheet:has(> [data-plan] > [data-plank-face="live"])
-      > .open-faces
-      > .face-door:focus-visible {
+    .sheet > .open-faces > .door-line > .face-door:focus-visible {
+      outline-color: CanvasText;
+    }
+
+    .sheet:has(> .open-faces > .door-line > .face-door:focus-visible):has(
+        > .title-block :is([data-strip-other], [data-title="live"])
+      )
+      .title-n::after {
+      outline-color: CanvasText;
+      color: CanvasText;
       background: Canvas;
     }
   }
@@ -6221,12 +6704,11 @@ main:has(> [data-model]) {
    (.crew/sprint/116/direction-iris.md, "Notes for Ha's contract"). From 1280 to 1365 nothing here
    acts: the narrow form's sizes hold there, and sprint 124 moved the caption's width out to the
    band's forms. From 1366 the band is the column form but in its tallest rows, split at 1366 x 685
-   to 711, 1400 x 697 to 711 and 1440 x 710 to 711. Over the turned model in the column, the full
-   form stands 4 px higher on 19 and 21 px lines, 8 px shorter. The flat form, in Off and in split,
-   stands 2 px higher on its own line pitch, and in split the room it gains under the bow lets its
-   second line run further (23 px at 1366 x 700). Both set their words 2 px nearer the number. A
-   query the trials quote (fit 2, whose words in lib/trials-fits.ts say this), whose 11 px plank
-   numbers left with E1's 13 px rule. */
+   to 711, 1400 x 697 to 711 and 1440 x 710 to 711. In the column the face, over the turned model
+   and (since sprint 132, in one look) over the 2D alike, stands 4 px higher on 19 and 21 px lines,
+   8 px shorter; in split, in the column there, 2 px higher. A query the trials quote (fit 2, whose words in
+   lib/trials-fits.ts say this; since sprint 132 the face's number is the title's, so nothing here
+   sets words nearer it), whose 11 px plank numbers left with E1's 13 px rule. */
 @media (width >= 80rem) and (height < 44.5rem) {
   :is(.sheet > [data-plan] > .face, .sheet > .open-faces) {
     @media (width >= 85.375rem) {
@@ -8256,7 +8738,7 @@ main:has(> [data-model]) {
   background: var(--card);
   font-family: var(--font-sofia-cond), sans-serif;
   font-size: var(--step-lg);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
 }
 
