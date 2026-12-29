@@ -75,13 +75,20 @@ function Cell({ head, who }: { head: string; who: string }) {
   );
 }
 
-/** "Merged on the checks alone · Laid 13 Dec, 16:11 UTC · signed by his AI crew" (rest only). */
+/**
+ * "Merged on the checks alone · Laid 13 Dec, 16:11 UTC · signed by his AI crew" (rest only), each
+ * clause its own span and the laid clause's dot too, so where the face has room for one short line
+ * only it can say when the plank was laid alone (app/globals.css, the column and split forms).
+ */
 function Merged({ merged, laid }: { merged: string; laid: Date | null }) {
   return (
     <span data-face-merged="" className="face-merged">
-      {merged}
+      <span className="face-how">{merged}</span>
       {laid === null ? null : (
-        <span className="face-g face-laid">{` · Laid ${utcDay(laid)}, ${utcTime(laid)} UTC`}</span>
+        <span className="face-g face-laid">
+          <span className="face-dot"> · </span>
+          {`Laid ${utcDay(laid)}, ${utcTime(laid)} UTC`}
+        </span>
       )}
       <span className="face-g face-by"> · signed by his AI crew</span>
     </span>

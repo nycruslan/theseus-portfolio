@@ -4106,7 +4106,7 @@ main:has(> [data-model]) {
     --face-t: 52px;
     --face-r: 25px;
     --key-l: var(--col-l);
-    --key-t: calc(var(--band-h) - 5px - 21px * var(--rows, 4));
+    --key-t: calc(var(--band-h) - 6px - 21px * (var(--rows, 4) - 1));
     --note-l: var(--col-l);
     --note-w: var(--col-w);
     --note-foot: calc(var(--band-h) - 9px);
@@ -4546,8 +4546,10 @@ main:has(> [data-model]) {
    in sprint 125's fix round 2). The pencil's slot is kept at rest too, as in wide and split, since
    the poll takes the pencil's row away when the run merges: counted with it, the head and the weeks
    dropped 21 px through the ink, a layout shift (I4 at 1366 x 625; Iris's call, .crew/sprint/124/).
-   The weeks are counted, at most three (lib/ship-key.ts ROWS), and a visit never adds or takes
-   one. */
+   Since sprint 132 the pencil's row isn't shown in column at all (below), so no slot is kept for it
+   there and the weeks end 6 px over the foot themselves (VA7's column room): the key 20 px lower,
+   which leaves the face at rest its line for when the plank was laid (FS6). The weeks are counted, at most three
+   (lib/ship-key.ts ROWS), and a visit never adds or takes one. */
 .band-caption:not(:has(> .band-weeks > li[data-week]:nth-child(3))) {
   --rows: 3;
 }
@@ -5026,6 +5028,7 @@ main:has(> [data-model]) {
     margin: 0;
     padding: 0;
     overflow: hidden;
+    text-overflow: clip;
     background: none;
   }
 
@@ -5075,13 +5078,17 @@ main:has(> [data-model]) {
     color: var(--muted);
   }
 
+  /* Its clauses that don't fit wrap upward, into the goal's line, where its own clip hides them:
+     laid out under it they would stand by the sheer, whose neighbour FS3 reads every glyph laid
+     out, seen or not. */
   .face > * > .face-words > [data-face-merged] {
     display: flex;
     flex: 1 1 0;
-    flex-wrap: wrap;
+    flex-wrap: wrap-reverse;
     min-width: min-content;
     max-width: max-content;
     height: var(--face-lh);
+    overflow: hidden;
   }
 }
 
@@ -5089,20 +5096,55 @@ main:has(> [data-model]) {
    binds the hull's scale its drawing's top is 100 px down the band, and the stern's sheer 4 px under
    the signature line only once the drawing's top is 120 px down or more (1440 x 900: 126; 1280 x
    800: 100, where the line came 1.4 px from the 2D's sheer). Under that, the goal alone, its line
-   under the title, and the key's pencil row and the foot's line say who is at work. A switch of
-   0 or a line, since CSS can't branch on a computed length. */
+   under the title, and the key's pencil row and the foot's line say who is at work. The switch is
+   `--face-two`, 0 or 1 px by the drawing's top, since CSS can't branch on a computed length; a
+   registered length, so a style query reads it and the line's clauses go from the layout, not
+   only from sight (FS3 and S4 read every glyph laid out, clipped or not). Where style queries are
+   missing, the words' height clips the line instead.
+
+   The goal keeps to a 600 px measure and the line under it to 680, so they end clear of the sheer
+   where it rises to the bow (in Calm, 7 px over the goal's line at 1280 x 800 and 6 px under the
+   second at 1440 x 900: S4), and the second holds who signed it, how it merged and when the plank
+   was laid (FS6; 131's take 556 px). "Signed by his AI crew" is the title's to say, as in column
+   and split. */
+@property --face-two {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
 @container band (aspect-ratio < 17 / 5) {
+  .sheet > [data-plan] > .face {
+    --face-two: clamp(0px, (var(--band-y) - 120px) * 1000, 1px);
+  }
+
+  .face .face-by {
+    display: none;
+  }
+
   .face > * > .face-words {
+    max-width: 680px;
     max-height: calc(
       var(--face-goal-lh) +
       clamp(0px, (var(--band-y) - 120px) * 1000, var(--face-lh))
     );
   }
 
+  .face > * > .face-words > .face-goal {
+    max-width: min(100%, 600px);
+  }
+
   /* While the crew works, the one line is who is at work, as at 1366 x 595 (Iris): the goal folds
      to nothing by the same switch. */
   [data-plank-face="live"] > * > .face-words > .face-goal {
     max-height: clamp(0px, (var(--band-y) - 120px) * 1000, 100px);
+  }
+}
+
+@container style(--face-two: 0px) {
+  [data-plank-face="rest"] > * > .face-words > :not(.face-goal),
+  [data-plank-face="live"] > * > .face-words > :not([data-face-signed]) {
+    display: none;
   }
 }
 
@@ -5123,10 +5165,12 @@ main:has(> [data-model]) {
   }
 
   /* Five lines at most on the band's 13/15: the goal's two, ending in its ellipsis after a whole
-     word, then who signed it and how it merged, each its own block wrapping in the column, so no
-     two boxes share a line (VA7) and each clause is whole: "Drawn Forge, Pixel · Checked Lens ·
-     Tested Probe" takes two lines at most there and "Merged on his own call" one. When it was
-     laid is the foot's to say, and who signed it the title's, as in column. */
+     word, then who signed it and when it was laid, each its own block wrapping in the column, so
+     no two boxes share a line (VA7) and each clause is whole: "Drawn Forge, Pixel · Checked Lens ·
+     Tested Probe" takes two lines at most there and "Laid 28 Dec, 20:08 UTC" one (FS6, Atlas's
+     call). The column has no sixth line over the key's head at 1024 x 768, so how it merged is the
+     foot's newest line's to say ("By Forge, Lens and Probe; merged on the checks alone.") but where
+     the record has no time for the plank, and "signed by his AI crew" the title's, as in column. */
   .face-flat {
     line-height: 15px;
   }
@@ -5154,14 +5198,16 @@ main:has(> [data-model]) {
   }
 
   .face-flat > .face-words > .face-g,
-  .face :is(.face-laid, .face-by) {
+  .face [data-face-merged]:has(> .face-laid) > .face-how,
+  .face :is(.face-by, .face-laid > .face-dot) {
     display: none;
   }
 }
 
 /* Column (sprint 132; Iris on b665ba1): the face's words under the title in the column, as wide
-   as it. At rest the goal alone, whole on two lines at most, since the foot's newest line says who
-   signed it and how it merged; while the crew works or waits the goal on one line, then who is at
+   as it. At rest the goal, whole on two lines at most, then when the plank was laid on a short line
+   of its own ("Laid 28 Dec, 20:08 UTC"; FS6, Atlas's call), or how it merged where the record has
+   no time for it, since the foot's newest line says who signed it and how it merged; while the crew works or waits the goal on one line, then who is at
    work. Where the band is too short for two lines over the key (1366 x 595), one: at rest the goal's
    first, at work the signed line alone. The open faces keep their number's room. */
 @container band (aspect-ratio >= 23 / 5) {
@@ -5173,8 +5219,17 @@ main:has(> [data-model]) {
     display: none;
   }
 
-  [data-plank-face="rest"] > * > .face-words > :not(.face-goal) {
+  [data-plank-face="rest"]
+    > *
+    > .face-words
+    > :not(.face-goal, [data-face-merged]),
+  [data-plank-face="rest"] [data-face-merged]:has(> .face-laid) > .face-how,
+  [data-plank-face="rest"] .face-laid > .face-dot {
     display: none;
+  }
+
+  [data-plank-face="rest"] > * > .face-words > [data-face-merged]::before {
+    content: none;
   }
 
   [data-plank-face="rest"] > * > .face-words > .face-goal {
@@ -5183,13 +5238,17 @@ main:has(> [data-model]) {
   }
 
   [data-plank-face="rest"] > * > .face-words {
-    max-height: calc(2 * var(--face-goal-lh));
+    max-height: calc(2 * var(--face-goal-lh) + var(--face-lh));
   }
 }
 
 @container band (aspect-ratio >= 23 / 5) and (height < 242px) {
   [data-plank-face="rest"] > * > .face-words > .face-goal {
     -webkit-line-clamp: 1;
+  }
+
+  [data-plank-face="rest"] > * > .face-words > [data-face-merged] {
+    display: none;
   }
 
   [data-plank-face="live"] .face-words > .face-goal {
