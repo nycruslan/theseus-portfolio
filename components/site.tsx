@@ -33,7 +33,8 @@ export function Footer() {
         ))}
       </ul>
       <p>
-        This site is open source. <a href={REPO_URL}>Read the code</a>.
+        I work in {profile.location}. This site is open source.{" "}
+        <a href={REPO_URL}>Read the code</a>.
       </p>
     </footer>
   );

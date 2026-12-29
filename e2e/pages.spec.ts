@@ -28,13 +28,16 @@ test.describe("without scripts", () => {
     test(`${study.slug} says all its facts`, async ({ page }) => {
       await page.goto(`/work/${study.slug}`);
       await expect(page.locator("h1")).toHaveText(study.title);
-      const facts = [
-        ...study.metrics.map(({ value }) => value),
-        ...study.flow.flat(),
-        ...study.sections.map(({ title }) => title),
-      ];
-      for (const fact of facts)
-        await expect(page.locator("main")).toContainText(fact);
+      for (const { value } of study.metrics)
+        await expect(
+          page.locator(".metrics").getByText(value, { exact: true }),
+        ).toBeVisible();
+      for (const part of study.flow.flat())
+        await expect(
+          page.locator(".flow").getByText(part, { exact: true }),
+        ).toBeVisible();
+      for (const { title } of study.sections)
+        await expect(page.getByRole("heading", { name: title })).toBeVisible();
     });
   }
 
@@ -327,30 +330,56 @@ test("search engines and link previews find what they need", async ({
   expect((await request.get("/sitemap.xml")).ok()).toBe(true);
 });
 
-for (const size of [20, 24]) {
-  test(`every page fits a narrow phone with ${size} px default text`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    const browser = await page.context().newCDPSession(page);
-    await browser.send("Page.setFontSizes", { fontSizes: { standard: size } });
-    for (const path of paths) {
-      await page.goto(path);
-      const wide = await page.evaluate(() => ({
-        text: getComputedStyle(document.documentElement).fontSize,
-        page: document.documentElement.scrollWidth - innerWidth,
-        headings: [...document.querySelectorAll("h1, h2")]
-          .filter((heading) => heading.scrollWidth > heading.clientWidth + 1)
-          .map((heading) => heading.textContent),
-      }));
-      expect(wide, path).toEqual({
-        text: `${size * 1.0625}px`,
-        page: 0,
-        headings: [],
+// /evals reads its report from the live store, so a local build has none: draw its headings instead.
+const evalHeadings = [
+  ...(readFileSync(join(__dirname, "../lib/evals.ts"), "utf8")
+    .split("as const")[0]
+    ?.matchAll(/: "([^"]+)"/g) ?? []),
+].map(([, label]) => label);
+
+for (const size of [20, 24])
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+  ] as const)
+    for (const fonts of ["our fonts", "fallback fonts"])
+      test(`every page fits ${width} px with ${size} px default text and ${fonts}`, async ({
+        page,
+      }) => {
+        expect(evalHeadings).toContain("Groundedness");
+        if (fonts === "fallback fonts")
+          await page.route("**/*.woff2", (route) => route.abort());
+        await page.setViewportSize({ width, height });
+        const browser = await page.context().newCDPSession(page);
+        await browser.send("Page.setFontSizes", {
+          fontSizes: { standard: size },
+        });
+        for (const path of paths) {
+          await page.goto(path);
+          if (path === "/evals")
+            await page.locator("main").evaluate((main, labels) => {
+              for (const label of labels) {
+                const heading = document.createElement("h2");
+                heading.textContent = label ?? "";
+                main.append(heading);
+              }
+            }, evalHeadings);
+          const wide = await page.evaluate(() => ({
+            text: getComputedStyle(document.documentElement).fontSize,
+            page: document.documentElement.scrollWidth - innerWidth,
+            headings: [...document.querySelectorAll("h1, h2")]
+              .filter(
+                (heading) => heading.scrollWidth > heading.clientWidth + 1,
+              )
+              .map((heading) => heading.textContent),
+          }));
+          expect(wide, path).toEqual({
+            text: `${size * 1.0625}px`,
+            page: 0,
+            headings: [],
+          });
+        }
       });
-    }
-  });
-}
 
 test("a missing page says so and claims no other address", async ({ page }) => {
   expect((await page.goto("/work/no-such-study"))?.status()).toBe(404);

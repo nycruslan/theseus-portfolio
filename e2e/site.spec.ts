@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { profile } from "../content/profile";
 import { COMPANY, caseStudies } from "../content/work";
 import { MESSAGE_MAX_CHARS, SAYS_MAX_CHARS, TURNS_MAX } from "../game/guard";
+import { STUDIO_URL } from "../lib/site";
 
 const STORY =
   "I'm the curator, and I must repaint the duck's beak before the morning tour.";
@@ -105,10 +106,17 @@ test("past the hourly limit, the script plays the guard", async ({ page }) => {
 test("the last room plays from the keyboard", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Night manager" }).click();
+  // Already there and empty, or a screen reader could miss the first verdict.
+  await expect(page.getByRole("status")).toBeEmpty();
   await page.getByRole("button", { name: "Approve" }).focus();
   for (let request = 0; request < 4; request++) {
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("status").getByRole("button")).toBeFocused();
+    await expect(page.getByRole("status")).toContainText(
+      /Good call|Not this time/,
+    );
+    await expect(
+      page.getByRole("button", { name: /Next request|See how you did/ }),
+    ).toBeFocused();
     await page.keyboard.press("Enter");
   }
   await expect(
@@ -198,22 +206,26 @@ test("the guard's API refuses other sites and bad requests", async ({
 
 test("the résumé shows every role, school and project", async ({ page }) => {
   await page.goto("/");
-  for (const { company, title, period } of profile.experience) {
-    const role = page.locator("#career li").filter({ hasText: company });
+  for (const { company, title, period, summary } of profile.experience) {
+    const role = page
+      .locator("#career li")
+      .filter({ hasText: company })
+      .filter({ hasText: summary });
     await expect(role.filter({ hasText: `${title}, ${period}` })).toHaveCount(
       1,
     );
   }
   const resume = page.locator("#career");
   for (const fact of [
-    ...profile.education.flatMap(({ school, credential }) => [
+    ...profile.education.flatMap(({ school, credential, period }) => [
       school,
       credential,
+      period,
     ]),
     ...profile.projects.flatMap(({ name, description }) => [name, description]),
     ...profile.stack,
   ])
-    await expect(resume).toContainText(fact);
+    await expect(resume).toContainText(fact, { useInnerText: true });
 });
 
 test("the keyboard can skip the header", async ({ page }) => {
@@ -222,6 +234,13 @@ test("the keyboard can skip the header", async ({ page }) => {
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to content" });
     await expect(skip, path).toBeFocused();
+    // Were it to push the page down, letting go of it would make a click miss.
+    const top = () =>
+      page.locator("h1").evaluate((h1) => h1.getBoundingClientRect().top);
+    const shown = await top();
+    await skip.blur();
+    expect(await top(), path).toBe(shown);
+    await skip.focus();
     await page.keyboard.press("Enter");
     await expect(page, path).toHaveURL(/#main$/);
     await page.keyboard.press("Tab");
@@ -265,6 +284,44 @@ test("work and contact are one tap away", async ({ page }) => {
   await expect(
     page.locator("#contact").getByRole("link", { name: "Email" }),
   ).toHaveAttribute("href", /^mailto:/);
+  await expect(page.locator("#contact")).toContainText(profile.location);
+  await expect(
+    page.getByRole("link", { name: "Watch the crew" }),
+  ).toHaveAttribute("href", STUDIO_URL);
+});
+
+test("in forced colours the current room and the keyboard's place still show", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  const underlined = await page
+    .locator(".rooms button")
+    .evaluateAll((tabs) =>
+      tabs
+        .filter((tab) => getComputedStyle(tab).borderBottomWidth !== "0px")
+        .map((tab) => tab.getAttribute("aria-current")),
+    );
+  expect(underlined).toHaveLength(1);
+  expect(underlined[0]).not.toBeNull();
+
+  for (const path of ["/", "/ask", "/no-such-page"]) {
+    await page.goto(path);
+    const stops = await page.locator("a[href], button").count();
+    expect(stops, path).toBeGreaterThan(0);
+    for (let stop = 0; stop < stops; stop++) {
+      await page.keyboard.press("Tab");
+      const rings = await page.evaluate(() => {
+        const at = document.activeElement;
+        if (!at?.matches("a, button")) return 1;
+        return [...document.querySelectorAll("body *")].filter((element) => {
+          const { outlineStyle, outlineWidth } = getComputedStyle(element);
+          return outlineStyle !== "none" && outlineWidth !== "0px";
+        }).length;
+      });
+      expect(rings, `stop ${stop + 1} on ${path}`).toBe(1);
+    }
+  }
 });
 
 const pages = [
@@ -274,6 +331,21 @@ const pages = [
   "/no-such-page",
   ...caseStudies.map(({ slug }) => `/work/${slug}`),
 ];
+for (const path of pages.slice(1)) {
+  test(`nothing moves by itself on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const moving = () => page.evaluate(() => document.getAnimations().length);
+    expect(await moving(), "at load").toBe(0);
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 2000)));
+    expect(await moving(), "2 s later").toBe(0);
+    for (const end of ["End", "Home"]) {
+      await page.keyboard.press(end);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      expect(await moving(), `after ${end}`).toBe(0);
+    }
+  });
+}
+
 for (const path of pages) {
   for (const width of [320, 390, 1440]) {
     test(`${path} at ${width} px is accessible and fits`, async ({ page }) => {
@@ -281,8 +353,15 @@ for (const path of pages) {
       page.on("pageerror", (error) => errors.push(error.message));
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const { violations } = await new AxeBuilder({ page })
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page).toHaveTitle(/\S/);
+      await expect(page.getByRole("main")).toHaveCount(1);
+      await expect(page.locator("h1")).toHaveCount(1);
+      for (const heading of await page.locator("h1, h2, h3").all())
+        await expect(heading).toBeVisible();
+      // Shows the skip link, so it's checked too.
+      await page.keyboard.press("Tab");
+      const { violations, passes } = await new AxeBuilder({ page })
         .withTags([
           "wcag2a",
           "wcag2aa",
@@ -294,6 +373,13 @@ for (const path of pages) {
         .analyze();
       expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual(
         [],
+      );
+      expect(passes.map(({ id }) => id)).toEqual(
+        expect.arrayContaining([
+          "color-contrast",
+          "landmark-one-main",
+          "region",
+        ]),
       );
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,

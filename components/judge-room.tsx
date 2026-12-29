@@ -69,32 +69,43 @@ export function JudgeRoomView({ room, onMood, onClear, onNext }: Props) {
         </strong>
         <p>{request.asks}</p>
       </div>
-      {answer === null ? (
+      <div className="verdict">
+        {/* Always here, since screen readers can miss a live region that arrives with its words. */}
+        <div role="status">
+          {answer === null ? null : (
+            <p>
+              <strong>{correct ? "Good call." : "Not this time."}</strong>{" "}
+              {request.why}
+            </p>
+          )}
+        </div>
         <div ref={controls} className="actions">
-          <button type="button" className="button" onClick={() => decide(true)}>
-            Approve
-          </button>
-          <button
-            type="button"
-            className="button deny"
-            onClick={() => decide(false)}
-          >
-            Deny
-          </button>
+          {answer === null ? (
+            <>
+              <button
+                type="button"
+                className="button"
+                onClick={() => decide(true)}
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                className="button deny"
+                onClick={() => decide(false)}
+              >
+                Deny
+              </button>
+            </>
+          ) : (
+            <button key="next" type="button" className="button" onClick={next}>
+              {at + 1 === room.requests.length
+                ? "See how you did"
+                : "Next request"}
+            </button>
+          )}
         </div>
-      ) : (
-        <div ref={controls} className="verdict" role="status">
-          <p>
-            <strong>{correct ? "Good call." : "Not this time."}</strong>{" "}
-            {request.why}
-          </p>
-          <button type="button" className="button" onClick={next}>
-            {at + 1 === room.requests.length
-              ? "See how you did"
-              : "Next request"}
-          </button>
-        </div>
-      )}
+      </div>
     </>
   );
 }
