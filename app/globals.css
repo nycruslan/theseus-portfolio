@@ -467,14 +467,16 @@ nav > [data-motion] {
    svg link to its sprint's page in the Log, the pointer's only while the 3D has no state (Off, no
    WebGL, the moments before the chunk lands, forced colours). With a state the chunk picks the
    plank it draws, which no longer lies on the drawing's. Never a Tab stop, and hidden from
-   assistive tech with the drawing: the keyboard's way to each sprint is the Log. */
-.sheet > [data-plan]:not(:has(+ [data-model][data-state])) [href] {
+   assistive tech with the drawing: the keyboard's way to each sprint is the Log. The links alone,
+   `a[href]`: the keel's `<use href>` strokes the whole outline under its mask, and a mask hides
+   a stroke from the eye, not from the pointer (sprint 133). */
+.sheet > [data-plan]:not(:has(+ [data-model][data-state])) a[href] {
   pointer-events: auto;
   cursor: pointer;
 }
 
 @media (forced-colors: active) {
-  .sheet > [data-plan] [href] {
+  .sheet > [data-plan] a[href] {
     pointer-events: auto;
     cursor: pointer;
   }
