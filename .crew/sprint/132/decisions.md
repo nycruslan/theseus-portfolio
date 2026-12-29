@@ -40,3 +40,8 @@
    covers its dashed box. Her yes to Forge's 1280 call and to the display face at one weight, 700
    (Detail A from 600 to 700; the latin file 40,336 to 15,884 B). VA10 learns to see a parent's
    clip.
+10. **The goal's ellipsis may fall mid-word** (a contract change to VA10(c), Atlas). CSS has no
+    word-boundary truncation, and `/` takes no script for it, so "after a whole word" can't hold
+    for the longest goal in every form. The goal is cut only by its own ellipsis, never by a clip;
+    every other clause still shows whole or not at all, as Iris ruled. Iris reads it at the final
+    look.
