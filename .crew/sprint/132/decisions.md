@@ -102,3 +102,8 @@
     emptied before the read). Both go back to Probe, with B1.6's hover skip narrowed to the door.
     The PR's chunk and font figures predated the stern lead and are corrected from G7 and a fresh
     measure.
+20. **Open's health line shows in the column** (Atlas). Lens's S2 fix put the caps back under test
+    with open answers of 60 and 80 characters, and the column at 1366 × 625 dropped the 60. Open's
+    health line ("PR #78 waits for the owner.") is the open face's reason to exist, so the column's
+    second line is that line when open, as it is who and when while live; the caps govern it.
+    Forge fixes the column, and the fonts comment takes Probe's measure (40,336 to 15,884 B).

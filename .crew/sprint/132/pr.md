@@ -29,7 +29,10 @@ touches an owner path or `content/`.
 - **The keyboard's door** from 1024 lies over the title's number, keyboard only, its ring round
   the title's box; focused during a run it shows an "Open 131" chip, so no false number enters the
   sentence (Iris).
-- **Riders:** the display face ships at one weight, 700 (its latin file 40,520 to 15,884 B), for
+- **The stern's top seat** (Pixel, Iris's conditions): with 132 newest at seat 0.0 and the
+  pencil on 1.0, the 3D drawing led its number off the band's left edge. It now stands over the
+  far gunwale on a straight leader, during runs only.
+- **Riders:** the display face ships at one weight, 700 (its Latin file 40,336 to 15,884 B), for
   the cold loads that painted the fallback; at 1024 × 768 the face no longer clips its goal or
   erases the band's top rule.
 
@@ -43,8 +46,12 @@ touches an owner path or `content/`.
   the preview): the role, employer and title paint in one frame at 199 to 220 ms at 1440 (634 to
   818 ms at 4× CPU), the line never before the role; the display face painted 50 of 50 and 40 of
   40, which over localhost proves little (decision 14). The edge read waits for Vf's demo.
-- **Budgets:** `/`'s HTML +239 B by gzip -9 (Va's share is 500 B); the chunk within a few bytes
-  (192,597 to 192,566 B and 189,769 to 189,785 B); 0 B of other script on `/`.
+- **Budgets:** `/`'s HTML +239 B by gzip -9 (Va's share is 500 B); 0 B of other script on `/`.
+  **The chunk is over Va's share:** +475 B gzip -9 by G7 (192,661 at Va's base to 193,136),
+  against the contract's +300. The title's swap is a few bytes; the rest is the stern's lead over
+  the sheer (Pixel), the fix for a fault this merge would otherwise ship, as 132 takes the stern's
+  top seat. I took the overrun from the milestone's 3 KB, leaving 2,597 B for Vb to Ve (decision
+  17). B3.6's 250,000 B cap holds.
 
 ## Checks retired or rewritten (for Lens)
 
