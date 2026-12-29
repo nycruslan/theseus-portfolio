@@ -89,3 +89,14 @@
     Decision 8 holds: at 91.8 px 115 reads as the stern's cascade, not a list number. One
     follow-up: at 1366 in Full, 115 sits on the keel's aft end (the keel under its glyphs' lower
     half); lead it out below as 1440 and 1024 do. It rides with Ve, which reworks the labels code.
+11. **The 1440 lift is 11 px, not 22** (a contract change to VB3, Atlas, on Pixel's measure in fix
+    round 1). CI's full run on 2f40e03 found S4 (the face's ink within 4 px of the settled hull at
+    1440) and VA7 (the title over hull ink at 1280 × 800) red. Measured unlifted on CI's fixture
+    sites: S4's least clearance at 1440 is 15.2 px (holder 126), so 11 px leaves 4.2; VA7's tightest
+    row a lift reaches is 1280 × 680 at 17.6, leaving 6.6. The 1440 words need at least 5 px to keep
+    4 px over the foot rule; at 11 they end 10.2 px clear. The column's 5 px stands (S4 56.5). Pixel
+    also caps the lift by the unlifted bow's air, so the roof never makes the hull grow (the second
+    cause of VA7's red: `max(8 - lift, 3)`), and at roof-bound wide windows the lift falls to about
+    5. Led-out numbers under the keel's run drop from the timber's foot, not the sole (B3.16's 5 px
+    leader). B3.2's yaw fit at 390 fits a silhouette with no keel, which is the read's, for Probe.
+    Iris's 9.25 named the 22 px lift's 21 px over the foot rule; she re-reads 1440 at 11.
