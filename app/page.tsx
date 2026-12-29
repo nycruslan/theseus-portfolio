@@ -4,7 +4,7 @@ import { Crew } from "@/components/crew";
 import { Game } from "@/components/game";
 import { Footer, Header } from "@/components/site";
 import { profile } from "@/content/profile";
-import { caseStudies } from "@/content/work";
+import { COMPANY, caseStudies } from "@/content/work";
 import { openGraph } from "@/lib/metadata";
 import { OWNER_EMAIL, studyPath } from "@/lib/portfolio";
 import { SITE_URL } from "@/lib/site";
@@ -44,8 +44,8 @@ export default function Home() {
           <div className="pitch">
             <h1>Steal the duck</h1>
             <p>
-              I lead an AI platform team at JPMorgan Chase. See if you can talk
-              an AI guard out of its duck.
+              I lead an AI platform team at {COMPANY}. See if you can talk an AI
+              guard out of its duck.
             </p>
             <noscript>
               <style>
@@ -81,17 +81,38 @@ export default function Home() {
 
         <section id="career" className="career">
           <h2>Where I've worked</h2>
-          <ol>
-            {profile.experience.map((role) => (
-              <li key={role.period}>
-                <h3>{role.company}</h3>
-                <p className="when">
-                  {role.title}, {role.period}
-                </p>
-                <p>{role.summary}</p>
-              </li>
-            ))}
-          </ol>
+          <div>
+            <ol>
+              {profile.experience.map((role) => (
+                <li key={role.period}>
+                  <h3>{role.company}</h3>
+                  <p className="when">
+                    {role.title}, {role.period}
+                  </p>
+                  <p>{role.summary}</p>
+                </li>
+              ))}
+            </ol>
+            <h3 className="also">Education</h3>
+            <ul>
+              {profile.education.map(({ school, credential, period }) => (
+                <li key={school}>
+                  <strong>{school}</strong>, {credential}, {period}
+                </li>
+              ))}
+            </ul>
+            <h3 className="also">Projects</h3>
+            <ul>
+              {profile.projects.map(({ name, href, description }) => (
+                <li key={name}>
+                  <strong>{href ? <a href={href}>{name}</a> : name}</strong>.{" "}
+                  {description}
+                </li>
+              ))}
+            </ul>
+            <h3 className="also">Works with</h3>
+            <p>{profile.stack.join(", ")}</p>
+          </div>
         </section>
       </main>
       <Footer />

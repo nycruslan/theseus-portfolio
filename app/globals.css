@@ -432,10 +432,13 @@ button {
   background: var(--duck);
 }
 
+.career > div {
+  max-width: 46rem;
+}
+
 .career ol {
   display: grid;
   gap: 2.25rem;
-  max-width: 46rem;
 }
 
 @media (width > 860px) {
@@ -445,6 +448,15 @@ button {
     grid-template-columns: 1fr 1.6fr;
     gap: 2.5rem;
   }
+}
+
+.also {
+  margin-block: 2.75rem 0.5rem;
+}
+
+.career ul {
+  display: grid;
+  gap: 0.6rem;
 }
 
 .when {

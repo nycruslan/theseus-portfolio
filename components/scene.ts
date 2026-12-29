@@ -180,7 +180,9 @@ export function createScene(
   /** Jump to the end of a change and draw it once. */
   function drawStill() {
     if (!ready) return;
-    for (let step = 0; step < 60; step++) pose(100, 1);
+    // Long after whatever just happened, so every movement has finished.
+    const settled = clock.getElapsed() + 100;
+    for (let step = 0; step < 60; step++) pose(settled, 1);
     renderer.render(scene, camera);
   }
 

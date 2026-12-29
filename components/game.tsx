@@ -25,6 +25,7 @@ export function Game() {
   if (!room) return null;
 
   function enter(index: number) {
+    if (index === at) return;
     setAt(index);
     setMood("idle");
   }

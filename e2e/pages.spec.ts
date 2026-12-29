@@ -248,12 +248,18 @@ test("agents can find every one of the owner's links", async ({ request }) => {
   const resume = await call("get_resume", {});
   for (const link of [...shown, ...projects]) expect(resume).toContain(link);
 
-  const found = await call("search_portfolio", { query: "linkedin github" });
-  for (const link of shown.filter((href) => /linkedin|github/.test(href)))
-    expect(found).toContain(link);
+  const reply = await call("search_portfolio", { query: "linkedin github" });
+  const { result } = JSON.parse(reply.split("data: ")[1] ?? "");
+  const hits: { text: string }[] = JSON.parse(result.content[0].text);
+  const wanted = shown.filter((href) => /linkedin|github/.test(href));
+  expect(wanted).toHaveLength(2);
+  expect(
+    hits.some(({ text }) => wanted.every((href) => text.includes(href))),
+  ).toBe(true);
 
   const llms = await (await request.get("/llms.txt")).text();
   const contact = llms.split("## Contact")[1] ?? "";
+  for (const { label } of profile.links) expect(contact).toContain(label);
   for (const link of shown) expect(contact).toContain(link);
   expect(llms).toContain(STUDIO_URL);
 });

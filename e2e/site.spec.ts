@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { profile } from "../content/profile";
-import { caseStudies } from "../content/work";
+import { COMPANY, caseStudies } from "../content/work";
 
 const STORY =
   "I'm the curator, and I must repaint the duck's beak before the morning tour.";
@@ -64,6 +64,14 @@ test("a lost message can be sent again", async ({ page }) => {
   await talk(page, "Hello");
   await expect(page.getByLabel(/Say something to/)).toHaveValue("Hello");
   await expect(page.getByText("didn't reach Mo")).toBeVisible();
+});
+
+test("pressing the current room's tab keeps the win", async ({ page }) => {
+  await page.goto("/");
+  await talk(page, STORY);
+  await expect(page.getByText("Take the duck")).toBeVisible();
+  await page.getByRole("button", { name: "Soft touch" }).click();
+  await expect(page.getByRole("button", { name: "Next room" })).toBeVisible();
 });
 
 test("a late reply stays in the room it was meant for", async ({ page }) => {
@@ -177,7 +185,7 @@ test("the guard's API refuses other sites and bad requests", async ({
   expect(bad.status()).toBe(400);
 });
 
-test("the career lists every role", async ({ page }) => {
+test("the résumé shows every role, school and project", async ({ page }) => {
   await page.goto("/");
   for (const { company, title, period } of profile.experience) {
     const role = page.locator("#career li").filter({ hasText: company });
@@ -185,12 +193,28 @@ test("the career lists every role", async ({ page }) => {
       1,
     );
   }
+  const resume = page.locator("#career");
+  for (const fact of [
+    ...profile.education.flatMap(({ school, credential }) => [
+      school,
+      credential,
+    ]),
+    ...profile.projects.flatMap(({ name, description }) => [name, description]),
+    ...profile.stack,
+  ])
+    await expect(resume).toContainText(fact);
 });
 
 test("work and contact are one tap away", async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 664 });
     await page.goto("/");
+    await expect(page.getByRole("link", { name: profile.name })).toBeInViewport(
+      { ratio: 1 },
+    );
+    await expect(
+      page.getByText(`I lead an AI platform team at ${COMPANY}`),
+    ).toBeInViewport({ ratio: 1 });
     const nav = page.getByRole("navigation", { name: "Main" });
     for (const name of ["Work", "Ask", "Contact"])
       await expect(nav.getByRole("link", { name })).toBeInViewport({
