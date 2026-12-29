@@ -77,3 +77,9 @@
     visitors' LCD text in grayscale to satisfy a read, so it was reverted. Probe makes both of
     VA10's shots use the same text rendering. F4's red at 768 was real: the strip's unseen boxed
     number ran past the strip's foot, fixed in d9b1c94.
+16. **The close-out seated 132 at 0.0, the stern's top strake, and four checks went red** (CI on
+    87ba1b4). FS1 at 768 was Forge's F4 fix: a positioned strip painted its text on its own layer
+    under LCD text (fixed in 2b5d53f). W9 measured top-row planks unclipped by the hull (Probe's
+    read). The settled model's led-out number for 0.0 lands at the band's left edge in Full and
+    Calm, and SwiftShader lights 0.0's lap edges under the sheer (CL1): both are the chunk's and
+    would ship with the merge, so Pixel fixes them in this sprint rather than as follow-ups.
