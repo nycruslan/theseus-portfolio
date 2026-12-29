@@ -4171,7 +4171,6 @@ main:has(> [data-model]) {
         "notes"
         "contact"
         "band"
-        "line"
         "crew"
         "since"
         "key"
@@ -4232,15 +4231,19 @@ main:has(> [data-model]) {
     /* The title is the strip's first line, in its boxed number's place, 6 px under the band as the
        strip stood (Iris's canvas, .crew/sprint/131/design/keel-n-768-rest.webp): 32 px on one line,
        the door's cue at its right. The strip's words follow it on one line, the strip's number read
-       and not shown. */
+       and not shown. The title lies in the strip's row over the room the strip's box keeps for it,
+       so the strip's box, which the door holds (rules 2 and 3, Probe's Z2), runs from 6 px under
+       the band to the words' foot, the title in it. */
     main > .title-block .title-line {
-      grid-row: line;
+      grid-area: crew / 1;
+      align-self: start;
       margin-top: 6px;
     }
 
     main > .title-block [data-plank-strip] {
+      grid-column: 1;
       grid-template-rows: 17px;
-      margin-top: 2px;
+      padding-top: calc(0.92 * var(--step-title-sm) + 4px);
     }
 
     main > .title-block [data-strip-n] {
@@ -5782,15 +5785,16 @@ main:has(> [data-model]) {
 
   @supports (grid-template-rows: subgrid) {
     @media (48rem <= width) {
-      /* The strip's one line since sprint 132, and 5 px over and under it, so the title over it
-         stays no door (Vd's) and the row keeps the line's height. */
+      /* The strip's box, since sprint 132 the title and the strip's one line, so the door is 44 px
+         tall or more; 5 px under it, and over it into the band's empty foot, below every plank
+         (55 px or more over the foot from 768 to 1023), so its middle stays where it was, in the
+         first window at 792 x 575 (Z2). The ring 2 px out of the strip's box (Z6), the cue on the
+         strip's line. */
       .sheet > .face-door {
         --cue-foot: 5px;
-        --ring: 1px 12px;
+        --ring: 16px 12px 1px;
         grid-area: crew;
-        align-self: end;
-        height: 27px;
-        margin: -5px 0;
+        margin: -14px 0 -5px;
       }
 
       .sheet > .face-door > span {
