@@ -4047,7 +4047,7 @@ main:has(> [data-model]) {
     > * {
     --band-form: wide;
     --keel-depth: 6px;
-    --lift: 22px;
+    --model-lift: 22px;
     --band-s: min(
       (var(--band-w) - 290px) /
       746.3,
@@ -4213,7 +4213,7 @@ main:has(> [data-model]) {
     > * {
     --band-form: column;
     --keel-depth: 5px;
-    --lift: 5px;
+    --model-lift: 5px;
     --band-s: min(
       (var(--band-h) - 8px) /
       225.1,

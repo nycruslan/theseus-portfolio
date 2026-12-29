@@ -33,7 +33,8 @@ function forefoot() {
 }
 
 /**
- * The keel, as the 2D draws it and the 3D matches it:
+ * The keel, as the 2D draws it and the 3D matches it. Only what code reads is here, since the chunk
+ * ships it whole; the rest is the stylesheet's (app/globals.css, "The keel"):
  * - `aft` and `fore`, its run in hull x, square-ended (cut plumb) at both: from the stern's turn,
  *   the transom's foot (x 0), where the counter is never steeper than LEVEL (0.48 at its
  *   steepest), to the forefoot, where the stem rises past LEVEL (559.85 of 624, 0.897 of the
@@ -42,22 +43,19 @@ function forefoot() {
  *   the outline's half-stroke (`.ln-outline`, 1.6 px), so the timber starts at the hull's lowest
  *   ink. The 2D draws it as a stroke `2 * (ink + depth)` px wide on the outline's path, clipped to
  *   the run under the path, so its depth is square to the path too.
- * - `depth`, how deep it is under that top, in CSS px, by the band's form from 1024
- *   (`--band-form`: 6 in wide, 1440 x 900; 5 in column, 1366 x 625; 4.5 in split, 1024 x 768), 4.5
- *   from 768 to 1023, and 3.5 under 768. The stylesheet sets the same on the shown drawing as
- *   `--keel-depth`, which the chunk can read.
- * - `color`, its ink, the outline's: `--foreground`, #111c22 in light and #e2eae9 in dark.
  * - `lit`, its lit edge: the film, `--background` (#eaf1ee light, #10191c dark), at `alpha` over the
  *   timber's ink, an opacity (composited in sRGB, so a 45% sRGB mix of the film into the ink), from
  *   the timber's top down `depth` px, under the outline, which paints over the timber.
+ *
+ * In the stylesheet: its depth under that top, in CSS px, `--keel-depth` on the shown drawing (6 in
+ * the band's wide form, 1440 x 900; 5 in column, 1366 x 625; 4.5 in split, 1024 x 768, and from 768
+ * to 1023; 3.5 under 768), and its ink, the outline's `--foreground` (#111c22 light, #e2eae9 dark).
  */
 export const KEEL_TIMBER = {
   aft: 0,
   fore: forefoot(),
   ink: 0.8,
-  depth: { wide: 6, column: 5, split: 4.5, tablet: 4.5, phone: 3.5 },
-  color: { token: "--foreground", light: "#111c22", dark: "#e2eae9" },
-  lit: { token: "--background", alpha: 0.45, depth: 1 },
+  lit: { alpha: 0.45, depth: 1 },
 } as const;
 
 /** The outline's path at hull x, in a layout's viewBox y: the keel's top is `ink` px under it. */
