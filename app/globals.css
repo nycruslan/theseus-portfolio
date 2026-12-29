@@ -4249,21 +4249,17 @@ main:has(> [data-model]) {
       padding-top: calc(0.92 * var(--step-title-sm) + 4px);
     }
 
-    /* Read, not shown, at the strip's top (its padding box, not a grid area), so its unseen
-       glyphs' box (24 px digits, S5's size) keeps inside the strip's: at the words' line it ran
-       14 px past the strip's foot, over the since line, which Probe's F4 reads as the strip's
-       words. */
-    main > .title-block [data-plank-strip] {
-      position: relative;
-    }
-
+    /* Read, not shown, raised from its place at the words' line into the strip's room for the
+       title, so its unseen glyphs' box (24 px digits, S5's size) keeps inside the strip's: at the
+       words' line it ran 14 px past the strip's foot, over the since line, which Probe's F4 reads
+       as the strip's words. By a margin, not by positioning the strip: a positioned strip sets its
+       text apart from the canvas's layer, and on LCD text it paints differently with the canvas
+       shown and hidden (FS1 read the title and the strip as hull ink at 768 x 1024). */
     main > .title-block [data-strip-n] {
       position: absolute;
-      top: 0;
-      left: 0;
-      grid-area: auto;
       width: 1px;
       height: 1px;
+      margin-top: calc(-1 * (0.92 * var(--step-title-sm) + 4px));
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
