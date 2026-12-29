@@ -129,7 +129,8 @@ const widestClock = (page: Page) =>
         const parent = node.parentElement ?? el;
         const ctx = document.createElement("canvas").getContext("2d");
         if (!ctx) continue;
-        ctx.font = getComputedStyle(parent).font;
+        const ps = getComputedStyle(parent);
+        ctx.font = `${ps.fontStyle} ${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
         const w = (d: string) => ctx.measureText(d).width;
         const best = (digits: string) =>
           [...digits].sort((a, b) => w(b) - w(a))[0] ?? "0";
@@ -223,21 +224,35 @@ const titleInk = (page: Page) =>
       right: number;
       bottom: number;
     }[] = [];
+    // Each glyph's painted ink, not its font box (1.19 em, which stands past the band's top and
+    // far under the baseline): the character measured in its own font (actualBoundingBox*), set
+    // on its baseline, the range's top plus the font's ascent (Forge's read on 0c172d3).
+    const ctx = document.createElement("canvas").getContext("2d");
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode())
-      for (let i = 0; i < (node.textContent ?? "").length; i++) {
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const ps = getComputedStyle(node.parentElement ?? el);
+      if (ctx)
+        ctx.font = `${ps.fontStyle} ${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
+      const text = node.textContent ?? "";
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i] ?? "";
+        if (!ch.trim() || !ctx) continue;
         const range = document.createRange();
         range.setStart(node, i);
         range.setEnd(node, i + 1);
+        const m = ctx.measureText(ch);
         for (const r of range.getClientRects())
-          if (r.width > 0 && (node.textContent ?? "")[i]?.trim())
+          if (r.width > 0) {
+            const baseline = r.top + m.fontBoundingBoxAscent;
             rects.push({
-              left: r.left,
-              top: r.top,
-              right: r.right,
-              bottom: r.bottom,
+              left: r.left - m.actualBoundingBoxLeft,
+              top: baseline - m.actualBoundingBoxAscent,
+              right: r.left + m.actualBoundingBoxRight,
+              bottom: baseline + m.actualBoundingBoxDescent,
             });
+          }
       }
+    }
     const n = el.querySelector("[data-title-n]")?.getBoundingClientRect();
     if (n)
       rects.push({
@@ -466,6 +481,11 @@ type Pins = {
     }
   >;
 };
+/** A pinned box's key without next/font's hashed classes, as aboveRead keys boxes now. */
+const unhashed = (key: string) =>
+  key
+    .replace(/\.[A-Za-z0-9_-]*_variable(?=[.[ ])/g, "")
+    .replace(/\.__[A-Za-z0-9_-]+(?=[.[ ])/g, "");
 const PINS_FILE = join(process.cwd(), "e2e", "fixtures", "title-boxes.json");
 function pins(): Pins | null {
   try {
@@ -482,6 +502,9 @@ function pins(): Pins | null {
  */
 const aboveRead = (page: Page) =>
   page.evaluate((selector) => {
+    // next/font's hashed classes (a face's variable, "pmk59G_variable") change with what the face
+    // loads, not where anything stands, so a box's key leaves them out (Forge's read on 0c172d3).
+    const HASHED = /_variable$|^__/;
     const plan = document.querySelector("main > [data-plan]");
     const model = document.querySelector("main > [data-model]");
     const title = document.querySelector(selector);
@@ -514,7 +537,11 @@ const aboveRead = (page: Page) =>
         .filter((n) => n.startsWith("data-") || n === "id" || n === "class")
         .map((n) =>
           n === "class"
-            ? `.${(el.getAttribute("class") ?? "").trim().split(/\s+/).join(".")}`
+            ? `.${(el.getAttribute("class") ?? "")
+                .trim()
+                .split(/\s+/)
+                .filter((c) => !HASHED.test(c))
+                .join(".")}`
             : n === "id"
               ? `#${el.id}`
               : `[${n}]`,
@@ -587,7 +614,10 @@ test(`VA9 nothing else moves: at every HEIGHTS row (${HEIGHTS.length}) with WebG
           )
           .toBeLessThanOrEqual(0.5);
         const moved: string[] = [];
-        for (const [what, box] of Object.entries(pin.above)) {
+        const pinAbove = Object.fromEntries(
+          Object.entries(pin.above).map(([what, box]) => [unhashed(what), box]),
+        );
+        for (const [what, box] of Object.entries(pinAbove)) {
           const now = read.above[what];
           if (!now) moved.push(`${what}: gone`);
           else if (
@@ -596,7 +626,7 @@ test(`VA9 nothing else moves: at every HEIGHTS row (${HEIGHTS.length}) with WebG
             moved.push(`${what}: ${box.join(",")} to ${now.join(",")}`);
         }
         for (const what of Object.keys(read.above))
-          if (!pin.above[what]) moved.push(`${what}: new`);
+          if (!pinAbove[what]) moved.push(`${what}: new`);
         expect
           .soft(moved, `boxes above the band against today's ${where}`)
           .toEqual([]);
@@ -664,12 +694,24 @@ async function ruleGaps(page: Page) {
 }
 
 /**
- * Every shown text line in the band and its column whose own overflow clips: one past its box must
- * end in an ellipsis; one that fits must paint no ink its own clip cuts (its box grown 3 px, shot as
- * served and with its overflow visible, the pixels outside its box compared). Asserts nothing.
+ * Every shown text line in the band, its column and the title that some box clips (its own
+ * overflow, or any ancestor's up to main: Iris found the goal's descenders cut by .face-words,
+ * 18 px tall round a 26 px line, on 0c172d3 at 1280 x 800). One past its own box must end in its
+ * ellipsis. Then each is shot alone (everything else hidden), its box grown 3 px every way, as
+ * served and with every clipping ancestor's overflow visible (and its own, where it isn't cut by
+ * its ellipsis): any pixel that differs is ink a clip cut, a descender, an ascender or a glyph's
+ * side. Asserts nothing.
  */
 async function cutLines(page: Page) {
   const lines = await page.evaluate(() => {
+    for (const el of document.querySelectorAll(
+      "[data-va10], [data-va10-clip]",
+    )) {
+      el.removeAttribute("data-va10");
+      el.removeAttribute("data-va10-clip");
+    }
+    const clips = (s: CSSStyleDeclaration) =>
+      s.overflowX !== "visible" || s.overflowY !== "visible";
     const found: {
       k: number;
       what: string;
@@ -678,28 +720,47 @@ async function cutLines(page: Page) {
       box: { x: number; y: number; width: number; height: number };
     }[] = [];
     let k = 0;
+    const main = document.querySelector("main");
     for (const el of document.querySelectorAll(
       "main > [data-plan] *, main [data-ship-key] *, main [data-title]",
     )) {
-      const s = getComputedStyle(el);
-      if (s.overflowX === "visible" || !(el.textContent ?? "").trim()) continue;
+      if (!(el.textContent ?? "").trim()) continue;
+      if (
+        [...el.children].some((c) => getComputedStyle(c).display !== "inline")
+      )
+        continue;
       if (
         el.getClientRects().length === 0 ||
         !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
       )
         continue;
-      if (
-        [...el.children].some((c) => getComputedStyle(c).display !== "inline")
-      )
-        continue;
       const r = el.getBoundingClientRect();
       if (r.width <= 1 || r.height <= 1) continue;
+      const s = getComputedStyle(el);
+      const ancestors: Element[] = [];
+      for (let a = el.parentElement; a && a !== main; a = a.parentElement)
+        if (clips(getComputedStyle(a))) ancestors.push(a);
+      if (!clips(s) && ancestors.length === 0) continue;
+      // Cut by its own ellipsis: text-overflow past its width, or a line clamp past its lines.
+      const clamp = s.getPropertyValue("-webkit-line-clamp").trim();
+      const clamped =
+        clamp !== "" &&
+        clamp !== "none" &&
+        el.scrollHeight > el.clientHeight + 0.5;
+      const truncated =
+        (s.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 0.5) ||
+        clamped;
       el.setAttribute("data-va10", String(k));
+      // Its own clip opens too unless its ellipsis cuts it, where only the ancestors' open.
+      for (const a of truncated ? ancestors : [el, ...ancestors]) {
+        const was = a.getAttribute("data-va10-clip");
+        a.setAttribute("data-va10-clip", was ? `${was} ${k}` : String(k));
+      }
       found.push({
         k,
-        what: `${el.tagName.toLowerCase()}.${el.className} "${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 30)}"`,
-        truncated: el.scrollWidth > el.clientWidth + 0.5,
-        ellipsis: s.textOverflow === "ellipsis",
+        what: `${el.tagName.toLowerCase()}.${String(el.className).trim().split(/\s+/).join(".")} "${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 30)}"`,
+        truncated,
+        ellipsis: s.textOverflow === "ellipsis" || clamped,
         box: { x: r.left, y: r.top, width: r.width, height: r.height },
       });
       k++;
@@ -707,42 +768,50 @@ async function cutLines(page: Page) {
     return found;
   });
   const cut: string[] = [];
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   for (const line of lines) {
-    if (line.truncated) {
-      if (!line.ellipsis)
-        cut.push(`${line.what}: past its box with no ellipsis`);
+    if (line.truncated && !line.ellipsis) {
+      cut.push(`${line.what}: past its box with no ellipsis`);
       continue;
     }
     const pad = 3;
+    const x = Math.max(0, Math.floor(line.box.x) - pad);
+    const y = Math.max(0, Math.floor(line.box.y) - pad);
     const clip = {
-      x: Math.max(0, Math.floor(line.box.x) - pad),
-      y: Math.max(0, Math.floor(line.box.y)),
-      width: Math.ceil(line.box.width) + 2 * pad,
-      height: Math.ceil(line.box.height),
+      x,
+      y,
+      width:
+        Math.min(viewport.width, Math.ceil(line.box.x + line.box.width) + pad) -
+        x,
+      height:
+        Math.min(
+          viewport.height,
+          Math.ceil(line.box.y + line.box.height) + pad,
+        ) - y,
     };
-    const served = decodePng(await page.screenshot({ clip }));
-    const style = await page.addStyleTag({
-      content: `[data-va10="${line.k}"] { overflow: visible !important; text-overflow: clip !important; }`,
+    if (clip.width <= 0 || clip.height <= 0) continue;
+    const alone = await page.addStyleTag({
+      content: `body * { visibility: hidden !important; transition: none !important; }
+        [data-va10="${line.k}"], [data-va10="${line.k}"] * { visibility: visible !important; }`,
     });
-    const open = decodePng(await page.screenshot({ clip }));
-    await style.evaluate((node) => (node as Element).remove());
+    const served = decodePng(await page.screenshot({ clip }));
+    const open = await page.addStyleTag({
+      content: `[data-va10-clip~="${line.k}"] { overflow: visible !important; text-overflow: clip !important; }`,
+    });
+    const opened = decodePng(await page.screenshot({ clip }));
+    await open.evaluate((node) => (node as Element).remove());
+    await alone.evaluate((node) => (node as Element).remove());
     let px = 0;
-    const inside = (x: number) =>
-      clip.x + x >= line.box.x && clip.x + x < line.box.x + line.box.width;
-    for (let y = 0; y < served.height; y++)
-      for (let x = 0; x < served.width; x++) {
-        if (inside(x)) continue;
-        const i = (y * served.width + x) * 4;
-        if (
-          [0, 1, 2].some(
-            (c) =>
-              Math.abs((served.data[i + c] ?? 0) - (open.data[i + c] ?? 0)) >
-              24,
-          )
+    for (let i = 0; i < served.data.length; i += 4)
+      if (
+        [0, 1, 2].some(
+          (c) =>
+            Math.abs((served.data[i + c] ?? 0) - (opened.data[i + c] ?? 0)) >
+            24,
         )
-          px++;
-      }
-    if (px > 0) cut.push(`${line.what}: ${px} px of ink its clip cuts`);
+      )
+        px++;
+    if (px > 0) cut.push(`${line.what}: ${px} px of ink a clip cuts`);
   }
   return { lines: lines.length, cut };
 }
@@ -832,59 +901,37 @@ const clauseRead = (page: Page) =>
       }
       clauses.push(clause);
     }
-    // The goal under its own ellipsis: Chromium paints the characters that end, with the ellipsis
-    // after them, inside the clip, so those are the painted ones.
+    // The goal (decision 10): cut only by its own ellipsis, text-overflow on one line or a line
+    // clamp on two, wherever the browser puts it; never by a clip without one. Whether its clips
+    // cut its ink is cutLines' read.
     const goalEl = form.querySelector("[data-face-goal]");
     let goal: {
-      painted: number;
-      of: number;
-      wordEnd: boolean;
-      ellipsis: boolean;
       text: string;
+      cut: boolean;
+      ownEllipsis: boolean;
+      how: string;
     } | null = null;
     if (goalEl && goalEl.getClientRects().length > 0) {
       const style = getComputedStyle(goalEl);
-      const ellipsis = style.textOverflow === "ellipsis";
-      const truncated = goalEl.scrollWidth > goalEl.clientWidth + 0.5;
-      const ctx = document.createElement("canvas").getContext("2d");
-      if (ctx) ctx.font = style.font;
-      const dots =
-        ctx && ellipsis && truncated ? ctx.measureText("…").width : 0;
-      const edge = Math.min(...clipsOf(goalEl).map((c) => c.right)) - dots;
-      const all: { ch: string; painted: boolean }[] = [];
-      const walker = document.createTreeWalker(goalEl, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const text = node.textContent ?? "";
-        for (let i = 0; i < text.length; i++) {
-          const range = document.createRange();
-          range.setStart(node, i);
-          range.setEnd(node, i + 1);
-          const r = [...range.getClientRects()].find((c) => c.width > 0);
-          all.push({
-            ch: text[i] ?? "",
-            painted: r !== undefined && r.right <= edge + 0.5,
-          });
-        }
-      }
-      const cut = all.findIndex((c) => !c.painted);
-      const n = cut < 0 ? all.length : cut;
+      const clamp = style.getPropertyValue("-webkit-line-clamp").trim();
+      const across = goalEl.scrollWidth > goalEl.clientWidth + 0.5;
+      const down = goalEl.scrollHeight > goalEl.clientHeight + 0.5;
+      const byOverflow =
+        across &&
+        style.overflowX !== "visible" &&
+        style.textOverflow === "ellipsis";
+      const byClamp = down && clamp !== "" && clamp !== "none";
       goal = {
-        text: all.map((c) => c.ch).join(""),
-        painted: n,
-        of: all.length,
-        // A whole word: the first character cut starts a word or is a space, and nothing after it paints.
-        wordEnd:
-          (n === 0 ||
-            all[n]?.ch.trim() === "" ||
-            all[n - 1]?.ch.trim() === "") &&
-          all.slice(n).every((c) => !c.painted),
-        ellipsis,
+        text: (goalEl.textContent ?? "").replace(/\s+/g, " ").trim(),
+        cut: across || down,
+        ownEllipsis: (!across || byOverflow || byClamp) && (!down || byClamp),
+        how: `scroll ${goalEl.scrollWidth}x${goalEl.scrollHeight} in ${goalEl.clientWidth}x${goalEl.clientHeight}, overflow ${style.overflowX}/${style.overflowY}, text-overflow ${style.textOverflow}, line-clamp ${clamp || "none"}`,
       };
     }
     return { form: form.getAttribute("data-face-form"), clauses, goal };
   });
 
-/** Iris's clause rule against a clause read: each clause whole or not at all; the goal cut only after a whole word, with its ellipsis. */
+/** Iris's clause rule against a clause read: each clause whole or not at all; the goal cut only by its own ellipsis (decision 10). */
 function clausesHold(
   read: Awaited<ReturnType<typeof clauseRead>>,
   where: string,
@@ -898,16 +945,16 @@ function clausesHold(
       )
       .toBe(true);
   const g = read.goal;
-  if (g && g.painted < g.of)
+  if (g?.cut)
     expect
       .soft(
-        { ellipsis: g.ellipsis, wordEnd: g.wordEnd },
-        `the goal cut after ${g.painted} of ${g.of} characters ("${g.text}") ${where}: its ellipsis, after a whole word`,
+        g.ownEllipsis,
+        `the goal ("${g.text}") cut by its own ellipsis (text-overflow or a line clamp), not by a clip without one, ${where}: ${g.how}`,
       )
-      .toEqual({ ellipsis: true, wordEnd: true });
+      .toBe(true);
 }
 
-test(`VA10 gap 5's rider: at every split-form row (${SPLIT_ROWS.map(([w, h]) => at(w, h)).join(", ")}) with WebGL refused, on the default server (down) and on the fullest sites (N = ${WIDE_N}, the longest goal on record), at rest and live, the band's top rule paints whole (no column of [data-plan]'s width without its ink, where at 1024 x 768 the face's backdrop erased about 685 px), and no shown text in the band or its column is cut: a line past its box ends in an ellipsis, and a line that fits paints no ink its own clip cuts; and (Iris's rule for the face's words) at every row from 1024 in the flat form, and settled in Calm at 1440 x 900, 1366 x 625 and 1024 x 768 in the full form on the fullest sites, each clause of the face's signature and how it merged (split at its dots: Merged on the checks alone, Laid …, signed by his AI crew) shows whole or not at all, and only the goal may be cut, by its ellipsis after a whole word`, async ({
+test(`VA10 gap 5's rider: at every split-form row (${SPLIT_ROWS.map(([w, h]) => at(w, h)).join(", ")}) with WebGL refused, on the default server (down) and on the fullest sites (N = ${WIDE_N}, the longest goal on record), at rest and live, the band's top rule paints whole (no column of [data-plan]'s width without its ink, where at 1024 x 768 the face's backdrop erased about 685 px), and at every row from 1024 (the flat form, and the full form settled in Calm at 1440 x 900, 1366 x 625 and 1024 x 768) no shown text in the band, its column or the title is cut: a line past its box ends in its ellipsis, and no clip, its own or any ancestor's, cuts its ink (a descender, an ascender or a glyph's side; the line shot alone, clipped and with every clip open); and (Iris's rule for the face's words) at every row from 1024 in the flat form, and settled in Calm at 1440 x 900, 1366 x 625 and 1024 x 768 in the full form on the fullest sites, each clause of the face's signature and how it merged (split at its dots: Merged on the checks alone, Laid …, signed by his AI crew) shows whole or not at all, and only the goal may be cut, by its own ellipsis (text-overflow or a line clamp, wherever the browser puts it: decision 10), never by a clip without one`, async ({
   browser,
   crew,
 }) => {
@@ -939,14 +986,20 @@ test(`VA10 gap 5's rider: at every split-form row (${SPLIT_ROWS.map(([w, h]) => 
             `columns of the band's top rule without its ink ${where} (of ${rule.of})`,
           )
           .toBe(0);
-        const lines = await cutLines(run.page);
-        expect.soft(lines.cut, `text cut ${where}`).toEqual([]);
       }
-      // (c) Iris's clause rule, at every row from 1024 in the flat form.
+      // No text cut, at every row from 1024 (Iris's 1280 x 800 on 0c172d3), and (c) Iris's clause
+      // rule, in the flat form.
       for (const [width, height] of DESK_ROWS) {
         const where = `at ${at(width, height)} with WebGL refused (the flat form) on ${site.where}`;
         await run.page.setViewportSize({ width, height });
         await settled(run.page);
+        const lines = await cutLines(run.page);
+        expect
+          .soft(
+            lines.cut,
+            `text cut ${where} (of ${lines.lines} clipped lines)`,
+          )
+          .toEqual([]);
         clausesHold(await clauseRead(run.page), where);
       }
     } finally {
@@ -963,10 +1016,15 @@ test(`VA10 gap 5's rider: at every split-form row (${SPLIT_ROWS.map(([w, h]) => 
       try {
         await calm.goto(`${site.base}/`);
         await restPlayed(calm, REST);
-        clausesHold(
-          await clauseRead(calm.page),
-          `at ${at(width, height)} settled in Calm on ${site.where}`,
-        );
+        const where = `at ${at(width, height)} settled in Calm (the full form) on ${site.where}`;
+        const lines = await cutLines(calm.page);
+        expect
+          .soft(
+            lines.cut,
+            `text cut ${where} (of ${lines.lines} clipped lines)`,
+          )
+          .toEqual([]);
+        clausesHold(await clauseRead(calm.page), where);
       } finally {
         await calm.close();
       }

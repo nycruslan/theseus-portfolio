@@ -161,7 +161,9 @@ export function titleRead(page: Page) {
       const ctx = document.createElement("canvas").getContext("2d");
       const first = r[0];
       if (ctx && first) {
-        ctx.font = nStyle.font;
+        // From the longhands: the shorthand reads "" where a longhand (font-variant-numeric) can't
+        // serialize into it, and canvas then measures in 10px sans-serif (Forge's read).
+        ctx.font = `${nStyle.fontStyle} ${nStyle.fontWeight} ${nStyle.fontSize} ${nStyle.fontFamily}`;
         const m = ctx.measureText((nEl.textContent ?? "").trim());
         const baseline = first.top + m.fontBoundingBoxAscent;
         digits = {
