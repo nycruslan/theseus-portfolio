@@ -5215,9 +5215,11 @@ main:has(> [data-model]) {
 /* Column (sprint 132; Iris on b665ba1): the face's words under the title in the column, as wide
    as it. At rest the goal, whole on two lines at most, then when the plank was laid on a short line
    of its own ("Laid 28 Dec, 20:08 UTC"; FS6, Atlas's call), or how it merged where the record has
-   no time for it, since the foot's newest line says who signed it and how it merged; while the crew works or waits the goal on one line, then who is at
-   work. Where the band is too short for two lines over the key (1366 x 595), one: at rest the goal's
-   first, at work the signed line alone. The open faces keep their number's room. */
+   no time for it, since the foot's newest line says who signed it and how it merged. While the crew
+   works the goal on one line, then who is at work; while a run waits, the goal, then its health
+   line. Where the band is too short for two lines over the key (1366 x 595), one: at rest the
+   goal's first, at work or waiting the second line alone. The open faces keep their number's
+   room. */
 @container band (aspect-ratio >= 23 / 5) {
   .sheet > .open-faces > * {
     --col-measure: calc(var(--col-w) - 60px);
@@ -5248,6 +5250,26 @@ main:has(> [data-model]) {
   [data-plank-face="rest"] > * > .face-words {
     max-height: calc(2 * var(--face-goal-lh) + var(--face-lh));
   }
+
+  /* A run that waits (open): three lines, the goal, who is at work and when, then its health
+     line, which says what the run waits for, the reason the open face is there (Atlas's ruling on
+     Lens's S2 finding); in rest's room, the goal's second line and the laid line's (11 px over
+     the key's head at 1366 x 625). The health line is shown whole by its caps (from 1366 one
+     marked wide) or not at all. */
+  [data-plank-face="live"]:has([data-face-line]) > * > .face-words {
+    max-height: calc(var(--face-goal-lh) + 2 * var(--face-lh));
+  }
+
+  [data-plank-face="live"]:has([data-face-line])
+    > *
+    > .face-words
+    > [data-face-signed] {
+    flex-basis: 100%;
+  }
+
+  [data-plank-face="live"] > * > .face-words > [data-face-line]::before {
+    content: none;
+  }
 }
 
 @container band (aspect-ratio >= 23 / 5) and (height < 242px) {
@@ -5259,8 +5281,16 @@ main:has(> [data-model]) {
     display: none;
   }
 
-  [data-plank-face="live"] .face-words > .face-goal {
+  [data-plank-face="live"] .face-words > .face-goal,
+  [data-plank-face="live"]:has([data-face-line])
+    > *
+    > .face-words
+    > [data-face-signed] {
     display: none;
+  }
+
+  [data-plank-face="live"]:has([data-face-line]) > * > .face-words {
+    max-height: var(--face-lh);
   }
 }
 

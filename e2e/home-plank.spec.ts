@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import {
@@ -99,42 +101,40 @@ const productionRoles = [
  * - home-resting: the rest face, the newest merged plank's.
  * - face-production: production's shape, now naming Quill, her 25-character role form; four at
  *   work ("Atlas and 3 others"); answered 5 minutes old, so the clock is the answer's.
- * - face-long: now naming Iris, a role form past both caps: the line drops, nothing falls back.
- * - face-mid: now naming Atlas, a 60-character role form: shown from 1366, dropped at 1024.
+ * - face-long: open, a health line past both caps: the line drops, nothing falls back (since Va;
+ *   until then a live role form past both caps).
+ * - face-mid: open, a 60-character health line: shown from 1366, dropped at 1024 (since Va; until
+ *   then a live role form of 60).
  * - face-null: live with a blank goal (B4.32) and one at work with no line.
  * - face-idle: live with no one at work.
  */
+/** The open fixture's health, and a health line `n` characters long (lineAtCap less "Atlas: "). */
+const openHealth = (
+  JSON.parse(
+    readFileSync(
+      join(process.cwd(), "e2e", "fixtures", "crew", "open.json"),
+      "utf8",
+    ),
+  ) as { current: { health: Record<string, unknown> } }
+).current.health;
+const healthOf = (n: number) => lineAtCap("Atlas", n + "Atlas: ".length);
+
 const ANSWERS: Record<string, Partial<Answer>> = {
   "home-live": { fixture: "live" },
   "home-open": { fixture: "open" },
   "home-resting": { fixture: "resting" },
   "face-production": { fixture: "production", ageMs: PRODUCTION_AGE },
+  // Since Va (sprint 132, gap 6) no live answer letters a line, so the caps are read on open's
+  // health line, which still takes them (lib/pen-words.ts `capped`; Lens on e7b597b): one past both
+  // caps, which drops, and one of 60 characters, shown and marked data-face-wide from 1366 and
+  // dropped at 1024. A role form of `cap` less "Atlas: " is a line of `cap` characters.
   "face-long": {
-    fixture: "production",
-    patch: {
-      current: {
-        now: "Iris is cropping the frames. Three others are at work too.",
-        roles: productionRoles.map((r) =>
-          r.role === "design-director"
-            ? {
-                ...r,
-                line: "Crop the 1440 frame around the plank, then the 1366 and 1024 frames, then the phones",
-              }
-            : r,
-        ),
-      },
-    },
+    fixture: "open",
+    patch: { current: { health: { ...openHealth, line: healthOf(80) } } },
   },
   "face-mid": {
-    fixture: "production",
-    patch: {
-      current: {
-        now: "Atlas is reading the contract. Three others are at work too.",
-        roles: productionRoles.map((r) =>
-          r.role === "lead" ? { ...r, line: lineAtCap("Atlas", 60) } : r,
-        ),
-      },
-    },
+    fixture: "open",
+    patch: { current: { health: { ...openHealth, line: healthOf(60) } } },
   },
   "face-null": {
     fixture: "production",
