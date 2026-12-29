@@ -263,9 +263,21 @@ sentence. Nothing else changes.
 **Expected green, the guards:** B4.16 (the line still shows in a bare mutant), B2.10, B1.10, W6's
 LCP, K8, X7, and every phone check.
 
-**Probe's reds (Atlas fills this in from Probe's report):**
-
-_(pending)_
+**Probe's reds (from Probe's report, 29 Dec).** The run stopped at about 3.5 of 4 shards (load 18
+on the machine, with Forge's runs beside it); CI's twelve shards on the build then read the whole
+suite. v1 placed the title after `</header>`; v2 used Forge's markup in `.title-sky`, with the same
+geometry at 1440, 1366, 1024 and 768.
+- **Red on base too (not the change):** G3, keyboard › B2.9 in forced colours, headings › T28 (red
+  in base CI on ecd21aa); keyboard's project-link focus, invariants › B2.9 axe, B4.17, MI7 and
+  B3.3 (red or timed out on base under the same load).
+- **Pinned, the build keeps them green:** B2.9 and B4.24 (the title's sizes are tokens); the
+  clearances FS3, MK1 to MK3, D4, S4 (pencil and rest) and V5 at 1024; FS5's opened face; V1 and
+  V2 through the swap's markup; Q6.
+- **Rewritten or re-recorded, each in `retired.md`:** S1, S2 (gap 6's agent line retired), the
+  V1, V3 and V5 line clauses, FS3's caption, F5, F6, W9, W11's two rows, X4/Z2, B1.1, B2.3, B1.6
+  and E22 (read on the build: E22 and B1.1 were load, green in CI).
+- **Not reached:** the rest of shard 4 (E23, B5.4, W6/W7, W14/W17, the trials fits) and v2's
+  shard 1; CI on the build read them.
 
 Every red is named here before the build: kept, rewritten with the same assertions, or retired with
 its reason.

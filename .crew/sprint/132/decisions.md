@@ -62,3 +62,11 @@
     clean. She took Forge's later calls: the door's ring on the title's box, the title as the
     strip's first line from 768 to 1023, "Laid" back in the column and split, and "· signed by his
     AI crew" leaving the wide face because the title says it.
+14. **R1 passes, R2 passes locally and proves little** (Quill, on a local `next start` of a9f7402:
+    the preview is refused by this session's network policy). The role, employer and title paint
+    in one frame at 199 to 220 ms at 1440 (634 to 818 ms at 4× CPU), never the line before the
+    role. Load 1's 2.17 s was the fresh server's one-time warm-up, measured at 1.74 s by curl
+    alone; I don't count it as Va's miss, since Vercel serves the prerender from its edge. The
+    display face painted 50 of 50 and 40 of 40, but over localhost the files always land inside
+    `optional`'s window; the fix's evidence is the file's weight (15,884 B, from 40,520). Vf's
+    demo reads it on Vercel's edge.
