@@ -83,7 +83,7 @@ test("the review's effort and turns follow the lines added outside the notes", (
   });
   const medium = { effort: "medium", turns: 40 };
   const high = { effort: "high", turns: 60 };
-  const xhigh = { effort: "xhigh", turns: 100 };
+  const xhigh = { effort: "xhigh", turns: 150 };
   assert.deepEqual(reviewFor([]), medium);
   assert.deepEqual(reviewFor([change("app/page.tsx", 100)]), medium);
   assert.deepEqual(reviewFor([change("app/page.tsx", 101)]), high);

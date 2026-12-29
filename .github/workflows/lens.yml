@@ -16,7 +16,7 @@ name: lens
 # Cost: a review runs when Atlas adds the `review` label, on a new base, and on pushes while the
 # label is on, unless the push only touches notes and Lens's last ship still stands (lens.mjs).
 # Opus 5.5, as Lens is locally, capped at 30 minutes, on the owner's subscription; its effort and
-# turns follow the size of what the change adds (medium and 40, high and 60, or xhigh and 100:
+# turns follow the size of what the change adds (medium and 40, high and 60, or xhigh and 150:
 # lens.mjs's reviewFor).
 #
 # Third-party actions are pinned to full commit SHAs, with the release in a trailing comment,
