@@ -664,6 +664,16 @@ function bandBoxes(page: Page) {
   });
 }
 
+/**
+ * The transforms VB3 bans: every one in the band from 768, and below 768 all but the phone pan's
+ * (sprint 126), a `translate` across alone ("Xpx", or "Xpx 0px"), which lifts nothing. A vertical
+ * component, a scale or a rotation anywhere, or any transform property, still reads.
+ */
+function lifting(found: readonly string[], width: number) {
+  if (width >= 768) return [...found];
+  return found.filter((f) => !/ translate: -?[\d.]+px( 0px)?$/.test(f));
+}
+
 /** What VB3 finds moved against today: each box's top by the lift, its size not at all. */
 function liftBreaks(
   now: Readonly<Record<string, unknown>>,
@@ -725,7 +735,10 @@ test(`VB3 the lifts (Atlas's decision 4): the 2D sheet and frame 1 don't move at
           )
           .toEqual([]);
         expect
-          .soft(now.transformed, `transforms in the band at ${where}`)
+          .soft(
+            lifting(now.transformed, width),
+            `transforms in the band at ${where}`,
+          )
           .toEqual([]);
         if (!today.canvas) return;
         for (const [name, options] of [
@@ -747,7 +760,7 @@ test(`VB3 the lifts (Atlas's decision 4): the 2D sheet and frame 1 don't move at
               .toEqual([]);
             expect
               .soft(
-                boxes.transformed,
+                lifting(boxes.transformed, width),
                 `transforms in the band at ${where}, ${name}`,
               )
               .toEqual([]);
