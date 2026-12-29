@@ -87,6 +87,10 @@ windows are the six of the milestone (1440 × 900, 1366 × 625, 1024 × 768, 768
      draws a frame. The 3D keel starts at the first lofting frame and the 2D timber shows through
      frame 1, so B3.1 is unchanged (against `.ln-outline` alone); the 2D timber fades with the
      hull's lines on `--hull-fade` and `--arrive`.
+   - **Contract change (Atlas, decision 6):** the keel may ride in an existing draw (Pixel puts its
+     triangles in the card's own). A frame draws at most one more than today's (4 lofting, 4 at
+     rest, 4 in Calm) and never more than 8: today's worst frame, a press while the crew is live
+     with the flyer unlofting, already holds 8, so a ninth would break B3.6.
 3. **VB3, the lifts.** The band's drawing and model sit 22 px higher at 1440 × 900 and 5 px higher
    at 1366 × 625 (± 0.5), together, set by `top` and `bottom`: no transform on the canvas, the sheet
    or any ancestor in the band. Their boxes keep their sizes (FS1's area floor holds). Nothing moves

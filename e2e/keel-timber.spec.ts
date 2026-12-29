@@ -185,7 +185,7 @@ const ABOVE: Readonly<Record<string, Record<string, number[] | null>>> =
       "utf8",
     ),
   );
-/** Draws a frame today (main 9d4f03b, at 1440, 1366 and 1024): the keel is one more (VB2). */
+/** Draws a frame today (main 9d4f03b, at 1440, 1366 and 1024): the keel adds at most one (VB2, Atlas's decision 6). */
 const TODAY_DRAWS = { lofting: 4, rest: 4, calm: 4 };
 /** VB2: the 3D keel against the 2D timber on the first lofting frame, px. */
 const REGISTER = 2;
@@ -481,7 +481,7 @@ async function hangBreaks(
   };
 }
 
-test(`VB2 the timber in 3D: in Full at 1440 x 900, 1366 x 625 and 1024 x 768, on the clock, the first lofting frame draws one more than today's (${TODAY_DRAWS.lofting}), and down the 2D timber's columns (read with WebGL refused at the same window) the canvas's lowest ink lies within ${REGISTER} px of the timber's bottom (registered as B3.1 is: Atlas's decision 1); settled after the replay, and in Calm, a frame draws one more than today's (${TODAY_DRAWS.rest} and ${TODAY_DRAWS.calm}), no frame draws more than 8, and the keel hangs under the settled hull at its depth (its lit edge under its top, no film between it and the hull's ink); with Off stored the page asks for no WebGL and the 2D timber shows`, async ({
+test(`VB2 the timber in 3D: in Full at 1440 x 900, 1366 x 625 and 1024 x 768, on the clock, the first lofting frame draws at most one more than today's (${TODAY_DRAWS.lofting}; the keel may ride in an existing draw, Atlas's decision 6), and down the 2D timber's columns (read with WebGL refused at the same window) the canvas's lowest ink lies within ${REGISTER} px of the timber's bottom (registered as B3.1 is: Atlas's decision 1); settled after the replay, and in Calm, a frame draws at most one more than today's (${TODAY_DRAWS.rest} and ${TODAY_DRAWS.calm}), no frame draws more than 8, and the keel hangs under the settled hull at its depth (its lit edge under its top, no film between it and the hull's ink); with Off stored the page asks for no WebGL and the 2D timber shows`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -509,9 +509,9 @@ test(`VB2 the timber in 3D: in Full at 1440 x 900, 1366 x 625 and 1024 x 768, on
           expect
             .soft(
               last?.draws,
-              `draws on the first lofting frame at ${where} (today's ${TODAY_DRAWS.lofting} and the keel)`,
+              `draws on the first lofting frame at ${where} (today's ${TODAY_DRAWS.lofting}, and the keel at most one more)`,
             )
-            .toBe(TODAY_DRAWS.lofting + 1);
+            .toBeLessThanOrEqual(TODAY_DRAWS.lofting + 1);
           const { columns } = await canvasColumns(run.page, clip);
           const inner = interior(timber, 4);
           const off = inner.flatMap((c) => {
@@ -557,9 +557,9 @@ test(`VB2 the timber in 3D: in Full at 1440 x 900, 1366 x 625 and 1024 x 768, on
             expect
               .soft(
                 frames.at(-1)?.draws,
-                `draws in the last frame at rest, ${name}, ${where} (today's ${want} and the keel)`,
+                `draws in the last frame at rest, ${name}, ${where} (today's ${want}, and the keel at most one more)`,
               )
-              .toBe(want + 1);
+              .toBeLessThanOrEqual(want + 1);
             expect
               .soft(
                 Math.max(0, ...frames.map((f) => f.draws)),
@@ -815,7 +815,7 @@ const gapOf = (a: Rect, b: Rect) =>
     Math.max(0, a.top - b.bottom, b.top - a.bottom),
   );
 
-test(`VB4 the words per form: at each window, with WebGL refused, with scripts off and in Full at rest, rule 1 reads exactly "${RULE_ONE}" in one shown ${KEEL_LETTERS}, not a link and no Tab stop, and "Keel: his rules" and [data-keel] are gone from /: at 1440 x 900 data-keel-form wide, two 16 px lines under the 2D timber toward its fore end (its middle forward of the timber's), ${LED_OUT_CLEAR} px or more from any led-out plank number (the 2D's by the hull's fill, the 3D's by its leaders); at 1366 x 625 and 1024 x 768 foot, one 16 px line, the foot's first, with a shown ${KEEL_LEADER} from the keel's low point (its top within 2 px of the timber's bottom, within 12 px of the hull's lowest point across) down to the words (4 px), the foot's "Newest" line gone, the foot's box ${Object.entries(
+test(`VB4 the words per form: at each window, with WebGL refused, with scripts off and in Full at rest, rule 1 reads exactly "${RULE_ONE}" in one shown ${KEEL_LETTERS}, not a link and no Tab stop, and "Keel: his rules" is gone from / (its old hook, [data-keel], may carry the foot form's leader: Atlas's decision 5): at 1440 x 900 data-keel-form wide, two 16 px lines under the 2D timber toward its fore end (its middle forward of the timber's), ${LED_OUT_CLEAR} px or more from any led-out plank number (the 2D's by the hull's fill, the 3D's by its leaders); at 1366 x 625 and 1024 x 768 foot, one 16 px line, the foot's first as seen (inside the foot's box, no other foot line above it), with a shown ${KEEL_LEADER} from the keel's low point (its top within 2 px of the timber's bottom, within 12 px of the hull's lowest point across) down to the words (4 px), the foot's "Newest" line gone, the foot's box ${Object.entries(
   FOOT_HEIGHT,
 )
   .map(([w, h]) => `${h} px at ${w}`)
@@ -846,7 +846,6 @@ test(`VB4 the words per form: at each window, with WebGL refused, with scripts o
             const read = await keelWordsRead(run.page);
             const shown = read.words.filter((w) => w.shown);
             const ctx = `${where}, ${mode.name}`;
-            expect.soft(read.oldLabel, `[data-keel] on /, ${ctx}`).toBe(0);
             expect
               .soft(read.oldWords, `"Keel: his rules" on /, ${ctx}`)
               .toBe(false);
@@ -929,13 +928,25 @@ test(`VB4 the words per form: at each window, with WebGL refused, with scripts o
               }
             }
             if (form === "foot") {
-              expect.soft(w.inFoot, `the words in the foot, ${ctx}`).toBe(true);
+              // The foot's first line as seen, wherever the words stand in the DOM: their box
+              // inside the foot's, and no other shown line of the foot above them.
+              const foot = read.foot;
               expect
                 .soft(
-                  read.foot?.lines[0]?.keel,
-                  `the foot's first line is the keel's, ${ctx} (${read.foot?.lines.map((l) => l.text.slice(0, 30)).join(" | ")})`,
+                  foot !== null &&
+                    w.box.top >= foot.top - 0.5 &&
+                    w.box.bottom <= foot.top + foot.height + 0.5,
+                  `the words (${w.box.top.toFixed(1)} to ${w.box.bottom.toFixed(1)}) inside the foot's box (${foot?.top.toFixed(1)}, ${foot?.height.toFixed(1)} tall), ${ctx}`,
                 )
                 .toBe(true);
+              expect
+                .soft(
+                  (foot?.lines ?? [])
+                    .filter((l) => !l.keel && l.top < w.box.bottom - 0.5)
+                    .map((l) => l.text.slice(0, 40)),
+                  `the foot's lines above the words, ${ctx}`,
+                )
+                .toEqual([]);
               expect
                 .soft(
                   read.foot?.lines.filter((l) => l.text.startsWith("Newest"))

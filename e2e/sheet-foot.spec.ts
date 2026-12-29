@@ -28,6 +28,7 @@ import { type Layer, layerFor } from "./live-layer";
 import { noteHref, notesOf } from "./notes";
 import { MERGED } from "./retros";
 import type { Last } from "./ship";
+import { bandForm } from "./title";
 import { planksRead, seatWashes } from "./wash";
 import { refuseWebGl } from "./webgl";
 import { at, FIXTURES, openHome, reachHome, shownOn } from "./window";
@@ -233,7 +234,7 @@ test.describe("on the default server and the feed's fixtures", () => {
     }
   });
 
-  test("K3 the lead line in plain words: on the default server (down) and the live, open and resting fixtures, [data-foot-lead] reads the oracle's words from the table's first row (Newest, n: goal. By A, B and C; merged on the checks alone. / In progress, n: goal. By … so far; waiting for his call. / … drawing now / the rest line), with no Gate, Owner, — or · in it, each name in translate=no; copper only on drawing now and only while live; the same text with scripts off; from 1024 one line at every pinned window on the default server and at 1440 x 900 and 1024 x 768 on the fixtures, its head and names whole and only the goal clipped", async ({
+  test("K3 the lead line in plain words: on the default server (down) and the live, open and resting fixtures, [data-foot-lead] reads the oracle's words from the table's first row (Newest, n: goal. By A, B and C; merged on the checks alone. / In progress, n: goal. By … so far; waiting for his call. / … drawing now / the rest line), with no Gate, Owner, — or · in it, each name in translate=no; copper only on drawing now and only while live; the same text with scripts off; from 1024 one line at every pinned window on the default server and at 1440 x 900 and 1024 x 768 on the fixtures, its head and names whole and only the goal clipped, where the band takes the wide form; since Vb (sprint 133, decision 5) in the column and split forms it shows nowhere, rule 1 the foot's first line", async ({
     page,
     browser,
   }) => {
@@ -372,8 +373,30 @@ test.describe("on the default server and the feed's fixtures", () => {
         await openHome(page, size[0], size[1], state.base);
         // The goal's words without the oracle's full stop: the element holding them may clip.
         const goal = lead.goal?.replace(/[.!?]$/, "") ?? "";
-        const line = await paintedText(page, "[data-foot-lead]", goal);
         const w = `${sized(size)} on ${where}`;
+        // Sprint 133 (Vb, decision 5): in the column and split forms the lead line leaves the foot
+        // in every state, the face carrying the plank's state there since Va, and rule 1 takes the
+        // foot's first line (.crew/sprint/133/retired.md).
+        const form = await bandForm(page);
+        if (form === "column" || form === "split") {
+          expect
+            .soft(
+              await page.evaluate(() =>
+                [...document.querySelectorAll("[data-foot-lead]")].some(
+                  (el) =>
+                    el.getClientRects().length > 0 &&
+                    el.checkVisibility({
+                      visibilityProperty: true,
+                      opacityProperty: true,
+                    }),
+                ),
+              ),
+              `the lead line shown in the ${form} form at ${w}`,
+            )
+            .toBe(false);
+          continue;
+        }
+        const line = await paintedText(page, "[data-foot-lead]", goal);
         expect.soft(line.lines, `the lead line's lines at ${w}`).toBe(1);
         expect
           .soft(

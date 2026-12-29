@@ -1908,24 +1908,57 @@ export function keelWordsRead(page: Page) {
           live:
             el.closest('[aria-live], [role="status"], [role="alert"]') !== null,
           inPlan: el.closest("main > [data-plan]") !== null,
-          inFoot: el.closest("[data-foot-record]") !== null,
         };
       });
       const text = squash(document.querySelector("main")?.textContent ?? "");
       const foot = document.querySelector("[data-foot-record]");
-      const footLines = [...(foot?.children ?? [])]
-        .filter(shown)
-        .map((el) => {
-          const r = el.getBoundingClientRect();
-          return {
-            text: squash((el as HTMLElement).innerText ?? ""),
-            keel: el.matches(letters) || el.querySelector(letters) !== null,
-            top: r.top,
-            height: r.height,
-          };
-        })
-        .sort((a, b) => a.top - b.top);
+      // The foot's lines as seen: its shown text's characters grouped by their middles, the keel's
+      // words marked, whatever elements hold them.
+      const footLines: {
+        text: string;
+        keel: boolean;
+        top: number;
+        bottom: number;
+      }[] = [];
+      if (foot) {
+        const range = document.createRange();
+        const walker = document.createTreeWalker(foot, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const parent = n.parentElement;
+          if (!parent || !shown(parent)) continue;
+          const keel = parent.closest(letters) !== null;
+          const text = n.textContent ?? "";
+          for (let i = 0; i < text.length; i++) {
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            const r = range.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            const middle = (r.top + r.bottom) / 2;
+            const line = footLines.find(
+              (l) =>
+                l.keel === keel &&
+                Math.abs((l.top + l.bottom) / 2 - middle) < r.height / 2,
+            );
+            if (line) {
+              line.text += text[i];
+              line.top = Math.min(line.top, r.top);
+              line.bottom = Math.max(line.bottom, r.bottom);
+            } else
+              footLines.push({
+                text: text[i] ?? "",
+                keel,
+                top: r.top,
+                bottom: r.bottom,
+              });
+          }
+        }
+        footLines.sort((a, b) => a.top - b.top);
+        for (const l of footLines) l.text = squash(l.text);
+      }
       const fr = foot?.getBoundingClientRect();
+      const planBottom =
+        document.querySelector("main > [data-plan]")?.getBoundingClientRect()
+          .bottom ?? Number.NEGATIVE_INFINITY;
       const leader = [...document.querySelectorAll(leaderHook)].find(shown);
       const lr = leader?.getBoundingClientRect();
       const face = document.querySelector(
@@ -1939,7 +1972,15 @@ export function keelWordsRead(page: Page) {
       );
       const sr = since?.getBoundingClientRect();
       return {
-        foot: fr ? { top: fr.top, height: fr.height, lines: footLines } : null,
+        // The foot's box under the band: a record that reaches up into the band (a box laid on
+        // it) is read from the band's foot down.
+        foot: fr
+          ? {
+              top: Math.max(fr.top, planBottom),
+              height: fr.bottom - Math.max(fr.top, planBottom),
+              lines: footLines,
+            }
+          : null,
         leader: lr
           ? { left: lr.left, top: lr.top, right: lr.right, bottom: lr.bottom }
           : null,
@@ -1958,7 +1999,6 @@ export function keelWordsRead(page: Page) {
             }
           : null,
         words,
-        oldLabel: document.querySelectorAll("main [data-keel]").length,
         oldWords: text.includes("Keel: his rules"),
         ruleCount: text.split(rule).length - 1,
       };

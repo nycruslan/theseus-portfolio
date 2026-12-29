@@ -10,6 +10,7 @@ the contract mutant's reds are in `contract.md`, "The contract mutant".
 | Host test | The clause | Why its behaviour is gone |
 |---|---|---|
 | `phone-window.spec.ts` W9 (E2, `saysWhatItIs`) | "Keel: his rules" at 13 px and weight 600 in the ship's key from 1024, a caption part beside the title and the body | The contract (VB4): "Keel: his rules" and its leader leave `/`. Rule 1's words take its place in three forms (16 px at 1440, 1366 and 1024), and they need not stand in `[data-ship-key]`. The 13 px and 600 clauses have nothing left to read. W9 now asserts that rule 1's words are shown, at 16 px, and not a link (see "Rewritten") |
+| `sheet-foot.spec.ts` K3 | From 1024, `[data-foot-lead]` is one line at every pinned window on the default server, and at 1440 × 900 and 1024 × 768 on the live, open and resting fixtures, its head and names whole | Atlas's decision 5: in the column and split forms (1366 × 625, 1024 × 768 and their rows) the foot's lead line leaves in every state (rest, live and open), since Va's face carries the plank's state there, and rule 1 takes the foot's first line. K3 now asserts that the lead line shows nowhere in those forms, in every state it reads; in the wide form its one-line clause, and everywhere its words, names, copper and scripts-off clauses, are unchanged |
 | `e2e/ship.ts` `KEEL_WORDS` | The label's words, "Keel: his rules", read by F5, F6, B2.3, B1.8 and W9 through `shipKeyRead` | The same. The constant goes; callers that passed it to `shipKeyRead` without asserting on it (F5, F6 and B2.3's fill) pass `RULE_ONE`, which `shipKeyRead` looks for only in the key, so their reads are unchanged |
 
 ## Rewritten with the same strength
@@ -35,10 +36,8 @@ the contract mutant's reds are in `contract.md`, "The contract mutant".
   nothing. If the build makes rule 1's wide words ride the 3D keel in Full (the old label did),
   W7 reads them as moved between Off and Full, and `RIDES` takes `[data-keel-words]` with that
   reason. Until a red shows it, the words are held to Off's place.
-- `sheet-foot.spec.ts` K3 ("from 1024 one line at every pinned window" for `[data-foot-lead]`) and
-  K2, `home-merge.spec.ts` I2 and `window.spec.ts`'s `footRecord` reads hold the foot's lead line.
-  The contract retires the down state's "Newest" line at 1366 and 1024. Whether the live, open
-  and resting lead lines go there too is Atlas's call (Probe's report). Each such clause is
-  retired here when Forge's foot lands, by host test, with that reason.
+- K2, `home-merge.spec.ts` I2 and `window.spec.ts`'s `footRecord` reads hold the foot's count line
+  and box, which Vb keeps (decision 5: the second line stays until Vc). Any red among them on the
+  build is read against that before a clause moves here.
 - `keel.spec.ts`, `keel-ways.spec.ts`, `crew-hull`, `crew-model`, `log-model`, `log-yard` and
   `log-riffle` guard `/crew` and the Log, which grow no keel (VB6).
