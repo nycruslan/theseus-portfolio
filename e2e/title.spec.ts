@@ -186,7 +186,24 @@ type SiteRead = {
     muted: string;
   }[];
   error: string | null;
+  /** A site on records of its own: the face's data-plank-n its / served last, and when. */
+  records?: { seen: string | null; ms: number };
 };
+
+/** Polls `base`/ until its face lays out plank `n` (data-plank-n), up to STATE_WAIT. */
+async function untilFace(base: string, n: string) {
+  const started = Date.now();
+  let seen: string | null = null;
+  while (Date.now() - started < STATE_WAIT) {
+    const html = await fetch(`${base}/`)
+      .then((r) => r.text())
+      .catch(() => "");
+    seen = /data-plank-n="(\d+)"/.exec(html)?.[1] ?? null;
+    if (seen === n) break;
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  return { seen, ms: Date.now() - started };
+}
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -471,6 +488,11 @@ function sweep(browser: Browser, crew: Crew) {
           done.want = layerFor(told, done.origin).home;
           done.expected = titleFor(told, done.origin, spec.newest);
           done.seen = (await untilHome(base, done.want, STATE_WAIT)).seen;
+          // A site on records of its own serves the build's prerender until it regenerates, and a
+          // down site's state already matches the build's (Forge's read on 4d9586d): wait until its
+          // / lays out its newest record's face (the records, not the title, read).
+          if (spec.records && done.expected?.state === "rest")
+            done.records = await untilFace(base, done.expected.n);
         } else done.seen = "down";
         Object.assign(done, await readSite(browser, base, spec, done.expected));
       } catch (error) {
@@ -494,6 +516,13 @@ async function sites(browser: Browser, crew: Crew) {
     expect
       .soft(site.seen, `the state / shows on ${site.where}`)
       .toBe(site.want);
+    if (site.records)
+      expect
+        .soft(
+          site.records.seen,
+          `the newest record's face / lays out on ${site.where} within ${STATE_WAIT} ms (${site.records.ms} ms)`,
+        )
+        .toBe(site.expected?.n);
   }
   return reads;
 }
@@ -652,14 +681,15 @@ test("VA5 the box: with WebGL refused, N's [data-title-n] box at rest is a 1 px 
           });
       const d = nb.digits;
       expect.soft(d, `the digits' ink in N's box ${row.where}`).not.toBeNull();
-      if (d)
+      const box = nb.inner;
+      if (d && box)
         expect
           .soft(
-            d.left >= nb.box.left &&
-              d.right <= nb.box.right &&
-              d.top >= nb.box.top - 0.5 &&
-              d.bottom <= nb.box.bottom + 0.5,
-            `the digits ${JSON.stringify(d)} inside N's box ${JSON.stringify(nb.box)} ${row.where}`,
+            d.left >= box.left - 0.5 &&
+              d.right <= box.right + 0.5 &&
+              d.top >= box.top - 0.5 &&
+              d.bottom <= box.bottom + 0.5,
+            `the digits' ink ${JSON.stringify(d)} inside N's box, within its border ${JSON.stringify(box)} ${row.where}`,
           )
           .toBe(true);
       expect

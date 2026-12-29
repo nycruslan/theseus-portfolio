@@ -117,7 +117,10 @@ export function titleRead(page: Page) {
       el.getClientRects().length > 0 &&
       el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
     // Each character's box, in document order, grouped by its line: a character starts a new line
-    // when its box lies wholly below the line's.
+    // when its box's top lies half the font size or more below the line's first character's. The
+    // display face's box (ascent and descent, 1.19 em) is taller than the line's pitch, so two
+    // lines' boxes overlap and a "wholly below" rule never splits them (Forge's read on 4d9586d).
+    const half = Number.parseFloat(style.fontSize) / 2;
     const lines: { text: string; top: number; bottom: number }[] = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -132,11 +135,10 @@ export function titleRead(page: Page) {
           if (last) last.text += text[i];
           continue;
         }
-        if (!last || r.top >= last.bottom - 1)
+        if (!last || r.top >= last.top + half)
           lines.push({ text: text[i] ?? "", top: r.top, bottom: r.bottom });
         else {
           last.text += text[i];
-          last.top = Math.min(last.top, r.top);
           last.bottom = Math.max(last.bottom, r.bottom);
         }
       }
@@ -148,19 +150,41 @@ export function titleRead(page: Page) {
       width: Number.parseFloat(s.getPropertyValue(`border-${k}-width`)),
       color: s.getPropertyValue(`border-${k}-color`),
     });
+    // The digits' ink, not their font box (which stands past a box drawn 0.08 em round the
+    // figures): the text's run measured in its own font (actualBoundingBox*), set on its baseline,
+    // which is the range's top plus the font's ascent (Forge's read on 4d9586d).
     let digits: ReturnType<typeof box> | null = null;
-    if (nEl) {
+    if (nEl && nStyle) {
       const range = document.createRange();
       range.selectNodeContents(nEl);
       const r = [...range.getClientRects()].filter((c) => c.width > 0);
-      if (r.length)
+      const ctx = document.createElement("canvas").getContext("2d");
+      const first = r[0];
+      if (ctx && first) {
+        ctx.font = nStyle.font;
+        const m = ctx.measureText((nEl.textContent ?? "").trim());
+        const baseline = first.top + m.fontBoundingBoxAscent;
         digits = {
-          left: Math.min(...r.map((c) => c.left)),
-          top: Math.min(...r.map((c) => c.top)),
-          right: Math.max(...r.map((c) => c.right)),
-          bottom: Math.max(...r.map((c) => c.bottom)),
+          left: first.left - m.actualBoundingBoxLeft,
+          top: baseline - m.actualBoundingBoxAscent,
+          right: first.left + m.actualBoundingBoxRight,
+          bottom: baseline + m.actualBoundingBoxDescent,
         };
+      }
     }
+    // N's box's inner edge: its border box less each side's border.
+    const inner = (() => {
+      if (!nEl || !nStyle) return null;
+      const b = nEl.getBoundingClientRect();
+      const w = (k: string) =>
+        Number.parseFloat(nStyle.getPropertyValue(`border-${k}-width`)) || 0;
+      return {
+        left: b.left + w("left"),
+        top: b.top + w("top"),
+        right: b.right - w("right"),
+        bottom: b.bottom - w("bottom"),
+      };
+    })();
     const header = document.querySelector("main > header");
     const notes = document.querySelector("main > header [data-notes]");
     const strip = document.querySelector("main [data-plank-strip]");
@@ -207,6 +231,7 @@ export function titleRead(page: Page) {
         numberBox: nEl
           ? {
               box: box(nEl.getBoundingClientRect()),
+              inner,
               digits,
               sides: nStyle
                 ? ["top", "right", "bottom", "left"].map((k) => side(nStyle, k))
