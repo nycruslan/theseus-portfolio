@@ -132,6 +132,19 @@ test("the last room plays from the keyboard", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a double click on an answer doesn't skip the verdict", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Night manager" }).click();
+  await page.getByRole("button", { name: "Approve" }).dblclick();
+  await expect(page.getByRole("status")).toContainText(
+    /Good call|Not this time/,
+  );
+  await page.getByRole("button", { name: "Next request" }).click();
+  await expect(page.getByText("request 2 of 4")).toBeVisible();
+});
+
 test("the keyboard goes on to the next room, and never behind the stage", async ({
   page,
 }) => {
@@ -301,7 +314,7 @@ test("the 3D, the icons and the browser's bar wear the page's colours", async ({
   );
 });
 
-test("colours are named in one place", () => {
+test("colours are named in one place", async ({ page }) => {
   // The guards and the lights have colours of their own, beside their shapes in figures.ts.
   const files = ["app", "components"]
     .flatMap((folder) =>
@@ -312,6 +325,7 @@ test("colours are named in one place", () => {
     .filter((file) => /\.(css|tsx?)$/.test(file))
     .filter((file) => file !== "components/figures.ts");
   expect(files).toContain("app/globals.css");
+  const plain = "white black transparent currentcolor inherit".split(" ");
   for (const file of files) {
     const code = readFileSync(file, "utf8").replace(/^:root \{[^}]*\}/m, "");
     const strays =
@@ -319,6 +333,22 @@ test("colours are named in one place", () => {
         /(?<![\w&])#[0-9a-f]{3,8}\b|\b0x[0-9a-f]{6}\b|\b(?:rgb|hsl|oklch|oklab)a?\(/gi,
       ) ?? [];
     expect(strays, file).toEqual([]);
+    // Named colours too: words in a style sheet's values, or given to a colour in a component.
+    const values = file.endsWith(".css")
+      ? code
+          .replace(/\/\*[\s\S]*?\*\/|"[^"]*"/g, "")
+          .match(/(?<=:[^;{}]*(?<![\w-]))[a-z]+(?![\w(-])(?=[^{}]*[;}])/gi)
+      : code.match(
+          /(?<=\b(?:\w*color|background|fill|stroke)\s*[:=]\s*")[a-z]+(?=")/gi,
+        );
+    const named = await page.evaluate(
+      (words) => words.filter((word) => CSS.supports("color", word)),
+      [...new Set(values?.map((word) => word.toLowerCase()))],
+    );
+    expect(
+      named.filter((word) => !plain.includes(word)),
+      file,
+    ).toEqual([]);
   }
 });
 
@@ -576,6 +606,10 @@ test("the keyboard's place is easy to see on every page", async ({ page }) => {
       "clip-path",
       "inset(50%)",
     );
+    await expect(
+      page.locator('[tabindex]:not([tabindex="0"], [tabindex="-1"])'),
+      "nothing jumps the queue",
+    ).toHaveCount(0);
     const stops = await page.locator("a[href], button, input").count();
     for (let stop = 0; stop < stops; stop++) {
       await page.keyboard.press("Tab");

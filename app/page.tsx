@@ -38,83 +38,85 @@ export default function Home() {
           __html: JSON.stringify(person).replace(/</g, "\\u003c"),
         }}
       />
-      <main>
-        <section className="museum">
-          <Header />
-          <div id="main" className="pitch">
-            <h1>Steal the duck</h1>
-            <p>
-              I lead an AI platform team at {COMPANY}. See if you can talk an AI
-              guard out of its duck.
-            </p>
-            <noscript>
-              <style>
-                {
-                  ".play, .stage { display: none; } .museum { min-height: 0; padding-bottom: 3rem; }"
-                }
-              </style>
-              <p>The game needs JavaScript. Everything else is below.</p>
-            </noscript>
-          </div>
-          <Game />
-        </section>
+      <div className="home">
+        <Header />
+        <main>
+          <section className="museum">
+            <div id="main" className="pitch">
+              <h1>Steal the duck</h1>
+              <p>
+                I lead an AI platform team at {COMPANY}. See if you can talk an
+                AI guard out of its duck.
+              </p>
+              <noscript>
+                <style>
+                  {
+                    ".play, .stage { display: none; } .museum { min-height: 0; padding-bottom: 3rem; }"
+                  }
+                </style>
+                <p>The game needs JavaScript. Everything else is below.</p>
+              </noscript>
+            </div>
+            <Game />
+          </section>
 
-        <section id="work" className="work">
-          <h2>The real systems</h2>
-          <ul>
-            {caseStudies.map((study) => (
-              <li key={study.slug}>
-                <Link href={studyPath(study)}>
-                  <h3>{study.title}</h3>
-                  <p>{study.blurb}</p>
-                  <p className="result">
-                    <strong>{study.metrics[0]?.value}</strong>{" "}
-                    {study.metrics[0]?.label}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <Crew />
-
-        <section id="career" className="career">
-          <h2>Where I've worked</h2>
-          <div>
-            <ol>
-              {profile.experience.map((role) => (
-                <li key={role.period}>
-                  <h3>{role.company}</h3>
-                  <p className="when">
-                    {role.title}, {role.period}
-                  </p>
-                  <p>{role.summary}</p>
-                </li>
-              ))}
-            </ol>
-            <h3 className="also">Education</h3>
+          <section id="work" className="work">
+            <h2>The real systems</h2>
             <ul>
-              {profile.education.map(({ school, credential, period }) => (
-                <li key={school}>
-                  <strong>{school}</strong>, {credential}, {period}
+              {caseStudies.map((study) => (
+                <li key={study.slug}>
+                  <Link href={studyPath(study)}>
+                    <h3>{study.title}</h3>
+                    <p>{study.blurb}</p>
+                    <p className="result">
+                      <strong>{study.metrics[0]?.value}</strong>{" "}
+                      {study.metrics[0]?.label}
+                    </p>
+                  </Link>
                 </li>
               ))}
             </ul>
-            <h3 className="also">Projects</h3>
-            <ul>
-              {profile.projects.map(({ name, href, description }) => (
-                <li key={name}>
-                  <strong>{href ? <a href={href}>{name}</a> : name}</strong>.{" "}
-                  {description}
-                </li>
-              ))}
-            </ul>
-            <h3 className="also">Works with</h3>
-            <p>{profile.stack.join(", ")}</p>
-          </div>
-        </section>
-      </main>
+          </section>
+
+          <Crew />
+
+          <section id="career" className="career">
+            <h2>Where I've worked</h2>
+            <div>
+              <ol>
+                {profile.experience.map((role) => (
+                  <li key={role.period}>
+                    <h3>{role.company}</h3>
+                    <p className="when">
+                      {role.title}, {role.period}
+                    </p>
+                    <p>{role.summary}</p>
+                  </li>
+                ))}
+              </ol>
+              <h3 className="also">Education</h3>
+              <ul>
+                {profile.education.map(({ school, credential, period }) => (
+                  <li key={school}>
+                    <strong>{school}</strong>, {credential}, {period}
+                  </li>
+                ))}
+              </ul>
+              <h3 className="also">Projects</h3>
+              <ul>
+                {profile.projects.map(({ name, href, description }) => (
+                  <li key={name}>
+                    <strong>{href ? <a href={href}>{name}</a> : name}</strong>.{" "}
+                    {description}
+                  </li>
+                ))}
+              </ul>
+              <h3 className="also">Works with</h3>
+              <p>{profile.stack.join(", ")}</p>
+            </div>
+          </section>
+        </main>
+      </div>
       <Footer />
     </>
   );

@@ -98,7 +98,15 @@ export function JudgeRoomView({ room, onMood, onClear, onNext }: Props) {
               </button>
             </>
           ) : (
-            <button key="next" type="button" className="button" onClick={next}>
+            <button
+              key="next"
+              type="button"
+              className="button"
+              // It stands where Approve stood, so a double click there mustn't skip the verdict.
+              onClick={({ detail }) => {
+                if (detail < 2) next();
+              }}
+            >
               {at + 1 === room.requests.length
                 ? "See how you did"
                 : "Next request"}
