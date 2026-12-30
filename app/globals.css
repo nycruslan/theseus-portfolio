@@ -250,6 +250,7 @@ button {
 }
 
 .play {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -257,10 +258,24 @@ button {
   padding-block: 0.9rem 1.5rem;
 }
 
+/* One, two or four to a row, by the space there is in ems, never by the words' own width: the
+   stand-in font is narrower than Onest's bold, so a late font would move tabs between rows. */
 .rooms {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  justify-items: start;
   gap: 0.25rem 1.25rem;
+}
+
+@container (width >= 15em) {
+  .rooms {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
+@container (width >= 28em) {
+  .rooms {
+    grid-template-columns: repeat(4, max-content);
+  }
 }
 
 .rooms button {
@@ -696,7 +711,7 @@ button {
   }
 
   .rooms {
-    gap: 0.9rem;
+    column-gap: 0.9rem;
     font-size: 0.9375rem;
   }
 

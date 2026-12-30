@@ -26,7 +26,7 @@ const RESTLESS = 5;
 
 /** Where each robot stands in each room: one guard at a time, then all three for the finale. */
 function standing(robot: number, room: number) {
-  if (room < 2) return { x: robot === room ? 0.75 : 9, z: 0.1, size: 1 };
+  if (room < 3) return { x: robot === room ? 0.75 : 9, z: 0.1, size: 1 };
   return { x: 0.3 + robot * 0.95, z: robot === 1 ? 0.5 : -0.3, size: 0.72 };
 }
 
