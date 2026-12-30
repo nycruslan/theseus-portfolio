@@ -28,7 +28,10 @@ export function Footer() {
       <ul>
         {profile.links.map(({ label, href }) => (
           <li key={label}>
-            <a href={href}>{label}</a>
+            {/* On paper the address is printed after the link. */}
+            <a href={href} data-print={href.replace(/^mailto:/, "")}>
+              {label}
+            </a>
           </li>
         ))}
       </ul>

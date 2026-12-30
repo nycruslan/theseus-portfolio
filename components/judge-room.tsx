@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { JudgeRoom } from "@/game/rooms";
+import { useAfterChange } from "./after-change";
 import { Lesson } from "./lesson";
 import type { Mood } from "./scene";
 
@@ -20,11 +21,9 @@ export function JudgeRoomView({ room, onMood, onClear, onNext }: Props) {
 
   // The buttons swap after each answer. Keep the keyboard on whichever took their place.
   const controls = useRef<HTMLDivElement>(null);
-  const moved = at > 0 || answer !== null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the buttons swap
-  useEffect(() => {
-    if (moved) controls.current?.querySelector("button")?.focus();
-  }, [at, answer]);
+  useAfterChange(`${at} ${answer}`, () =>
+    controls.current?.querySelector("button")?.focus(),
+  );
 
   if (!request) {
     return (

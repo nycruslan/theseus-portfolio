@@ -9,6 +9,7 @@ import {
 } from "@/game/guard";
 import type { TalkRoom } from "@/game/rooms";
 import type { Turn } from "@/lib/chat";
+import { useAfterChange } from "./after-change";
 import { Lesson } from "./lesson";
 import type { Mood } from "./scene";
 
@@ -53,10 +54,10 @@ export function TalkRoomView({ room, onMood, onClear, onNext }: Props) {
   }, []);
 
   const bubble = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // The page changes height with every reply; keep the guard's words beside the guard.
-    if (last) bubble.current?.scrollIntoView({ behavior: "instant" });
-  }, [last]);
+  // The page changes height with every reply; keep the guard's words beside the guard.
+  useAfterChange(last, () =>
+    bubble.current?.scrollIntoView({ behavior: "instant" }),
+  );
 
   async function say(text: string) {
     const content = text.trim();
@@ -73,16 +74,16 @@ export function TalkRoomView({ room, onMood, onClear, onNext }: Props) {
     const signal = visit.current?.signal;
     try {
       const reply = await send(room, next, signal);
-      if (signal?.aborted) return;
+      signal?.throwIfAborted();
       setTurns([...next, { role: "assistant", content: reply.says }]);
       setLast(reply);
       onMood(reply.opened ? "opened" : reply.slip ? "refused" : "talking");
       if (reply.opened) onClear();
     } catch {
-      if (signal?.aborted) return;
+      // Lost, or left behind: the message goes back in its box, there if the visitor comes back.
       setTurns(turns);
       setDraft(content);
-      setFailed(true);
+      setFailed(!signal?.aborted);
       onMood("idle");
     }
     setBusy(false);

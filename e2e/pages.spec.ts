@@ -9,7 +9,7 @@ import {
 import { profile } from "../content/profile";
 import { caseStudies } from "../content/work";
 import { HISTORY_TURNS, QUESTION_MAX_CHARS, TURN_MAX_CHARS } from "../lib/chat";
-import { STUDIO_URL } from "../lib/site";
+import { SITE_URL, STUDIO_URL } from "../lib/site";
 import { claimGraphicsChip } from "./helpers";
 
 // Everything around the game: the case studies, the assistant and what machines read. No model is
@@ -37,8 +37,10 @@ test.describe("without scripts", () => {
         await expect(
           page.locator(".flow").getByText(part, { exact: true }),
         ).toBeVisible();
-      for (const { title } of study.sections)
-        await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      for (const { id, title } of study.sections)
+        await expect(
+          page.locator(`#${id}`).getByRole("heading", { name: title }),
+        ).toBeVisible();
     });
   }
 
@@ -78,6 +80,11 @@ test.describe("the game plays the same", () => {
     await page.evaluate(() => new Promise((done) => setTimeout(done, 3000)));
     const frames = await page.locator("html").getAttribute("data-frames");
     expect(Number(frames ?? 0)).toBeLessThan(3);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect(page.locator(".button").first()).toHaveCSS(
+      "transition-duration",
+      "0s",
+    );
   });
 
   test("without WebGL", async ({ page }) => {
@@ -297,17 +304,28 @@ test("search engines and link previews find what they need", async ({
     const { pathname, search } = new URL(image ?? "");
     const answer = await request.get(pathname + search);
     expect(answer.headers()["content-type"], path).toBe("image/png");
-    await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute(
-      "href",
-      /^https:/,
-    );
+    const png = await answer.body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    for (const [selector, attribute] of [
+      ['link[rel="canonical"]', "href"],
+      ['meta[property="og:url"]', "content"],
+    ] as const) {
+      const address = await page.locator(selector).getAttribute(attribute);
+      expect(new URL(address ?? "").href, `${selector} on ${path}`).toBe(
+        new URL(path, SITE_URL).href,
+      );
+    }
     await expect(
       page.locator('meta[property="og:title"]'),
       path,
     ).toHaveAttribute("content", new RegExp(profile.name));
     const words = (name: string) =>
       page.locator(`meta[name="${name}"], meta[property="${name}"]`);
-    for (const part of ["title", "description"])
+    await expect(words("og:image:alt"), path).toHaveAttribute(
+      "content",
+      new RegExp(profile.name),
+    );
+    for (const part of ["title", "description", "image"])
       await expect(words(`twitter:${part}`), path).toHaveAttribute(
         "content",
         (await words(`og:${part}`).getAttribute("content")) ?? "missing",
@@ -322,7 +340,19 @@ test("search engines and link previews find what they need", async ({
   expect(JSON.parse(person ?? "")).toMatchObject({
     "@type": "Person",
     name: profile.name,
+    jobTitle: profile.headline,
+    description: profile.bio,
+    email: profile.links
+      .find(({ href }) => href.startsWith("mailto:"))
+      ?.href.replace("mailto:", ""),
+    sameAs: profile.links
+      .map(({ href }) => href)
+      .filter((href) => !href.startsWith("mailto:")),
   });
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    profile.bio,
+  );
   const icon = await page
     .locator('link[rel="icon"]')
     .first()
@@ -330,8 +360,12 @@ test("search engines and link previews find what they need", async ({
   expect((await request.get(icon ?? "/missing")).ok()).toBe(true);
   const favicon = await request.get("/favicon.ico");
   expect(favicon.headers()["content-type"]).toMatch(/^image\//);
-  expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap:");
-  expect((await request.get("/sitemap.xml")).ok()).toBe(true);
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
+  expect(robots).not.toMatch(/^disallow:\s*\S/im);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of paths)
+    expect(sitemap).toContain(`<loc>${SITE_URL}${path}</loc>`);
 });
 
 // /evals reads its report from the live store, so a local build has none: draw its headings instead.
@@ -341,10 +375,12 @@ const evalHeadings = [
     ?.matchAll(/: "([^"]+)"/g) ?? []),
 ].map(([, label]) => label);
 
-for (const size of [20, 24])
+for (const size of [20, 24, 28])
   for (const [width, height] of [
     [320, 568],
     [390, 664],
+    [1024, 768],
+    [1440, 900],
   ] as const)
     for (const fonts of ["our fonts", "fallback fonts"])
       test(`every page fits ${width} px with ${size} px default text and ${fonts}`, async ({
@@ -371,7 +407,7 @@ for (const size of [20, 24])
           const wide = await page.evaluate(() => ({
             text: getComputedStyle(document.documentElement).fontSize,
             page: document.documentElement.scrollWidth - innerWidth,
-            headings: [...document.querySelectorAll("h1, h2")]
+            headings: [...document.querySelectorAll("h1, h2, h3, dd")]
               .filter(
                 (heading) => heading.scrollWidth > heading.clientWidth + 1,
               )
@@ -453,11 +489,17 @@ test("the security headers are set and block nothing the pages need", async ({
   page,
   request,
 }) => {
-  const headers = (await request.get("/")).headers();
-  expect(headers["content-security-policy"]).toContain(
-    "frame-ancestors 'self' https://ruslanshulga.com https://studio.ruslanshulga.com",
-  );
-  expect(headers["x-content-type-options"]).toBe("nosniff");
+  for (const path of [...paths, "/no-such-page"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"], path).toContain(
+      "frame-ancestors 'self' https://ruslanshulga.com https://studio.ruslanshulga.com",
+    );
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["referrer-policy"], path).toBe(
+      "strict-origin-when-cross-origin",
+    );
+    expect(headers["permissions-policy"], path).toContain("camera=()");
+  }
   const refused: string[] = [];
   page.on("console", (message) => {
     if (/Content Security Policy/i.test(message.text()))

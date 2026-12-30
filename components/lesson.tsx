@@ -15,7 +15,12 @@ export function Lesson({
   share: string;
 }) {
   const section = useRef<HTMLElement>(null);
-  useEffect(() => section.current?.focus({ preventScroll: true }), []);
+  const met = useRef(false);
+  useEffect(() => {
+    // Once: coming Back to the page mustn't take the focus again.
+    if (!met.current) section.current?.focus({ preventScroll: true });
+    met.current = true;
+  }, []);
 
   return (
     <section ref={section} className="lesson" tabIndex={-1}>

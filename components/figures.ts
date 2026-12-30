@@ -198,7 +198,10 @@ export function makeGlass() {
 }
 
 /** Soft reflections of a plain room, which is what makes the duck look like rubber. */
-function addReflections(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+export function addReflections(
+  scene: THREE.Scene,
+  renderer: THREE.WebGLRenderer,
+) {
   const studio = new THREE.PMREMGenerator(renderer);
   scene.environment = studio.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.42;

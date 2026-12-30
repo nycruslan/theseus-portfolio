@@ -63,7 +63,7 @@ export default async function StudyPage({ params }: PageProps<"/work/[slug]">) {
         ))}
       </ol>
       {study.sections.map((section) => (
-        <section key={section.id}>
+        <section key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           {section.text ? <p>{section.text}</p> : null}
           {section.points?.map((point) => (

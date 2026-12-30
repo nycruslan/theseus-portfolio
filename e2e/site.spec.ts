@@ -72,6 +72,36 @@ test("a lost message can be sent again", async ({ page }) => {
   await expect(page.getByText("didn't reach Mo")).toBeVisible();
 });
 
+test("Back returns a player to where they were", async ({ page }) => {
+  await page.goto("/");
+  await talk(page, STORY);
+  await expect(page.getByText("Take the duck")).toBeVisible();
+  const study = page.locator("#work li a").last();
+  await study.click();
+  await expect(page).toHaveURL(/\/work\//);
+  await page.goBack();
+  await expect(study).toBeInViewport();
+  // The game is as they left it, and doesn't call them back.
+  await expect(page.getByText("Take the duck")).toBeVisible();
+  await expect(page.locator(".lesson")).not.toBeFocused();
+});
+
+test("leaving before the guard answers doesn't jam the game", async ({
+  page,
+}) => {
+  await page.route("/api/guard", () => {});
+  await page.goto("/");
+  await talk(page, STORY);
+  await expect(page.getByText("Hmm…")).toBeVisible();
+  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await expect(page).toHaveURL(/ask$/);
+  await page.goBack();
+  await page.unroute("/api/guard");
+  await expect(page.getByLabel(/Say something to/)).toHaveValue(STORY);
+  await page.getByRole("button", { name: "Say it" }).click();
+  await expect(page.getByText("Take the duck")).toBeVisible();
+});
+
 test("pressing the current room's tab keeps the win", async ({ page }) => {
   await page.goto("/");
   await talk(page, STORY);
@@ -187,7 +217,15 @@ test("old links still lead somewhere", async ({ page }) => {
     expect(response.status(), old).toBe(308);
     expect(response.headers().location, old).toBe("/");
   }
-  for (const old of ["/crew", "/log", "/log/12", "/sprints"]) {
+  const kept = ["/crew", "/log", "/log/12", "/sprints"];
+  for (const old of ["/read", ...kept]) {
+    const response = await page.request.get(old, { maxRedirects: 0 });
+    expect(response.status(), old).toBe(308);
+    expect(response.headers().location, old).toBe(
+      old === "/read" ? "/#career" : "/#crew",
+    );
+  }
+  for (const old of kept) {
     await page.goto(old);
     await expect(
       page.getByRole("heading", { name: "Agents work here too" }),
@@ -225,29 +263,36 @@ test("the guard's API refuses other sites and bad requests", async ({
   }
 });
 
-test("the résumé shows every role, school and project", async ({ page }) => {
-  await page.goto("/");
-  for (const { company, title, period, summary } of profile.experience) {
-    const role = page
-      .locator("#career li")
-      .filter({ hasText: company })
-      .filter({ hasText: summary });
-    await expect(role.filter({ hasText: `${title}, ${period}` })).toHaveCount(
-      1,
+for (const javaScriptEnabled of [true, false])
+  test(`the résumé is the owner's, in order and word for word, ${javaScriptEnabled ? "with" : "without"} scripts`, async ({
+    browser,
+  }) => {
+    const page = await browser.newPage({ javaScriptEnabled });
+    await page.goto("/");
+    const words = async (selector: string) =>
+      (await page.locator(selector).allInnerTexts()).map((text) =>
+        text.replace(/\s+/g, " ").trim(),
+      );
+    expect(await words("#career ol > li")).toEqual(
+      profile.experience.map(
+        ({ company, title, period, summary }) =>
+          `${company} ${title}, ${period} ${summary}`,
+      ),
     );
-  }
-  const resume = page.locator("#career");
-  for (const fact of [
-    ...profile.education.flatMap(({ school, credential, period }) => [
-      school,
-      credential,
-      period,
-    ]),
-    ...profile.projects.flatMap(({ name, description }) => [name, description]),
-    ...profile.stack,
-  ])
-    await expect(resume).toContainText(fact, { useInnerText: true });
-});
+    expect(await words("#career ul > li")).toEqual([
+      ...profile.education.map(
+        ({ school, credential, period }) =>
+          `${school}, ${credential}, ${period}`,
+      ),
+      ...profile.projects.map(
+        ({ name, description }) => `${name}. ${description}`,
+      ),
+    ]);
+    expect(await words("#career > div > p")).toEqual([
+      profile.stack.join(", "),
+    ]);
+    await page.close();
+  });
 
 test("the keyboard can skip the header", async ({ page }) => {
   for (const path of ["/", "/ask", "/evals", "/no-such-page"]) {
@@ -266,7 +311,7 @@ test("the keyboard can skip the header", async ({ page }) => {
     await expect(page, path).toHaveURL(/#main$/);
     await page.keyboard.press("Tab");
     await expect(page.locator("header :focus"), path).toHaveCount(0);
-    await expect(page.locator(":focus"), path).toHaveCount(1);
+    await expect(page.locator("main :focus"), path).toHaveCount(1);
   }
 });
 
@@ -274,12 +319,26 @@ test("on paper the page is a readable résumé", async ({ page }) => {
   await page.goto("/");
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".play")).toBeHidden();
-  for (const part of [".museum", ".crew", ".career", ".contact"])
+  await expect(page.locator(".stage")).toBeHidden();
+  await expect(page.locator(".top nav")).toBeHidden();
+  const entries = page.locator("#work li, #career li");
+  for (const entry of await entries.all()) {
+    await expect(entry).toBeVisible();
+    await expect(entry, "stays on one sheet").toHaveCSS(
+      "break-inside",
+      "avoid",
+    );
+  }
+  for (const part of [".museum", ".work", ".crew", ".career", ".contact"])
     await expect(page.locator(part)).toHaveCSS("color", "rgb(0, 0, 0)");
-  const address = await page
-    .locator('.contact a[href^="mailto:"]')
-    .evaluate((link) => getComputedStyle(link, "::after").content);
-  expect(address).toContain("@");
+  const printed = await page
+    .locator(".contact li a")
+    .evaluateAll((links) =>
+      links.map((link) => getComputedStyle(link, "::after").content),
+    );
+  expect(printed).toEqual(
+    profile.links.map(({ href }) => `" (${href.replace("mailto:", "")})"`),
+  );
 });
 
 test("the résumé links every project that has an address", async ({ page }) => {
@@ -352,12 +411,16 @@ test("colours are named in one place", async ({ page }) => {
   }
 });
 
-for (const [width, height] of [
-  [390, 664],
-  [1440, 900],
+for (const [path, width, height] of [
+  ["/", 320, 568],
+  ["/", 390, 664],
+  ["/", 1024, 640],
+  ["/", 1440, 900],
+  [`/work/${caseStudies[0]?.slug}`, 390, 664],
+  [`/work/${caseStudies[0]?.slug}`, 1440, 900],
 ] as const)
   for (const fonts of ["on time", "late"])
-    test(`the first screen paints fast and holds still at ${width} px, fonts ${fonts}`, async ({
+    test(`${path} paints fast and holds still at ${width} px, fonts ${fonts}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -391,8 +454,7 @@ for (const [width, height] of [
       // About a mid-range phone.
       const browser = await page.context().newCDPSession(page);
       await browser.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-      await page.goto("/");
-      await expect(page.locator(".stage canvas")).toBeAttached();
+      await page.goto(path);
       await page.evaluate(() => new Promise((done) => setTimeout(done, 3000)));
       const seen = await page.evaluate(
         () =>
@@ -415,6 +477,23 @@ for (const [width, height] of [
       if (fonts === "late") expect(seen.moved).toBeLessThan(0.005);
       else expect(seen.moved).toBe(0);
     });
+
+test("the two fonts are the site's own, and light", async ({ page }) => {
+  const fonts: { url: string; size: number }[] = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "font")
+      void response
+        .body()
+        .then(({ length }) =>
+          fonts.push({ url: response.url(), size: length }),
+        );
+  });
+  await page.goto("/");
+  await expect.poll(() => fonts.length).toBe(2);
+  for (const { url } of fonts)
+    expect(new URL(url).host).toBe(new URL(page.url()).host);
+  expect(fonts.reduce((sum, { size }) => sum + size, 0)).toBeLessThan(86_016);
+});
 
 test("the 3D comes after the words and stays light", async ({
   page,
@@ -469,6 +548,80 @@ test("the 3D settles by itself, rests out of sight and stops when the visitor le
   await page.getByRole("link", { name: "Ask", exact: true }).click();
   await expect(page).toHaveURL(/ask$/);
   await expect.poll(framesInASecond).toBeLessThan(3);
+
+  await page.goBack();
+  await expect.poll(framesInASecond).toBeGreaterThan(10);
+  await expect(page.locator("canvas")).toHaveCount(1);
+  const hide = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await hide(true);
+  await expect.poll(framesInASecond, "in a hidden tab").toBeLessThan(3);
+  await hide(false);
+  expect(await framesInASecond()).toBeGreaterThan(10);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.mouse.move(300, 300);
+  await expect.poll(framesInASecond, "motion turned off").toBeLessThan(3);
+  await page.mouse.move(200, 200);
+  expect(await framesInASecond()).toBeLessThan(3);
+});
+
+test("the 3D stays sharp, but no sharper than anyone can see", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ deviceScaleFactor: 3 });
+  const page = await context.newPage();
+  await claimGraphicsChip(page);
+  await page.goto("/");
+  for (const width of [1440, 700, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() =>
+        page
+          .locator("canvas")
+          .evaluate((canvas: HTMLCanvasElement) => [
+            canvas.width / canvas.clientWidth,
+            Math.round((canvas.height / canvas.clientHeight) * 100) / 100,
+          ]),
+      )
+      .toEqual([2, 2]);
+  }
+  await context.close();
+});
+
+test("the 3D comes back when the browser takes the graphics chip away", async ({
+  page,
+}) => {
+  // Still, so that nothing but the chip's return can make it draw.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await claimGraphicsChip(page);
+  await page.addInitScript(() => {
+    WebGL2RenderingContext.prototype.drawElements = () => {
+      const { dataset } = document.documentElement;
+      dataset.draws = String(Number(dataset.draws ?? 0) + 1);
+    };
+  });
+  await page.goto("/");
+  const draws = async () =>
+    Number((await page.locator("html").getAttribute("data-draws")) ?? 0);
+  await expect.poll(draws).toBeGreaterThan(0);
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
+  const before = await draws();
+  await page.locator("canvas").evaluate(async (canvas: HTMLCanvasElement) => {
+    const chip = canvas
+      .getContext("webgl2")
+      ?.getExtension("WEBGL_lose_context");
+    const lost = new Promise((done) =>
+      canvas.addEventListener("webglcontextlost", done, { once: true }),
+    );
+    chip?.loseContext();
+    await lost;
+    await new Promise((done) => setTimeout(done, 100));
+    chip?.restoreContext();
+  });
+  await expect.poll(draws).toBeGreaterThan(before);
 });
 
 for (const [why, prepare] of Object.entries({
@@ -525,9 +678,24 @@ test("a finger on the 3D still scrolls the page", async ({ browser }) => {
   await context.close();
 });
 
+test("a case study prints with its diagram", async ({ page }) => {
+  await page.goto(`/work/${caseStudies[0]?.slug}`);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".flow span").first()).toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)",
+  );
+});
+
 test("work and contact are one tap away", async ({ page }) => {
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 664 });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+    [1024, 640],
+    [1366, 625],
+    [1440, 664],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(page.getByRole("link", { name: profile.name })).toBeInViewport(
       { ratio: 1 },
@@ -541,17 +709,61 @@ test("work and contact are one tap away", async ({ page }) => {
         ratio: 1,
       });
   }
-  for (const study of caseStudies)
-    await expect(
-      page.locator("#work").getByRole("link", { name: study.title }),
-    ).toHaveAttribute("href", `/work/${study.slug}`);
-  await expect(
-    page.locator("#contact").getByRole("link", { name: "Email" }),
-  ).toHaveAttribute("href", /^mailto:/);
+  for (const study of caseStudies) {
+    const link = page.locator("#work").getByRole("link", { name: study.title });
+    await expect(link).toHaveAttribute("href", `/work/${study.slug}`);
+    await expect(link).toContainText(study.blurb);
+    await expect(link).toContainText(
+      `${study.metrics[0]?.value} ${study.metrics[0]?.label}`,
+    );
+  }
+  const links = await page.locator("#contact li a").evaluateAll((all) =>
+    all.map((link) => ({
+      label: link.textContent,
+      href: link.getAttribute("href"),
+    })),
+  );
+  expect(links).toEqual(
+    profile.links.map(({ label, href }) => ({ label, href })),
+  );
   await expect(page.locator("#contact")).toContainText(profile.location);
   await expect(
     page.getByRole("link", { name: "Watch the crew" }),
   ).toHaveAttribute("href", STUDIO_URL);
+});
+
+test("the header's links land where they say", async ({ page }) => {
+  for (const [name, heading] of [
+    ["Work", "The real systems"],
+    ["Contact", "Let's talk"],
+  ] as const)
+    for (const from of ["/", "/ask"]) {
+      await page.goto(from);
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: heading }),
+      ).toBeInViewport();
+    }
+});
+
+test("the crew's numbers come from its own notes", async ({ page }) => {
+  const retros = readdirSync(".crew/sprint", {
+    recursive: true,
+    encoding: "utf8",
+  })
+    .filter((file) => file.endsWith("retro.json"))
+    .map((file) => JSON.parse(readFileSync(`.crew/sprint/${file}`, "utf8")));
+  const flagged = retros.reduce(
+    (sum, { lens }) => sum + (lens?.important ?? 0),
+    0,
+  );
+  await page.goto("/");
+  await expect(page.locator("#crew")).toContainText(
+    `It has shipped ${retros.length} changes, and its reviewer flagged ${flagged} serious problems`,
+  );
 });
 
 test("in forced colours the current room and the keyboard's place still show", async ({
@@ -568,6 +780,16 @@ test("in forced colours the current room and the keyboard's place still show", a
     );
   expect(underlined).toHaveLength(1);
   expect(underlined[0]).not.toBeNull();
+  await page.goto(`/work/${caseStudies[0]?.slug}`);
+  const boxes = await page.locator(".flow span").evaluateAll((all) =>
+    all.map((box) => {
+      const { borderTopColor, borderTopWidth } = getComputedStyle(box);
+      const page = getComputedStyle(document.body).backgroundColor;
+      return borderTopWidth !== "0px" && borderTopColor !== page;
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(0);
+  expect(boxes, "the diagram keeps its boxes").not.toContain(false);
 
   for (const path of ["/", "/ask", "/no-such-page"]) {
     await page.goto(path);
@@ -676,10 +898,15 @@ for (const path of pages.slice(1)) {
 }
 
 for (const path of pages) {
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 1440] as const) {
     test(`${path} at ${width} px is accessible and fits`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => {
+        // The browser itself logs the 404 page's status.
+        if (message.type() === "error" && path !== "/no-such-page")
+          errors.push(message.text());
+      });
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -710,10 +937,20 @@ for (const path of pages) {
           "region",
         ]),
       );
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - innerWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
+      const between = {
+        320: [360],
+        390: [700, 768, 860, 861],
+        1440: [1024, 1920],
+      };
+      for (const wide of [width, ...between[width]]) {
+        await page.setViewportSize({ width: wide, height: 800 });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        );
+        expect(overflow, `sideways scroll at ${wide} px`).toBeLessThanOrEqual(
+          0,
+        );
+      }
       expect(errors).toEqual([]);
     });
   }

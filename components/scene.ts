@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   addLights,
+  addReflections,
   COLORS,
   makeDuck,
   makeGlass,
@@ -262,6 +263,12 @@ export function createScene(
     onDuck();
   }
 
+  /** The browser took the graphics chip away and gave it back: draw again what was on it. */
+  function redraw() {
+    if (!weak) addReflections(scene, renderer);
+    run();
+  }
+
   const sizes = new ResizeObserver(() => {
     resize();
     if (calm) drawStill();
@@ -275,6 +282,7 @@ export function createScene(
   sight.observe(canvas);
   addEventListener("pointermove", look, { passive: true });
   canvas.addEventListener("click", press);
+  canvas.addEventListener("webglcontextrestored", redraw);
   document.addEventListener("visibilitychange", run);
   stillness.addEventListener("change", settle);
   resize();
@@ -299,6 +307,7 @@ export function createScene(
       sight.disconnect();
       removeEventListener("pointermove", look);
       canvas.removeEventListener("click", press);
+      canvas.removeEventListener("webglcontextrestored", redraw);
       document.removeEventListener("visibilitychange", run);
       stillness.removeEventListener("change", settle);
       scene.traverse((node) => {

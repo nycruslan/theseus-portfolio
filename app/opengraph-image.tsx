@@ -1,10 +1,11 @@
 import { ImageResponse } from "next/og";
 import { profile } from "@/content/profile";
+import { shareImage } from "@/lib/metadata";
 import { BEAK, PALETTE } from "@/lib/palette";
 
-export const size = { width: 1200, height: 630 };
+export const size = { width: shareImage.width, height: shareImage.height };
 export const contentType = "image/png";
-export const alt = `Steal the duck, a game by ${profile.name}`;
+export const alt = shareImage.alt;
 
 const round = { position: "absolute", borderRadius: "50%" } as const;
 

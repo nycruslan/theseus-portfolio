@@ -7,11 +7,18 @@ import { profile } from "@/content/profile";
 
 export const title = `${profile.name} — ${profile.headline}`;
 
+export const shareImage = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: `Steal the duck, a game by ${profile.name}`,
+};
+
 export const openGraph = {
   type: "profile",
   title,
   description: profile.bio,
   siteName: profile.name,
   locale: "en_US",
-  images: "/opengraph-image",
+  images: [shareImage],
 } satisfies Metadata["openGraph"];

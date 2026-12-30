@@ -40,6 +40,13 @@ h3 {
   line-height: 1.25;
 }
 
+/* Only very large text needs it: a long word breaks before the page scrolls sideways. */
+h3,
+dd,
+strong {
+  overflow-wrap: anywhere;
+}
+
 a {
   color: inherit;
   text-underline-offset: 0.2em;
@@ -753,12 +760,13 @@ button {
     break-after: avoid;
   }
 
+  .work li,
   .career li,
   .contact {
     break-inside: avoid;
   }
 
   .contact li a::after {
-    content: " (" attr(href) ")";
+    content: " (" attr(data-print) ")";
   }
 }
