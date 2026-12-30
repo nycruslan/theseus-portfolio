@@ -7,10 +7,14 @@ import { openGraph } from "@/lib/metadata";
 
 const title = `How the assistant is tested — ${profile.name}`;
 
+const description =
+  "The questions my portfolio's assistant is tested on every week, and how it scored.";
+
 export const metadata: Metadata = {
   title,
+  description,
   alternates: { canonical: "/evals" },
-  openGraph: { ...openGraph, title, url: "/evals" },
+  openGraph: { ...openGraph, title, description, url: "/evals" },
 };
 
 export default async function EvalsPage() {

@@ -50,9 +50,11 @@ ol {
   padding: 0;
 }
 
+/* The margin keeps the whole ring on screen when Tab scrolls to it. */
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+  scroll-margin-bottom: 1rem;
 }
 
 button,
@@ -156,7 +158,6 @@ button {
   outline-color: white;
 }
 
-/* Stays in view while the words scroll, so nobody misses the duck getting out. */
 .museum > .top {
   grid-area: 1 / 1;
 }
@@ -169,6 +170,7 @@ button {
   grid-area: 3 / 1;
 }
 
+/* Stays in view while the words scroll, so nobody misses the duck getting out. */
 .stage {
   position: sticky;
   top: 0;

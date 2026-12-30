@@ -287,6 +287,7 @@ test("search engines and link previews find what they need", async ({
   page,
   request,
 }) => {
+  const descriptions = new Set<string | null>();
   for (const path of paths) {
     await page.goto(path);
     const image = await page
@@ -304,7 +305,16 @@ test("search engines and link previews find what they need", async ({
       page.locator('meta[property="og:title"]'),
       path,
     ).toHaveAttribute("content", new RegExp(profile.name));
+    const words = (name: string) =>
+      page.locator(`meta[name="${name}"], meta[property="${name}"]`);
+    for (const part of ["title", "description"])
+      await expect(words(`twitter:${part}`), path).toHaveAttribute(
+        "content",
+        (await words(`og:${part}`).getAttribute("content")) ?? "missing",
+      );
+    descriptions.add(await words("description").getAttribute("content"));
   }
+  expect(descriptions.size, "each page describes itself").toBe(paths.length);
   await page.goto("/");
   const person = await page
     .locator('script[type="application/ld+json"]')

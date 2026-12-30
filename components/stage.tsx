@@ -19,6 +19,18 @@ function quack() {
   voice.stop(now + 0.2);
 }
 
+/** Whether to fetch the 3D at all: not for a visitor saving data, nor a browser that can't show it. */
+function wants3D(canvas: HTMLCanvasElement) {
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData?: boolean };
+  };
+  // The scene then draws in this same context, so it asks for the same smooth edges.
+  return (
+    !connection?.saveData &&
+    canvas.getContext("webgl2", { antialias: true }) !== null
+  );
+}
+
 /** The 3D museum. Decoration only: the game reads and plays the same without it. */
 export function Stage({ room, mood }: { room: number; mood: Mood }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -31,6 +43,7 @@ export function Stage({ room, mood }: { room: number; mood: Mood }) {
   }, [room, mood]);
 
   useEffect(() => {
+    if (!canvas.current || !wants3D(canvas.current)) return;
     let left = false;
     // Loaded after the words, so the page is readable before three.js arrives.
     import("./scene")
@@ -40,7 +53,7 @@ export function Stage({ room, mood }: { room: number; mood: Mood }) {
         scene.current.show(view.current);
       })
       .catch(() => {
-        // No WebGL: the plain blue backdrop stays.
+        // It couldn't load or start: the plain blue backdrop stays.
       });
     return () => {
       left = true;

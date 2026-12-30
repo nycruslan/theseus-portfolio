@@ -10,10 +10,14 @@ import { SITE_URL } from "@/lib/site";
 
 const title = `Ask about my work — ${profile.name}`;
 
+const description =
+  "Ask an assistant that answers only from my résumé and case studies, and says so when it can't.";
+
 export const metadata: Metadata = {
   title,
+  description,
   alternates: { canonical: "/ask" },
-  openGraph: { ...openGraph, title, url: "/ask" },
+  openGraph: { ...openGraph, title, description, url: "/ask" },
 };
 
 export default function AskPage() {

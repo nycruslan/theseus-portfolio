@@ -379,15 +379,11 @@ test("the 3D comes after the words and stays light", async ({
   expect(size()).toBeLessThan(250);
 });
 
-test("the 3D rests out of sight and stops when the visitor leaves", async ({
+test("the 3D settles by itself, rests out of sight and stops when the visitor leaves", async ({
   page,
 }) => {
   await claimGraphicsChip(page);
   await page.addInitScript(() => {
-    // Drawing in software is slow enough to calm the scene down, so skip the drawing itself.
-    const gl = WebGL2RenderingContext.prototype;
-    gl.drawElements = () => {};
-    gl.drawArrays = () => {};
     const ask = window.requestAnimationFrame;
     window.requestAnimationFrame = (callback) => {
       const { dataset } = document.documentElement;
@@ -404,6 +400,10 @@ test("the 3D rests out of sight and stops when the visitor leaves", async ({
     });
   await page.goto("/");
   await expect.poll(framesInASecond).toBeGreaterThan(10);
+  // Left alone, the guards settle; a visitor who moves wakes them.
+  await expect.poll(framesInASecond, { timeout: 10_000 }).toBeLessThan(3);
+  await page.mouse.move(200, 200);
+  expect(await framesInASecond()).toBeGreaterThan(10);
   await page.locator("#contact").evaluate((end) => {
     end.scrollIntoView({ behavior: "instant" });
   });
@@ -415,6 +415,37 @@ test("the 3D rests out of sight and stops when the visitor leaves", async ({
   await expect.poll(framesInASecond).toBeLessThan(3);
 });
 
+for (const [why, prepare] of Object.entries({
+  "saves data": () => {
+    Object.defineProperty(navigator, "connection", {
+      value: { saveData: true },
+    });
+  },
+  "has no WebGL": () => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  },
+}))
+  test(`a visitor who ${why} doesn't download the 3D`, async ({
+    page,
+    request,
+  }) => {
+    const html = await (await request.get("/")).text();
+    let extra = 0;
+    page.on("response", (response) => {
+      const { pathname } = new URL(response.url());
+      if (pathname.endsWith(".js") && !html.includes(pathname))
+        void response.body().then((body) => {
+          extra += body.length;
+        });
+    });
+    await page.addInitScript(prepare);
+    await page.goto("/");
+    await talk(page, STORY);
+    await expect(page.getByText("Take the duck")).toBeVisible();
+    // three.js is several times this.
+    expect(extra).toBeLessThan(100_000);
+  });
+
 test("a finger on the 3D still scrolls the page", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 664 },
@@ -423,13 +454,17 @@ test("a finger on the 3D still scrolls the page", async ({ browser }) => {
   const page = await context.newPage();
   await page.goto("/");
   const box = await page.locator(".stage canvas").boundingBox();
-  const touch = await context.newCDPSession(page);
-  await touch.send("Input.synthesizeScrollGesture", {
-    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
-    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
-    yDistance: -150,
-    gestureSourceType: "touch",
-  });
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  const finger = await context.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", up = 0) =>
+    finger.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y: y - up }],
+    });
+  await touch("touchStart");
+  for (let up = 15; up <= 150; up += 15) await touch("touchMove", up);
+  await touch("touchEnd");
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await context.close();
 });
@@ -504,6 +539,67 @@ const pages = [
   "/no-such-page",
   ...caseStudies.map(({ slug }) => `/work/${slug}`),
 ];
+
+test("the keyboard's place is easy to see on every page", async ({ page }) => {
+  test.slow();
+  // So that a stop is in view as soon as it has the focus.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of pages) {
+    await page.goto(path);
+    await expect(page.locator(".skip"), "hidden at first").toHaveCSS(
+      "clip-path",
+      "inset(50%)",
+    );
+    const stops = await page.locator("a[href], button, input").count();
+    for (let stop = 0; stop < stops; stop++) {
+      await page.keyboard.press("Tab");
+      const seen = await page.evaluate(() => {
+        const at = document.activeElement;
+        if (!at?.matches("a, button, input")) return null;
+        const light = (color: string) => {
+          const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? [])
+            .map((part) => Number(part) / 255)
+            .map((c) =>
+              c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+            );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        let behind = at.parentElement;
+        while (
+          behind?.parentElement &&
+          getComputedStyle(behind).backgroundColor === "rgba(0, 0, 0, 0)"
+        )
+          behind = behind.parentElement;
+        const ring = getComputedStyle(at);
+        const pair = [
+          light(ring.outlineColor),
+          light(getComputedStyle(behind ?? at).backgroundColor),
+        ].sort((a, b) => b - a);
+        const box = at.getBoundingClientRect();
+        return {
+          name: at.textContent || at.id,
+          style: ring.outlineStyle,
+          width: Number.parseFloat(ring.outlineWidth),
+          contrast: ((pair[0] ?? 0) + 0.05) / ((pair[1] ?? 0) + 0.05),
+          clipped: ring.clipPath !== "none",
+          inView:
+            box.width > 1 &&
+            box.left >= 0 &&
+            box.top >= 0 &&
+            box.right <= innerWidth &&
+            box.bottom <= innerHeight,
+        };
+      });
+      if (!seen) continue;
+      const where = `${seen.name} on ${path}`;
+      expect(seen.style, where).not.toBe("none");
+      expect(seen.width, where).toBeGreaterThanOrEqual(2);
+      expect(seen.contrast, where).toBeGreaterThanOrEqual(3);
+      expect(seen.clipped, where).toBe(false);
+      expect(seen.inView, where).toBe(true);
+    }
+  }
+});
 for (const path of pages.slice(1)) {
   test(`nothing moves by itself on ${path}`, async ({ page }) => {
     await page.goto(path);

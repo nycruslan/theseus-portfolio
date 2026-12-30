@@ -22,7 +22,8 @@ export const metadata: Metadata = {
   title,
   description: profile.bio,
   openGraph,
-  twitter: { card: "summary_large_image", title, description: profile.bio },
+  // The words come from each page's own openGraph.
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: PALETTE.cobalt };

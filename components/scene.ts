@@ -20,6 +20,8 @@ export type Scene = { show: (view: View) => void; dispose: () => void };
 const HEAD_HEIGHT = 1.78;
 /** Slower than this, in seconds a frame, the 3D would steal time from the buttons. */
 const SLOW_FRAME = 0.08;
+/** Seconds the guards go on breathing once nothing happens. Longer would need a pause button. */
+const RESTLESS = 5;
 
 /** Where each robot stands in each room: one guard at a time, then all three for the finale. */
 function standing(robot: number, room: number) {
@@ -35,6 +37,8 @@ type Moment = {
   ease: number;
   pointer: THREE.Vector2;
   calm: boolean;
+  /** How much the guards move by themselves, from 1 down to 0 as they settle. */
+  life: number;
 };
 
 const EYES_OPEN = {
@@ -48,7 +52,7 @@ const EYES_OPEN = {
 /** Moves one robot a step nearer to where, and how, it should be standing. */
 function poseRobot(robot: Robot, index: number, moment: Moment) {
   const { root, head, eyes } = robot;
-  const { view, time, since, ease, pointer, calm } = moment;
+  const { view, time, since, ease, pointer, calm, life } = moment;
   const toward = THREE.MathUtils.lerp;
   const thinking = view.mood === "thinking";
 
@@ -62,7 +66,7 @@ function poseRobot(robot: Robot, index: number, moment: Moment) {
   root.position.z = toward(root.position.z, place.z, ease);
   root.scale.setScalar(toward(root.scale.x, place.size, ease));
 
-  const breath = calm ? 0 : Math.sin(time * 2 + index) * 0.02;
+  const breath = Math.sin(time * 2 + index) * 0.02 * life;
   const refusing = view.mood === "refused" && since < 0.9;
   const shake = refusing ? Math.sin(since * 16) * 0.28 : 0;
   const turn = thinking ? -0.35 : pointer.x * 0.5;
@@ -75,7 +79,7 @@ function poseRobot(robot: Robot, index: number, moment: Moment) {
   );
   head.rotation.z = toward(head.rotation.z, thinking ? 0.16 : 0, ease);
 
-  const blinking = !calm && (time + index * 1.3) % 4.2 < 0.12;
+  const blinking = life === 1 && (time + index * 1.3) % 4.2 < 0.12;
   const open = blinking ? 0.1 : EYES_OPEN[view.mood];
   for (const eye of eyes) eye.scale.y = toward(eye.scale.y, open, 0.5);
 }
@@ -116,6 +120,8 @@ export function createScene(
 
   let view: View = { room: 0, mood: "idle" };
   let changedAt = 0;
+  let wokenAt = 0;
+  let resting = false;
   let squeezedAt = -10;
   let frame = 0;
   let onScreen = true;
@@ -153,6 +159,8 @@ export function createScene(
     const toward = THREE.MathUtils.lerp;
     const opened = view.mood === "opened";
     const since = time - changedAt;
+    const awake = wokenAt + RESTLESS - time;
+    const life = calm ? 0 : THREE.MathUtils.clamp(awake, 0, 1);
     glass.position.y = toward(
       glass.position.y,
       opened ? 5.5 : GLASS_SHUT,
@@ -173,7 +181,15 @@ export function createScene(
     duck.position.y += hop * 0.09;
 
     robots.forEach((robot, index) => {
-      poseRobot(robot, index, { view, time, since, ease, pointer, calm });
+      poseRobot(robot, index, {
+        view,
+        time,
+        since,
+        ease,
+        pointer,
+        calm,
+        life,
+      });
     });
   }
 
@@ -197,13 +213,26 @@ export function createScene(
     }
     pose(clock.getElapsed(), 1 - Math.exp(-clock.getDelta() * 8));
     renderer.render(scene, camera);
+    if (clock.getElapsed() - wokenAt > RESTLESS) {
+      cancelAnimationFrame(frame);
+      resting = true;
+    }
   }
 
   function run() {
     cancelAnimationFrame(frame);
+    resting = false;
+    clock.update();
+    wokenAt = clock.getElapsed();
     if (!ready || !onScreen || document.hidden) return;
     if (calm) drawStill();
     else loop();
+  }
+
+  /** Something happened, so the guards have a reason to move again. */
+  function wake() {
+    if (resting) run();
+    else wokenAt = clock.getElapsed();
   }
 
   function settle() {
@@ -216,6 +245,7 @@ export function createScene(
       (event.clientX / innerWidth) * 2 - 1,
       1 - (event.clientY / innerHeight) * 2,
     );
+    if (!calm) wake();
   }
 
   function press(event: MouseEvent) {
@@ -227,6 +257,7 @@ export function createScene(
     const ray = new THREE.Raycaster();
     ray.setFromCamera(at, camera);
     if (!ray.intersectObject(duck, true).length) return;
+    if (!calm) wake();
     squeezedAt = clock.getElapsed();
     onDuck();
   }
@@ -234,6 +265,7 @@ export function createScene(
   const sizes = new ResizeObserver(() => {
     resize();
     if (calm) drawStill();
+    else wake();
   });
   const sight = new IntersectionObserver(([entry]) => {
     onScreen = entry?.isIntersecting ?? true;
@@ -256,6 +288,7 @@ export function createScene(
   return {
     show(next) {
       view = next;
+      if (!calm) wake();
       changedAt = clock.getElapsed();
       if (calm) drawStill();
     },
