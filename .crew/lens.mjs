@@ -56,15 +56,15 @@ export const SCHEMA = {
 
 // How hard Lens thinks, and how many turns it may take, follow the size of what the change adds:
 // a small diff doesn't need the deepest pass, and a large one needs the turns to read it (B1, at
-// xhigh, ran out of 40 turns twice; at about 8 s a turn, 100 turns fit the job's 30 minutes). Removed
-// lines don't count: a retired test is judged from the list in the context (testNotes), owner paths
-// wait for the owner through gate, and other deletions get a lighter pass. Nor do notes, which never
-// make a review stale either.
+// xhigh, ran out of 40 turns twice, and #223 out of 100 four times; at about 7 s a turn, 150 turns
+// fit the job's 30 minutes). Removed lines don't count: a retired test is judged from the list in
+// the context (testNotes), owner paths wait for the owner through gate, and other deletions get a
+// lighter pass. Nor do notes, which never make a review stale either.
 const REVIEW = [
   { upTo: 100, effort: "medium", turns: 40 },
   { upTo: 600, effort: "high", turns: 60 },
 ];
-const LARGEST = { effort: "xhigh", turns: 100 };
+const LARGEST = { effort: "xhigh", turns: 150 };
 
 /**
  * The review's effort and turns for a compare's files: by the lines added outside the team's notes.
