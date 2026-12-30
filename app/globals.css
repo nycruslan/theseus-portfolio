@@ -67,8 +67,9 @@ button {
 
 .button {
   display: inline-block;
-  padding: 0.7rem 1.4rem;
-  border: 0;
+  padding: calc(0.7rem - 2px) calc(1.4rem - 2px);
+  /* Seen only in forced colours, where the background goes. */
+  border: 2px solid transparent;
   border-radius: 99px;
   background: var(--duck);
   color: var(--ink);
@@ -88,7 +89,7 @@ button {
 .button.quiet {
   background: transparent;
   color: inherit;
-  box-shadow: inset 0 0 0 2px;
+  border-color: currentColor;
 }
 
 .button.deny {
@@ -569,7 +570,8 @@ button {
 }
 
 .flow span {
-  padding: 0.55rem 1rem;
+  padding: calc(0.55rem - 2px) calc(1rem - 2px);
+  border: 2px solid transparent;
   border-radius: 0.6rem;
   background: var(--cobalt);
   color: white;
@@ -694,6 +696,13 @@ button {
   .button,
   .spoken {
     transition: none;
+  }
+}
+
+/* Forced colours fill in the see-through sides that make the bubble's pointer. */
+@media (forced-colors: active) {
+  .bubble::after {
+    display: none;
   }
 }
 

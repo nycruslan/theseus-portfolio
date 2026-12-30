@@ -1,5 +1,4 @@
-// Facts about the site itself, not the owner: where it lives, and the token colors for the places
-// CSS can't reach (meta tags, the generated social card and icons).
+// Facts about the site itself, not the owner: where it and its neighbours live.
 
 /**
  * The production URL. Social cards, the sitemap and canonical links point here. Since 2026-11-07

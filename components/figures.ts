@@ -1,20 +1,21 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { BEAK, PALETTE } from "@/lib/palette";
 
 // The museum's shapes. Everything is built from simple solids, so there are no models to download.
 
 export const COLORS = {
-  wall: "#3550e8",
-  floor: "#2438b8",
-  plinth: "#f4f1ff",
-  duck: "#ffc629",
-  beak: "#ff7a2f",
-  ink: "#0d1445",
+  wall: PALETTE.cobalt,
+  floor: PALETTE.deep,
+  plinth: PALETTE.paper,
+  duck: PALETTE.duck,
+  beak: BEAK,
+  ink: PALETTE.ink,
   screen: "#111a52",
   eyes: "#c9f5ff",
 };
-export const ROBOT_COLORS = ["#ff6f61", "#7fe0c3", "#f7a8d8"];
+export const ROBOT_COLORS = [PALETTE.coral, "#7fe0c3", "#f7a8d8"];
 
 const material = (color: string, roughness = 0.35) =>
   new THREE.MeshStandardMaterial({ color, roughness });

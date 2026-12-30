@@ -10,6 +10,7 @@ import { profile } from "../content/profile";
 import { caseStudies } from "../content/work";
 import { HISTORY_TURNS, QUESTION_MAX_CHARS, TURN_MAX_CHARS } from "../lib/chat";
 import { STUDIO_URL } from "../lib/site";
+import { claimGraphicsChip } from "./helpers";
 
 // Everything around the game: the case studies, the assistant and what machines read. No model is
 // called: the assistant is mocked in the browser, and a local build has no key.
@@ -63,15 +64,8 @@ test.describe("without scripts", () => {
 test.describe("the game plays the same", () => {
   test("with reduced motion, and the 3D holds still", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await claimGraphicsChip(page);
     await page.addInitScript(() => {
-      // Test browsers have no graphics chip, which alone keeps the 3D still. Claim one.
-      const gl = WebGL2RenderingContext.prototype;
-      gl.getParameter = new Proxy(gl.getParameter, {
-        apply: (read, context, [name]) =>
-          name === 0x9246
-            ? "A graphics chip"
-            : Reflect.apply(read, context, [name]),
-      });
       const draw = window.requestAnimationFrame;
       window.requestAnimationFrame = (callback) => {
         const { dataset } = document.documentElement;

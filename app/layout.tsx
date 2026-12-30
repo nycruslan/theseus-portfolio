@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Dela_Gothic_One, Onest } from "next/font/google";
 import { profile } from "@/content/profile";
 import { openGraph, title } from "@/lib/metadata";
+import { PALETTE } from "@/lib/palette";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description: profile.bio },
 };
 
-export const viewport: Viewport = { themeColor: "#3550e8" };
+export const viewport: Viewport = { themeColor: PALETTE.cobalt };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

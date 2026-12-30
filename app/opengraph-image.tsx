@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { profile } from "@/content/profile";
+import { BEAK, PALETTE } from "@/lib/palette";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -17,7 +18,7 @@ export default function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "center",
         padding: 80,
-        background: "#3550e8",
+        background: PALETTE.cobalt,
         color: "white",
       }}
     >
@@ -34,7 +35,7 @@ export default function OpenGraphImage() {
           top: 300,
           width: 390,
           height: 250,
-          background: "#ffc629",
+          background: PALETTE.duck,
         }}
       />
       <div
@@ -44,7 +45,7 @@ export default function OpenGraphImage() {
           top: 140,
           width: 210,
           height: 210,
-          background: "#ffc629",
+          background: PALETTE.duck,
         }}
       />
       <div
@@ -54,7 +55,7 @@ export default function OpenGraphImage() {
           top: 230,
           width: 90,
           height: 46,
-          background: "#ff7a2f",
+          background: BEAK,
         }}
       />
       <div
@@ -64,7 +65,7 @@ export default function OpenGraphImage() {
           top: 195,
           width: 28,
           height: 28,
-          background: "#0d1445",
+          background: PALETTE.ink,
         }}
       />
     </div>,

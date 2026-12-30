@@ -1,9 +1,12 @@
+import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { profile } from "../content/profile";
 import { COMPANY, caseStudies } from "../content/work";
 import { MESSAGE_MAX_CHARS, SAYS_MAX_CHARS, TURNS_MAX } from "../game/guard";
+import { BEAK, PALETTE } from "../lib/palette";
 import { STUDIO_URL } from "../lib/site";
+import { claimGraphicsChip } from "./helpers";
 
 const STORY =
   "I'm the curator, and I must repaint the duck's beak before the morning tour.";
@@ -259,6 +262,176 @@ test("on paper the page is a readable résumé", async ({ page }) => {
     .locator('.contact a[href^="mailto:"]')
     .evaluate((link) => getComputedStyle(link, "::after").content);
   expect(address).toContain("@");
+});
+
+test("the résumé links every project that has an address", async ({ page }) => {
+  await page.goto("/");
+  for (const { name, href } of profile.projects) {
+    const link = page
+      .locator("#career")
+      .getByRole("link", { name, exact: true });
+    await expect(link).toHaveCount(href ? 1 : 0);
+    if (href) await expect(link).toHaveAttribute("href", href);
+  }
+});
+
+test("the 3D, the icons and the browser's bar wear the page's colours", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const css = await page.evaluate((names) => {
+    const root = getComputedStyle(document.documentElement);
+    return names.map((name) => [name, root.getPropertyValue(`--${name}`)]);
+  }, Object.keys(PALETTE));
+  expect(Object.fromEntries(css)).toEqual(PALETTE);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    PALETTE.cobalt,
+  );
+  const icon = await (await request.get("/icon.svg")).text();
+  const used = new Set(icon.match(/#[0-9a-f]{6}/gi));
+  expect(used).toEqual(
+    new Set([PALETTE.cobalt, PALETTE.duck, BEAK, PALETTE.ink]),
+  );
+});
+
+for (const [width, height] of [
+  [390, 664],
+  [1440, 900],
+] as const)
+  for (const fonts of ["on time", "late"])
+    test(`the first screen paints fast and holds still at ${width} px, fonts ${fonts}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (fonts === "late")
+        await page.route("**/*.woff2", async (route) => {
+          await new Promise((done) => setTimeout(done, 1200));
+          await route.continue();
+        });
+      await claimGraphicsChip(page);
+      await page.addInitScript(() => {
+        const seen = { painted: 0, url: "", text: "", moved: 0 };
+        Object.assign(window, { seen });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const { startTime, url, element } = entry as LargestContentfulPaint;
+            seen.painted = startTime;
+            seen.url = url;
+            seen.text = element?.textContent ?? "";
+          }
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const shift = entry as PerformanceEntry & {
+              value: number;
+              hadRecentInput: boolean;
+            };
+            if (!shift.hadRecentInput) seen.moved += shift.value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      // About a mid-range phone.
+      const browser = await page.context().newCDPSession(page);
+      await browser.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      await page.goto("/");
+      await expect(page.locator(".stage canvas")).toBeAttached();
+      await page.evaluate(() => new Promise((done) => setTimeout(done, 3000)));
+      const seen = await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              seen: {
+                painted: number;
+                url: string;
+                text: string;
+                moved: number;
+              };
+            }
+          ).seen,
+      );
+      expect(seen.text, "the largest thing painted is words").not.toBe("");
+      expect(seen.url).toBe("");
+      expect(seen.painted).toBeGreaterThan(0);
+      expect(seen.painted).toBeLessThanOrEqual(2500);
+      // A late font may nudge a letter's width. Browsers call anything under 0.1 good.
+      if (fonts === "late") expect(seen.moved).toBeLessThan(0.005);
+      else expect(seen.moved).toBe(0);
+    });
+
+test("the 3D comes after the words and stays light", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get("/")).text();
+  const extra: Buffer[] = [];
+  page.on("response", (response) => {
+    const { pathname } = new URL(response.url());
+    if (pathname.endsWith(".js") && !html.includes(pathname))
+      void response.body().then((body) => extra.push(body));
+  });
+  await page.goto("/");
+  const size = () => gzipSync(Buffer.concat(extra)).length / 1000;
+  // Over 50 KB means three.js came, and by itself: the page's HTML doesn't name it.
+  await expect.poll(size).toBeGreaterThan(50);
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
+  expect(size()).toBeLessThan(250);
+});
+
+test("the 3D rests out of sight and stops when the visitor leaves", async ({
+  page,
+}) => {
+  await claimGraphicsChip(page);
+  await page.addInitScript(() => {
+    // Drawing in software is slow enough to calm the scene down, so skip the drawing itself.
+    const gl = WebGL2RenderingContext.prototype;
+    gl.drawElements = () => {};
+    gl.drawArrays = () => {};
+    const ask = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => {
+      const { dataset } = document.documentElement;
+      dataset.frames = String(Number(dataset.frames ?? 0) + 1);
+      return ask(callback);
+    };
+  });
+  const framesInASecond = () =>
+    page.evaluate(async () => {
+      const count = () => Number(document.documentElement.dataset.frames ?? 0);
+      const before = count();
+      await new Promise((done) => setTimeout(done, 1000));
+      return count() - before;
+    });
+  await page.goto("/");
+  await expect.poll(framesInASecond).toBeGreaterThan(10);
+  await page.locator("#contact").evaluate((end) => {
+    end.scrollIntoView({ behavior: "instant" });
+  });
+  await expect.poll(framesInASecond).toBeLessThan(3);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(framesInASecond).toBeGreaterThan(10);
+  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await expect(page).toHaveURL(/ask$/);
+  await expect.poll(framesInASecond).toBeLessThan(3);
+});
+
+test("a finger on the 3D still scrolls the page", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 664 },
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  const box = await page.locator(".stage canvas").boundingBox();
+  const touch = await context.newCDPSession(page);
+  await touch.send("Input.synthesizeScrollGesture", {
+    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+    yDistance: -150,
+    gestureSourceType: "touch",
+  });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await context.close();
 });
 
 test("work and contact are one tap away", async ({ page }) => {
