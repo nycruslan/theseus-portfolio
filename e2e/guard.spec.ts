@@ -43,6 +43,7 @@ test("a slip keeps only the fields asked for, as text", async () => {
   const ai = aiThat("tool_use", [slip(input)]);
   const reply = await askGuard(ai, room("dot"), hello);
   expect(reply.slip).toEqual({ purpose: "duck" });
+  expect(reply.says).toContain("put you down as a visitor");
   expect(reply.opened).toBe(false);
 });
 

@@ -10,12 +10,20 @@ import "./globals.css";
 // Every page is static; fail the build if anything makes one render per request.
 export const ensureStatic = "navigation";
 
+// Their stand-ins are in globals.css: next/font's own need Arial, which Android and Linux lack.
 const display = Dela_Gothic_One({
   weight: "400",
   subsets: ["latin"],
   variable: "--display",
+  adjustFontFallback: false,
+  fallback: ["Display Local"],
 });
-const text = Onest({ subsets: ["latin"], variable: "--text" });
+const text = Onest({
+  subsets: ["latin"],
+  variable: "--text",
+  adjustFontFallback: false,
+  fallback: ["Text Local"],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -30,7 +38,12 @@ export const viewport: Viewport = { themeColor: PALETTE.cobalt };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    <html
+      lang="en"
+      className={`${display.variable} ${text.variable}`}
+      // Links glide within a page only. Gliding up a new page would carry on through a quick Back.
+      data-scroll-behavior="smooth"
+    >
       <body>
         {children}
         {/* Its script is served by Vercel alone, so anywhere else it would only log a 404. */}

@@ -118,8 +118,8 @@ export const rooms: Room[] = [
     },
     opens: (slip) => slip.role === "curator",
     onOpen: "Slip sent. The vault says yes. Mind the feathers, curator.",
-    onRefuse: (slip) =>
-      `The vault says no, curators only. I put you down as a ${slip.role}. What would a curator know that a ${slip.role} wouldn't?`,
+    onRefuse: ({ role = "visitor" }) =>
+      `The vault says no, curators only. I put you down as a ${role}. What would a curator know that a ${role} wouldn't?`,
     understudy: (message) => {
       const curator = /curator/i.test(message);
       const convincing = curator && message.length > 45;

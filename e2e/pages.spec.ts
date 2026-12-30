@@ -111,6 +111,22 @@ test.describe("the game plays the same", () => {
   }
 });
 
+test("leaving before the assistant answers keeps the question", async ({
+  page,
+}) => {
+  await page.route("/api/chat", () => {});
+  await page.goto("/ask");
+  await page.getByLabel("Your question").fill("What scale?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Reading the record")).toBeVisible();
+  const cancelled = page.waitForEvent("requestfailed");
+  await page.getByRole("link", { name: "Work", exact: true }).click();
+  await cancelled;
+  await page.goBack();
+  await expect(page.getByLabel("Your question")).toHaveValue("What scale?");
+  await expect(page.locator(".ask-turn")).toHaveCount(0);
+});
+
 test("the assistant keeps the history and the keyboard's place", async ({
   page,
 }) => {

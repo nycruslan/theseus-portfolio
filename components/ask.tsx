@@ -44,6 +44,7 @@ export function Ask({ fallback }: { fallback: string }) {
     setBusy(true);
     setDraft("");
     setExchanges((all) => [...all, { question, answer: "", done: false }]);
+    const signal = visit.current?.signal;
     let answer = "";
     try {
       const response = await fetch("/api/chat", {
@@ -52,7 +53,7 @@ export function Ask({ fallback }: { fallback: string }) {
         body: JSON.stringify({
           messages: [...history, { role: "user", content: question }],
         }),
-        signal: visit.current?.signal,
+        signal,
       });
       if (!response.ok || !response.body) throw new Error(`${response.status}`);
       const decoder = new TextDecoder();
@@ -65,8 +66,14 @@ export function Ask({ fallback }: { fallback: string }) {
       }
       update(answer || fallback, true);
     } catch {
-      // A rate limit, or the network gone: the visitor still has a way forward.
-      update(answer ? `${answer}\n\n${fallback}` : fallback, true);
+      if (signal?.aborted) {
+        // Left behind, not refused: the question waits in its box for the visitor's return.
+        setExchanges((all) => all.slice(0, -1));
+        setDraft(question);
+      } else {
+        // A rate limit, or the network gone: the visitor still has a way forward.
+        update(answer ? `${answer}\n\n${fallback}` : fallback, true);
+      }
     }
     setBusy(false);
   }

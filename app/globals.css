@@ -9,6 +9,32 @@
   --edge: clamp(1.25rem, 4vw, 4rem);
 }
 
+/* What the words wear until the fonts arrive, sized so nothing moves when they do: next/font's
+   measurements over Arial, or its twins on Linux and ChromeOS, or Android's Roboto. */
+@font-face {
+  font-family: "Display Local";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Arimo-Regular"),
+    local("Roboto"), local("Roboto-Regular");
+  ascent-override: 88.25%;
+  descent-override: 21.91%;
+  line-gap-override: 0%;
+  size-adjust: 131.45%;
+}
+
+@font-face {
+  font-family: "Text Local";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Arimo-Regular"),
+    local("Roboto"), local("Roboto-Regular");
+  ascent-override: 92.2%;
+  descent-override: 28.99%;
+  line-gap-override: 0%;
+  size-adjust: 105.2%;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
