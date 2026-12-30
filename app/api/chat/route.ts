@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { CANNOT_ANSWER, chatRequest, gateway } from "@/lib/assistant";
 import { HISTORY_TURNS, QUESTION_MAX_CHARS, TURN_MAX_CHARS } from "@/lib/chat";
+import { fromThisSite } from "@/lib/same-origin";
 
 // The assistant's answers, streamed as plain text. Limits sit outside this code, where they hold
 // whatever it does: a Vercel Firewall rule rate-limits this route per IP, and the AI Gateway key has
@@ -27,19 +28,6 @@ const body = z.object({
     .max(HISTORY_TURNS)
     .refine((turns) => turns.at(-1)?.role === "user"),
 });
-
-/**
- * Keeps other sites' pages off this route. A script can send any Origin, so this isn't what limits
- * spend: the Firewall rule and the key's quota above are. An Origin that isn't a URL ("null") fails.
- */
-function fromThisSite(request: Request) {
-  const origin = request.headers.get("origin");
-  return (
-    origin !== null &&
-    URL.canParse(origin) &&
-    new URL(origin).host === request.headers.get("host")
-  );
-}
 
 export async function POST(request: Request) {
   if (!fromThisSite(request)) return new Response(null, { status: 403 });

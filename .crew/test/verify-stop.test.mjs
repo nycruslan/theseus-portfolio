@@ -90,8 +90,8 @@ const FAILED_TYPECHECK = [
   "[ELIFECYCLE] Command failed with exit code 2.",
 ].join("\n");
 
-test("lets each builder, Forge and Pixel, stop once pnpm verify passes in its directory", () => {
-  for (const role of ["engineer", "creative-engineer"]) {
+test("lets the builder stop once pnpm verify passes in its directory", () => {
+  for (const role of ["engineer"]) {
     const dir = project();
     const { code, answer, runs } = verifyStop(stop(dir, { agent_type: role }));
     assert.equal(code, 0, role);
@@ -106,7 +106,7 @@ test("lets each builder, Forge and Pixel, stop once pnpm verify passes in its di
 });
 
 test("runs nothing for any other role, whatever the hook's matcher catches", () => {
-  for (const role of ["qa-engineer", "design-director", "code-reviewer"]) {
+  for (const role of ["product-owner", "code-reviewer"]) {
     const { code, answer, runs } = verifyStop(
       stop(project(), { agent_type: role }),
       { FAKE_EXIT: "1" },

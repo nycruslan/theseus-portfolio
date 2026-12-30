@@ -1,5 +1,9 @@
-// What the assistant's page and its route agree on. Apart from lib/assistant.ts so the page doesn't
-// bundle the model's SDK.
+// What the pages and the routes that talk to a model agree on. Apart from lib/assistant.ts so no page
+// bundles the model's SDK.
+
+export const CHAT_MODEL = "anthropic/claude-haiku-5.5";
+
+export type Turn = { role: "user" | "assistant"; content: string };
 
 /** Past this many turns, older ones are dropped. Odd, so the kept history starts with a question. */
 export const HISTORY_TURNS = 11;

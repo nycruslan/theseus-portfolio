@@ -2,9 +2,8 @@
 // keeps each role to its own files:
 // - owner paths (those .github/CODEOWNERS gives an owner) are no agent's to write, the lead's
 //   included;
-// - e2e/ is Probe's (qa-engineer), so builders can't rewrite the checks their work is judged by;
 // - a memory folder under .claude/agent-memory/ belongs to its role alone;
-// - the rest of the project is for the lead (the main session) and the builders. Every role writes
+// - the rest of the project is for the lead (the main session) and the builder. Every role writes
 //   in the sprint folder, and Quill also writes ROADMAP.md and content/drafts/.
 // It's guidance, not a boundary: a shell command or a script can still write anything. The binding
 // rules are GitHub's (the `gate` and `lens` checks on main). It fails closed: a call it can't read
@@ -16,9 +15,8 @@ import { fileURLToPath } from "node:url";
 import { broadcast } from "./post.mjs";
 import { ownersIn } from "./scope.mjs";
 
-const BUILDERS = new Set(["engineer", "creative-engineer"]);
+const BUILDER = "engineer";
 const MEMORY = /^\.claude\/agent-memory\/([^/]+)\//iu;
-const E2E = /^e2e(\/|$)/iu;
 const QUILL = /^(ROADMAP\.md$|content\/drafts\/)/iu;
 
 let hook;
@@ -55,15 +53,10 @@ function refusal(path, agent) {
       ? null
       : `${path} is ${memory}'s memory: only ${memory} writes it.`;
   }
-  if (E2E.test(path)) {
-    return agent === "qa-engineer"
-      ? null
-      : `${path} belongs to Probe: only qa-engineer writes the end-to-end checks. Send the change to Probe, or propose it in the PR.`;
-  }
-  if (!agent || BUILDERS.has(agent) || path.startsWith(".crew/sprint/"))
+  if (!agent || agent === BUILDER || path.startsWith(".crew/sprint/"))
     return null;
   if (agent === "product-owner" && QUILL.test(path)) return null;
-  return `${agent} doesn't edit ${path}: write your work under .crew/sprint/<n>/ and hand over the path, or send the change to the builder who owns it.`;
+  return `${agent} doesn't edit ${path}: write your work under .crew/sprint/<n>/ and hand over the path, or send the change to the builder.`;
 }
 
 // A worktree of the project (.claude/worktrees/<name>/) holds the same paths.

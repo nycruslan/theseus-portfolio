@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { HISTORY_TURNS, QUESTION_MAX_CHARS } from "@/lib/chat";
 
 type Exchange = { question: string; answer: string; done: boolean };
@@ -20,6 +20,13 @@ export function Ask({ fallback }: { fallback: string }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  /** Ends when the visitor leaves, so nobody pays for an answer nobody reads. */
+  const visit = useRef<AbortController>(null);
+  useEffect(() => {
+    const here = new AbortController();
+    visit.current = here;
+    return () => here.abort();
+  }, []);
 
   const update = (answer: string, done: boolean) =>
     setExchanges((all) => [
@@ -37,6 +44,7 @@ export function Ask({ fallback }: { fallback: string }) {
     setBusy(true);
     setDraft("");
     setExchanges((all) => [...all, { question, answer: "", done: false }]);
+    const signal = visit.current?.signal;
     let answer = "";
     try {
       const response = await fetch("/api/chat", {
@@ -45,6 +53,7 @@ export function Ask({ fallback }: { fallback: string }) {
         body: JSON.stringify({
           messages: [...history, { role: "user", content: question }],
         }),
+        signal,
       });
       if (!response.ok || !response.body) throw new Error(`${response.status}`);
       const decoder = new TextDecoder();
@@ -57,8 +66,14 @@ export function Ask({ fallback }: { fallback: string }) {
       }
       update(answer || fallback, true);
     } catch {
-      // A rate limit, or the network gone: the visitor still has a way forward.
-      update(answer ? `${answer}\n\n${fallback}` : fallback, true);
+      if (signal?.aborted) {
+        // Left behind, not refused: the question waits in its box for the visitor's return.
+        setExchanges((all) => all.slice(0, -1));
+        setDraft(question);
+      } else {
+        // A rate limit, or the network gone: the visitor still has a way forward.
+        update(answer ? `${answer}\n\n${fallback}` : fallback, true);
+      }
     }
     setBusy(false);
   }
@@ -70,30 +85,27 @@ export function Ask({ fallback }: { fallback: string }) {
   }
 
   return (
-    <div className="sched-body">
+    <div className="ask">
       <div aria-live="polite">
         {exchanges.map((exchange, index) => (
           // Turns only ever append, so the index is stable.
           // biome-ignore lint/suspicious/noArrayIndexKey: an append-only list
           <div key={index} className="ask-turn" aria-busy={!exchange.done}>
-            <h3>{exchange.question}</h3>
-            <p className="ask-answer">
+            <h2>{exchange.question}</h2>
+            <p>
               {exchange.answer ||
-                (exchange.done ? null : (
-                  <span className="ask-wait">Reading the record</span>
-                ))}
+                (exchange.done ? null : "Reading the record…")}
             </p>
           </div>
         ))}
       </div>
 
       {exchanges.length === 0 ? (
-        <div className="ask-starters">
+        <div className="openers">
           {STARTERS.map((starter) => (
             <button
               key={starter}
               type="button"
-              className="ask-starter"
               onClick={(event) => {
                 // From the keyboard (detail 0), focus would fall to the body when the starters go.
                 // Not on touch, where focusing the field would cover the answer with a keyboard.
@@ -107,7 +119,7 @@ export function Ask({ fallback }: { fallback: string }) {
         </div>
       ) : null}
 
-      <form className="ask-form" onSubmit={submit}>
+      <form className="say" onSubmit={submit}>
         <label htmlFor="ask-question">Your question</label>
         <input
           id="ask-question"
@@ -119,7 +131,7 @@ export function Ask({ fallback }: { fallback: string }) {
         />
         <button
           type="submit"
-          className="ask-submit"
+          className="button"
           // Not disabled: that would drop keyboard focus from it on every send. submit() guards.
           aria-disabled={busy || !draft.trim()}
         >

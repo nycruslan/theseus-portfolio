@@ -34,7 +34,6 @@
     "@axe-core/playwright": "4.13.0",
     "@biomejs/biome": "2.5.15",
     "@playwright/test": "1.64.0",
-    "@tailwindcss/turbopack": "^4",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -42,8 +41,7 @@
     "agent-browser": "0.39.0",
     "babel-plugin-react-compiler": "1.0.0",
     "knip": "6.41.0",
-    "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@12.5.1"
+  "packageManager": "pnpm@12.30.1"
 }

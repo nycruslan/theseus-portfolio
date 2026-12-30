@@ -53,9 +53,9 @@ test("the guard covers the file tools and blocks if it crashes", () => {
 
 test("builders stop only after pnpm verify, inside the hook's timeout", () => {
   const verify = one("SubagentStop", "verify-stop.mjs");
-  // The matcher may be read as an unanchored pattern that also catches qa-engineer, so
+  // The matcher may be read as an unanchored pattern, so
   // verify-stop.mjs checks the role itself (verify-stop.test.mjs).
-  assert.equal(verify.matcher, "engineer|creative-engineer");
+  assert.equal(verify.matcher, "engineer");
   const [, limit] = verify.args;
   assert.ok(Number(limit) > 0 && Number(limit) + 15 <= verify.timeout);
   assert.equal(verify.async, undefined);
@@ -124,7 +124,7 @@ test("every role and the lead run on a strong model at a stated effort", () => {
         .map(([, key, value]) => [key, value]),
     );
   const roles = readdirSync(agents).filter((name) => name.endsWith(".md"));
-  assert.ok(roles.length >= 6);
+  assert.equal(roles.length, 3);
   for (const role of roles) {
     const { model, effort } = front(join(agents, role));
     assert.equal(model, "opus", role);

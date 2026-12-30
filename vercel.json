@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
+  "functions": {
+    "app/api/{chat,guard}/route.ts": { "supportsCancellation": true }
+  },
   "crons": [{ "path": "/api/cron/evals", "schedule": "0 6 * * 1" }],
   "git": {
     "deploymentEnabled": {

@@ -2,29 +2,21 @@
 
 # The crew
 
-This repository is Ruslan Shulga's portfolio, rebuilt in public by an AI crew he designed. The site
-has to do two things at once (`PRODUCT.md`): convince a hiring executive within seconds that he
-leads AI at scale, and prove, through the crew's own record, that he can run an AI org with
-world-class taste. Correct isn't the bar. Work that a Site of the Day jury and a board would both
-remember is.
+This is Ruslan Shulga's portfolio: a small game where visitors talk AI guards out of a rubber duck,
+and each room teaches one safeguard from his real work. A small AI crew keeps improving it. Read
+`PRODUCT.md` for who it's for and `design/brief.md` for how it looks.
 
 ## How the crew works
 
-- The crew builds in milestones (`ROADMAP.md`): outcomes the owner can see, each a sequence of
-  sprints. A sprint ships one pull request, one plank of the ship of Theseus. `/sprint` runs one,
-  led by Atlas, the main session.
-- Roles, in `.claude/agents/` (each keeps its memory in `.claude/agent-memory/<file name>/`):
-  - Atlas (the `sprint` skill) leads: plans, briefs, integrates and decides.
-  - Quill (`product-owner`): the milestones, the contracts, and the visitor's view at a demo.
-  - Iris (`design-director`): taste and direction; reviews everything visual.
-  - Forge (`engineer`) builds the product; Pixel (`creative-engineer`) its 3D, shaders and motion.
-  - Probe (`qa-engineer`): the end-to-end checks in `e2e/`, which builders don't edit.
-  - Lens (`code-reviewer`): code review, as the required `lens` check in CI.
-- Shared state: `ROADMAP.md` (the milestones and what's next; the crew opens no GitHub issues but
-  the one titled `Owner chores`), `.crew/sprint/<n>/` (each sprint's contract, briefs, decisions
-  and `retro.json`), and `.crew/STATE.md` (lessons that still hold). `PRODUCT.md`,
-  `design/brief.md`, `design/rubric.md` and `design/calibration/` are the owner's record of what to
-  build and how it's judged.
+- A sprint ships one pull request a visitor would notice, or nothing. `/sprint` runs one.
+- Roles, in `.claude/agents/`:
+  - Atlas (the `sprint` skill) leads and decides.
+  - Quill (`product-owner`) plans what visitors can do next.
+  - Forge (`engineer`) builds it, tests included.
+  - Lens (`code-reviewer`) reviews it, as the required `lens` check in CI.
+- Shared state: `ROADMAP.md` (what's next), `.crew/sprint/<n>/` (each sprint's notes) and
+  `.crew/STATE.md` (lessons that still hold).
+- Keep it simple. The site is about 3,000 lines, and staying readable is a feature.
 - Production is https://portfolio.ruslanshulga.com, also served at
   https://theseus-portfolio.vercel.app; cloud sessions use the second unless their network allowlist
   has the first. Every PR gets a Vercel preview.
@@ -50,10 +42,9 @@ remember is.
 ## Reporting
 
 Finish every piece of work with a report a reader who saw none of it can follow. The first line is
-the outcome; reviewers (Lens, Probe, Iris) make it `Verdict: ship`, `Verdict: changes` or
-`Verdict: blocked`. Then what's done and what isn't, the evidence (commands and their results,
+the outcome; Lens makes it `Verdict: ship`, `Verdict: changes` or `Verdict: blocked`. Then what's done and what isn't, the evidence (commands and their results,
 screenshots), anything you did differently from the brief, decisions you need and from whom
-("Needs decision (Iris): …"), and what you couldn't verify. Check every claim against a tool result
+("Needs decision (owner): …"), and what you couldn't verify. Check every claim against a tool result
 from this session, and point to files rather than pasting them.
 
 ## Boundaries

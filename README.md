@@ -1,44 +1,31 @@
-# Theseus
+# Steal the duck
 
-A portfolio that an AI agent team keeps rebuilding, sprint by sprint, in public.
+Ruslan Shulga's portfolio, as a small game: talk AI guards out of a rubber duck. Each room adds one
+safeguard from his real work.
 
-Each time a sprint merges, a Claude Code session wakes up in this repository as **Atlas**, the team
-lead, and starts the next one. It takes the next sprint of the roadmap's current milestone (or
-the owner's goal, when they press "Start a sprint" in the Studio), briefs the roles that sprint
-needs (with tests written first for anything bigger than a small change), and opens a pull request.
-When the milestone can't move until the owner answers, the team waits rather than polish. GitHub then decides: CI
-must pass, a gate run from `main` must agree the PR stays out of the owner's files, and Lens, the
-code reviewer, must say ship from a fresh review in GitHub Actions. If something needs the owner,
-the PR waits. It all runs through GitHub's REST API, so the team works the same on a laptop and as
-a cloud routine. Every step streams live to the Studio.
+A small AI crew keeps improving it in public, one pull request at a time, under rules the owner set.
 
-## How it works
-
-Three parts, each in its own place:
-- **The portfolio**, the product: [`app/`](app), [`components/`](components), [`lib/`](lib),
-  [`content/`](content), [`e2e/`](e2e) and [`design/`](design).
-- **The crew**, the agent team: its roles and skills in [`.claude/`](.claude), its scripts, notes
-  and sprint records in [`.crew/`](.crew), and its checks in [`.github/`](.github).
-- **The Studio**, the live view of the crew:
-  [nycruslan/theseus-studio](https://github.com/nycruslan/theseus-studio), a separate app.
+## How it fits together
 
 | Piece | Where |
 |---|---|
-| Who the site is for and what it must prove | [`PRODUCT.md`](PRODUCT.md) |
-| The owner's direction, and the research behind it | [`design/brief.md`](design/brief.md), [`design/research/`](design/research) |
-| The team's roles | [`.claude/agents/`](.claude/agents) |
-| How the team works | [`.claude/skills/sprint/`](.claude/skills/sprint/SKILL.md) |
-| Design and engineering skills | [`.claude/skills/`](.claude/skills) |
-| The design bar | [`design/rubric.md`](design/rubric.md) |
-| Guardrails and the live broadcast (the hooks, and the PR scripts' own `StudioPullRequest` events) | [`.claude/settings.json`](.claude/settings.json), [`.crew/`](.crew) |
+| The rooms, as data. Add one here | [`game/rooms.ts`](game/rooms.ts) |
+| One turn with a guard: one model call, then code decides | [`game/guard.ts`](game/guard.ts), [`app/api/guard/`](app/api/guard) |
+| The game's screens and the 3D museum | [`components/`](components) |
+| Pages | [`app/`](app) |
+| The owner's facts, which agents never change | [`content/`](content) |
+| The assistant, its tests and the agent surfaces | [`lib/`](lib), [`app/api/`](app/api) |
+| End-to-end checks | [`e2e/`](e2e) |
+| Who it's for, and how it looks | [`PRODUCT.md`](PRODUCT.md), [`design/brief.md`](design/brief.md) |
+| The crew: roles, process, scripts and notes | [`.claude/`](.claude), [`.crew/`](.crew) |
 | What GitHub checks before a merge | [`.github/workflows/`](.github/workflows) |
-| How Atlas opens a PR (a draft, through the checks app, so the owner can approve it) and marks it ready | [`.crew/open-pr.mjs`](.crew/open-pr.mjs), [`.crew/ready-pr.mjs`](.crew/ready-pr.mjs) |
-| How Atlas merges (waits for the required checks, then squash-merges; GitHub refuses a red one) | [`.crew/merge.mjs`](.crew/merge.mjs) |
-| Each sprint's contract, positions and decisions | [`.crew/sprint/`](.crew/sprint) |
-| What the team has done so far | [`.crew/STATE.md`](.crew/STATE.md) |
-| What comes next | [`ROADMAP.md`](ROADMAP.md) |
-| Owner-only facts the agents may restyle but never change | [`content/`](content) |
-| The assistant, its evals and the agent surfaces | [`lib/assistant.ts`](lib/assistant.ts), [`lib/evals.ts`](lib/evals.ts), [`app/api/`](app/api). Production needs `AI_GATEWAY_API_KEY` (a key with a monthly quota), `CRON_SECRET` and `BLOB_READ_WRITE_TOKEN`, and a Vercel Firewall rate limit on `/api/chat` |
+
+The Studio, the live view of the crew, is a separate app:
+[nycruslan/theseus-studio](https://github.com/nycruslan/theseus-studio).
+
+Production needs `AI_GATEWAY_API_KEY` (a key with a monthly quota), `CRON_SECRET` and
+`BLOB_READ_WRITE_TOKEN`, and a Vercel Firewall rate limit on `/api/chat` and `/api/guard`. Without
+the key a script plays the guards, and says so.
 
 ## What binds and what guides
 
@@ -57,7 +44,7 @@ Three parts, each in its own place:
   push that only touches the team's notes (the sprint folder's `.md` files and `retro.json`,
   `STATE.md`, `ROADMAP.md`) keeps the last ship.
 
-After a sprint merges, `prune-branches.yml` deletes its role branches (`forge/36`, `probe/36-r2`)
+After a sprint merges, `prune-branches.yml` deletes its role branches (`forge/36`)
 and earlier sprints', leaving any sprint whose own branch is still open.
 
 Only the checks app can post `gate` and `lens`, and its key lives in a `checks` environment that
@@ -83,9 +70,9 @@ An open sprint PR is still finished at the cap, and a run with the owner's goal 
 subscription usage and the routines' own hourly limits.
 
 **Guidance (the hooks).** They keep the team in its lane without being a boundary: a file-edit
-guard (owner paths, `e2e/` for Probe, each role's own memory), deny rules for the obvious (`pkill`,
+guard (owner paths, each role's own memory), deny rules for the obvious (`pkill`,
 the plain forms of merging or approving through `gh`, force pushes, the repository's admin
-endpoints), the builders' `pnpm verify` on stop, and a watchdog for a stalled lead. A shell command can get past
+endpoints), the builder's `pnpm verify` on stop, and a watchdog for a stalled lead. A shell command can get past
 all of them.
 
 **The residual risk.** In the cloud, every GitHub call goes through Claude's GitHub proxy with the
@@ -174,4 +161,4 @@ hooks use to post the live broadcast to the Studio, ignores that variable unless
 Without it the broadcast silently stops in the cloud. On a laptop with no proxy variables it changes
 nothing. The project runs on Node 24 (`.node-version`, `engines`), which honours it.
 
-Built with Next.js 16, React 19, Tailwind CSS 4 and Claude Code.
+Built with Next.js 16, React 19, three.js and Claude Code.
