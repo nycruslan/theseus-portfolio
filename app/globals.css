@@ -5,6 +5,7 @@
   --duck: #ffc629;
   --paper: #f4f1ff;
   --coral: #ff6f61;
+  --perforation: #b9c2f5;
   --edge: clamp(1.25rem, 4vw, 4rem);
 }
 
@@ -292,7 +293,7 @@ button {
   gap: 0.25rem 1.5rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 2px dashed #b9c2f5;
+  border-top: 2px dashed var(--perforation);
   font-size: 1rem;
 }
 

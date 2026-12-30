@@ -52,7 +52,9 @@ export default async function EvalsPage() {
           ))}
         </>
       ) : (
-        <p>No test run is published yet. The next one runs on Monday.</p>
+        <p>
+          There are no results to show right now. The tests run every Monday.
+        </p>
       )}
     </Page>
   );

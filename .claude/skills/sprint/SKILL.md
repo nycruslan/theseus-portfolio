@@ -35,7 +35,7 @@ contract's path, what's out of scope and what to report. Use one builder. Don't 
 `effort`: the role's file sets them.
 
 Before review, open the running site yourself and play it as a stranger would, on a phone size too.
-Send back anything you wouldn't show a friend.
+Judge it by `design/rubric.md`, next to production, and send back anything that fails it.
 
 ## 4. Review and merge
 

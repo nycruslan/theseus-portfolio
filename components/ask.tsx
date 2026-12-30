@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { HISTORY_TURNS, QUESTION_MAX_CHARS } from "@/lib/chat";
 
 type Exchange = { question: string; answer: string; done: boolean };
@@ -20,6 +20,13 @@ export function Ask({ fallback }: { fallback: string }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  /** Ends when the visitor leaves, so nobody pays for an answer nobody reads. */
+  const visit = useRef<AbortController>(null);
+  useEffect(() => {
+    const here = new AbortController();
+    visit.current = here;
+    return () => here.abort();
+  }, []);
 
   const update = (answer: string, done: boolean) =>
     setExchanges((all) => [
@@ -45,6 +52,7 @@ export function Ask({ fallback }: { fallback: string }) {
         body: JSON.stringify({
           messages: [...history, { role: "user", content: question }],
         }),
+        signal: visit.current?.signal,
       });
       if (!response.ok || !response.body) throw new Error(`${response.status}`);
       const decoder = new TextDecoder();

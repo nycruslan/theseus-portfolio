@@ -26,12 +26,10 @@ const securityHeaders = [
   },
 ];
 
-// Pages the redesign retired. Their links are public, so they lead home.
+// Pages the redesign retired. Their links are public, so they lead somewhere: the crew's record to the
+// crew, the rest home.
+const crewRecord = ["/crew", "/log", "/log/:n", "/sprints"];
 const retired = [
-  "/crew",
-  "/log",
-  "/log/:n",
-  "/sprints",
   "/trials",
   "/trials/:window",
   // From the portfolio before that one. The Studio's domain still sends its old links here.
@@ -60,6 +58,11 @@ const nextConfig: NextConfig = {
     return [
       // The Studio's résumé link.
       { source: "/read", destination: "/#career", permanent: true },
+      ...crewRecord.map((source) => ({
+        source,
+        destination: "/#crew",
+        permanent: true,
+      })),
       ...retired.map((source) => ({
         source,
         destination: "/",

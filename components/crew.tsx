@@ -12,7 +12,7 @@ const CREW = [
 export function Crew() {
   const { shipped, caught } = crewRecord();
   return (
-    <section className="crew">
+    <section className="crew" id="crew">
       <h2>Agents work here too</h2>
       <div>
         <p className="lead">

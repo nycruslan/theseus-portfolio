@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -89,11 +90,15 @@ test("a late reply stays in the room it was meant for", async ({ page }) => {
     await route.fulfill({ status: 429 });
   });
   await page.goto("/");
+  const asked = page.waitForRequest("/api/guard");
   await talk(page, STORY);
+  await asked;
+  const left = page.waitForEvent("requestfailed");
   await page.getByRole("button", { name: "Paper slip" }).click();
-  const replied = page.waitForResponse("/api/guard");
+  expect((await left).url(), "the unread reply is cancelled").toContain(
+    "/api/guard",
+  );
   answer();
-  await replied;
   await expect(page.getByText("I fill in a slip")).toBeVisible();
   await expect(page.getByRole("img", { name: "done" })).toHaveCount(0);
 });
@@ -163,19 +168,19 @@ test("old links still lead somewhere", async ({ page }) => {
     "/work/the-bridge",
     "/admin",
     "/admin/trader",
-    "/crew",
-    "/log",
-    "/sprints",
     "/trials",
   ]) {
     const response = await page.request.get(old, { maxRedirects: 0 });
     expect(response.status(), old).toBe(308);
     expect(response.headers().location, old).toBe("/");
   }
-  await page.goto("/log/12");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Steal the duck",
-  );
+  for (const old of ["/crew", "/log", "/log/12", "/sprints"]) {
+    await page.goto(old);
+    await expect(
+      page.getByRole("heading", { name: "Agents work here too" }),
+      old,
+    ).toBeInViewport();
+  }
 });
 
 test("the guard's API refuses other sites and bad requests", async ({
@@ -294,6 +299,27 @@ test("the 3D, the icons and the browser's bar wear the page's colours", async ({
   expect(used).toEqual(
     new Set([PALETTE.cobalt, PALETTE.duck, BEAK, PALETTE.ink]),
   );
+});
+
+test("colours are named in one place", () => {
+  // The guards and the lights have colours of their own, beside their shapes in figures.ts.
+  const files = ["app", "components"]
+    .flatMap((folder) =>
+      readdirSync(folder, { recursive: true, encoding: "utf8" }).map(
+        (file) => `${folder}/${file}`,
+      ),
+    )
+    .filter((file) => /\.(css|tsx?)$/.test(file))
+    .filter((file) => file !== "components/figures.ts");
+  expect(files).toContain("app/globals.css");
+  for (const file of files) {
+    const code = readFileSync(file, "utf8").replace(/^:root \{[^}]*\}/m, "");
+    const strays =
+      code.match(
+        /(?<![\w&])#[0-9a-f]{3,8}\b|\b0x[0-9a-f]{6}\b|\b(?:rgb|hsl|oklch|oklab)a?\(/gi,
+      ) ?? [];
+    expect(strays, file).toEqual([]);
+  }
 });
 
 for (const [width, height] of [

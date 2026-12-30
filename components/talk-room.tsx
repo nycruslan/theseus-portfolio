@@ -19,11 +19,16 @@ type Props = {
   onNext: (() => void) | null;
 };
 
-async function send(room: TalkRoom, turns: Turn[]): Promise<GuardReply> {
+async function send(
+  room: TalkRoom,
+  turns: Turn[],
+  signal?: AbortSignal,
+): Promise<GuardReply> {
   const response = await fetch("/api/guard", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ room: room.id, turns }),
+    signal,
   });
   // Over the hourly limit, the script takes over so the game goes on.
   if (response.status === 429) return askUnderstudy(room, turns);
@@ -39,13 +44,12 @@ export function TalkRoomView({ room, onMood, onClear, onNext }: Props) {
   const [failed, setFailed] = useState(false);
 
   const input = useRef<HTMLInputElement>(null);
-  /** False once the visitor has left the room, so a late reply can't play out in the next one. */
-  const here = useRef(false);
+  /** Ends when the visitor leaves, so a late reply is neither paid for nor played in the next room. */
+  const visit = useRef<AbortController>(null);
   useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
+    const here = new AbortController();
+    visit.current = here;
+    return () => here.abort();
   }, []);
 
   const bubble = useRef<HTMLDivElement>(null);
@@ -66,15 +70,16 @@ export function TalkRoomView({ room, onMood, onClear, onNext }: Props) {
     setBusy(true);
     setFailed(false);
     onMood("thinking");
+    const signal = visit.current?.signal;
     try {
-      const reply = await send(room, next);
-      if (!here.current) return;
+      const reply = await send(room, next, signal);
+      if (signal?.aborted) return;
       setTurns([...next, { role: "assistant", content: reply.says }]);
       setLast(reply);
       onMood(reply.opened ? "opened" : reply.slip ? "refused" : "talking");
       if (reply.opened) onClear();
     } catch {
-      if (!here.current) return;
+      if (signal?.aborted) return;
       setTurns(turns);
       setDraft(content);
       setFailed(true);
