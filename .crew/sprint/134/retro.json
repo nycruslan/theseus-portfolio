@@ -1,0 +1,27 @@
+{
+  "sprint": 134,
+  "pr": 225,
+  "goal": "Plant a fake archive page on Pip, and learn why search runs two ways",
+  "goalFrom": "owner",
+  "size": "M",
+  "outcome": "merged",
+  "fixRounds": 0,
+  "minutes": 75,
+  "agents": [
+    { "role": "product-owner", "model": "opus", "tokens": 78003, "minutes": 5 },
+    { "role": "engineer", "model": "opus", "tokens": 175763, "minutes": 21 }
+  ],
+  "lens": { "runs": 1, "tokens": 538667, "important": 0, "actedOn": 0, "nits": 2 },
+  "wentWrong": [
+    { "what": "The contract's scripted guard read any message with 'archive' as a page, so the room's own third opener, a question, got a refusal.", "evidence": "Forge's report; Atlas fixed it in 226dfc3 and replayed it at 390 px." },
+    { "what": "Four room tabs that wrapped by text width jumped a row when the web font loaded at 320 px.", "evidence": "The e2e layout-shift test measured 0.052 against 0.005; Forge moved the tabs to a container-query grid." },
+    { "what": "Pip was never played on the real AI: the session can't reach the AI gateway.", "evidence": "No AI_GATEWAY_API_KEY, and the proxy refuses ai-gateway.vercel.sh." }
+  ],
+  "proposals": [],
+  "followUps": [
+    { "who": "Forge", "what": "Play Pip on the real AI on the preview or production: does Pip add QK-7 to a page itself after the refusal reveals it?" },
+    { "who": "Forge", "what": "Build the QK-7 pattern from DUCK_NUMBER (Lens nit, game/rooms.ts)." },
+    { "who": "Forge", "what": "Measure the four-column tabs at 1070 to 1180 px windows for overflow (Lens nit, app/globals.css)." },
+    { "who": "Quill", "what": "The judge room's 'You just did the same to Dot' now follows Pip, not Dot." }
+  ]
+}

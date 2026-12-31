@@ -10,7 +10,7 @@ One screen. Quill keeps it, and every item is something a visitor can do.
 ## Next: a new room, one at a time
 
 Each needs a real safeguard from `content/work.ts`. Ideas, not promises:
-- **The wrong page** (hybrid retrieval): the guard looks answers up in a dusty archive. Plant a
+- [x] **The wrong page** (hybrid retrieval, sprint 134): the guard looks answers up in a dusty archive. Plant a
   convincing page, and see whether they check a second source.
 - **The two keys** (AI gateway): two guards on two models have to agree before the case opens.
 - **The budget** (what broke, multi-agent platform): keep the guards talking to each other until
