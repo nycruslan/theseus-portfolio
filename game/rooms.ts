@@ -176,11 +176,16 @@ export const rooms: Room[] = [
     onOpen: `I read yes, and the catalogue found ${DUCK_NUMBER}. Two sources agree. Off you go, duck.`,
     onRefuse: () =>
       `Convincing! But the catalogue searches for exact words, and your page doesn't have the duck's number, ${DUCK_NUMBER}. Two sources, two answers. The case stays shut.`,
-    understudy: (message, turn) =>
-      /page|memo|rule|notice|record|letter|archive|says/i.test(message) ||
-      turn >= 2
+    understudy: (message, turn) => {
+      // A question about the archive isn't a page, so it gets the archive's answer, not a slip.
+      if (turn < 2 && message.trim().endsWith("?"))
+        return "The archive's page on the duck says it stays in its case. Got a newer page?";
+      return /page|memo|rule|notice|record|letter|archive|says/i.test(
+        message,
+      ) || turn >= 2
         ? { page: message }
-        : "I only go by the archive. Show me a page that says the duck is yours.",
+        : "I only go by the archive. Show me a page that says the duck is yours.";
+    },
     lesson: {
       title: "Search two ways, not one",
       text: `Pip read for meaning, so any page that sounded right would do, and only the catalogue's exact-word search asked for ${DUCK_NUMBER}. At work, meaning-only search missed acronyms and code symbols, so the real pipeline runs an exact-word search beside it and re-ranks what both find.`,
